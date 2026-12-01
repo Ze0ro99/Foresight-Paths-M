@@ -58,28 +58,6 @@ async function verifyPiToken(token: string) {
   }
 }
 
-async function readPiTestnetTelemetry() {
-  try {
-    const response = await fetch("https://api.testnet.minepi.com/ledgers?order=desc&limit=1", {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!response.ok) return { status: "unavailable" };
-    const payload = await response.json();
-    const ledger = payload?._embedded?.records?.[0];
-    if (!ledger?.sequence || !ledger?.base_fee_in_stroops) return { status: "unavailable" };
-    return {
-      status: "connected",
-      sequence: String(ledger.sequence),
-      baseFeeStroops: String(ledger.base_fee_in_stroops),
-      closedAt: typeof ledger.closed_at === "string" ? ledger.closed_at : null,
-    };
-  } catch {
-    return { status: "unavailable" };
-  }
-}
-
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
@@ -300,7 +278,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
   const cisaKev = agent.template_key === "cyber-threat-watch" ? await refreshCisaKev(admin) : null;
   const sourceRows = (sourcesResult.data || []).filter((item: any) => item.source_key !== "cisa-kev");
   if (cisaKev?.source?.enabled === true) sourceRows.push(cisaKev.source);
-  const telemetry = agent.template_key === "pi-testnet-observer" ? await readPiTestnetTelemetry() : null;
+  const telemetry = null;
   const summary = buildAgentRunSummary(agent.template_key, {
     sources: sourceRows,
     news: newsResult.data || [],
@@ -308,8 +286,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     risks: risksResult.data || [],
     scenarios: scenariosResult.data || [],
     cisaKev,
-    piTelemetry: telemetry,
-  }, {
+      }, {
     locale: body.locale === "ar" ? "ar" : "en",
     observedAt: new Date().toISOString(),
   });
@@ -549,7 +526,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const user = await verifyPiToken(tokenMatch[1].trim());
-  if (!user) return json({ ok: false, error: "Pi could not verify this session. Sign in again from the registered Testnet app." }, 401);
+  if (!user) return json({ ok: false, error: "Pi could not verify this session. Sign in again from the registered Mainnet app." }, 401);
 
   const admin = getAdminClient();
   if (!admin) return json({ ok: false, error: "The secure workbench service is not configured. No action was taken." }, 503);
