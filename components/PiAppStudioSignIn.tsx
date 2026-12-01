@@ -75,7 +75,7 @@ export default function PiAppStudioSignIn() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.authenticated || typeof data.user?.username !== 'string') {
-        throw new Error(data.error || 'App Studio could not verify this Pi account.');
+        throw new Error(data.error || 'Pi Platform API could not verify this account.');
       }
       setUsername(data.user.username);
     } catch (cause) {
@@ -136,7 +136,7 @@ export default function PiAppStudioSignIn() {
       ) : (
         <>
           <button type="button" disabled={busy} onClick={signIn} className="rounded bg-[#7C3AED] px-3 py-2 font-semibold disabled:opacity-50">
-            {busy ? 'Signing in…' : 'Pi App Sign-In'}
+            {busy ? 'Signing in…' : 'Pi Sign-In'}
           </button>
           <button type="button" disabled={busy} onClick={signInWithOAuth} className="rounded border border-white/20 px-3 py-2 font-semibold disabled:opacity-50">
             Pi OAuth Sign-In
