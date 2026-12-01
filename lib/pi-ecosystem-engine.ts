@@ -99,7 +99,7 @@ export const PIRC_STANDARDS_SEPARATION = [
     classification: 'community' as const,
     sourceRepo: 'Ze0ro99/PiRC (مقترح مجتمعي)',
     statusAr: 'تصميم مجتمعي مستقل؛ ليس معيارًا رسميًا منشورًا من Pi Core Team ولا بديلًا عن عقد Pi الأصلي',
-    roleInAppAr: 'هيكل تصميم لعقد Soroban مخصص. يتطلب تجميعًا واختبارات وتدقيقًا وموافقة منفصلة قبل أي نشر على Stellar Testnet.',
+    roleInAppAr: 'مقترح تصميم مستقل غير منشور؛ لا توجد عمليات نشر أو توقيع أو مدفوعات في إصدار Mainnet.',
   },
   {
     id: 'pirc1',
