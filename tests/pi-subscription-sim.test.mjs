@@ -24,7 +24,7 @@ test('accepts numeric non-negative Developer Portal service IDs only', () => {
   assert.equal(isValidSubscriptionServiceId('https://example.com'), false);
 });
 
-test('calculates Testnet v1 approval windows, including free-trial time', () => {
+test('calculates illustrative subscription approval windows, including free-trial time', () => {
   assert.equal(maxSubscriptionPeriods('2629746'), 5);
   assert.equal(maxSubscriptionPeriods('604800'), 25);
   assert.equal(maxSubscriptionPeriods('2629746', '2629746'), 4);
