@@ -61,12 +61,12 @@ export async function POST(req: NextRequest) {
     return noStore(NextResponse.json({ error: 'A valid JSON body is required.' }, { status: 400 }));
   }
 
-  // Browser-supplied uid and username are ignored. Only App Studio establishes identity.
+  // Browser-supplied uid and username are ignored. Only the Pi Platform API establishes identity.
   try {
     const verified = await exchangePiAccessToken(body.accessToken);
     const encryptedSession = sealPiAppStudioSession(verified, secret);
     if (encryptedSession.length > 3800) {
-      return noStore(NextResponse.json({ error: 'App Studio session is too large for a secure browser cookie.' }, { status: 502 }));
+      return noStore(NextResponse.json({ error: 'Pi session is too large for a secure browser cookie.' }, { status: 502 }));
     }
 
     const response = NextResponse.json({
