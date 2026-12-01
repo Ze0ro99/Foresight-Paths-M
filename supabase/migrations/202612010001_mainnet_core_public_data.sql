@@ -1,4 +1,5 @@
--- No payment or ledger schema is provisioned in this identity-only Mainnet release.
+-- Private schema is reserved for future reviewed server-only objects; no payment or ledger tables are created.
+create schema if not exists private;
 
 create table public.source_registry (
   id uuid primary key default gen_random_uuid(),
