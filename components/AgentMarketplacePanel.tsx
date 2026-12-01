@@ -25,12 +25,11 @@ const CATEGORY: Record<string, string> = {
 const MANIFESTS: Record<string, Record<string, unknown>> = {
   'cyber-threat-watch': { execution_mode: 'read_only', capabilities: ['read_cisa_kev', 'report_generation'], input_types: ['topic', 'region'], output_types: ['plain_report', 'recommendations'], data_sources: ['CISA_KEV'] },
   'global-disaster-watch': { execution_mode: 'read_only', capabilities: ['read_hazards', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'map_signals'], data_sources: ['USGS', 'NASA_EONET'] },
-  'pi-testnet-observer': { execution_mode: 'read_only', capabilities: ['read_pi_horizon', 'report_generation'], input_types: ['time_window'], output_types: ['plain_report', 'risk_summary'], data_sources: ['PI_TESTNET_HORIZON'] },
   'news-source-verifier': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'public_url'], output_types: ['plain_report', 'source_list'], data_sources: ['GDELT_DOC'] },
 };
 const CATEGORY_BY_TEMPLATE: Record<string, string> = {
   'cyber-threat-watch': 'cybersecurity', 'global-disaster-watch': 'global_intelligence',
-  'pi-testnet-observer': 'pi_network', 'news-source-verifier': 'research',
+  'news-source-verifier': 'research',
 };
 const COPY: Record<string, [string, string]> = {
   title: ['سوق الوكلاء', 'Agent marketplace'],
@@ -72,7 +71,6 @@ function FieldLabel({ children }: { children: ReactNode }) {
 
 export default function AgentMarketplacePanel({ locale }: { locale: AppLocale }) {
   const ar = locale === 'ar';
-  const sandbox = process.env.NEXT_PUBLIC_PI_SANDBOX_MODE !== 'false';
   const [sdkReady, setSdkReady] = useState(false);
   const [sdkError, setSdkError] = useState('');
   const [token, setToken] = useState('');
@@ -151,12 +149,12 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         return;
       }
       window.clearInterval(timer);
-      void initializePiSdk(sandbox)
+      void initializePiSdk()
         .then(() => { if (active) setSdkReady(true); })
         .catch((reason: unknown) => { if (active) setSdkError(reason instanceof Error ? reason.message : 'Pi SDK could not initialize.'); });
     }, 250);
     return () => { active = false; window.clearInterval(timer); };
-  }, [ar, sandbox]);
+  }, [ar]);
 
   async function signIn() {
     const pi = window.Pi as (Window['Pi'] & { authenticate: (scopes: string[]) => Promise<AuthResult> }) | undefined;
@@ -164,15 +162,15 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     setBusy('auth'); setError(''); setNotice('');
     try {
       const auth = await pi.authenticate(['username']);
-      const verified = await fetch('/api/pi/verify', {
+      const verified = await fetch('/api/pi/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.accessToken },
-        body: JSON.stringify({ action: 'auth_me' }),
+        body: JSON.stringify({ accessToken: auth.accessToken }),
       });
       const identity = await verified.json();
-      if (!verified.ok || identity.verified !== true) throw new Error(identity.error || 'Pi identity verification failed.');
+      if (!verified.ok || identity.authenticated !== true) throw new Error(identity.error || 'Pi identity verification failed.');
       setToken(auth.accessToken);
-      setUsername(identity.user?.username || auth.user?.username || 'Pi Pioneer');
+      setUsername(identity.user?.username || 'Pi Pioneer');
       await refresh(auth.accessToken);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Pi authentication failed.');
