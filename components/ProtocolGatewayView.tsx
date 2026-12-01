@@ -262,7 +262,7 @@ const PROTOCOL_UI: Record<
       {
         step: '3. Parcours U2A prévu (désactivé)',
         detail:
-          'Le flux d’approbation et de finalisation est en validation Testnet ; aucun droit n’est accordé sans registre durable.',
+          'Identité Pi Mainnet uniquement ; paiements et droits désactivés.',
       },
       {
         step: '4. Fonctions Natives & Preuves',
