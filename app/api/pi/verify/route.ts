@@ -13,6 +13,7 @@ export async function GET() {
     sandboxMode: readiness.sandboxMode,
     serverSandboxModeMatchesClient: readiness.sandboxSettingsMatch,
     appSessionSecretConfigured: readiness.appSessionSecretConfigured,
+    appValidationKeyConfigured: readiness.piAppValidationKeyConfigured,
     missingRequirements: readiness.missingRequirements,
     paymentsEnabled: false,
     paymentEnabled: false,
