@@ -5,7 +5,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
-  if (!/^Bearer\\s+\\S{20,4096}$/i.test(authorization)) {
+  if (!/^Bearer\s+\S{20,4096}$/i.test(authorization)) {
     return NextResponse.json({ ok: false, error: "Sign in with Pi Browser to use your private Mainnet workbench." }, { status: 401 });
   }
 
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
-  if (!base || !publishableKey || !/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(base)) {
+  if (!base || !publishableKey || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)) {
     return NextResponse.json({ ok: false, error: "The Mainnet workbench is waiting for its isolated Supabase configuration." }, { status: 503 });
   }
 
