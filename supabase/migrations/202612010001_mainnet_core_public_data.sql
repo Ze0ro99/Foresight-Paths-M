@@ -140,8 +140,7 @@ revoke insert, update, delete, truncate, references, trigger on public.source_re
 insert into public.source_registry (source_key,display_name,source_type,endpoint_host,attribution_url,coverage_note) values
 ('gdelt-doc','GDELT DOC 2.0','news','api.gdeltproject.org','https://www.gdeltproject.org/','Global news index; not exhaustive and not a guaranteed real-time wire service.'),
 ('usgs-earthquakes','USGS Earthquake Hazards','hazard','earthquake.usgs.gov','https://earthquake.usgs.gov/','Earthquake feeds; coverage depends on seismic reporting and feed availability.'),
-('nasa-eonet','NASA EONET','hazard','eonet.gsfc.nasa.gov','https://eonet.gsfc.nasa.gov/','Curated Earth observation events; not every local hazard is represented.'),
-('pi-testnet-horizon','Pi Testnet Horizon','blockchain','api.testnet.minepi.com','https://developers.minepi.com/','Read-only Testnet telemetry; no signing or payment execution enabled.')
+('nasa-eonet','NASA EONET','hazard','eonet.gsfc.nasa.gov','https://eonet.gsfc.nasa.gov/','Curated Earth observation events; not every local hazard is represented.')
 on conflict (source_key) do nothing;
 
 insert into public.agent_templates (template_key,name,description,category,capability_level,testnet_enabled,mainnet_enabled,safety_notes)
