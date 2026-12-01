@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   Vote,
+  WalletCards,
 } from 'lucide-react';
 import { AppLocale, GlobalSensedSignal } from '@/lib/types';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
