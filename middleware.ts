@@ -11,7 +11,7 @@ export function middleware(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://socialchain.app https://mlrbbnjoczpfmbgewgrm.supabase.co",
+    "connect-src 'self' https://socialchain.app https://api.minepi.com https://zbnhrfndkonltgvwsiev.supabase.co",
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     "upgrade-insecure-requests",
   ].join('; ');
