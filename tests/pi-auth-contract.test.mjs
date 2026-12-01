@@ -33,10 +33,13 @@ test('App Studio route verifies the access token server-side and does not trust 
   assert.doesNotMatch(route, /body\.uid|body\.username/);
 });
 
-test('the legacy payment panel is now identity-only until explicit payment release', async () => {
-  const panel = await read('../components/PiSandboxPaymentPanel.tsx');
-  assert.match(panel, /PiAppStudioSignInPanel/);
-  assert.doesNotMatch(panel, /createPayment|authenticate\(/);
+test('Mainnet financial operations are rejected by the server route', async () => {
+  const route = await read('../app/api/pi/verify/route.ts');
+  assert.match(route, /paymentsEnabled: false/);
+  assert.match(route, /signingEnabled: false/);
+  assert.match(route, /transfersEnabled: false/);
+  assert.match(route, /status: 403/);
+  assert.doesNotMatch(route, /\/payments\/.*\/(approve|complete)/);
 });
 
 test('protocol gateway initializes Pi SDK before requesting username-only authentication', async () => {
