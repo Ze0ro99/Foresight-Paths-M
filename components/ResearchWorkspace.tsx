@@ -41,7 +41,6 @@ import BackendMechanicsModal, { BackendTab } from './BackendMechanicsModal';
 import AddEventModal from './AddEventModal';
 import LiveNewsPanel from './LiveNewsPanel';
 import CisaKevPanel from './CisaKevPanel';
-import TestnetReadinessPanel from './TestnetReadinessPanel';
 import LinkScannerPanel from './LinkScannerPanel';
 import AgentMarketplacePanel from './AgentMarketplacePanel';
 import GatewayNavigation from './GatewayNavigation';
@@ -680,7 +679,6 @@ export default function ResearchWorkspace() {
       <ProjectEconomicsPanel locale={locale} />
       <LinkScannerPanel locale={locale} />
       <AgentMarketplacePanel locale={locale} />
-      <TestnetReadinessPanel locale={locale} />
 
       {apiError && (
         <div
