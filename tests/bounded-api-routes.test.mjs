@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('Pi verification route uses the shared bounded JSON reader', async () => {
+  const route = await read('../app/api/pi/verify/route.ts');
+  assert.match(route, /readBoundedJsonObject\(req, 4096\)/);
+  assert.match(route, /parsedBody\.status/);
+  assert.doesNotMatch(route, /req\.json\(\)/);
+});
+
+test('MCP endpoint bounds and validates JSON-RPC before handling a method', async () => {
+  const route = await read('../app/api/x402/mcp/route.ts');
+  assert.match(route, /readBoundedJsonObject\(req, 4096\)/);
+  assert.match(route, /body\.jsonrpc !== '2\.0'/);
+  assert.match(route, /Number\.isFinite\(body\.id\)/);
+  assert.match(route, /Paid tool execution is disabled/);
+  assert.doesNotMatch(route, /req\.json\(\)/);
+});
+
+test('MCP tool calls remain fail-closed with no settlement or external execution', async () => {
+  const route = await read('../app/api/x402/mcp/route.ts');
+  const callStart = route.indexOf("if (body.method === 'tools/call')");
+  assert.ok(callStart >= 0);
+  const callBlock = route.slice(callStart, route.indexOf('\n  }', callStart) + 4);
+  assert.match(callBlock, /status: 503/);
+  assert.match(callBlock, /settlement: 'not_implemented'/);
+});
