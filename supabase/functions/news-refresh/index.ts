@@ -1,4 +1,4 @@
-import { getSupabaseAdminCredential } from "../_shared/supabase-admin-key.mjs";
+import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import {
   GDELT_BROAD_QUERY,
   GDELT_FALLBACK_QUERY,
