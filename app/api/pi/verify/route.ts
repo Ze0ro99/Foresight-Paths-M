@@ -15,6 +15,8 @@ export async function GET() {
     appSessionSecretConfigured: readiness.appSessionSecretConfigured,
     missingRequirements: readiness.missingRequirements,
     paymentsEnabled: false,
+    paymentEnabled: false,
+    paymentFlow: 'disabled',
     a2uEnabled: false,
     signingEnabled: false,
     transfersEnabled: false,
