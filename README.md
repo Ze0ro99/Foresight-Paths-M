@@ -23,6 +23,7 @@ Copy `.env.example` into the deployment's environment settings. Never commit sec
 - `PI_SANDBOX_MODE=false`
 - `NEXT_PUBLIC_PI_SANDBOX_MODE=false`
 - `PI_APP_SESSION_SECRET`: at least 32 random characters
+- `PI_APP_VALIDATION_KEY`: exact Mainnet app validation key from the Pi Developer Portal; served at `/validation-key.txt` only after configured
 - Supabase Mainnet project URL, publishable key, and server-only secret key
 - `GEMINI_API_KEY` only if AI analysis is enabled
 
