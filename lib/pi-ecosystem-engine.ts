@@ -26,10 +26,10 @@ export function computeFeeEconomicsStrategies(
     {
       id: 'direct-onchain',
       nameAr: 'اشتراكات Pi الأصلية v1',
-      nameEn: 'Native Pi Subscription v1',
+      nameEn: 'Pi Subscription (disabled)',
       effectiveGasRatioPct: null,
       gasMultiplierLabel: 'لا توجد نسبة رسم شبكة ثابتة مؤكدة',
-      readinessStatusAr: 'Testnet v1 فقط · المحاكاة متاحة · يتطلب Service ID مسجلًا',
+      readinessStatusAr: 'معطّل في إصدار Mainnet؛ لا يتم إنشاء اشتراكات أو مدفوعات',
       mechanismAr: 'استدعاء عقد الاشتراك الرسمي عبر Pi SDK في وضع simulate. التجديد الفعلي يتطلب استدعاء merchant process ولا توجد جدولة تلقائية في التطبيق.',
     },
     {
@@ -46,9 +46,9 @@ export function computeFeeEconomicsStrategies(
       nameAr: 'تصميم Soroban المجتمعي',
       nameEn: 'Community Soroban Design',
       effectiveGasRatioPct: null,
-      gasMultiplierLabel: 'يتطلب بناءً وتدقيقًا وقياسًا على Testnet',
+      gasMultiplierLabel: 'غير مفعّل؛ يتطلب مراجعة مستقلة قبل أي تطوير مالي',
       readinessStatusAr: 'هيكل تصميم فقط · غير منشور أو مدقق',
-      mechanismAr: 'هيكل عقد مجتمعي مستقل عن عقد اشتراكات Pi الأصلي. يتطلب بناءً واختبارات وتدقيقًا ونشرًا منفصلًا على Stellar Testnet.',
+      mechanismAr: 'مقترح مجتمعي غير منشور؛ لا توجد معاملات أو اشتراكات أو نشر عقود في إصدار Mainnet.',
     },
     {
       id: 'prepaid-bundle',
@@ -90,8 +90,8 @@ export const PIRC_STANDARDS_SEPARATION = [
     name: 'Pi Native Subscription Contract v1',
     classification: 'official' as const,
     sourceRepo: 'Pi Developer Documentation (Official)',
-    statusAr: 'موثق رسميًا ومتاح على Pi Testnet v1؛ لا يُعرض هنا كخدمة Mainnet',
-    roleInAppAr: 'التكامل الرسمي يستخدم Pi.SmartContract.Subscription. التطبيق يقرأ الخدمة ويحاكي subscribe على Testnet؛ التجديد يتطلب merchant process منفصلًا.',
+    statusAr: 'غير مفعّل في إصدار Mainnet؛ لا يتم تقديمه كخدمة أو تكامل متاح',
+    roleInAppAr: 'لا يتم استدعاء Pi.SmartContract.Subscription أو إنشاء اشتراك؛ الواجهة تعرض وصفًا توضيحيًا فقط.',
   },
   {
     id: 'pirc2',
@@ -226,7 +226,7 @@ export function analyzeThreatAndGenerateBundle(
 export const agentDefinition = {
   id: ${JSON.stringify(slug)},
   title: ${JSON.stringify(input.title)},
-  environment: 'Pi Testnet (public reads only)',
+  environment: 'Pi Network Mainnet (identity only; no chain reads or writes)',
   capabilities: ['read_public_signals', 'correlate_evidence', 'draft_defensive_recommendations'],
   permissions: {
     externalWrites: false,
@@ -262,7 +262,7 @@ export async function runAgent() {
 - Composite Risk Score: **${riskScorePct}%** (${riskLevel})
 - Scenario budget equivalent: **${estimatedPiCost} Pi** using the manually entered price assumption of ${safePiPrice.toFixed(4)}/Pi (not a live quote)
 - Plan price example: ${DEFAULT_PLAN_PRICE_PI} Pi; configure the actual service price in Pi Developer Portal
-- Pi native subscription: Testnet v1 only; x402 is not connected
+- Pi native subscription: disabled; payments and x402 settlement are disabled
 
 ## Precautionary Actions
 ${presetMitigations.map((m, i) => `${i + 1}. ${m}`).join('\n')}
@@ -293,7 +293,7 @@ ${presetMitigations.map((m, i) => `${i + 1}. ${m}`).join('\n')}
   );
 
   const sorobanContractCode = `// COMMUNITY DESIGN SCAFFOLD ONLY. Not an official Pi contract or the native Pi Subscription v1 contract.
-// Requires compilation, tests, independent security audit, and separate Stellar Testnet deployment.
+// Not enabled for Mainnet. Any future chain deployment requires a separate review and explicit owner approval.
 // This application does not deploy, sign, or submit a live transaction.
 // Soroban / Community PiRC2 Subscription + Scenario Threshold
 #![no_std]
@@ -350,9 +350,9 @@ impl RiskDefenseSubscription {
       priceIsIllustrative: true,
       serviceIdRequired: true,
       serviceMustBeRegisteredInDeveloperPortal: true,
-      networkAvailability: 'Pi Testnet v1 only',
+      networkAvailability: 'disabled_in_mainnet_release',
       appExecutionMode: 'simulate',
-      sdkCall: 'Pi.SmartContract.Subscription.subscribe(..., { mode: "simulate" })',
+      sdkCall: 'not_enabled_in_mainnet_release',
       submitModeEnabled: false,
       entitlementGrantEnabled: false,
       renewalProcessing: 'Merchant process call required; no automatic renewal worker is configured',
@@ -408,7 +408,7 @@ export const INITIAL_GOVERNANCE_PROPOSALS: GovernanceProposal[] = [
     quorumRequired: 1,
     summary:
       'Sample community proposal only. This custom Soroban design is not the native Pi subscription contract and has not been deployed or audited.',
-    artifactSnippet: 'Community contract design; compilation, audit, and Testnet deployment are not completed.',
+    artifactSnippet: 'Community design only; no deployment, signing, or payment is enabled.',
   },
 ];
 
