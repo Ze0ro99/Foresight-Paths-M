@@ -134,7 +134,7 @@ const PROTOCOL_UI: Record<
       {
         step: '3. دورة الدفع الثلاثية U2A',
         detail:
-          'مسار الموافقة والإتمام الخادمي قيد الاختبار على Testnet؛ لا يُمنح رصيد أو اشتراك قبل سجل دائم واختبارات الاسترداد.',
+          'هوية Pi Mainnet فقط؛ المدفوعات والتحويلات والاشتراكات والاستحقاقات معطّلة.',
       },
       {
         step: '4. البث والوصول الأصلي',
@@ -198,7 +198,7 @@ const PROTOCOL_UI: Record<
       {
         step: '3. Planned U2A flow (disabled)',
         detail:
-          'Server-side approval/completion is being validated on Testnet; no credit or subscription is granted without a durable ledger and recovery tests.',
+          'Pi Mainnet identity only; payments, transfers, subscriptions, and entitlements are disabled.',
       },
       {
         step: '4. Native Features & Digests',
