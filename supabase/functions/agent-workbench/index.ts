@@ -84,7 +84,7 @@ async function getVotes(admin: any, proposalIds: string[], uid: string) {
 async function bootstrap(admin: any, uid: string, username: string | null) {
   const [templatesResult, agentsResult, runsResult, proposalsResult, subscriptionsResult] = await Promise.all([
     admin.from("agent_templates")
-      .select("template_key,name,description,category,capability_level,requires_external_credentials,safety_notes,testnet_enabled,mainnet_enabled")
+      .select("template_key,name,description,category,capability_level,requires_external_credentials,safety_notes,mainnet_enabled")
       .order("category", { ascending: true }),
     admin.from("user_agents")
       .select("id,template_key,name,mission,status,created_at")
