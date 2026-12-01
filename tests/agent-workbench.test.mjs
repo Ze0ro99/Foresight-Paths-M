@@ -48,17 +48,18 @@ test("market agent does not fabricate prices or forecasts when connectors are mi
   assert.match(result.summary, /No price, return forecast/i);
 });
 
-test("Pi Testnet observer reports only read-only telemetry when present", () => {
+test("Mainnet workbench does not expose a Testnet observer", () => {
   const result = buildAgentRunSummary("pi-testnet-observer", {
-    sources: [{ source_key: "pi-testnet-horizon", enabled: true, display_name: "Pi Testnet Horizon", source_type: "blockchain" }],
-    piTelemetry: { status: "connected", sequence: "12345", baseFeeStroops: "100", closedAt: observedAt },
+    sources: [],
+    news: [],
   }, { observedAt, locale: "en" });
 
-  assert.equal(result.status, "ok");
-  assert.equal(result.executionMode, "simulation");
+  assert.equal(result.status, "unavailable");
   assert.equal(result.transactionsSubmitted, 0);
-  assert.equal(result.findings[0].title, "Latest Pi Testnet ledger");
+  assert.equal(result.externalActionsExecuted, 0);
+  assert.equal(result.entitlementsGranted, 0);
 });
+
 
 test("space/anomaly reports are not promoted into extraordinary claims", () => {
   const result = buildAgentRunSummary("space-anomaly-observer", {
