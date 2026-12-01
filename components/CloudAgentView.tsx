@@ -202,7 +202,7 @@ export default function CloudAgentView({
     login: ar ? 'تسجيل الدخول عبر Pi' : 'Sign in with Pi',
     connected: ar ? 'متصل بهوية Pi' : 'Pi identity connected',
     sdkWait: ar ? 'جارٍ تهيئة Pi Browser…' : 'Preparing Pi Browser…',
-    sdkMissing: ar ? 'افتح التطبيق داخل Pi Browser على تطبيق Testnet المسجل.' : 'Open this app in Pi Browser under the registered Testnet app.',
+    sdkMissing: ar ? 'افتح التطبيق داخل Pi Browser على تطبيق Mainnet المسجل.' : 'Open this app in Pi Browser under the registered Mainnet app.',
     signInFirst: ar ? 'سجّل الدخول لفتح مساحة العمل الخاصة بك.' : 'Sign in to open your private workspace.',
     templates: ar ? 'قوالب الوكلاء' : 'Agent templates',
     newAgent: ar ? 'إنشاء وكيل جديد' : 'Create an agent',
@@ -250,7 +250,7 @@ export default function CloudAgentView({
         return;
       }
       try {
-        await initializePiSdk(process.env.NEXT_PUBLIC_PI_SANDBOX_MODE !== 'false');
+        await initializePiSdk();
         if (!cancelled) setSdkReady(true);
       } catch {
         if (!cancelled) setSdkError(locale === 'ar' ? 'افتح التطبيق داخل Pi Browser على تطبيق Testnet المسجل.' : 'Open this app in Pi Browser under the registered Testnet app.');
