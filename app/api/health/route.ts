@@ -14,6 +14,7 @@ export async function GET() {
     piIdentityMissingRequirements: pi.missingRequirements,
     piSandboxMode: pi.sandboxMode,
     piSessionEncryption: pi.appSessionSecretConfigured ? 'configured' : 'missing',
+    piAppValidationKey: pi.piAppValidationKeyConfigured ? 'configured' : 'missing',
     supabase: pi.supabaseUrlConfigured ? 'url_configured' : 'not_configured',
     supabaseServerKeyKind: pi.supabaseServerKeyKind,
     geminiAnalysis: geminiConfigured ? 'api_key_present_not_live_tested' : 'not_configured',
