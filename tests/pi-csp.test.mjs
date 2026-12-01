@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('Pi browser CSP uses a request nonce and explicit Pi origins', async () => {
+test('Pi browser CSP uses a request nonce and explicit Mainnet origins', async () => {
   const middleware = await readFile(new URL('../middleware.ts', import.meta.url), 'utf8');
   const nextConfig = await readFile(new URL('../next.config.ts', import.meta.url), 'utf8');
   const scriptSrc = middleware.match(/`script-src[^\`]+`/)?.[0] ?? '';
@@ -15,7 +15,9 @@ test('Pi browser CSP uses a request nonce and explicit Pi origins', async () => 
   assert.doesNotMatch(scriptSrc, /unsafe-inline|\*/);
   assert.match(connectSrc, /'self'/);
   assert.match(connectSrc, /https:\/\/socialchain\.app/);
-  assert.match(connectSrc, /https:\/\/mlrbbnjoczpfmbgewgrm\.supabase\.co/);
+  assert.match(connectSrc, /https:\/\/api\.minepi\.com/);
+  assert.match(connectSrc, /https:\/\/zbnhrfndkonltgvwsiev\.supabase\.co/);
+  assert.doesNotMatch(connectSrc, /mlrbbnjoczpfmbgewgrm/);
   assert.doesNotMatch(connectSrc, /\*/);
   assert.doesNotMatch(connectSrc, /backend\.appstudio/);
   assert.match(frameAncestors, /https:\/\/\*\.pinet\.com/);
