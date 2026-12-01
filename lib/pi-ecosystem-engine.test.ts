@@ -11,7 +11,7 @@ test('fee strategy catalogue makes no unsupported fixed-fee or savings claims', 
   assert.equal(DEFAULT_PLAN_PRICE_PI, 0.0001);
   assert.ok(strategies.length >= 5);
   assert.ok(strategies.every((strategy) => strategy.effectiveGasRatioPct === null));
-  assert.ok(strategies.some((strategy) => strategy.id === 'direct-onchain' && strategy.readinessStatusAr.includes('Testnet v1')));
+  assert.ok(strategies.some((strategy) => strategy.id === 'direct-onchain' && strategy.readinessStatusAr.includes('معطّل')));
   assert.ok(strategies.some((strategy) => strategy.id === 'x402-batch' && strategy.readinessStatusAr.includes('غير مفعّل')));
 });
 
@@ -36,7 +36,7 @@ test('scenario generator exports explicitly unverified MCP/Soroban scaffolds and
   assert.ok(!bundle.mcpAgentCode.includes('createX402McpServer'));
   assert.ok(bundle.sorobanContractCode.includes('authorize_pirc2'));
   assert.ok(bundle.soloHostManifest.includes('solohost.pi.agent-design/v1'));
-  assert.ok(bundle.subscriptionSpecJson.includes('Pi Native Subscription Contract v1'));
+  assert.ok(bundle.subscriptionSpecJson.includes('Pi Subscription (disabled)'));
   assert.ok(bundle.subscriptionSpecJson.includes('"submitModeEnabled": false'));
   assert.ok(bundle.subscriptionSpecJson.includes('"priceIsIllustrative": true'));
   assert.ok(bundle.subscriptionSpecJson.includes('"x402Integration": "not_implemented"'));
