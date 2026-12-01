@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function GET() {
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
-export async function POST(_req: NextRequest) {
+export async function POST() {
   return NextResponse.json({
     verified: false,
     status: 'financial_operations_disabled',
