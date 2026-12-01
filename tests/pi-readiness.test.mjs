@@ -8,6 +8,7 @@ const mainnet = {
   PI_SANDBOX_MODE: 'false',
   NEXT_PUBLIC_PI_SANDBOX_MODE: 'false',
   PI_APP_SESSION_SECRET: 'a-secure-random-session-secret-with-more-than-32-characters',
+  PI_APP_VALIDATION_KEY: 'registered-mainnet-app-validation-key',
 };
 
 test('registered Mainnet app is identity-ready when explicit production settings and session encryption exist', () => {
