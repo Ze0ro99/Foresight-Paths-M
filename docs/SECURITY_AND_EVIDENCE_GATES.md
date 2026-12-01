@@ -1,41 +1,40 @@
-# Security and Evidence Gates
+# Mainnet security and evidence gates
 
-Status: **fail-closed mitigations committed; production readiness not established**.
+Status: **fail-closed safeguards are implemented; production readiness is not established**. This document records engineering controls and observed configuration, not an independent security audit or proof of live Pi Browser behavior.
 
-This is an engineering status record, not an independent security audit, proof of runtime behavior, or substitute for current official Pi Platform documentation.
+## Implemented safeguards
 
-## Mitigations in this branch
+- The app is isolated from the Testnet Supabase project and uses the separate `foresight-paths-mainnet` project.
+- Pi SDK initialization is configured for Mainnet (`sandbox: false`); sign-in requests only the `username` scope.
+- `/api/pi/auth` and the optional OAuth path validate the supplied access token with the official Pi Platform API and ignore browser-supplied UID/username values.
+- Pi sessions are encrypted server-side and stored in Secure, HttpOnly cookies.
+- `/api/pi/verify` exposes identity/readiness information only; its POST handler rejects financial operations.
+- `/api/agents/workbench` forwards the Pi bearer token to the isolated Edge Function, which verifies the token against Pi before accessing user-scoped records. Agent operations remain simulation-only.
+- `/api/cloud-agent/run` fails closed; no cloud-agent execution or external action is enabled.
+- `/api/x402/mcp` provides read-only tool discovery. Paid tool execution and settlement return an unavailable response.
+- Payment, A2U, wallet signing, transfers, subscription billing, and paid entitlement flags are all set to false.
+- Supabase public tables have RLS enabled, with no public write policies. Private writes are restricted to server-side elevated credentials.
 
-- `app/api/cloud-agent/run/route.ts`: returns `503 not_ready` for every request. Cloud-agent execution, scoring, and settlement claims are disabled.
-- `app/api/pi/verify/route.ts`: identity is verified against `/v2/me`; payment approval/completion require a bearer-authenticated owner, a server-priced plan, matching Pi payment owner and metadata, and a successful completion read-back. No product entitlement is granted because a durable order ledger is not configured. Rewarded-ad grants remain disabled pending a trusted provider callback.
-- `app/api/x402/mcp/route.ts`: exposes read-only tool discovery; paid tool execution returns `503` until a trusted facilitator, payment verification, replay protection, and settlement read-back are implemented.
-- `app/api/global-sense/route.ts`: rejects invalid/out-of-range coordinates, future timestamps beyond a small clock-skew allowance, and USGS records without a finite source magnitude. It continues to label coverage partial and does not invent severity for NASA EONET records.
+## Data and provenance rules
+
+- Keep observed source records, derived analysis, simulated scenarios, and symbolic interpretation clearly separated.
+- Every external event or intelligence item must retain its source URL, capture/observation time, and provenance.
+- Do not present GDELT observation timestamps as publisher publication times.
+- Do not invent records when upstream sources are unavailable; return an explicit partial/unavailable state.
+- Geographic proximity, symbolic decoding, gematria, π-based arithmetic, or visual adjacency do not establish causation, coordination, prediction, or operational threat severity.
+- Do not let symbolic or simulated fields affect operational severity, emergency actions, payment eligibility, or automated execution.
 
 ## Remaining release blockers
 
-1. Complete an end-to-end Pi Testnet transaction against the current official API, then add a durable order ledger with unique payment IDs, idempotent entitlement delivery, incomplete-payment recovery, and audit records before enabling entitlements.
-2. Integrate a real rewarded-ad provider callback and verify its signature/server-side status before granting anything.
-3. Implement x402 only against a currently documented facilitator and supported scheme; validate signatures, payer, recipient, amount, network, nonce/replay, settlement status, and read-back. Current paid execution is disabled.
-4. Keep symbolic decoding opt-in and separate from observed evidence, operational severity, payment eligibility, and emergency actions.
-5. Add automated tests for malformed JSON, invalid coordinates, stale/future source records, duplicate IDs, source outages, client-payload tampering, fake payment payloads, replay attempts, and upstream API failures.
-6. Add request rate limits, abuse controls, privacy/retention policy, and a security review before enabling sensitive actions.
-7. Confirm Pi Network API versions, Testnet/Mainnet behavior, hackathon requirements, and SoloHost availability from current official sources before making product claims.
+1. Add the exact Mainnet app validation key to the server-only `PI_APP_VALIDATION_KEY` variable and verify the public `/validation-key.txt` endpoint.
+2. Confirm the exact production domain and optional OAuth redirect URI in the separately registered Mainnet Pi Developer Portal app.
+3. Add the elevated Supabase key to Vercel for server-side private RPC/write paths; never use a publishable/anon key for those paths.
+4. Add `GEMINI_API_KEY` before enabling Gemini-backed analysis.
+5. Obtain a READY Vercel Preview for the exact GitHub head SHA and run the documented runtime smoke tests. Current deployment attempts are blocked by Vercel Git clone failures and the free-tier daily deployment limit.
+6. Complete Pi Browser end-to-end identity testing against the registered Mainnet app and domain.
+7. Review privacy/retention policy, request rate limits, abuse controls, logs, and Supabase security/performance advisors.
+8. Obtain an independent security review before production promotion.
 
-## Evidence and map presentation
+## Financial release gate
 
-- A source record is factual only to the extent supported by its cited source and provenance.
-- Geographic proximity, gematria, π-based arithmetic, Q-Clock alignment, and visual adjacency do not establish causation, coordination, prediction, or threat severity.
-- Narrative-map items must remain explicitly attributed interpretations and visually separable from observed events.
-- Keep original artifacts, source URLs, capture dates, translation notes, and analyst interpretations as separate fields.
-- USGS/NASA EONET data is fetched by the browser on initial load and periodically while the page is active (45-second client polling). This is partial source polling, not continuous background ingestion or a durable scheduled pipeline.
-
-## Release gates
-
-Do not mark the app or affected functionality production-ready until:
-
-1. The production build, typecheck, lint, and automated tests pass.
-2. Runtime smoke tests confirm the homepage and read-only API behavior.
-3. Payment state is backed by a verified provider response and read-back; no locally generated digest is described as a transaction hash.
-4. Symbolic fields cannot affect operational severity or trigger actions.
-5. UI labels distinguish observed, inferred, simulated, unavailable, and settled states.
-6. A reviewer examines security-sensitive changes and release notes disclose remaining limitations.
+Do not enable payments, A2U, signing, transfers, subscriptions, entitlement grants, or x402 settlement in this release. A future financial release requires separate explicit owner approval, current official Pi documentation, server-verified payment state, unique payment IDs, idempotency/replay protection, durable reconciliation/audit records, incomplete-payment recovery, refund handling, read-back verification, security review, and end-to-end Mainnet tests. No Mainnet transaction is authorized by this repository setup.
