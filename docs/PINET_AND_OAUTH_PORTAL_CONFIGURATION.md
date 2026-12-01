@@ -1,40 +1,44 @@
-# PiNet and Pi Sign-in Portal Configuration
+# PiNet and Pi Sign-in Portal Configuration — Mainnet
 
-Project: Foresight Paths Observatory  
-Repository: `Ze0ro99/Foresight-Paths`  
-Production URL supplied by the developer: `https://foresight-paths-observatory.vercel.app`
+Project: Foresight Paths — Mainnet  
+Repository: `Ze0ro99/Foresight-Paths-M`  
+Pi app: the separately registered **Pi Network (Mainnet)** application owned by the project developer.
+
+This document intentionally contains no Testnet OAuth client ID, Testnet redirect URI, Server API Key, or validation-key value. Do not copy those values from the Testnet application.
+
+## Mainnet app identity and domain
+
+1. In the Pi Developer Portal, select the separately registered Mainnet app and confirm its network is exactly **Pi Network**.
+2. Configure the exact production domain that will serve this repository. The Vercel-generated project domain is currently available, but the final production domain must be confirmed and registered in the Pi Portal before Pi Browser verification.
+3. Set the same origin in Vercel and the Pi Portal. Avoid trailing-slash/path differences where the portal requires an exact origin match.
+4. Set the Mainnet app's validation key as the server-only Vercel variable `PI_APP_VALIDATION_KEY`. The app serves that value at `/validation-key.txt` only after it is configured.
+5. Do not use the Testnet app's validation key, OAuth client ID, redirect URI, or app URL.
 
 ## PiNet
 
-- **Fullscreen supported:** Select **Yes** only after confirming the deployed app is responsive across phone, tablet, and desktop widths, with no horizontal overflow and usable navigation/forms. This repository has not yet been runtime-tested across those viewport sizes, so this is a verification gate—not a confirmed capability.
-- **Metadata Support Type:** The portal's exact dropdown choices were not supplied. Choose the option matching metadata the app actually emits. Pi payment metadata is a developer-defined JSON object used to associate payments with internal records; it is not a PiNet preview/social-card setting. Do not select a payment metadata type unless the app sends and handles that object. Confirm the exact PiNet dropdown choices before recording a selection.
-- **PiNet eligibility:** Pi documentation says the app must be listed in the Mainnet Ecosystem before registering a PiNet subdomain. The PiNet subdomain must be under the verified app domain; the portal adds a numeric suffix. PiNet browsing does not itself grant Pi authentication/payment capability.
+- **Fullscreen supported:** Select **Yes** only after confirming responsive behavior across phone, tablet, and desktop, including no horizontal overflow and usable navigation/forms. This has not yet been verified against the deployed Mainnet Preview.
+- **Metadata Support Type:** Financial operations are disabled, so do not claim a payment metadata workflow. Select only an option that accurately matches the current app behavior and the exact choices shown by the portal.
+- **PiNet eligibility:** Confirm the current official PiNet requirements for the Mainnet app and its listing status before requesting a PiNet subdomain. PiNet browsing does not itself prove Pi authentication or payment capability.
 
-## Pi Sign-in / OAuth
+## Pi Sign-in and optional OAuth
 
-Values supplied by the developer:
+- The primary sign-in path uses Pi SDK v2, initializes with `sandbox: false`, and requests only the `username` scope.
+- The backend validates the user access token with the official Platform API `GET /v2/me` and trusts only the returned identity.
+- The server encrypts the app session and issues a Secure, HttpOnly, SameSite=None cookie.
+- Optional OAuth is supported only when the Mainnet app's exact OAuth client ID and redirect URI are configured in Vercel as `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` and `NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI`.
+- Never reuse the Testnet OAuth client ID or redirect URI. Never put a Server API Key or private signing key in frontend configuration.
 
-- **OAuth Client ID:** `wCmyjC-SqHyPUGy6egLY5qRdFZiRo2FLd7sgNrXerX4`
-- **Registered redirect URI supplied:** `https://foresight-paths-observatory.vercel.app`
-- **Supported flow:** OAuth implicit flow only, per the portal notice. No client secret is issued for this flow.
+## Verification before portal submission
 
-Implementation and validation notes:
-
-1. The redirect URI must exactly match one registered in the portal, including path and trailing slash.
-2. Keep the root redirect URI only if the application actually handles the OAuth callback fragment at `/`. Otherwise register the exact callback path implemented by the app (for example, `/signin/callback`) and use that same URI in the sign-in request.
-3. Generate and store a fresh random `state` before redirecting; verify the returned `state` before accepting any token.
-4. Read the implicit-flow token from the URL fragment in frontend JavaScript, call Pi's `/v2/me` endpoint with it, then remove the fragment from browser history. Do not log or persist the bearer token unnecessarily.
-5. The client ID is public configuration. Never place a server API key, wallet private key, or other secret in frontend code or this document.
-
-## Before selecting the portal options
-
-- Verify responsive layout at narrow mobile, tablet, and desktop widths.
-- Confirm the exact PiNet **Metadata Support Type** choices shown in the portal and match one to implemented behavior.
-- Confirm the app domain is verified and the registered OAuth redirect URI is an implemented callback.
-- Test sign-in and state validation in the Pi Browser and ordinary browser as applicable.
+- Verify the exact Mainnet production domain in the Pi Developer Portal.
+- Verify `/validation-key.txt` returns the exact Mainnet validation key as plain text.
+- Test Pi Browser sign-in in the registered Mainnet app.
+- Test responsive layout and fullscreen behavior at mobile, tablet, and desktop widths.
+- Confirm that no Testnet endpoint, credential, payment ledger, or validation material is loaded by this deployment.
+- Keep payment metadata and paid-feature claims disabled until a separately approved and tested financial implementation exists.
 
 ## Official references
 
-- PiNet: https://developers.minepi.com/docs/build-first-app/PiNet
+- Pi Developer documentation: https://developers.minepi.com/docs/
 - Pi Sign-in: https://developers.minepi.com/docs/use-native-features/PiSignIn
-- Metadata Support Type: https://developers.minepi.com/docs/accept-payment/MetadataSupportType
+- PiNet: https://developers.minepi.com/docs/build-first-app/PiNet
