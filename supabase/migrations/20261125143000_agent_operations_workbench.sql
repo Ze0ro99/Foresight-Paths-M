@@ -1,4 +1,4 @@
--- Testnet-only, authenticated agent workbench.
+-- Mainnet identity-scoped agent workbench; simulation only, no chain execution.
 -- Private user records are accessible only to the service-role-backed Edge Function.
 create table if not exists public.user_agents (
   id uuid primary key default gen_random_uuid(),
@@ -109,7 +109,7 @@ create policy "service role manages agent run limits" on public.agent_run_limits
 create or replace function public.claim_agent_run_slot(p_owner_pi_uid text)
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
