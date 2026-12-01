@@ -87,7 +87,7 @@ export function computeFeeEconomicsStrategies(
 export const PIRC_STANDARDS_SEPARATION = [
   {
     id: 'pi-native-subscriptions',
-    name: 'Pi Native Subscription Contract v1',
+    name: 'Pi Subscription (disabled)',
     classification: 'official' as const,
     sourceRepo: 'Pi Developer Documentation (Official)',
     statusAr: 'غير مفعّل في إصدار Mainnet؛ لا يتم تقديمه كخدمة أو تكامل متاح',
