@@ -3,6 +3,7 @@ import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import {
   createMcpJsonRpcError,
   FORESIGHT_MCP_PROTOCOL_VERSION,
+  FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
   FORESIGHT_MCP_SERVER_INFO,
   FORESIGHT_MCP_TOOLS,
   isValidJsonRpcId,
@@ -16,7 +17,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'content-type, accept, mcp-protocol-version',
-  'Mcp-Protocol-Version': FORESIGHT_MCP_PROTOCOL_VERSION,
+  'Access-Control-Expose-Headers': 'Mcp-Protocol-Version',
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
 };
@@ -54,8 +55,11 @@ const DATASETS = {
   },
 } as const;
 
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: CORS_HEADERS });
+function json(body: unknown, status = 200, protocolVersion?: string) {
+  const headers = protocolVersion
+    ? { ...CORS_HEADERS, 'Mcp-Protocol-Version': protocolVersion }
+    : CORS_HEADERS;
+  return NextResponse.json(body, { status, headers });
 }
 
 function getPublicSupabaseConfig() {
@@ -92,7 +96,7 @@ async function readPublicDataset(
   return rows;
 }
 
-function toolResult(id: string | number | null | undefined, data: unknown) {
+function toolResult(id: string | number | null | undefined, data: unknown, protocolVersion: string) {
   const payload = { ok: true, data };
   return json({
     jsonrpc: '2.0',
@@ -102,10 +106,10 @@ function toolResult(id: string | number | null | undefined, data: unknown) {
       structuredContent: payload,
       isError: false,
     },
-  });
+  }, 200, protocolVersion);
 }
 
-function toolError(id: string | number | null | undefined, message: string, status = 200) {
+function toolError(id: string | number | null | undefined, message: string, protocolVersion: string, status = 200) {
   const payload = { ok: false, error: message, readOnly: true };
   return json({
     jsonrpc: '2.0',
@@ -115,7 +119,7 @@ function toolError(id: string | number | null | undefined, message: string, stat
       structuredContent: payload,
       isError: true,
     },
-  }, status);
+  }, status, protocolVersion);
 }
 
 export async function OPTIONS() {
@@ -142,15 +146,16 @@ export async function POST(request: NextRequest) {
     return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request is required.'), 400);
   }
 
-  if (body.method === 'notifications/initialized') {
-    return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
+  const requestedProtocol = request.headers.get('mcp-protocol-version');
+  if (body.method !== 'initialize' && requestedProtocol && !FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(requestedProtocol)) {
+    return json(createMcpJsonRpcError(body.id as string | number | null, -32600, 'Unsupported MCP protocol version.'), 400);
   }
+  const responseProtocol = requestedProtocol && FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(requestedProtocol)
+    ? requestedProtocol
+    : FORESIGHT_MCP_PROTOCOL_VERSION;
 
-  if (body.method !== 'initialize') {
-    const requestedProtocol = request.headers.get('mcp-protocol-version');
-    if (requestedProtocol && requestedProtocol !== FORESIGHT_MCP_PROTOCOL_VERSION) {
-      return json(createMcpJsonRpcError(body.id as string | number | null, -32600, 'Unsupported MCP protocol version.'), 400);
-    }
+  if (body.method === 'notifications/initialized') {
+    return new NextResponse(null, { status: 202, headers: { ...CORS_HEADERS, 'Mcp-Protocol-Version': responseProtocol } });
   }
 
   if (body.method === 'initialize') {
@@ -158,20 +163,23 @@ export async function POST(request: NextRequest) {
       ? body.params as Record<string, unknown>
       : {};
     const requestedVersion = params.protocolVersion;
+    const negotiatedProtocol = typeof requestedVersion === 'string' && FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(requestedVersion)
+      ? requestedVersion
+      : FORESIGHT_MCP_PROTOCOL_VERSION;
     return json({
       jsonrpc: '2.0',
       id: body.id ?? null,
       result: {
-        protocolVersion: requestedVersion === FORESIGHT_MCP_PROTOCOL_VERSION ? requestedVersion : FORESIGHT_MCP_PROTOCOL_VERSION,
+        protocolVersion: negotiatedProtocol,
         capabilities: { tools: { listChanged: false } },
         serverInfo: FORESIGHT_MCP_SERVER_INFO,
         instructions: 'Read-only public Foresight Paths Mainnet data only. No payments, signing, transfers, agent execution, or contract deployment are available through this MCP endpoint.',
       },
-    });
+    }, 200, negotiatedProtocol);
   }
 
   if (body.method === 'ping') {
-    return json({ jsonrpc: '2.0', id: body.id ?? null, result: {} });
+    return json({ jsonrpc: '2.0', id: body.id ?? null, result: {} }, 200, responseProtocol);
   }
 
   if (body.method === 'tools/list') {
@@ -179,7 +187,7 @@ export async function POST(request: NextRequest) {
       jsonrpc: '2.0',
       id: body.id ?? null,
       result: { tools: FORESIGHT_MCP_TOOLS },
-    });
+    }, 200, responseProtocol);
   }
 
   if (body.method === 'tools/call') {
@@ -189,11 +197,11 @@ export async function POST(request: NextRequest) {
     const toolName = typeof params.name === 'string' ? params.name : '';
     const dataset = DATASETS[toolName as keyof typeof DATASETS];
     if (!dataset) {
-      return json(createMcpJsonRpcError(body.id as string | number | null, -32602, 'Unknown read-only tool.'), 400);
+      return json(createMcpJsonRpcError(body.id as string | number | null, -32602, 'Unknown read-only tool.'), 400, responseProtocol);
     }
 
     const normalized = normalizeForesightMcpArguments(toolName, params.arguments);
-    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error);
+    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error, responseProtocol);
 
     try {
       const filters = dataset.filters(normalized.value as never) as Record<string, string>;
@@ -210,11 +218,11 @@ export async function POST(request: NextRequest) {
         limit: normalized.value.limit,
         source: 'Supabase public read-only dataset',
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
-      });
+      }, responseProtocol);
     } catch {
-      return toolError(body.id as string | number | null, 'The public data service is temporarily unavailable. No external action was taken.');
+      return toolError(body.id as string | number | null, 'The public data service is temporarily unavailable. No external action was taken.', responseProtocol);
     }
   }
 
-  return json(createMcpJsonRpcError(body.id as string | number | null, -32601, 'Method not found.'), 400);
+  return json(createMcpJsonRpcError(body.id as string | number | null, -32601, 'Method not found.'), 400, responseProtocol);
 }
