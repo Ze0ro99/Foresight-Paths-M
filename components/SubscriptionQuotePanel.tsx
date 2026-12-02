@@ -113,7 +113,7 @@ export default function SubscriptionQuotePanel() {
             </div>
           ))}
           <div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3 sm:col-span-2">
-            <p className="text-[10px] text-slate-400">Estimated recipient net across periods</p>
+            <p className="text-[10px] text-slate-400">Illustrative amount after a hypothetical platform fee</p>
             <p className="mt-1 font-mono text-lg font-semibold text-emerald-200">{quote.totalNetAmountPi} Pi</p>
           </div>
         </div>
