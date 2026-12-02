@@ -78,7 +78,12 @@ export default function ResearchWorkspace() {
   );
 
   useEffect(() => {
-    const savedLocale = window.localStorage.getItem('foresight-paths.locale');
+    let savedLocale: string | null = null;
+    try {
+      savedLocale = window.localStorage.getItem('foresight-paths.locale');
+    } catch {
+      // Storage may be unavailable in privacy-restricted browser contexts.
+    }
     if (savedLocale === 'ar' || savedLocale === 'en' || savedLocale === 'fr' || savedLocale === 'id' || savedLocale === 'vi') {
       setLocale(savedLocale);
     }
@@ -89,7 +94,11 @@ export default function ResearchWorkspace() {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
     if (localeReady) {
-      window.localStorage.setItem('foresight-paths.locale', locale);
+      try {
+        window.localStorage.setItem('foresight-paths.locale', locale);
+      } catch {
+        // Keep the in-memory language selection when storage is unavailable.
+      }
     }
   }, [locale, localeReady]);
 
