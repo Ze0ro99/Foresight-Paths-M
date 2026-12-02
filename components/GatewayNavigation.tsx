@@ -70,20 +70,21 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     >
       <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto">
         {GATEWAYS.map(({ id, href, icon: Icon, label }) => {
-          const active = href === '/'
-            ? pathname === '/'
-            : pathname === href || pathname.startsWith(\`\${href}/\`);
+          const active =
+            href === '/'
+              ? pathname === '/'
+              : pathname === href || pathname.startsWith(href + '/');
 
           return (
             <Link
               key={id}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={\`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 \${
+              className={
                 active
-                  ? 'border-cyan-300/50 bg-cyan-300/15 text-white'
-                  : 'border-white/10 bg-white/[0.035] text-slate-200 hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white'
-              }\`}
+                  ? 'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-cyan-300/50 bg-cyan-300/15 px-3 py-2 text-[11px] font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300'
+                  : 'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300'
+              }
             >
               <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-200" aria-hidden="true" />
               <span>{label[ar ? 0 : 1]}</span>
