@@ -87,7 +87,7 @@ export default function TopNav({
               className="h-3.5 w-3.5 text-[#C084FC]"
               aria-hidden="true"
             />
-            <span>{isProMode ? (locale === 'ar' ? 'الوضع البسيط' : 'Simple Mode') : (locale === 'ar' ? 'وضع المحترفين' : 'Pro Mode')}</span>
+            <span>{isProMode ? (locale === 'ar' ? 'الوضع البسيط' : 'Simple Mode') : (locale === 'ar' ? 'الوضع المتقدم' : 'Advanced Mode')}</span>
           </button>
         </div>
 
