@@ -11,7 +11,7 @@ Official references:
 
 - [x] English application name: **Foresight Paths**.
 - [x] English application description and Open Graph metadata.
-- [x] English is the default UI language; other translations remain selectable.
+- [x] English is the only selectable UI language in the Mainnet edition.
 - [x] Mainnet Pi SDK initialization (sandbox: false) and server-side identity verification.
 - [x] Application logo asset included at public/logo.svg.
 - [x] Public privacy policy at /privacy.
@@ -31,7 +31,7 @@ Official references:
 - [x] Public URL inspection is passive, SSRF-protected, rate-limited, and does not execute target code.
 - [x] Agent, contract, marketplace, and subscription artifacts are labelled as drafts/previews.
 - [x] Public health and Pi verification endpoints avoid exposing secret names or key formats.
-- [ ] Obtain a READY Vercel deployment for the exact current GitHub commit and run the documented smoke tests.
+- [ ] Obtain a READY Vercel deployment for the exact current GitHub commit and run the documented smoke tests. GitHub Actions now passes on the current exact head; Vercel's Git clone still fails before build.
 - [ ] Verify Pi Browser authentication on the exact registered Mainnet app domain.
 - [ ] Verify news ingestion and global map coverage with live upstream sources.
 - [ ] Review the privacy policy contact method and retention process before public submission.
@@ -59,4 +59,4 @@ Official references:
 
 ## Current release status
 
-The source branch is under development. GitHub Actions has passed on earlier exact commits, but the current head still needs its own successful run. Vercel's Git deployment has failed during repository cloning and a direct deployment attempt was blocked by the Hobby daily deployment limit. No old deployment is accepted as proof of current-head readiness.
+The source branch is under development. GitHub Actions passes on exact head a4cb0e3 (lint, tests, TypeScript, Deno checks, dependency audit, and production build). Vercel's Git deployment still fails during repository cloning before build. No old deployment is accepted as proof of current-head readiness.
