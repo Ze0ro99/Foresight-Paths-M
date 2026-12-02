@@ -62,7 +62,7 @@ export default function ResearchWorkspace() {
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
-  const [locale, setLocale] = useState<AppLocale>('ar');
+  const [locale, setLocale] = useState<AppLocale>('en');
   const [globalSignals, setGlobalSignals] = useState<GlobalSensedSignal[]>([]);
   const [lastSenseUtc, setLastSenseUtc] = useState<string | null>(null);
   const [senseCoverageNote, setSenseCoverageNote] = useState<string | null>(null);
