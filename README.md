@@ -13,10 +13,10 @@
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M">GitHub</a> ·
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M/pulls">Pull requests</a> ·
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M/actions">CI</a> ·
-  <a href="https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/privacy">Privacy policy (deployment required)</a>
+  <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 2 December 2026:** Mainnet foundation and scheduled data ingestion are active in the dedicated Supabase project. The release PR is still Draft. Vercel's latest Git deployment failed before the build at the clone step, so there is not yet a READY deployment or a verified Pi Browser production experience. Payments, subscriptions, signing, payouts, entitlements, and hosted agent execution remain disabled.
+> **Release status — 2 December 2026:** The Mainnet foundation has passed exact-head GitHub Actions CI and the dedicated Supabase project is actively ingesting news, vulnerability, and geospatial data. Vercel has not produced a READY deployment: the latest Git deployment failed before the application build at the repository-clone step. Pi Browser production sign-in and Pi Developer Portal validation remain unverified. Payments, subscriptions, signing, payouts, entitlements, and hosted agent execution remain disabled.
 
 ## Product
 
@@ -66,7 +66,7 @@ The Mainnet Supabase project is `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev
 
 | Pipeline | Schedule | Current stored rows (last audit) |
 |---|---:|---:|
-| News refresh | Every 5 minutes | 46 news articles |
+| News refresh | Every 5 minutes | 50 news articles |
 | CISA KEV refresh | Every 15 minutes | 100 cached vulnerability records |
 | USGS / NASA hazard refresh | Every 15 minutes | 17 geolocated event records |
 
