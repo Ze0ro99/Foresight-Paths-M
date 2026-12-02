@@ -32,6 +32,48 @@ import {
   TRACK_I18N,
 } from './i18n-data';
 
+const LOCALE_STORAGE_KEY = 'foresight-paths.locale';
+const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi'];
+const localeListeners = new Set<() => void>();
+let inMemoryLocale: AppLocale = 'en';
+
+export function getStoredLocaleSnapshot(): AppLocale {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return SUPPORTED_LOCALES.includes(savedLocale as AppLocale)
+      ? (savedLocale as AppLocale)
+      : inMemoryLocale;
+  } catch {
+    return inMemoryLocale;
+  }
+}
+
+export function getServerLocaleSnapshot(): AppLocale {
+  return 'en';
+}
+
+export function subscribeToLocale(listener: () => void) {
+  localeListeners.add(listener);
+  if (typeof window !== 'undefined') window.addEventListener('storage', listener);
+  return () => {
+    localeListeners.delete(listener);
+    if (typeof window !== 'undefined') window.removeEventListener('storage', listener);
+  };
+}
+
+export function setStoredLocale(locale: AppLocale) {
+  inMemoryLocale = locale;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Preserve the selection in memory when browser storage is restricted.
+    }
+  }
+  localeListeners.forEach((listener) => listener());
+}
+
 export const LOCALE_OPTIONS: {
   code: AppLocale;
   nativeLabel: string;
