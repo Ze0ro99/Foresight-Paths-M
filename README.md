@@ -180,7 +180,7 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [x] Public RLS enabled and Supabase security/health advisor checks currently clear.
 - [x] URL inspection and project-idea recommendation routes in the codebase.
 - [x] Fee and subscription quote calculations remain non-binding and fail closed.
-- [ ] Exact-head CI includes all four Edge Functions and passes.
+- [x] Exact-head GitHub Actions passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on the current commit.
 - [ ] Vercel Preview is READY for the same commit as GitHub.
 - [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
 - [ ] PiNet domain and metadata verified.
