@@ -11,7 +11,8 @@ test('Pi verification route bounds identity requests and rejects financial actio
   assert.match(route, /paymentsEnabled: false/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
-  assert.match(route, /status: 403/);
+  assert.match(route, /status: 'financial_operations_disabled'/);
+  assert.match(route, /\}, 403\);/);
   assert.doesNotMatch(route, /req\.json\(\)/);
 });
 
