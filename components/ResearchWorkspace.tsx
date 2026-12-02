@@ -22,7 +22,6 @@ import {
 } from '@/lib/world-monitor-engine';
 import { UI_COPY, getServerLocaleSnapshot, getStoredLocaleSnapshot, localizeEvent, setStoredLocale, subscribeToLocale } from '@/lib/i18n';
 import {
-  AppLocale,
   EventDraftInput,
   GeoCoordinates,
   GlobalSensedSignal,
