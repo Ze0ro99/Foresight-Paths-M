@@ -84,7 +84,7 @@ export default function SubscriptionQuotePanel() {
             inputMode="decimal"
             autoComplete="off"
             value={pricePi}
-            onChange={(event) => setPricePi(event.target.value)}
+            onChange={(event) => { setPricePi(event.target.value); setQuote(null); setNetworkFee(null); }}
             className="w-full rounded-lg border border-slate-700 bg-[#070B14] px-3 py-2.5 font-mono text-sm text-white outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
           />
         </label>
@@ -96,7 +96,7 @@ export default function SubscriptionQuotePanel() {
             max="120"
             step="1"
             value={periods}
-            onChange={(event) => setPeriods(event.target.value)}
+            onChange={(event) => { setPeriods(event.target.value); setQuote(null); setNetworkFee(null); }}
             className="w-full rounded-lg border border-slate-700 bg-[#070B14] px-3 py-2.5 font-mono text-sm text-white outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
           />
         </label>
