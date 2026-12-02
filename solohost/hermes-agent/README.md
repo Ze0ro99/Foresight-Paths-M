@@ -13,7 +13,7 @@ This package installs Hermes Agent locally through Pi Desktop SoloHost and conne
 
 This package does not provide Pi wallet access. It cannot initiate Pi payments, recurring billing, signing, transfers, A2U, contract deployment, or x402 settlement. The Foresight MCP endpoint only reads public RLS-protected datasets through the Supabase publishable key.
 
-The Gemini key entered here is stored in the local SoloHost environment and is separate from the Vercel production secret. Use a dedicated key if you want separate usage accounting.
+The Gemini key entered here is stored in the local SoloHost environment and is separate from the Vercel production secret. Use a dedicated key if you want separate usage accounting. The local Hermes gateway API key is generated automatically, stored in the private named volume, and shared only between the two local containers.
 
 ## Install
 
