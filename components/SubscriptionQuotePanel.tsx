@@ -122,7 +122,7 @@ export default function SubscriptionQuotePanel() {
       <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/15 bg-amber-300/[0.05] p-3 text-[11px] leading-relaxed text-amber-100/80">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide. No wallet approval, payment, allowance, renewal, or entitlement is created. Pi network fees are separate and are not included.
+          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide. No wallet approval, payment, allowance, renewal, or entitlement is created. The reviewed subscription contract drafts do not establish a platform-fee split; this net figure is illustrative only. Pi network fees are separate and are not included.
         </p>
       </div>
     </section>
