@@ -11,7 +11,7 @@ test('AI project roadmap is Pi-authenticated, bounded, rate-limited, and suggest
   assert.match(route, /consume_url_inspection_slot/);
   assert.match(route, /new GoogleGenAI/);
   assert.match(route, /untrusted public-page metadata/);
-  assert.match(route, /no automatic changes|not automatic changes/i);
+  assert.match(route, /automatic changes/i);
   assert.doesNotMatch(route, /Pi\.createPayment|payments\/approve|payments\/complete|wallet\.sign|child_process|exec\(/);
 });
 

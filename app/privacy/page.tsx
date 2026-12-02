@@ -46,8 +46,8 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-2">
           <h2 className="text-xl font-semibold">3. AI analysis and external services</h2>
           <p className="leading-7 text-slate-300">
-            When you request AI analysis, the event description and relevant context you submit may be sent to
-            Google Gemini to generate an analysis. Do not submit passwords, private keys, payment credentials,
+            When you request AI analysis or an AI project roadmap, the event description, relevant context you submit,
+            and bounded public-page metadata from an app scan may be sent to Google Gemini to generate suggestions. Do not submit passwords, private keys, payment credentials,
             confidential personal information, or material you are not authorized to share. Public URL inspection
             fetches limited public page metadata on the server; it does not execute the target site&apos;s code or perform
             penetration testing.

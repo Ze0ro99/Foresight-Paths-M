@@ -8,7 +8,7 @@ import {
 
 test('fee strategy catalogue makes no unsupported fixed-fee or savings claims', () => {
   const strategies = computeFeeEconomicsStrategies();
-  assert.equal(DEFAULT_PLAN_PRICE_PI, 0.0001);
+  assert.equal(DEFAULT_PLAN_PRICE_PI, 0);
   assert.ok(strategies.length >= 5);
   assert.ok(strategies.every((strategy) => strategy.effectiveGasRatioPct === null));
   assert.ok(strategies.some((strategy) => strategy.id === 'direct-onchain' && strategy.readinessStatusAr.includes('Mainnet') && strategy.readinessStatusAr.includes('Testnet')));

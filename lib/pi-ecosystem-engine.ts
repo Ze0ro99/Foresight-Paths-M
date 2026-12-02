@@ -7,7 +7,7 @@ import {
 } from './types';
 import { FEE_STRATEGIES_I18N, THREAT_PRESETS_I18N } from './i18n-data';
 
-export const DEFAULT_PLAN_PRICE_PI = 0.0001; // Illustrative example only; actual Pi service pricing is registered in the Developer Portal.
+export const DEFAULT_PLAN_PRICE_PI = 0; // No Mainnet default price; plans and service fees are not configured or charged.
 
 export interface FeeEconomicsStrategy {
   id: string;
