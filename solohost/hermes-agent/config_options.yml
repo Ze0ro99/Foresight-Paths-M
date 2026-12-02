@@ -42,11 +42,3 @@ fields:
   - name: FORESIGHT_MCP_URL
     type: hidden
     default: "https://foresight-paths-mainnet.vercel.app/api/mcp"
-
-  - name: UID
-    type: hidden
-    default: "1000"
-
-  - name: GID
-    type: hidden
-    default: "1000"
