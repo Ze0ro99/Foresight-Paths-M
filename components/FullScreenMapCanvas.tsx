@@ -411,8 +411,8 @@ export default function FullScreenMapCanvas({
       {isProMode && (
         <div role="status" className="border-b border-violet-400/20 bg-violet-950/40 px-3 py-2 text-center text-[11px] text-violet-100">
           {locale === 'ar'
-            ? 'وضع المحترفين: الأحداث والمسارات التوضيحية محاكاة وليست بلاغات حية مؤكدة.'
-            : 'Pro Mode: scenario events and projections are simulations, not verified live incident reports.'}
+            ? 'وضع البحث المتقدم: الأحداث والمسارات التوضيحية محاكاة وليست بلاغات حية مؤكدة.'
+            : 'Advanced research mode: scenario events and projections are simulations, not verified live incident reports.'}
         </div>
       )}
       {/* Compact Mobile-Only Action Strip (<640px) so map keeps maximum vertical space */}
