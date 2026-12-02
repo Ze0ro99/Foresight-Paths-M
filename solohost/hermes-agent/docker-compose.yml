@@ -74,6 +74,8 @@ services:
       HERMES_HOME: /home/hermes/.hermes
       HERMES_UID: '${UID:-1000}'
       HERMES_GID: '${GID:-1000}'
+      API_SERVER_ENABLED: 'true'
+      API_SERVER_HOST: '0.0.0.0'
       GEMINI_API_KEY: '${GEMINI_API_KEY}'
       HERMES_MODEL: '${HERMES_MODEL:-gemini-3.8-flash}'
       FORESIGHT_MCP_URL: '${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}'
