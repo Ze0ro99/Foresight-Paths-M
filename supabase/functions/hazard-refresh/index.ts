@@ -241,5 +241,5 @@ Deno.serve(async (request: Request) => {
     fetchedAtUtc: new Date().toISOString(),
     sources: { usgs, eonet },
     coverageNote: "Only source-attributed USGS and NASA EONET events with validated timestamps and coordinates are stored. No synthetic events or invented severity scores are used.",
-  }, { status: successes > 0 ? 200 : 503 });
+  }, successes > 0 ? 200 : 503);
 });
