@@ -8,6 +8,7 @@ This package installs Hermes Agent locally through Pi Desktop SoloHost and conne
 - Gemini model access using a key entered in the SoloHost install form
 - Read-only Foresight tools for public news, active hazards, risk assessments, source status, and approved Mainnet agent templates
 - Persistent Hermes configuration and workspace volumes
+- An automatically installed Foresight agent-builder skill that writes draft agent specs to the local workspace
 
 ## Safety boundary
 
