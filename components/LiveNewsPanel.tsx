@@ -81,7 +81,7 @@ export default function LiveNewsPanel({ locale }: { locale: string }) {
           <p className="mt-1 text-[11px] text-white/50">
             {data?.fallbackProvider
               ? (ar ? 'مصدر احتياطي: BBC News RSS' : 'Fallback source: BBC News RSS')
-              : (ar ? 'فهرسة الأخبار العالمية · تحديث تلقائي كل دقيقتين' : 'Global news index · auto-refresh every 2 minutes')}
+              : `${data?.source ?? (ar ? 'فهرسة الأخبار العالمية' : 'Global news index')} · ${ar ? 'تحديث تلقائي كل دقيقتين' : 'auto-refresh every 2 minutes'}`}
           </p>
         </div>
         <button
