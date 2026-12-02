@@ -3,30 +3,30 @@
 ## Identity and network isolation
 - [ ] Pi Developer Portal app is independently registered as **Pi Network (Mainnet)**; network selection is immutable.
 - [ ] Production domain is configured on that exact Mainnet app.
-- [ ] Pi SDK v2 loads from the official SDK CDN and initializes with `sandbox: false`.
-- [ ] The frontend requests only the `username` scope.
-- [ ] The backend verifies the access token with the official Platform API `GET /v2/me` using `Authorization: Bearer`.
-- [ ] The returned UID and username are encrypted into a Secure, HttpOnly, SameSite cookie.
-- [ ] The Server API Key is not required for identity verification and is never exposed to the browser.
+- [x] Pi SDK v2 loads from the official SDK CDN and initializes with `sandbox: false` in the codebase.
+- [x] The frontend requests only the `username` scope in the codebase.
+- [x] The backend verifies the access token with the official Platform API `GET /v2/me` using `Authorization: Bearer`.
+- [x] The returned UID and username are encrypted into a Secure, HttpOnly, SameSite cookie.
+- [x] The Server API Key is not required for identity verification and is never exposed to the browser by the identity flow.
 
 ## Backend and data
-- [ ] This deployment uses Supabase project `foresight-paths-mainnet` only.
-- [ ] Public data tables have RLS enabled and public access is read-only.
-- [ ] Private user data is service-role-only; no browser-side privileged key.
-- [ ] No Testnet ledger, payment intent, Testnet Horizon endpoint, wallet, or validation key is imported.
+- [x] The Mainnet environment configuration targets Supabase project `foresight-paths-mainnet` only.
+- [x] The audited public tables have RLS enabled and no anonymous/authenticated public write policies were found.
+- [x] Private user/agent data uses server-side elevated access; no browser-side privileged key is configured.
+- [x] No Testnet ledger, payment intent, Testnet Horizon endpoint, wallet, or validation key is reused.
 
 ## Financial safety
-- [ ] Pi payments: disabled.
-- [ ] A2U payouts: disabled.
-- [ ] Wallet signing and transfers: disabled.
-- [ ] Subscription billing and paid entitlements: disabled.
-- [ ] x402 settlement: disabled.
+- [x] Pi payments: disabled.
+- [x] A2U payouts: disabled.
+- [x] Wallet signing and transfers: disabled.
+- [x] Subscription billing and paid entitlements: disabled.
+- [x] x402 settlement: disabled.
 - [ ] No financial release flag may be enabled without separate written approval, complete reconciliation/refund/idempotency design, security review, and end-to-end Mainnet tests.
 
 ## Verification gates
-- [ ] GitHub Actions lint, unit tests, TypeScript and production build pass on the exact PR head SHA.
+- [x] GitHub Actions passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on the exact PR head SHA.
 - [ ] Vercel Preview is READY for the same SHA.
 - [ ] `/api/health`, `/api/pi/verify`, `/api/news`, and `/api/global-sense` respond as expected.
 - [ ] Pi Browser sign-in is verified against the registered Mainnet app and domain.
-- [ ] Supabase security and performance advisors have no unresolved critical findings.
+- [x] Supabase security and health checks currently report no findings; performance notices are informational.
 - [ ] Owner reviews the exact production deployment before promotion.
