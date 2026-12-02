@@ -34,3 +34,14 @@ It does not create or execute agents, deploy contracts, start subscriptions, app
 ## Operational boundary
 
 The Hermes runtime is separate from the Vercel web application. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
+
+
+## SoloHost package
+
+The companion package is in `solohost/hermes-agent/`:
+
+- `docker-compose.yml` — pinned Hermes Agent and Hermes WebUI containers, loopback-only UI, persistent named volumes
+- `config_options.yml` — install form for a local WebUI password and a dedicated Gemini API key
+- `README.md` — install and safety notes
+
+The package configures Hermes to connect to this Foresight MCP endpoint. It does not reuse the Vercel `GEMINI_API_KEY`; the operator supplies a dedicated key in SoloHost. No Pi wallet or payment credentials are requested.
