@@ -1,6 +1,6 @@
 # SoloHost + Hermes Integration Readiness
 
-Status: **Hermes SoloHost package prepared; runtime and hosted-app bridge remain unverified**. This document distinguishes the local Hermes package from the hosted Foresight Paths application.
+Status: **Hermes SoloHost package updated with a read-only Foresight MCP connector; hosted MCP deployment and local runtime validation remain pending**. Hermes connects outbound to the hosted public-data endpoint; the hosted app does not connect inbound to the local dashboard.
 
 ## Current verified boundary
 
@@ -12,7 +12,7 @@ Status: **Hermes SoloHost package prepared; runtime and hosted-app bridge remain
 - The package's dashboard is mapped to `127.0.0.1:19119`, has a required local password, and generates a persistent dashboard signing secret in its named data volume.
 - The package has a local Docker Model Runner mode, a native Gemini provider mode, and a custom HTTPS OpenAI-compatible provider mode.
 - The SoloHost form does not request Pi Mainnet API credentials, Pi wallet seeds, signing keys, or Supabase elevated keys.
-- This local Hermes package is **not connected** to the Vercel-hosted Foresight Paths app or its Supabase project.
+- The package connects to the hosted app only through `https://foresight-paths-mainnet.vercel.app/api/mcp`, a public read-only MCP endpoint. It has no direct Supabase connection and receives no elevated keys.
 
 ## Hermes image and provider references
 
@@ -29,6 +29,7 @@ Hermes' native Gemini provider uses `GEMINI_API_KEY` or `GOOGLE_API_KEY`; it doe
 - `solohost/hermes/docker-compose.yml`
 - `solohost/hermes/config_options.yml`
 - `solohost/hermes/README.md`
+- `solohost/hermes/skills/foresight-agent-builder/SKILL.md`
 
 Static checks completed:
 - Both YAML files parse.
@@ -48,7 +49,7 @@ Not completed:
 1. **Foresight Paths web app** remains the user-facing research interface and source-attributed read-only data surface.
 2. **Hermes on SoloHost** is a separately isolated, device-local assistant for drafting agent specifications, Soroban contract source, tests, and technical reports.
 3. **Hosted cloud-agent API** remains fail-closed until an authenticated, bounded, audited execution service is implemented and independently tested.
-4. **Remote Hermes bridge** is not configured. A Vercel server cannot directly reach a user's localhost-only SoloHost service. Connecting the hosted app to Hermes requires a separately approved, authenticated network bridge (for example, a private tunnel or operator-hosted gateway); do not expose the local dashboard publicly or bypass its authentication.
+4. **Hermes data connection** is outbound-only: the local Hermes runtime calls the hosted Foresight read-only MCP endpoint. The hosted Vercel app does not call the user's localhost dashboard, and no private tunnel is required. Do not expose the local dashboard publicly or bypass its authentication.
 5. **Pi payments and contract deployment** are separate concerns. A Hermes session, generated source file, successful local test, or SoloHost installation never implies a payment, settlement, subscription, entitlement, or Mainnet deployment.
 
 ## Hermes operating modes
@@ -80,7 +81,7 @@ Not enabled:
 1. Submit the exact package files to SoloHost's authoritative validator and fix any reported issues.
 2. Install on a disposable Pi Desktop profile and verify the dashboard login, selected model provider, workspace write/read, restart persistence, and clean uninstall.
 3. Confirm that the device has Docker Model Runner enabled before choosing the local model option; otherwise choose Gemini or a verified custom provider.
-4. If the hosted Foresight Paths UI must call Hermes, select and authorize a secure remote bridge. Keep the local dashboard loopback-bound and authenticated.
+4. Verify Hermes can initialize the Foresight MCP connection, list the six allowed tools, and call each read-only tool after the production MCP endpoint is deployed. Keep the local dashboard loopback-bound and authenticated.
 5. Keep `POST /api/cloud-agent/run` returning 503 until server-side authentication, allowlisted capabilities, rate limits, idempotency, cancellation, durable audit records, and security tests exist.
 6. Keep Mainnet wallet operations, payments, subscriptions, x402 settlement, signing, A2U, and contract deployment disabled until the separate official Pi release and owner approval.
 
