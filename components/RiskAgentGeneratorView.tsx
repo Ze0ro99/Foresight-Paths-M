@@ -436,22 +436,6 @@ export default function RiskAgentGeneratorView({
     URL.revokeObjectURL(url);
   };
 
-  const handlePublishToGovernance = () => {
-    const newProposal: GovernanceProposal = {
-      id: `prop-${Date.now()}`,
-      title: `${ui.publishedPrefix} ${effectiveTitle}`,
-      kind: artifactTab === 'soroban' ? 'soroban_contract' : 'mcp_agent',
-      riskScorePct: bundle.riskScorePct,
-      pricePi: 0,
-      status: 'voting',
-      votesFor: 0,
-      votesAgainst: 0,
-      quorumRequired: 1,
-      summary: ui.publishedSummary(bundle.estimatedPiCost),
-      artifactSnippet: activeArtifactContent.split('\n').slice(0, 3).join(' '),
-    };
-    setProposals((prev) => [newProposal, ...prev]);
-  };
 
   const handleCastVote = (proposalId: string, dir: 'for' | 'against') => {
     if (votedIds[proposalId]) return;
@@ -481,7 +465,7 @@ export default function RiskAgentGeneratorView({
             <h3 className="text-base font-bold text-white">{ui.sectionHeading}</h3>
           </div>
           <span className="font-latin-math text-xs text-[#A5B4FC]">
-            Scenario inputs · no live oracle or network breaker
+            Scenario inputs · manual assumptions only; no live oracle or network action
           </span>
         </div>
 
@@ -649,13 +633,6 @@ export default function RiskAgentGeneratorView({
               </ul>
             </div>
 
-            <button
-              type="button"
-              onClick={handlePublishToGovernance}
-              className="w-full rounded-md bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6D28D9] transition-colors"
-            >
-              {ui.publishGovBtn}
-            </button>
           </div>
 
           {/* Code Export Tabs */}
