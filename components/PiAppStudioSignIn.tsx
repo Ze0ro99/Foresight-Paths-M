@@ -138,9 +138,11 @@ export default function PiAppStudioSignIn() {
           <button type="button" disabled={busy} onClick={signIn} className="rounded bg-[#7C3AED] px-3 py-2 font-semibold disabled:opacity-50">
             {busy ? 'Signing in…' : 'Pi Sign-In'}
           </button>
-          <button type="button" disabled={busy} onClick={signInWithOAuth} className="rounded border border-white/20 px-3 py-2 font-semibold disabled:opacity-50">
-            Pi OAuth Sign-In
-          </button>
+          {process.env.NEXT_PUBLIC_PI_OAUTH_CLIENT_ID && process.env.NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI ? (
+            <button type="button" disabled={busy} onClick={signInWithOAuth} className="rounded border border-white/20 px-3 py-2 font-semibold disabled:opacity-50">
+              Pi OAuth Sign-In
+            </button>
+          ) : null}
         </>
       )}
       {error && <span role="alert" className="max-w-64 text-rose-300">{error}</span>}
