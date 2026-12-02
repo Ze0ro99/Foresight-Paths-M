@@ -32,7 +32,8 @@ Official references:
 - [x] Public URL inspection is passive, SSRF-protected, rate-limited, and does not execute target code.
 - [x] Agent, contract, marketplace, and subscription artifacts are labelled as drafts/previews.
 - [x] Public health and Pi verification endpoints avoid exposing secret names or key formats.
-- [ ] Obtain a READY Vercel deployment for the exact current GitHub commit and run the documented smoke tests. GitHub Actions now passes on the current exact head; Vercel's Git clone still fails before build.
+- [x] Exact-head GitHub Actions passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Supabase Edge Functions, and production build.
+- [ ] Obtain a READY Vercel deployment for that exact commit and run the documented smoke tests. Vercel's Git clone still fails before build.
 - [ ] Verify Pi Browser authentication on the exact registered Mainnet app domain.
 - [ ] Verify news ingestion and global map coverage with live upstream sources.
 - [ ] Review the privacy policy contact method and retention process before public submission.
