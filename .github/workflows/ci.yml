@@ -46,6 +46,11 @@ jobs:
         with:
           deno-version: v2.x
       - name: Check Supabase Edge Functions
-        run: deno check supabase/functions/agent-workbench/index.ts supabase/functions/news-refresh/index.ts
+        run: |
+          deno check \
+            supabase/functions/agent-workbench/index.ts \
+            supabase/functions/news-refresh/index.ts \
+            supabase/functions/cisa-kev-refresh/index.ts \
+            supabase/functions/hazard-refresh/index.ts
       - name: Production build
         run: npm run build
