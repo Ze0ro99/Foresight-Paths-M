@@ -6,6 +6,10 @@ import { Analytics } from '@vercel/analytics/next';
 import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+      'https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app',
+  ),
   icons: { icon: '/foresight-paths-observatory.webp', apple: '/foresight-paths-observatory.webp' },
   title: 'Foresight Paths Observatory — Global Intelligence & Strategic Analysis',
   description:

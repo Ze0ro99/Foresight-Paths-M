@@ -35,7 +35,7 @@ The Mainnet Supabase URL and publishable key are configured for the dedicated pr
 - The latest deployment record observed during this audit was created from an earlier commit (`a4cb0e31899016db6489cebb66a5a62c297bb22a25af6da81ff8fd21b1bf4025`), is `ERROR`, and has no Production target.
 - Vercel also reported the free-tier deployment API limit `api-deployments-free-per-day` had been exceeded, with a retry window of 24 hours. Repeated retries, new project creation, paid upgrades, or manual deployment workarounds are not approved.
 - There is no READY Preview for current head `357ee1047815eb68291245d98f00341d3062c73c1a4a3fad638342bfab2a639a`. Do not use an older deployment as evidence for this code.
-- GitHub Actions run #236 passed all CI stages on the exact current head, but CI success is not a substitute for a live Vercel deployment.
+- GitHub Actions run #241 passed all CI stages on the reviewed branch head, but CI success is not a substitute for a live Vercel deployment.
 
 ## Clone failure investigation
 
@@ -56,7 +56,7 @@ Repository access can independently cause the same symptom. Vercel's official er
 
 1. Confirm the Vercel GitHub App repository permission.
 2. Wait for the free deployment API limit to reset; do not upgrade or repeatedly retry.
-3. Obtain a READY Preview for exact commit `357ee1047815eb68291245d98f00341d3062c73c1a4a3fad638342bfab2a639a` (or a newer fully CI-passed head).
+3. Obtain a READY Preview for the exact PR #1 head SHA after the latest successful GitHub Actions run.
 4. With authorized Preview access, test `/api/health`, `/api/pi/verify`, `/api/news`, and `/api/global-sense`.
 5. Verify `/validation-key.txt` against the exact Mainnet key through Pi Portal.
 6. Test Pi Browser sign-in on the registered Mainnet domain.

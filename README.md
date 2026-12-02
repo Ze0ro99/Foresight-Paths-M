@@ -155,6 +155,7 @@ Set variables through Vercel Project Settings or an approved secret manager. Thi
 | `PI_APP_SESSION_SECRET` | Server secret | Encrypts application sessions; use a strong random value |
 | `PI_APP_VALIDATION_KEY` | Server secret | Exact Mainnet validation key served at `/validation-key.txt` |
 | `PINETWORK_API_KEY` | Server secret | Pi Platform Server API credential; never expose to clients |
+| `NEXT_PUBLIC_SITE_URL` | Public configuration | Canonical production origin for absolute social metadata URLs; change only after the final Pi Portal domain is confirmed | 
 | `SUPABASE_URL` | Server | Dedicated Mainnet Supabase URL |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public configuration | Same dedicated Mainnet Supabase URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public key | Supabase publishable key; RLS is the security boundary |

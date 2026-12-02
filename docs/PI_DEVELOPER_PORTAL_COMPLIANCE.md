@@ -3,7 +3,7 @@
 Audit date: **2026-12-02 (UTC)**  
 Repository: `Ze0ro99/Foresight-Paths-M`  
 Current reviewed branch: `feat/mainnet-independent-foundation`  
-Current reviewed commit: `357ee1047815eb68291245d98f00341d3062c73c1a4a3fad638342bfab2a639a`
+Current reviewed commit: `1ec03c14ce0850ee70de6886895ceaad15de2d51162b6d8ef89ba7caeb36adad`
 
 This is an engineering-to-documentation comparison. It is not Pi Core Team approval, Mainnet listing approval, security certification, hackathon registration, or proof of live Pi Browser behavior.
 
@@ -30,7 +30,7 @@ This is an engineering-to-documentation comparison. It is not Pi Core Team appro
 - The three scheduled refresh jobs are active: news every 5 minutes; CISA KEV and USGS/NASA hazards every 15 minutes.
 - Latest recorded row counts: 46 news articles, 100 CISA KEV cached items, 17 geolocated hazard events, 6 agent templates, and no persisted user-agent or agent-run rows.
 - Supabase security and health advisor checks returned no findings at the latest audit. Performance notices were informational unused-index suggestions; do not remove indexes without representative workload evidence.
-- GitHub Actions run **#236** passed on the exact current commit: production dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and Next.js production build.
+- GitHub Actions run **#241** passed on the exact reviewed commit `1ec03c14ce0850ee70de6886895ceaad15de2d51162b6d8ef89ba7caeb36adad`: production dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and Next.js production build.
 - Vercel has **no READY deployment** for the current head. Its latest recorded Git-source deployment is `ERROR` at `git_clone_failed` before the application build.
 - Pi Browser sign-in, validation-key delivery, registered portal domain, PiNet subdomain, and real app screenshots remain unverified without a live READY deployment.
 
