@@ -1,4 +1,4 @@
-name: CI
+name: Foresight Paths Mainnet CI
 
 on:
   push:
