@@ -75,7 +75,7 @@ services:
         )
         print("Configured Hermes with Gemini and the Foresight read-only MCP server.")
         PY
-        export API_SERVER_KEY="$(tr -d '\\r\\n' < /home/hermes/.hermes/.api_server_key)"
+        export API_SERVER_KEY="$(tr -d '\r\n' < /home/hermes/.hermes/.api_server_key)"
         if [ "${#API_SERVER_KEY}" -lt 32 ]; then
           echo 'Hermes gateway API key initialization failed.' >&2
           exit 1
