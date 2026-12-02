@@ -6,20 +6,20 @@ import { Analytics } from '@vercel/analytics/next';
 import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
 
 export const metadata: Metadata = {
-  title: 'مرصد المسارات الاستشرافي — تحليل المخاطر الرقمية وسيناريو الاستقرار العالمي',
+  title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
   description:
-    'منصة بحثية واستشرافية لرسم خرائط المسارات اللحظية، تحليل الخريطتين والمعادلات الرياضية مع باي (π)، رصد التهديدات، وبناء سيناريو الفيلم العالمي الواقعي.',
+    'A source-attributed intelligence and research workspace for global events, geospatial mapping, evidence analysis, scenario forecasting, and AI-assisted project development.',
   openGraph: {
-    title: 'مرصد المسارات الاستشرافي — تحليل المخاطر الرقمية وسيناريو الاستقرار العالمي',
+    title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
     description:
-      'منصة بحثية واستشرافية لرسم خرائط المسارات اللحظية وتحليل المخاطر المتسلسلة في البنية التحتية الرقمية.',
+      'Explore verified source signals, global event maps, evidence-based analysis, and AI-assisted scenarios.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'مرصد المسارات الاستشرافي — تحليل المخاطر الرقمية وسيناريو الاستقرار العالمي',
+    title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
     description:
-      'منصة بحثية واستشرافية لرسم خرائط المسارات اللحظية وتحليل المخاطر المتسلسلة في البنية التحتية الرقمية.',
+      'Explore verified source signals, global event maps, evidence-based analysis, and AI-assisted scenarios.',
   },
 };
 
