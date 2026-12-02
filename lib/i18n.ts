@@ -186,7 +186,7 @@ export interface FullUiCopy {
 
 export const UI_COPY: Record<AppLocale, FullUiCopy> = {
   ar: {
-    brandTitle: 'مرصد المسارات الاستشرافي',
+    brandTitle: 'Foresight Paths Observatory Observatory',
     dominantLabel: 'المسار المرجّح الآن:',
     backendBtn: 'الآليات الخلفية',
     addEventBtnShort: 'إضافة خبر',
@@ -380,7 +380,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     geminiErrConnect: 'Failed to reach analysis backend.',
   },
   fr: {
-    brandTitle: 'Observatoire Stratégique des Trajectoires',
+    brandTitle: 'Foresight Paths Observatory',
     dominantLabel: 'Trajectoire Dominante :',
     backendBtn: 'Moteurs & Protocoles',
     addEventBtnShort: 'Ajouter',
@@ -477,7 +477,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     geminiErrConnect: 'Échec de connexion au serveur d’analyse.',
   },
   id: {
-    brandTitle: 'Observatorium Lintasan Strategis',
+    brandTitle: 'Foresight Paths Observatory',
     dominantLabel: 'Lintasan Dominan:',
     backendBtn: 'Mekanisme Latar',
     addEventBtnShort: 'Tambah',
@@ -574,7 +574,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     geminiErrConnect: 'Gagal terhubung ke layanan analisis.',
   },
   vi: {
-    brandTitle: 'Đài Quan Sát Quỹ Đạo Chiến Lược',
+    brandTitle: 'Foresight Paths Observatory',
     dominantLabel: 'Quỹ Đạo Chủ Đạo:',
     backendBtn: 'Cơ Chế Hệ Thống',
     addEventBtnShort: 'Thêm Tin',
