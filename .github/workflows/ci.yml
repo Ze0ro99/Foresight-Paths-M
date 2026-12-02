@@ -1,4 +1,4 @@
-name: Foresight Paths Mainnet CI (news refresh tuning)
+name: Foresight Paths Mainnet CI (bounded GDELT budget)
 
 on:
   push:
