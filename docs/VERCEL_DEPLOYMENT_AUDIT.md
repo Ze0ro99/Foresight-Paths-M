@@ -31,14 +31,11 @@ Project ID: `prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3`
 
 Configured values include the Mainnet network selector, Mainnet enabled flag, Sandbox disabled flags, isolated Supabase URL and publishable key, and the Gemini model name. `PI_APP_SESSION_SECRET` exists as a Vercel sensitive variable; its value is intentionally not readable from environment metadata.
 
-Still absent from the project's environment-variable names at the time of this audit:
+The following server-only variables are now configured for Production: `PI_APP_VALIDATION_KEY`, `PINETWORK_API_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and `PI_APP_SESSION_SECRET`. The Supabase project URL and publishable key are configured for Preview, Production, and Development. Values are intentionally not disclosed here.
 
-- `PI_APP_VALIDATION_KEY`
-- `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`
-- `GEMINI_API_KEY`
-- `PI_API_KEY` (not required for user-token identity verification; required only for future Platform operations that need the app Server API Key)
+`PINETWORK_API_KEY` is recognized by the Mainnet readiness helper as an alias for `PI_API_KEY`. The Pi API key is not required for user-token identity verification; it is reserved for future Platform API operations that require the app Server API Key.
 
-Never place these values in source control, browser variables, or chat. The Supabase Edge Functions use Supabase's own server-injected secret material inside their runtime; do not copy that internal value to the browser.
+Never place these values in source control, browser variables, or chat. Supabase Edge Functions use Supabase's server-injected secret material inside their runtime; do not copy that internal value to the browser.
 
 ## Required next verification
 
