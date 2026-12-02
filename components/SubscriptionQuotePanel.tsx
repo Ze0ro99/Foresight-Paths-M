@@ -58,7 +58,7 @@ export default function SubscriptionQuotePanel() {
             Subscription fee estimator
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-400">
-            Estimate the disclosed platform service fee for each billing cycle and across a chosen number of cycles.
+            Estimate a hypothetical platform service fee for each cycle and across a chosen number of cycles. This is not a contract payout calculation.
           </p>
         </div>
       </div>
