@@ -50,7 +50,7 @@ services:
             ),
             "timeout": 30,
             "connect_timeout": 15,
-            "tools": {"resources": False, "prompts": False},
+            "tools": {"include": ["get_global_news", "get_active_hazards", "get_risk_assessments", "get_source_status", "get_read_only_agent_templates"]},
         }
         config["mcp_servers"] = mcp_servers
         config["platform_toolsets"] = {
