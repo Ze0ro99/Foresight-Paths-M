@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FORESIGHT_MCP_PROTOCOL_VERSION,
+  FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
   FORESIGHT_MCP_SERVER_INFO,
   FORESIGHT_MCP_TOOLS,
   createMcpJsonRpcError,
@@ -10,7 +11,7 @@ import {
 } from '../lib/foresight-mcp.mjs';
 
 test('Foresight MCP publishes only explicitly read-only tools', () => {
-  assert.equal(FORESIGHT_MCP_PROTOCOL_VERSION, '2025-06-18');
+  assert.equal(FORESIGHT_MCP_PROTOCOL_VERSION, '2025-11-25');
   assert.equal(FORESIGHT_MCP_SERVER_INFO.name, 'foresight-paths-mainnet');
   assert.deepEqual(
     FORESIGHT_MCP_TOOLS.map((tool) => tool.name),
@@ -48,4 +49,8 @@ test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
 test('MCP category filters match the current Mainnet news catalogue', () => {
   assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'disasters' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'science' }).ok, true);
+});
+
+test('MCP server negotiates the current and previous supported protocol revisions', () => {
+  assert.deepEqual(FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS, ['2025-06-18', '2025-11-25']);
 });
