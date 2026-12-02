@@ -1,6 +1,6 @@
 {
-  "name": "Foresight Paths",
-  "description": "A Pi-powered global intelligence and research workspace for source-attributed news, verified geospatial signals, evidence analysis, scenario exploration, and AI-assisted project reviews.",
+  "name": "Foresight Paths Observatory",
+  "description": "Explore Insights and Discover New Paths with source-attributed global news, geospatial event mapping, evidence analysis, scenario exploration, and AI-assisted project reviews.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
