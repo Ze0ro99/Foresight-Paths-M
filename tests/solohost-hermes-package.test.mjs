@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const compose = await readFile(new URL('../solohost/hermes-agent/docker-compose.yml', import.meta.url), 'utf8');
+const options = await readFile(new URL('../solohost/hermes-agent/config_options.yml', import.meta.url), 'utf8');
+
+test('SoloHost Hermes package uses pinned public images and a single primary UI port', () => {
+  assert.match(compose, /image: nousresearch\/hermes-agent:v0\.23\.6/);
+  assert.match(compose, /image: ghcr\.io\/nesquena\/hermes-webui:0\.52\.767/);
+  assert.match(compose, /pi\.ui\.primary: "true"/);
+  assert.match(compose, /127\.0\.0\.1:18787:8787/);
+  assert.doesNotMatch(compose, /^\s*build:/m);
+  assert.doesNotMatch(compose, /^version:/m);
+});
+
+test('SoloHost package connects Hermes only to the read-only Foresight MCP endpoint', () => {
+  assert.match(compose, /FORESIGHT_MCP_URL/);
+  assert.match(compose, /provider: gemini/);
+  assert.match(compose, /tools: \{"resources": False, "prompts": False\}/);
+  assert.match(options, /https:\/\/foresight-paths-mainnet\.vercel\.app\/api\/mcp/);
+  assert.match(options, /GEMINI_API_KEY/);
+  assert.match(options, /HERMES_WEBUI_PASSWORD/);
+  assert.match(options, /preserve_if_blank: true/);
+});
