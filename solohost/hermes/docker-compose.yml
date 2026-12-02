@@ -38,7 +38,7 @@ services:
           else
             HERMES_DASHBOARD_BASIC_AUTH_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
             umask 077
-            printf '%s\\n' "$HERMES_DASHBOARD_BASIC_AUTH_SECRET" > "$secret_file"
+            printf '%s\n' "$HERMES_DASHBOARD_BASIC_AUTH_SECRET" > "$secret_file"
           fi
           export HERMES_DASHBOARD_BASIC_AUTH_SECRET
         fi
