@@ -46,7 +46,7 @@ export default function TopNav({
           <span className="truncate">{copy.brandTitle}</span>
         </button>
 
-        {/* Zone 2: Dominant Scenario + 5-Language Selector + Backend Studio */}
+        {/* Zone 2: Scenario status, English language, and user experience mode */}
         <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
           <div className={isProMode ? 'hidden lg:flex items-center gap-2 text-xs text-[#CBD5E1] tabular-nums' : 'hidden'}>
             <span className="text-[#A5B4FC]">{copy.dominantLabel}</span>
