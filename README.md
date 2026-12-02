@@ -166,6 +166,14 @@ Set variables through Vercel Project Settings or an approved secret manager. Thi
 
 Optional external-browser Pi OAuth uses `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` and `NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI` for the same Mainnet app registration. **Pi Browser native SDK sign-in does not require this OAuth Client ID.** The supported OAuth flow currently issues a public client ID only; do not expect a client secret and do not request one.
 
+## Pi coding-agent connection
+
+The repository includes `.cursor/mcp.json` for Pi's official Developer MCP server and [the onboarding checklist](docs/PI_CODING_AGENT_ONBOARDING.md). This config allows a compatible local coding agent (such as Cursor) to initiate Pi Developer authentication and ask for app configuration through the Pi MCP server.
+
+**Adding the config does not authenticate or register the app.** The owner must sign in to Pi in Pi Browser and authorize the agent. The connected agent must inspect the existing app list first and reuse the existing Mainnet app rather than creating a duplicate. Pi requires owner confirmation before registering an app, changing staging/production URLs, configuring wallets or payments, or submitting for review.
+
+The ChatGPT GitHub/Vercel/Supabase connections do not themselves create a Pi Developer MCP session. No Pi account has been authenticated or app created/modified through Pi MCP in this repository update.
+
 ## Pi Next submission
 
 This repository's checklist is preparation material, not evidence of registration, approval, or a live deployment. Pi Next submission is due **5 January 2027, 23:59 PST (6 January 2027, 07:59 UTC)**. Before submission, the owner must verify the Mainnet domain in Pi Developer Portal, confirm PiNet registration, capture genuine screenshots from the live app, publish the short demo video, register all team members, and submit through the Developer Web Console.
