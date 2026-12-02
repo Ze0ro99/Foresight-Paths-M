@@ -7,18 +7,19 @@ import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
 
 export const metadata: Metadata = {
   icons: { icon: '/logo.svg' },
-  title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
+  title: 'Foresight Paths Observatory — Global Intelligence & Strategic Analysis',
   description:
-    'A source-attributed intelligence and research workspace for global events, geospatial mapping, evidence analysis, scenario forecasting, and AI-assisted project development.',
+    'Explore Insights and Discover New Paths with source-attributed global news, geospatial event mapping, evidence analysis, scenario forecasting, and AI-assisted project reviews.',
   openGraph: {
-    title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
+    title: 'Foresight Paths Observatory — Global Intelligence & Strategic Analysis',
     description:
-      'Explore verified source signals, global event maps, evidence-based analysis, and AI-assisted scenarios.',
+      'Explore Insights and Discover New Paths through source-attributed global signals, geospatial event maps, evidence-based analysis, and AI-assisted scenarios.',
     type: 'website',
+    images: ['/foresight-paths-observatory.webp'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
+    title: 'Foresight Paths Observatory — Global Intelligence & Strategic Analysis',
     description:
       'Explore verified source signals, global event maps, evidence-based analysis, and AI-assisted scenarios.',
   },
