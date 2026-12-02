@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next';
 import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
 
 export const metadata: Metadata = {
+  icons: { icon: '/logo.svg' },
   title: 'Foresight Paths — Global Intelligence & Strategic Analysis',
   description:
     'A source-attributed intelligence and research workspace for global events, geospatial mapping, evidence analysis, scenario forecasting, and AI-assisted project development.',
