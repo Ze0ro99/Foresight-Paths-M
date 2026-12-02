@@ -308,7 +308,7 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
     const rawText = response.text;
     if (!rawText) {
       return NextResponse.json(
-        { error: 'لم يُرجع نموذج التحليل استجابة صالحة.' },
+        { error: 'The analysis model returned an empty response.' },
         { status: 502 }
       );
     }
