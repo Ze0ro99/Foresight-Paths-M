@@ -37,7 +37,11 @@ export const LOCALE_OPTIONS: {
   nativeLabel: string;
   dir: 'rtl' | 'ltr';
 }[] = [
-  { code: 'en', nativeLabel: 'English (EN)', dir: 'ltr' },
+  { code: 'en', nativeLabel: 'English', dir: 'ltr' },
+  { code: 'ar', nativeLabel: 'العربية', dir: 'rtl' },
+  { code: 'fr', nativeLabel: 'Français', dir: 'ltr' },
+  { code: 'id', nativeLabel: 'Bahasa Indonesia', dir: 'ltr' },
+  { code: 'vi', nativeLabel: 'Tiếng Việt', dir: 'ltr' },
 ];
 
 export interface FullUiCopy {
