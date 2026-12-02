@@ -11,7 +11,7 @@ services:
       - hermes_home:/home/hermes/.hermes
       - hermes_workspace:/workspace
     environment:
-      - HERMES_HOME=/home/hermes/.hermes
+      - HERMES_HOME=${HERMES_HOME}
       - HERMES_UID=${UID:-501}
       - HERMES_GID=${GID:-20}
       - HERMES_MODEL_PROVIDER=${HERMES_MODEL_PROVIDER:-dmr}
