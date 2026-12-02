@@ -27,7 +27,7 @@ mcp_servers:
 - `get_source_status` — enabled source registry and refresh status
 - `get_read_only_agent_templates` — approved Mainnet read-only agent templates
 
-The endpoint reads only through the Supabase publishable key and public RLS-protected tables. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
+The endpoint reads only through the Supabase publishable key and public RLS-protected tables. It also applies a best-effort per-instance limit of 60 tool calls per minute per client IP, caps each query at 30 records, truncates long text fields, and times out Supabase requests. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
 
 It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
 
