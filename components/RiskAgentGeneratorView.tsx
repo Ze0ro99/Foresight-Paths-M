@@ -51,6 +51,7 @@ interface RiskAgentGeneratorViewProps {
   onSimulateAiEvent: () => void;
   isSimulatingAi: boolean;
   hasMoreSeedEvents: boolean;
+  showInternalAnalytics?: boolean;
 }
 
 type ArtifactTab = 'mcp' | 'soroban' | 'solohost' | 'subscription' | 'agents_md';
@@ -142,7 +143,7 @@ const RISK_GEN_UI: Record<
     eventsWord: 'أحداث',
   },
   en: {
-    sectionHeading: 'Risk Scenario Simulator & Agent/Contract Blueprint Generator',
+    sectionHeading: 'Agent & Contract Studio — Hermes, SoloHost and Soroban Drafts',
     threatCatLabel: 'Threat Category',
     titleLabel: 'Target Risk Scenario Description',
     severityLabel: 'Severity (1–10)',
@@ -155,7 +156,7 @@ const RISK_GEN_UI: Record<
     hedgeCostLabel: 'Scenario Budget Equivalent (Pi; not a quote)',
     spreadWarning: 'Model warning: assumed spread exceeded 4.5%; no live network breaker was triggered.',
     riskLevels: { critical: 'Critical', high: 'High', moderate: 'Moderate' },
-    publishGovBtn: 'Add Draft to Local Review Preview',
+    publishGovBtn: 'Save local draft (preview only)',
     publishedPrefix: 'Guard Bundle:',
     publishedSummary: (pi) =>
       `Local design draft created. ${pi} Pi is a scenario estimate from manual inputs, not a live quote or executed action.`,
@@ -168,7 +169,7 @@ const RISK_GEN_UI: Record<
     copyText: 'Copy',
     exportText: 'Export',
     feeHeading: 'Mainnet Fee & Subscription Status (no charges in this release)',
-    govHeading: 'Local Proposal Preview (non-binding and not persisted)',
+    govHeading: 'Internal local proposal preview',
     govSubtitle: 'Local demo only; use Agent Workbench for persisted off-chain proposals and votes',
     statusStaged: 'Local preview threshold reached; no deployment',
     statusSandbox: 'Scenario calculation complete; not a security audit',
@@ -328,6 +329,7 @@ export default function RiskAgentGeneratorView({
   onSimulateAiEvent,
   isSimulatingAi,
   hasMoreSeedEvents,
+  showInternalAnalytics = false,
 }: RiskAgentGeneratorViewProps) {
   const ui = RISK_GEN_UI[locale];
   const threatPresets = THREAT_PRESETS_I18N[locale];
@@ -716,6 +718,8 @@ export default function RiskAgentGeneratorView({
         </div>
       </section>
 
+      {showInternalAnalytics ? (
+        <>
       {/* 2. Pi subscription and fee capability status; no fixed fee assumptions */}
       <section className="rounded-lg border border-[#2B2856] bg-[#101124] p-5">
         <div className="flex items-center gap-2 border-b border-[#2B2856] pb-3">
@@ -861,6 +865,8 @@ export default function RiskAgentGeneratorView({
           ))}
         </div>
       </section>
+        </>
+      ) : null}
     </div>
   );
 }
