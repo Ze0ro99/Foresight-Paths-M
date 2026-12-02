@@ -42,6 +42,10 @@ It does not create or execute agents, deploy contracts, start subscriptions, app
 The Hermes runtime is separate from the Vercel web application. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
 
 
+## Official Pi developer MCP versus Foresight MCP
+
+The repository also keeps the official Pi Developers MCP server under the exact name `pi-developers` in `.cursor/mcp.json`, using `https://developers.minepi.com/mcp`. Cursor must complete any authorization prompt in the user's own session. This is a developer-documentation/integration server, separate from the `foresight_paths` MCP server configured for Hermes. The Hermes runtime is deliberately limited to Foresight's public read-only datasets; it is not granted Pi app-registration, wallet, payment, or deployment tools.
+
 ## SoloHost package
 
 The existing SoloHost package is in `solohost/hermes/`:
