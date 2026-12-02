@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
             <li>Pi sign-in information returned by the official Pi Platform API, including your Pi UID and username, to establish an authenticated application session.</li>
             <li>Information you choose to submit, such as research notes, event descriptions, project URLs, agent configurations, proposals, and feedback.</li>
             <li>Operational records needed to provide the workbench, such as agent run metadata, marketplace listing details, and non-payment subscription previews.</li>
-            <li>Public-source information retrieved from providers such as GDELT, USGS, NASA EONET, and CISA, including source URLs and observation timestamps.</li>
+            <li>Public-source information retrieved from providers such as GDELT, BBC News RSS, USGS, NASA EONET, and CISA, including source URLs and observation timestamps.</li>
             <li>Basic page-view and performance telemetry provided by Vercel Analytics.</li>
           </ul>
         </section>
