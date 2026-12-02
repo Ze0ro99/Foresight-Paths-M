@@ -1,0 +1,208 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import {
+  createMcpJsonRpcError,
+  FORESIGHT_MCP_PROTOCOL_VERSION,
+  FORESIGHT_MCP_SERVER_INFO,
+  FORESIGHT_MCP_TOOLS,
+  isValidJsonRpcId,
+  normalizeForesightMcpArguments,
+} from '@/lib/foresight-mcp.mjs';
+
+export const dynamic = 'force-dynamic';
+
+const MAX_BODY_BYTES = 8 * 1024;
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'content-type, accept, mcp-protocol-version',
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+};
+
+const DATASETS = {
+  get_global_news: {
+    table: 'news_items',
+    select: 'category,title,canonical_url,source_domain,evidence_class,observed_at,published_at',
+    order: 'observed_at.desc',
+    filters: (args: { category?: string }) => args.category ? { category: 'eq.' + args.category } : {},
+  },
+  get_active_hazards: {
+    table: 'hazard_events',
+    select: 'hazard_type,title,severity_label,latitude,longitude,location_label,occurred_at,observed_at,source_url,status',
+    order: 'occurred_at.desc',
+    filters: () => ({ status: 'eq.active' }),
+  },
+  get_risk_assessments: {
+    table: 'risk_assessments',
+    select: 'title,summary,risk_score,confidence,evidence_class,generated_at,is_demo',
+    order: 'generated_at.desc',
+    filters: (args: { evidenceClass?: string }) => args.evidenceClass ? { evidence_class: 'eq.' + args.evidenceClass } : {},
+  },
+  get_source_status: {
+    table: 'source_registry',
+    select: 'source_key,display_name,source_type,enabled,last_success_at,coverage_note',
+    order: 'source_type.asc',
+    filters: () => ({ enabled: 'eq.true' }),
+  },
+  get_read_only_agent_templates: {
+    table: 'agent_templates',
+    select: 'template_key,name,description,category,capability_level,mainnet_enabled,safety_notes',
+    order: 'category.asc',
+    filters: () => ({ mainnet_enabled: 'eq.true' }),
+  },
+} as const;
+
+function json(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: CORS_HEADERS });
+}
+
+function getPublicSupabaseConfig() {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) return null;
+  return { base: base.endsWith('/') ? base : base + '/', key };
+}
+
+async function readPublicDataset(
+  table: string,
+  select: string,
+  order: string,
+  limit: number,
+  filters: Record<string, string>,
+) {
+  const config = getPublicSupabaseConfig();
+  if (!config) throw new Error('public_data_unavailable');
+
+  const url = new URL('rest/v1/' + table, config.base);
+  url.searchParams.set('select', select);
+  url.searchParams.set('order', order);
+  url.searchParams.set('limit', String(limit));
+  for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
+
+  const response = await fetch(url, {
+    headers: { apikey: config.key, Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error('public_data_query_failed');
+  const rows = await response.json();
+  if (!Array.isArray(rows)) throw new Error('public_data_invalid_response');
+  return rows;
+}
+
+function toolResult(id: string | number | null | undefined, data: unknown) {
+  const payload = { ok: true, data };
+  return json({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    result: {
+      content: [{ type: 'text', text: JSON.stringify(payload) }],
+      structuredContent: payload,
+      isError: false,
+    },
+  });
+}
+
+function toolError(id: string | number | null | undefined, message: string, status = 200) {
+  const payload = { ok: false, error: message, readOnly: true };
+  return json({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    result: {
+      content: [{ type: 'text', text: JSON.stringify(payload) }],
+      structuredContent: payload,
+      isError: true,
+    },
+  }, status);
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+export async function GET() {
+  return new NextResponse('This stateless MCP endpoint uses Streamable HTTP POST requests.', {
+    status: 405,
+    headers: { ...CORS_HEADERS, Allow: 'POST, OPTIONS' },
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const parsed = await readBoundedJsonObject(request, MAX_BODY_BYTES);
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+
+  const body = parsed.value as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
+  if (body.jsonrpc !== '2.0' || typeof body.method !== 'string' || !isValidJsonRpcId(body.id)) {
+    return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request is required.'), 400);
+  }
+
+  if (body.method === 'notifications/initialized') {
+    return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
+  }
+
+  if (body.method === 'initialize') {
+    const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
+      ? body.params as Record<string, unknown>
+      : {};
+    const requestedVersion = params.protocolVersion;
+    return json({
+      jsonrpc: '2.0',
+      id: body.id ?? null,
+      result: {
+        protocolVersion: typeof requestedVersion === 'string' ? requestedVersion : FORESIGHT_MCP_PROTOCOL_VERSION,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: FORESIGHT_MCP_SERVER_INFO,
+        instructions: 'Read-only public Foresight Paths Mainnet data only. No payments, signing, transfers, agent execution, or contract deployment are available through this MCP endpoint.',
+      },
+    });
+  }
+
+  if (body.method === 'ping') {
+    return json({ jsonrpc: '2.0', id: body.id ?? null, result: {} });
+  }
+
+  if (body.method === 'tools/list') {
+    return json({
+      jsonrpc: '2.0',
+      id: body.id ?? null,
+      result: { tools: FORESIGHT_MCP_TOOLS },
+    });
+  }
+
+  if (body.method === 'tools/call') {
+    const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
+      ? body.params as Record<string, unknown>
+      : {};
+    const toolName = typeof params.name === 'string' ? params.name : '';
+    const dataset = DATASETS[toolName as keyof typeof DATASETS];
+    if (!dataset) {
+      return json(createMcpJsonRpcError(body.id as string | number | null, -32602, 'Unknown read-only tool.'), 400);
+    }
+
+    const normalized = normalizeForesightMcpArguments(toolName, params.arguments);
+    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error);
+
+    try {
+      const filters = dataset.filters(normalized.value as never) as Record<string, string>;
+      const rows = await readPublicDataset(
+        dataset.table,
+        dataset.select,
+        dataset.order,
+        normalized.value.limit,
+        filters,
+      );
+      return toolResult(body.id as string | number | null, {
+        records: rows,
+        count: rows.length,
+        limit: normalized.value.limit,
+        source: 'Supabase public read-only dataset',
+        evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
+      });
+    } catch {
+      return toolError(body.id as string | number | null, 'The public data service is temporarily unavailable. No external action was taken.');
+    }
+  }
+
+  return json(createMcpJsonRpcError(body.id as string | number | null, -32601, 'Method not found.'), 400);
+}
