@@ -38,10 +38,6 @@ export const LOCALE_OPTIONS: {
   dir: 'rtl' | 'ltr';
 }[] = [
   { code: 'en', nativeLabel: 'English (EN)', dir: 'ltr' },
-  { code: 'ar', nativeLabel: 'العربية (AR)', dir: 'rtl' },
-  { code: 'fr', nativeLabel: 'Français (FR)', dir: 'ltr' },
-  { code: 'id', nativeLabel: 'Indonesia (ID)', dir: 'ltr' },
-  { code: 'vi', nativeLabel: 'Tiếng Việt (VI)', dir: 'ltr' },
 ];
 
 export interface FullUiCopy {
