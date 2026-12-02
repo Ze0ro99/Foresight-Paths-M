@@ -421,7 +421,7 @@ export const INITIAL_GOVERNANCE_PROPOSALS: GovernanceProposal[] = [
     votesAgainst: 0,
     quorumRequired: 1,
     summary:
-      'Sample design only. This is not the native Pi subscription contract, is not deployed or audited, and does not change live network fees.'
+      'Sample design only. This is not the native Pi subscription contract, is not deployed or audited, and does not change live network fees.',
     artifactSnippet: 'Community design only; no deployment, signing, or payment is enabled.',
   },
 ];
