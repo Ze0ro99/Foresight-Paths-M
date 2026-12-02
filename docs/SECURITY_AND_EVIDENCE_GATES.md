@@ -26,11 +26,11 @@ Status: **fail-closed safeguards are implemented; production readiness is not es
 
 ## Remaining release blockers
 
-1. Add the exact Mainnet app validation key to the server-only `PI_APP_VALIDATION_KEY` variable and verify the public `/validation-key.txt` endpoint.
-2. Confirm the exact production domain and optional OAuth redirect URI in the separately registered Mainnet Pi Developer Portal app.
-3. Add the elevated Supabase key to Vercel for server-side private RPC/write paths; never use a publishable/anon key for those paths.
-4. Add `GEMINI_API_KEY` before enabling Gemini-backed analysis.
-5. Obtain a READY Vercel Preview for the exact GitHub head SHA and run the documented runtime smoke tests. Current deployment attempts are blocked by Vercel Git clone failures and the free-tier daily deployment limit.
+1. The Mainnet app validation key is configured in Vercel; after deployment, verify `/validation-key.txt` against the Pi Portal value.
+2. Confirm the exact production domain in the separately registered Mainnet Pi Developer Portal app. Optional OAuth Client ID/redirect URI are not required for native `Pi.authenticate`; configure them only if the OAuth redirect flow is intentionally enabled.
+3. The elevated Supabase key and project URL are configured in Vercel. Verify private write paths against the isolated Mainnet database after a READY deployment.
+4. `GEMINI_API_KEY` is configured for Production; verify Gemini-backed analysis and quotas after deployment.
+5. Obtain a READY Vercel Preview for the exact GitHub head SHA and run the documented runtime smoke tests. Current deployment attempts fail during Git clone; the repository uses the SHA-256 Git object format, which is a strong compatibility lead. A free-tier deployment API limit also temporarily blocked an inline deployment attempt.
 6. Complete Pi Browser end-to-end identity testing against the registered Mainnet app and domain.
 7. Review privacy/retention policy, request rate limits, abuse controls, logs, and Supabase security/performance advisors.
 8. Obtain an independent security review before production promotion.
