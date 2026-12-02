@@ -12,12 +12,12 @@ Foresight Paths is an English-first global intelligence and research workspace f
 
 ## User experience
 
-- English is the default application language; other translations remain available.
+- English is the only selectable application language in this Mainnet edition.
 - Simple Mode focuses on the map, event stream, and everyday research experience.
-- Advanced Mode reveals the URL inspector, CISA panel, economics, agent marketplace, and builder tools. This is a presentation preference, not a paid entitlement or an authorization boundary.
+- Advanced Mode reveals the URL inspector, CISA panel, agent marketplace, and Agent & Contract Studio. It is a presentation preference, not a paid entitlement or an authorization boundary.
 - Public URL inspection is passive, SSRF-protected, rate-limited, and does not execute code on the target website.
 - AI-assisted event analysis and the app-link product roadmap use the configured Gemini model; bounded scan metadata and user-provided context may be sent to Google Gemini.
-- Agent, Hermes, SoloHost, and Soroban outputs are downloadable design drafts. They are not deployed or executed by this application.
+- Agent, Hermes, SoloHost, and Soroban outputs are downloadable design drafts. The local SoloHost/Hermes package is separate from the hosted app and must pass the official validator and a disposable Pi Desktop install before it is advertised as deployable.
 
 ## Financial safety
 
@@ -28,7 +28,8 @@ Before enabling U2A payments, the project owner must complete the Mainnet app wa
 ## Privacy and Pi Next
 
 - Public privacy policy: /privacy
-- Application icon: public/logo.svg
+- Application logo: public/logo.svg (original compass/globe artwork; no Pi logo artwork is embedded)
+- Pi Next requires genuine deployed-app screenshots and a public demo video of 3 minutes or less; these remain owner submission tasks after the Mainnet deployment is live.
 - Pi Next release checklist: docs/PI_NEXT_SUBMISSION_CHECKLIST.md
 - SoloHost and Hermes safety boundary: docs/SOLOHOST_HERMES_READINESS.md
 - Mainnet payment/subscription gates: docs/MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md
