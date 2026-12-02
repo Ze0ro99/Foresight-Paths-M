@@ -1,53 +1,75 @@
 # Pi Developer Portal Compliance — Mainnet identity release
 
-Audit date: 2026-12-01 (UTC)  
+Audit date: **2026-12-02 (UTC)**  
 Repository: `Ze0ro99/Foresight-Paths-M`  
-Scope: Mainnet app isolation, Pi SDK identity, validation endpoint, financial fail-closed behavior.
+Current reviewed branch: `feat/mainnet-independent-foundation`  
+Current reviewed commit: `357ee1047815eb68291245d98f00341d3062c73c1a4a3fad638342bfab2a639a`
 
-This is an engineering-to-documentation comparison. It is not Pi Core Team approval, a Mainnet listing approval, a security certification, or proof of live Pi Browser behavior.
+This is an engineering-to-documentation comparison. It is not Pi Core Team approval, Mainnet listing approval, security certification, hackathon registration, or proof of live Pi Browser behavior.
 
 ## Mainnet implementation matrix
 
 | Requirement | Code location | Assessment |
 |---|---|---|
-| Separate Mainnet app and repository | `Ze0ro99/Foresight-Paths-M` | Dedicated Mainnet codebase; exact Pi Portal domain still requires owner confirmation |
+| Separate Mainnet app and repository | `Ze0ro99/Foresight-Paths-M` | Dedicated Mainnet codebase, separate from Testnet |
 | Pi SDK v2 with Sandbox disabled | `lib/pi-sdk-client.ts`, `app/layout.tsx` | Configured with `sandbox: false` |
-| Request minimum sign-in scope | `components/PiAppStudioSignIn.tsx` | Username-only sign-in |
-| Verify user access token server-side | `lib/pi-appstudio-auth.mjs`, `app/api/pi/auth/route.ts` | Uses official Pi Platform API `GET /v2/me`; browser UID/username are ignored |
-| Encrypt and protect app session | `lib/pi-appstudio-session.mjs`, `app/api/pi/auth/route.ts` | Server-side encryption and Secure, HttpOnly cookie |
-| Serve app validation key | `app/validation-key.txt/route.ts` | Dynamic plain-text endpoint; requires `PI_APP_VALIDATION_KEY` |
-| Isolate Mainnet Supabase | Vercel environment and Supabase project | Separate `foresight-paths-mainnet` project; eight migrations applied |
-| Protect public database access | Supabase RLS policies | All public tables have RLS; no public write policies observed |
-| Keep financial actions disabled | `app/api/pi/verify/route.ts`, `app/api/x402/mcp/route.ts`, Vercel flags | Identity-only; paid execution and settlement disabled |
+| Minimum sign-in scope | `components/PiAppStudioSignIn.tsx` | Username-only sign-in |
+| Server-side token verification | `lib/pi-appstudio-auth.mjs`, `app/api/pi/auth/route.ts` | Uses official Pi Platform API `GET /v2/me`; browser UID/username are not trusted |
+| Encrypted app session | `lib/pi-appstudio-session.mjs`, `app/api/pi/auth/route.ts` | Server-side encryption and Secure, HttpOnly cookie |
+| Validation endpoint | `app/validation-key.txt/route.ts` | Dynamic plain-text endpoint; runtime requires `PI_APP_VALIDATION_KEY` |
+| Mainnet Supabase isolation | Vercel environment + Supabase project | Dedicated `foresight-paths-mainnet` project |
+| Public database protection | Supabase RLS | Audited public tables have RLS enabled; no anonymous/authenticated public write policies found |
+| Financial release controls | payment flags + API routes | Pi payments, A2U, signing, transfers, subscriptions, entitlements, and x402 settlement remain disabled |
+| Public name and brand | `metadata.json`, `app/layout.tsx`, `public/foresight-paths-observatory.webp` | English app name and Observatory logo are present; portal preview still requires owner verification |
 
-## Current verified state
+## Current verified infrastructure
 
-- The independent Supabase Mainnet project is active.
-- Eight Mainnet migrations are applied.
-- The `agent-workbench` and `news-refresh` Edge Functions are active.
-- Security and health advisors returned no findings at the last check. Performance advisor findings are informational unused-index notices on newly created tables; do not drop the indexes before representative workload data exists.
-- GitHub Actions passed lint, tests, TypeScript, Deno Edge Function checks, dependency audit, and production build on commit `cb20d6c53eb07f6b99122adb18eb66532cd226ac88485ab64ea1a9026e81e343`. Later documentation-only commits require their own exact-head run before being treated as verified.
-- Vercel has no READY deployment for the current branch. Git-based deployments have failed during repository cloning; Vercel's free daily deployment API limit has also been reached. Do not use an older deployment as proof of current-head readiness.
-- Pi Browser sign-in and validation-key delivery remain unverified until the Mainnet validation key and exact registered app domain are configured.
+- Supabase project `foresight-paths-mainnet`, ID `zbnhrfndkonltgvwsiev`, region `eu-central-1`, status `ACTIVE_HEALTHY`.
+- **12 migrations** are recorded as applied.
+- Four Edge Functions are active: `agent-workbench`, `news-refresh`, `cisa-kev-refresh`, and `hazard-refresh`.
+- The three scheduled refresh jobs are active: news every 5 minutes; CISA KEV and USGS/NASA hazards every 15 minutes.
+- Latest recorded row counts: 46 news articles, 100 CISA KEV cached items, 17 geolocated hazard events, 6 agent templates, and no persisted user-agent or agent-run rows.
+- Supabase security and health advisor checks returned no findings at the latest audit. Performance notices were informational unused-index suggestions; do not remove indexes without representative workload evidence.
+- GitHub Actions run **#236** passed on the exact current commit: production dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and Next.js production build.
+- Vercel has **no READY deployment** for the current head. Its latest recorded Git-source deployment is `ERROR` at `git_clone_failed` before the application build.
+- Pi Browser sign-in, validation-key delivery, registered portal domain, PiNet subdomain, and real app screenshots remain unverified without a live READY deployment.
 
-## Owner configuration still required
+Counts are point-in-time observations, not uptime or freshness guarantees. GDELT is intermittently timing out and BBC RSS is the clearly attributed fallback. Do not fabricate data to mask unavailable sources.
 
-Set values directly in Vercel Project → Settings → Environment Variables; never paste them into chat or commit them:
+## Owner configuration and secret boundary
 
-1. `PI_APP_VALIDATION_KEY` — exact validation key from the separately registered Mainnet app.
-2. `SUPABASE_SECRET_KEY` — elevated server-only key for private Vercel RPC/write paths, or the supported legacy service-role credential. Do not substitute the publishable key.
-3. `GEMINI_API_KEY` — only if Gemini-backed analysis is to be enabled.
-4. `PINETWORK_API_KEY` (also accepted as `PI_API_KEY`) — only for future server-side Pi Platform operations that require the app Server API Key; it is not required for user-token identity verification.
-5. Optional OAuth client ID and redirect URI, copied only from the Mainnet app registration.
+The Vercel project has sensitive Production variable records for `PI_APP_VALIDATION_KEY`, `PINETWORK_API_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and `PI_APP_SESSION_SECRET`. Vercel's environment metadata API redacts the secret values, so record presence is verified but their contents, correctness, and runtime acceptance are **not** verified by that metadata query.
 
-The `PI_APP_SESSION_SECRET` record is stored as a Vercel sensitive variable and is not readable through the environment listing API.
+The public Supabase URL and publishable key are configured for the dedicated Mainnet project. Server-side elevated keys must never be placed in browser variables, source control, prompts, logs, or public endpoints.
+
+The Pi Server API key is not required for user-token identity verification. It is reserved for future server-to-server Platform API operations. Optional external-browser OAuth uses the Client ID and redirect URI from the Mainnet registration; native Pi Browser SDK sign-in does not require the OAuth Client ID.
 
 ## Financial release boundary
 
-Pi payments, A2U payouts, signing, transfers, subscription billing, paid entitlements, and x402 settlement are disabled. The Pi verification POST endpoint rejects financial operations. Do not enable any financial release flag without separate explicit owner approval, current official Pi documentation, server-verified payment state, idempotency/replay protection, reconciliation/refund handling, independent security review, and end-to-end Mainnet testing.
+Pi payments, A2U payouts, wallet signing, transfers, automatic subscriptions, paid entitlements, and x402 settlement are disabled. `PLATFORM_FEE_BPS=0`, and fee endpoints are quote-only.
+
+Pi's current subscription documentation states that subscription v1 is Testnet-only and will be replaced before Mainnet. Do not call the Testnet contract from this repository or grant paid entitlements from a preview. A future one-time U2A flow requires the official Mainnet app-wallet and Incoming Multisig approval, durable payment/order records, approval/completion, idempotency, recovery/refunds, payment read-back, entitlement delivery, independent review, and owner approval.
+
+Never request a wallet seed, passphrase, or private signing key in chat.
+
+## Pi Next checklist
+
+- [x] English app name, description, and metadata.
+- [x] English default language; Arabic, French, Indonesian, and Vietnamese remain available, with Arabic RTL.
+- [x] Repository logo asset and public privacy-policy page.
+- [x] Mainnet SDK configuration and server-side identity-verification implementation.
+- [x] Source-attributed news, CISA KEV, and geolocated hazard ingestion implemented.
+- [x] Exact-head GitHub Actions passed on the commit recorded above.
+- [ ] READY Vercel deployment for the same commit.
+- [ ] Exact registered Pi Portal production domain and runtime validation-key verification.
+- [ ] Native Pi Browser authentication and responsive/PiNet verification.
+- [ ] Genuine screenshots and a public demo video of 3 minutes or less.
+- [ ] Register the app and all team members and submit before **January 5, 2027, 23:59 PST (January 6, 2027, 07:59 UTC)**.
 
 ## Official references
 
-- Pi Developer documentation: https://developers.minepi.com/docs/
-- Pi Authentication: https://developers.minepi.com/docs/authenticate-user/Authentication
-- Pi Platform API: https://developers.minepi.com/docs/api-reference/PlatformAPI
+- Pi Next requirements: https://minepi.com/pi-next/
+- Pi Next registration: https://developers.minepi.com/hackathon/register
+- Pi Sign-in: https://developers.minepi.com/docs/use-native-features/PiSignIn
+- Pi Mainnet launch: https://developers.minepi.com/docs/build-first-app/Launch
+- Pi subscription overview: https://developers.minepi.com/docs/subscriptions/Overview
