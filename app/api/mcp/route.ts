@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import {
   createMcpJsonRpcError,
+  createMcpRateLimiter,
   FORESIGHT_MCP_PROTOCOL_VERSION,
   FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
   FORESIGHT_MCP_SERVER_INFO,
@@ -13,6 +14,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 8 * 1024;
+const consumeMcpRateLimit = createMcpRateLimiter({ maxRequests: 60, windowMs: 60_000 });
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -74,10 +76,12 @@ const DATASETS = {
   },
 } as const;
 
-function json(body: unknown, status = 200, protocolVersion?: string) {
-  const headers = protocolVersion
-    ? { ...CORS_HEADERS, 'Mcp-Protocol-Version': protocolVersion }
-    : CORS_HEADERS;
+function json(body: unknown, status = 200, protocolVersion?: string, extraHeaders: Record<string, string> = {}) {
+  const headers = {
+    ...CORS_HEADERS,
+    ...(protocolVersion ? { 'Mcp-Protocol-Version': protocolVersion } : {}),
+    ...extraHeaders,
+  };
   return NextResponse.json(body, { status, headers });
 }
 
@@ -210,6 +214,18 @@ export async function POST(request: NextRequest) {
   }
 
   if (body.method === 'tools/call') {
+    const forwarded = request.headers.get('x-vercel-forwarded-for') || '';
+    const forwardedFallback = request.headers.get('x-forwarded-for') || '';
+    const clientKey = (forwarded.split(',')[0] || forwardedFallback.split(',').pop() || 'unknown').trim();
+    const rate = consumeMcpRateLimit(clientKey);
+    if (!rate.allowed) {
+      return json(
+        createMcpJsonRpcError(body.id as string | number | null, -32029, 'Read-only MCP request limit reached. Retry after the indicated interval.'),
+        429,
+        responseProtocol,
+        { 'Retry-After': String(rate.retryAfterSeconds) },
+      );
+    }
     const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
       ? body.params as Record<string, unknown>
       : {};
