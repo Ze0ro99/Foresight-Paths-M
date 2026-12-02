@@ -23,3 +23,10 @@ test('SoloHost package connects Hermes only to the read-only Foresight MCP endpo
   assert.match(options, /HERMES_WEBUI_PASSWORD/);
   assert.match(options, /preserve_if_blank: true/);
 });
+
+test('SoloHost detects UID/GID and preserves local secrets across form saves', () => {
+  assert.match(options, /fixed_values:[\\s\\S]*name: UID[\\s\\S]*detect: uid[\\s\\S]*name: GID[\\s\\S]*detect: gid/);
+  assert.match(options, /name: GEMINI_API_KEY[\\s\\S]*type: password[\\s\\S]*preserve_if_blank: true/);
+  assert.match(options, /name: HERMES_WEBUI_PASSWORD[\\s\\S]*type: password[\\s\\S]*preserve_if_blank: true/);
+  assert.doesNotMatch(options, /name: UID[\\s\\S]*type: hidden/);
+});
