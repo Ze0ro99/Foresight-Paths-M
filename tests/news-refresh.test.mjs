@@ -15,8 +15,8 @@ const now = '2026-11-25T18:00:00.000Z';
 
 test('GDELT refresh is globally rate-limited to five minutes', () => {
   assert.equal(GDELT_REFRESH_INTERVAL_SECONDS, 300);
-  assert.equal(GDELT_PRIMARY_TIMEOUT_MS, 6500);
-  assert.equal(GDELT_FALLBACK_TIMEOUT_MS, 3500);
+  assert.equal(GDELT_PRIMARY_TIMEOUT_MS, 2500);
+  assert.equal(GDELT_FALLBACK_TIMEOUT_MS, 1500);
   assert.ok(GDELT_BROAD_QUERY.startsWith('('));
   assert.match(GDELT_BROAD_QUERY, /"data breach"/);
 });
