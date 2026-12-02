@@ -53,6 +53,8 @@ The current PiRC2 Draft and the older SmartContracts mainline have different met
 - Pi network fees are not the same as the platform service fee. They are not hard-coded or invented in these quote endpoints.
 - Both endpoints are quote-only. They do not create a Pi payment, allowance, subscription, transfer, or entitlement.
 
+The fee preview is a business-planning illustration only. The reviewed legacy contract and the PiRC2 Draft describe payment to the service merchant; neither establishes a Foresight Paths platform-fee split. Do not deduct or claim a platform commission on a recurring contract payment unless the official Mainnet contract explicitly supports the disclosed split or a separately approved, user-visible payment design implements it.
+
 ### Future subscription adapter contract
 
 When Pi publishes its official Mainnet contract and SDK guide, implement against the exact released ABI and official wallet flow only. Required safeguards:
