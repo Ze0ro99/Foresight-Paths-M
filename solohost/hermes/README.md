@@ -10,6 +10,8 @@ This package installs the official Hermes Agent runtime and its built-in web das
 - A local Docker Model Runner option with no cloud API key.
 - A native Google Gemini provider option using the Gemini API key entered in the SoloHost form.
 - A custom HTTPS OpenAI-compatible provider option.
+- A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, and agent-template data.
+- A local `foresight-agent-builder` skill for creating agent specifications, contract drafts, and subscription previews in `/workspace`.
 
 ## Install
 
@@ -19,7 +21,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 4. Choose a model provider and set a unique dashboard password.
 5. Install the package. The UI is published only on `127.0.0.1:19119`.
 
-The dashboard's signing secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed.
+The dashboard's signing secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. The agent-builder skill is refreshed from this repository on startup.
 
 ## Model choices
 
@@ -27,10 +29,15 @@ The dashboard's signing secret is generated on first start and stored in the per
 - **Google Gemini:** uses Hermes' native Gemini provider and the `GEMINI_API_KEY` entered in the SoloHost form. This key is local to the SoloHost installation and is not copied from Vercel. Google free-tier quotas may be insufficient for long-running agent sessions.
 - **Custom:** requires an HTTPS OpenAI-compatible endpoint, exact model ID, and provider key.
 
+## Foresight MCP connection
+
+Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the six public read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
+
+The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
+
 ## Security boundary
 
 - Do not enter `PINETWORK_API_KEY`, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, wallet seeds, signing keys, or payment credentials into Hermes.
-- This package is an isolated local agent workspace. It is not connected to the hosted Foresight Paths Vercel app or its Supabase database.
 - Agents may draft code and tests in the local workspace. Review generated code and test it before use.
 - Mainnet signing, contract deployment, wallet actions, payments, A2U, and subscription processing are not enabled.
 - The dashboard port is loopback-bound. Do not change the host binding to a public interface or expose it through an unauthenticated tunnel.
