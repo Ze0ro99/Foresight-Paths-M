@@ -4,7 +4,7 @@ Project: **Foresight Paths Observatory — Mainnet**
 Repository: `Ze0ro99/Foresight-Paths-M`  
 Pi app: the separately registered **Pi Network (Mainnet)** application owned by the project developer.
 
-This document intentionally contains no Testnet OAuth client ID, Testnet redirect URI, Server API Key, wallet secret, or validation-key value. Do not copy those values from the Testnet application.
+This document intentionally contains no Testnet OAuth client ID, Testnet redirect URI, Server API Key, app-wallet secret seed, or validation-key value. Do not copy those values from the Testnet application.
 
 ## Mainnet app identity and domain
 
@@ -22,6 +22,13 @@ The Vercel project currently lists `foresight-paths-mainnet-ze0ro99s-projects.ve
 - **Fullscreen supported:** Select **Yes** only after responsive behavior has been checked at phone, tablet, and desktop widths, including no horizontal overflow and usable navigation/forms. This has not yet been verified against a READY Mainnet deployment.
 - **Metadata Support Type:** Financial operations are disabled. Do not claim a payment metadata workflow. Select only an option that accurately matches the live app and the current portal choices.
 - **PiNet eligibility:** Confirm current official PiNet requirements and listing eligibility directly in the Developer Portal before requesting a PiNet subdomain.
+
+## Mainnet app wallet
+
+- Pi's Mainnet launch guide instructs the app owner to generate an **App Wallet Keypair** and complete the **Connect App Wallet** step in the Mainnet Developer Portal.
+- Complete this only within the official Pi Developer Portal. Never paste the app-wallet seed/passphrase/private key into chat, GitHub, browser-side environment variables, README files, or AI-agent prompts.
+- The current release is identity-only: payment flows and wallet signing are disabled, and the application code does not load the private wallet seed.
+- Apply for and obtain Incoming Multisig approval before enabling any U2A payment flow. A2U additionally requires separate Outgoing Wallet eligibility/approval where the current Pi policy requires it.
 
 ## Pi Sign-in and optional OAuth
 

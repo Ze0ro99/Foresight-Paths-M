@@ -15,6 +15,11 @@
 - [x] Private user/agent data uses server-side elevated access; no browser-side privileged key is configured.
 - [x] No Testnet ledger, payment intent, Testnet Horizon endpoint, wallet, or validation key is reused.
 
+## Owner-side Mainnet portal tasks
+- [ ] Generate the app-specific Mainnet App Wallet Keypair and complete the official **Connect App Wallet** step in Pi Developer Portal. Keep the seed/passphrase private; do not send it to ChatGPT or commit it.
+- [ ] Register and verify the exact production domain for this Mainnet app.
+- [ ] Apply for Incoming Multisig approval only when preparing the U2A payment release.
+
 ## Financial safety
 - [x] Pi payments: disabled.
 - [x] A2U payouts: disabled.

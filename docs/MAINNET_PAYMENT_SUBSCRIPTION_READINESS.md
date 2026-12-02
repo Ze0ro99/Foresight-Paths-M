@@ -8,7 +8,9 @@ The PINETWORK_API_KEY value is accepted as an alias for PI_API_KEY by the Mainne
 
 ## Mainnet one-time U2A payments
 
-Before implementing and enabling U2A payments, the project owner must complete the Mainnet app wallet setup in the Pi Developer Portal, including the Incoming Multisig Wallet application and approval required by the official Mainnet launch process. The app must then implement and test the complete SDK → server approval → user wallet signing → server completion → read-back → entitlement workflow.
+Pi's Mainnet launch instructions include generating an **App Wallet Keypair** and completing the **Connect App Wallet** step in the Mainnet Developer Portal. The owner should complete that portal step for the registered Mainnet app; no keypair or seed should be sent to this chat or committed to source control. The current identity-only application code does not read or use the wallet secret and all payment functionality remains disabled.
+
+Before implementing and enabling U2A payments, the project owner must also apply for and obtain approval for the **Incoming Multisig Wallet** required by Pi's Mainnet launch process. The app must then implement and test the complete SDK → server approval → user wallet signing → server completion → read-back → entitlement workflow.
 
 Never send a wallet passphrase or secret seed in chat, source control, browser variables, GitHub Actions logs, or a general-purpose AI agent. Complete wallet linking inside the official Pi Developer Portal and store any future server-side secret only in a dedicated secret manager with least privilege.
 

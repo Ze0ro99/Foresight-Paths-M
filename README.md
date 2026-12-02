@@ -97,7 +97,7 @@ Monthly plans may be displayed as non-binding previews, but automatic recurring 
 
 Before any one-time U2A payment can be implemented, the owner must complete the official Mainnet app-wallet and Incoming Multisig approval process in Pi Developer Portal. The app must then implement durable order/payment records, server approval/completion, idempotency, recovery, cancellation/refund handling, payment read-back, and entitlement delivery, followed by end-to-end testing and independent security review.
 
-**Never share a wallet seed, passphrase, or private signing key in chat.** Configure any future wallet material only in the official portal and approved secret storage. No wallet keypair is needed for the identity-only release described here.
+**Mainnet portal wallet step:** Pi's Mainnet launch checklist asks the app owner to generate an App Wallet Keypair and complete the Connect App Wallet step in the official Developer Portal. Do this there; never send the seed, passphrase, or private signing key in chat, source control, browser variables, or prompts. This is separate from Pi login. Incoming Multisig application/approval is required when implementing U2A payments. The current app does not use the wallet keypair in its identity-only code path and all payment actions remain disabled.
 
 See [Mainnet payment and subscription readiness](docs/MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md).
 
