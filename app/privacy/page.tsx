@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Foresight Paths',
-  description: 'How Foresight Paths handles Pi identity, research inputs, AI analysis, and application data.',
+  title: 'Privacy Policy | Foresight Paths Observatory',
+  description: 'How Foresight Paths Observatory handles Pi identity, research inputs, AI analysis, and application data.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -11,12 +11,12 @@ export default function PrivacyPolicyPage() {
     <main className="min-h-screen bg-[#07070B] px-5 py-12 text-slate-100">
       <article className="mx-auto max-w-3xl space-y-8">
         <header className="space-y-3">
-          <Link href="/" className="text-sm text-cyan-300 hover:text-cyan-200">← Back to Foresight Paths</Link>
-          <p className="text-xs uppercase tracking-[0.2em] text-cyan-300">Foresight Paths</p>
+          <Link href="/" className="text-sm text-cyan-300 hover:text-cyan-200">← Back to Foresight Paths Observatory</Link>
+          <p className="text-xs uppercase tracking-[0.2em] text-cyan-300">Foresight Paths Observatory</p>
           <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
           <p className="text-sm text-slate-400">Last updated: December 2, 2026</p>
           <p className="leading-7 text-slate-300">
-            This policy explains how Foresight Paths processes information when you use the Mainnet application.
+            This policy explains how Foresight Paths Observatory processes information when you use the Mainnet application.
             The application is a research and intelligence workspace. It is not a financial service or a source of
             guaranteed predictions.
           </p>
