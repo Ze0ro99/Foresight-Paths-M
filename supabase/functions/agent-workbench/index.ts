@@ -288,14 +288,12 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     scenarios: scenariosResult.data || [],
     cisaKev,
       }, {
-    locale: body.locale === "ar" ? "ar" : "en",
+    locale: "en",
     observedAt: new Date().toISOString(),
   });
   if (queryUnavailable) {
     summary.status = "unavailable";
-    summary.summary = body.locale === "ar"
-      ? "تعذر قراءة أحد مصادر البيانات؛ لم يتم استنتاج نتيجة من بيانات جزئية غير مكتملة."
-      : "At least one data source could not be read; no conclusion was inferred from an incomplete dataset.";
+    summary.summary = "At least one data source could not be read; no conclusion was inferred from an incomplete dataset.";
     summary.findings = [];
     summary.riskScore = null;
     summary.forecast = null;
