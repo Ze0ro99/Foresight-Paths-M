@@ -7,9 +7,12 @@ type Article = {
   title: string;
   url: string;
   observedAt: string;
+  publishedAt?: string | null;
+  summary?: string | null;
+  source?: string;
   sourceDomain: string;
 };
-type Payload = { fetchedAtUtc: string; articles: Article[]; note: string; persistence?: string; sourceError?: string | null };
+type Payload = { fetchedAtUtc: string; articles: Article[]; note: string; source?: string; fallbackProvider?: string | null; status?: string; persistence?: string; sourceError?: string | null };
 
 const categories = [
   'Disasters & Emergencies',
@@ -76,7 +79,9 @@ export default function LiveNewsPanel({ locale }: { locale: string }) {
             {ar ? 'موجز الأخبار والأحداث العالمية' : 'Global news and events'}
           </h2>
           <p className="mt-1 text-[11px] text-white/50">
-            {ar ? 'فهرسة GDELT · تحديث تلقائي كل دقيقتين' : 'GDELT index · auto-refresh every 2 minutes'}
+            {data?.fallbackProvider
+              ? (ar ? 'مصدر احتياطي: BBC News RSS' : 'Fallback source: BBC News RSS')
+              : (ar ? 'فهرسة الأخبار العالمية · تحديث تلقائي كل دقيقتين' : 'Global news index · auto-refresh every 2 minutes')}
           </p>
         </div>
         <button
@@ -90,7 +95,18 @@ export default function LiveNewsPanel({ locale }: { locale: string }) {
       </div>
 
       {error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
-      {data?.sourceError && <p role="status" className="mb-2 text-xs text-amber-200">{ar ? 'حالة المصدر:' : 'Source status:'} {data.sourceError}</p>}
+      {data?.sourceError && (
+        <p role="status" className="mb-2 text-xs text-amber-200">
+          {data.fallbackProvider
+            ? (ar ? 'تعذر المصدر الأساسي؛ نعرض موجز BBC الاحتياطي.' : 'Primary source unavailable; showing the BBC RSS fallback.')
+            : (ar ? 'حالة المصدر:' : 'Source status:')} {data.sourceError}
+        </p>
+      )}
+      {data?.status === 'unavailable' && data.articles.length === 0 && (
+        <p role="status" className="mb-3 text-xs text-amber-200">
+          {ar ? 'المصادر غير متاحة حالياً؛ لم نُنشئ أحداثاً بديلة.' : 'News sources are currently unavailable; no synthetic stories were created.'}
+        </p>
+      )}
 
       {data && (
         <>
@@ -119,17 +135,21 @@ export default function LiveNewsPanel({ locale }: { locale: string }) {
                       >
                         {article.title}
                       </a>
-                      <div className="mt-0.5 flex gap-2 text-[10px] text-white/40">
+                      {article.summary && <p className="mt-1 text-[11px] leading-relaxed text-white/55">{article.summary}</p>}
+                      <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-white/40">
+                        <span>{article.source ?? article.sourceDomain}</span>
                         <span>{article.sourceDomain}</span>
+                        {article.publishedAt && (
+                          <time dateTime={article.publishedAt}>
+                            Published {new Date(article.publishedAt).toLocaleString('en', {
+                              timeZone: 'UTC', hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric',
+                            })} UTC
+                          </time>
+                        )}
                         <time dateTime={article.observedAt}>
-                          {new Date(article.observedAt).toLocaleString(ar ? 'ar' : 'en', {
-                            timeZone: 'UTC',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            month: 'short',
-                            day: 'numeric',
-                          })}{' '}
-                          UTC
+                          Observed {new Date(article.observedAt).toLocaleString('en', {
+                            timeZone: 'UTC', hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric',
+                          })} UTC
                         </time>
                       </div>
                     </li>
