@@ -16,6 +16,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'content-type, accept, mcp-protocol-version',
+  'Mcp-Protocol-Version': FORESIGHT_MCP_PROTOCOL_VERSION,
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
 };
@@ -23,13 +24,13 @@ const CORS_HEADERS = {
 const DATASETS = {
   get_global_news: {
     table: 'news_items',
-    select: 'category,title,canonical_url,source_domain,evidence_class,observed_at,published_at',
+    select: 'category,title,summary,canonical_url,source_domain,evidence_class,observed_at,published_at',
     order: 'observed_at.desc',
     filters: (args: { category?: string }) => args.category ? { category: 'eq.' + args.category } : {},
   },
   get_active_hazards: {
     table: 'hazard_events',
-    select: 'hazard_type,title,severity_label,latitude,longitude,location_label,occurred_at,observed_at,source_url,status',
+    select: 'hazard_type,title,description,severity_label,latitude,longitude,location_label,occurred_at,observed_at,source_url,status',
     order: 'occurred_at.desc',
     filters: () => ({ status: 'eq.active' }),
   },
@@ -124,11 +125,15 @@ export async function OPTIONS() {
 export async function GET() {
   return new NextResponse('This stateless MCP endpoint uses Streamable HTTP POST requests.', {
     status: 405,
-    headers: { ...CORS_HEADERS, Allow: 'POST, OPTIONS' },
+    headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', Allow: 'POST, OPTIONS' },
   });
 }
 
 export async function POST(request: NextRequest) {
+  const contentType = request.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return json({ error: 'Content-Type must be application/json.' }, 415);
+  }
   const parsed = await readBoundedJsonObject(request, MAX_BODY_BYTES);
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
 
@@ -141,6 +146,13 @@ export async function POST(request: NextRequest) {
     return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
   }
 
+  if (body.method !== 'initialize') {
+    const requestedProtocol = request.headers.get('mcp-protocol-version');
+    if (requestedProtocol && requestedProtocol !== FORESIGHT_MCP_PROTOCOL_VERSION) {
+      return json(createMcpJsonRpcError(body.id as string | number | null, -32600, 'Unsupported MCP protocol version.'), 400);
+    }
+  }
+
   if (body.method === 'initialize') {
     const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
       ? body.params as Record<string, unknown>
@@ -150,7 +162,7 @@ export async function POST(request: NextRequest) {
       jsonrpc: '2.0',
       id: body.id ?? null,
       result: {
-        protocolVersion: typeof requestedVersion === 'string' ? requestedVersion : FORESIGHT_MCP_PROTOCOL_VERSION,
+        protocolVersion: requestedVersion === FORESIGHT_MCP_PROTOCOL_VERSION ? requestedVersion : FORESIGHT_MCP_PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
         serverInfo: FORESIGHT_MCP_SERVER_INFO,
         instructions: 'Read-only public Foresight Paths Mainnet data only. No payments, signing, transfers, agent execution, or contract deployment are available through this MCP endpoint.',
