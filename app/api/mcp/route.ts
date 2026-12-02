@@ -243,7 +243,8 @@ export async function POST(request: NextRequest) {
     }
 
     const normalized = normalizeForesightMcpArguments(toolName, params.arguments);
-    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error, responseProtocol);
+    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error || 'Invalid tool arguments.', responseProtocol);
+    if (!normalized.value) return toolError(body.id as string | number | null, 'Invalid tool arguments.', responseProtocol);
 
     try {
       const filters = dataset.filters(normalized.value as never) as Record<string, string>;
