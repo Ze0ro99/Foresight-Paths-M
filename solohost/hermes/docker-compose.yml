@@ -29,23 +29,25 @@ services:
       - -lc
       - |
         set -eu
+        home="${HERMES_HOME:-/home/hermes/.hermes}"
+        mkdir -p "$home"
+        if [ -z "${HERMES_DASHBOARD_BASIC_AUTH_SECRET:-}" ]; then
+          secret_file="$home/.dashboard-auth-secret"
+          if [ -s "$secret_file" ]; then
+            HERMES_DASHBOARD_BASIC_AUTH_SECRET="$(cat "$secret_file")"
+          else
+            HERMES_DASHBOARD_BASIC_AUTH_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+            umask 077
+            printf '%s\\n' "$HERMES_DASHBOARD_BASIC_AUTH_SECRET" > "$secret_file"
+          fi
+          export HERMES_DASHBOARD_BASIC_AUTH_SECRET
+        fi
         python - <<'PY'
         import os
-        import secrets
         from pathlib import Path
         import yaml
 
         home = Path(os.environ.get("HERMES_HOME", "/home/hermes/.hermes"))
-        home.mkdir(parents=True, exist_ok=True)
-        secret_file = home / ".dashboard-auth-secret"
-        if not os.environ.get("HERMES_DASHBOARD_BASIC_AUTH_SECRET", "").strip():
-            secret = secret_file.read_text(encoding="utf-8").strip() if secret_file.exists() else ""
-            if len(secret) < 32:
-                secret = secrets.token_urlsafe(48)
-                secret_file.write_text(secret + "\\n", encoding="utf-8")
-                secret_file.chmod(0o600)
-            os.environ["HERMES_DASHBOARD_BASIC_AUTH_SECRET"] = secret
-
         config_path = home / "config.yaml"
         try:
             config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
