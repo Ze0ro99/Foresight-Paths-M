@@ -12,15 +12,15 @@ type Article = {
 type Payload = { fetchedAtUtc: string; articles: Article[]; note: string; persistence?: string; sourceError?: string | null };
 
 const categories = [
-  'الكوارث والطوارئ',
-  'النزاعات والأمن',
-  'السياسة والدبلوماسية',
-  'الاقتصاد والأسواق',
-  'الصحة والأوبئة',
-  'الأمن السيبراني',
-  'العلوم والتقنية',
-  'الطاقة والبنية التحتية',
-  'أخبار متنوعة',
+  'Disasters & Emergencies',
+  'Conflict & Security',
+  'Politics & Diplomacy',
+  'Economy & Markets',
+  'Health & Outbreaks',
+  'Cybersecurity',
+  'Science & Technology',
+  'Energy & Infrastructure',
+  'Other News',
 ];
 
 export default function LiveNewsPanel({ locale }: { locale: string }) {
