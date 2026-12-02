@@ -31,9 +31,9 @@ export async function POST(request: NextRequest) {
     lastLedger: impact.feeStats.lastLedger,
     assumedOperationsPerPayment: impact.assumedOperationsPerPayment,
     assumedPayments: impact.periods,
-    paymentViablePerPeriod: impact.paymentViable,
-    networkFeeExceedsPaymentAmount: impact.networkFeeExceedsPaymentAmount,
-    note: 'Assumes one network operation for each illustrative billing period. Actual recurring-billing behavior depends on an approved Mainnet contract and its transaction design.',
+    paymentViablePerPeriod: null,
+    horizonEstimateExceedsAmount: impact.networkFeeExceedsPaymentAmount,
+    note: 'Horizon fee estimate only, assuming one operation per illustrative period. Actual Soroban resource and storage costs are not included and require a live contract simulation. Mainnet recurring billing is not available yet.',
   } : {
     status: 'unavailable',
     estimatePerPaymentPi: null,
