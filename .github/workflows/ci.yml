@@ -1,4 +1,4 @@
-name: Foresight Paths Mainnet CI (final verification)
+name: Foresight Paths Mainnet CI (news refresh tuning)
 
 on:
   push:
