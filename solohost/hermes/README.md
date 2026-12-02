@@ -21,7 +21,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 4. Choose a model provider and set a unique dashboard password.
 5. Install the package. The UI is published only on `127.0.0.1:19119`.
 
-The dashboard's signing secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. The agent-builder skill is refreshed from this repository on startup.
+The dashboard authentication secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. The agent-builder skill is refreshed from this repository on startup.
 
 ## Model choices
 
