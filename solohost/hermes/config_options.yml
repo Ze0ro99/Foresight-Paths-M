@@ -95,3 +95,7 @@ fields:
     visible_if:
       field: HERMES_MODEL_PROVIDER
       in: [custom]
+
+  - name: FORESIGHT_MCP_URL
+    type: hidden
+    default: "https://foresight-paths-mainnet.vercel.app/api/mcp"
