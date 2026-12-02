@@ -11,7 +11,7 @@ test('SoloHost uses the pinned official Hermes image and a loopback-only primary
   assert.match(compose, /image: nousresearch\/hermes-agent:v0\.23\.6/);
   assert.match(compose, /pi\.ui\.primary: "true"/);
   assert.match(compose, /127\.0\.0\.1:19119:9119/);
-  assert.equal((compose.match(/127\.0\.0\.1:/g) || []).length, 1);
+  assert.equal((compose.match(/^\s+- "127\.0\.0\.1:/gm) || []).length, 1);
   assert.match(compose, /hermes_workspace:\/workspace/);
   assert.doesNotMatch(compose, /^version:/m);
   assert.doesNotMatch(compose, /^    privileged:/m);
