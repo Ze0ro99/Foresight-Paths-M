@@ -3,7 +3,7 @@
 Audit date: **2026-12-02 (UTC)**  
 Repository: `Ze0ro99/Foresight-Paths-M`  
 Current reviewed branch: `feat/mainnet-independent-foundation`  
-Current reviewed commit: `1ec03c14ce0850ee70de6886895ceaad15de2d51162b6d8ef89ba7caeb36adad`
+Last CI-passed code commit before Pi MCP onboarding additions: `b24ef960ade0d080ef816cb361039a1c2e3b2b6f117f259a879b0f3965745a11`
 
 This is an engineering-to-documentation comparison. It is not Pi Core Team approval, Mainnet listing approval, security certification, hackathon registration, or proof of live Pi Browser behavior.
 
@@ -28,11 +28,12 @@ This is an engineering-to-documentation comparison. It is not Pi Core Team appro
 - **12 migrations** are recorded as applied.
 - Four Edge Functions are active: `agent-workbench`, `news-refresh`, `cisa-kev-refresh`, and `hazard-refresh`.
 - The three scheduled refresh jobs are active: news every 5 minutes; CISA KEV and USGS/NASA hazards every 15 minutes.
-- Latest recorded row counts: 46 news articles, 100 CISA KEV cached items, 17 geolocated hazard events, 6 agent templates, and no persisted user-agent or agent-run rows.
+- Latest recorded row counts: 47 news articles, 100 CISA KEV cached items, 17 geolocated hazard events, 6 agent templates, and no persisted user-agent or agent-run rows.
 - Supabase security and health advisor checks returned no findings at the latest audit. Performance notices were informational unused-index suggestions; do not remove indexes without representative workload evidence.
 - GitHub Actions run **#241** passed on the exact reviewed commit `1ec03c14ce0850ee70de6886895ceaad15de2d51162b6d8ef89ba7caeb36adad`: production dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and Next.js production build.
 - Vercel has **no READY deployment** for the current head. Its latest recorded Git-source deployment is `ERROR` at `git_clone_failed` before the application build.
 - Pi Browser sign-in, validation-key delivery, registered portal domain, PiNet subdomain, and real app screenshots remain unverified without a live READY deployment.
+- Added `.cursor/mcp.json` for the official Pi Developer remote MCP and `docs/PI_CODING_AGENT_ONBOARDING.md`. This is connection configuration only: no Pi Developer account has authenticated through this ChatGPT session, and no app registration or portal mutation has been performed.
 
 Counts are point-in-time observations, not uptime or freshness guarantees. GDELT is intermittently timing out and BBC RSS is the clearly attributed fallback. Do not fabricate data to mask unavailable sources.
 
@@ -51,6 +52,14 @@ Pi payments, A2U payouts, wallet signing, transfers, automatic subscriptions, pa
 Pi's current subscription documentation states that subscription v1 is Testnet-only and will be replaced before Mainnet. Do not call the Testnet contract from this repository or grant paid entitlements from a preview. A future one-time U2A flow requires the official Mainnet app-wallet and Incoming Multisig approval, durable payment/order records, approval/completion, idempotency, recovery/refunds, payment read-back, entitlement delivery, independent review, and owner approval.
 
 Never request a wallet seed, passphrase, or private signing key in chat.
+
+## Pi coding-agent onboarding
+
+- [x] Repository includes the official Pi Developer MCP endpoint in `.cursor/mcp.json`.
+- [x] Owner onboarding, app discovery, no-duplicate-registration guard, and approval gates are documented.
+- [ ] Owner signs in through Pi Browser and authorizes the remote Pi Developer MCP session.
+- [ ] Connected Pi agent lists existing apps and confirms the existing Foresight Paths Observatory Mainnet app ID and settings.
+- [ ] Connected Pi agent verifies the exact production URL and current validation/domain checklist after a READY Vercel deployment.
 
 ## Pi Next checklist
 
