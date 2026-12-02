@@ -22,6 +22,25 @@ const CORS_HEADERS = {
   'Cache-Control': 'no-store',
 };
 
+const TEXT_FIELD_LIMITS: Record<string, Record<string, number>> = {
+  news_items: { title: 240, summary: 700, canonical_url: 2048, source_domain: 160, category: 40, evidence_class: 40 },
+  hazard_events: { title: 240, description: 700, location_label: 160, source_url: 2048, hazard_type: 80, severity_label: 40, status: 40 },
+  risk_assessments: { title: 240, summary: 700, evidence_class: 40 },
+  source_registry: { source_key: 80, display_name: 120, source_type: 60, coverage_note: 500 },
+  agent_templates: { template_key: 80, name: 120, description: 700, category: 80, capability_level: 40, safety_notes: 700 },
+};
+
+function sanitizePublicRows(table: string, rows: unknown[]) {
+  const limits = TEXT_FIELD_LIMITS[table] || {};
+  return rows.map((row) => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return {};
+    return Object.fromEntries(Object.entries(row).map(([key, value]) => [
+      key,
+      typeof value === 'string' && limits[key] ? value.slice(0, limits[key]) : value,
+    ]));
+  });
+}
+
 const DATASETS = {
   get_global_news: {
     table: 'news_items',
@@ -213,7 +232,7 @@ export async function POST(request: NextRequest) {
         filters,
       );
       return toolResult(body.id as string | number | null, {
-        records: rows,
+        records: sanitizePublicRows(dataset.table, rows),
         count: rows.length,
         limit: normalized.value.limit,
         source: 'Supabase public read-only dataset',
