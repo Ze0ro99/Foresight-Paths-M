@@ -38,14 +38,12 @@ import {
 import TopNav from './TopNav';
 import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
-import BackendMechanicsModal, { BackendTab } from './BackendMechanicsModal';
 import AddEventModal from './AddEventModal';
 import LiveNewsPanel from './LiveNewsPanel';
 import CisaKevPanel from './CisaKevPanel';
 import LinkScannerPanel from './LinkScannerPanel';
 import AgentMarketplacePanel from './AgentMarketplacePanel';
 import GatewayNavigation from './GatewayNavigation';
-import ProjectEconomicsPanel from './ProjectEconomicsPanel';
 import SubscriptionQuotePanel from './SubscriptionQuotePanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
@@ -58,9 +56,7 @@ export default function ResearchWorkspace() {
   );
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isBackendOpen, setIsBackendOpen] = useState(false);
   const [isProMode, setIsProMode] = useState(false);
-  const [backendTab, setBackendTab] = useState<BackendTab>('semiotics');
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
@@ -616,11 +612,10 @@ export default function ResearchWorkspace() {
           setIsStreaming(false);
           setSelectedItem(null);
           setIsAddModalOpen(false);
-          setIsBackendOpen(false);
         }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
       />
-      <GatewayNavigation locale={locale} />
+      <GatewayNavigation locale={locale} isProMode={isProMode} />
 
       {senseCoverageNote && (
         <section
@@ -655,11 +650,7 @@ export default function ResearchWorkspace() {
           autoSenseEnabled={autoSenseEnabled}
           onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}
           onSenseNow={() => void handleSenseNow()}
-          onOpenCloudAgents={() => {
-            setIsProMode(true);
-            setBackendTab('cloud_agent');
-            setIsBackendOpen(true);
-          }}
+          onOpenCloudAgents={() => setIsProMode(true)}
           qClockMinuteTick={qClockMinuteTick}
           selectedItem={selectedItem}
           onSelectItem={setSelectedItem}
@@ -680,7 +671,6 @@ export default function ResearchWorkspace() {
       {isProMode ? (
         <>
           <CisaKevPanel locale={locale} />
-          <ProjectEconomicsPanel locale={locale} />
           <SubscriptionQuotePanel />
           <LinkScannerPanel locale={locale} />
           <AgentMarketplacePanel locale={locale} />
@@ -717,55 +707,6 @@ export default function ResearchWorkspace() {
         onAnalyzeEventWithAi={handleRunDeepAiOnExisting}
         onSimulateNextWithAi={handleSimulateAiEvent}
         isAnalyzingAi={isAnalyzingAi}
-        onOpenBackendMechanics={() => {
-          setSelectedItem(null);
-          setIsProMode(true);
-          setBackendTab('semiotics');
-          setIsBackendOpen(true);
-        }}
-      />
-
-      {/* Hidden-by-default Backend Mechanics Modal (Dual Maps, Pi Math, ACH, Cloud SoloHost/Hermes, x402) */}
-      <BackendMechanicsModal
-        open={isProMode && isBackendOpen}
-        onClose={() => setIsBackendOpen(false)}
-        activeTab={backendTab}
-        onChangeTab={setBackendTab}
-        locale={locale}
-        events={localizedEvents}
-        globalSignals={globalSignals}
-        graph={trajectoryGraph}
-        probabilities={probabilities}
-        mathMetrics={mathMetrics}
-        forecasts={forecasts}
-        achRankings={achRankings}
-        platformMatrix={platformMatrix}
-        redTeamNotes={redTeamNotes}
-        onAddRedTeamNote={(note) =>
-          setRedTeamNotes((prev) => [
-            {
-              ...note,
-              id: `rt-${Date.now()}`,
-              createdAt: new Date().toISOString().slice(11, 19) + ' UTC',
-            },
-            ...prev,
-          ])
-        }
-        selectedEventId={selectedEventId}
-        onSelectEventOnMap={(id) => setSelectedItem({ kind: 'event', id })}
-        onSelectEncryptedNodeOnMap={(nodeId) =>
-          setSelectedItem({ kind: 'encrypted_node', id: nodeId })
-        }
-        isStreaming={effectiveStreaming}
-        onToggleStream={() => {
-          if (remainingSeedEvents.length === 0) return;
-          setIsStreaming((v) => !v);
-        }}
-        onStepForward={handleStepForward}
-        onResetTimeline={handleResetTimeline}
-        onSimulateAiEvent={handleSimulateAiEvent}
-        isSimulatingAi={isAnalyzingAi}
-        hasMoreSeedEvents={remainingSeedEvents.length > 0}
       />
 
       <AddEventModal
