@@ -676,10 +676,14 @@ export default function ResearchWorkspace() {
       </main>
 
       <LiveNewsPanel locale={locale} />
-      <CisaKevPanel locale={locale} />
-      <ProjectEconomicsPanel locale={locale} />
-      <LinkScannerPanel locale={locale} />
-      <AgentMarketplacePanel locale={locale} />
+      {isProMode ? (
+        <>
+          <CisaKevPanel locale={locale} />
+          <ProjectEconomicsPanel locale={locale} />
+          <LinkScannerPanel locale={locale} />
+          <AgentMarketplacePanel locale={locale} />
+        </>
+      ) : null}
 
       {apiError && (
         <div
