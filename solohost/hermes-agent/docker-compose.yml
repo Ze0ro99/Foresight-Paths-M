@@ -1,0 +1,99 @@
+# Foresight Paths Mainnet companion runtime for Pi Desktop SoloHost.
+# Hermes is installed locally; Foresight data is accessed through a public read-only MCP endpoint.
+services:
+  hermes-agent:
+    image: nousresearch/hermes-agent:v0.23.6
+    command:
+      - /bin/bash
+      - -lc
+      - |
+        /opt/hermes/.venv/bin/python - <<'PY'
+        import os
+        from pathlib import Path
+        import yaml
+
+        home = Path(os.environ.get("HERMES_HOME", "/home/hermes/.hermes"))
+        config_path = home / "config.yaml"
+        home.mkdir(parents=True, exist_ok=True)
+        try:
+            config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        except FileNotFoundError:
+            config = {}
+
+        model = os.environ.get("HERMES_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
+        config["model"] = {"provider": "gemini", "default": model}
+
+        mcp_servers = config.get("mcp_servers")
+        if not isinstance(mcp_servers, dict):
+            mcp_servers = {}
+        mcp_servers["foresight_paths"] = {
+            "url": os.environ.get(
+                "FORESIGHT_MCP_URL",
+                "https://foresight-paths-mainnet.vercel.app/api/mcp",
+            ),
+            "timeout": 30,
+            "connect_timeout": 15,
+            "tools": {"resources": False, "prompts": False},
+        }
+        config["mcp_servers"] = mcp_servers
+        config["platform_toolsets"] = {
+            "cli": ["hermes-cli"],
+            "webui": ["hermes-cli"],
+            "gateway": ["hermes-cli"],
+        }
+        config_path.write_text(
+            yaml.safe_dump(config, sort_keys=False, allow_unicode=True),
+            encoding="utf-8",
+        )
+        print("Configured Hermes with Gemini and the Foresight read-only MCP server.")
+        PY
+        exec /opt/hermes/.venv/bin/hermes gateway run
+    ports:
+      - "127.0.0.1:18642:8642"
+    volumes:
+      - hermes_home:/home/hermes/.hermes
+      - hermes_agent_src:/opt/hermes
+    environment:
+      HERMES_HOME: /home/hermes/.hermes
+      HERMES_UID: '${UID:-1000}'
+      HERMES_GID: '${GID:-1000}'
+      GEMINI_API_KEY: '${GEMINI_API_KEY}'
+      HERMES_MODEL: '${HERMES_MODEL:-gemini-3.8-flash}'
+      FORESIGHT_MCP_URL: '${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}'
+    restart: unless-stopped
+
+  hermes-webui:
+    image: ghcr.io/nesquena/hermes-webui:0.52.767
+    depends_on:
+      - hermes-agent
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - |
+        for _ in {1..120}; do
+          [ -d /home/hermeswebui/.hermes/hermes-agent/.playwright ] && break
+          sleep 1
+        done
+        chmod -R o+rX /home/hermeswebui/.hermes/hermes-agent 2>/dev/null || true
+        exec /hermeswebui_init.bash
+    labels:
+      pi.ui.primary: "true"
+    ports:
+      - "127.0.0.1:18787:8787"
+    volumes:
+      - hermes_home:/home/hermeswebui/.hermes
+      - hermes_agent_src:/home/hermeswebui/.hermes/hermes-agent
+      - hermes_workspace:/workspace
+    environment:
+      HERMES_WEBUI_HOST: 0.0.0.0
+      HERMES_WEBUI_PORT: 8787
+      HERMES_WEBUI_STATE_DIR: /home/hermeswebui/.hermes/webui
+      WANTED_UID: '${UID:-1000}'
+      WANTED_GID: '${GID:-1000}'
+      HERMES_WEBUI_PASSWORD: '${HERMES_WEBUI_PASSWORD}'
+    restart: unless-stopped
+
+volumes:
+  hermes_home:
+  hermes_agent_src:
+  hermes_workspace:
