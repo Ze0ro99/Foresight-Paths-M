@@ -15,11 +15,12 @@ Foresight Paths keeps the platform service fee and Pi network fee separate.
 - Cached for 30 seconds and bounded by a 5-second request timeout.
 - Uses the p95 charged fee when available; falls back to p50, then the current ledger base fee.
 - Assumes one network operation per payment.
+- Does not include Soroban resource fees, storage rent, or contract-specific execution costs; those require a live transaction simulation.
 - Displayed separately because the app cannot set or cap a protocol-level network fee.
 - If the estimated network fee is equal to or greater than the payment amount, the quote marks the amount as not economically viable.
 
 ## Subscription previews
 
-The subscription quote assumes one payment operation per illustrative billing period and multiplies the network-fee estimate by the selected number of periods. This is only a cost illustration: it is not a subscription registration, payment authorization, recurring charge, or entitlement.
+The subscription quote assumes one payment operation per illustrative billing period and multiplies the network-fee estimate by the selected number of periods. This is only a base-fee illustration: actual Soroban resource and storage costs may be higher and require contract simulation. It is not a subscription registration, payment authorization, recurring charge, or entitlement.
 
 Pi Mainnet payments, signing, transfers, A2U, and recurring billing remain disabled until the app is approved and the Mainnet payment flow has passed explicit end-to-end tests.
