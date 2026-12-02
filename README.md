@@ -1,1 +1,215 @@
-# Foresight-Paths-M
+# Foresight Paths Observatory
+
+<p align="center">
+  <img src="public/foresight-paths-observatory.webp" alt="Foresight Paths Observatory — Explore Insights and Discover New Paths" width="256" />
+</p>
+
+<p align="center">
+  <strong>Explore Insights and Discover New Paths</strong><br/>
+  A source-attributed global intelligence, geospatial awareness, evidence analysis, and AI-assisted project observatory.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Ze0ro99/Foresight-Paths-M">GitHub</a> ·
+  <a href="https://github.com/Ze0ro99/Foresight-Paths-M/pulls">Pull requests</a> ·
+  <a href="https://github.com/Ze0ro99/Foresight-Paths-M/actions">CI</a> ·
+  <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
+</p>
+
+> **Release status — 2 December 2026:** The application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0` passed GitHub Actions run [#249](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/46918765825), including dependency audit, lint, unit tests, TypeScript, all four Supabase Edge Function checks, and the production build. The later commits on this PR correct the canonical Vercel domain configuration and update release documentation; GitHub Actions has not yet reported a run on the latest documentation/configuration-only head. Supabase Mainnet has active scheduled data ingestion. Vercel has not produced a READY deployment: the latest deployment failed before the application build at the repository-clone step. Pi Browser production sign-in and Pi Developer Portal validation remain unverified. Payments, subscriptions, signing, payouts, entitlements, and hosted agent execution remain disabled.
+
+## Product
+
+Foresight Paths Observatory helps people explore world events and project ideas through transparent sources, maps, structured evidence, and bounded AI assistance.
+
+The product is organised around:
+
+- **Global Sense:** source-attributed event and hazard signals, location-aware event views, and map exploration.
+- **Live News:** publisher-attributed headlines with publication time kept distinct from observation/collection time; GDELT is preferred when available, with an explicitly attributed BBC RSS fallback.
+- **CISA KEV:** a cached feed of known exploited vulnerabilities for cyber-risk awareness.
+- **Evidence analysis:** evidence matrices and scenario workspaces that distinguish reported facts, corroboration, uncertainty, and model-generated analysis.
+- **URL / project inspection:** passive inspection of public URLs, security and quality findings, remediation guidance, and structured feature or product-roadmap ideas. It does not execute code on the target site.
+- **Agent & Contract Studio:** reviewed, read-only agent templates and draft specifications for Hermes, SoloHost, and Soroban workflows. Generated artifacts require human review and are not automatically deployed.
+- **Transparent fee previews:** integer-stroop calculations that cap the platform fee below the supplied amount. These are quotes only and do not initiate a Pi payment.
+
+The application is designed to show users product information relevant to their role. Internal credentials, service configuration, operational controls, private user records, and platform-only economics are not intended for ordinary or subscribed-user interfaces. Advanced Mode is a presentation preference, not an authorization boundary; server-side authorization and row-level security remain mandatory.
+
+## Languages and accessibility
+
+English is the default and the Pi application metadata remains English. Users can select:
+
+- English
+- العربية (Arabic, RTL)
+- Français (French)
+- Bahasa Indonesia
+- Tiếng Việt
+
+The selected language is stored in the browser and restored on return. Arabic changes the document direction to RTL; the other supported languages use LTR. The Observatory brand name and official submission metadata remain consistent across languages.
+
+## Mainnet architecture
+
+This repository is the independent **Mainnet** application. It must not reuse the Testnet app's validation key, payment ledger, wallet configuration, or Testnet endpoints.
+
+| Layer | Responsibility |
+|---|---|
+| Next.js 15 / React 19 | Responsive web application, Pi SDK sign-in, public API routes, map and analysis workspaces |
+| Pi Platform API | Server-side verification of Pi access tokens through `GET /v2/me` |
+| Supabase Mainnet | PostgreSQL, RLS-protected source data, user/agent records, refresh guards, scheduled Edge Functions |
+| Supabase Edge Functions | Source ingestion, caching and protected persistence |
+| Gemini | Bounded server-side analysis and idea assistance when the server key is valid and quota is available |
+| Vercel | Next.js hosting and deployment pipeline |
+| Hermes / SoloHost | Separate device-local draft generation and local testing; not a remote execution bridge for this web app |
+
+### Scheduled Mainnet ingestion
+
+The Mainnet Supabase project is `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev`, region `eu-central-1`).
+
+| Pipeline | Schedule | Current stored rows (last audit) |
+|---|---:|---:|
+| News refresh | Every 5 minutes | 51 news articles |
+| CISA KEV refresh | Every 15 minutes | 100 cached vulnerability records |
+| USGS / NASA hazard refresh | Every 15 minutes | 17 geolocated event records |
+
+The latest source checks found GDELT intermittently timing out; BBC World and Technology RSS feeds provide a labelled fallback. The CISA cache was populated from a validated upstream catalogue containing 1,810 records, retaining the latest 100 for the current cache policy. Hazard records are drawn from USGS and NASA EONET, with no invented severity values for sources that do not provide comparable ratings.
+
+Counts are point-in-time operational observations, not service-level guarantees. Source availability, freshness, coverage, and attribution should remain visible in the UI. No synthetic alerts should be generated to fill a feed.
+
+## Security and privacy model
+
+- Pi SDK v2 is configured with `sandbox: false` for this separate Mainnet application.
+- The browser requests the minimum `username` sign-in scope. The server verifies the supplied access token with Pi's official `GET /v2/me` endpoint and creates an encrypted, HttpOnly session.
+- Public Supabase data tables have RLS enabled. Public policies are read-only; private user and agent-run records are restricted to server-side access.
+- Supabase secret/service-role keys, Pi Server API keys, Gemini keys, validation keys, and session secrets must stay in server-side environment variables. Never add them to browser bundles, prompts, source control, test fixtures, or logs.
+- Source titles, summaries, URLs, coordinates, and user-provided project descriptions are untrusted data. They must not be treated as instructions for AI agents.
+- URL inspection is passive, SSRF-protected, bounded, and rate-limited. It must not run target scripts, accept arbitrary internal-network targets, or expose fetched secrets.
+- Advanced Mode is not access control. Protect privileged APIs and private rows independently of UI visibility.
+- Keep secrets and project operations away from user-facing responses. Do not expose Vercel environment metadata, Supabase admin details, internal error stacks, or private user records.
+
+See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release checklist](docs/MAINNET_RELEASE_CHECKLIST.md), and [privacy policy](app/privacy/page.tsx).
+
+## Payments, fees, and subscriptions
+
+**No financial operation is enabled in this release.**
+
+The current platform fee is `PLATFORM_FEE_BPS=0`. Fee quote arithmetic uses integer stroops and leaves at least one stroop for the recipient. The fee quote endpoints are preview-only and cannot approve, sign, submit, settle, or reconcile a payment. Pi network fees are protocol-controlled and are not the same as the Observatory's optional platform service fee.
+
+Monthly plans may be displayed as non-binding previews, but automatic recurring Mainnet subscriptions and paid entitlements must not be advertised or activated while the official Pi subscription contract is Testnet-only / awaiting the official Mainnet replacement.
+
+Before any one-time U2A payment can be implemented, the owner must complete the official Mainnet app-wallet and Incoming Multisig approval process in Pi Developer Portal. The app must then implement durable order/payment records, server approval/completion, idempotency, recovery, cancellation/refund handling, payment read-back, and entitlement delivery, followed by end-to-end testing and independent security review.
+
+**Mainnet portal wallet step:** Pi's Mainnet launch checklist asks the app owner to generate an App Wallet Keypair and complete the Connect App Wallet step in the official Developer Portal. Do this there; never send the seed, passphrase, or private signing key in chat, source control, browser variables, or prompts. This is separate from Pi login. Incoming Multisig application/approval is required when implementing U2A payments. The current app does not use the wallet keypair in its identity-only code path and all payment actions remain disabled.
+
+See [Mainnet payment and subscription readiness](docs/MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md).
+
+## Hermes and SoloHost
+
+The repository includes a standalone package under `solohost/hermes/` for local Hermes use through SoloHost. It can help draft agent specifications, Soroban contract source, tests, and technical reports in an isolated local workspace.
+
+It is **not** a hosted cloud-agent runtime and is not connected to the Vercel application or private Supabase database. The hosted `POST /api/cloud-agent/run` route remains fail-closed until an authenticated, bounded, audited execution service and approved remote bridge exist. The SoloHost package must pass the authoritative validator and a disposable Pi Desktop installation test before it is described as ready for distribution.
+
+See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
+
+## Stack
+
+- Next.js 15, React 19, TypeScript
+- Tailwind CSS 4 and Lucide
+- Pi SDK v2 and Pi Platform API
+- Supabase PostgreSQL, RLS, Edge Functions and scheduled refresh
+- Google Gemini via the server-side `@google/genai` SDK
+- Vercel hosting and Analytics
+- Hermes / SoloHost package for local workflows
+
+## Run locally
+
+Requirements: Node.js 24, npm, and Deno 2 for Supabase function checks.
+
+```bash
+npm ci
+npm run dev
+```
+
+Validation commands:
+
+```bash
+npm run lint
+npm test
+npx tsc --noEmit
+deno check \
+  supabase/functions/agent-workbench/index.ts \
+  supabase/functions/news-refresh/index.ts \
+  supabase/functions/cisa-kev-refresh/index.ts \
+  supabase/functions/hazard-refresh/index.ts
+npm run build
+```
+
+## Environment configuration
+
+Set variables through Vercel Project Settings or an approved secret manager. This repository intentionally contains no live credentials.
+
+| Variable | Scope | Purpose |
+|---|---|---|
+| `PI_NETWORK` | Public configuration | Must identify the separate Mainnet Pi Network app |
+| `PI_MAINNET_APP_ENABLED` | Server | Mainnet identity feature gate |
+| `PI_SANDBOX_MODE` | Server | Must be `false` for this Mainnet app |
+| `NEXT_PUBLIC_PI_SANDBOX_MODE` | Browser | Must be `false` for this Mainnet app |
+| `PI_APP_SESSION_SECRET` | Server secret | Encrypts application sessions; use a strong random value |
+| `PI_APP_VALIDATION_KEY` | Server secret | Exact Mainnet validation key served at `/validation-key.txt` |
+| `PINETWORK_API_KEY` | Server secret | Pi Platform Server API credential; never expose to clients |
+| `NEXT_PUBLIC_SITE_URL` | Public configuration | Canonical production origin for absolute social metadata URLs; change only after the final Pi Portal domain is confirmed | 
+| `SUPABASE_URL` | Server | Dedicated Mainnet Supabase URL |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public configuration | Same dedicated Mainnet Supabase URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public key | Supabase publishable key; RLS is the security boundary |
+| `SUPABASE_SECRET_KEY` | Server secret | Elevated Supabase API key; never expose to browser |
+| `GEMINI_API_KEY` | Server secret | Gemini server-side analysis key |
+| `GEMINI_MODEL` | Server configuration | Configured model identifier |
+| `PLATFORM_FEE_BPS` | Server configuration | Currently `0`; quote-only rate, not payment activation |
+
+Optional external-browser Pi OAuth uses `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` and `NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI` for the same Mainnet app registration. **Pi Browser native SDK sign-in does not require this OAuth Client ID.** The supported OAuth flow currently issues a public client ID only; do not expect a client secret and do not request one.
+
+## Pi coding-agent connection
+
+The repository includes `.cursor/mcp.json` for Pi's official Developer MCP server and [the onboarding checklist](docs/PI_CODING_AGENT_ONBOARDING.md). This config allows a compatible local coding agent (such as Cursor) to initiate Pi Developer authentication and ask for app configuration through the Pi MCP server.
+
+**Adding the config does not authenticate or register the app.** The owner must sign in to Pi in Pi Browser and authorize the agent. The connected agent must inspect the existing app list first and reuse the existing Mainnet app rather than creating a duplicate. Pi requires owner confirmation before registering an app, changing staging/production URLs, configuring wallets or payments, or submitting for review.
+
+The ChatGPT GitHub/Vercel/Supabase connections do not themselves create a Pi Developer MCP session. No Pi account has been authenticated or app created/modified through Pi MCP in this repository update.
+
+## Pi Next submission
+
+This repository's checklist is preparation material, not evidence of registration, approval, or a live deployment. Pi Next submission is due **5 January 2027, 23:59 PST (6 January 2027, 07:59 UTC)**. Before submission, the owner must verify the Mainnet domain in Pi Developer Portal, confirm PiNet registration, capture genuine screenshots from the live app, publish the short demo video, register all team members, and submit through the Developer Web Console.
+
+See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
+
+## Current release gates
+
+- [x] Separate Mainnet repository and Supabase project.
+- [x] Mainnet Pi SDK configuration and server-side identity verification implementation.
+- [x] Five selectable languages, English default, Arabic RTL and saved preference.
+- [x] Source-attributed scheduled news, CISA KEV and hazard ingestion.
+- [x] Public RLS enabled and Supabase security/health advisor checks currently clear.
+- [x] URL inspection and project-idea recommendation routes in the codebase.
+- [x] Fee and subscription quote calculations remain non-binding and fail closed.
+- [x] GitHub Actions run #249 passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0`.
+- [ ] A fresh exact-head CI run on the latest documentation/configuration-only commit is still required before treating the PR head as fully verified.
+- [ ] Vercel Preview is READY for the same commit as GitHub.
+- [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
+- [ ] PiNet domain and metadata verified.
+- [ ] SoloHost hosted validator and disposable Pi Desktop install completed.
+- [ ] Cloud-agent bridge and execution security review completed.
+- [ ] Official Mainnet recurring subscription contract available and integrated.
+- [ ] Payment flow, wallet approvals, ledger, idempotency, refunds and entitlements independently reviewed.
+- [ ] Real deployment screenshots and demo video completed for Pi Next.
+
+## Repository documents
+
+- [Mainnet release checklist](docs/MAINNET_RELEASE_CHECKLIST.md)
+- [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md)
+- [Mainnet payment and subscription readiness](docs/MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md)
+- [Pi Developer Portal / PiNet / OAuth configuration](docs/PINET_AND_OAUTH_PORTAL_CONFIGURATION.md)
+- [Production setup](docs/PRODUCTION_SETUP.md)
+- [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md)
+- [SoloHost and Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md)
+
+## License
+
+See the repository's license file. Pi Network, Pi, and related trademarks remain the property of their respective owners.

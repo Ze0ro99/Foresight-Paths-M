@@ -1,0 +1,58 @@
+name: Foresight Paths Mainnet CI (bounded GDELT budget)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feat/mainnet-independent-foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout SHA-256 repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          REF="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
+          git checkout --detach FETCH_HEAD
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Functions
+        run: |
+          deno check \
+            supabase/functions/agent-workbench/index.ts \
+            supabase/functions/news-refresh/index.ts \
+            supabase/functions/cisa-kev-refresh/index.ts \
+            supabase/functions/hazard-refresh/index.ts
+      - name: Production build
+        run: npm run build
