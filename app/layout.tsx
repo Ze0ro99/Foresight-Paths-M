@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     title: 'Foresight Paths Observatory — Global Intelligence & Strategic Analysis',
     description:
       'Explore Insights and Discover New Paths through source-attributed global signals, geospatial event maps, evidence-based analysis, and AI-assisted scenarios.',
+    images: ['/foresight-paths-observatory.webp'],
   },
 };
 
