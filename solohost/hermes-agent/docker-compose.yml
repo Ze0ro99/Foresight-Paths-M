@@ -28,7 +28,6 @@ services:
             api_key = secrets.token_urlsafe(48)
         api_key_path.write_text(api_key + '\n', encoding='utf-8')
         os.chmod(api_key_path, 0o600)
-        os.environ['API_SERVER_KEY'] = api_key
         skill_dir = home / 'skills' / 'foresight-agent-builder'
         skill_dir.mkdir(parents=True, exist_ok=True)
         skill_url = 'https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/main/solohost/hermes-agent/skills/foresight-agent-builder/SKILL.md'
@@ -76,6 +75,11 @@ services:
         )
         print("Configured Hermes with Gemini and the Foresight read-only MCP server.")
         PY
+        export API_SERVER_KEY="$(tr -d '\\r\\n' < /home/hermes/.hermes/.api_server_key)"
+        if [ "${#API_SERVER_KEY}" -lt 32 ]; then
+          echo 'Hermes gateway API key initialization failed.' >&2
+          exit 1
+        fi
         exec /opt/hermes/.venv/bin/hermes gateway run
     ports:
       - "127.0.0.1:18642:8642"
