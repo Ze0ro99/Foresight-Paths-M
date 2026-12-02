@@ -91,6 +91,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('0');
   const [feeQuote, setFeeQuote] = useState<{platformFeePi?:string;netAmountPi?:string;feeRatePercent?:string;perPeriod?:{platformFeePi:string;netAmountPi:string;feeRatePercent:string};periods?:number;totalAmountPi?:string;totalPlatformFeePi?:string;totalNetAmountPi?:string}|null>(null);
+  const [feeNetwork, setFeeNetwork] = useState<{status?:string;estimatePi?:string|null;estimatePerPaymentPi?:string|null;totalNetworkFeePi?:string|null;totalUserOutlayPi?:string|null;paymentViable?:boolean;paymentViablePerPeriod?:boolean;note?:string}|null>(null);
   const [feeQuoteBusy, setFeeQuoteBusy] = useState(false);
   const [feeQuoteError, setFeeQuoteError] = useState('');
   const [period, setPeriod] = useState('per_run');
@@ -111,6 +112,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     setFeeQuoteBusy(true);
     setFeeQuoteError('');
     setFeeQuote(null);
+    setFeeNetwork(null);
     const recurring = period !== 'per_run';
     try {
       const response = await fetch(recurring ? '/api/subscriptions/quote' : '/api/fees/quote', {
@@ -121,6 +123,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       const payload = await response.json();
       if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Fee preview unavailable.');
       setFeeQuote(payload.quote);
+      setFeeNetwork(payload.networkFee || null);
     } catch (error) {
       setFeeQuoteError(error instanceof Error ? error.message : 'Fee preview unavailable.');
     } finally {
@@ -301,7 +304,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <div><FieldLabel>{t('summary', ar)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><FieldLabel>{t('category', ar)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
-                <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); setFeeQuote(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
+                <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); setFeeQuote(null); setFeeNetwork(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -314,7 +317,15 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 {feeQuote?.perPeriod ? <span className="text-[11px] text-white/60">{ar ? 'رسوم كل دورة: ' : 'Fee per cycle: '}{feeQuote.perPeriod.platformFeePi} Pi · {ar ? 'إجمالي الرسوم: ' : 'Total fee: '}{feeQuote.totalPlatformFeePi} Pi · {ar ? 'المتبقي التوضيحي: ' : 'Illustrative remainder: '}{feeQuote.totalNetAmountPi} Pi ({feeQuote.periods} {ar ? 'دورة' : 'cycles'})</span> : feeQuote && <span className="text-[11px] text-white/60">{ar ? 'رسوم المنصة: ' : 'Platform fee: '}{feeQuote.platformFeePi} Pi · {ar ? 'المتبقي التوضيحي: ' : 'Illustrative remainder: '}{feeQuote.netAmountPi} Pi · {feeQuote.feeRatePercent}%</span>}
               </div>
               {feeQuoteError && <p role="alert" className="text-[11px] text-amber-200">{feeQuoteError}</p>}
-              <p className="text-[10px] leading-4 text-white/40">{period === 'per_run' ? (ar ? 'معاينة فقط؛ لا يتم خصم أي مبلغ. رسوم شبكة Pi غير مشمولة.' : 'Preview only; nothing is charged. Pi network fees are excluded.') : (ar ? 'توضيح تجاري فقط؛ اشتراكات Mainnet وتقسيم رسوم العقد غير متاحين. لا يُنشأ دفع أو استحقاق.' : 'Business-planning illustration only; Mainnet recurring billing and contract fee-splitting are unavailable. No payment or entitlement is created.')}</p>
+              {feeNetwork?.status === 'available' && (
+                <div className="rounded-lg border border-sky-300/20 bg-sky-300/[0.04] p-3 text-[11px] text-sky-100">
+                  <p>{ar ? 'رسوم الشبكة المقدّرة لكل دفعة: ' : 'Estimated Pi network fee per payment: '}{feeNetwork.estimatePi ?? feeNetwork.estimatePerPaymentPi} Pi</p>
+                  {feeNetwork.totalNetworkFeePi && <p className="mt-1">{ar ? 'إجمالي رسوم الشبكة: ' : 'Total estimated network fees: '}{feeNetwork.totalNetworkFeePi} Pi · {ar ? 'إجمالي ما سيدفعه المستخدم تقديرياً: ' : 'Estimated user outlay: '}{feeNetwork.totalUserOutlayPi} Pi</p>}
+                  {(feeNetwork.paymentViable === false || feeNetwork.paymentViablePerPeriod === false) && <p role="alert" className="mt-2 font-semibold text-rose-200">{ar ? 'رسوم الشبكة تساوي أو تتجاوز مبلغ الدفع. هذا المبلغ غير مجدٍ؛ لا تتابع الدفع.' : 'The network fee is equal to or greater than the payment amount. This amount is not viable; do not proceed.'}</p>}
+                </div>
+              )}
+              {feeNetwork?.status === 'unavailable' && <p role="status" className="text-[11px] text-amber-200">{ar ? 'تعذر الحصول على رسوم شبكة Pi الرئيسية. المعاينة غير مكتملة.' : 'Live Pi Mainnet fee data is unavailable; this is not a complete payment-cost estimate.'}</p>}
+              <p className="text-[10px] leading-4 text-white/40">{period === 'per_run' ? (ar ? 'معاينة فقط؛ لا يتم خصم أي مبلغ. يتم تقدير رسوم الشبكة بصورة منفصلة وقد تتغير.' : 'Preview only; nothing is charged. Network fees are estimated separately and may change.') : (ar ? 'توضيح تجاري فقط؛ اشتراكات Mainnet وتقسيم رسوم العقد غير متاحين. لا يُنشأ دفع أو استحقاق.' : 'Business-planning illustration only; Mainnet recurring billing and contract fee-splitting are unavailable. No payment or entitlement is created.')}</p>
               <p className="text-[11px] text-slate-400">{t('marketNote', ar)} {ar ? 'لا توجد رسوم نشر من المنصة؛ المبدع يحدد السعر بوحدة Pi.' : 'No platform listing fee; creators set prices in Pi.'}</p>
               <button type="submit" disabled={!token || Boolean(busy) || !agentId || parsePiToStroops(price) === null} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (ar ? 'جارٍ النشر...' : 'Publishing...') : t('publish', ar)}</button>
             </form>
