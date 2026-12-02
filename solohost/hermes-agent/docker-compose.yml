@@ -9,19 +9,32 @@ services:
       - |
         /opt/hermes/.venv/bin/python - <<'PY'
         import os
+        import secrets
         from pathlib import Path
         import yaml
 
         home = Path(os.environ.get("HERMES_HOME", "/home/hermes/.hermes"))
         config_path = home / "config.yaml"
         home.mkdir(parents=True, exist_ok=True)
+        api_key_path = home / '.api_server_key'
+        api_key = os.environ.get('API_SERVER_KEY', '').strip()
+        if len(api_key) < 32:
+            try:
+                api_key = api_key_path.read_text(encoding='utf-8').strip()
+            except FileNotFoundError:
+                api_key = ''
+        if len(api_key) < 32:
+            api_key = secrets.token_urlsafe(48)
+        api_key_path.write_text(api_key + '\\n', encoding='utf-8')
+        os.chmod(api_key_path, 0o600)
+        os.environ['API_SERVER_KEY'] = api_key
         try:
             config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except FileNotFoundError:
             config = {}
 
         model = os.environ.get("HERMES_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
-        config["model"] = {"provider": "gemini", "default": model}
+        config["model"] = {\n            "provider": "gemini",\n            "default": model,\n            "base_url": "https://generativelanguage.googleapis.com/v1beta",\n        }
 
         mcp_servers = config.get("mcp_servers")
         if not isinstance(mcp_servers, dict):
@@ -63,7 +76,7 @@ services:
     restart: unless-stopped
 
   hermes-webui:
-    image: ghcr.io/nesquena/hermes-webui:0.52.767
+    image: ghcr.io/nesquena/hermes-webui:0.52.763
     depends_on:
       - hermes-agent
     entrypoint:
@@ -71,10 +84,14 @@ services:
       - -lc
       - |
         for _ in {1..120}; do
-          [ -d /home/hermeswebui/.hermes/hermes-agent/.playwright ] && break
+          [ -s /home/hermeswebui/.hermes/.api_server_key ] && break
           sleep 1
         done
-        chmod -R o+rX /home/hermeswebui/.hermes/hermes-agent 2>/dev/null || true
+        if [ ! -s /home/hermeswebui/.hermes/.api_server_key ]; then
+          echo 'Hermes gateway API key was not initialized.' >&2
+          exit 1
+        fi
+        export HERMES_WEBUI_GATEWAY_API_KEY="$(tr -d '\\r\\n' < /home/hermeswebui/.hermes/.api_server_key)"
         exec /hermeswebui_init.bash
     labels:
       pi.ui.primary: "true"
@@ -82,12 +99,13 @@ services:
       - "127.0.0.1:18787:8787"
     volumes:
       - hermes_home:/home/hermeswebui/.hermes
-      - hermes_agent_src:/home/hermeswebui/.hermes/hermes-agent
+      - hermes_agent_src:/home/hermeswebui/.hermes/hermes-agent:ro
       - hermes_workspace:/workspace
     environment:
       HERMES_WEBUI_HOST: 0.0.0.0
       HERMES_WEBUI_PORT: 8787
       HERMES_WEBUI_STATE_DIR: /home/hermeswebui/.hermes/webui
+      HERMES_API_URL: http://hermes-agent:8642
       WANTED_UID: '${UID:-1000}'
       WANTED_GID: '${GID:-1000}'
       HERMES_WEBUI_PASSWORD: '${HERMES_WEBUI_PASSWORD}'
