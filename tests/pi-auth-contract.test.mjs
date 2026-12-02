@@ -33,8 +33,11 @@ test('App Studio route verifies the access token server-side and does not trust 
   assert.doesNotMatch(route, /body\.uid|body\.username/);
 });
 
-test('Mainnet financial operations are rejected by the server route', async () => {
+test('Pi verify route allows identity-only auth_me and rejects all financial actions', async () => {
   const route = await read('../app/api/pi/verify/route.ts');
+  assert.match(route, /action !== 'auth_me'/);
+  assert.match(route, /https:\/\/api\.minepi\.com\/v2\/me/);
+  assert.match(route, /Authorization: 'Bearer ' \+ token/);
   assert.match(route, /paymentsEnabled: false/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
