@@ -44,3 +44,8 @@ test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
   assert.equal(isValidJsonRpcId(Number.NaN), false);
   assert.equal(createMcpJsonRpcError(7, -32601, 'Method not found.').error.code, -32601);
 });
+
+test('MCP category filters match the current Mainnet news catalogue', () => {
+  assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'disasters' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'science' }).ok, true);
+});
