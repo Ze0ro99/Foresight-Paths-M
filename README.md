@@ -7,7 +7,7 @@ Independent production-oriented deployment of Foresight Paths for the separately
 - This repository and its Supabase project are separate from the Testnet application.
 - Pi SDK initialization is explicit: `Pi.init({ version: "2.0", sandbox: false })`.
 - Sign-in requests the `username` scope only and verifies the access token server-side through the official Pi Platform API `GET /v2/me` using the user's Bearer token.
-- The Pi Server API Key is not needed for identity verification and must remain server-side if configured for future platform operations.
+- The Pi Server API Key (`PI_API_KEY` or `PINETWORK_API_KEY`) is not needed for identity verification and must remain server-side if configured for future platform operations.
 - No Testnet wallet, Testnet payment intent, Testnet ledger, Testnet Horizon endpoint, or Testnet app validation key is reused.
 
 ## Financial safety defaults
