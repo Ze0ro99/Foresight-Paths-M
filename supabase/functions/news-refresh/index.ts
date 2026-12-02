@@ -7,7 +7,9 @@ import {
   GDELT_REFRESH_INTERVAL_SECONDS,
   classifyGdeltUpstreamError,
   normalizeGdeltArticles,
+  normalizeRssArticles,
   toGdeltPersistenceRows,
+  toRssPersistenceRows,
 } from "./workbench.mjs";
 
 const CORS_HEADERS = {
@@ -18,6 +20,11 @@ const CORS_HEADERS = {
   "Cache-Control": "no-store",
 };
 const SOURCE_KEY = "gdelt-doc";
+const RSS_SOURCE_KEY = "bbc-news-rss";
+const BBC_RSS_FEEDS = [
+  { url: "https://feeds.bbci.co.uk/news/world/rss.xml", name: "BBC News — World" },
+  { url: "https://feeds.bbci.co.uk/news/technology/rss.xml", name: "BBC News — Technology" },
+];
 const MAX_BODY_BYTES = 1024;
 const CACHE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const CATEGORIES = new Set([
@@ -107,7 +114,7 @@ async function loadCachedNews(
   credential: { key: string; legacy: boolean },
 ) {
   const params = new URLSearchParams({
-    select: "category,title,canonical_url,language_code,source_country,observed_at",
+    select: "category,title,canonical_url,language_code,source_country,published_at,observed_at",
     observed_at: "gte." + new Date(Date.now() - CACHE_WINDOW_MS).toISOString(),
     order: "observed_at.desc",
     limit: "50",
@@ -132,11 +139,12 @@ async function loadCachedNews(
       category,
       title,
       url,
+      publishedAt: typeof row.published_at === "string" && Number.isFinite(Date.parse(row.published_at)) ? new Date(row.published_at).toISOString() : null,
       observedAt: new Date(date).toISOString(),
       sourceDomain: new URL(url).hostname.toLowerCase(),
       language: typeof row.language_code === "string" ? row.language_code : null,
       sourceCountry: typeof row.source_country === "string" ? row.source_country : null,
-      source: "GDELT DOC 2.0 (cached)",
+      source: "Cached source feed",
     }];
   });
 }
@@ -207,13 +215,41 @@ async function fetchGdeltArticles(
   }
 }
 
+
+async function fetchBbcRssArticles() {
+  const settled = await Promise.allSettled(BBC_RSS_FEEDS.map(async (feed) => {
+    const response = await fetch(feed.url, {
+      headers: { Accept: "application/rss+xml, application/xml, text/xml;q=0.9" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(2800),
+    });
+    if (!response.ok) throw new Error("BBC_RSS_HTTP_" + response.status);
+    const xml = await response.text();
+    if (xml.length > 1_000_000) throw new Error("BBC_RSS_RESPONSE_TOO_LARGE");
+    return normalizeRssArticles(xml, Date.now(), feed.name, null);
+  }));
+
+  const unique = new Map<string, ReturnType<typeof normalizeRssArticles>[number]>();
+  for (const result of settled) {
+    if (result.status !== "fulfilled") continue;
+    for (const article of result.value) {
+      const previous = unique.get(article.url);
+      if (!previous || Date.parse(article.publishedAt) > Date.parse(previous.publishedAt)) unique.set(article.url, article);
+    }
+  }
+  return [...unique.values()]
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, 50);
+}
+
 async function markSourceError(
   base: string,
   credential: { key: string; legacy: boolean },
   code: string,
+  sourceKey = SOURCE_KEY,
 ) {
   try {
-    const params = new URLSearchParams({ source_key: "eq." + SOURCE_KEY });
+    const params = new URLSearchParams({ source_key: "eq." + sourceKey });
     await fetch(apiUrl(base, "rest/v1/source_registry?" + params.toString()), {
       method: "PATCH",
       headers: {
@@ -309,34 +345,48 @@ Deno.serve(async (request: Request) => {
 
   const primary = await fetchGdeltArticles(GDELT_BROAD_QUERY, "30", GDELT_PRIMARY_TIMEOUT_MS);
   let selected = primary;
+  let secondary: GdeltFetchResult | null = null;
 
   if (primary.error || primary.articles.length === 0) {
-    const secondary = await fetchGdeltArticles(GDELT_FALLBACK_QUERY, "20", GDELT_FALLBACK_TIMEOUT_MS);
+    secondary = await fetchGdeltArticles(GDELT_FALLBACK_QUERY, "20", GDELT_FALLBACK_TIMEOUT_MS);
     if (!secondary.error && secondary.articles.length > 0) {
       selected = secondary;
     } else if (primary.error && secondary.error) {
+      selected = secondary;
+    } else if (primary.error && !secondary.error) {
+      selected = secondary;
+    }
+  }
+
+  const gdeltError = secondary?.error || primary.error || (selected.articles.length === 0 ? "GDELT_EMPTY_RESULT" : null);
+  let rssUsed = false;
+  if ((primary.error && secondary?.error) || selected.articles.length === 0) {
+    const rssArticles = await fetchBbcRssArticles();
+    if (rssArticles.length > 0) {
+      selected = { articles: rssArticles, error: null, causeCode: null, httpStatus: 200 };
+      rssUsed = true;
+      if (gdeltError) await markSourceError(base, credential, gdeltError);
+    } else if (primary.error && secondary?.error) {
       const code = secondary.error || primary.error;
       await markSourceError(base, credential, code);
       return await fallback(
         base,
         credential,
-        code,
+        code + "_AND_BBC_RSS_UNAVAILABLE",
         secondary.causeCode || primary.causeCode,
         secondary.httpStatus ?? primary.httpStatus,
       );
-    } else if (primary.error && !secondary.error) {
-      // The narrower query succeeded but returned no current articles.
-      selected = secondary;
     }
   }
 
-  const responseStatus = selected.httpStatus ?? primary.httpStatus ?? 0;
+  const responseStatus = rssUsed ? 200 : (selected.httpStatus ?? primary.httpStatus ?? 0);
   const articles = selected.articles;
+  const persistenceSourceKey = rssUsed ? RSS_SOURCE_KEY : SOURCE_KEY;
+  const rows = rssUsed ? toRssPersistenceRows(articles) : toGdeltPersistenceRows(articles);
 
   try {
-    const rows = toGdeltPersistenceRows(articles);
     const persisted = await adminRpc<number>(base, credential, "ingest_news_batch", {
-      p_source_key: SOURCE_KEY,
+      p_source_key: persistenceSourceKey,
       p_rows: rows,
     }, 2500);
     if (articles.length === 0) {
@@ -350,32 +400,35 @@ Deno.serve(async (request: Request) => {
         fetchedAtUtc: new Date().toISOString(),
         status: cached.length > 0 ? "partial" : "unavailable",
         persistence: cached.length > 0 ? "served_stale_cache" : "no_new_articles",
-        sourceError: null,
+        sourceError: gdeltError,
         sourceCauseCode: null,
         sourceHttpStatus: responseStatus,
+        fallbackProvider: null,
         staleFallback: cached.length > 0,
         articles: cached,
       });
     }
     return json({
       fetchedAtUtc: new Date().toISOString(),
-      status: "ok",
+      status: rssUsed ? "partial" : "ok",
       persistence: "persisted:" + String(persisted),
-      sourceError: null,
+      sourceError: rssUsed ? gdeltError : null,
       sourceCauseCode: null,
       sourceHttpStatus: responseStatus,
+      fallbackProvider: rssUsed ? "BBC News RSS" : null,
       staleFallback: false,
       articles,
     });
   } catch {
-    await markSourceError(base, credential, "GDELT_PERSIST_FAILED");
+    await markSourceError(base, credential, rssUsed ? "BBC_RSS_PERSIST_FAILED" : "GDELT_PERSIST_FAILED", persistenceSourceKey);
     return json({
       fetchedAtUtc: new Date().toISOString(),
       status: articles.length > 0 ? "partial" : "unavailable",
       persistence: "write_failed",
-      sourceError: "GDELT_PERSIST_FAILED",
+      sourceError: rssUsed ? "BBC_RSS_PERSIST_FAILED" : "GDELT_PERSIST_FAILED",
       sourceCauseCode: null,
       sourceHttpStatus: responseStatus,
+      fallbackProvider: rssUsed ? "BBC News RSS" : null,
       staleFallback: false,
       articles,
     });
