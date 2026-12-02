@@ -60,3 +60,8 @@ test('Pi App Studio sessions use encrypted HttpOnly cookies', async () => {
   assert.match(route, /sameSite:\s*'none'/);
   assert.match(session, /aes-256-gcm/);
 });
+
+test('public Pi verification status does not disclose secret names or key formats', async () => {
+  const route = await read('../app/api/pi/verify/route.ts');
+  assert.doesNotMatch(route, /missingRequirements|appSessionSecretConfigured|appValidationKeyConfigured|supabaseServerKeyKind/);
+});
