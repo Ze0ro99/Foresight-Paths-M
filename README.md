@@ -21,7 +21,7 @@ Foresight Paths is an English-first global intelligence and research workspace f
 
 ## Financial safety
 
-Pi payments, automatic recurring subscriptions, A2U, wallet signing, transfers, paid entitlements, and x402 settlement are disabled. The Pi subscription v1 contract is Testnet-only pending its official Mainnet replacement. Monthly plan cards are previews only. The current Foresight Paths service fee is zero; the Pi network fee is protocol-controlled and must not be represented by an invented app-side estimate.
+Pi payments, automatic recurring subscriptions, A2U, wallet signing, transfers, paid entitlements, and x402 settlement are disabled. The Pi subscription v1 contract is Testnet-only pending its official Mainnet replacement. Monthly plan cards are previews only. The current Foresight Paths service fee defaults to zero. A future fee preview uses PLATFORM_FEE_BPS, integer stroops, and a hard cap so the platform fee cannot exceed the entered amount. Pi network fees remain protocol-controlled and are not included in the platform quote.
 
 Before enabling U2A payments, the project owner must complete the Mainnet app wallet and Incoming Multisig approval process in the Pi Developer Portal, implement the complete server-side approve/complete flow, and pass an independent security review. Never share wallet seeds or passphrases.
 

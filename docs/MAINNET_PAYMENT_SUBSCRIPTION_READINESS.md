@@ -31,6 +31,6 @@ It must not:
 
 ## Dynamic fees
 
-The Pi network transaction fee is protocol/network-controlled; the application must not present an invented network fee as an authoritative quote. Any separate Foresight Paths service fee must be explicitly disclosed and calculated from the entered amount using integer stroops, with the final fee capped so it can never exceed the payment amount. The business rate has not been approved in this project, so the current platform fee remains zero and no payment is initiated.
+The Pi network transaction fee is protocol/network-controlled; the application must not present an invented network fee as an authoritative quote. Any separate Foresight Paths service fee must be explicitly disclosed and calculated from the entered amount using integer stroops, with the final fee capped so it can never exceed the payment amount. The business rate has not been approved in this project, so PLATFORM_FEE_BPS defaults to zero and no payment is initiated. The fee quote endpoint is preview-only and caps the platform fee at the entered amount.
 
 A future payment release must obtain the current network fee estimate from a trusted Pi/chain source, show the estimate and maximum before user confirmation, re-check at submission, and fail closed if the quote is stale or unavailable.

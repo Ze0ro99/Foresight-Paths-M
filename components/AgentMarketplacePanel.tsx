@@ -90,6 +90,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [publicSummary, setPublicSummary] = useState('');
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('0');
+  const [feeQuote, setFeeQuote] = useState<{platformFeePi:string;netAmountPi:string;feeRatePercent:string;feeNeverExceedsAmount:boolean}|null>(null);
+  const [feeQuoteBusy, setFeeQuoteBusy] = useState(false);
+  const [feeQuoteError, setFeeQuoteError] = useState('');
   const [period, setPeriod] = useState('per_run');
   const [license, setLicense] = useState('rental_access_only');
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -102,6 +105,26 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     () => agents.filter((agent) => eligibleTemplates.some((template) => template.template_key === agent.template_key) && agent.status === 'active'),
     [agents, eligibleTemplates],
   );
+
+  async function quotePlatformFee() {
+    setFeeQuoteBusy(true);
+    setFeeQuoteError('');
+    setFeeQuote(null);
+    try {
+      const response = await fetch('/api/fees/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amountPi: price }),
+      });
+      const payload = await response.json();
+      if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Fee preview unavailable.');
+      setFeeQuote(payload.quote);
+    } catch (error) {
+      setFeeQuoteError(error instanceof Error ? error.message : 'Fee preview unavailable.');
+    } finally {
+      setFeeQuoteBusy(false);
+    }
+  }
 
   async function call(accessToken: string, action: string, payload: Record<string, unknown> = {}) {
     const response = await fetch('/api/agents/workbench', {
@@ -276,8 +299,14 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <div><FieldLabel>{t('summary', ar)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><FieldLabel>{t('category', ar)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
-                <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
+                <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); setFeeQuote(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => void quotePlatformFee()} disabled={feeQuoteBusy || parsePiToStroops(price) === null} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{feeQuoteBusy ? (ar ? 'جارٍ حساب المعاينة...' : 'Calculating preview...') : (ar ? 'معاينة الرسوم الديناميكية' : 'Preview dynamic fee')}</button>
+                {feeQuote && <span className="text-[11px] text-white/60">{ar ? 'رسوم المنصة: ' : 'Platform fee: '}{feeQuote.platformFeePi} Pi · {ar ? 'الصافي: ' : 'Net: '}{feeQuote.netAmountPi} Pi · {feeQuote.feeRatePercent}%</span>}
+              </div>
+              {feeQuoteError && <p role="alert" className="text-[11px] text-amber-200">{feeQuoteError}</p>}
+              <p className="text-[10px] leading-4 text-white/40">{ar ? 'معاينة فقط؛ لا يتم خصم أي مبلغ. رسوم شبكة Pi غير مشمولة ويحددها البروتوكول.' : 'Preview only; nothing is charged. Pi network fees are excluded and controlled by the protocol.'}</p>
               <div className="grid grid-cols-2 gap-2">
                 <div><FieldLabel>{t('period', ar)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{ar ? 'لكل تشغيل' : 'Per run'}</option><option value="weekly">{ar ? 'أسبوعي' : 'Weekly'}</option><option value="monthly">{ar ? 'شهري (معاينة فقط)' : 'Monthly (preview only)'}</option></select></div>
                 <div><FieldLabel>{t('license', ar)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="rental_access_only">{ar ? 'استخدام مؤجر' : 'Rental access only'}</option><option value="personal_use_rental">{ar ? 'استخدام شخصي' : 'Personal use rental'}</option><option value="commercial_use_rental">{ar ? 'استخدام تجاري' : 'Commercial use rental'}</option></select></div>
