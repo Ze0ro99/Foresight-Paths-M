@@ -1,10 +1,8 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [main]
   push:
-    branches: [main]
+    branches: [main, feat/mainnet-independent-foundation]
   workflow_dispatch:
 
 permissions:
