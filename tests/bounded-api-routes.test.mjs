@@ -32,3 +32,9 @@ test('MCP tool calls remain fail-closed with no settlement or external execution
   assert.match(callBlock, /status: 503/);
   assert.match(callBlock, /settlement: 'not_implemented'/);
 });
+
+test('public health route exposes service states without environment or credential details', async () => {
+  const route = await read('../app/api/health/route.ts');
+  assert.match(route, /configured_not_runtime_verified/);
+  assert.doesNotMatch(route, /missingRequirements|supabaseServerKeyKind|PI_APP_SESSION_SECRET|PI_APP_VALIDATION_KEY/);
+});
