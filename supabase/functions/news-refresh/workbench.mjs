@@ -125,3 +125,98 @@ export function classifyGdeltUpstreamError(status, contentType, body) {
   if (type.includes('text/html') || /^\s*</.test(text)) return 'GDELT_UPSTREAM_HTML';
   return status >= 400 ? 'GDELT_UPSTREAM_HTTP_ERROR' : 'GDELT_INVALID_RESPONSE';
 }
+
+
+function decodeXmlEntities(value) {
+  return String(value ?? "")
+    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isSafeInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/&#([0-9]+);/g, (_, decimal) => {
+      const code = Number.parseInt(decimal, 10);
+      return Number.isSafeInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+function readRssTag(item, tag) {
+  const match = item.match(new RegExp("<" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+  return match?.[1] ?? "";
+}
+
+function cleanRssField(value, maxLength) {
+  const decoded = decodeXmlEntities(value).replace(/<[^>]*>/g, " ");
+  return cleanText(decoded, maxLength);
+}
+
+/**
+ * Parse a bounded RSS 2.0 feed without trusting HTML, URLs, or timestamps.
+ * RSS publication time and our observation time are kept separate.
+ */
+export function normalizeRssArticles(xml, now = Date.now(), sourceName = "BBC News", sourceCountry = null) {
+  if (typeof xml !== "string" || xml.length === 0 || xml.length > 1_000_000) return [];
+  const nowMs = now instanceof Date ? now.getTime() : typeof now === "string" ? Date.parse(now) : Number(now);
+  if (!Number.isFinite(nowMs)) throw new TypeError("A valid observation clock is required");
+
+  const items = [...xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)].slice(0, 100);
+  const unique = new Map();
+  for (const match of items) {
+    const item = match[1];
+    const title = cleanRssField(readRssTag(item, "title"), 500);
+    const url = safeHttpUrl(decodeXmlEntities(readRssTag(item, "link")).trim());
+    const publishedRaw = cleanRssField(readRssTag(item, "pubDate"), 120);
+    const publishedMs = Date.parse(publishedRaw);
+    if (!title || !url || !Number.isFinite(publishedMs) || publishedMs > nowMs + 300_000 || publishedMs < nowMs - 8 * 86_400_000) continue;
+
+    const article = {
+      id: url,
+      category: classifyGdeltArticle(title),
+      title,
+      summary: cleanRssField(readRssTag(item, "description"), 1200) || null,
+      url,
+      publishedAt: new Date(publishedMs).toISOString(),
+      observedAt: new Date(nowMs).toISOString(),
+      sourceDomain: new URL(url).hostname.toLowerCase(),
+      language: "en",
+      sourceCountry,
+      source: sourceName,
+      provider: "BBC News RSS",
+    };
+    const previous = unique.get(url);
+    if (!previous || Date.parse(article.publishedAt) > Date.parse(previous.publishedAt)) unique.set(url, article);
+  }
+
+  return [...unique.values()]
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, 50);
+}
+
+export function toRssPersistenceRows(articles) {
+  return articles.map((article) => ({
+    external_id: article.url,
+    category: CATEGORIES.has(article.category) ? article.category : "other",
+    title: article.title,
+    summary: article.summary || null,
+    canonical_url: article.url,
+    source_domain: article.sourceDomain,
+    language_code: article.language || "en",
+    source_country: article.sourceCountry || null,
+    published_at: article.publishedAt,
+    observed_at: article.observedAt,
+    content_hash: null,
+    evidence_class: "unverified",
+    metadata: {
+      provider: article.provider || "BBC News RSS",
+      source_name: article.source || "BBC News",
+      timestamp_kind: "publisher_publication",
+      classification: "title_keyword_rules",
+    },
+  }));
+}
