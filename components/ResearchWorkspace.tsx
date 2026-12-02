@@ -46,6 +46,7 @@ import LinkScannerPanel from './LinkScannerPanel';
 import AgentMarketplacePanel from './AgentMarketplacePanel';
 import GatewayNavigation from './GatewayNavigation';
 import ProjectEconomicsPanel from './ProjectEconomicsPanel';
+import SubscriptionQuotePanel from './SubscriptionQuotePanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -680,6 +681,7 @@ export default function ResearchWorkspace() {
         <>
           <CisaKevPanel locale={locale} />
           <ProjectEconomicsPanel locale={locale} />
+          <SubscriptionQuotePanel />
           <LinkScannerPanel locale={locale} />
           <AgentMarketplacePanel locale={locale} />
         </>
