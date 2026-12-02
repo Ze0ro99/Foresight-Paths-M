@@ -91,7 +91,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('0');
   const [feeQuote, setFeeQuote] = useState<{platformFeePi?:string;netAmountPi?:string;feeRatePercent?:string;perPeriod?:{platformFeePi:string;netAmountPi:string;feeRatePercent:string};periods?:number;totalAmountPi?:string;totalPlatformFeePi?:string;totalNetAmountPi?:string}|null>(null);
-  const [feeNetwork, setFeeNetwork] = useState<{status?:string;estimatePi?:string|null;estimatePerPaymentPi?:string|null;totalNetworkFeePi?:string|null;totalUserOutlayPi?:string|null;paymentViable?:boolean;paymentViablePerPeriod?:boolean;note?:string}|null>(null);
+  const [feeNetwork, setFeeNetwork] = useState<{status?:string;estimatePi?:string|null;estimatePerPaymentPi?:string|null;totalNetworkFeePi?:string|null;totalUserOutlayPi?:string|null;paymentViable?:boolean;paymentViablePerPeriod?:boolean|null;networkFeeExceedsPaymentAmount?:boolean|null;horizonEstimateExceedsAmount?:boolean;note?:string}|null>(null);
   const [feeQuoteBusy, setFeeQuoteBusy] = useState(false);
   const [feeQuoteError, setFeeQuoteError] = useState('');
   const [period, setPeriod] = useState('per_run');
