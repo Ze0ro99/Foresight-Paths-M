@@ -11,8 +11,8 @@ test('fee strategy catalogue makes no unsupported fixed-fee or savings claims', 
   assert.equal(DEFAULT_PLAN_PRICE_PI, 0.0001);
   assert.ok(strategies.length >= 5);
   assert.ok(strategies.every((strategy) => strategy.effectiveGasRatioPct === null));
-  assert.ok(strategies.some((strategy) => strategy.id === 'direct-onchain' && strategy.readinessStatusAr.includes('معطّل')));
-  assert.ok(strategies.some((strategy) => strategy.id === 'x402-batch' && strategy.readinessStatusAr.includes('غير مفعّل')));
+  assert.ok(strategies.some((strategy) => strategy.id === 'direct-onchain' && strategy.readinessStatusAr.includes('Mainnet') && strategy.readinessStatusAr.includes('Testnet')));
+  assert.ok(strategies.some((strategy) => strategy.id === 'x402-batch' && strategy.readinessStatusAr.toLowerCase().includes('disabled')));
 });
 
 test('scenario generator exports explicitly unverified MCP/Soroban scaffolds and a simulate-only Pi subscription spec', () => {
@@ -36,9 +36,13 @@ test('scenario generator exports explicitly unverified MCP/Soroban scaffolds and
   assert.ok(!bundle.mcpAgentCode.includes('createX402McpServer'));
   assert.ok(bundle.sorobanContractCode.includes('authorize_pirc2'));
   assert.ok(bundle.soloHostManifest.includes('solohost.pi.agent-design/v1'));
-  assert.ok(bundle.subscriptionSpecJson.includes('Pi Subscription (disabled)'));
+  assert.ok(bundle.subscriptionSpecJson.includes('Pi Native Subscription Contract v1 (Testnet-only reference; unavailable on Mainnet)'));
   assert.ok(bundle.subscriptionSpecJson.includes('"submitModeEnabled": false'));
-  assert.ok(bundle.subscriptionSpecJson.includes('"priceIsIllustrative": true'));
+  assert.ok(bundle.subscriptionSpecJson.includes('"planPricePi": null'));
+  assert.ok(bundle.subscriptionSpecJson.includes('"priceIsIllustrative": false'));
+  assert.ok(bundle.agentsMarkdown.includes('Hermes handoff'));
+  assert.ok(bundle.agentsMarkdown.includes('not a deployed or executing agent'));
+  assert.ok(bundle.soloHostManifest.includes('not_installable_without_verified_public_image'));
   assert.ok(bundle.subscriptionSpecJson.includes('"x402Integration": "not_implemented"'));
   assert.ok(!bundle.subscriptionSpecJson.includes('batch-settlement'));
 });

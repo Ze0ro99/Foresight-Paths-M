@@ -49,8 +49,8 @@ const COPY: Record<string, [string, string]> = {
   publicTitle: ['العنوان العام', 'Public title'],
   summary: ['وصف عام', 'Public summary'],
   category: ['التصنيف', 'Category'],
-  price: ['السعر بـ Pi', 'Price in Pi'],
-  period: ['فترة الإيجار', 'Rental period'],
+  price: ['السعر المعروض بـ Pi (لا يُخصم)', 'Listed price in Pi (not charged)'],
+  period: ['فترة العرض (معاينة)', 'Listing period (preview only)'],
   license: ['الترخيص', 'Licence'],
   chooseAgent: ['اختر وكيلاً محفوظاً', 'Choose a saved agent'],
   noAgents: ['أنشئ وكيلاً خاصاً أولاً.', 'Create a private agent first.'],
@@ -62,7 +62,7 @@ const COPY: Record<string, [string, string]> = {
   notReady: ['هذا القالب مخطط أو يتطلب موصلات خارجية ولم يعتمد للنشر.', 'This template is planned or requires external connectors and is not eligible for listing.'],
   success: ['تم حفظ الطلب كمعاينة غير مدفوعة.', 'The request was saved as a non-payment preview.'],
   emptyPrice: ['أدخل سعراً صحيحاً حتى 7 منازل عشرية.', 'Enter a valid price with up to 7 decimal places.'],
-  marketNote: ['تُحفظ الأسعار بوحدة stroops الصحيحة دون تقريب عشري.', 'Prices are stored as integer stroops without floating-point rounding.'],
+  marketNote: ['تُحفظ الأسعار بوحدة stroops الصحيحة؛ لا توجد مدفوعات أو رسوم في هذا الإصدار.', 'Prices use integer stroops; no payments or fees are charged in this release.'],
 };
 function t(key: string, ar: boolean) { return COPY[key]?.[ar ? 0 : 1] || key; }
 function FieldLabel({ children }: { children: ReactNode }) {
@@ -89,7 +89,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [publicTitle, setPublicTitle] = useState('');
   const [publicSummary, setPublicSummary] = useState('');
   const [category, setCategory] = useState('cybersecurity');
-  const [price, setPrice] = useState('0.0000001');
+  const [price, setPrice] = useState('0');
   const [period, setPeriod] = useState('per_run');
   const [license, setLicense] = useState('rental_access_only');
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -279,7 +279,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div><FieldLabel>{t('period', ar)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{ar ? 'لكل تشغيل' : 'Per run'}</option><option value="weekly">{ar ? 'أسبوعي' : 'Weekly'}</option><option value="monthly">{ar ? 'شهري' : 'Monthly'}</option></select></div>
+                <div><FieldLabel>{t('period', ar)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{ar ? 'لكل تشغيل' : 'Per run'}</option><option value="weekly">{ar ? 'أسبوعي' : 'Weekly'}</option><option value="monthly">{ar ? 'شهري (معاينة فقط)' : 'Monthly (preview only)'}</option></select></div>
                 <div><FieldLabel>{t('license', ar)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="rental_access_only">{ar ? 'استخدام مؤجر' : 'Rental access only'}</option><option value="personal_use_rental">{ar ? 'استخدام شخصي' : 'Personal use rental'}</option><option value="commercial_use_rental">{ar ? 'استخدام تجاري' : 'Commercial use rental'}</option></select></div>
               </div>
               <p className="text-[11px] text-slate-400">{t('marketNote', ar)} {ar ? 'لا توجد رسوم نشر من المنصة؛ المبدع يحدد السعر بوحدة Pi.' : 'No platform listing fee; creators set prices in Pi.'}</p>
