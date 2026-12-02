@@ -13,11 +13,12 @@ Use the remote MCP server named `foresight_paths`. Its tools are read-only:
 
 - `get_global_news`
 - `get_active_hazards`
+- `get_scenario_forecasts`
 - `get_risk_assessments`
 - `get_source_status`
 - `get_read_only_agent_templates`
 
-Do not assume a missing record means an event did not happen. State when a dataset is empty or stale. Preserve source URLs, observation times, and evidence classifications in every analysis.
+Do not assume a missing record means an event did not happen. State when a dataset is empty or stale. The published scenario-snapshot and risk-assessment tables may currently contain no rows; never invent a forecast when those tools return an empty set. Preserve source URLs, observation times, and evidence classifications in every analysis.
 
 ## Create local agent specifications
 
