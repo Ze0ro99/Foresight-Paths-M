@@ -3,6 +3,16 @@
 import { useState } from 'react';
 import { Calculator, Info } from 'lucide-react';
 
+type NetworkFee = {
+  status: 'available' | 'unavailable';
+  estimatePerPaymentPi?: string | null;
+  totalNetworkFeePi?: string | null;
+  totalUserOutlayPi?: string | null;
+  estimateBasis?: string;
+  paymentViablePerPeriod?: boolean;
+  note?: string;
+};
+
 type Quote = {
   periods: number;
   perPeriod: { amountPi: string; platformFeePi: string; netAmountPi: string; feeRatePercent: string };
@@ -17,6 +27,7 @@ export default function SubscriptionQuotePanel() {
   const [pricePi, setPricePi] = useState('0.1');
   const [periods, setPeriods] = useState('3');
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [networkFee, setNetworkFee] = useState<NetworkFee | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,6 +35,7 @@ export default function SubscriptionQuotePanel() {
     setBusy(true);
     setError('');
     setQuote(null);
+    setNetworkFee(null);
     try {
       const response = await fetch('/api/subscriptions/quote', {
         method: 'POST',
@@ -36,6 +48,7 @@ export default function SubscriptionQuotePanel() {
         throw new Error(typeof payload.error === 'string' ? payload.error : 'Could not calculate the preview.');
       }
       setQuote(payload.quote as Quote);
+      setNetworkFee(payload.networkFee as NetworkFee);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not calculate the preview.');
     } finally {
@@ -119,10 +132,40 @@ export default function SubscriptionQuotePanel() {
         </div>
       )}
 
+      {networkFee?.status === 'available' && (
+        <div className="mt-4 grid gap-3 rounded-lg border border-sky-300/20 bg-sky-300/[0.04] p-3 sm:grid-cols-3">
+          <div>
+            <p className="text-[10px] text-slate-400">Estimated network fee / payment</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-sky-100">{networkFee.estimatePerPaymentPi} Pi</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-400">Estimated network fees across periods</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-sky-100">{networkFee.totalNetworkFeePi} Pi</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-400">Estimated total user outlay</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-white">{networkFee.totalUserOutlayPi} Pi</p>
+          </div>
+          <p className="text-[10px] leading-relaxed text-slate-400 sm:col-span-3">
+            Horizon {networkFee.estimateBasis ?? 'fee'} estimate, assuming one operation per monthly payment. Network fees are separate from the platform fee and can change with network conditions.
+          </p>
+          {networkFee.paymentViablePerPeriod === false && (
+            <p role="alert" className="text-xs font-semibold text-rose-200 sm:col-span-3">
+              The estimated network fee is equal to or greater than the monthly payment. This amount is not economically viable; do not proceed with a payment.
+            </p>
+          )}
+        </div>
+      )}
+      {networkFee?.status === 'unavailable' && (
+        <p role="status" className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] p-3 text-xs text-amber-100">
+          Live Pi Mainnet network-fee data is unavailable. The platform-fee preview is not a complete payment-cost estimate.
+        </p>
+      )}
+
       <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/15 bg-amber-300/[0.05] p-3 text-[11px] leading-relaxed text-amber-100/80">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide. No wallet approval, payment, allowance, renewal, or entitlement is created. The reviewed subscription contract drafts do not establish a platform-fee split; this net figure is illustrative only. Pi network fees are separate and are not included.
+          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide. No wallet approval, payment, allowance, renewal, or entitlement is created. The reviewed subscription contract drafts do not establish a platform-fee split; this net figure is illustrative only. Pi network fees are estimated separately when Horizon is available; they are protocol-controlled and may change.
         </p>
       </div>
     </section>
