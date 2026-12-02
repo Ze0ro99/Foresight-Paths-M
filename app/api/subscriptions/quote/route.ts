@@ -21,6 +21,6 @@ export async function POST(request: NextRequest) {
       estimatePi: null,
       note: 'Pi network transaction fees are protocol-controlled and cannot be quoted as a fixed platform fee here.',
     },
-    note: 'Illustrative quote only. Mainnet recurring billing is unavailable until Pi publishes and enables its Mainnet subscription contract. No payment, allowance, or entitlement is created.',
+    note: 'Illustrative quote only. The current reviewed contract designs do not establish a platform-fee split, and Mainnet recurring billing is unavailable until Pi publishes and enables its Mainnet subscription contract. No payment, allowance, or entitlement is created.',
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
