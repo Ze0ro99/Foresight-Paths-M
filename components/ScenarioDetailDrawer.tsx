@@ -8,9 +8,6 @@ import {
   Film,
   Compass,
   AlertTriangle,
-  SlidersHorizontal,
-  ArrowLeft,
-  ArrowRight,
   Fingerprint,
 } from 'lucide-react';
 import { AppLocale, FullScenarioDossier, LiveEvent } from '@/lib/types';
@@ -26,7 +23,6 @@ interface ScenarioDetailDrawerProps {
   onAnalyzeEventWithAi: (event: LiveEvent) => void;
   onSimulateNextWithAi: () => void;
   isAnalyzingAi: boolean;
-  onOpenBackendMechanics: () => void;
 }
 
 export default function ScenarioDetailDrawer({
@@ -36,7 +32,6 @@ export default function ScenarioDetailDrawer({
   onAnalyzeEventWithAi,
   onSimulateNextWithAi,
   isAnalyzingAi,
-  onOpenBackendMechanics,
 }: ScenarioDetailDrawerProps) {
   const [shaState, setShaState] = useState<{
     dossierId: string;
@@ -275,28 +270,6 @@ export default function ScenarioDetailDrawer({
             </blockquote>
           </section>
 
-          {/* Quiet Expandable Backend Mechanics Preview */}
-          <details className="rounded-md border border-[#1E1B4B] bg-[#0C0D16] p-3.5">
-            <summary className="cursor-pointer font-semibold text-[#A5B4FC] hover:text-white">
-              {copy.drawerBackendSummary}
-            </summary>
-            <p className="mt-2 leading-relaxed text-[#CBD5E1]">
-              {dossier.backendSummary}
-            </p>
-            <button
-              type="button"
-              onClick={onOpenBackendMechanics}
-              className="mt-2.5 inline-flex items-center gap-1.5 font-semibold text-[#C084FC] hover:text-white"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{copy.drawerOpenBackendBtn}</span>
-              {locale === 'ar' ? (
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </details>
         </div>
 
         {/* Sticky Drawer Footer CTA */}
