@@ -1,29 +1,33 @@
 'use client';
 
 import React from 'react';
-import { Calculator, Globe, Network, ScanSearch, Shield, Store } from 'lucide-react';
+import { Globe, Newspaper, Shield, ScanSearch, Store, Calculator } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
-const GATEWAYS = [
+const BASE_GATEWAYS = [
   { id: 'global-intelligence', icon: Globe, label: ['الخريطة الاستخباراتية', 'Intelligence map'] },
-  { id: 'cyber-defense', icon: Shield, label: ['الدفاع السيبراني', 'Cyber defense'] },
-  { id: 'project-economics', icon: Calculator, label: ['المشاريع والأسواق', 'Projects & markets'] },
-  { id: 'agent-marketplace', icon: Store, label: ['سوق الوكلاء', 'Agent marketplace'] },
-  { id: 'link-analyzer', icon: ScanSearch, label: ['فحص التطبيقات', 'App analyzer'] },
-  { id: 'network-governance', icon: Network, label: ['الشبكة والحوكمة', 'Network & governance'] },
+  { id: 'global-news', icon: Newspaper, label: ['الأخبار العالمية', 'Global news'] },
 ] as const;
 
-export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
+const ADVANCED_GATEWAYS = [
+  { id: 'cyber-defense', icon: Shield, label: ['الدفاع السيبراني', 'Cyber defense'] },
+  { id: 'link-analyzer', icon: ScanSearch, label: ['فحص التطبيقات', 'App analyzer'] },
+  { id: 'agent-marketplace', icon: Store, label: ['سوق الوكلاء', 'Agent marketplace'] },
+  { id: 'subscription-quote-preview', icon: Calculator, label: ['تقدير الاشتراك', 'Subscription estimate'] },
+] as const;
+
+export default function GatewayNavigation({ locale, isProMode }: { locale: AppLocale; isProMode: boolean }) {
   const ar = locale === 'ar';
+  const gateways = isProMode ? [...BASE_GATEWAYS, ...ADVANCED_GATEWAYS] : BASE_GATEWAYS;
 
   return (
     <nav
       aria-label={ar ? 'بوابات المنصة الرئيسية' : 'Main platform gateways'}
       dir={ar ? 'rtl' : 'ltr'}
-      className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md md:px-6"
+      className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto">
-        {GATEWAYS.map(({ id, icon: Icon, label }) => (
+        {gateways.map(({ id, icon: Icon, label }) => (
           <a
             key={id}
             href={`#${id}`}
