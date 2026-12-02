@@ -41,6 +41,12 @@ export function getStoredLocaleSnapshot(): AppLocale {
   if (typeof window === 'undefined') return 'en';
   try {
     const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    // Migrate the previous Arabic-first browser preference to the requested English-first Mainnet entry.
+    // Users can still choose another language explicitly from the language selector.
+    if (savedLocale === 'ar') {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+      return 'en';
+    }
     return SUPPORTED_LOCALES.includes(savedLocale as AppLocale)
       ? (savedLocale as AppLocale)
       : inMemoryLocale;
