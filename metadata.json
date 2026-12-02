@@ -1,6 +1,8 @@
 {
-  "name": "مرصد المسارات الاستشرافي — تحليل المخاطر الرقمية وسيناريو الاستقرار العالمي",
-  "description": "منصة بحثية واستشرافية لرسم خرائط المسارات اللحظية، تحليل الفرضيات المتنافسة (ACH)، رصد العدوى المالية، وبناء سيناريو الفيلم العالمي الواقعي.",
+  "name": "Foresight Paths",
+  "description": "A Pi-powered global intelligence and research workspace for source-attributed news, verified geospatial signals, evidence analysis, scenario exploration, and AI-assisted project reviews.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
