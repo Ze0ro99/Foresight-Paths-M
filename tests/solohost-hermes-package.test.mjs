@@ -30,3 +30,12 @@ test('SoloHost detects UID/GID and preserves local secrets across form saves', (
   assert.match(options, /name: HERMES_WEBUI_PASSWORD[\\s\\S]*type: password[\\s\\S]*preserve_if_blank: true/);
   assert.doesNotMatch(options, /name: UID[\\s\\S]*type: hidden/);
 });
+
+test('Hermes WebUI authenticates to the private local gateway with an auto-generated key', () => {
+  assert.match(compose, /API_SERVER_ENABLED: 'true'/);
+  assert.match(compose, /API_SERVER_HOST: '0\\.0\\.0\\.0'/);
+  assert.match(compose, /secrets\\.token_urlsafe\\(48\\)/);
+  assert.match(compose, /HERMES_API_URL: http:\/\/hermes-agent:8642/);
+  assert.match(compose, /HERMES_WEBUI_GATEWAY_API_KEY/);
+  assert.match(compose, /hermes_agent_src:\/home\/hermeswebui\/\.hermes\/hermes-agent:ro/);
+});
