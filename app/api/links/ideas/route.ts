@@ -13,13 +13,6 @@ export const maxDuration = 10;
 const MAX_BODY_BYTES = 12 * 1024;
 const RATE_LIMIT = 5;
 const RATE_WINDOW_SECONDS = 60;
-const LANGUAGE: Record<string, string> = {
-  ar: 'Arabic (Modern Standard Arabic)',
-  en: 'English',
-  fr: 'French',
-  id: 'Indonesian',
-  vi: 'Vietnamese',
-};
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -125,8 +118,7 @@ export async function POST(request: NextRequest) {
       : [],
   };
 
-  const locale = typeof body.locale === 'string' && LANGUAGE[body.locale] ? body.locale : 'en';
-  const language = LANGUAGE[locale];
+  const language = 'English';
   const model = getGeminiModel();
   const ai = new GoogleGenAI({ apiKey });
   const systemInstruction = [
