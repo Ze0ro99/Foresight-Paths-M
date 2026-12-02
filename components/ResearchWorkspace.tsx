@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { AlertCircle, X } from 'lucide-react';
 import { SEED_EVENTS, SEMIOTIC_MARKERS } from '@/lib/seed-data';
 import {
@@ -769,6 +770,14 @@ export default function ResearchWorkspace() {
         onSubmitEvent={handleAddEvent}
         isSubmitting={isAnalyzingAi}
       />
+      <footer className="border-t border-white/10 bg-[#090A12] px-4 py-5 text-xs text-white/50">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+          <span>© {new Date().getUTCFullYear()} Foresight Paths</span>
+          <Link href="/privacy" className="text-cyan-200/80 underline-offset-4 hover:text-cyan-100 hover:underline">
+            Privacy Policy
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }
