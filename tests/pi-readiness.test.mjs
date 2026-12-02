@@ -36,6 +36,13 @@ test('all financial capabilities remain disabled even when Mainnet identity is r
   assert.equal(result.paymentIntentLedgerReady, false);
 });
 
+test('the PINETWORK_API_KEY alias is recognized as a server-only Pi Platform key', () => {
+  const result = getPiGatewayReadiness({ ...mainnet, PINETWORK_API_KEY: 'mainnet-server-key' });
+  assert.equal(result.piApiKeyConfigured, true);
+  assert.equal(result.mainnetIdentityReady, true);
+  assert.equal(result.paymentEnabled, false);
+});
+
 test('Testnet network cannot satisfy Mainnet readiness', () => {
   const result = getPiGatewayReadiness({ ...mainnet, PI_NETWORK: 'Pi Testnet' });
   assert.equal(result.mainnetIdentityReady, false);
