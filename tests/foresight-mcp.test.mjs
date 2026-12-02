@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  FORESIGHT_MCP_PROTOCOL_VERSION,
+  FORESIGHT_MCP_SERVER_INFO,
+  FORESIGHT_MCP_TOOLS,
+  createMcpJsonRpcError,
+  isValidJsonRpcId,
+  normalizeForesightMcpArguments,
+} from '../lib/foresight-mcp.mjs';
+
+test('Foresight MCP publishes only explicitly read-only tools', () => {
+  assert.equal(FORESIGHT_MCP_PROTOCOL_VERSION, '2025-06-18');
+  assert.equal(FORESIGHT_MCP_SERVER_INFO.name, 'foresight-paths-mainnet');
+  assert.deepEqual(
+    FORESIGHT_MCP_TOOLS.map((tool) => tool.name),
+    ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_source_status', 'get_read_only_agent_templates'],
+  );
+  for (const tool of FORESIGHT_MCP_TOOLS) {
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.destructiveHint, false);
+    assert.equal(tool.inputSchema.additionalProperties, false);
+  }
+});
+
+test('MCP argument normalization clamps limits and validates enumerated filters', () => {
+  assert.deepEqual(normalizeForesightMcpArguments('get_global_news', { limit: 99, category: 'cyber' }), {
+    ok: true,
+    value: { limit: 30, category: 'cyber' },
+  });
+  assert.equal(normalizeForesightMcpArguments('get_global_news', { limit: 0 }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'not-a-category' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_active_hazards', { table: 'users' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_risk_assessments', { evidenceClass: 'private' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('unknown_tool', {}).ok, false);
+});
+
+test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
+  assert.equal(isValidJsonRpcId('request-1'), true);
+  assert.equal(isValidJsonRpcId(1), true);
+  assert.equal(isValidJsonRpcId(null), true);
+  assert.equal(isValidJsonRpcId({}), false);
+  assert.equal(isValidJsonRpcId([]), false);
+  assert.equal(isValidJsonRpcId(Number.NaN), false);
+  assert.equal(createMcpJsonRpcError(7, -32601, 'Method not found.').error.code, -32601);
+});
