@@ -45,6 +45,7 @@ import LinkScannerPanel from './LinkScannerPanel';
 import AgentMarketplacePanel from './AgentMarketplacePanel';
 import GatewayNavigation from './GatewayNavigation';
 import SubscriptionQuotePanel from './SubscriptionQuotePanel';
+import RiskAgentGeneratorView from './RiskAgentGeneratorView';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -674,6 +675,26 @@ export default function ResearchWorkspace() {
           <SubscriptionQuotePanel />
           <LinkScannerPanel locale={locale} />
           <AgentMarketplacePanel locale={locale} />
+          <div id="agent-contract-studio" className="mx-4 my-4 md:mx-6">
+            <RiskAgentGeneratorView
+              locale={locale}
+              events={localizedEvents}
+              graph={trajectoryGraph}
+              probabilities={probabilities}
+              mathMetrics={mathMetrics}
+              forecasts={forecasts}
+              platformMatrix={platformMatrix}
+              selectedEventId={selectedEventId}
+              onSelectEventOnMap={(id) => setSelectedItem({ kind: 'event', id })}
+              isStreaming={effectiveStreaming}
+              onToggleStream={() => setIsStreaming((value) => !value)}
+              onStepForward={handleStepForward}
+              onResetTimeline={handleResetTimeline}
+              onSimulateAiEvent={handleSimulateAiEvent}
+              isSimulatingAi={isAnalyzingAi}
+              hasMoreSeedEvents={remainingSeedEvents.length > 0}
+            />
+          </div>
         </>
       ) : null}
 
