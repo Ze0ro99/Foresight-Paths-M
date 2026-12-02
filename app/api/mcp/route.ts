@@ -28,6 +28,7 @@ const TEXT_FIELD_LIMITS: Record<string, Record<string, number>> = {
   news_items: { title: 240, summary: 700, canonical_url: 2048, source_domain: 160, category: 40, evidence_class: 40 },
   hazard_events: { title: 240, description: 700, location_label: 160, source_url: 2048, hazard_type: 80, severity_label: 40, status: 40 },
   risk_assessments: { title: 240, summary: 700, evidence_class: 40 },
+  scenario_snapshots: { title: 240, narrative: 900, horizon: 80, evidence_class: 40 },
   source_registry: { source_key: 80, display_name: 120, source_type: 60, coverage_note: 500 },
   agent_templates: { template_key: 80, name: 120, description: 700, category: 80, capability_level: 40, safety_notes: 700 },
 };
@@ -61,6 +62,12 @@ const DATASETS = {
     select: 'title,summary,risk_score,confidence,evidence_class,generated_at,is_demo',
     order: 'generated_at.desc',
     filters: (args: { evidenceClass?: string }) => args.evidenceClass ? { evidence_class: 'eq.' + args.evidenceClass } : {},
+  },
+  get_scenario_forecasts: {
+    table: 'scenario_snapshots',
+    select: 'title,narrative,horizon,probability,impact_score,evidence_class,generated_at,is_demo',
+    order: 'generated_at.desc',
+    filters: () => ({}),
   },
   get_source_status: {
     table: 'source_registry',
