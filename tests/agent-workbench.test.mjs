@@ -1,8 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAgentRunSummary } from "../supabase/functions/agent-workbench/workbench.mjs";
+import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate } from "../supabase/functions/agent-workbench/workbench.mjs";
 
 const observedAt = "2026-11-25T14:30:00.000Z";
+
+test("Mainnet only permits explicitly enabled read-only prototype templates without external credentials", () => {
+  assert.equal(isMainnetReadOnlyAgentTemplate({
+    mainnet_enabled: true,
+    capability_level: "prototype",
+    requires_external_credentials: false,
+  }), true);
+  assert.equal(isMainnetReadOnlyAgentTemplate({
+    mainnet_enabled: false,
+    capability_level: "prototype",
+    requires_external_credentials: false,
+  }), false);
+  assert.equal(isMainnetReadOnlyAgentTemplate({
+    mainnet_enabled: true,
+    capability_level: "planned",
+    requires_external_credentials: false,
+  }), false);
+  assert.equal(isMainnetReadOnlyAgentTemplate({
+    mainnet_enabled: true,
+    capability_level: "prototype",
+    requires_external_credentials: true,
+  }), false);
+});
 
 test("empty cyber feed is unavailable and never claims an all-clear", () => {
   const result = buildAgentRunSummary("cyber-threat-watch", {
