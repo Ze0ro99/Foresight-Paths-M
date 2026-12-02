@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.news-refresh]
 verify_jwt = false
+
+[functions.cisa-kev-refresh]
+verify_jwt = false
