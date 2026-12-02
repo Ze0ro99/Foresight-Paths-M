@@ -1,0 +1,122 @@
+services:
+  hermes:
+    image: nousresearch/hermes-agent:v0.23.6
+    restart: unless-stopped
+    working_dir: /workspace
+    labels:
+      pi.ui.primary: "true"
+    ports:
+      - "127.0.0.1:19119:9119"
+    volumes:
+      - hermes_home:/home/hermes/.hermes
+      - hermes_workspace:/workspace
+    environment:
+      - HERMES_HOME=/home/hermes/.hermes
+      - HERMES_UID=${UID:-501}
+      - HERMES_GID=${GID:-20}
+      - HERMES_MODEL_PROVIDER=${HERMES_MODEL_PROVIDER:-dmr}
+      - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      - HERMES_CUSTOM_API_KEY=${HERMES_CUSTOM_API_KEY:-}
+      - HERMES_CUSTOM_BASE_URL=${HERMES_CUSTOM_BASE_URL:-}
+      - HERMES_CUSTOM_MODEL=${HERMES_CUSTOM_MODEL:-}
+      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:-admin}
+      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD}
+      - PYTHONUNBUFFERED=1
+    command:
+      - /bin/bash
+      - -lc
+      - |
+        set -eu
+        python - <<'PY'
+        import os
+        import secrets
+        from pathlib import Path
+        import yaml
+
+        home = Path(os.environ.get("HERMES_HOME", "/home/hermes/.hermes"))
+        home.mkdir(parents=True, exist_ok=True)
+        secret_file = home / ".dashboard-auth-secret"
+        if not os.environ.get("HERMES_DASHBOARD_BASIC_AUTH_SECRET", "").strip():
+            secret = secret_file.read_text(encoding="utf-8").strip() if secret_file.exists() else ""
+            if len(secret) < 32:
+                secret = secrets.token_urlsafe(48)
+                secret_file.write_text(secret + "\\n", encoding="utf-8")
+                secret_file.chmod(0o600)
+            os.environ["HERMES_DASHBOARD_BASIC_AUTH_SECRET"] = secret
+
+        config_path = home / "config.yaml"
+        try:
+            config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        except FileNotFoundError:
+            config = {}
+
+        provider = os.environ.get("HERMES_MODEL_PROVIDER", "dmr").strip().lower()
+        if provider == "dmr":
+            dmr_url = os.environ.get("HERMES_DMR_URL", "").strip()
+            dmr_model = os.environ.get("HERMES_DMR_MODEL", "ai/smollm2").strip()
+            if not dmr_url or not dmr_model:
+                raise SystemExit("Docker Model Runner is not available. Enable it in Pi Desktop or select Gemini.")
+            model_config = {
+                "provider": "custom",
+                "default": dmr_model,
+                "base_url": dmr_url.rstrip("/"),
+                "context_length": 65536,
+                "api_key": "docker-model-runner",
+            }
+        elif provider == "gemini":
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                raise SystemExit("GEMINI_API_KEY is required when the Gemini provider is selected.")
+            model_config = {
+                "provider": "gemini",
+                "default": os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip(),
+                "base_url": "https://generativelanguage.googleapis.com/v1beta",
+            }
+        elif provider == "custom":
+            api_key = os.environ.get("HERMES_CUSTOM_API_KEY", "").strip()
+            base_url = os.environ.get("HERMES_CUSTOM_BASE_URL", "").strip()
+            model = os.environ.get("HERMES_CUSTOM_MODEL", "").strip()
+            if not api_key or not base_url.startswith("https://") or not model:
+                raise SystemExit("Custom provider requires an HTTPS endpoint, model name, and API key.")
+            model_config = {
+                "provider": "custom",
+                "default": model,
+                "base_url": base_url.rstrip("/"),
+                "api_key": api_key,
+            }
+        else:
+            raise SystemExit("Unsupported HERMES_MODEL_PROVIDER. Choose dmr, gemini, or custom.")
+
+        config["model"] = model_config
+        config_path.write_text(
+            yaml.safe_dump(config, sort_keys=False, allow_unicode=True),
+            encoding="utf-8",
+        )
+        print("Hermes provider configuration prepared; credentials are not printed.")
+        PY
+        exec hermes dashboard --host 0.0.0.0 --port 9119 --no-open
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9119/api/status', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    models:
+      hermes-llm:
+        endpoint_var: HERMES_DMR_URL
+        model_var: HERMES_DMR_MODEL
+
+volumes:
+  hermes_home:
+  hermes_workspace:
+
+models:
+  hermes-llm:
+    model: ${HERMES_DMR_MODEL:-ai/smollm2}
+    context_size: 65536
