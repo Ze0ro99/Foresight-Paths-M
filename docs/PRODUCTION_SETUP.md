@@ -26,7 +26,7 @@ Configure Preview and Production independently as appropriate. Keep every server
 | `PI_APP_SESSION_SECRET` | Server-only random secret, at least 32 characters. |
 | `PI_APP_VALIDATION_KEY` | Exact validation key for the registered Mainnet app. |
 | `PI_API_KEY` / `PINETWORK_API_KEY` | Server-only Pi Platform credential. Both names are accepted; the key is not needed to verify identity with a user access token. |
-| `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` | Optional Mainnet OAuth client ID, if OAuth is enabled. |
+| `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` | Optional Mainnet OAuth client ID for sign-in outside Pi Browser. |
 | `NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI` | Optional exact registered Mainnet OAuth redirect URI. |
 | `SUPABASE_URL` | Server-side URL for the isolated Mainnet Supabase project. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public URL for the same isolated Mainnet Supabase project. |

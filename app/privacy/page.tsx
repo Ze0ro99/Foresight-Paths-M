@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
             When you request AI analysis, the event description and relevant context you submit may be sent to
             Google Gemini to generate an analysis. Do not submit passwords, private keys, payment credentials,
             confidential personal information, or material you are not authorized to share. Public URL inspection
-            fetches limited public page metadata on the server; it does not execute the target site's code or perform
+            fetches limited public page metadata on the server; it does not execute the target site&apos;s code or perform
             penetration testing.
           </p>
           <p className="leading-7 text-slate-300">

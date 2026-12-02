@@ -121,7 +121,7 @@ const RISK_GEN_UI: Record<
     tabSoroban: 'مسودة عقد Soroban مجتمعية',
     tabSolohost: 'حزمة SoloHost',
     tabSubscription: 'معاينة خطة اشتراك (عقد Mainnet غير متاح بعد)',
-    tabAgentsMd: 'agents.md',
+    tabAgentsMd: 'Hermes Build Brief (AGENTS.md)',
     copiedText: 'تم النسخ',
     copyText: 'نسخ',
     exportText: 'تصدير',
@@ -163,11 +163,11 @@ const RISK_GEN_UI: Record<
     tabSoroban: 'Soroban Contract Draft (not deployed)',
     tabSolohost: 'SoloHost Package Manifest (requires public image)',
     tabSubscription: 'Subscription Plan Preview (Mainnet contract pending)',
-    tabAgentsMd: 'agents.md',
+    tabAgentsMd: 'Hermes Build Brief (AGENTS.md)',
     copiedText: 'Copied',
     copyText: 'Copy',
     exportText: 'Export',
-    feeHeading: 'Pi Subscription & Settlement Status (no fixed fee assumption)',
+    feeHeading: 'Mainnet Fee & Subscription Status (no charges in this release)',
     govHeading: 'Local Proposal Preview (non-binding and not persisted)',
     govSubtitle: 'Local demo only; use Agent Workbench for persisted off-chain proposals and votes',
     statusStaged: 'Local preview threshold reached; no deployment',
@@ -205,7 +205,7 @@ const RISK_GEN_UI: Record<
     tabSoroban: 'Modèle de contrat Soroban communautaire',
     tabSolohost: 'Manifeste SoloHost',
     tabSubscription: 'Aperçu du forfait (contrat Mainnet en attente)',
-    tabAgentsMd: 'agents.md',
+    tabAgentsMd: 'Hermes Build Brief (AGENTS.md)',
     copiedText: 'Copié',
     copyText: 'Copier',
     exportText: 'Exporter',
@@ -247,7 +247,7 @@ const RISK_GEN_UI: Record<
     tabSoroban: 'Kerangka Kontrak Soroban Komunitas',
     tabSolohost: 'Manifes SoloHost',
     tabSubscription: 'Pratinjau Paket Langganan (kontrak Mainnet belum tersedia)',
-    tabAgentsMd: 'agents.md',
+    tabAgentsMd: 'Hermes Build Brief (AGENTS.md)',
     copiedText: 'Disalin',
     copyText: 'Salin',
     exportText: 'Ekspor',
@@ -289,7 +289,7 @@ const RISK_GEN_UI: Record<
     tabSoroban: 'Khung Hợp Đồng Soroban Cộng Đồng',
     tabSolohost: 'SoloHost Manifest',
     tabSubscription: 'Bản xem trước gói đăng ký (hợp đồng Mainnet đang chờ)',
-    tabAgentsMd: 'agents.md',
+    tabAgentsMd: 'Hermes Build Brief (AGENTS.md)',
     copiedText: 'Đã Chép',
     copyText: 'Sao Chép',
     exportText: 'Xuất Tệp',
@@ -412,7 +412,7 @@ export default function RiskAgentGeneratorView({
       ? 'solohost-manifest.json'
       : artifactTab === 'subscription'
       ? 'pirc2-x402-spec.json'
-      : 'agents.md';
+      : 'AGENTS.md';
 
   const handleCopyArtifact = async () => {
     try {
@@ -440,7 +440,7 @@ export default function RiskAgentGeneratorView({
       title: `${ui.publishedPrefix} ${effectiveTitle}`,
       kind: artifactTab === 'soroban' ? 'soroban_contract' : 'mcp_agent',
       riskScorePct: bundle.riskScorePct,
-      pricePi: 0.0001,
+      pricePi: 0,
       status: 'voting',
       votesFor: 0,
       votesAgainst: 0,

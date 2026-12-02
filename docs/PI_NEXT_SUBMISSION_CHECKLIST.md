@@ -50,7 +50,7 @@ Official references:
 
 ## SoloHost and Hermes
 
-- [x] Agent and contract generator provides downloadable draft artifacts and a Hermes-oriented agents.md instruction file.
+- [x] Agent and contract generator provides downloadable draft artifacts and a Hermes-oriented AGENTS.md build brief.
 - [x] The cloud-agent endpoint remains fail-closed; no unrestricted shell, wallet, payment, or contract execution is enabled.
 - [ ] Build and publish a public, versioned container image before submitting any SoloHost package.
 - [ ] Generate both required SoloHost files (docker-compose.yml and config_options.yml) against the exact image and pass the official SoloHost validator.

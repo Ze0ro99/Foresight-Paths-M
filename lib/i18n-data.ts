@@ -1235,7 +1235,7 @@ export const FEE_STRATEGIES_I18N: LocaleTextMap<
 > = {
   ar: {},
   en: {
-    'direct-onchain': { name: 'Native Pi Subscription v1', gasLabel: 'No fixed network fee assumed', status: 'Pi Testnet v1 only · app supports simulate mode · service ID required', mechanism: 'Uses the official Pi SDK subscription contract. Merchant process is required for renewals; no scheduled renewal worker is active.' },
+    'direct-onchain': { name: 'Pi Native Subscription v1 (Testnet-only; unavailable on Mainnet)', gasLabel: 'No app-side fee is charged in this release', status: 'Not available on Mainnet · v1 is Testnet-only and will be replaced before Mainnet', mechanism: 'Mainnet subscription calls are not made. Plan cards are non-payment previews until Pi publishes the official Mainnet contract.' },
     'x402-batch': { name: 'x402 Batch Settlement (Not Integrated)', gasLabel: 'Not measured · no facilitator configured', status: 'Disabled · no verified settlement integration', mechanism: 'No payment vouchers, facilitator calls, or settlement transactions are issued by this application.' },
     'pirc2-allowance': { name: 'Community Soroban Contract Design', gasLabel: 'Unmeasured · compilation and audit required', status: 'Design scaffold only · not deployed or audited', mechanism: 'A custom Soroban concept, separate from native Pi subscriptions; it needs build, tests, audit, and its own Testnet deployment.' },
     'prepaid-bundle': { name: 'Prepaid Pi Credits (Disabled)', gasLabel: 'No fee quote · payments disabled', status: 'Disabled · no prepaid balance or entitlement', mechanism: 'The application does not create credits, collect payments, or grant premium access through a prepaid bundle.' },
@@ -1304,20 +1304,20 @@ export const GOVERNANCE_PROPOSALS_I18N: LocaleTextMap<
 > = {
   ar: {},
   en: {
-    'prop-01': { title: 'SoloHost PHP2Shell & BGP Anomaly Guard MCP Agent', summary: 'Edge MCP worker correlating CISA BOD 22-01 alerts with live BGP telemetry and signed red/green attestations.' },
-    'prop-02': { title: 'PiRC2 Batch Subscription + PiRC-254 Circuit Breaker Contract', summary: 'Soroban contract preventing 0.01 Pi gas drain on 0.0001 Pi micro-plans and halting pulls when oracle spread spikes.' },
+    'prop-01': { title: 'Draft: SoloHost BGP & CISA Monitoring Agent', summary: 'Design draft only; no live BGP feed, MCP runtime, or signed attestations are connected.' },
+    'prop-02': { title: 'Draft: Community Soroban Subscription Guard', summary: 'Unpublished community design only; it does not change Pi network fees, implement Mainnet subscriptions, or halt live transactions.' },
   },
   fr: {
-    'prop-01': { title: 'Agent MCP de garde PHP2Shell & anomalies BGP sur SoloHost', summary: 'Agent MCP local corrélant alertes CISA BOD 22-01 et télémétrie BGP avec attestations signées.' },
-    'prop-02': { title: 'Contrat d’abonnement PiRC2 + Disjoncteur PiRC-254', summary: 'Contrat Soroban évitant les frais de 0,01 Pi sur les micro-plans et stoppant en cas d’écart oracle.' },
+    'prop-01': { title: 'Brouillon : agent de surveillance BGP et CISA sur SoloHost', summary: 'Conception uniquement; aucun flux BGP, runtime MCP ou attestation signée en direct n’est connecté.' },
+    'prop-02': { title: 'Brouillon : garde d’abonnement Soroban communautaire', summary: 'Conception non publiée; elle ne modifie pas les frais Pi, ne fournit pas d’abonnement Mainnet et ne bloque aucune transaction réelle.' },
   },
   id: {
-    'prop-01': { title: 'Agen MCP Pengawas PHP2Shell & Anomali BGP di SoloHost', summary: 'Pekerja MCP yang memadukan peringatan CISA BOD 22-01 dengan telemetri BGP ber-tanda tangan.' },
-    'prop-02': { title: 'Kontrak Langganan Batch PiRC2 + Pemutus Sirkuit PiRC-254', summary: 'Kontrak Soroban mencegah pemborosan gas 0,01 Pi dan berhenti otomatis saat selisih oracle melebar.' },
+    'prop-01': { title: 'Draf: Agen Pemantau BGP & CISA di SoloHost', summary: 'Hanya rancangan; tidak ada feed BGP langsung, runtime MCP, atau attestasi bertanda tangan yang terhubung.' },
+    'prop-02': { title: 'Draf: Pengaman Langganan Soroban Komunitas', summary: 'Rancangan yang belum diterbitkan; tidak mengubah biaya jaringan Pi, tidak menyediakan langganan Mainnet, dan tidak menghentikan transaksi langsung.' },
   },
   vi: {
-    'prop-01': { title: 'Tác Nhân MCP Giám Sát PHP2Shell & Bất Thường BGP Trên SoloHost', summary: 'Tác nhân MCP đối chiếu cảnh báo CISA BOD 22-01 với dữ liệu BGP trực tiếp kèm chứng thực ký số.' },
-    'prop-02': { title: 'Hợp Đồng Gói Gộp PiRC2 + Cầu Dao Ngắt Mạch PiRC-254', summary: 'Hợp đồng Soroban tránh tốn phí 0,01 Pi và tự ngắt khi biên độ oracle vượt ngưỡng an toàn.' },
+    'prop-01': { title: 'Bản nháp: Tác nhân giám sát BGP & CISA trên SoloHost', summary: 'Chỉ là thiết kế; chưa kết nối nguồn BGP trực tiếp, runtime MCP hay chứng thực có chữ ký.' },
+    'prop-02': { title: 'Bản nháp: Bộ bảo vệ đăng ký Soroban cộng đồng', summary: 'Thiết kế chưa xuất bản; không thay đổi phí Pi, không cung cấp đăng ký Mainnet và không dừng giao dịch thực.' },
   },
 };
 
@@ -1335,9 +1335,9 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
     {
       id: 'doc-econ',
       code: 'DOC-02',
-      title: 'خطة الاقتصاد المزدوج وتخطي رسم 0.01 Pi',
-      summary: 'تحويل اشتراك 0.0001 Pi إلى نموذج عملي ومربح اقتصادياً عبر x402 batch-settlement وPiRC2.',
-      highlights: ['قسائم x402 الموقعة وتجميعها على Testnet/Mainnet', 'باقة 0.1 Pi المسبقة + Pi.Ads (mediator_ack_status)', 'تصدير العقود والوكلاء المدفوع مع Launchpad/PiRC1'],
+      title: 'خطة التسعير والاشتراكات في Mainnet',
+      summary: 'معاينة أسعار شفافة فقط؛ لا توجد مدفوعات أو اشتراكات تلقائية أو تسوية x402 في إصدار Mainnet الحالي.',
+      highlights: ['لا تُفرض رسوم منصة في الإصدار الحالي؛ رسوم الشبكة يحددها بروتوكول Pi', 'عقد اشتراكات Pi v1 خاص بـ Testnet وسيُستبدل قبل Mainnet', 'أي دفع مستقبلي يحتاج موافقة المحفظة ومراجعة محاسبية وأمنية'], 
     },
     {
       id: 'doc-sec',
@@ -1360,14 +1360,14 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
       code: 'DOC-01',
       title: 'Architecture Boundaries & Pi Ecosystem Alignment',
       summary: 'Explicit separation between official PiNetwork/PiRC specs and community Ze0ro99/PiRC patterns across SoloHost & Hermes.',
-      highlights: ['PiNet guest-first browsing across all maps without auth wall', 'Server-side verification gateway at /api/pi/verify (Pi SDK v2.0)', 'Explicit PiRC1/PiRC2 vs PiRC-202..254 distinction'],
+      highlights: ['PiNet public entry is planned; portal listing and domain verification are still pending', 'Server-side verification gateway at /api/pi/verify (Pi SDK v2.0)', 'Explicit PiRC1/PiRC2 vs PiRC-202..254 distinction'],
     },
     {
       id: 'doc-econ',
       code: 'DOC-02',
-      title: 'Dual Monetization & Overcoming the 0.01 Pi Base Fee',
-      summary: 'Makes the 0.0001 Pi/month tier economically viable via x402 batch-settlement, PiRC2 allowances, & Pi.Ads.',
-      highlights: ['Off-chain x402 vouchers batched to avoid 100× gas drag', '0.1 Pi prepaid bundle + Pi.Ads mediator_ack_status verification', 'Premium Soroban/MCP export driving PiRC1 utility'],
+      title: 'Mainnet Pricing & Subscription Readiness',
+      summary: 'Transparent plan previews only. Payments, automatic renewals, x402 settlement, and paid entitlements are disabled in this Mainnet release.',
+      highlights: ['No Foresight Paths service fee is charged in this release; Pi network fees are protocol-controlled', 'Pi subscription v1 is Testnet-only pending its official Mainnet replacement', 'Any future payment requires app-wallet approval, server reconciliation, and security review'], 
     },
     {
       id: 'doc-sec',
@@ -1390,14 +1390,14 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
       code: 'DOC-01',
       title: 'Architecture & Frontières de l’Écosystème Pi',
       summary: 'Séparation claire entre spécifications officielles PiNetwork/PiRC et propositions communautaires Ze0ro99.',
-      highlights: ['Exploration ouverte PiNet (.pinet.com) sans mur de connexion', 'Passerelle serveur /api/pi/verify (Pi SDK v2.0)', 'Distinction PiRC1/PiRC2 vs PiRC-202..254'],
+      highlights: ['L’accès public PiNet est prévu; la configuration du portail et la vérification du domaine restent à faire', 'Passerelle serveur /api/pi/verify (Pi SDK v2.0)', 'Distinction PiRC1/PiRC2 vs PiRC-202..254'],
     },
     {
       id: 'doc-econ',
       code: 'DOC-02',
-      title: 'Économie Duale & Contournement des Frais de 0,01 Pi',
-      summary: 'Rentabilise l’abonnement mensuel 0,0001 Pi via x402 batch-settlement, PiRC2 et Pi.Ads.',
-      highlights: ['Bons x402 hors-chaîne groupés évitant le facteur 100× gaz', 'Forfait 0,1 Pi + vérification serveur Pi.Ads', 'Génération d’agents & contrats alimentant l’utilité PiRC1'],
+      title: 'Tarification Mainnet et préparation des abonnements',
+      summary: 'Aperçus de forfaits uniquement. Les paiements, renouvellements automatiques, règlements x402 et avantages payants sont désactivés.',
+      highlights: ['Aucun frais de service Foresight Paths n’est facturé; les frais Pi sont contrôlés par le protocole', 'L’abonnement Pi v1 est réservé au Testnet en attente de son remplacement Mainnet', 'Tout paiement futur exige un portefeuille approuvé, une réconciliation serveur et un audit de sécurité'], 
     },
     {
       id: 'doc-sec',
@@ -1420,14 +1420,14 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
       code: 'DOC-01',
       title: 'Arsitektur & Pemisahan Standar Ekosistem Pi',
       summary: 'Pemisahan tegas antara spesifikasi resmi PiNetwork/PiRC dan rancangan komunitas Ze0ro99.',
-      highlights: ['Akses tamu terbuka di .pinet.com tanpa kunci login paksa', 'Gateway verifikasi server /api/pi/verify (Pi SDK v2.0)', 'Pemisahan PiRC1/PiRC2 vs PiRC-202..254'],
+      highlights: ['Akses publik PiNet direncanakan; konfigurasi portal dan verifikasi domain masih tertunda', 'Gateway verifikasi server /api/pi/verify (Pi SDK v2.0)', 'Pemisahan PiRC1/PiRC2 vs PiRC-202..254'],
     },
     {
       id: 'doc-econ',
       code: 'DOC-02',
-      title: 'Ekonomi Ganda & Mengatasi Biaya Dasar 0,01 Pi',
-      summary: 'Membuat langganan 0,0001 Pi layak secara ekonomi melalui batch x402, izin PiRC2, & Pi.Ads.',
-      highlights: ['Voucher x402 off-chain mencegah pemborosan gas 100×', 'Paket prabayar 0,1 Pi + verifikasi mediator_ack_status', 'Ekspor agen/kontrak Soroban penggerak utilitas PiRC1'],
+      title: 'Kesiapan Harga dan Langganan Mainnet',
+      summary: 'Hanya pratinjau paket. Pembayaran, perpanjangan otomatis, settlement x402, dan entitlement berbayar dinonaktifkan pada rilis Mainnet ini.',
+      highlights: ['Tidak ada biaya layanan Foresight Paths pada rilis ini; biaya jaringan ditentukan protokol Pi', 'Pi Subscription v1 hanya untuk Testnet sampai pengganti Mainnet resmi tersedia', 'Pembayaran mendatang memerlukan persetujuan wallet aplikasi, rekonsiliasi server, dan audit keamanan'], 
     },
     {
       id: 'doc-sec',
@@ -1450,14 +1450,14 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
       code: 'DOC-01',
       title: 'Kiến Trúc & Ranh Giới Hệ Sinh Thái Pi',
       summary: 'Phân tách rõ ràng tiêu chuẩn chính thức PiNetwork/PiRC với đề xuất cộng đồng Ze0ro99.',
-      highlights: ['Cho phép khách khám phá mở trên .pinet.com không ép đăng nhập', 'Cổng xác thực máy chủ /api/pi/verify (Pi SDK v2.0)', 'Phân biệt rõ PiRC1/PiRC2 và PiRC-202..254'],
+      highlights: ['Truy cập công khai PiNet đang được lên kế hoạch; cấu hình portal và xác minh tên miền vẫn đang chờ', 'Cổng xác thực máy chủ /api/pi/verify (Pi SDK v2.0)', 'Phân biệt rõ PiRC1/PiRC2 và PiRC-202..254'],
     },
     {
       id: 'doc-econ',
       code: 'DOC-02',
-      title: 'Kinh Tế Kép & Giải Pháp Cho Phí Nền 0,01 Pi',
-      summary: 'Giúp gói 0,0001 Pi/tháng khả thi nhờ gộp phiếu x402, hợp đồng PiRC2 và quảng cáo Pi.Ads.',
-      highlights: ['Phiếu x402 ngoài chuỗi tránh lãng phí gas gấp 100×', 'Gói nạp trước 0,1 Pi + xác thực mediator_ack_status', 'Xuất hợp đồng Soroban/MCP thúc đẩy tiện ích thực PiRC1'],
+      title: 'Mức Giá Mainnet và Mức Độ Sẵn Sàng Đăng Ký',
+      summary: 'Chỉ hiển thị bản xem trước gói. Thanh toán, gia hạn tự động, settlement x402 và quyền lợi trả phí đang bị tắt trong bản Mainnet này.',
+      highlights: ['Bản phát hành này không thu phí dịch vụ; phí mạng do giao thức Pi quyết định', 'Pi Subscription v1 chỉ dành cho Testnet cho đến khi có bản thay thế Mainnet chính thức', 'Thanh toán tương lai cần ví ứng dụng được duyệt, đối soát máy chủ và kiểm toán bảo mật'], 
     },
     {
       id: 'doc-sec',
