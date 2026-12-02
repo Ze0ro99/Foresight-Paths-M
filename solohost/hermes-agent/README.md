@@ -25,7 +25,7 @@ The Gemini key entered here is stored in the local SoloHost environment and is s
 
 The package uses pinned public images:
 - `nousresearch/hermes-agent:v0.23.6`
-- `ghcr.io/nesquena/hermes-webui:0.52.767`
+- `ghcr.io/nesquena/hermes-webui:0.52.763`
 
 ## Foresight MCP endpoint
 
