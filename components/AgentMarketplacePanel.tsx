@@ -8,7 +8,7 @@ import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { formatStroopsAsPi, parsePiToStroops } from '@/lib/pi-amounts.mjs';
 
 type AuthResult = { accessToken: string; user?: { username?: string; uid?: string } };
-type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; safety_notes: string };
+type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
 type OwnedAgent = { id: string; template_key: string; name: string; mission: string; status: string; created_at: string };
 type Listing = {
   id: string; title: string; summary: string; category: string; capabilities: Record<string, unknown>;
@@ -99,7 +99,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [previews, setPreviews] = useState<Preview[]>([]);
 
   const eligibleTemplates = useMemo(
-    () => templates.filter((item) => ['prototype', 'demo'].includes(item.capability_level) && !item.requires_external_credentials && Boolean(MANIFESTS[item.template_key])),
+    () => templates.filter((item) => item.mainnet_enabled === true && ['prototype', 'demo'].includes(item.capability_level) && !item.requires_external_credentials && Boolean(MANIFESTS[item.template_key])),
     [templates],
   );
   const eligibleAgents = useMemo(
