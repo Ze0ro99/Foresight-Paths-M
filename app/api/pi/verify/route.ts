@@ -1,35 +1,69 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
+import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 
 export const dynamic = 'force-dynamic';
 
+const PI_ME_URL = 'https://api.minepi.com/v2/me';
+const MAX_AUTH_BODY_BYTES = 2048;
+
+function noStore(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function GET() {
   const readiness = getPiGatewayReadiness();
-  return NextResponse.json({
-    service: 'Pi Mainnet identity gateway',
-    network: readiness.network,
-    status: readiness.status,
+  return noStore({
+    service: 'Pi identity',
+    network: 'Pi Network',
+    status: readiness.mainnetIdentityReady ? 'configured' : 'setup_incomplete',
     identityReady: readiness.mainnetIdentityReady,
-    sandboxMode: readiness.sandboxMode,
-    serverSandboxModeMatchesClient: readiness.sandboxSettingsMatch,
-    appSessionSecretConfigured: readiness.appSessionSecretConfigured,
-    appValidationKeyConfigured: readiness.piAppValidationKeyConfigured,
-    missingRequirements: readiness.missingRequirements,
     paymentsEnabled: false,
-    paymentEnabled: false,
-    paymentFlow: 'disabled',
     a2uEnabled: false,
     signingEnabled: false,
     transfersEnabled: false,
     x402SettlementEnabled: false,
-    note: 'Identity verification only. All financial operations are disabled in this release.',
-  }, { headers: { 'Cache-Control': 'no-store' } });
+    note: 'Identity verification only. Financial operations are unavailable in this release.',
+  });
 }
 
-export async function POST() {
-  return NextResponse.json({
-    verified: false,
-    status: 'financial_operations_disabled',
-    error: 'Mainnet payment, signing, transfer, and settlement operations are not enabled in this release.',
-  }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+/** Verify a Pioneer access token only. This route never approves payments or signs transactions. */
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get('origin');
+  if (origin && origin !== request.nextUrl.origin) {
+    return noStore({ verified: false, error: 'Same-origin identity verification is required.' }, 403);
+  }
+
+  const parsed = await readBoundedJsonObject(request, MAX_AUTH_BODY_BYTES);
+  if (!parsed.ok) return noStore({ verified: false, error: parsed.error }, parsed.status);
+  if (parsed.value.action !== 'auth_me') {
+    return noStore({
+      verified: false,
+      status: 'financial_operations_disabled',
+      error: 'This endpoint supports identity verification only. Payment and transaction operations are disabled.',
+    }, 403);
+  }
+
+  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
+  if (!token) return noStore({ verified: false, error: 'A valid Pi access token is required.' }, 401);
+
+  try {
+    const response = await fetch(PI_ME_URL, {
+      method: 'GET',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      return noStore({ verified: false, error: response.status === 401 ? 'Pi session is invalid or expired.' : 'Pi identity service is temporarily unavailable.' }, response.status === 401 ? 401 : 503);
+    }
+    const identity = await response.json() as { uid?: unknown; username?: unknown };
+    if (typeof identity.uid !== 'string' || identity.uid.length < 1 || identity.uid.length > 160 ||
+        typeof identity.username !== 'string' || identity.username.length < 1 || identity.username.length > 100) {
+      return noStore({ verified: false, error: 'Pi returned an invalid identity response.' }, 502);
+    }
+    return noStore({ verified: true, status: 'identity_verified', user: { uid: identity.uid, username: identity.username } });
+  } catch {
+    return noStore({ verified: false, error: 'Pi identity service could not be reached. Please retry.' }, 503);
+  }
 }
