@@ -651,7 +651,10 @@ export default function ResearchWorkspace() {
           autoSenseEnabled={autoSenseEnabled}
           onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}
           onSenseNow={() => void handleSenseNow()}
-          onOpenCloudAgents={() => setIsProMode(true)}
+          onOpenCloudAgents={() => {
+            setIsProMode(true);
+            document.getElementById('agent-marketplace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
           qClockMinuteTick={qClockMinuteTick}
           selectedItem={selectedItem}
           onSelectItem={setSelectedItem}
