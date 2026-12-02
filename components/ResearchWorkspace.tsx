@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AlertCircle, X } from 'lucide-react';
 import { SEED_EVENTS, SEMIOTIC_MARKERS } from '@/lib/seed-data';
@@ -20,7 +20,7 @@ import {
   ENCRYPTED_MAP_NODES,
   buildWorldSignalDossier,
 } from '@/lib/world-monitor-engine';
-import { UI_COPY, localizeEvent } from '@/lib/i18n';
+import { UI_COPY, getServerLocaleSnapshot, getStoredLocaleSnapshot, localizeEvent, setStoredLocale, subscribeToLocale } from '@/lib/i18n';
 import {
   AppLocale,
   EventDraftInput,
@@ -61,8 +61,11 @@ export default function ResearchWorkspace() {
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
-  const [locale, setLocale] = useState<AppLocale>('en');
-  const [localeReady, setLocaleReady] = useState(false);
+  const locale = useSyncExternalStore(
+    subscribeToLocale,
+    getStoredLocaleSnapshot,
+    getServerLocaleSnapshot
+  );
   const [globalSignals, setGlobalSignals] = useState<GlobalSensedSignal[]>([]);
   const [lastSenseUtc, setLastSenseUtc] = useState<string | null>(null);
   const [senseCoverageNote, setSenseCoverageNote] = useState<string | null>(null);
@@ -78,29 +81,9 @@ export default function ResearchWorkspace() {
   );
 
   useEffect(() => {
-    let savedLocale: string | null = null;
-    try {
-      savedLocale = window.localStorage.getItem('foresight-paths.locale');
-    } catch {
-      // Storage may be unavailable in privacy-restricted browser contexts.
-    }
-    if (savedLocale === 'ar' || savedLocale === 'en' || savedLocale === 'fr' || savedLocale === 'id' || savedLocale === 'vi') {
-      setLocale(savedLocale);
-    }
-    setLocaleReady(true);
-  }, []);
-
-  useEffect(() => {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
-    if (localeReady) {
-      try {
-        window.localStorage.setItem('foresight-paths.locale', locale);
-      } catch {
-        // Keep the in-memory language selection when storage is unavailable.
-      }
-    }
-  }, [locale, localeReady]);
+  }, [locale]);
 
   const handleSenseNow = async () => {
     setIsSensingNow(true);
@@ -625,7 +608,7 @@ export default function ResearchWorkspace() {
     <div className="min-h-screen bg-[#07070B] text-[#F3F4F6]">
       <TopNav
         locale={locale}
-        onChangeLocale={setLocale}
+        onChangeLocale={setStoredLocale}
         probabilities={probabilities}
         onResetSelection={() => setSelectedItem(null)}
         isProMode={isProMode}
