@@ -9,11 +9,11 @@ Official references:
 
 ## Official submission requirements
 
-- [x] English application name: **Foresight Paths**.
+- [x] English application name: **Foresight Paths Observatory**.
 - [x] English application description and Open Graph metadata.
-- [x] English is the only selectable UI language in the Mainnet edition.
+- [x] English is the default UI language; Arabic, French, Indonesian, and Vietnamese are selectable, with Arabic RTL layout.
 - [x] Mainnet Pi SDK initialization (sandbox: false) and server-side identity verification.
-- [x] Application logo asset included at public/logo.svg.
+- [x] Application logo asset included at public/foresight-paths-observatory.webp.
 - [x] Public privacy policy at /privacy.
 - [x] Pi validation endpoint implemented at /validation-key.txt (must be verified against the registered Mainnet app after deployment).
 - [ ] Confirm the exact production URL in the Mainnet Pi Developer Portal.
