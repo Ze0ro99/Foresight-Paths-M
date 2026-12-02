@@ -1,7 +1,7 @@
 # Foresight Paths Observatory
 
 <p align="center">
-  <img src="public/foresight-paths-observatory.webp" alt="Foresight Paths Observatory — Explore Insights and Discover New Paths" width="320" />
+  <img src="public/foresight-paths-observatory.webp" alt="Foresight Paths Observatory — Explore Insights and Discover New Paths" width="256" />
 </p>
 
 <p align="center">
