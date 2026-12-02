@@ -33,6 +33,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Regenerate package lock for the reviewed dependency graph
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Publish generated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: mainnet-security-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Audit all production and development dependencies
