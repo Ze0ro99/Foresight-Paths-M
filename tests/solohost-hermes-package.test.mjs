@@ -36,6 +36,7 @@ test('Hermes WebUI authenticates to the private local gateway with an auto-gener
   assert.match(compose, /API_SERVER_ENABLED: 'true'/);
   assert.match(compose, /API_SERVER_HOST: '0\\.0\\.0\\.0'/);
   assert.match(compose, /secrets\\.token_urlsafe\\(48\\)/);
+  assert.match(compose, /export API_SERVER_KEY=/);
   assert.match(compose, /HERMES_API_URL: http:\\/\\/hermes-agent:8642/);
   assert.match(compose, /HERMES_WEBUI_GATEWAY_API_KEY/);
   assert.match(compose, /hermes_agent_src:\\/home\\/hermeswebui\\/\.hermes\\/hermes-agent:ro/);
