@@ -25,7 +25,7 @@ export async function GET() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) {
     return NextResponse.json(
-      { status: 'unconfigured', message: 'Supabase preview configuration is missing.' },
+      { status: 'unconfigured', message: 'Public data service is not configured.' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -46,7 +46,7 @@ export async function GET() {
   return NextResponse.json(
     {
       status: unavailable.length === 0 ? 'connected' : 'partial',
-      project: 'foresight-paths-dev',
+      project: 'foresight-paths-mainnet',
       data,
       unavailable,
       fetchedAtUtc: new Date().toISOString(),
