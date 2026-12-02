@@ -41,6 +41,10 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Validate SoloHost Hermes package with the official validator
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
+          python3 /tmp/validate_solohost.py solohost/hermes-agent
       - name: Type check
         run: npx tsc --noEmit
       - name: Setup Deno
