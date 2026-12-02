@@ -4,13 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('Pi verification route rejects all Mainnet financial operations', async () => {
+test('Pi verification route bounds identity requests and rejects financial actions', async () => {
   const route = await read('../app/api/pi/verify/route.ts');
+  assert.match(route, /readBoundedJsonObject\(request, MAX_AUTH_BODY_BYTES\)/);
+  assert.match(route, /action !== 'auth_me'/);
   assert.match(route, /paymentsEnabled: false/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
   assert.match(route, /status: 403/);
-  assert.doesNotMatch(route, /readBoundedJsonObject|req\.json\(\)/);
+  assert.doesNotMatch(route, /req\.json\(\)/);
 });
 
 test('MCP endpoint bounds and validates JSON-RPC before handling a method', async () => {
