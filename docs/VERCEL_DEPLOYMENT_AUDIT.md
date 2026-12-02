@@ -53,3 +53,18 @@ Never place these values in source control, browser variables, or chat. The Supa
 ## Financial safety
 
 Payments, A2U payouts, wallet signing, transfers, subscriptions, paid entitlements, and x402 settlement remain disabled. Do not enable any financial release flag as part of deployment troubleshooting.
+
+
+## Git object-format compatibility investigation
+
+The connected GitHub repository uses the SHA-256 Git object format: its commit/tree object IDs are 64 hexadecimal characters, and the CI checkout explicitly initializes with `git init --object-format=sha256`. Vercel's Git integration repeatedly fails before the build at the repository-clone stage (`git_clone_failed`). Vercel Community has a report with the matching symptom in its title: “Support Git SHA-256 object format repositories in Git integrations (clone step fails)” (June 24, 2026). This is a strong compatibility lead, not an official confirmation that SHA-256 is the sole cause.
+
+### Safe resolution
+
+- Keep this SHA-256 repository as the source/archive and preserve its PR history.
+- Create a separate GitHub deployment mirror using the default SHA-1 object format (40-character commit IDs).
+- Rewrite/transfer the source tree into that new repository using a format-aware export/import process; do not attempt a direct cross-format fetch or push.
+- Reconnect the Vercel project to the SHA-1 mirror and verify a Preview for the exact mirror commit.
+- Keep the current Vercel SSO and all Mainnet financial flags disabled.
+
+The Git object format is selected when a repository is created; do not assume the existing repository can be switched in place.
