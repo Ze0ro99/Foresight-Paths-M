@@ -10,6 +10,7 @@ services:
         /opt/hermes/.venv/bin/python - <<'PY'
         import os
         import secrets
+        import urllib.request
         from pathlib import Path
         import yaml
 
@@ -28,6 +29,17 @@ services:
         api_key_path.write_text(api_key + '\n', encoding='utf-8')
         os.chmod(api_key_path, 0o600)
         os.environ['API_SERVER_KEY'] = api_key
+        skill_dir = home / 'skills' / 'foresight-agent-builder'
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        skill_url = 'https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/main/solohost/hermes-agent/skills/foresight-agent-builder/SKILL.md'
+        try:
+            with urllib.request.urlopen(skill_url, timeout=10) as response:
+                skill_content = response.read(65537)
+            if len(skill_content) <= 65536 and b'Foresight Paths Agent Builder' in skill_content:
+                (skill_dir / 'SKILL.md').write_bytes(skill_content)
+                print('Installed the Foresight agent-builder skill.')
+        except Exception:
+            print('Foresight agent-builder skill refresh unavailable; continuing with the existing local copy.')
         try:
             config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except FileNotFoundError:
@@ -70,6 +82,7 @@ services:
     volumes:
       - hermes_home:/home/hermes/.hermes
       - hermes_agent_src:/opt/hermes
+      - hermes_workspace:/workspace
     environment:
       HERMES_HOME: /home/hermes/.hermes
       HERMES_UID: '${UID:-1000}'
@@ -111,6 +124,7 @@ services:
       HERMES_WEBUI_HOST: 0.0.0.0
       HERMES_WEBUI_PORT: 8787
       HERMES_WEBUI_STATE_DIR: /home/hermeswebui/.hermes/webui
+      HERMES_WEBUI_DEFAULT_WORKSPACE: /workspace
       HERMES_API_URL: http://hermes-agent:8642
       WANTED_UID: '${UID:-1000}'
       WANTED_GID: '${GID:-1000}'
