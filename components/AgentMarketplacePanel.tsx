@@ -302,7 +302,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); setFeeQuote(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void quotePlatformFee()} disabled={feeQuoteBusy || parsePiToStroops(price) === null || parsePiToStroops(price) === '0'} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{feeQuoteBusy ? (ar ? 'جارٍ حساب المعاينة...' : 'Calculating preview...') : (ar ? 'معاينة الرسوم الديناميكية' : 'Preview dynamic fee')}</button>
+                <button type="button" onClick={() => void quotePlatformFee()} disabled={feeQuoteBusy || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,7})?$/.test(price) || Number(price) <= 0} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{feeQuoteBusy ? (ar ? 'جارٍ حساب المعاينة...' : 'Calculating preview...') : (ar ? 'معاينة الرسوم الديناميكية' : 'Preview dynamic fee')}</button>
                 {feeQuote && <span className="text-[11px] text-white/60">{ar ? 'رسوم المنصة: ' : 'Platform fee: '}{feeQuote.platformFeePi} Pi · {ar ? 'الصافي: ' : 'Net: '}{feeQuote.netAmountPi} Pi · {feeQuote.feeRatePercent}%</span>}
               </div>
               {feeQuoteError && <p role="alert" className="text-[11px] text-amber-200">{feeQuoteError}</p>}
