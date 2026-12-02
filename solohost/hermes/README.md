@@ -35,6 +35,8 @@ Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp`
 
 The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
 
+The Foresight MCP route becomes available only after its Mainnet pull request is merged and a successful SHA-256-safe Vercel production deployment completes. Until then, Hermes can run locally, but its Foresight tools will be unavailable. Do not treat a green workflow that skipped deployment as a successful release.
+
 ## Security boundary
 
 - Do not enter `PINETWORK_API_KEY`, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, wallet seeds, signing keys, or payment credentials into Hermes.
