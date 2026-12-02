@@ -88,6 +88,8 @@ export interface FullUiCopy {
   layersShort: string;
   forecastTag: string;
   languageLabel: string;
+  simpleMode: string;
+  advancedMode: string;
   closeLabel: string;
   scenarioPrefix: string;
   drawerSummaryHeading: string;
@@ -185,6 +187,8 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     layersShort: 'الطبقات',
     forecastTag: 'توقع',
     languageLabel: 'اختيار لغة التطبيق',
+    simpleMode: 'الوضع البسيط',
+    advancedMode: 'الوضع المتقدم',
     closeLabel: 'إغلاق',
     scenarioPrefix: 'مسار',
     drawerSummaryHeading: 'ملخص السيناريو الكامل',
@@ -280,6 +284,8 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     layersShort: 'Layers',
     forecastTag: 'Forecast',
     languageLabel: 'Application language',
+    simpleMode: 'Simple Mode',
+    advancedMode: 'Advanced Mode',
     closeLabel: 'Close',
     scenarioPrefix: 'Trajectory:',
     drawerSummaryHeading: 'Complete Scenario Brief',
@@ -375,6 +381,8 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     layersShort: 'Couches',
     forecastTag: 'Prévision',
     languageLabel: 'Langue de l’application',
+    simpleMode: 'Mode simple',
+    advancedMode: 'Mode avancé',
     closeLabel: 'Fermer',
     scenarioPrefix: 'Trajectoire :',
     drawerSummaryHeading: 'Synthèse Complète du Scénario',
@@ -470,6 +478,8 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     layersShort: 'Lapisan',
     forecastTag: 'Proyeksi',
     languageLabel: 'Bahasa aplikasi',
+    simpleMode: 'Mode Sederhana',
+    advancedMode: 'Mode Lanjutan',
     closeLabel: 'Tutup',
     scenarioPrefix: 'Jalur:',
     drawerSummaryHeading: 'Ringkasan Lengkap Skenario',
@@ -565,6 +575,8 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     layersShort: 'Lớp',
     forecastTag: 'Dự báo',
     languageLabel: 'Ngôn ngữ ứng dụng',
+    simpleMode: 'Chế độ đơn giản',
+    advancedMode: 'Chế độ nâng cao',
     closeLabel: 'Đóng',
     scenarioPrefix: 'Hướng:',
     drawerSummaryHeading: 'Tóm Tắt Kịch Bản Toàn Diện',
