@@ -6,6 +6,7 @@ import {
   FORESIGHT_MCP_SERVER_INFO,
   FORESIGHT_MCP_TOOLS,
   createMcpJsonRpcError,
+  createMcpRateLimiter,
   isValidJsonRpcId,
   normalizeForesightMcpArguments,
 } from '../lib/foresight-mcp.mjs';
@@ -53,4 +54,12 @@ test('MCP category filters match the current Mainnet news catalogue', () => {
 
 test('MCP server negotiates the current and previous supported protocol revisions', () => {
   assert.deepEqual(FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS, ['2025-06-18', '2025-11-25']);
+});
+
+test('MCP rate limiter bounds repeated calls and resets after its window', () => {
+  const consume = createMcpRateLimiter({ maxRequests: 2, windowMs: 1000, maxBuckets: 4 });
+  assert.equal(consume('client-a', 1000).allowed, true);
+  assert.equal(consume('client-a', 1001).allowed, true);
+  assert.deepEqual(consume('client-a', 1002), { allowed: false, retryAfterSeconds: 1 });
+  assert.equal(consume('client-a', 2001).allowed, true);
 });
