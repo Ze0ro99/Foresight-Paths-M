@@ -13,6 +13,7 @@ const ADVANCED_GATEWAYS = [
   { id: 'cyber-defense', icon: Shield, label: ['الدفاع السيبراني', 'Cyber defense'] },
   { id: 'link-analyzer', icon: ScanSearch, label: ['فحص التطبيقات', 'App analyzer'] },
   { id: 'agent-marketplace', icon: Store, label: ['سوق الوكلاء', 'Agent marketplace'] },
+  { id: 'agent-contract-studio', icon: Calculator, label: ['استوديو الوكلاء والعقود', 'Agent & contract studio'] },
   { id: 'subscription-quote-preview', icon: Calculator, label: ['تقدير الاشتراك', 'Subscription estimate'] },
 ] as const;
 
