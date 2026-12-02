@@ -1,4 +1,4 @@
-# Agent Operations Workbench — Testnet Delivery
+# Agent Operations Workbench — Mainnet Release
 
 ## Delivered capability
 
