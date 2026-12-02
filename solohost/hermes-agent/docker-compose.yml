@@ -25,7 +25,7 @@ services:
                 api_key = ''
         if len(api_key) < 32:
             api_key = secrets.token_urlsafe(48)
-        api_key_path.write_text(api_key + '\\n', encoding='utf-8')
+        api_key_path.write_text(api_key + '\n', encoding='utf-8')
         os.chmod(api_key_path, 0o600)
         os.environ['API_SERVER_KEY'] = api_key
         try:
@@ -34,7 +34,11 @@ services:
             config = {}
 
         model = os.environ.get("HERMES_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
-        config["model"] = {\n            "provider": "gemini",\n            "default": model,\n            "base_url": "https://generativelanguage.googleapis.com/v1beta",\n        }
+        config["model"] = {
+            "provider": "gemini",
+            "default": model,
+            "base_url": "https://generativelanguage.googleapis.com/v1beta",
+        }
 
         mcp_servers = config.get("mcp_servers")
         if not isinstance(mcp_servers, dict):
@@ -91,7 +95,7 @@ services:
           echo 'Hermes gateway API key was not initialized.' >&2
           exit 1
         fi
-        export HERMES_WEBUI_GATEWAY_API_KEY="$(tr -d '\\r\\n' < /home/hermeswebui/.hermes/.api_server_key)"
+        export HERMES_WEBUI_GATEWAY_API_KEY="$(tr -d '\r\n' < /home/hermeswebui/.hermes/.api_server_key)"
         exec /hermeswebui_init.bash
     labels:
       pi.ui.primary: "true"
