@@ -129,7 +129,7 @@ export function classifyGdeltUpstreamError(status, contentType, body) {
 
 function decodeXmlEntities(value) {
   return String(value ?? "")
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
       const code = Number.parseInt(hex, 16);
       return Number.isSafeInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
@@ -165,7 +165,7 @@ export function normalizeRssArticles(xml, now = Date.now(), sourceName = "BBC Ne
   const nowMs = now instanceof Date ? now.getTime() : typeof now === "string" ? Date.parse(now) : Number(now);
   if (!Number.isFinite(nowMs)) throw new TypeError("A valid observation clock is required");
 
-  const items = [...xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)].slice(0, 100);
+  const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 100);
   const unique = new Map();
   for (const match of items) {
     const item = match[1];
