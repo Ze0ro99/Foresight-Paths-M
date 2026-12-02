@@ -19,6 +19,15 @@ function safeUrl(value) {
   }
 }
 
+export function isMainnetReadOnlyAgentTemplate(template) {
+  return Boolean(
+    template
+    && template.mainnet_enabled === true
+    && ["prototype", "demo"].includes(template.capability_level)
+    && template.requires_external_credentials === false
+  );
+}
+
 function sourceFreshness(source, nowMs) {
   const millis = safeDate(source.last_success_at);
   if (millis === null) return "unknown";
