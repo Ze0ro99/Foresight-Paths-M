@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   const parsed = await readBoundedJsonObject(request, 1024);
   if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status });
   const amountPi = typeof parsed.value.amountPi === 'string' ? parsed.value.amountPi : '';
-  const quote = calculatePlatformFeeQuote(amountPi, process.env.PLATFORM_FEE_BPS ?? '0');
+  const quote = calculatePlatformFeeQuote(amountPi, Number(process.env.PLATFORM_FEE_BPS ?? '0'));
   if (!quote) return NextResponse.json({ ok: false, error: 'Enter a positive Pi amount with up to 7 decimal places.' }, { status: 400 });
   return NextResponse.json({
     ok: true,
