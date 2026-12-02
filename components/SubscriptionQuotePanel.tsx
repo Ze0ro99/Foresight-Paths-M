@@ -9,7 +9,8 @@ type NetworkFee = {
   totalNetworkFeePi?: string | null;
   totalUserOutlayPi?: string | null;
   estimateBasis?: string;
-  paymentViablePerPeriod?: boolean;
+  paymentViablePerPeriod?: boolean | null;
+  horizonEstimateExceedsAmount?: boolean;
   note?: string;
 };
 
@@ -147,11 +148,11 @@ export default function SubscriptionQuotePanel() {
             <p className="mt-1 font-mono text-sm font-semibold text-white">{networkFee.totalUserOutlayPi} Pi</p>
           </div>
           <p className="text-[10px] leading-relaxed text-slate-400 sm:col-span-3">
-            Horizon {networkFee.estimateBasis ?? 'fee'} estimate, assuming one operation per monthly payment. Network fees are separate from the platform fee and can change with network conditions.
+            Horizon {networkFee.estimateBasis ?? 'fee'} estimate only, assuming one operation per monthly payment. It excludes Soroban resource and storage costs; a real contract quote requires simulation.
           </p>
-          {networkFee.paymentViablePerPeriod === false && (
+          {networkFee.horizonEstimateExceedsAmount === true && (
             <p role="alert" className="text-xs font-semibold text-rose-200 sm:col-span-3">
-              The estimated network fee is equal to or greater than the monthly payment. This amount is not economically viable; do not proceed with a payment.
+              Even the Horizon fee estimate is equal to or greater than the monthly payment. This amount is not viable; actual contract costs may be higher.
             </p>
           )}
         </div>
