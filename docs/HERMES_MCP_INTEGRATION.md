@@ -15,8 +15,13 @@ mcp_servers:
     timeout: 30
     connect_timeout: 15
     tools:
-      resources: false
-      prompts: false
+      include:
+        - get_global_news
+        - get_active_hazards
+        - get_risk_assessments
+        - get_source_status
+        - get_scenario_forecasts
+        - get_read_only_agent_templates
 ```
 
 ## Exposed read-only tools
@@ -39,10 +44,11 @@ The Hermes runtime is separate from the Vercel web application. The MCP endpoint
 
 ## SoloHost package
 
-The companion package is in `solohost/hermes-agent/`:
+The existing SoloHost package is in `solohost/hermes/`:
 
-- `docker-compose.yml` — pinned Hermes Agent and Hermes WebUI containers, loopback-only UI, persistent named volumes
-- `config_options.yml` — install form for a local WebUI password and a dedicated Gemini API key
+- `docker-compose.yml` — pinned official Hermes Agent image, built-in dashboard, loopback-only UI, and persistent named volumes
+- `config_options.yml` — local Docker Model Runner, Gemini, and custom HTTPS provider choices
+- `skills/foresight-agent-builder/SKILL.md` — local agent, contract-draft, and subscription-preview workflow
 - `README.md` — install and safety notes
 
-The package configures Hermes to connect to this Foresight MCP endpoint. It does not reuse the Vercel `GEMINI_API_KEY`; the operator supplies a dedicated key in SoloHost. No Pi wallet or payment credentials are requested.
+The package configures Hermes to connect outbound to this Foresight MCP endpoint. It does not reuse the Vercel `GEMINI_API_KEY`; the operator chooses a local model, supplies a dedicated Gemini key in SoloHost, or supplies a custom provider key. No Pi wallet or payment credentials are requested. The hosted app does not call the local dashboard, so no inbound tunnel is required.
