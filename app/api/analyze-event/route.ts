@@ -1,12 +1,82 @@
+import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { getGeminiModel } from '@/lib/gemini-config.mjs';
 import { buildAiAnalysisQuality } from '@/lib/ai-analysis-quality.mjs';
 import { NextRequest, NextResponse } from 'next/server';
+import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
+import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import {
   AppLocale,
   LiveEvent,
   MathTrajectoryMetrics,
 } from '@/lib/types';
+
+const PI_AUTH_URL = 'https://api.minepi.com/v2/me';
+const RATE_LIMIT = 5;
+const RATE_WINDOW_SECONDS = 60;
+
+function getSupabaseRateLimitConfig() {
+  const base = getSupabaseServerUrl();
+  const key = getSupabaseServerKey();
+  if (!base || !key || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)) return null;
+  const keyKind = getSupabaseServerKeyKind(key);
+  if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
+  return { base: base.replace(/\/$/, ''), key };
+}
+
+async function verifyPiSessionToken(token: string): Promise<string | null> {
+  try {
+    const response = await fetch(PI_AUTH_URL, {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const identity = await response.json() as { uid?: unknown };
+    return typeof identity.uid === 'string' && identity.uid.length > 0 && identity.uid.length <= 160
+      ? identity.uid
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function consumeEventAnalysisSlot(uid: string): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
+  const config = getSupabaseRateLimitConfig();
+  if (!config) return null;
+  const subjectHash = createHash('sha256')
+    .update('foresight-paths:event-analysis:v1:' + uid)
+    .digest('hex');
+  try {
+    const response = await fetch(config.base + '/rest/v1/rpc/consume_url_inspection_slot', {
+      method: 'POST',
+      headers: {
+        ...getSupabaseServerHeaders(config.key),
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        p_subject_hash: subjectHash,
+        p_limit: RATE_LIMIT,
+        p_window_seconds: RATE_WINDOW_SECONDS,
+      }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as Array<{ allowed?: unknown; retry_after_seconds?: unknown }>;
+    const row = Array.isArray(payload) ? payload[0] : null;
+    if (typeof row?.allowed !== 'boolean') return null;
+    return {
+      allowed: row.allowed,
+      retryAfterSeconds: typeof row.retry_after_seconds === 'number'
+        ? Math.max(1, Math.min(3600, Math.ceil(row.retry_after_seconds)))
+        : RATE_WINDOW_SECONDS,
+    };
+  } catch {
+    return null;
+  }
+}
 
 const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = {
   ar: 'Arabic (العربية الفصحى)',
@@ -20,7 +90,26 @@ function parseLocale(val: unknown): AppLocale {
   return val === 'ar' || val === 'fr' || val === 'id' || val === 'vi' ? val : 'en';
 }
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 15;
+
 export async function POST(req: NextRequest) {
+  const origin = req.headers.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== req.nextUrl.origin) {
+        return NextResponse.json({ error: 'Cross-origin analysis requests are not allowed.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+      }
+    } catch {
+      return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
+  }
+  const contentType = req.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return NextResponse.json({ error: 'Content-Type must be application/json.' }, { status: 415, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   let body: {
     mode?: 'analyze' | 'simulate_next';
     locale?: AppLocale;
@@ -56,6 +145,32 @@ export async function POST(req: NextRequest) {
   }
   if (body.event !== undefined && (!body.event || typeof body.event !== 'object' || Array.isArray(body.event))) {
     return NextResponse.json({ error: 'event must be an object.' }, { status: 400 });
+  }
+
+  const sessionSecret = process.env.PI_APP_SESSION_SECRET || '';
+  if (sessionSecret.length < 32) {
+    return NextResponse.json({ error: 'Pi session verification is not configured.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const sessionCookie = req.cookies.get(PI_APP_SESSION_COOKIE)?.value || '';
+  const session = openPiAppStudioSession(sessionCookie, sessionSecret);
+  if (!session) {
+    return NextResponse.json({ error: 'Sign in with Pi Browser before requesting AI event analysis.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const verifiedUid = await verifyPiSessionToken(session.sessionToken);
+  if (!verifiedUid || verifiedUid !== session.uid) {
+    return NextResponse.json({ error: 'Pi could not verify this session. Sign in again and retry.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const slot = await consumeEventAnalysisSlot(session.uid);
+  if (!slot) {
+    return NextResponse.json({ error: 'The secure analysis quota service is unavailable. No Gemini request was made.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!slot.allowed) {
+    return NextResponse.json(
+      { error: 'AI analysis limit reached. Please retry after the indicated interval.' },
+      { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(slot.retryAfterSeconds) } },
+    );
   }
 
   const locale = parseLocale(body.locale);
