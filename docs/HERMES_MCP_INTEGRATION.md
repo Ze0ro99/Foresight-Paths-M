@@ -1,0 +1,36 @@
+# Foresight Paths Mainnet — Hermes MCP integration
+
+Foresight Paths exposes a stateless, read-only MCP endpoint for Hermes and other compatible MCP clients:
+
+`https://foresight-paths-mainnet.vercel.app/api/mcp`
+
+## Hermes configuration
+
+Add this entry to Hermes `~/.hermes/config.yaml` (or let the SoloHost package add it):
+
+```yaml
+mcp_servers:
+  foresight_paths:
+    url: "https://foresight-paths-mainnet.vercel.app/api/mcp"
+    timeout: 30
+    connect_timeout: 15
+    tools:
+      resources: false
+      prompts: false
+```
+
+## Exposed read-only tools
+
+- `get_global_news` — recent public news, source metadata, and evidence class
+- `get_active_hazards` — active public hazard records and coordinates
+- `get_risk_assessments` — public assessment summaries and confidence labels
+- `get_source_status` — enabled source registry and refresh status
+- `get_read_only_agent_templates` — approved Mainnet read-only agent templates
+
+The endpoint reads only through the Supabase publishable key and public RLS-protected tables. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
+
+It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
+
+## Operational boundary
+
+The Hermes runtime is separate from the Vercel web application. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
