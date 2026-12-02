@@ -17,7 +17,7 @@ test('AI project roadmap is Pi-authenticated, bounded, rate-limited, and suggest
 
 test('AI roadmap only sends bounded passive metadata, never full URLs or fetched page HTML', async () => {
   const route = await read('../app/api/links/ideas/route.ts');
-  assert.match(route, /full URL, query string, fetched HTML/);
+  assert.match(route, /fetched HTML, access token/);
   assert.match(route, /requestedHost/);
   assert.doesNotMatch(route, /fetch\(scanSummary\.finalUrl|fetch\(report\.finalUrl/);
 });
