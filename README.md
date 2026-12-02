@@ -16,7 +16,7 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 2 December 2026:** The Mainnet foundation has passed exact-head GitHub Actions CI and the dedicated Supabase project is actively ingesting news, vulnerability, and geospatial data. Vercel has not produced a READY deployment: the latest Git deployment failed before the application build at the repository-clone step. Pi Browser production sign-in and Pi Developer Portal validation remain unverified. Payments, subscriptions, signing, payouts, entitlements, and hosted agent execution remain disabled.
+> **Release status — 2 December 2026:** The application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0` passed GitHub Actions run [#249](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/46918765825), including dependency audit, lint, unit tests, TypeScript, all four Supabase Edge Function checks, and the production build. The later commits on this PR correct the canonical Vercel domain configuration and update release documentation; GitHub Actions has not yet reported a run on the latest documentation/configuration-only head. Supabase Mainnet has active scheduled data ingestion. Vercel has not produced a READY deployment: the latest deployment failed before the application build at the repository-clone step. Pi Browser production sign-in and Pi Developer Portal validation remain unverified. Payments, subscriptions, signing, payouts, entitlements, and hosted agent execution remain disabled.
 
 ## Product
 
@@ -66,7 +66,7 @@ The Mainnet Supabase project is `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev
 
 | Pipeline | Schedule | Current stored rows (last audit) |
 |---|---:|---:|
-| News refresh | Every 5 minutes | 50 news articles |
+| News refresh | Every 5 minutes | 51 news articles |
 | CISA KEV refresh | Every 15 minutes | 100 cached vulnerability records |
 | USGS / NASA hazard refresh | Every 15 minutes | 17 geolocated event records |
 
@@ -189,7 +189,8 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [x] Public RLS enabled and Supabase security/health advisor checks currently clear.
 - [x] URL inspection and project-idea recommendation routes in the codebase.
 - [x] Fee and subscription quote calculations remain non-binding and fail closed.
-- [x] Exact-head GitHub Actions passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on the current commit.
+- [x] GitHub Actions run #249 passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0`.
+- [ ] A fresh exact-head CI run on the latest documentation/configuration-only commit is still required before treating the PR head as fully verified.
 - [ ] Vercel Preview is READY for the same commit as GitHub.
 - [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
 - [ ] PiNet domain and metadata verified.
