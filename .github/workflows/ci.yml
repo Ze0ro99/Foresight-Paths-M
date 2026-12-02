@@ -1,6 +1,8 @@
 name: Foresight Paths Mainnet CI (bounded GDELT budget)
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main, feat/mainnet-independent-foundation]
   workflow_dispatch:
