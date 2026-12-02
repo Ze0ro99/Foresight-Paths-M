@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
-import { buildAgentRunSummary, normalizeCisaKevCatalog } from "./workbench.mjs";
+import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
 import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops } from "./marketplace.mjs";
 
 const CORS_HEADERS = {
@@ -150,11 +150,12 @@ async function createAgent(admin: any, uid: string, body: Record<string, unknown
   }
 
   const [templateResult, countResult] = await Promise.all([
-    admin.from("agent_templates").select("template_key").eq("template_key", templateKey).maybeSingle(),
+    admin.from("agent_templates").select("template_key,mainnet_enabled,capability_level,requires_external_credentials").eq("template_key", templateKey).maybeSingle(),
     admin.from("user_agents").select("id", { count: "exact", head: true }).eq("owner_pi_uid", uid),
   ]);
   if (templateResult.error || countResult.error) return json({ ok: false, error: "Agent catalogue is temporarily unavailable." }, 503);
   if (!templateResult.data) return json({ ok: false, error: "This agent template is not available." }, 404);
+  if (!isMainnetReadOnlyAgentTemplate(templateResult.data)) return json({ ok: false, error: "This template is not enabled for the Mainnet read-only workbench." }, 403);
   if ((countResult.count ?? 0) >= 20) return json({ ok: false, error: "The test workspace allows up to 20 saved agents per account." }, 429);
 
   const { data, error } = await admin.from("user_agents").insert({
