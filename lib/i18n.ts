@@ -237,7 +237,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     geminiErrConnect: 'فشل الاتصال بخدمة التحليل.',
   },
   en: {
-    brandTitle: 'Strategic Trajectory Observatory',
+    brandTitle: 'Foresight Paths',
     dominantLabel: 'Leading Trajectory:',
     backendBtn: 'Backend Mechanics',
     addEventBtnShort: 'Add News',
