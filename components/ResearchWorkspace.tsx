@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, X } from 'lucide-react';
 import { SEED_EVENTS, SEMIOTIC_MARKERS } from '@/lib/seed-data';
 import {
@@ -38,16 +39,11 @@ import TopNav from './TopNav';
 import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
-import LiveNewsPanel from './LiveNewsPanel';
-import CisaKevPanel from './CisaKevPanel';
-import LinkScannerPanel from './LinkScannerPanel';
-import AgentMarketplacePanel from './AgentMarketplacePanel';
 import GatewayNavigation from './GatewayNavigation';
-import SubscriptionQuotePanel from './SubscriptionQuotePanel';
-import RiskAgentGeneratorView from './RiskAgentGeneratorView';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
+  const router = useRouter();
   const [events, setEvents] = useState<LiveEvent[]>(() =>
     SEED_EVENTS.slice(0, 4)
   );
@@ -619,7 +615,7 @@ export default function ResearchWorkspace() {
         }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
       />
-      <GatewayNavigation locale={locale} isProMode={isProMode} />
+      <GatewayNavigation locale={locale} />
 
       {senseCoverageNote && (
         <section
@@ -654,10 +650,7 @@ export default function ResearchWorkspace() {
           autoSenseEnabled={autoSenseEnabled}
           onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}
           onSenseNow={() => void handleSenseNow()}
-          onOpenCloudAgents={() => {
-            setIsProMode(true);
-            document.getElementById('agent-marketplace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
+          onOpenCloudAgents={() => router.push('/portals/agent-marketplace')}
           qClockMinuteTick={qClockMinuteTick}
           selectedItem={selectedItem}
           onSelectItem={setSelectedItem}
@@ -673,36 +666,6 @@ export default function ResearchWorkspace() {
           hasMoreSeedEvents={remainingSeedEvents.length > 0}
         />
       </main>
-
-      <LiveNewsPanel locale={locale} />
-      {isProMode ? (
-        <>
-          <CisaKevPanel locale={locale} />
-          <SubscriptionQuotePanel />
-          <LinkScannerPanel locale={locale} />
-          <AgentMarketplacePanel locale={locale} />
-          <div id="agent-contract-studio" className="mx-4 my-4 md:mx-6">
-            <RiskAgentGeneratorView
-              locale={locale}
-              events={localizedEvents}
-              graph={trajectoryGraph}
-              probabilities={probabilities}
-              mathMetrics={mathMetrics}
-              forecasts={forecasts}
-              platformMatrix={platformMatrix}
-              selectedEventId={selectedEventId}
-              onSelectEventOnMap={(id) => setSelectedItem({ kind: 'event', id })}
-              isStreaming={effectiveStreaming}
-              onToggleStream={() => setIsStreaming((value) => !value)}
-              onStepForward={handleStepForward}
-              onResetTimeline={handleResetTimeline}
-              onSimulateAiEvent={handleSimulateAiEvent}
-              isSimulatingAi={isAnalyzingAi}
-              hasMoreSeedEvents={remainingSeedEvents.length > 0}
-            />
-          </div>
-        </>
-      ) : null}
 
       {apiError && (
         <div
