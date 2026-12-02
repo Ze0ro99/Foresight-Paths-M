@@ -17,7 +17,7 @@ const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = {
 };
 
 function parseLocale(val: unknown): AppLocale {
-  return val === 'en' || val === 'fr' || val === 'id' || val === 'vi' ? val : 'ar';
+  return val === 'ar' || val === 'fr' || val === 'id' || val === 'vi' ? val : 'en';
 }
 
 export async function POST(req: NextRequest) {
