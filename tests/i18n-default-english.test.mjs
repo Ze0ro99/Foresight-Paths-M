@@ -15,3 +15,10 @@ test('users may still explicitly select supported languages', () => {
   assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi'\]/);
   assert.match(source, /export function setStoredLocale\(locale: AppLocale\)/);
 });
+
+const overviewRoute = await readFile(new URL('../app/api/intelligence/overview/route.ts', import.meta.url), 'utf8');
+
+test('Mainnet intelligence overview identifies its own production data project', () => {
+  assert.match(overviewRoute, /project: 'foresight-paths-mainnet'/);
+  assert.doesNotMatch(overviewRoute, /foresight-paths-dev|Supabase preview configuration/);
+});
