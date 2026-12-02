@@ -35,6 +35,7 @@ Configure Preview and Production independently as appropriate. Keep every server
 | `SUPABASE_SERVICE_ROLE_KEY` | Legacy server-only elevated-key name, supported only when it contains a real service-role credential. |
 | `GEMINI_API_KEY` | Server-only key for Gemini analysis features. |
 | `GEMINI_MODEL` | Model selection; defaults to `gemini-3.8-flash`. |
+| `PLATFORM_FEE_BPS` | Optional platform service-fee rate in basis points (100 = 1%); defaults to 0 and is capped at 100% of the entered amount. Preview only while payments are disabled. |
 
 The Mainnet release flags must remain `PI_PAYMENTS_ENABLED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PI_MAINNET_PAYMENTS_APPROVED=false`. Do not enable them as part of identity setup.
 

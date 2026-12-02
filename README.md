@@ -16,7 +16,7 @@ Foresight Paths is an English-first global intelligence and research workspace f
 - Simple Mode focuses on the map, event stream, and everyday research experience.
 - Advanced Mode reveals the URL inspector, CISA panel, economics, agent marketplace, and builder tools. This is a presentation preference, not a paid entitlement or an authorization boundary.
 - Public URL inspection is passive, SSRF-protected, rate-limited, and does not execute code on the target website.
-- AI-assisted event analysis uses the configured Gemini model; user-provided context may be sent to Google Gemini.
+- AI-assisted event analysis and the app-link product roadmap use the configured Gemini model; bounded scan metadata and user-provided context may be sent to Google Gemini.
 - Agent, Hermes, SoloHost, and Soroban outputs are downloadable design drafts. They are not deployed or executed by this application.
 
 ## Financial safety
