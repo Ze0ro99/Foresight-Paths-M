@@ -1,0 +1,110 @@
+name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe)
+
+on:
+  workflow_run:
+    workflows:
+      - Foresight Paths Mainnet CI (bounded GDELT budget)
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foresight-mainnet-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_ORG_ID: team_F1QAXWYDoABSfuGxahv9FQOW
+      VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
+
+    steps:
+      - name: Select the exact successful Mainnet CI commit
+        id: target
+        shell: bash
+        env:
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
+            test -n "${WORKFLOW_RUN_SHA}"
+            echo "sha=${WORKFLOW_RUN_SHA}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "sha=${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Checkout exact SHA-256 Mainnet source
+        id: source
+        shell: bash
+        env:
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          ACTUAL_SHA="$(git rev-parse FETCH_HEAD)"
+          if [[ "${ACTUAL_SHA}" != "${TARGET_SHA}" ]]; then
+            echo "::notice::Skipping stale deployment. main=${ACTUAL_SHA}; validated CI commit=${TARGET_SHA}."
+            echo "deploy=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          git checkout --detach FETCH_HEAD
+          echo "deploy=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Check Vercel credential availability
+        id: credentials
+        if: steps.source.outputs.deploy == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${VERCEL_TOKEN}" ]]; then
+            echo "::warning::Production deployment skipped: add the VERCEL_TOKEN repository secret, then run this workflow manually."
+            echo "ready=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "ready=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Set up Node.js 24
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Vercel CLI
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull Mainnet Production settings
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+
+      - name: Build prebuilt Production output
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token="${VERCEL_TOKEN}"
+
+      - name: Deploy prebuilt output to Mainnet Production
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
+
+      - name: Remove pulled production environment files
+        if: always()
+        shell: bash
+        run: |
+          rm -f .vercel/.env.production.local .vercel/.env*.local
