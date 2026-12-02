@@ -407,7 +407,7 @@ export const INITIAL_GOVERNANCE_PROPOSALS: GovernanceProposal[] = [
     votesAgainst: 0,
     quorumRequired: 1,
     summary:
-      'Sample design only. No live BGP feed, MCP runtime, real participants, votes, or signed alerts are connected.'
+      'Sample design only. No live BGP feed, MCP runtime, real participants, votes, or signed alerts are connected.',
     artifactSnippet: 'Defensive, read-only monitoring design; no external action or payment is executed.',
   },
   {

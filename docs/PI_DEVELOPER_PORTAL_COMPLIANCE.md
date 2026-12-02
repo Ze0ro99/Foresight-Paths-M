@@ -37,7 +37,7 @@ Set values directly in Vercel Project → Settings → Environment Variables; ne
 1. `PI_APP_VALIDATION_KEY` — exact validation key from the separately registered Mainnet app.
 2. `SUPABASE_SECRET_KEY` — elevated server-only key for private Vercel RPC/write paths, or the supported legacy service-role credential. Do not substitute the publishable key.
 3. `GEMINI_API_KEY` — only if Gemini-backed analysis is to be enabled.
-4. `PI_API_KEY` — only for future server-side Pi Platform operations that require the app Server API Key; it is not required for user-token identity verification.
+4. `PINETWORK_API_KEY` (also accepted as `PI_API_KEY`) — only for future server-side Pi Platform operations that require the app Server API Key; it is not required for user-token identity verification.
 5. Optional OAuth client ID and redirect URI, copied only from the Mainnet app registration.
 
 The `PI_APP_SESSION_SECRET` record is stored as a Vercel sensitive variable and is not readable through the environment listing API.

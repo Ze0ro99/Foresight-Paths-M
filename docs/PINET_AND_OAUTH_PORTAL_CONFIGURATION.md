@@ -8,6 +8,8 @@ This document intentionally contains no Testnet OAuth client ID, Testnet redirec
 
 ## Mainnet app identity and domain
 
+Vercel has assigned the verified project domain https://foresight-paths-mainnet.vercel.app. The domain is verified at Vercel, but it is not yet verified in the Pi Developer Portal and has no READY production deployment. Use it as the intended production URL only after the deployment is live and the owner confirms the same URL in the Mainnet app registration.
+
 1. In the Pi Developer Portal, select the separately registered Mainnet app and confirm its network is exactly **Pi Network**.
 2. Configure the exact production domain that will serve this repository. The Vercel-generated project domain is currently available, but the final production domain must be confirmed and registered in the Pi Portal before Pi Browser verification.
 3. Set the same origin in Vercel and the Pi Portal. Avoid trailing-slash/path differences where the portal requires an exact origin match.
