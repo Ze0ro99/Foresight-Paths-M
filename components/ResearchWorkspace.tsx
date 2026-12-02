@@ -62,6 +62,7 @@ export default function ResearchWorkspace() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
   const [locale, setLocale] = useState<AppLocale>('en');
+  const [localeReady, setLocaleReady] = useState(false);
   const [globalSignals, setGlobalSignals] = useState<GlobalSensedSignal[]>([]);
   const [lastSenseUtc, setLastSenseUtc] = useState<string | null>(null);
   const [senseCoverageNote, setSenseCoverageNote] = useState<string | null>(null);
@@ -77,9 +78,20 @@ export default function ResearchWorkspace() {
   );
 
   useEffect(() => {
+    const savedLocale = window.localStorage.getItem('foresight-paths.locale');
+    if (savedLocale === 'ar' || savedLocale === 'en' || savedLocale === 'fr' || savedLocale === 'id' || savedLocale === 'vi') {
+      setLocale(savedLocale);
+    }
+    setLocaleReady(true);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
-  }, [locale]);
+    if (localeReady) {
+      window.localStorage.setItem('foresight-paths.locale', locale);
+    }
+  }, [locale, localeReady]);
 
   const handleSenseNow = async () => {
     setIsSensingNow(true);
