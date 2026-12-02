@@ -45,7 +45,7 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'feat/hermes-readonly-mcp'
         run: |
           curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
-          python3 /tmp/validate_solohost.py solohost/hermes-agent
+          python3 /tmp/validate_solohost.py solohost/hermes
       - name: Type check
         run: npx tsc --noEmit
       - name: Setup Deno
