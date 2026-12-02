@@ -13,12 +13,13 @@ Official references:
 - [x] English application description and Open Graph metadata.
 - [x] English is the default UI language; Arabic, French, Indonesian, and Vietnamese are selectable, with Arabic RTL layout.
 - [x] Mainnet Pi SDK initialization (sandbox: false) and server-side identity verification.
-- [x] Application logo asset included at public/foresight-paths-observatory.webp.
+- [x] Optimized Observatory logo asset included in the repository at public/foresight-paths-observatory.webp.
+- [ ] Upload the accepted logo file to the Mainnet Pi Developer Portal and verify its preview.
 - [x] Public privacy policy at /privacy.
 - [x] Pi validation endpoint implemented at /validation-key.txt (must be verified against the registered Mainnet app after deployment).
 - [ ] Confirm the exact production URL in the Mainnet Pi Developer Portal.
 - [ ] Configure the PiNet listing/subdomain and verify metadata previews in Pi Browser.
-- [ ] Upload the final application logo in the format accepted by the Developer Portal.
+- [ ] Confirm the portal accepts the supplied logo dimensions and file format.
 - [ ] Capture genuine screenshots of the deployed Mainnet application; do not use mockups as live-product evidence.
 - [ ] Publish a public demo video no longer than 3 minutes covering the problem, target users, feature walkthrough, and Pi integration.
 - [ ] Register the project and every team member in the Pi Next Hackathon tab before submission.
