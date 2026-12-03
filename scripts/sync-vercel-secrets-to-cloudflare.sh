@@ -6,7 +6,7 @@ umask 077
 : "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
 
 required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
-optional=(PINETWORK_API_KEY)
+optional=(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED)
 
 missing=()
 for name in "${required[@]}"; do
@@ -29,6 +29,22 @@ fi
 
 if [[ "${PI_APP_VALIDATION_KEY}" == *$'\n'* || "${PI_APP_VALIDATION_KEY}" == *$'\r'* ]]; then
   echo "::error::PI_APP_VALIDATION_KEY must be a single-line validation token."
+  exit 1
+fi
+
+if [[ "${PI_MAINNET_PAYMENTS_ENABLED:-false}" == "true" ]]; then
+  if [[ -z "${PINETWORK_API_KEY:-}" ]]; then
+    echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires PINETWORK_API_KEY in GitHub Actions Secrets."
+    exit 1
+  fi
+  if [[ ! "${PI_APP_WALLET_ADDRESS:-}" =~ ^G[A-Z2-7]{55}$ ]]; then
+    echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires a valid PI_APP_WALLET_ADDRESS in GitHub Actions Variables."
+    exit 1
+  fi
+fi
+
+if [[ -n "${PI_APP_WALLET_ADDRESS:-}" && ! "${PI_APP_WALLET_ADDRESS}" =~ ^G[A-Z2-7]{55}$ ]]; then
+  echo "::error::PI_APP_WALLET_ADDRESS is not a valid Pi app wallet address."
   exit 1
 fi
 
