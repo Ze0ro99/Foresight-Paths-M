@@ -17,6 +17,7 @@ type Listing = {
 };
 type OwnListing = Listing & { agentId: string; agentName: string; templateKey: string | null };
 type Preview = { id: string; listingId: string; version: number; status: string; paymentState: string; entitlementGranted: boolean; createdAt: string };
+type Proposal = { id: string; kind: 'agent' | 'smart_contract' | 'subscription'; title: string; summary: string; risk_label: string; status: string; created_at: string; votesFor: number; votesAgainst: number; myVote: 'for' | 'against' | null };
 type AgentRunResult = { run: { id: string; run_status: string; execution_mode: string; created_at: string }; result: { status?: string; summary?: string; findings?: Array<{ title?: string; summary?: string; description?: string }>; riskScore?: number | null; forecast?: unknown } };
 
 const RUN_COPY: Record<AppLocale, Record<string, string>> = {
@@ -27,6 +28,15 @@ const RUN_COPY: Record<AppLocale, Record<string, string>> = {
   vi: { title: 'Bàn thử nghiệm tác nhân', run: 'Chạy kiểm tra an toàn', choose: 'Chọn tác nhân để kiểm tra', safety: 'Mô phỏng chỉ đọc. Không có hành động bên ngoài, ký, thanh toán hoặc chuyển tiền.', empty: 'Hãy tạo tác nhân được duyệt trước.', result: 'Kết quả kiểm tra gần nhất', status: 'Trạng thái', findings: 'Phát hiện', risk: 'Điểm rủi ro', unavailable: 'Không khả dụng' },
 };
 function runText(locale: AppLocale, key: string) { return RUN_COPY[locale]?.[key] ?? RUN_COPY.en[key] ?? key; }
+
+const GOVERNANCE_COPY: Record<AppLocale, Record<string, string>> = {
+  en: { title:'Community proposals & voting', description:'Submit agent, Soroban contract, or subscription ideas. Votes are advisory; approved proposals still require review and a separate release gate.', kind:'Proposal type', agent:'AI agent', smart_contract:'Smart contract', subscription:'Subscription', proposalTitle:'Proposal title', summary:'Describe the improvement and expected benefit', submit:'Submit proposal', empty:'No community proposals yet.', for:'Support', against:'Oppose', votes:'Votes', voted:'You voted', open:'Open', risk:'Risk', advisory:'Voting does not deploy contracts, activate payments, or run code.' },
+  ar: { title:'مقترحات المجتمع والتصويت', description:'قدّم أفكار الوكلاء أو عقود Soroban أو الاشتراكات. التصويت استشاري؛ والمقترحات المعتمدة تحتاج مراجعة وبوابة إصدار مستقلة.', kind:'نوع المقترح', agent:'وكيل ذكاء اصطناعي', smart_contract:'عقد ذكي', subscription:'اشتراك', proposalTitle:'عنوان المقترح', summary:'اشرح التحسين والفائدة المتوقعة', submit:'إرسال المقترح', empty:'لا توجد مقترحات مجتمعية بعد.', for:'أؤيد', against:'أعارض', votes:'الأصوات', voted:'صوّتّ', open:'مفتوح', risk:'المخاطر', advisory:'التصويت لا ينشر العقود ولا يفعّل الدفع ولا يشغّل الشيفرة.' },
+  fr: { title:'Propositions et votes communautaires', description:'Proposez des agents, contrats Soroban ou abonnements. Le vote est consultatif; toute approbation exige une revue et une validation de mise en production distinctes.', kind:'Type de proposition', agent:'Agent IA', smart_contract:'Contrat intelligent', subscription:'Abonnement', proposalTitle:'Titre de la proposition', summary:'Décrivez l’amélioration et le bénéfice attendu', submit:'Soumettre', empty:'Aucune proposition pour le moment.', for:'Soutenir', against:'S’opposer', votes:'Votes', voted:'Votre vote', open:'Ouverte', risk:'Risque', advisory:'Le vote ne déploie aucun contrat, n’active aucun paiement et n’exécute aucun code.' },
+  id: { title:'Usulan dan pemungutan suara komunitas', description:'Ajukan ide agen, kontrak Soroban, atau langganan. Pemungutan suara bersifat konsultatif; persetujuan tetap memerlukan tinjauan dan gerbang rilis terpisah.', kind:'Jenis usulan', agent:'Agen AI', smart_contract:'Kontrak pintar', subscription:'Langganan', proposalTitle:'Judul usulan', summary:'Jelaskan peningkatan dan manfaat yang diharapkan', submit:'Kirim usulan', empty:'Belum ada usulan komunitas.', for:'Dukung', against:'Tolak', votes:'Suara', voted:'Suara Anda', open:'Terbuka', risk:'Risiko', advisory:'Pemungutan suara tidak menerapkan kontrak, mengaktifkan pembayaran, atau menjalankan kode.' },
+  vi: { title:'Đề xuất và bỏ phiếu cộng đồng', description:'Đề xuất ý tưởng tác nhân, hợp đồng Soroban hoặc gói đăng ký. Bỏ phiếu chỉ mang tính tham khảo; đề xuất được thông qua vẫn cần đánh giá và cổng phát hành riêng.', kind:'Loại đề xuất', agent:'Tác nhân AI', smart_contract:'Hợp đồng thông minh', subscription:'Đăng ký', proposalTitle:'Tiêu đề đề xuất', summary:'Mô tả cải tiến và lợi ích dự kiến', submit:'Gửi đề xuất', empty:'Chưa có đề xuất cộng đồng.', for:'Ủng hộ', against:'Phản đối', votes:'Phiếu', voted:'Bạn đã bỏ phiếu', open:'Đang mở', risk:'Rủi ro', advisory:'Bỏ phiếu không triển khai hợp đồng, kích hoạt thanh toán hoặc thực thi mã.' },
+};
+function governanceText(locale: AppLocale, key: string) { return GOVERNANCE_COPY[locale]?.[key] ?? GOVERNANCE_COPY.en[key] ?? key; }
 
 const CATEGORY: Record<string, string> = {
   cybersecurity: 'Cybersecurity', global_intelligence: 'Global intelligence',
@@ -109,6 +119,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [license, setLicense] = useState('rental_access_only');
   const [previews, setPreviews] = useState<Preview[]>([]);
   const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [proposalKind, setProposalKind] = useState<Proposal['kind']>('agent');
+  const [proposalTitle, setProposalTitle] = useState('');
+  const [proposalSummary, setProposalSummary] = useState('');
 
   const eligibleTemplates = useMemo(
     () => templates.filter((item) => item.mainnet_enabled === true && ['prototype', 'demo'].includes(item.capability_level) && !item.requires_external_credentials && Boolean(MANIFESTS[item.template_key])),
@@ -164,6 +178,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         call(accessToken, 'marketplace_my_listings'),
       ]);
       setTemplates(boot.templates || []);
+      setProposals(boot.proposals || []);
       setAgents(boot.agents || []);
       setListings(market.listings || []);
       setOwnListings(mine.listings || []);
@@ -269,6 +284,31 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     } finally {
       setBusy('');
     }
+  }
+
+  async function submitProposal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token) return;
+    setBusy('proposal'); setError(''); setNotice('');
+    try {
+      await call(token, 'create_proposal', { kind: proposalKind, title: proposalTitle, summary: proposalSummary, riskLabel: 'unassessed' });
+      setProposalTitle(''); setProposalSummary('');
+      await refresh(token);
+      setNotice(ar ? 'تم حفظ المقترح للمراجعة والتصويت المجتمعي.' : 'Proposal saved for community review and voting.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Proposal submission failed.');
+    } finally { setBusy(''); }
+  }
+
+  async function voteProposal(proposalId: string, vote: 'for' | 'against') {
+    if (!token) return;
+    setBusy('vote:' + proposalId); setError(''); setNotice('');
+    try {
+      await call(token, 'vote', { proposalId, vote });
+      await refresh(token);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Vote could not be recorded.');
+    } finally { setBusy(''); }
   }
 
   async function previewRent(listing: Listing) {
@@ -394,6 +434,30 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Sparkles className="h-4 w-4 text-violet-200" />{t('mine', ar)}</h3>
             <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="font-semibold text-white">{item.title}</div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', ar)} {item.version} · {formatStroopsAsPi(item.priceStroops)} Pi</p></div>)}{ownListings.length === 0 && <p className="text-xs text-slate-500">{t('noMine', ar)}</p>}</div>
+          </div>
+
+          <div className="rounded-xl border border-violet-300/20 bg-violet-300/[0.035] p-4">
+            <div className="mb-2 flex items-center gap-2"><Sparkles className="h-4 w-4 text-violet-200" /><h3 className="text-sm font-bold text-white">{governanceText(locale, 'title')}</h3></div>
+            <p className="mb-3 text-[11px] leading-5 text-slate-400">{governanceText(locale, 'description')}</p>
+            <form onSubmit={submitProposal} className="space-y-2.5">
+              <label className="block text-[11px] text-slate-300">{governanceText(locale, 'kind')}</label>
+              <select value={proposalKind} onChange={(event) => setProposalKind(event.target.value as Proposal['kind'])} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+                <option value="agent">{governanceText(locale, 'agent')}</option><option value="smart_contract">{governanceText(locale, 'smart_contract')}</option><option value="subscription">{governanceText(locale, 'subscription')}</option>
+              </select>
+              <input value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} required minLength={3} maxLength={120} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'proposalTitle')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
+              <textarea value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} required minLength={10} maxLength={2000} rows={3} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'summary')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
+              <button type="submit" disabled={!token || Boolean(busy)} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'proposal' ? t('loading', ar) : governanceText(locale, 'submit')}</button>
+            </form>
+            <div className="mt-4 space-y-2.5">
+              {proposals.map((proposal) => <article key={proposal.id} className="rounded-lg border border-white/10 bg-slate-950/70 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] uppercase tracking-wide text-violet-200">{governanceText(locale, proposal.kind)}</span><span className="text-[10px] text-slate-400">{governanceText(locale, proposal.status === 'open' ? 'open' : proposal.status)} · {governanceText(locale, 'risk')}: {proposal.risk_label}</span></div>
+                <h4 className="mt-2 text-xs font-semibold text-white">{proposal.title}</h4><p className="mt-1 text-[11px] leading-5 text-slate-400">{proposal.summary}</p>
+                <p className="mt-2 text-[10px] text-slate-300">{governanceText(locale, 'votes')}: {proposal.votesFor} / {proposal.votesAgainst}{proposal.myVote ? ' · ' + governanceText(locale, 'voted') + ': ' + governanceText(locale, proposal.myVote) : ''}</p>
+                {proposal.status === 'open' && !proposal.myVote && <div className="mt-2 flex gap-2"><button type="button" onClick={() => void voteProposal(proposal.id, 'for')} disabled={!token || Boolean(busy)} className="flex-1 rounded-md border border-emerald-300/20 bg-emerald-300/10 px-2 py-1.5 text-[10px] text-emerald-100 disabled:opacity-40">{governanceText(locale, 'for')}</button><button type="button" onClick={() => void voteProposal(proposal.id, 'against')} disabled={!token || Boolean(busy)} className="flex-1 rounded-md border border-rose-300/20 bg-rose-300/10 px-2 py-1.5 text-[10px] text-rose-100 disabled:opacity-40">{governanceText(locale, 'against')}</button></div>}
+              </article>)}
+              {proposals.length === 0 && <p className="text-xs text-slate-500">{governanceText(locale, 'empty')}</p>}
+            </div>
+            <p className="mt-3 text-[10px] leading-4 text-amber-200/80">{governanceText(locale, 'advisory')}</p>
           </div>
 
           <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><p className="flex items-center gap-2 text-xs font-semibold text-amber-100"><Shield className="h-4 w-4" />{t('noPayment', ar)}</p></div>
