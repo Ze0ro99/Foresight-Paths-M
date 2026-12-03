@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return noStore({
       verified: false,
       status: 'financial_operations_disabled',
-      error: 'This endpoint supports identity verification only. Payment and transaction operations are disabled.',
+      error: 'This endpoint is reserved for identity verification. Use the dedicated, server-verified monthly checkout endpoints for payments.',
     }, 403);
   }
 
