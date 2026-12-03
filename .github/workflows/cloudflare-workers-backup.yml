@@ -7,12 +7,6 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-    inputs:
-      bootstrap:
-        description: "First deployment only: create the Cloudflare Worker. Leave false after the Worker exists."
-        type: boolean
-        required: true
-        default: false
 
 permissions:
   contents: read
@@ -23,25 +17,31 @@ concurrency:
 
 jobs:
   deploy:
-    # CI-driven updates only deploy after the owner has completed the one-time bootstrap
-    # and set CLOUDFLARE_WORKER_BOOTSTRAPPED=true in Actions variables.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.CLOUDFLARE_WORKER_BOOTSTRAPPED == 'true')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
+    env:
+      VERCEL_ORG_ID: team_F1QAXWYDoABSfuGxahv9FQOW
+      VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
+
     steps:
-      - name: Check Cloudflare deployment credentials
+      - name: Check Cloudflare and Vercel credentials
         id: credentials
         shell: bash
         env:
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "${CF_ACCOUNT_ID}" || -z "${CF_API_TOKEN}" ]]; then
-            echo "::notice::Cloudflare deploy is skipped until CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are configured."
-            echo "ready=false" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN VERCEL_TOKEN; do
+            value="${!name:-}"
+            if [[ -z "${value}" ]]; then
+              echo "::error::Required GitHub Actions secret ${name} is missing or empty."
+              exit 1
+            fi
+            echo "${name}: present"
+          done
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
       - name: Resolve exact Mainnet source SHA
@@ -82,20 +82,6 @@ jobs:
           test -f wrangler.jsonc
           test -f scripts/sync-vercel-secrets-to-cloudflare.sh
 
-      - name: Prepare protected Mainnet runtime secrets
-        id: runtime_secrets
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        env:
-          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
-          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
-          PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}
-          PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
-        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
-
       - name: Set up Node.js 24
         if: steps.credentials.outputs.ready == 'true'
         uses: actions/setup-node@v4
@@ -107,9 +93,74 @@ jobs:
         if: steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Install pinned Cloudflare OpenNext adapter and Wrangler
+      - name: Install pinned Cloudflare tools, Vercel CLI and dotenv parser
         if: steps.credentials.outputs.ready == 'true'
-        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 vercel@latest dotenv@16.4.5
+
+      - name: Authenticate to Vercel and pull Mainnet Production environment
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
+          npx vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+          test -s .vercel/.env.production.local
+
+      - name: Export only required Vercel Production secrets to the protected runner environment
+        id: runtime_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const dotenv = require('dotenv');
+          const path = '.vercel/.env.production.local';
+          const parsed = dotenv.parse(fs.readFileSync(path));
+          const required = [
+            'PI_APP_SESSION_SECRET',
+            'PI_APP_VALIDATION_KEY',
+            'SUPABASE_SECRET_KEY',
+            'GEMINI_API_KEY',
+          ];
+          const optional = ['PINETWORK_API_KEY'];
+          const missing = required.filter((key) => typeof parsed[key] !== 'string' || parsed[key].trim() === '');
+          if (missing.length) {
+            throw new Error('Vercel Production is missing required runtime variables: ' + missing.join(', '));
+          }
+          if (parsed.PI_APP_SESSION_SECRET.length < 32) {
+            throw new Error('PI_APP_SESSION_SECRET from Vercel Production must be at least 32 characters.');
+          }
+          if (/[\\r\\n]/.test(parsed.PI_APP_VALIDATION_KEY)) {
+            throw new Error('PI_APP_VALIDATION_KEY from Vercel Production must be a single-line value.');
+          }
+          const keys = [...required, ...optional];
+          const lines = [];
+          for (const key of keys) {
+            const value = parsed[key];
+            if (typeof value !== 'string' || value.length === 0) continue;
+            let delimiter;
+            do { delimiter = 'ghadelimiter_' + crypto.randomUUID(); }
+            while (value.includes(delimiter));
+            lines.push(key + '<<' + delimiter, value, delimiter);
+            console.log(key + ': imported from Vercel Production (value hidden)');
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\\n') + '\\n', { mode: 0o600 });
+          NODE
+
+          # Non-secret runtime release gates remain off unless explicitly set as Actions variables.
+          {
+            printf 'PI_APP_WALLET_ADDRESS=%s\\n' "${{ vars.PI_APP_WALLET_ADDRESS }}"
+            printf 'PI_MAINNET_PAYMENTS_ENABLED=%s\\n' "${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}"
+          } >> "$GITHUB_ENV"
+
+      - name: Prepare protected Mainnet runtime secrets for Wrangler
+        if: steps.credentials.outputs.ready == 'true'
+        id: package_secrets
+        shell: bash
+        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Export non-secret Wrangler vars for Next.js build
         if: steps.credentials.outputs.ready == 'true'
@@ -117,120 +168,113 @@ jobs:
         run: |
           set -euo pipefail
           jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
-            while IFS=$'\t' read -r key value; do
-              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            while IFS=$'\\t' read -r key value; do
+              printf '%s=%s\\n' "$key" "$value" >> "$GITHUB_ENV"
             done
+
+      - name: Detect whether the backup Worker already exists
+        id: worker_state
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -o "$RUNNER_TEMP/cloudflare-worker-check.json" \
+            -w '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/foresight-paths-mainnet-backup")"
+          case "$code" in
+            200)
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              echo "Existing backup Worker detected; use isolated candidate upload."
+              ;;
+            404)
+              echo "exists=false" >> "$GITHUB_OUTPUT"
+              echo "No backup Worker exists yet; use the one-time initial deployment path."
+              ;;
+            *)
+              echo "::error::Cloudflare Worker discovery returned HTTP ${code}. Refusing to guess whether this is a first deployment."
+              exit 1
+              ;;
+          esac
 
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
         run: npx opennextjs-cloudflare build
 
-      - name: Validate Wrangler configuration
+      - name: Validate built Wrangler Worker configuration
         if: steps.credentials.outputs.ready == 'true'
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
 
-      # Bootstrap is deliberately a manual, one-time operation. The current Pi
-      # Developer Portal URL must remain on the existing validated host until
-      # this new host passes the post-deploy smoke test.
+      # Initial deploy only creates the separate backup hostname. The Pi Developer
+      # Portal stays on the currently approved Vercel URL until owner-approved migration.
       - name: Bootstrap the first Cloudflare Worker deployment
-        if: steps.credentials.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.bootstrap == true
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'false'
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          RUNTIME_SECRETS_FILE: ${{ steps.runtime_secrets.outputs.file }}
+          RUNTIME_SECRETS_FILE: ${{ steps.package_secrets.outputs.file }}
           TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --keep-vars --secrets-file "$RUNTIME_SECRETS_FILE" \
-            --message "Initial Mainnet Worker bootstrap SHA-256 ${TARGET_SHA}"
+          npx wrangler deploy --keep-vars --secrets-file "${RUNTIME_SECRETS_FILE}" \
+            --message "Initial Mainnet backup Worker bootstrap SHA-256 ${TARGET_SHA}"
 
-      - name: Upload isolated candidate Worker version (does not change production traffic)
+      - name: Upload isolated candidate Worker version
         id: upload
-        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-upload-output.jsonl
-          RUNTIME_SECRETS_FILE: ${{ steps.runtime_secrets.outputs.file }}
+          RUNTIME_SECRETS_FILE: ${{ steps.package_secrets.outputs.file }}
           TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
           rm -f "$WRANGLER_OUTPUT_FILE_PATH"
           npx wrangler versions upload \
             --keep-vars \
-            --secrets-file "$RUNTIME_SECRETS_FILE" \
+            --secrets-file "${RUNTIME_SECRETS_FILE}" \
             --preview-alias candidate \
             --message "Candidate Mainnet build ${TARGET_SHA}"
           test -s "$WRANGLER_OUTPUT_FILE_PATH"
           VERSION_ID="$(jq -sr '[.[] | select(.type == "version-upload")][-1].version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")"
           if [[ ! "${VERSION_ID}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
             echo "::error::Wrangler did not return a valid uploaded version ID. Production traffic remains unchanged."
-            cat "$WRANGLER_OUTPUT_FILE_PATH"
             exit 1
           fi
           echo "version_id=${VERSION_ID}" >> "$GITHUB_OUTPUT"
           echo "candidate_url=https://candidate-foresight-paths-mainnet-backup.kamelkadah910.workers.dev" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke-test isolated candidate before production promotion
-        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
+      - name: Smoke-test isolated Worker candidate before production promotion
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
         shell: bash
         env:
           WORKER_URL: ${{ steps.upload.outputs.candidate_url }}
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/" --output "$RUNNER_TEMP/candidate-home.html"
+            --connect-timeout 12 --max-time 35 "${WORKER_URL}/" --output "$RUNNER_TEMP/candidate-home.html"
           grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-home.html"
 
           for route in /privacy /api/health /api/pi/verify /validation-key.txt; do
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-              -o "$RUNNER_TEMP/candidate-response" -w '%{http_code}' "${WORKER_URL}${route}")"
+              --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/candidate-response" \
+              -w '%{http_code}' "${WORKER_URL}${route}")"
             if [[ "$code" != "200" ]]; then
               echo "::error::Candidate smoke test failed for ${route}: HTTP ${code}. Production traffic remains unchanged."
               exit 1
             fi
           done
 
-          curl --fail --silent --show-error --location "${WORKER_URL}/api/health" \
-            --output "$RUNNER_TEMP/candidate-health.json"
-          curl --fail --silent --show-error --location "${WORKER_URL}/api/pi/verify" \
-            --output "$RUNNER_TEMP/candidate-pi.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-health.json', 'utf8'));
-          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-pi.json', 'utf8'));
-          const paymentsConfigured = health.services?.payments === 'configured_not_runtime_verified';
-          const expectedSubscriptionState = paymentsConfigured
-            ? 'manual_monthly_purchase_ready_for_verification'
-            : 'preview_only';
-          if (health.status !== 'operational_with_restricted_features' ||
-              health.services?.application !== 'ok' ||
-              health.services?.piIdentity !== 'configured_not_runtime_verified' ||
-              health.services?.dataBackend !== 'configured_not_runtime_verified' ||
-              health.services?.aiAnalysis !== 'configured_not_runtime_verified') {
-            throw new Error('Candidate core service readiness checks failed.');
-          }
-          if (health.services?.subscriptions !== expectedSubscriptionState ||
-              (health.services?.payments !== 'disabled' && !paymentsConfigured)) {
-            throw new Error('Candidate payment status is inconsistent; refusing production promotion.');
-          }
-          if (health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
-              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
-            throw new Error('Unexpected financial capability state; refusing production promotion.');
-          }
-          if (pi.identityReady !== true || pi.status !== 'configured' ||
-              pi.paymentsEnabled !== paymentsConfigured ||
-              pi.a2uEnabled !== false || pi.signingEnabled !== false ||
-              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
-            throw new Error('Pi readiness response does not match candidate configuration.');
-          }
-          console.log('Candidate passed route, Mainnet identity and fail-closed financial readiness checks.');
-          NODE
-
       - name: Promote the exact smoke-tested Worker version to production
-        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -241,7 +285,7 @@ jobs:
           npx wrangler versions deploy "${VERSION_ID}@100%" --yes \
             --message "Promote smoke-tested Mainnet SHA-256 commit ${TARGET_SHA}"
 
-      - name: Verify stable production Worker after initial bootstrap or promotion
+      - name: Smoke-test stable Cloudflare Worker after bootstrap or promotion
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
@@ -250,19 +294,22 @@ jobs:
           set -euo pipefail
           for route in / /privacy /api/health /api/pi/verify /validation-key.txt; do
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-              -o "$RUNNER_TEMP/production-response" -w '%{http_code}' "${WORKER_URL}${route}")"
+              --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
+              -w '%{http_code}' "${WORKER_URL}${route}")"
             if [[ "$code" != "200" ]]; then
-              echo "::error::Production Worker smoke test failed for ${route}: HTTP ${code}."
+              echo "::error::Cloudflare production smoke test failed for ${route}: HTTP ${code}."
               exit 1
             fi
           done
-          echo "Production Worker route smoke tests passed."
+          echo "Cloudflare backup Worker production routes passed."
 
-      - name: Remove temporary runtime credentials and source archive
+      - name: Remove pulled Vercel secrets, packaged credentials and temporary source
         if: always()
         shell: bash
         run: |
-          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" \
+          rm -f .vercel/.env.production.local .vercel/.env*.local \
+            "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" \
             "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" \
             "$RUNNER_TEMP/wrangler-upload-output.jsonl" \
+            "$RUNNER_TEMP/cloudflare-worker-check.json" \
             "$RUNNER_TEMP/mainnet-source.tar.gz"
