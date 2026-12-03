@@ -45,4 +45,6 @@ test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
   assert.equal(validateMonthlyPayment({ ...validPayment, amount: 0.001 }, 'pi-user-123').ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, metadata: { ...validPayment.metadata, durationDays: 365 } }, 'pi-user-123').ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, to_address: 'G' + 'B'.repeat(55) }, 'pi-user-123', validPayment.to_address).ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, to_address: undefined }, 'pi-user-123', validPayment.to_address).ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, status: { ...validPayment.status, cancelled: true } }, 'pi-user-123', validPayment.to_address).ok, false);
 });
