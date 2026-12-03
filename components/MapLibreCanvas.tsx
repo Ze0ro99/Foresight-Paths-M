@@ -205,15 +205,12 @@ export default function MapLibreCanvas({
   const mapRef = useRef<MapLibreMapLike | null>(null);
   const onSelectItemRef = useRef(onSelectItem);
   const localeRef = useRef(locale);
-  localeRef.current = locale;
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
   const linesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
   const hasLoadedRef = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [tileWarning, setTileWarning] = useState(false);
   const ar = locale === 'ar';
-
-  onSelectItemRef.current = onSelectItem;
 
   const points = useMemo<FeatureCollection<PointFeature>>(() => {
     const features: PointFeature[] = [];
@@ -365,15 +362,17 @@ export default function MapLibreCanvas({
     })) : [],
   }), [subseaCables, showInfrastructure]);
 
-  pointsRef.current = points;
-  linesRef.current = lines;
+  useEffect(() => {
+    onSelectItemRef.current = onSelectItem;
+    localeRef.current = locale;
+    pointsRef.current = points;
+    linesRef.current = lines;
+  }, [onSelectItem, locale, points, lines]);
 
   useEffect(() => {
     let disposed = false;
     let map: MapLibreMapLike | null = null;
     hasLoadedRef.current = false;
-    setStatus('loading');
-    setTileWarning(false);
 
     ensureMapLibreCss();
     loadMapLibreRuntime()
