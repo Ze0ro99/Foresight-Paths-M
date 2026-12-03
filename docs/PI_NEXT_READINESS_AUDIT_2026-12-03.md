@@ -15,6 +15,7 @@
 - **Pi Developer MCP authorization:** Not completed in this ChatGPT session. The owner must open this repository in a compatible coding agent, approve the remote MCP connection, and complete the Pi Browser authorization flow.
 - **Pi SDK / identity implementation:** Present in source. This is not a substitute for a live Pi Browser sign-in test on the registered production domain.
 - **Vercel production:** A Production deployment remains in `READY` state and has the canonical alias `https://foresight-paths-mainnet.vercel.app`, but it is built from the earlier app commit `22709dfc479273ce6067ef5b1c80ffe578d3bc39700ec43072acf72f1a969e6d`. The latest Git-source deployment attempt failed before application build with `git_clone_failed`. The latest SHA-256-safe prebuilt workflow succeeded as a workflow but deliberately skipped deployment because the audited commit only changed documentation, tests, and deployment configuration.
+- **Live production smoke checks:** The Vercel authenticated fetch returned HTTP 200 for `/`, `/privacy`, `/api/health`, `/api/pi/verify`, `/api/intelligence/overview`, `/api/news`, and `/api/global-sense`. The API overview reported `connected`, with 8 source records and 6 agent templates; `/api/news` returned 50 articles; `/api/global-sense` reported USGS and NASA EONET as `ok` and persisted 8 USGS plus 6 EONET events. Global-sense coverage explicitly reported `partial`. `/api/health` and `/api/pi/verify` both keep financial operations disabled and identity marked configured but not runtime-verified.
 - **Cloudflare backup:** Not deployed by workflow run #37. Downloading the SHA-256 repository source archive succeeded; the runtime-secret preparation step failed because four GitHub Actions secret inputs were empty.
 - **Supabase hosted project:** No live database or Edge Function changes were made in this audit. The connected Supabase tool returned a permission error for project `zbnhrfndkonltgvwsiev`; GitHub CI only proves the checked-in Edge Function code passes Deno checks.
 - **Pi Next submission:** The repository contains a submission checklist. Portal confirmation, PiNet listing, accepted logo preview, genuine production screenshots, demo video, team registration, and final submission still require owner/portal actions.
@@ -79,7 +80,7 @@ GitHub Actions run #466 for the audited head completed successfully:
 
 Run: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47188121336
 
-This result validates the repository code and build. It does not validate hosted Supabase permissions, Pi Browser authentication, or Vercel production routing.
+This result validates the repository code and build. Live Vercel smoke checks now confirm the tested public routes respond, but they do not validate hosted Supabase administration permissions or a real Pioneer sign-in session inside Pi Browser.
 
 ### 4. Vercel and SHA-256 deployment status
 
