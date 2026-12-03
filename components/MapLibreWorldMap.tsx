@@ -42,6 +42,8 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 export default function MapLibreWorldMap({ locale, events, forecasts, globalSignals, geodesicArcs, onSelectItem }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInstance | null>(null);
+  const onSelectItemRef = useRef(onSelectItem);
+  useEffect(() => { onSelectItemRef.current = onSelectItem; }, [onSelectItem]);
   const [satellite, setSatellite] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const ar = locale === 'ar';
@@ -86,7 +88,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
       const feature = map.queryRenderedFeatures(event.point, { layers: ['observations'] })[0];
       const properties = feature?.properties;
       if (typeof properties?.id === 'string' && typeof properties.kind === 'string') {
-        onSelectItem({ kind: properties.kind as SelectedMapItem['kind'], id: properties.id });
+        onSelectItemRef.current({ kind: properties.kind as SelectedMapItem['kind'], id: properties.id });
       }
     };
     map.on('click', 'observations', handleClick);
@@ -120,7 +122,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
       map.remove();
       mapRef.current = null;
     };
-  }, [onSelectItem]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
