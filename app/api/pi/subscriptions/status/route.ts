@@ -15,7 +15,18 @@ export async function GET(request: NextRequest) {
   const secret = process.env.PI_APP_SESSION_SECRET;
   const cookie = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
   const session = secret && cookie ? openPiAppStudioSession(cookie, secret) : null;
-  if (!session) return reply({ authenticated: false, active: false, status: 'signed_out' }, 401);
+  const paymentsReady = getPiGatewayReadiness().paymentsEnabled &&
+    getPiPaymentConfiguration().configured &&
+    await isPiSubscriptionLedgerReady();
+  if (!session) {
+    return reply({
+      authenticated: false,
+      active: false,
+      status: 'signed_out',
+      paymentsReady,
+      plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
+    }, 401);
+  }
 
   try {
     const identity = await exchangePiAccessToken(session.sessionToken);
@@ -55,7 +66,7 @@ export async function GET(request: NextRequest) {
       planKey: row?.plan_key ?? null,
       startedAt: row?.started_at ?? null,
       expiresAt: row?.expires_at ?? null,
-      paymentsReady: getPiGatewayReadiness().paymentsEnabled && getPiPaymentConfiguration().configured && await isPiSubscriptionLedgerReady(),
+      paymentsReady,
       plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       features: active ? [
         'live_map_analytics',
