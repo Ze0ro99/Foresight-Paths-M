@@ -716,7 +716,7 @@ export default function FullScreenMapCanvas({
           <button type="button" onClick={() => setMapEngine('legacy')} aria-pressed={mapEngine === 'legacy'} className={`rounded px-2.5 py-1.5 text-[11px] font-semibold ${mapEngine === 'legacy' ? 'bg-violet-700 text-white' : 'text-slate-300 hover:bg-white/10'}`}>{locale === 'ar' ? 'الخريطة الحالية' : 'Classic'}</button>
           <button type="button" onClick={() => setMapEngine('maplibre')} aria-pressed={mapEngine === 'maplibre'} className={`rounded px-2.5 py-1.5 text-[11px] font-semibold ${mapEngine === 'maplibre' ? 'bg-cyan-700 text-white' : 'text-slate-300 hover:bg-white/10'}`}>MapLibre</button>
         </div>
-        {mapEngine === 'maplibre' && <MapLibreWorldMap locale={locale} events={events} forecasts={forecasts} globalSignals={filteredSignals} geodesicArcs={geodesicArcs} onSelectItem={onSelectItem} />}
+        {mapEngine === 'maplibre' && <MapLibreWorldMap locale={locale} events={displayLayers.live_events && (filterMode === 'all' || filterMode === 'events') ? events : []} forecasts={displayLayers.live_events && (filterMode === 'all' || filterMode === 'forecasts') ? forecasts : []} globalSignals={displayLayers.global_sensors ? filteredSignals.slice(0, 12) : []} geodesicArcs={displayLayers.live_events ? geodesicArcs : []} onSelectItem={onSelectItem} />}
         <div
           dir="ltr"
           data-testid="full-screen-map"
