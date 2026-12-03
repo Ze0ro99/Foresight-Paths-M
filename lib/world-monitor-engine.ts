@@ -260,6 +260,13 @@ export const REGION_VIEWBOX_PRESETS: Record<
     centerY: 290,
     baseScale: 1,
   },
+  africa: {
+    labelAr: 'أفريقيا',
+    labelEn: 'Africa',
+    centerX: 660,
+    centerY: 292,
+    baseScale: 2.15,
+  },
   mena: {
     labelAr: 'الشرق الأوسط MENA',
     labelEn: 'Middle East',
