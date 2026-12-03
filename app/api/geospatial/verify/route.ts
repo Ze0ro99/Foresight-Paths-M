@@ -186,7 +186,6 @@ export async function POST(request: NextRequest) {
       properties: {
         kind: match.kind,
         label: match.title,
-        detail: match.place,
         distanceKm: match.distanceKm,
         occurredAt: match.occurredAt,
         magnitude: match.magnitude,
