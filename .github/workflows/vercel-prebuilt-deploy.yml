@@ -219,12 +219,12 @@ jobs:
               head -c 500 "$output" >&2 || true
               exit 1
             fi
-            echo "${path}: HTTP ${code}"
+            echo "${path}: HTTP ${code}" >&2
             printf '%s' "$output"
           }
 
-          home="$(check_route "/" | tail -n 1)"
-          grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-response-_" || true
+          home="$(check_route "/")"
+          grep -qi "Foresight Paths" "$home"
           privacy="$(check_route "/privacy")"
           health="$(check_route "/api/health")"
           news="$(check_route "/api/news")"
@@ -258,23 +258,31 @@ jobs:
           set -euo pipefail
           vercel promote "${DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
 
-      - name: Verify stable production domain after promotion
+      - name: Verify stable production domain after promotion and roll back if unhealthy
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
           base="https://foresight-paths-mainnet.vercel.app"
+          failed=false
           for path in / /privacy /api/health /api/news /api/intelligence/overview /api/global-sense /validation-key.txt /api/pi/verify; do
-            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 \
+            code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
               --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
-              -w '%{http_code}' "${base}${path}")"
+              -w '%{http_code}' "${base}${path}")" || code="000"
             if [[ "${code}" != "200" ]]; then
               echo "::error::Post-promotion production smoke test failed for ${path}: HTTP ${code}."
-              echo "::error::The staged candidate passed but the canonical alias did not; restore the previous deployment immediately."
-              exit 1
+              failed=true
+              break
             fi
             echo "${path}: HTTP ${code}"
           done
+          if [[ "${failed}" == "true" ]]; then
+            echo "::error::The staged candidate passed, but the canonical production domain is unhealthy. Rolling back to the previous Production deployment."
+            vercel rollback --yes --token="${VERCEL_TOKEN}"
+            exit 1
+          fi
           echo "Canonical Production domain passed all post-promotion smoke tests."
 
       - name: Remove pulled production environment files and temporary logs
