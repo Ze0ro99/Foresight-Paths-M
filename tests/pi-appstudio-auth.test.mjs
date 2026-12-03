@@ -6,13 +6,14 @@ test('verifies Pi identity using the official Mainnet Platform API /me endpoint'
   let captured;
   const identity = await exchangePiAccessToken('pi-access-token-value', async (url, init) => {
     captured = { url, init };
-    return new Response(JSON.stringify({ uid: 'trusted-pi-uid', username: 'trusted-pioneer' }), { status: 200 });
+    return new Response(JSON.stringify({ uid: 'trusted-pi-uid', username: 'trusted-pioneer', credentials: { scopes: ['username', 'payments'] } }), { status: 200 });
   });
   assert.equal(captured.url, `${PI_PLATFORM_API_BASE}/me`);
   assert.equal(captured.init.method, 'GET');
   assert.equal(captured.init.headers.Authorization, 'Bearer pi-access-token-value');
   assert.deepEqual(identity.user, { uid: 'trusted-pi-uid', username: 'trusted-pioneer' });
   assert.equal(identity.sessionToken, 'pi-access-token-value');
+  assert.deepEqual(identity.scopes, ['username', 'payments']);
 });
 
 test('rejects invalid access tokens before making a request', async () => {
