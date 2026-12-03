@@ -4,6 +4,13 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": {
+    "PI_NETWORK": "Pi Network",
+    "PI_MAINNET_APP_ENABLED": "true",
+    "PI_SANDBOX_MODE": "false",
+    "NEXT_PUBLIC_PI_SANDBOX_MODE": "false",
+    "GEMINI_MODEL": "gemini-3.8-flash"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
