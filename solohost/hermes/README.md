@@ -31,7 +31,7 @@ The dashboard authentication secret is generated on first start and stored in th
 
 ## Foresight MCP connection
 
-Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the six public read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
+Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the seven read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
 
 The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
 
