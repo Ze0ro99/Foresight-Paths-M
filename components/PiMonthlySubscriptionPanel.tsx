@@ -111,6 +111,21 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         throw new Error(ar ? 'لم يُرجع Pi رمز مصادقة صالحاً.' : 'Pi did not return a valid access token.');
       }
       resolveAccessToken(authToken);
+
+      const sessionResponse = await fetch('/api/pi/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken: authToken }),
+        cache: 'no-store',
+      });
+      const sessionPayload = await sessionResponse.json().catch(() => ({}));
+      if (!sessionResponse.ok || sessionPayload.authenticated !== true) {
+        throw new Error(typeof sessionPayload.error === 'string'
+          ? sessionPayload.error
+          : 'The server could not establish the verified Pi session needed for subscription status.');
+      }
+
       if (incompletePayment) await incompletePaymentTask;
 
       await new Promise<void>((resolve, reject) => {
