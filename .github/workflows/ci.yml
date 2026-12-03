@@ -35,8 +35,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit all production and development dependencies
+        run: npm audit --audit-level=low
       - name: Lint
         run: npm run lint
       - name: Unit tests
