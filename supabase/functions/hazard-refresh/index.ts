@@ -1,14 +1,28 @@
 import {
   normalizeUsgsFeatures,
   normalizeEonetEvents,
+  normalizeGdacsFeatures,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
+  toGdacsHazardPersistenceRows,
 } from "./global-sense-normalization.mjs";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 
 const USGS_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson";
 const EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open";
+const GDACS_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 const REFRESH_INTERVAL_SECONDS = 900;
+
+function gdacsUrl(now = Date.now()) {
+  const url = new URL(GDACS_URL);
+  const today = new Date(now).toISOString().slice(0, 10);
+  const from = new Date(now - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  url.searchParams.set("eventlist", "EQ;TC;FL;VO;WF;DR");
+  url.searchParams.set("fromdate", from);
+  url.searchParams.set("todate", today);
+  url.searchParams.set("alertlevel", "green;orange;red");
+  return url.toString();
+}
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -181,6 +195,42 @@ async function refreshUsgs(base: string, credential: { key: string; legacy: bool
   }
 }
 
+
+async function refreshGdacs(base: string, credential: { key: string; legacy: boolean }) {
+  const sourceKey = "gdacs-global-disasters";
+  try {
+    const response = await fetch(gdacsUrl(), {
+      headers: { Accept: "application/geo+json, application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!response.ok) throw new Error("GDACS_UPSTREAM_HTTP_" + response.status);
+    const raw = await response.text();
+    if (raw.length > 3_000_000) throw new Error("GDACS_RESPONSE_TOO_LARGE");
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new Error("GDACS_INVALID_JSON");
+    }
+    const collection = payload && typeof payload === "object" ? payload as { type?: unknown; features?: unknown } : null;
+    if (collection?.type !== "FeatureCollection" || !Array.isArray(collection.features)) {
+      throw new Error("GDACS_INVALID_GEOJSON");
+    }
+    const events = normalizeGdacsFeatures(collection.features, Date.now(), 100);
+    const observedAt = new Date().toISOString();
+    const rows = toGdacsHazardPersistenceRows(events, observedAt);
+    // An empty, valid GeoJSON FeatureCollection is a healthy feed result.
+    // The empty batch still claims the source refresh and updates last_success_at.
+    const persisted = await persistBatch(base, credential, sourceKey, rows);
+    return { source: "GDACS", fetchedCount: events.length, ...persisted };
+  } catch (error) {
+    const code = error instanceof Error ? error.message.slice(0, 80) : "GDACS_REFRESH_FAILED";
+    await markError(base, credential, sourceKey, code);
+    return { source: "GDACS", status: "unavailable", error: code, fetchedCount: 0, persistedCount: 0 };
+  }
+}
+
 async function refreshEonet(base: string, credential: { key: string; legacy: boolean }) {
   const sourceKey = "nasa-eonet";
   try {
@@ -231,15 +281,17 @@ Deno.serve(async (request: Request) => {
   const credential = adminCredential();
   if (!credential) return json({ ok: false, error: "Admin persistence is unavailable." }, 503);
 
-  const [usgs, eonet] = await Promise.all([
+  const [usgs, eonet, gdacs] = await Promise.all([
     refreshUsgs(base, credential),
     refreshEonet(base, credential),
+    refreshGdacs(base, credential),
   ]);
-  const successes = [usgs, eonet].filter((result) => result.status === "ok" || result.status === "skipped").length;
+  const results = [usgs, eonet, gdacs];
+  const successes = results.filter((result) => result.status === "ok" || result.status === "skipped").length;
   return json({
-    status: successes === 2 ? "ok" : successes === 1 ? "partial" : "unavailable",
+    status: successes === 3 ? "ok" : successes > 0 ? "partial" : "unavailable",
     fetchedAtUtc: new Date().toISOString(),
-    sources: { usgs, eonet },
-    coverageNote: "Only source-attributed USGS and NASA EONET events with validated timestamps and coordinates are stored. No synthetic events or invented severity scores are used.",
+    sources: { usgs, eonet, gdacs },
+    coverageNote: "Events are stored only when source-attributed records include valid current-status, time and coordinates. GDACS alert levels are kept as provider labels; no universal severity score or forecast is invented.",
   }, successes > 0 ? 200 : 503);
 });

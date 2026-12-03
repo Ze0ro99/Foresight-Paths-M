@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   normalizeUsgsFeatures,
   normalizeEonetEvents,
+  normalizeGdacsFeatures,
   classifyEonetHazard,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
+  toGdacsHazardPersistenceRows,
 } from '../lib/global-sense-normalization.mjs';
 
 const now = Date.parse('2026-11-30T10:00:00.000Z');
@@ -186,4 +188,78 @@ test('persistence helpers reject malformed signal rows instead of storing them',
   assert.deepEqual(toUsgsHazardPersistenceRows([{ id: 'usgs-', source: 'USGS_Seismic' }], now), []);
   assert.deepEqual(toEonetHazardPersistenceRows([{ id: 'eonet-', source: 'NASA_EONET' }], now), []);
   assert.throws(() => normalizeUsgsFeatures([], 'not-a-clock'));
+});
+
+
+function gdacsFeature(overrides = {}) {
+  const { properties: propertyOverrides = {}, geometry: geometryOverride, ...featureOverrides } = overrides;
+  return {
+    type: 'Feature',
+    geometry: geometryOverride || { type: 'Point', coordinates: [35.5, 31.8] },
+    properties: {
+      eventid: 1001234,
+      episodeid: 2,
+      eventtype: 'FL',
+      eventname: 'Example flash flood',
+      alertlevel: 'Orange',
+      alertscore: 2.1,
+      iscurrent: 'true',
+      fromdate: '2026-11-29T08:00:00Z',
+      todate: '2026-12-05T00:00:00Z',
+      datemodified: '2026-12-03T06:00:00Z',
+      country: 'Jordan',
+      iso3: 'JOR',
+      severitydata: { severity: 120, severitytext: 'Affected population', severityunit: 'people' },
+      ...propertyOverrides,
+    },
+    ...featureOverrides,
+  };
+}
+
+test('normalizes current GDACS GeoJSON events and preserves provider alert categories', () => {
+  const [event] = normalizeGdacsFeatures([gdacsFeature()], Date.parse('2026-12-03T07:00:00Z'));
+  assert.equal(event.eventId, '1001234');
+  assert.equal(event.episodeId, '2');
+  assert.equal(event.eventType, 'FL');
+  assert.equal(event.hazardType, 'flood');
+  assert.equal(event.alertLevel, 'orange');
+  assert.equal(event.alertScore, 2.1);
+  assert.equal(event.severityValue, 120);
+  assert.equal(event.lat, 31.8);
+  assert.equal(event.lng, 35.5);
+  assert.equal(event.country, 'Jordan');
+  assert.equal(event.iso3, 'JOR');
+  assert.equal(event.occurredAt, '2026-11-29T08:00:00.000Z');
+});
+
+test('rejects GDACS non-current, expired, malformed and non-point features without coordinates', () => {
+  const now = Date.parse('2026-12-03T07:00:00Z');
+  assert.deepEqual(normalizeGdacsFeatures([
+    gdacsFeature({ properties: { iscurrent: 'false' } }),
+    gdacsFeature({ properties: { todate: '2026-12-02T00:00:00Z' } }),
+    gdacsFeature({ geometry: { type: 'Polygon', coordinates: [] } }),
+    gdacsFeature({ geometry: { type: 'Point', coordinates: [181, 10] } }),
+    gdacsFeature({ properties: { fromdate: '2026-11-01T00:00:00Z' } }),
+    gdacsFeature({ properties: { eventid: '' } }),
+  ], now), []);
+});
+
+test('GDACS alert score and hazard-specific severity are not coerced into a universal magnitude', () => {
+  const [event] = normalizeGdacsFeatures([gdacsFeature()], Date.parse('2026-12-03T07:00:00Z'));
+  const [row] = toGdacsHazardPersistenceRows([event], '2026-12-03T07:01:00Z');
+  assert.equal(row.hazard_type, 'flood');
+  assert.equal(row.severity_label, 'GDACS ORANGE alert');
+  assert.equal(row.magnitude, null);
+  assert.equal(row.properties.alert_score, 2.1);
+  assert.equal(row.properties.provider_severity_value, 120);
+  assert.equal(row.occurred_at, '2026-11-29T08:00:00.000Z');
+  assert.equal(row.observed_at, '2026-12-03T07:01:00.000Z');
+  assert.equal(row.source_url, 'https://www.gdacs.org/feed_reference.aspx');
+});
+
+test('GDACS persistence rejects missing coordinates and malformed source timestamps', () => {
+  assert.deepEqual(toGdacsHazardPersistenceRows([{
+    id: 'gdacs-bad', eventType: 'EQ', title: 'Bad', alertLevel: 'red',
+    lat: null, lng: null, occurredAt: 'not-a-date',
+  }], '2026-12-03T07:01:00Z'), []);
 });
