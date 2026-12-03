@@ -18,7 +18,7 @@ services:
       - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
-      - FORESIGHT_MCP_URL=${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/api/mcp}
+      - FORESIGHT_MCP_URL=${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}
       - HERMES_CUSTOM_API_KEY=${HERMES_CUSTOM_API_KEY:-}
       - HERMES_CUSTOM_BASE_URL=${HERMES_CUSTOM_BASE_URL:-}
       - HERMES_CUSTOM_MODEL=${HERMES_CUSTOM_MODEL:-}
@@ -99,7 +99,7 @@ services:
         mcp_servers["foresight_paths"] = {
             "url": os.environ.get(
                 "FORESIGHT_MCP_URL",
-                "https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/api/mcp",
+                "https://foresight-paths-mainnet.vercel.app/api/mcp",
             ),
             "timeout": 30,
             "connect_timeout": 15,
