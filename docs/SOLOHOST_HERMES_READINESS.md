@@ -81,7 +81,7 @@ Not enabled:
 1. Submit the exact package files to SoloHost's authoritative validator and fix any reported issues.
 2. Install on a disposable Pi Desktop profile and verify the dashboard login, selected model provider, workspace write/read, restart persistence, and clean uninstall.
 3. Confirm that the device has Docker Model Runner enabled before choosing the local model option; otherwise choose Gemini or a verified custom provider.
-4. Verify Hermes can initialize the Foresight MCP connection, list the six allowed tools, and call each read-only tool after the production MCP endpoint is deployed. Keep the local dashboard loopback-bound and authenticated.
+4. Verify Hermes can initialize the Foresight MCP connection, list the seven allowed tools, and call each read-only tool after the production MCP endpoint is deployed. Keep the local dashboard loopback-bound and authenticated.
 5. Keep `POST /api/cloud-agent/run` returning 503 until server-side authentication, allowlisted capabilities, rate limits, idempotency, cancellation, durable audit records, and security tests exist.
 6. Keep Mainnet wallet operations, payments, subscriptions, x402 settlement, signing, A2U, and contract deployment disabled until the separate official Pi release and owner approval.
 
