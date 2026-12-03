@@ -34,6 +34,33 @@ function project(lat: number, lng: number) {
   };
 }
 
+function toEvidenceMapPoints(result: Result, ar: boolean): EvidenceMapPoint[] {
+  const points: EvidenceMapPoint[] = [];
+  if (result.location.coordinates) {
+    points.push({
+      id: 'reported-location',
+      lat: result.location.coordinates.lat,
+      lng: result.location.coordinates.lng,
+      title: ar ? 'الموقع المبلّغ عنه' : 'Reported location',
+      status: 'reported',
+      source: ar ? 'إحداثيات مقدّمة من المستخدم' : 'User-supplied coordinates',
+      detail: ar ? 'إحداثيات البلاغ — غير متحققة بصورة مستقلة' : 'Reported coordinates — not independently verified',
+    });
+  }
+  result.evidence.geospatial.matches.forEach((match) => points.push({
+    id: match.id,
+    lat: match.coordinates.lat,
+    lng: match.coordinates.lng,
+    title: match.title || match.place,
+    status: 'verified',
+    source: 'USGS',
+    detail: (ar ? 'مطابقة قريبة · ' : 'Nearby source match · ') + match.distanceKm + ' km · ' + (match.magnitude === null ? 'M —' : 'M ' + match.magnitude),
+    url: match.url,
+    observedAt: match.occurredAt,
+  }));
+  return points;
+}
+
 export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMarkers = true, onMapPointsChange }: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -91,30 +118,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMark
           : (ar ? 'تعذر إكمال التحقق من المصادر.' : 'Source verification failed.'));
       }
       const parsed = payload as Result;
-      const mapPoints: EvidenceMapPoint[] = [];
-      if (parsed.location.coordinates) {
-        mapPoints.push({
-          id: 'reported-location',
-          lat: parsed.location.coordinates.lat,
-          lng: parsed.location.coordinates.lng,
-          title: ar ? 'الموقع المبلّغ عنه' : 'Reported location',
-          status: 'reported',
-          source: ar ? 'إحداثيات مقدّمة من المستخدم' : 'User-supplied coordinates',
-          detail: ar ? 'إحداثيات البلاغ — غير متحققة بصورة مستقلة' : 'Reported coordinates — not independently verified',
-        });
-      }
-      parsed.evidence.geospatial.matches.forEach((match) => mapPoints.push({
-        id: match.id,
-        lat: match.coordinates.lat,
-        lng: match.coordinates.lng,
-        title: match.title || match.place,
-        status: 'verified',
-        source: 'USGS',
-        detail: (ar ? 'مطابقة قريبة · ' : 'Nearby source match · ') + match.distanceKm + ' km · ' + (match.magnitude === null ? 'M —' : 'M ' + match.magnitude),
-        url: match.url,
-        observedAt: match.occurredAt,
-      }));
-      onMapPointsChange?.(mapPoints);
+      onMapPointsChange?.(toEvidenceMapPoints(parsed, ar));
       setResult(parsed);
       setShowOnMap(true);
     } catch (cause) {
@@ -191,7 +195,11 @@ export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMark
               <p className="text-[10px] leading-relaxed text-slate-300">{result.evidence.geospatial.explanation}</p>
               <label className="flex items-center justify-between rounded-md border border-white/10 px-2 py-2 text-[10px] text-slate-300">
                 <span className="inline-flex items-center gap-1.5"><Layers3 className="h-3.5 w-3.5" />{ar ? 'إظهار النتائج على الخريطة' : 'Show results on map'}</span>
-                <input type="checkbox" checked={showOnMap} onChange={(e) => setShowOnMap(e.target.checked)} className="h-4 w-4 accent-cyan-400" />
+                <input type="checkbox" checked={showOnMap} onChange={(e) => {
+                  const checked = e.target.checked;
+                  setShowOnMap(checked);
+                  onMapPointsChange?.(checked && result ? toEvidenceMapPoints(result, ar) : []);
+                }} className="h-4 w-4 accent-cyan-400" />
               </label>
               {result.evidence.geospatial.matches.map((match) => <div key={match.id} className="rounded-md border border-cyan-400/20 bg-cyan-950/20 p-2">
                 <div className="font-semibold text-white">{match.title || match.place}</div>
