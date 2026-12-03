@@ -22,7 +22,7 @@
     "PI_PAYMENTS_ENABLED": "false",
     "PI_PAYMENT_INTENT_LEDGER_READY": "false",
     "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
-    "PI_MAINNET_PAYMENTS_APPROVED": "false"
+    "PI_MAINNET_PAYMENTS_APPROVED": "false",\n    "PI_MAINNET_PAYMENTS_ENABLED": "false"
   },
   "assets": {
     "directory": ".open-next/assets",
