@@ -69,10 +69,9 @@ export async function GET(request: NextRequest) {
       paymentsReady,
       plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       features: active ? [
-        'live_map_analytics',
+        'advanced_event_and_map_ai_analysis',
         'application_improvement_recommendations',
-        'agent_marketplace_and_rental_previews',
-        'smart_contract_draft_studio',
+        'agent_workbench',
       ] : [],
     });
   } catch {
