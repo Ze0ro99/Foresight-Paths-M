@@ -66,7 +66,7 @@ jobs:
           PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}\n          PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}\n          PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
         run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Setup Node.js 24
