@@ -46,12 +46,12 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
   useEffect(() => { onSelectItemRef.current = onSelectItem; }, [onSelectItem]);
   const [satellite, setSatellite] = useState(false);
   const [mapReady, setMapReady] = useState(false);
-  const [libraryReady, setLibraryReady] = useState(false);
+  const [libraryReady, setLibraryReady] = useState(() => typeof window !== 'undefined' && Boolean(window.maplibregl));
   const [mapError, setMapError] = useState(false);
   const ar = locale === 'ar';
 
   useEffect(() => {
-    if (window.maplibregl) { setLibraryReady(true); return; }
+    if (window.maplibregl) return;
     const existing = document.querySelector<HTMLScriptElement>('script[src*="maplibre-gl.js"]');
     const script = existing ?? document.createElement('script');
     const handleLoad = () => { if (window.maplibregl) setLibraryReady(true); else setMapError(true); };
