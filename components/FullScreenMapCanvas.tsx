@@ -34,6 +34,7 @@ import {
   TimeRangeKey,
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
+import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import {
@@ -198,6 +199,7 @@ export default function FullScreenMapCanvas({
   const [filterMode, setFilterMode] = useState<MapFilterMode>('all');
   const [timeRange, setTimeRange] = useState<TimeRangeKey>('all');
   const [regionView, setRegionView] = useState<RegionViewKey>('global');
+  const [selectedAfricanCountry, setSelectedAfricanCountry] = useState<string | null>(null);
   const [zoomMult, setZoomMult] = useState(1);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
@@ -205,6 +207,7 @@ export default function FullScreenMapCanvas({
     global_sensors: true,
     subsea_chokepoints: true,
     encrypted_maps: true,
+    africa_country_borders: true,
   });
 
   const displayLayers = useMemo(() => ({
@@ -214,6 +217,25 @@ export default function FullScreenMapCanvas({
   }), [isProMode, layers]);
 
   const copy = UI_COPY[locale];
+  const selectedAfricanCountryData = selectedAfricanCountry
+    ? AFRICA_COUNTRY_BOUNDARIES.find((country) => country.mapCode === selectedAfricanCountry) ?? null
+    : null;
+  const selectedAfricanCountryName = selectedAfricanCountryData
+    ? ({
+        ar: selectedAfricanCountryData.nameAr,
+        en: selectedAfricanCountryData.nameEn,
+        fr: selectedAfricanCountryData.nameFr,
+        id: selectedAfricanCountryData.nameId,
+        vi: selectedAfricanCountryData.nameVi,
+      }[locale] || selectedAfricanCountryData.nameEn)
+    : '';
+  const africaBordersLabel = ({
+    ar: 'حدود دول أفريقيا',
+    en: 'Africa borders',
+    fr: 'Frontières africaines',
+    id: 'Batas Afrika',
+    vi: 'Biên giới châu Phi',
+  }[locale]);
   const lastEvent = events[events.length - 1] ?? null;
 
   const filteredSignals = useMemo(
@@ -626,6 +648,20 @@ export default function FullScreenMapCanvas({
           </button>
           <button
             type="button"
+            onClick={() => toggleLayer('africa_country_borders')}
+            aria-pressed={displayLayers.africa_country_borders}
+            title="Natural Earth 1:50m map units; cartographic boundaries may be disputed."
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+              displayLayers.africa_country_borders
+                ? 'border-[#38BDF8] bg-[#0B2233] text-[#BAE6FD]'
+                : 'border-[#2B2856] text-[#A5B4FC]'
+            }`}
+          >
+            <Globe className="h-3 w-3" aria-hidden="true" />
+            <span>{africaBordersLabel}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => toggleLayer('subsea_chokepoints')}
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
               displayLayers.subsea_chokepoints
@@ -770,8 +806,8 @@ export default function FullScreenMapCanvas({
                 );
               })}
 
-              {/* Continents */}
-              {CONTINENT_PATHS.map((c) => (
+              {/* Continents; Africa is rendered from country geometry below. */}
+              {CONTINENT_PATHS.filter((c) => c.id !== 'africa' && c.id !== 'africa-islands').map((c) => (
                 <path
                   key={c.id}
                   d={c.d}
@@ -780,6 +816,39 @@ export default function FullScreenMapCanvas({
                   strokeWidth="1.2"
                 />
               ))}
+
+              {/* Africa Admin-0 map units — clickable, source-attributed country geometry. */}
+              {AFRICA_COUNTRY_BOUNDARIES.map((country) => {
+                const selected = selectedAfricanCountry === country.mapCode;
+                const borderVisible = displayLayers.africa_country_borders;
+                return (
+                  <path
+                    key={country.mapCode}
+                    d={country.path}
+                    fill={selected ? '#1B3656' : '#11172F'}
+                    fillOpacity="0.98"
+                    fillRule="evenodd"
+                    stroke={borderVisible ? (selected ? '#67E8F9' : '#526B91') : 'none'}
+                    strokeWidth={selected ? 1.8 : regionView === 'africa' ? 0.9 : 0.58}
+                    strokeOpacity={borderVisible ? 0.96 : 0}
+                    strokeLinejoin="round"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${country.nameEn} (${country.isoA3 || country.mapCode})`}
+                    aria-pressed={selected}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedAfricanCountry((current) => current === country.mapCode ? null : country.mapCode)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedAfricanCountry((current) => current === country.mapCode ? null : country.mapCode);
+                      }
+                    }}
+                  >
+                    <title>{country.nameEn} / {country.nameAr}</title>
+                  </path>
+                );
+              })}
 
               {/* Layer: Subsea Internet Cables & Chokepoints */}
               {displayLayers.subsea_chokepoints &&
@@ -984,6 +1053,26 @@ export default function FullScreenMapCanvas({
                 );
               })}
             </svg>
+            {selectedAfricanCountryData && (
+              <div
+                role="status"
+                dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                className="absolute bottom-3 left-3 z-30 flex items-center gap-2 rounded-lg border border-cyan-400/40 bg-[#07111F]/95 px-3 py-2 text-xs text-cyan-50 shadow-xl backdrop-blur"
+              >
+                <span className="font-semibold">{selectedAfricanCountryName}</span>
+                <span className="text-[10px] text-cyan-200/70">
+                  {selectedAfricanCountryData.isoA3 || selectedAfricanCountryData.mapCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAfricanCountry(null)}
+                  className="rounded border border-cyan-400/30 px-1.5 py-0.5 text-cyan-100 hover:bg-cyan-900/40"
+                  aria-label={locale === 'ar' ? 'إلغاء تحديد المنطقة' : 'Clear selected country'}
+                >
+                  ×
+                </button>
+              </div>
+            )}
 
             {/* Unified Collision-Free Interactive Pins (News, Forecasts, Encrypted Maps, Global Sensors) */}
             {positionedPins.map((pin) => {
