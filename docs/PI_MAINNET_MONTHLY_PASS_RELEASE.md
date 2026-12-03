@@ -50,6 +50,9 @@ Never test with real Mainnet funds without an explicit owner-approved test and a
 Required GitHub Actions secrets:
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
+- `VERCEL_TOKEN`
+
+The Vercel CLI authenticates and downloads project settings, but it intentionally replaces Vercel Sensitive environment-variable values with `[SENSITIVE]` placeholders. Therefore those downloaded files cannot be used to transfer Vercel secrets to Cloudflare. Cloudflare backup remains disabled by default and must not be enabled until these runtime values are separately provisioned as GitHub Actions secrets:
 - `PI_APP_SESSION_SECRET`
 - `PI_APP_VALIDATION_KEY`
 - `SUPABASE_SECRET_KEY`
@@ -57,6 +60,8 @@ Required GitHub Actions secrets:
 
 Optional until checkout is approved:
 - `PINETWORK_API_KEY`
+
+Set the Actions variable `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true` only after the above secrets are present and the separate Worker has passed its first deployment smoke test.
 
 GitHub Actions variables (not secret):
 - `PI_APP_WALLET_ADDRESS`: verified public app wallet address.
