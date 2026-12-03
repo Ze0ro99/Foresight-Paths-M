@@ -98,4 +98,4 @@ fields:
 
   - name: FORESIGHT_MCP_URL
     type: hidden
-    default: "https://foresight-paths-mainnet.vercel.app/api/mcp"
+    default: "https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/api/mcp"
