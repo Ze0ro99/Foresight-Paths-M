@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isActivePiMonthlyEntitlement, PI_MONTHLY_PLAN_KEY } from '../lib/pi-monthly-entitlement.mjs';
+import { getPiMonthlyEntitlement, isActivePiMonthlyEntitlement, isSubscriptionEnforcementEnabled, PI_MONTHLY_PLAN_KEY } from '../lib/pi-monthly-entitlement.mjs';
 
 const now = Date.parse('2026-12-04T00:00:00.000Z');
 
@@ -48,4 +48,22 @@ test('premium APIs use the server-side entitlement lookup instead of client flag
     assert.match(source, /getPiMonthlyEntitlement/);
     assert.match(source, /SUBSCRIPTION_REQUIRED/);
   }
+});
+
+test('subscription gates preserve existing access while Mainnet checkout rollout is disabled', async () => {
+  const env = { PI_MAINNET_PAYMENTS_ENABLED: 'false' };
+  assert.equal(isSubscriptionEnforcementEnabled(env), false);
+  const result = await getPiMonthlyEntitlement(
+    'pi-user-123',
+    async () => { throw new Error('Supabase should not be called before rollout is enabled.'); },
+    now,
+    env,
+  );
+  assert.deepEqual(result, { status: 'rollout_disabled', active: true, entitlement: null });
+});
+
+test('subscription enforcement activates only behind the explicit Mainnet payment flag', () => {
+  assert.equal(isSubscriptionEnforcementEnabled({ PI_MAINNET_PAYMENTS_ENABLED: 'true' }), true);
+  assert.equal(isSubscriptionEnforcementEnabled({}), false);
+  assert.equal(isSubscriptionEnforcementEnabled({ PI_MAINNET_PAYMENTS_ENABLED: '1' }), false);
 });
