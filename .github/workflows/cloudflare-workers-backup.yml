@@ -81,7 +81,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy
+        run: npx wrangler deploy --keep-vars
 
       - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
         if: steps.credentials.outputs.ready == 'true'
@@ -99,6 +99,13 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
+          console.log('Worker health summary:', JSON.stringify({
+            status: health.status,
+            application: health.services?.application,
+            piIdentity: health.services?.piIdentity,
+            dataBackend: health.services?.dataBackend,
+            aiAnalysis: health.services?.aiAnalysis
+          }));
           if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
           if (health.status !== 'operational_with_restricted_features') {
             throw new Error('Pi Mainnet runtime configuration is incomplete on Cloudflare. Configure the documented Worker variables and secrets before failover.');
