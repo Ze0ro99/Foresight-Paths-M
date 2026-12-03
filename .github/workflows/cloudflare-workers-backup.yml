@@ -68,9 +68,9 @@ jobs:
         if: steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Install Cloudflare OpenNext adapter and Wrangler
+      - name: Install pinned Cloudflare OpenNext adapter and Wrangler
         if: steps.credentials.outputs.ready == 'true'
-        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@latest wrangler@latest
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0
 
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
@@ -82,3 +82,49 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy
+
+      - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/" --output "$RUNNER_TEMP/worker-home.html"
+          grep -qi "Foresight Paths" "$RUNNER_TEMP/worker-home.html"
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/health" --output "$RUNNER_TEMP/worker-health.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
+          if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
+          if (health.status !== 'operational_with_restricted_features') {
+            throw new Error('Pi Mainnet runtime configuration is incomplete on Cloudflare. Configure the documented Worker variables and secrets before failover.');
+          }
+          if (health.services?.piIdentity !== 'configured_not_runtime_verified') {
+            throw new Error('Pi identity is not configured on the Cloudflare Worker.');
+          }
+          if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
+              health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
+              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
+            throw new Error('Unexpected financial feature state; refusing backup health validation.');
+          }
+          console.log('Worker health and restricted Mainnet identity configuration verified.');
+          NODE
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/pi/verify" --output "$RUNNER_TEMP/worker-pi.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
+          if (pi.identityReady !== true || pi.status !== 'configured') {
+            throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
+          }
+          if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
+              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
+            throw new Error('Financial operations must remain disabled in this release.');
+          }
+          console.log('Pi identity readiness endpoint verified; financial operations remain disabled.');
+          NODE
