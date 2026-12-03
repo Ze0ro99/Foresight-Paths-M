@@ -1,4 +1,4 @@
-name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe)
+name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)
 
 on:
   workflow_run:
@@ -10,7 +10,6 @@ on:
       - main
   workflow_dispatch:
   schedule:
-    # Retry once daily with a 10-minute buffer after the latest confirmed 24h quota rejection.
     - cron: '45 17 * * *'
 
 permissions:
@@ -25,7 +24,7 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       VERCEL_ORG_ID: team_F1QAXWYDoABSfuGxahv9FQOW
       VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
@@ -58,6 +57,10 @@ jobs:
               exit 0
             fi
           fi
+          if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Expected a 64-character SHA-256 commit identifier."
+            exit 1
+          fi
           echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
           echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
@@ -80,7 +83,7 @@ jobs:
           fi
           git checkout --detach FETCH_HEAD
           if [[ "${GITHUB_EVENT_NAME}" == "schedule" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            echo "::notice::Scheduled/manual retry is force-enabled for the latest exact Mainnet commit after CI validation."
+            echo "::notice::Scheduled/manual retry is enabled only for the latest exact Mainnet commit after CI validation."
             echo "deploy=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
@@ -97,7 +100,7 @@ jobs:
             esac
           done <<< "${CHANGED_FILES}"
           if [[ "${NEEDS_DEPLOY}" != "true" ]]; then
-            echo "::notice::Skipping Vercel deployment for docs/test/workflow-only commit; exact Mainnet CI passed and no app code changed."
+            echo "::notice::Skipping Vercel deployment for docs/test/workflow-only commit."
             echo "deploy=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
@@ -112,12 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${VERCEL_TOKEN}" ]]; then
-            if [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
-              echo "::notice::Skipping the daily retry because VERCEL_TOKEN is not configured. No production deployment was attempted."
-              echo "ready=false" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
-            echo "::error::Production deployment blocked: add VERCEL_TOKEN as a GitHub Actions repository secret before dispatching or deploying."
+            echo "::error::Production deployment blocked: VERCEL_TOKEN is missing from GitHub Actions Secrets."
             exit 1
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
@@ -132,11 +130,14 @@ jobs:
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         run: npm install --global vercel@latest
 
-      - name: Pull Mainnet Production settings
+      - name: Authenticate and pull Mainnet Production settings
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+        run: |
+          set -euo pipefail
+          vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
+          vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
 
       - name: Build prebuilt Production output
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
@@ -144,14 +145,144 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel build --prod --token="${VERCEL_TOKEN}"
 
-      - name: Deploy prebuilt output to Mainnet Production
+      - name: Upload a staged Production deployment without assigning live domains
+        id: stage
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/vercel-stage.log"
+          vercel deploy --prebuilt --prod --skip-domain --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          DEPLOYMENT_URL="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' "${log}" | tail -n 1)"
+          if [[ -z "${DEPLOYMENT_URL}" ]]; then
+            echo "::error::Vercel did not return a staged deployment URL. Production alias was not changed."
+            exit 1
+          fi
+          echo "url=${DEPLOYMENT_URL}" >> "${GITHUB_OUTPUT}"
+          echo "Staged candidate for commit ${TARGET_SHA}: ${DEPLOYMENT_URL}"
+
+      - name: Wait until the staged deployment is READY
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          ready=false
+          for attempt in $(seq 1 30); do
+            code="$(curl --silent --show-error --location \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -o "$RUNNER_TEMP/deployment-inspect.json" \
+              -w '%{http_code}' \
+              "https://api.vercel.com/v13/deployments/${DEPLOYMENT_URL#https://}?teamId=${VERCEL_ORG_ID}")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Could not inspect staged deployment (HTTP ${code}). Production alias remains unchanged."
+              exit 1
+            fi
+            state="$(jq -r '.readyState // .state // empty' "$RUNNER_TEMP/deployment-inspect.json")"
+            if [[ "${state}" == "READY" ]]; then
+              ready=true
+              break
+            fi
+            if [[ "${state}" == "ERROR" || "${state}" == "CANCELED" ]]; then
+              echo "::error::Staged Vercel deployment ended in state ${state}. Production alias remains unchanged."
+              exit 1
+            fi
+            sleep 10
+          done
+          if [[ "${ready}" != "true" ]]; then
+            echo "::error::Staged deployment did not become READY within the verification window. Production alias remains unchanged."
+            exit 1
+          fi
 
-      - name: Remove pulled production environment files
+      - name: Smoke-test staged Production deployment before promotion
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          base="${DEPLOYMENT_URL}"
+          check_route() {
+            local path="$1"
+            local output="$RUNNER_TEMP/candidate-response-$(printf '%s' "$path" | sed 's/[^A-Za-z0-9]/_/g')"
+            local code
+            code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 12 --max-time 35 \
+              -H 'Cache-Control: no-cache' \
+              -o "$output" -w '%{http_code}' "${base}${path}")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Staged route ${path} returned HTTP ${code}; refusing production promotion."
+              head -c 500 "$output" >&2 || true
+              exit 1
+            fi
+            echo "${path}: HTTP ${code}"
+            printf '%s' "$output"
+          }
+
+          home="$(check_route "/" | tail -n 1)"
+          grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-response-_" || true
+          privacy="$(check_route "/privacy")"
+          health="$(check_route "/api/health")"
+          news="$(check_route "/api/news")"
+          overview="$(check_route "/api/intelligence/overview")"
+          global="$(check_route "/api/global-sense")"
+          validation="$(check_route "/validation-key.txt")"
+          test -s "$validation"
+          pi="$(check_route "/api/pi/verify")"
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const base = process.env.RUNNER_TEMP + '/';
+          const health = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_health', 'utf8'));
+          const pi = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_verify', 'utf8'));
+          if (health.status !== 'operational_with_restricted_features' ||
+              health.services?.application !== 'ok') {
+            throw new Error('Staged candidate health is not operational.');
+          }
+          if (pi.identityReady !== true || pi.status !== 'configured') {
+            throw new Error('Staged candidate Pi identity readiness is incomplete.');
+          }
+          console.log('Staged candidate core health and Pi identity checks passed.');
+          NODE
+
+      - name: Promote the exact smoke-tested staged Production deployment
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          vercel promote "${DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
+
+      - name: Verify stable production domain after promotion
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://foresight-paths-mainnet.vercel.app"
+          for path in / /privacy /api/health /api/news /api/intelligence/overview /api/global-sense /validation-key.txt /api/pi/verify; do
+            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
+              -w '%{http_code}' "${base}${path}")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Post-promotion production smoke test failed for ${path}: HTTP ${code}."
+              echo "::error::The staged candidate passed but the canonical alias did not; restore the previous deployment immediately."
+              exit 1
+            fi
+            echo "${path}: HTTP ${code}"
+          done
+          echo "Canonical Production domain passed all post-promotion smoke tests."
+
+      - name: Remove pulled production environment files and temporary logs
         if: always()
         shell: bash
         run: |
-          rm -f .vercel/.env.production.local .vercel/.env*.local
+          rm -f .vercel/.env.production.local .vercel/.env*.local \
+            "$RUNNER_TEMP/vercel-stage.log" \
+            "$RUNNER_TEMP/deployment-inspect.json" \
+            "$RUNNER_TEMP/candidate-response-"* \
+            "$RUNNER_TEMP/production-response"
