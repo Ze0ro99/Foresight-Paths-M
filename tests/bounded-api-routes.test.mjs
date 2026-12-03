@@ -8,7 +8,8 @@ test('Pi verification route bounds identity requests and rejects financial actio
   const route = await read('../app/api/pi/verify/route.ts');
   assert.match(route, /readBoundedJsonObject\(request, MAX_AUTH_BODY_BYTES\)/);
   assert.match(route, /action !== 'auth_me'/);
-  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && await isPiSubscriptionLedgerReady\(\)/);\n  assert.match(route, /paymentsEnabled,/);
+  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && await isPiSubscriptionLedgerReady\(\)/);
+  assert.match(route, /paymentsEnabled,/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
   assert.match(route, /status: 'financial_operations_disabled'/);
