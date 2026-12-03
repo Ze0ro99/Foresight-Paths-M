@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Download, FileJson, FileSpreadsheet } from 'lucide-react';
 import { collectExportRows, toCsv } from '@/lib/data-export.mjs';
 
-type ExportStatus = 'idle' | 'loading' | 'done' | 'partial';
+type ExportStatus = 'idle' | 'loading' | 'done' | 'partial' | 'error';
 
 interface DataExportMenuProps {
   locale: string;
@@ -12,7 +12,7 @@ interface DataExportMenuProps {
 }
 
 type SourceResult = {
-  status: 'ok' | 'unavailable';
+  status: 'ok' | 'partial' | 'unavailable';
   data?: unknown;
   error?: string;
 };
@@ -58,7 +58,7 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
 
   const exportData = async (format: 'json' | 'csv') => {
     setStatus('loading');
-
+    try {
     const endpoints = [
       ['globalSense', '/api/global-sense'],
       ['news', '/api/news'],
@@ -76,7 +76,20 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
       const [name] = endpoints[index];
       if (result.status === 'fulfilled') {
         sources[name] = result.value;
-        sourceStatus[name] = { status: 'ok', data: result.value };
+        const payloadStatus = result.value && typeof result.value === 'object' && 'status' in result.value
+          ? String(result.value.status)
+          : 'ok';
+        const normalizedStatus = payloadStatus === 'partial'
+          ? 'partial'
+          : payloadStatus === 'unavailable'
+            ? 'unavailable'
+            : 'ok';
+        sourceStatus[name] = {
+          status: normalizedStatus,
+          ...(normalizedStatus !== 'ok' && result.value && typeof result.value === 'object' && 'note' in result.value
+            ? { error: String(result.value.note) }
+            : {}),
+        };
       } else {
         const message = result.reason instanceof Error
           ? result.reason.message
@@ -127,6 +140,9 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
 
     setStatus(partial ? 'partial' : 'done');
     setOpen(false);
+    } catch {
+      setStatus('error');
+    }
   };
 
   const statusText = status === 'loading'
@@ -135,7 +151,9 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
       ? (ar ? 'تم التصدير مع مصادر غير متاحة' : 'Exported with unavailable sources')
       : status === 'done'
         ? (ar ? 'اكتمل التصدير' : 'Export complete')
-        : '';
+        : status === 'error'
+          ? (ar ? 'تعذر إنشاء ملف التصدير' : 'Could not create export file')
+          : '';
 
   return (
     <div className="relative shrink-0">
@@ -202,7 +220,10 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
       )}
 
       {statusText && (
-        <span role="status" className="sr-only">
+        <span
+          role="status"
+          className="absolute end-0 top-full z-50 mt-2 max-w-64 rounded-md border border-white/10 bg-[#0B101B] px-3 py-2 text-[10px] text-white/80 shadow-xl"
+        >
           {statusText}
         </span>
       )}
