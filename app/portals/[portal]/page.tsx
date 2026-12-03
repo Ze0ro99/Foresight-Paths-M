@@ -10,7 +10,6 @@ import CisaKevPanel from '@/components/CisaKevPanel';
 import LinkScannerPanel from '@/components/LinkScannerPanel';
 import LiveNewsPanel from '@/components/LiveNewsPanel';
 import PortalFrame from '@/components/PortalFrame';
-import SubscriptionQuotePanel from '@/components/SubscriptionQuotePanel';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import {
   getServerLocaleSnapshot,
@@ -99,12 +98,7 @@ export default function PortalRoutePage() {
       content = <AgentContractStudioPortal locale={locale as AppLocale} />;
       break;
     case 'subscription-quote-preview':
-      content = (
-        <>
-          <PiMonthlySubscriptionPanel locale={locale} />
-          <SubscriptionQuotePanel />
-        </>
-      );
+      content = <PiMonthlySubscriptionPanel locale={locale} />;
       break;
     default:
       content = (
