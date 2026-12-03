@@ -93,11 +93,12 @@ test("space/anomaly reports are not promoted into extraordinary claims", () => {
       canonical_url: "https://example.org/report",
       source_domain: "example.org",
       evidence_class: "unverified",
+      metadata: { source_key: "nasa-cneos-fireballs", event_kind: "atmospheric_fireball" },
     }],
   }, { observedAt, locale: "en" });
 
   assert.equal(result.status, "partial");
-  assert.match(result.summary, /unverified/i);
+  assert.match(result.summary, /bolide observations|atmospheric fireball/i);
   assert.equal(result.findings[0].evidenceClass, "unverified");
 });
 
@@ -157,3 +158,56 @@ test("cyber agent includes source-attributed CISA KEV records without claiming u
   assert.equal(result.entitlementsGranted, 0);
 });
 
+
+
+test("public health agent uses WHO DON records only and never offers diagnosis", () => {
+  const result = buildAgentRunSummary("public-health-watch", {
+    sources: [
+      { source_key: "who-disease-outbreak-news", enabled: true, display_name: "WHO Disease Outbreak News", source_type: "news", last_success_at: observedAt },
+      { source_key: "gdelt-doc", enabled: true, display_name: "GDELT", source_type: "news", last_success_at: observedAt },
+    ],
+    news: [
+      { title: "WHO outbreak notice", category: "health", source_domain: "www.who.int", canonical_url: "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON1", metadata: { source_key: "who-disease-outbreak-news" }, evidence_class: "unverified", observed_at: observedAt },
+      { title: "Unverified social post", category: "health", source_domain: "example.org", canonical_url: "https://example.org/post", metadata: { source_key: "gdelt-doc" }, evidence_class: "unverified", observed_at: observedAt },
+    ],
+  }, { observedAt, locale: "en" });
+
+  assert.equal(result.status, "partial");
+  assert.equal(result.coverage.recordsReviewed, 1);
+  assert.deepEqual(result.coverage.expectedSources, ["who-disease-outbreak-news"]);
+  assert.equal(result.findings.length, 1);
+  assert.match(result.summary, /not a complete global outbreak census or a diagnosis/i);
+  assert.ok(result.recommendations.some((item) => /Do not use this agent for diagnosis/i.test(item)));
+  assert.equal(result.externalActionsExecuted, 0);
+});
+
+test("space agent reports source-attributed CNEOS coordinates without extraordinary claims", () => {
+  const result = buildAgentRunSummary("space-anomaly-observer", {
+    sources: [{ source_key: "nasa-cneos-fireballs", enabled: true, display_name: "NASA/JPL CNEOS", source_type: "research", last_success_at: observedAt }],
+    news: [{
+      title: "Atmospheric fireball observation — 2026-11-30",
+      category: "science",
+      source_domain: "cneos.jpl.nasa.gov",
+      canonical_url: "https://cneos.jpl.nasa.gov/fireballs/",
+      evidence_class: "unverified",
+      observed_at: observedAt,
+      metadata: {
+        source_key: "nasa-cneos-fireballs",
+        event_kind: "atmospheric_fireball",
+        latitude: -12.3,
+        longitude: -45.6,
+        total_radiated_energy_1e10_j: 2.5,
+        estimated_impact_energy_kt: 0.2,
+      },
+    }],
+  }, { observedAt, locale: "ar" });
+
+  assert.equal(result.status, "partial");
+  assert.equal(result.coverage.recordsReviewed, 1);
+  assert.deepEqual(result.findings[0].coordinates, { latitude: -12.3, longitude: -45.6 });
+  assert.match(result.findings[0].detail, /Coordinates -12.3000, -45.6000/);
+  assert.match(result.summary, /كرات نارية جوية/);
+  assert.ok(result.limits.some((item) => /لا تثبت أصلًا خارج الأرض/.test(item)));
+  assert.equal(result.riskScore, null);
+  assert.equal(result.forecast, null);
+});

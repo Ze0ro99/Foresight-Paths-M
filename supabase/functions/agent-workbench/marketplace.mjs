@@ -2,7 +2,7 @@ const ALLOWED_KEYS = new Set(['execution_mode','capabilities','input_types','out
 const ALLOWED_CAPABILITIES = new Set(['read_news','read_hazards','read_cisa_kev','local_analysis','report_generation']);
 const ALLOWED_INPUTS = new Set(['topic','region','time_window','public_url','project_context']);
 const ALLOWED_OUTPUTS = new Set(['plain_report','risk_summary','map_signals','source_list','recommendations']);
-const ALLOWED_SOURCES = new Set(['GDELT_DOC','USGS','NASA_EONET','CISA_KEV']);
+const ALLOWED_SOURCES = new Set(['GDELT_DOC','USGS','NASA_EONET','CISA_KEV','WHO_DON','NASA_CNEOS_FIREBALLS']);
 const MAX_INT64 = 9223372036854775807n;
 
 function normalizeEnumArray(value, allowed, required = false) {

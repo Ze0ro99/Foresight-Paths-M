@@ -46,10 +46,14 @@ const MANIFESTS: Record<string, Record<string, unknown>> = {
   'cyber-threat-watch': { execution_mode: 'read_only', capabilities: ['read_cisa_kev', 'report_generation'], input_types: ['topic', 'region'], output_types: ['plain_report', 'recommendations'], data_sources: ['CISA_KEV'] },
   'global-disaster-watch': { execution_mode: 'read_only', capabilities: ['read_hazards', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'map_signals'], data_sources: ['USGS', 'NASA_EONET'] },
   'news-source-verifier': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'public_url'], output_types: ['plain_report', 'source_list'], data_sources: ['GDELT_DOC'] },
+  'public-health-watch': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'source_list', 'recommendations'], data_sources: ['WHO_DON'] },
+  'space-anomaly-observer': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'time_window'], output_types: ['plain_report', 'source_list', 'map_signals'], data_sources: ['NASA_CNEOS_FIREBALLS'] },
 };
 const CATEGORY_BY_TEMPLATE: Record<string, string> = {
   'cyber-threat-watch': 'cybersecurity', 'global-disaster-watch': 'global_intelligence',
   'news-source-verifier': 'research',
+  'public-health-watch': 'global_intelligence',
+  'space-anomaly-observer': 'research',
 };
 const COPY: Record<string, [string, string]> = {
   title: ['سوق الوكلاء', 'Agent marketplace'],
@@ -276,7 +280,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     if (!token || !agentId) return;
     setBusy('test'); setError(''); setNotice(''); setRunResult(null);
     try {
-      const result = await call(token, 'run_agent', { agentId });
+      const result = await call(token, 'run_agent', { agentId, locale });
       setRunResult(result as AgentRunResult);
       setNotice(ar ? 'اكتمل الاختبار التجريبي وحُفظ في سجل التشغيل.' : 'Safe agent simulation completed and saved to run history.');
     } catch (reason) {
