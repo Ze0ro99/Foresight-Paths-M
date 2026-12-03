@@ -32,6 +32,42 @@ test('preserves BBC RSS attribution, summary, and publisher publication time', (
   assert.match(payload.note, /publication time and our observation time are shown separately/);
 });
 
+test('preserves historical publisher dates and ranks archived records by their real publication time', () => {
+  const payload = normalizeNewsRefreshPayload({
+    fetchedAtUtc: '2026-12-02T12:00:00.000Z',
+    status: 'partial',
+    persistence: 'served_cache',
+    articles: [
+      {
+        title: 'Archived WHO outbreak notice',
+        url: 'https://www.who.int/emergencies/disease-outbreak-news/item/19-december-2017-mers-saudi-arabia-en',
+        category: 'health',
+        publishedAt: '2017-12-19T00:00:00.000Z',
+        observedAt: '2026-12-02T11:50:00.000Z',
+      },
+      {
+        title: 'Current publisher bulletin',
+        url: 'https://example.org/current-bulletin',
+        category: 'health',
+        publishedAt: '2026-12-02T11:45:00.000Z',
+        observedAt: '2026-12-02T11:50:00.000Z',
+      },
+      {
+        title: 'Recent GDELT observation',
+        url: 'https://example.org/gdelt-observation',
+        category: 'other',
+        publishedAt: null,
+        observedAt: '2026-12-02T11:55:00.000Z',
+      },
+    ],
+  }, NOW);
+
+  const archived = payload.articles.find((article) => article.title === 'Archived WHO outbreak notice');
+  assert.equal(archived.publishedAt, '2017-12-19T00:00:00.000Z');
+  assert.equal(payload.articles.at(-1).title, 'Archived WHO outbreak notice');
+  assert.equal(payload.articles.at(-1).observedAt, '2026-12-02T11:50:00.000Z');
+});
+
 test('keeps GDELT observation-only timestamps and marks empty source coverage unavailable', () => {
   const payload = normalizeNewsRefreshPayload({
     fetchedAtUtc: '2026-12-02T12:00:00.000Z',

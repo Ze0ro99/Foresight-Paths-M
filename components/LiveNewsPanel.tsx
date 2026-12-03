@@ -139,15 +139,17 @@ export default function LiveNewsPanel({ locale }: { locale: string }) {
                       <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-white/40">
                         <span>{article.source ?? article.sourceDomain}</span>
                         <span>{article.sourceDomain}</span>
-                        {article.publishedAt && (
+                        {article.publishedAt ? (
                           <time dateTime={article.publishedAt}>
-                            Published {new Date(article.publishedAt).toLocaleString('en', {
+                            {ar ? 'نُشر ' : 'Published '}{new Date(article.publishedAt).toLocaleString(ar ? 'ar' : 'en', {
                               timeZone: 'UTC', hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric',
                             })} UTC
                           </time>
+                        ) : (
+                          <span>{ar ? 'تاريخ النشر غير متاح' : 'Publisher date unavailable'}</span>
                         )}
                         <time dateTime={article.observedAt}>
-                          Observed {new Date(article.observedAt).toLocaleString('en', {
+                          {ar ? 'رُصد ' : 'Observed '}{new Date(article.observedAt).toLocaleString(ar ? 'ar' : 'en', {
                             timeZone: 'UTC', hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric',
                           })} UTC
                         </time>
