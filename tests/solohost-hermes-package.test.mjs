@@ -20,7 +20,7 @@ test('SoloHost uses the pinned official Hermes image and a loopback-only primary
 test('SoloHost configures only the allowlisted read-only Foresight MCP tools', () => {
   assert.match(compose, /FORESIGHT_MCP_URL/);
   assert.match(compose, /foresight_paths/);
-  assert.match(compose, /get_global_news.*get_active_hazards.*get_risk_assessments.*get_source_status.*get_scenario_forecasts.*get_read_only_agent_templates/s);
+  assert.match(compose, /get_global_news.*get_active_hazards.*get_risk_assessments.*get_source_status.*get_scenario_forecasts.*get_read_only_agent_templates.*get_pi_mainnet_fee_quote/s);
   assert.match(options, /https:\/\/foresight-paths-mainnet\.vercel\.app\/api\/mcp/);
   assert.match(options, /name: FORESIGHT_MCP_URL[\s\S]*type: hidden/);
   assert.match(readme, /one-way, read-only MCP connection/);
@@ -39,6 +39,7 @@ test('SoloHost retains local DMR, Gemini, and custom provider options without sh
 test('Hermes installs the Foresight agent-builder skill and keeps outputs local-only', () => {
   assert.match(compose, /raw\.githubusercontent\.com\/Ze0ro99\/Foresight-Paths-M\/main\/solohost\/hermes\/skills\/foresight-agent-builder\/SKILL\.md/);
   assert.match(skill, /get_scenario_forecasts/);
+  assert.match(skill, /get_pi_mainnet_fee_quote/);
   assert.match(skill, /local_only/);
   assert.match(skill, /draft_not_deployed/);
   assert.match(skill, /Do not create signing keys/);
