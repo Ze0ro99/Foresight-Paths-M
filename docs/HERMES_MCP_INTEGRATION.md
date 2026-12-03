@@ -2,7 +2,7 @@
 
 Foresight Paths exposes a stateless, read-only MCP endpoint for Hermes and other compatible MCP clients:
 
-`https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/api/mcp`
+`https://foresight-paths-mainnet.vercel.app/api/mcp`
 
 ## Hermes configuration
 
@@ -11,7 +11,7 @@ Add this entry to Hermes `~/.hermes/config.yaml` (or let the SoloHost package ad
 ```yaml
 mcp_servers:
   foresight_paths:
-    url: "https://foresight-paths-mainnet-ze0ro99s-projects.vercel.app/api/mcp"
+    url: "https://foresight-paths-mainnet.vercel.app/api/mcp"
     timeout: 30
     connect_timeout: 15
     tools:
