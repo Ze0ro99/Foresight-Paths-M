@@ -38,6 +38,273 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
+      - name: Validate required Mainnet runtime secrets
+        id: runtime_credentials
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY; do
+            if [[ -z "${!name:-}" ]]; then missing+=("${name}"); fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing GitHub Actions repository secrets required for Cloudflare runtime: %s\n' "${missing[*]}"
+            echo "::notice::Add these values under Settings → Secrets and variables → Actions. Do not paste them into chat or commit them."
+            exit 1
+          fi
+          if [[ ${#PI_APP_SESSION_SECRET} -lt 32 ]]; then
+            echo "::error::PI_APP_SESSION_SECRET must contain at least 32 characters."
+            exit 1
+          fi
+          if [[ "${PI_APP_VALIDATION_KEY}" == *        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/mainnet-source.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \
+            --output "${archive}"
+          tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -f package-lock.json
+          test -f wrangler.jsonc
+          test -f scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Setup Node.js 24
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked application dependencies
+        if: steps.credentials.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Install pinned Cloudflare OpenNext adapter and Wrangler
+        if: steps.credentials.outputs.ready == 'true'
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0
+
+      - name: Export non-secret Wrangler vars for Next.js build
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
+            while IFS=$'\t' read -r key value; do
+              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            done
+
+      - name: Build and validate OpenNext Worker output
+        if: steps.credentials.outputs.ready == 'true'
+        run: npx opennextjs-cloudflare build
+
+      - name: Prepare protected Mainnet secrets from GitHub Actions vault
+        id: runtime_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Deploy backup Worker
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --keep-vars --secrets-file "${{ steps.runtime_secrets.outputs.file }}"
+
+      - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/" --output "$RUNNER_TEMP/worker-home.html"
+          grep -qi "Foresight Paths" "$RUNNER_TEMP/worker-home.html"
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/health" --output "$RUNNER_TEMP/worker-health.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
+          console.log('Worker health summary:', JSON.stringify({
+            status: health.status,
+            application: health.services?.application,
+            piIdentity: health.services?.piIdentity,
+            dataBackend: health.services?.dataBackend,
+            aiAnalysis: health.services?.aiAnalysis
+          }));
+          if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
+          if (health.status !== 'operational_with_restricted_features') throw new Error('Mainnet runtime is not healthy.');
+          if (health.services?.piIdentity !== 'configured_not_runtime_verified') throw new Error('Pi identity is not configured on the Cloudflare Worker.');
+          if (health.services?.dataBackend !== 'configured_not_runtime_verified') throw new Error('Supabase backend is not configured on the Cloudflare Worker.');
+          if (health.services?.aiAnalysis !== 'configured_not_runtime_verified') throw new Error('Gemini AI is not configured on the Cloudflare Worker.');
+          if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
+              health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
+              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
+            throw new Error('Unexpected financial feature state; refusing backup health validation.');
+          }
+          console.log('Worker health, Pi identity readiness and restricted financial boundaries verified.');
+          NODE
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/pi/verify" --output "$RUNNER_TEMP/worker-pi.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
+          if (pi.identityReady !== true || pi.status !== 'configured') throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
+          if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
+              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
+            throw new Error('Financial operations must remain disabled in this release.');
+          }
+          console.log('Pi identity readiness endpoint verified; financial operations remain disabled.');
+          NODE
+
+      - name: Remove temporary runtime credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" "$RUNNER_TEMP/mainnet-source.tar.gz"
+\n'* || "${PI_APP_VALIDATION_KEY}" == *        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/mainnet-source.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \
+            --output "${archive}"
+          tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -f package-lock.json
+          test -f wrangler.jsonc
+          test -f scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Setup Node.js 24
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked application dependencies
+        if: steps.credentials.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Install pinned Cloudflare OpenNext adapter and Wrangler
+        if: steps.credentials.outputs.ready == 'true'
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0
+
+      - name: Export non-secret Wrangler vars for Next.js build
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
+            while IFS=$'\t' read -r key value; do
+              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            done
+
+      - name: Build and validate OpenNext Worker output
+        if: steps.credentials.outputs.ready == 'true'
+        run: npx opennextjs-cloudflare build
+
+      - name: Prepare protected Mainnet secrets from Vercel Production
+        id: runtime_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
+          VERCEL_TEAM_ID: team_F1QAXWYDoABSfuGxahv9FQOW
+        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Deploy backup Worker
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --keep-vars --secrets-file "${{ steps.runtime_secrets.outputs.file }}"
+
+      - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/" --output "$RUNNER_TEMP/worker-home.html"
+          grep -qi "Foresight Paths" "$RUNNER_TEMP/worker-home.html"
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/health" --output "$RUNNER_TEMP/worker-health.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
+          console.log('Worker health summary:', JSON.stringify({
+            status: health.status,
+            application: health.services?.application,
+            piIdentity: health.services?.piIdentity,
+            dataBackend: health.services?.dataBackend,
+            aiAnalysis: health.services?.aiAnalysis
+          }));
+          if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
+          if (health.status !== 'operational_with_restricted_features') throw new Error('Mainnet runtime is not healthy.');
+          if (health.services?.piIdentity !== 'configured_not_runtime_verified') throw new Error('Pi identity is not configured on the Cloudflare Worker.');
+          if (health.services?.dataBackend !== 'configured_not_runtime_verified') throw new Error('Supabase backend is not configured on the Cloudflare Worker.');
+          if (health.services?.aiAnalysis !== 'configured_not_runtime_verified') throw new Error('Gemini AI is not configured on the Cloudflare Worker.');
+          if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
+              health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
+              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
+            throw new Error('Unexpected financial feature state; refusing backup health validation.');
+          }
+          console.log('Worker health, Pi identity readiness and restricted financial boundaries verified.');
+          NODE
+
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/api/pi/verify" --output "$RUNNER_TEMP/worker-pi.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
+          if (pi.identityReady !== true || pi.status !== 'configured') throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
+          if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
+              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
+            throw new Error('Financial operations must remain disabled in this release.');
+          }
+          console.log('Pi identity readiness endpoint verified; financial operations remain disabled.');
+          NODE
+
+      - name: Remove temporary runtime credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" "$RUNNER_TEMP/mainnet-source.tar.gz"
+\r'* ]]; then
+            echo "::error::PI_APP_VALIDATION_KEY must be a single-line validation token."
+            exit 1
+          fi
+          echo "::notice::All required runtime secret names are present and pass basic format checks; values are not printed."
+
       - name: Download exact Mainnet source archive (SHA-256 repository safe)
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
