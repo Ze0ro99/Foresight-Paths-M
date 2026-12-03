@@ -127,13 +127,17 @@ jobs:
           ];
           const optional = ['PINETWORK_API_KEY'];
           const missing = required.filter((key) => typeof parsed[key] !== 'string' || parsed[key].trim() === '');
+          const redacted = required.filter((key) => parsed[key] === '[SENSITIVE]');
+          if (redacted.length) {
+            throw new Error('Vercel CLI intentionally redacts sensitive Production values and cannot provide them to Cloudflare. Configure these four runtime secrets in GitHub Actions Secrets for a separate Cloudflare deployment: ' + redacted.join(', '));
+          }
           if (missing.length) {
             throw new Error('Vercel Production is missing required runtime variables: ' + missing.join(', '));
           }
           if (parsed.PI_APP_SESSION_SECRET.length < 32) {
             throw new Error('PI_APP_SESSION_SECRET from Vercel Production must be at least 32 characters.');
           }
-          if (/[\\r\\n]/.test(parsed.PI_APP_VALIDATION_KEY)) {
+          if (/[\r\n]/.test(parsed.PI_APP_VALIDATION_KEY)) {
             throw new Error('PI_APP_VALIDATION_KEY from Vercel Production must be a single-line value.');
           }
           const keys = [...required, ...optional];
@@ -147,13 +151,13 @@ jobs:
             lines.push(key + '<<' + delimiter, value, delimiter);
             console.log(key + ': imported from Vercel Production (value hidden)');
           }
-          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\\n') + '\\n', { mode: 0o600 });
+          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\n') + '\n', { mode: 0o600 });
           NODE
 
           # Non-secret runtime release gates remain off unless explicitly set as Actions variables.
           {
-            printf 'PI_APP_WALLET_ADDRESS=%s\\n' "${{ vars.PI_APP_WALLET_ADDRESS }}"
-            printf 'PI_MAINNET_PAYMENTS_ENABLED=%s\\n' "${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}"
+            printf 'PI_APP_WALLET_ADDRESS=%s\n' "${{ vars.PI_APP_WALLET_ADDRESS }}"
+            printf 'PI_MAINNET_PAYMENTS_ENABLED=%s\n' "${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}"
           } >> "$GITHUB_ENV"
 
       - name: Prepare protected Mainnet runtime secrets for Wrangler
@@ -168,8 +172,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
-            while IFS=$'\\t' read -r key value; do
-              printf '%s=%s\\n' "$key" "$value" >> "$GITHUB_ENV"
+            while IFS=$'\t' read -r key value; do
+              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
             done
 
       - name: Detect whether the backup Worker already exists
