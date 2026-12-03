@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { exchangePiAccessToken } from "@/lib/pi-appstudio-auth.mjs";
+import { getPiMonthlyEntitlement } from "@/lib/pi-monthly-entitlement.mjs";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 16 * 1024;
@@ -7,6 +9,20 @@ export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
   if (!/^Bearer\s+\S{20,4096}$/i.test(authorization)) {
     return NextResponse.json({ ok: false, error: "Sign in with Pi Browser to use your private Mainnet workbench." }, { status: 401 });
+  }
+
+  let identity: Awaited<ReturnType<typeof exchangePiAccessToken>>;
+  try {
+    identity = await exchangePiAccessToken(authorization.slice(7));
+  } catch {
+    return NextResponse.json({ ok: false, error: "Pi could not verify this session. Sign in again and retry." }, { status: 401 });
+  }
+  const entitlement = await getPiMonthlyEntitlement(identity.user.uid);
+  if (entitlement.status === "ledger_unavailable") {
+    return NextResponse.json({ ok: false, error: "The secure subscription ledger is unavailable. Agent workbench access is temporarily locked." }, { status: 503 });
+  }
+  if (!entitlement.active) {
+    return NextResponse.json({ ok: false, error: "An active 30-day Foresight Paths subscription is required to use the agent workbench.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
   }
 
   const declaredLength = Number(request.headers.get("content-length") || "0");
