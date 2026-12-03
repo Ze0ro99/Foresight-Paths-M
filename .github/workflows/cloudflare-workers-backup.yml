@@ -7,6 +7,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "First deployment only: create the Cloudflare Worker. Leave false after the Worker exists."
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +23,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # CI-driven updates only deploy after the owner has completed the one-time bootstrap
+    # and set CLOUDFLARE_WORKER_BOOTSTRAPPED=true in Actions variables.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.CLOUDFLARE_WORKER_BOOTSTRAPPED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -121,9 +129,25 @@ jobs:
         if: steps.credentials.outputs.ready == 'true'
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
 
+      # Bootstrap is deliberately a manual, one-time operation. The current Pi
+      # Developer Portal URL must remain on the existing validated host until
+      # this new host passes the post-deploy smoke test.
+      - name: Bootstrap the first Cloudflare Worker deployment
+        if: steps.credentials.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.bootstrap == true
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RUNTIME_SECRETS_FILE: ${{ steps.runtime_secrets.outputs.file }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --keep-vars --secrets-file "$RUNTIME_SECRETS_FILE" \
+            --message "Initial Mainnet Worker bootstrap SHA-256 ${TARGET_SHA}"
+
       - name: Upload isolated candidate Worker version (does not change production traffic)
         id: upload
-        if: steps.credentials.outputs.ready == 'true'
+        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -149,8 +173,8 @@ jobs:
           echo "version_id=${VERSION_ID}" >> "$GITHUB_OUTPUT"
           echo "candidate_url=https://candidate-foresight-paths-mainnet-backup.kamelkadah910.workers.dev" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke-test candidate before production promotion
-        if: steps.credentials.outputs.ready == 'true'
+      - name: Smoke-test isolated candidate before production promotion
+        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
         shell: bash
         env:
           WORKER_URL: ${{ steps.upload.outputs.candidate_url }}
@@ -206,7 +230,7 @@ jobs:
           NODE
 
       - name: Promote the exact smoke-tested Worker version to production
-        if: steps.credentials.outputs.ready == 'true'
+        if: steps.credentials.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap == true)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -217,7 +241,7 @@ jobs:
           npx wrangler versions deploy "${VERSION_ID}@100%" --yes \
             --message "Promote smoke-tested Mainnet SHA-256 commit ${TARGET_SHA}"
 
-      - name: Verify stable production Worker after promotion
+      - name: Verify stable production Worker after initial bootstrap or promotion
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
@@ -228,7 +252,7 @@ jobs:
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               -o "$RUNNER_TEMP/production-response" -w '%{http_code}' "${WORKER_URL}${route}")"
             if [[ "$code" != "200" ]]; then
-              echo "::error::Production post-promotion smoke test failed for ${route}: HTTP ${code}."
+              echo "::error::Production Worker smoke test failed for ${route}: HTTP ${code}."
               exit 1
             fi
           done
