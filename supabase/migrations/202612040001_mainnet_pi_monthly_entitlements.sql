@@ -40,6 +40,20 @@ drop policy if exists "service role manages Pi subscription payments" on public.
 create policy "service role manages Pi subscription payments"
   on public.pi_subscription_payments for all to service_role using (true) with check (true);
 
+
+create or replace function public.pi_subscription_ledger_ready()
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $function$
+  select
+    pg_catalog.to_regclass('public.pi_subscription_entitlements') is not null
+    and pg_catalog.to_regclass('public.pi_subscription_payments') is not null;
+$function$;
+revoke all on function public.pi_subscription_ledger_ready() from public, anon, authenticated;
+grant execute on function public.pi_subscription_ledger_ready() to service_role;
+
 create or replace function public.grant_pi_monthly_subscription(
   p_pi_uid text,
   p_payment_id text,
