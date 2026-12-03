@@ -55,3 +55,11 @@ test('validates UUIDs used for listing identities and idempotency keys',()=>{
   assert.equal(isMarketplaceUuid('not-a-uuid'),false);
   assert.equal(isMarketplaceUuid('00000000-0000-0000-0000-000000000000'),false);
 });
+
+test('allows only the two additional official-source identifiers for read-only agent listings',()=> {
+  const who = { ...manifest, capabilities:['read_news','report_generation'], data_sources:['WHO_DON'] };
+  const cneos = { ...manifest, capabilities:['read_news','report_generation'], data_sources:['NASA_CNEOS_FIREBALLS'] };
+  assert.deepEqual(normalizeMarketplaceCapabilityManifest(who), who);
+  assert.deepEqual(normalizeMarketplaceCapabilityManifest(cneos), cneos);
+  assert.equal(normalizeMarketplaceCapabilityManifest({ ...manifest, data_sources:['PRIVATE_ENDPOINT'] }), null);
+});
