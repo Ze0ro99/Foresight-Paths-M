@@ -52,10 +52,10 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \
             --output "${archive}"
-          mkdir -p "$GITHUB_WORKSPACE"
           tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
           test -f package-lock.json
           test -f wrangler.jsonc
+          test -f scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Setup Node.js 24
         if: steps.credentials.outputs.ready == 'true'
@@ -99,7 +99,6 @@ jobs:
       - name: Deploy backup Worker
         if: steps.credentials.outputs.ready == 'true'
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy --keep-vars --secrets-file "${{ steps.runtime_secrets.outputs.file }}"
 
@@ -127,18 +126,16 @@ jobs:
             aiAnalysis: health.services?.aiAnalysis
           }));
           if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
-          if (health.status !== 'operational_with_restricted_features') {
-            throw new Error('Pi Mainnet runtime configuration is incomplete on Cloudflare. Configure the documented Worker variables and secrets before failover.');
-          }
-          if (health.services?.piIdentity !== 'configured_not_runtime_verified') {
-            throw new Error('Pi identity is not configured on the Cloudflare Worker.');
-          }
+          if (health.status !== 'operational_with_restricted_features') throw new Error('Mainnet runtime is not healthy.');
+          if (health.services?.piIdentity !== 'configured_not_runtime_verified') throw new Error('Pi identity is not configured on the Cloudflare Worker.');
+          if (health.services?.dataBackend !== 'configured_not_runtime_verified') throw new Error('Supabase backend is not configured on the Cloudflare Worker.');
+          if (health.services?.aiAnalysis !== 'configured_not_runtime_verified') throw new Error('Gemini AI is not configured on the Cloudflare Worker.');
           if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
               health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
               health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
             throw new Error('Unexpected financial feature state; refusing backup health validation.');
           }
-          console.log('Worker health and restricted Mainnet identity configuration verified.');
+          console.log('Worker health, Pi identity readiness and restricted financial boundaries verified.');
           NODE
 
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
@@ -146,87 +143,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
-          if (pi.identityReady !== true || pi.status !== 'configured') {
-            throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
-          }
-          if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
-              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
-            throw new Error('Financial operations must remain disabled in this release.');
-          }
-          console.log('Pi identity readiness endpoint verified; financial operations remain disabled.');
-          NODE
-\n'* ]]; then
-              echo "::error::PI_APP_VALIDATION_KEY must be a single-line validation token."
-              exit 1
-            fi
-
-            temp_file="\${secrets_file}.tmp"
-            jq --arg key "\${name}" --arg value "\${secret_value}" '. + {($key): $value}' \
-              "\${secrets_file}" > "\${temp_file}"
-            mv "\${temp_file}" "\${secrets_file}"
-            unset secret_value
-            echo "::notice::Validated production secret \${name} for encrypted Cloudflare deployment."
-          done
-          unset env_response
-
-          for required in PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY; do
-            jq -e --arg key "\${required}" 'has($key)' "\${secrets_file}" >/dev/null
-          done
-          echo "file=\${secrets_file}" >> "\${GITHUB_OUTPUT}"
-
-      - name: Deploy backup Worker
-        if: steps.credentials.outputs.ready == 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --keep-vars --secrets-file "\${{ steps.runtime_secrets.outputs.file }}"
-
-      - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        env:
-          WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/" --output "$RUNNER_TEMP/worker-home.html"
-          grep -qi "Foresight Paths" "$RUNNER_TEMP/worker-home.html"
-
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/api/health" --output "$RUNNER_TEMP/worker-health.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
-          console.log('Worker health summary:', JSON.stringify({
-            status: health.status,
-            application: health.services?.application,
-            piIdentity: health.services?.piIdentity,
-            dataBackend: health.services?.dataBackend,
-            aiAnalysis: health.services?.aiAnalysis
-          }));
-          if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
-          if (health.status !== 'operational_with_restricted_features') {
-            throw new Error('Pi Mainnet runtime configuration is incomplete on Cloudflare. Configure the documented Worker variables and secrets before failover.');
-          }
-          if (health.services?.piIdentity !== 'configured_not_runtime_verified') {
-            throw new Error('Pi identity is not configured on the Cloudflare Worker.');
-          }
-          if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
-              health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
-              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
-            throw new Error('Unexpected financial feature state; refusing backup health validation.');
-          }
-          console.log('Worker health and restricted Mainnet identity configuration verified.');
-          NODE
-
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/api/pi/verify" --output "$RUNNER_TEMP/worker-pi.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
-          if (pi.identityReady !== true || pi.status !== 'configured') {
-            throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
-          }
+          if (pi.identityReady !== true || pi.status !== 'configured') throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
           if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
               pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
             throw new Error('Financial operations must remain disabled in this release.');
@@ -238,4 +155,4 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp"
+          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" "$RUNNER_TEMP/mainnet-source.tar.gz"
