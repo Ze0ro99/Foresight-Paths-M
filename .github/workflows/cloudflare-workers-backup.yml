@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Checkout exact Mainnet CI commit
         if: steps.credentials.outputs.ready == 'true'
@@ -52,7 +52,6 @@ jobs:
           TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "${TARGET_SHA}"
           git checkout --detach "${TARGET_SHA}"
           test "$(git rev-parse HEAD)" = "${TARGET_SHA}"
 
