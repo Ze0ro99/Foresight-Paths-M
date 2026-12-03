@@ -182,6 +182,12 @@ export function toEonetHazardPersistenceRows(signals, observedAt) {
 }
 
 
+function cleanIdentifier(value, maxLength) {
+  if (typeof value === 'string') return cleanText(value, maxLength);
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return String(value);
+  return '';
+}
+
 function firstDefined(object, names) {
   if (!object || typeof object !== 'object' || Array.isArray(object)) return undefined;
   for (const name of names) {
@@ -245,9 +251,9 @@ export function normalizeGdacsFeatures(rawFeatures, now = Date.now(), maxRecords
     if (!feature || typeof feature !== 'object' || Array.isArray(feature)) continue;
     const properties = feature.properties;
     if (!properties || typeof properties !== 'object' || Array.isArray(properties)) continue;
-    const eventId = cleanText(firstDefined(properties, ['eventid', 'eventId', 'event_id', 'eventID']), 80);
+    const eventId = cleanIdentifier(firstDefined(properties, ['eventid', 'eventId', 'event_id', 'eventID']), 80);
     const eventType = cleanText(firstDefined(properties, ['eventtype', 'eventType', 'event_type']), 8).toUpperCase();
-    const episodeId = cleanText(firstDefined(properties, ['episodeid', 'episodeId', 'episode_id']), 80);
+    const episodeId = cleanIdentifier(firstDefined(properties, ['episodeid', 'episodeId', 'episode_id']), 80);
     const current = boolValue(firstDefined(properties, ['iscurrent', 'isCurrent', 'is_current']));
     if (!eventId || !/^[A-Z]{2}$/.test(eventType) || current !== true) continue;
 
