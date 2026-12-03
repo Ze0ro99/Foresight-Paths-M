@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Crosshair, Layers3, LoaderCircle, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import type { EvidenceMapPoint } from './MapLibreCanvas';
 
 type ViewBox = { x: number; y: number; w: number; h: number };
 type Match = { id: string; kind?: string; title: string; place: string; magnitude: number | null; occurredAt: string; distanceKm: number; url: string | null; coordinates: { lat: number; lng: number } };
@@ -17,7 +18,12 @@ type Result = {
   };
   sources: { acled: { status: string }; nasaEonet: { status: string }; nasaFirms: { status: string }; gdacs: { status: string } };
 };
-interface Props { locale: AppLocale; viewBox: ViewBox }
+interface Props {
+  locale: AppLocale;
+  viewBox: ViewBox;
+  renderSvgMarkers?: boolean;
+  onMapPointsChange?: (points: EvidenceMapPoint[]) => void;
+}
 
 const COPY: Record<AppLocale, Record<string, string>> = {
   en: { verify:'Geospatial verification', matches:'spatial matches', tool:'Geospatial verification tool', heading:'Spatial evidence check', close:'Close', headline:'Report headline', headlinePlaceholder:'Reported earthquake near Amman', place:'Reported place', placePlaceholder:'Amman, Jordan', eventType:'Event type', earthquake:'Earthquake', flood:'Flood', fire:'Fire', storm:'Storm', cyber:'Cyber incident', other:'Other', latitude:'Latitude (optional)', longitude:'Longitude (optional)', coordinateNote:'Place names are not geocoded automatically. Supplied coordinates remain unverified unless an independent source supports a specific observation.', checking:'Checking sources…', submit:'Verify and plot results', sourceStatus:'Source status', available:'Available', partial:'Partial', unavailable:'Unavailable', publishers:'publisher domains', nearby:'nearby matches', showMap:'Show results on map', openSource:'Open source record', notConfigured:'Not configured', evidenceNote:'A nearby match documents a source-specific observation; it does not prove every detail of the report, attribution, or causation.', rateLimit:'Rate limit reached. Try again shortly.', verifyFailed:'Source verification failed.', unexpected:'Unexpected error.', coordinatesPair:'Enter both coordinates, or leave both blank.', invalidCoordinates:'Coordinates are outside the valid range.' },
@@ -36,7 +42,7 @@ function project(lat: number, lng: number) {
   };
 }
 
-export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
+export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMarkers = true, onMapPointsChange }: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -63,6 +69,46 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
     }));
     return points;
   }, [result, showOnMap, ar]);
+
+  const mapPoints = useMemo<EvidenceMapPoint[]>(() => {
+    if (!result || !showOnMap) return [];
+    const points: EvidenceMapPoint[] = [];
+    if (result.location.coordinates) {
+      points.push({
+        id: 'reported-location',
+        lat: result.location.coordinates.lat,
+        lng: result.location.coordinates.lng,
+        title: ar ? 'الموقع المبلّغ عنه' : 'Reported location',
+        status: 'reported',
+        source: ar ? 'إحداثيات مقدّمة من المستخدم' : 'User-supplied coordinates',
+        detail: ar ? 'إحداثيات البلاغ — غير متحققة بصورة مستقلة' : 'Reported coordinates — not independently verified',
+      });
+    }
+    result.evidence.geospatial.matches.forEach((match) => {
+      let source = 'Independent geospatial source';
+      if (match.url) {
+        try { source = new URL(match.url).hostname; } catch { /* Keep the neutral source label. */ }
+      }
+      points.push({
+        id: match.id,
+        lat: match.coordinates.lat,
+        lng: match.coordinates.lng,
+        title: match.title || match.place,
+        status: 'verified',
+        source,
+        detail: (ar ? 'مطابقة مصدرية قريبة · ' : 'Nearby source match · ') +
+          match.distanceKm + ' km · ' +
+          (match.magnitude === null ? 'M —' : 'M ' + match.magnitude),
+        url: match.url,
+        observedAt: match.occurredAt,
+      });
+    });
+    return points;
+  }, [result, showOnMap, ar]);
+
+  useEffect(() => {
+    onMapPointsChange?.(mapPoints);
+  }, [mapPoints, onMapPointsChange]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,7 +153,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30">
-      {markers.length > 0 && (
+      {renderSvgMarkers && markers.length > 0 && (
         <svg aria-label={ar ? 'طبقة نتائج التحقق الجغرافي' : 'Geospatial verification result layer'}
           viewBox={[viewBox.x, viewBox.y, viewBox.w, viewBox.h].join(' ')}
           preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
