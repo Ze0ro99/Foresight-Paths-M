@@ -478,7 +478,7 @@ export default function FullScreenMapCanvas({
             type="button"
             onClick={() => setMapLibreEnabled((enabled) => !enabled)}
             aria-pressed={mapLibreEnabled}
-            aria-label={locale === 'ar' ? 'حدود الدول' : 'Country borders'}
+            aria-label={locale === 'ar' ? 'الخريطة المتجهية التفاعلية' : 'Interactive vector map'}
             className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border px-2 py-1 text-[11px] font-semibold ${
               mapLibreEnabled
                 ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
@@ -486,7 +486,7 @@ export default function FullScreenMapCanvas({
             }`}
           >
             <MapIcon className="h-3 w-3" aria-hidden="true" />
-            <span>{locale === 'ar' ? 'حدود الدول' : 'Borders'}</span>
+            <span>{locale === 'ar' ? 'الخريطة المتجهية' : 'Vector map'}</span>
           </button>
 
           {isProMode && (
