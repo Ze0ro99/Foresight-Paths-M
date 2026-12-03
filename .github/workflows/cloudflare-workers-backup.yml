@@ -38,22 +38,24 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
-      - name: Checkout repository
-        if: steps.credentials.outputs.ready == 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Checkout exact Mainnet CI commit
+      - name: Download exact Mainnet source archive (SHA-256 repository safe)
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          git checkout --detach "${TARGET_SHA}"
-          test "$(git rev-parse HEAD)" = "${TARGET_SHA}"
+          archive="$RUNNER_TEMP/mainnet-source.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \
+            --output "${archive}"
+          mkdir -p "$GITHUB_WORKSPACE"
+          tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -f package-lock.json
+          test -f wrangler.jsonc
 
       - name: Setup Node.js 24
         if: steps.credentials.outputs.ready == 'true'
