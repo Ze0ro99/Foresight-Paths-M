@@ -11,7 +11,7 @@
 
 ## Entitlement enforcement implemented in this branch
 
-The server-side entitlement lookup uses the private Supabase server credential and checks the exact plan, active status and future expiry. Client-side flags cannot unlock paid APIs.
+The server-side entitlement lookup uses the private Supabase server credential and checks the exact plan, active status and future expiry. Client-side flags cannot unlock paid APIs. While PI_MAINNET_PAYMENTS_ENABLED is false, the existing production access model remains unchanged; paid enforcement activates only after the owner deliberately enables the Mainnet payment rollout. Once enabled, ledger outages fail closed for paid routes.
 
 Current paid route gates:
 - `POST /api/analyze-event`: advanced event analysis.
