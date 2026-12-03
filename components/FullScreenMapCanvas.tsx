@@ -235,6 +235,15 @@ export default function FullScreenMapCanvas({
     return { x: vx, y: vy, w: vw, h: vh };
   }, [regionView, zoomMult]);
 
+  const mapLibreCenter = useMemo<[number, number]>(() => [
+    ((viewBox.x + viewBox.w / 2) / MAP_W) * 360 - 180,
+    90 - ((viewBox.y + viewBox.h / 2) / MAP_H) * 180,
+  ], [viewBox.x, viewBox.y, viewBox.w, viewBox.h]);
+  const mapLibreZoom = useMemo(
+    () => Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w))),
+    [viewBox.w],
+  );
+
   // Unified collision avoidance across all visible layers: events, forecasts, encrypted nodes & global sensors
   const positionedPins = useMemo<PositionedPin[]>(() => {
     const placed: PositionedPin[] = [];
@@ -1114,11 +1123,8 @@ export default function FullScreenMapCanvas({
             showInfrastructure={displayLayers.subsea_chokepoints}
             showSymbolic={displayLayers.encrypted_maps}
             filterMode={filterMode}
-            center={[
-              ((viewBox.x + viewBox.w / 2) / MAP_W) * 360 - 180,
-              90 - ((viewBox.y + viewBox.h / 2) / MAP_H) * 180,
-            ]}
-            zoom={Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w)))}
+            center={mapLibreCenter}
+            zoom={mapLibreZoom}
             onSelectItem={onSelectItem}
             onUseClassic={() => setMapLibreEnabled(false)}
           />
