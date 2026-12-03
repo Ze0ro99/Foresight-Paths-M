@@ -8,6 +8,7 @@ test('collects only explicitly supported workspace and public-source collections
       events: [{ id: 'event-1', title: 'Observed event' }],
       globalSignals: [{ id: 'signal-1', source: 'USGS' }],
       forecasts: [{ id: 'forecast-1', probability: 42 }],
+      scenarioProbabilities: { adaptation: 40, fragility: 30, fragmentation: 30 },
     },
     sources: {
       news: { articles: [{ id: 'news-1', title: 'Public article' }] },
@@ -28,6 +29,7 @@ test('collects only explicitly supported workspace and public-source collections
   const types = rows.map((row) => row.record_type);
 
   assert.deepEqual(types, [
+    'workspace_summary',
     'workspace_event',
     'global_signal',
     'forecast',
@@ -39,6 +41,7 @@ test('collects only explicitly supported workspace and public-source collections
     'risk_assessment',
   ]);
   assert.equal(rows.some((row) => row.payment_id), false);
+  assert.equal(rows.find((row) => row.record_type === 'workspace_event').record_type, 'workspace_event');
 });
 
 test('records unavailable source status without dropping locally available data', () => {
@@ -76,4 +79,12 @@ test('CSV neutralizes spreadsheet formula injection in strings', () => {
 test('nested structures remain readable JSON in CSV cells', () => {
   const csv = toCsv([{ coordinates: { lat: 31.9, lng: 35.9 } }]);
   assert.match(csv, /"\{""lat"":31.9,""lng"":35.9\}"/);
+});
+
+
+test('external records cannot override the normalized CSV record type', () => {
+  const rows = collectExportRows({
+    workspace: { events: [{ id: 'event-2', record_type: 'private_payment' }] },
+  });
+  assert.equal(rows[0].record_type, 'workspace_event');
 });
