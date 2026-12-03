@@ -206,6 +206,7 @@ export default function FullScreenMapCanvas({
   const [zoomMult, setZoomMult] = useState(1);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [mapLibreEnabled, setMapLibreEnabled] = useState(false);
+  const [satelliteImageryEnabled, setSatelliteImageryEnabled] = useState(false);
   const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
     live_events: true,
@@ -222,6 +223,13 @@ export default function FullScreenMapCanvas({
   }), [isProMode, layers]);
 
   const copy = UI_COPY[locale];
+  const satelliteImageryLabel = ({
+    ar: 'صور الأقمار الصناعية',
+    en: 'Satellite imagery',
+    fr: 'Imagerie satellite',
+    id: 'Citra satelit',
+    vi: 'Ảnh vệ tinh',
+  } as const)[locale];
   const selectedAfricanCountryData = selectedAfricanCountry
     ? AFRICA_COUNTRY_BOUNDARIES.find((country) => country.mapCode === selectedAfricanCountry) ?? null
     : null;
@@ -488,6 +496,22 @@ export default function FullScreenMapCanvas({
             <MapIcon className="h-3 w-3" aria-hidden="true" />
             <span>{locale === 'ar' ? 'الخريطة المتجهية' : 'Vector map'}</span>
           </button>
+          {mapLibreEnabled && (
+            <button
+              type="button"
+              onClick={() => setSatelliteImageryEnabled((enabled) => !enabled)}
+              aria-pressed={satelliteImageryEnabled}
+              aria-label={satelliteImageryLabel}
+              className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                satelliteImageryEnabled
+                  ? 'border-emerald-300 bg-emerald-950/80 text-emerald-100'
+                  : 'border-[#2B2856] bg-[#0C0D16] text-[#CBD5E1]'
+              }`}
+            >
+              <Globe className="h-3 w-3" aria-hidden="true" />
+              <span>{satelliteImageryLabel}</span>
+            </button>
+          )}
 
           {isProMode && (
             <button
@@ -730,6 +754,22 @@ export default function FullScreenMapCanvas({
               ? (locale === 'ar' ? 'الخريطة المتجهية' : 'Vector map')
               : (locale === 'ar' ? 'حدود الدول' : 'Country borders')}</span>
           </button>
+          {mapLibreEnabled && (
+            <button
+              type="button"
+              onClick={() => setSatelliteImageryEnabled((enabled) => !enabled)}
+              aria-pressed={satelliteImageryEnabled}
+              aria-label={satelliteImageryLabel}
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+                satelliteImageryEnabled
+                  ? 'border-emerald-300 bg-emerald-950/80 text-emerald-100'
+                  : 'border-[#2B2856] text-[#A5B4FC] hover:border-emerald-300/60'
+              }`}
+            >
+              <Globe className="h-3 w-3" aria-hidden="true" />
+              <span>{satelliteImageryLabel}</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
@@ -1229,6 +1269,7 @@ export default function FullScreenMapCanvas({
             subseaCables={SUBSEA_CABLES}
             chokepoints={MARITIME_CHOKEPOINTS}
             evidencePoints={evidencePoints}
+            showSatelliteImagery={satelliteImageryEnabled}
             showEvents={displayLayers.live_events}
             showSignals={displayLayers.global_sensors}
             showInfrastructure={displayLayers.subsea_chokepoints}

@@ -12,7 +12,7 @@ export function middleware(request: NextRequest) {
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "font-src 'self' data: https://tiles.openfreemap.org",
-    "connect-src 'self' https://socialchain.app https://api.minepi.com https://zbnhrfndkonltgvwsiev.supabase.co https://tiles.openfreemap.org",
+    "connect-src 'self' https://socialchain.app https://api.minepi.com https://zbnhrfndkonltgvwsiev.supabase.co https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov",
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     "upgrade-insecure-requests",
   ].join('; ');
