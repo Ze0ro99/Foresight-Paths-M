@@ -9,6 +9,9 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    # Retry once daily after the Vercel Hobby deployment quota can replenish.
+    - cron: '15 10 * * *'
 
 permissions:
   contents: read
@@ -19,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
