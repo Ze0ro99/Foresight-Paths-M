@@ -4,6 +4,7 @@ import {
   normalizeUsgsFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
+  summarizeGdacsFeatures,
   classifyEonetHazard,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
@@ -262,4 +263,26 @@ test('GDACS persistence rejects missing coordinates and malformed source timesta
     id: 'gdacs-bad', eventType: 'EQ', title: 'Bad', alertLevel: 'red',
     lat: null, lng: null, occurredAt: 'not-a-date',
   }], '2026-12-03T07:01:00Z'), []);
+});
+
+
+test('GDACS diagnostics distinguish an empty provider response from rejected source features', () => {
+  const empty = summarizeGdacsFeatures([], 0);
+  assert.equal(empty.upstreamFeatureCount, 0);
+  assert.equal(empty.normalizedEventCount, 0);
+  assert.equal(empty.rejectedFeatureCount, 0);
+  assert.deepEqual(empty.sampleFeatures, []);
+
+  const rejected = summarizeGdacsFeatures([{
+    type: 'Feature',
+    geometry: { type: 'MultiPolygon', coordinates: [] },
+    properties: { eventid: 1234, eventtype: 'EQ', iscurrent: 'true', name: 'Example' },
+  }], 0);
+  assert.equal(rejected.upstreamFeatureCount, 1);
+  assert.equal(rejected.normalizedEventCount, 0);
+  assert.equal(rejected.rejectedFeatureCount, 1);
+  assert.equal(rejected.sampleFeatures[0].geometryType, 'MultiPolygon');
+  assert.equal(rejected.sampleFeatures[0].selectedProperties.eventid, '1234');
+  assert.equal(rejected.sampleFeatures[0].selectedProperties.iscurrent, 'true');
+  assert.equal(rejected.sampleFeatures[0].coordinateShape, 'none');
 });
