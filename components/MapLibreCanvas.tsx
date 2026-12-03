@@ -323,10 +323,9 @@ export default function MapLibreCanvas({
       point.detail,
       point.source,
       point.status === 'verified' ? 'source_match' : 'reported_not_verified',
-      '',
+      point.observedAt || '',
       point.url || '',
       '',
-      point.observedAt || '',
     ));
 
     return { type: 'FeatureCollection', features };
