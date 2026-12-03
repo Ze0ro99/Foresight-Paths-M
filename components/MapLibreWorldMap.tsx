@@ -91,7 +91,6 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
         onSelectItemRef.current({ kind: properties.kind as SelectedMapItem['kind'], id: properties.id });
       }
     };
-    map.on('click', 'observations', handleClick);
     map.on('load', () => {
       map.addSource('observations-data', { type: 'geojson', data: EMPTY });
       map.addLayer({
@@ -106,6 +105,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
           'circle-opacity': 0.92,
         },
       });
+      map.on('click', 'observations', handleClick);
       map.addSource('connections-data', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'connections',
