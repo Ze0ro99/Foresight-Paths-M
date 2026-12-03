@@ -269,7 +269,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
 
   const [sourcesResult, newsResult, hazardsResult, risksResult, scenariosResult] = await Promise.all([
     admin.from("source_registry").select("source_key,display_name,source_type,enabled,last_success_at,coverage_note").eq("enabled", true),
-    admin.from("news_items").select("category,title,canonical_url,source_domain,evidence_class,observed_at,published_at").order("observed_at", { ascending: false }).limit(40),
+    admin.from("news_items").select("category,title,canonical_url,source_domain,evidence_class,observed_at,published_at,metadata").order("observed_at", { ascending: false }).limit(40),
     admin.from("hazard_events").select("hazard_type,title,severity_label,latitude,longitude,location_label,occurred_at,observed_at,source_url,status").eq("status", "active").order("occurred_at", { ascending: false }).limit(40),
     admin.from("risk_assessments").select("risk_score,confidence,evidence_class,generated_at").order("generated_at", { ascending: false }).limit(20),
     admin.from("scenario_snapshots").select("evidence_class,probability,impact_score,generated_at").order("generated_at", { ascending: false }).limit(20),
@@ -280,6 +280,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
   const sourceRows = (sourcesResult.data || []).filter((item: any) => item.source_key !== "cisa-kev");
   if (cisaKev?.source?.enabled === true) sourceRows.push(cisaKev.source);
   const telemetry = null;
+  const requestedLocale = cleanText(body.locale, 8);
   const summary = buildAgentRunSummary(agent.template_key, {
     sources: sourceRows,
     news: newsResult.data || [],
@@ -287,8 +288,8 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     risks: risksResult.data || [],
     scenarios: scenariosResult.data || [],
     cisaKev,
-      }, {
-    locale: "en",
+  }, {
+    locale: requestedLocale === "ar" ? "ar" : "en",
     observedAt: new Date().toISOString(),
   });
   if (queryUnavailable) {
