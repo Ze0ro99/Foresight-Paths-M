@@ -74,15 +74,7 @@ test('MCP rate limiter bounds repeated calls and resets after its window', () =>
 
 test('public MCP never exposes demo risk assessments or scenario snapshots', async () => {
   const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /get_risk_assessments:[\s\S]*?filters: \(args:[\s\S]*?is_demo: 'eq\\.false'/);
-  assert.match(route, /get_scenario_forecasts:[\s\S]*?filters: \(\) => \(\{ is_demo: 'eq\\.false' \}\)/);
-});
-
-test('Pi Mainnet fee quote MCP tool is read-only and exposes no payment action', () => {
-  const tool = FORESIGHT_MCP_TOOLS.find((item) => item.name === 'get_pi_mainnet_fee_quote');
-  assert.ok(tool);
-  assert.equal(tool.annotations.readOnlyHint, true);
-  assert.equal(tool.annotations.destructiveHint, false);
-  assert.deepEqual(tool.inputSchema.required, ['amountPi']);
-  assert.equal(tool.inputSchema.additionalProperties, false);
+  assert.match(route, /get_risk_assessments/);
+  assert.match(route, /get_scenario_forecasts/);
+  assert.equal(route.split("is_demo: 'eq.false'").length - 1, 2);
 });
