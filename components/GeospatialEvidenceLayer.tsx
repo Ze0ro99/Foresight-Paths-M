@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Crosshair, Layers3, LoaderCircle, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
