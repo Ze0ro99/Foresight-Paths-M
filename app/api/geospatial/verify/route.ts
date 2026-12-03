@@ -8,12 +8,15 @@ import {
   normalizeCoordinates,
   normalizeGdeltArticles,
 } from '@/lib/geospatial-evidence.mjs';
+import { classifyCrossSourceEvidence, findNearbyEonetEvents, findNearbyFirmsDetections } from '@/lib/geospatial-crosscheck.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_GDELT_BYTES = 512 * 1024;
+const MAX_EONET_BYTES = 3 * 1024 * 1024;
+const MAX_FIRMS_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 9000;
 const consumeGeospatialRateLimit = createMcpRateLimiter({ maxRequests: 12, windowMs: 60_000 });
 
@@ -113,17 +116,94 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let eonetMatches: ReturnType<typeof findNearbyEonetEvents> = [];
+  let eonetStatus: 'not_applicable' | 'ok' | 'unavailable' = 'not_applicable';
+  const eonetTerms: Record<string, string[]> = {
+    fire: ['wildfire', 'fire'], wildfire: ['wildfire', 'fire'], flood: ['flood'],
+    storm: ['storm'], volcano: ['volcano'], earthquake: ['earthquake'],
+    landslide: ['landslide'], drought: ['drought'], other: [],
+  };
+  if (coordinates && Object.prototype.hasOwnProperty.call(eonetTerms, eventType) && eventType !== 'earthquake') {
+    try {
+      const response = await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=100', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        next: { revalidate: 300 },
+      });
+      if (response.ok) {
+        const payload = await readBoundedJson(response, MAX_EONET_BYTES);
+        eonetMatches = findNearbyEonetEvents(payload.events, coordinates, { terms: eonetTerms[eventType], radiusKm: 150, maxAgeDays: 30 });
+        eonetStatus = 'ok';
+      } else eonetStatus = 'unavailable';
+    } catch { eonetStatus = 'unavailable'; }
+  }
+
+  let firmsMatches: ReturnType<typeof findNearbyFirmsDetections> = [];
+  let firmsStatus: 'not_applicable' | 'not_configured' | 'ok' | 'unavailable' = 'not_applicable';
+  const firmsKey = (process.env.NASA_FIRMS_MAP_KEY || process.env.FIRMS_MAP_KEY || '').trim();
+  if ((eventType === 'fire' || eventType === 'wildfire') && coordinates) {
+    if (!firmsKey) {
+      firmsStatus = 'not_configured';
+    } else if (/^[A-Za-z0-9_-]{8,128}$/.test(firmsKey)) {
+      const delta = 0.5;
+      const west = Math.max(-180, coordinates.lng - delta);
+      const east = Math.min(180, coordinates.lng + delta);
+      const south = Math.max(-90, coordinates.lat - delta);
+      const north = Math.min(90, coordinates.lat + delta);
+      const bbox = [west, south, east, north].join(',');
+      try {
+        const response = await fetch('https://firms.modaps.eosdis.nasa.gov/api/area/csv/' +
+          encodeURIComponent(firmsKey) + '/VIIRS_SNPP_NRT/' + bbox + '/1', {
+          headers: { Accept: 'text/csv' },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          next: { revalidate: 300 },
+        });
+        if (response.ok) {
+          const raw = await response.text();
+          if (new TextEncoder().encode(raw).byteLength <= MAX_FIRMS_BYTES) {
+            firmsMatches = findNearbyFirmsDetections(raw, coordinates, { radiusKm: 60, maxAgeHours: 48 });
+            firmsStatus = 'ok';
+          } else firmsStatus = 'unavailable';
+        } else firmsStatus = 'unavailable';
+      } catch { firmsStatus = 'unavailable'; }
+    } else firmsStatus = 'unavailable';
+  }
+
   const mediaEvidence = gradeMediaCorroboration(mediaArticles);
-  const geoGrade = earthquakeMatches.length > 0 ? 'Documented' : 'Speculative';
-  const geoExplanation = earthquakeMatches.length > 0
-    ? 'USGS independently records one or more earthquakes within 75 km during the last 48 hours. This documents nearby seismic activity, not every detail of the submitted news claim.'
-    : eventType === 'earthquake' && usgsStatus === 'ok'
-      ? 'No matching USGS earthquake was found within 75 km in the last 48 hours. This does not rule out smaller, older, or differently located events.'
-      : 'No independent geospatial source has confirmed the submitted location or event type.';
+  const allGeoMatches = [...earthquakeMatches, ...eonetMatches, ...firmsMatches];
+  const geoEvidence = classifyCrossSourceEvidence({
+    mediaDomains: mediaEvidence.distinctPublisherDomains,
+    directGeoMatches: allGeoMatches.length,
+    sourcesAvailable: [usgsStatus, eonetStatus, firmsStatus].filter((status) => status === 'ok').length,
+    eventType,
+  });
 
   const geojson = buildGeoJsonFeatures({ location, coordinates }, earthquakeMatches);
+  for (const match of [...eonetMatches, ...firmsMatches]) {
+    geojson.features.push({
+      type: 'Feature',
+      id: match.id,
+      geometry: { type: 'Point', coordinates: [match.coordinates.lng, match.coordinates.lat] },
+      properties: {
+        kind: match.kind,
+        label: match.title,
+        detail: match.place,
+        distanceKm: match.distanceKm,
+        occurredAt: match.occurredAt,
+        magnitude: match.magnitude,
+        sourceUrl: match.url,
+        provenance: match.kind,
+        verified: true,
+      },
+    });
+  }
 
-  const requiredSourceStatuses = [mediaStatus, ...(eventType === 'earthquake' && coordinates ? [usgsStatus] : [])];
+  const requiredSourceStatuses = [
+    mediaStatus,
+    ...(eventType === 'earthquake' && coordinates ? [usgsStatus] : []),
+    ...(eonetStatus !== 'not_applicable' ? [eonetStatus] : []),
+    ...(firmsStatus === 'ok' || firmsStatus === 'unavailable' ? [firmsStatus] : []),
+  ];
   const availableSourceCount = requiredSourceStatuses.filter((status) => status === 'ok').length;
   const overallStatus = availableSourceCount === requiredSourceStatuses.length
     ? 'ok'
@@ -142,13 +222,14 @@ export async function POST(request: NextRequest) {
     },
     evidence: {
       media: { ...mediaEvidence, articles: mediaArticles },
-      geospatial: { grade: geoGrade, explanation: geoExplanation, matches: earthquakeMatches },
+      geospatial: { grade: geoEvidence.grade, explanation: geoEvidence.explanation, matches: allGeoMatches },
     },
     sources: {
       gdelt: { status: mediaStatus, url: 'https://api.gdeltproject.org/api/v2/doc/doc' },
       usgs: { status: usgsStatus, url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson' },
+      nasaEonet: { status: eonetStatus, url: 'https://eonet.gsfc.nasa.gov/api/v3/events' },
       acled: { status: 'not_configured', note: 'Requires an approved myACLED account and API authentication.' },
-      nasaFirms: { status: 'not_configured', note: 'Requires a server-side NASA FIRMS MAP_KEY.' },
+      nasaFirms: { status: firmsStatus, url: firmsStatus === 'not_configured' ? 'https://firms.modaps.eosdis.nasa.gov/api/map_key/' : 'https://firms.modaps.eosdis.nasa.gov/map/' },
       gdacs: { status: 'not_configured', note: 'Not yet connected to this verification endpoint.' },
     },
     map: {
@@ -157,6 +238,8 @@ export async function POST(request: NextRequest) {
       layers: [
         { id: 'reported-location', label: 'Reported location', provenance: 'user supplied', verified: false },
         { id: 'usgs-earthquakes', label: 'USGS earthquakes', provenance: 'USGS', verified: true },
+        { id: 'nasa-eonet', label: 'NASA EONET events', provenance: 'NASA EONET', verified: true },
+        { id: 'nasa-firms', label: 'NASA FIRMS thermal detections', provenance: 'NASA FIRMS', verified: true },
       ],
     },
     limitations: [
