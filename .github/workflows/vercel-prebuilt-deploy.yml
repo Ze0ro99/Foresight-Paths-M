@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: foresight-mainnet-production-deploy
@@ -30,22 +31,39 @@ jobs:
       VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
 
     steps:
-      - name: Select the exact successful Mainnet CI commit
+      - name: Select and validate the exact Mainnet CI commit
         id: target
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
             test -n "${WORKFLOW_RUN_SHA}"
-            echo "sha=${WORKFLOW_RUN_SHA}" >> "${GITHUB_OUTPUT}"
+            TARGET_SHA="${WORKFLOW_RUN_SHA}"
           else
-            echo "sha=${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+            TARGET_SHA="${GITHUB_SHA}"
+            RESPONSE="$(curl --fail --silent --show-error \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${TARGET_SHA}&per_page=100")"
+            SUCCESSFUL_CI="$(jq --arg sha "${TARGET_SHA}" \
+              '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "main" and .conclusion == "success")] | length' \
+              <<< "${RESPONSE}")"
+            if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
+              echo "::notice::Skipping scheduled/manual deployment: this exact Mainnet commit has no successful push CI run."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
           fi
+          echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
       - name: Checkout exact SHA-256 Mainnet source
         id: source
+        if: steps.target.outputs.eligible == 'true'
         shell: bash
         env:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
@@ -72,7 +90,12 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${VERCEL_TOKEN}" ]]; then
-            echo "::error::Production deployment blocked: add VERCEL_TOKEN as a GitHub Actions repository secret before running this workflow."
+            if [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
+              echo "::notice::Skipping the daily retry because VERCEL_TOKEN is not configured. No production deployment was attempted."
+              echo "ready=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+            echo "::error::Production deployment blocked: add VERCEL_TOKEN as a GitHub Actions repository secret before dispatching or deploying."
             exit 1
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
