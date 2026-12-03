@@ -9,7 +9,7 @@ VALUES
     'hazard',
     'www.gdacs.org',
     'https://www.gdacs.org/feed_reference.aspx',
-    'Current GDACS multi-hazard GeoJSON alerts for earthquakes, cyclones, floods, volcanoes, wildfires, droughts and tsunamis. Provider alert levels are preserved as categorical labels and are not a universal probability or magnitude.',
+    'Current GDACS multi-hazard GeoJSON alerts for earthquakes, cyclones, floods, volcanoes, wildfires and droughts. Provider alert levels are preserved as categorical labels and are not a universal probability or magnitude.',
     true
   )
 ON CONFLICT (source_key) DO UPDATE
