@@ -113,13 +113,13 @@ jobs:
               printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
             done
 
-      - name: Validate Wrangler configuration
-        if: steps.credentials.outputs.ready == 'true'
-        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
-
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
         run: npx opennextjs-cloudflare build
+
+      - name: Validate Wrangler configuration
+        if: steps.credentials.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
 
       - name: Upload isolated candidate Worker version (does not change production traffic)
         id: upload
@@ -160,7 +160,7 @@ jobs:
             "${WORKER_URL}/" --output "$RUNNER_TEMP/candidate-home.html"
           grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-home.html"
 
-          for route in /privacy /api/health /api/pi/verify; do
+          for route in /privacy /api/health /api/pi/verify /validation-key.txt; do
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               -o "$RUNNER_TEMP/candidate-response" -w '%{http_code}' "${WORKER_URL}${route}")"
             if [[ "$code" != "200" ]]; then
@@ -224,7 +224,7 @@ jobs:
           WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
         run: |
           set -euo pipefail
-          for route in / /privacy /api/health /api/pi/verify; do
+          for route in / /privacy /api/health /api/pi/verify /validation-key.txt; do
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               -o "$RUNNER_TEMP/production-response" -w '%{http_code}' "${WORKER_URL}${route}")"
             if [[ "$code" != "200" ]]; then
