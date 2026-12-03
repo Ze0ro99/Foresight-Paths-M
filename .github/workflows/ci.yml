@@ -30,6 +30,8 @@ jobs:
           git checkout --detach FETCH_HEAD
       - name: Validate Cloudflare deployment workflow YAML
         run: ruby -r yaml -e 'YAML.parse_file(".github/workflows/cloudflare-workers-backup.yml"); puts "Cloudflare workflow YAML syntax is valid"'
+      - name: Validate Cloudflare runtime secret sync script
+        run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
