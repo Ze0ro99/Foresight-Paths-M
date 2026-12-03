@@ -33,6 +33,7 @@ import {
   SelectedMapItem,
   TimeRangeKey,
 } from '@/lib/types';
+import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import {
@@ -708,6 +709,7 @@ export default function FullScreenMapCanvas({
 
       {/* Main Full-Screen Interactive Multi-Layer World Map */}
       <div className="relative flex-1 w-full overflow-hidden bg-[#07070B]">
+        <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} />
         <div
           dir="ltr"
           data-testid="full-screen-map"
