@@ -17,7 +17,7 @@ function gdacsUrl(now = Date.now()) {
   const url = new URL(GDACS_URL);
   const today = new Date(now).toISOString().slice(0, 10);
   const from = new Date(now - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  url.searchParams.set("eventlist", "EQ;TC;FL;VO;WF;FF;DR;TS");
+  url.searchParams.set("eventlist", "EQ;TC;FL;VO;WF;DR");
   url.searchParams.set("fromdate", from);
   url.searchParams.set("todate", today);
   url.searchParams.set("alertlevel", "green;orange;red");
