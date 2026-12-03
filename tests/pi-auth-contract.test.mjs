@@ -38,7 +38,8 @@ test('Pi verify route allows identity-only auth_me and rejects all financial act
   assert.match(route, /action !== 'auth_me'/);
   assert.match(route, /https:\/\/api\.minepi\.com\/v2\/me/);
   assert.match(route, /Authorization: 'Bearer ' \+ token/);
-  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && await isPiSubscriptionLedgerReady\(\)/);\n  assert.match(route, /paymentsEnabled,/);
+  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && await isPiSubscriptionLedgerReady\(\)/);
+  assert.match(route, /paymentsEnabled,/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
   assert.match(route, /status: 'financial_operations_disabled'/);
