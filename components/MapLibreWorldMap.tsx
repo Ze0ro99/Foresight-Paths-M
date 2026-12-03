@@ -173,7 +173,9 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
   }, [events, forecasts, globalSignals, geodesicArcs, mapReady]);
 
   useEffect(() => {
-    mapRef.current?.setLayoutProperty('satellite', 'visibility', satellite ? 'visible' : 'none');
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.setLayoutProperty('satellite', 'visibility', satellite ? 'visible' : 'none');
   }, [satellite, mapReady]);
 
   return (
