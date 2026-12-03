@@ -14,6 +14,7 @@ import {
   Globe,
   Cable,
   Compass,
+  Map as MapIcon,
   ZoomIn,
   ZoomOut,
   Cloud,
@@ -34,6 +35,8 @@ import {
   TimeRangeKey,
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
+import MapLibreCanvas from './MapLibreCanvas';
+import type { EvidenceMapPoint } from './MapLibreCanvas';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import {
@@ -200,6 +203,8 @@ export default function FullScreenMapCanvas({
   const [regionView, setRegionView] = useState<RegionViewKey>('global');
   const [zoomMult, setZoomMult] = useState(1);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mapLibreEnabled, setMapLibreEnabled] = useState(false);
+  const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
     live_events: true,
     global_sensors: true,
@@ -236,6 +241,15 @@ export default function FullScreenMapCanvas({
     const vy = Math.max(0, Math.min(MAP_H - vh, preset.centerY - vh / 2));
     return { x: vx, y: vy, w: vw, h: vh };
   }, [regionView, zoomMult]);
+
+  const mapLibreCenter = useMemo<[number, number]>(() => [
+    ((viewBox.x + viewBox.w / 2) / MAP_W) * 360 - 180,
+    90 - ((viewBox.y + viewBox.h / 2) / MAP_H) * 180,
+  ], [viewBox.x, viewBox.y, viewBox.w, viewBox.h]);
+  const mapLibreZoom = useMemo(
+    () => Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w))),
+    [viewBox.w],
+  );
 
   // Unified collision avoidance across all visible layers: events, forecasts, encrypted nodes & global sensors
   const positionedPins = useMemo<PositionedPin[]>(() => {
@@ -437,6 +451,20 @@ export default function FullScreenMapCanvas({
           >
             <Radio className="h-3 w-3" aria-hidden="true" />
             <span>{autoSenseEnabled ? copy.liveShort : copy.pausedShort}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapLibreEnabled((enabled) => !enabled)}
+            aria-pressed={mapLibreEnabled}
+            aria-label={locale === 'ar' ? 'حدود الدول' : 'Country borders'}
+            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border px-2 py-1 text-[11px] font-semibold ${
+              mapLibreEnabled
+                ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
+                : 'border-[#312E81] bg-[#0C0D16] text-[#CBD5E1]'
+            }`}
+          >
+            <MapIcon className="h-3 w-3" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'حدود الدول' : 'Borders'}</span>
           </button>
 
           {isProMode && (
@@ -650,6 +678,22 @@ export default function FullScreenMapCanvas({
               {copy.layerEncrypted} ({ENCRYPTED_MAP_NODES.length})
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setMapLibreEnabled((enabled) => !enabled)}
+            aria-pressed={mapLibreEnabled}
+            aria-label={locale === 'ar' ? 'تبديل خريطة الحدود المتجهية' : 'Toggle vector map with country borders'}
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+              mapLibreEnabled
+                ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
+                : 'border-[#2B2856] text-[#A5B4FC] hover:border-cyan-400/60'
+            }`}
+          >
+            <MapIcon className="h-3 w-3" aria-hidden="true" />
+            <span>{mapLibreEnabled
+              ? (locale === 'ar' ? 'الخريطة المتجهية' : 'Vector map')
+              : (locale === 'ar' ? 'حدود الدول' : 'Country borders')}</span>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
@@ -716,11 +760,11 @@ export default function FullScreenMapCanvas({
 
       {/* Main Full-Screen Interactive Multi-Layer World Map */}
       <div className="relative flex-1 w-full overflow-hidden bg-[#07070B]">
-        <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} />
+        <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} renderSvgMarkers={!mapLibreEnabled} onMapPointsChange={setEvidencePoints} />
         <div
           dir="ltr"
           data-testid="full-screen-map"
-          className="relative h-full w-full overflow-x-auto overflow-y-hidden sm:overflow-hidden"
+          className={`relative h-full w-full overflow-x-auto overflow-y-hidden sm:overflow-hidden ${mapLibreEnabled ? 'hidden' : ''}`}
         >
           <div className="relative h-full min-w-[780px] w-full sm:min-w-0">
             <svg
@@ -1086,8 +1130,30 @@ export default function FullScreenMapCanvas({
           </div>
         </div>
 
+        {mapLibreEnabled && (
+          <MapLibreCanvas
+            locale={locale}
+            events={events}
+            forecasts={forecasts}
+            signals={filteredSignals}
+            encryptedNodes={ENCRYPTED_MAP_NODES}
+            subseaCables={SUBSEA_CABLES}
+            chokepoints={MARITIME_CHOKEPOINTS}
+            evidencePoints={evidencePoints}
+            showEvents={displayLayers.live_events}
+            showSignals={displayLayers.global_sensors}
+            showInfrastructure={displayLayers.subsea_chokepoints}
+            showSymbolic={displayLayers.encrypted_maps}
+            filterMode={filterMode}
+            center={mapLibreCenter}
+            zoom={mapLibreZoom}
+            onSelectItem={onSelectItem}
+            onUseClassic={() => setMapLibreEnabled(false)}
+          />
+        )}
+
         {/* Gentle Top-Center Hint Banner on Desktop/Tablet when no drawer is open */}
-        {!selectedItem && (
+        {!mapLibreEnabled && !selectedItem && (
           <div
             dir={locale === 'ar' ? 'rtl' : 'ltr'}
             className="pointer-events-none absolute inset-x-0 top-3 z-20 hidden sm:flex justify-center px-3"
