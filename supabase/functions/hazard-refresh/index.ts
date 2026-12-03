@@ -2,6 +2,7 @@ import {
   normalizeUsgsFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
+  summarizeGdacsFeatures,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
   toGdacsHazardPersistenceRows,
@@ -218,12 +219,19 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
       throw new Error("GDACS_INVALID_GEOJSON");
     }
     const events = normalizeGdacsFeatures(collection.features, Date.now(), 100);
+    const diagnostics = summarizeGdacsFeatures(collection.features, events.length);
     const observedAt = new Date().toISOString();
     const rows = toGdacsHazardPersistenceRows(events, observedAt);
     // An empty, valid GeoJSON FeatureCollection is a healthy feed result.
     // The empty batch still claims the source refresh and updates last_success_at.
     const persisted = await persistBatch(base, credential, sourceKey, rows);
-    return { source: "GDACS", fetchedCount: events.length, ...persisted };
+    return {
+      source: "GDACS",
+      ...persisted,
+      status: events.length === 0 ? "empty" : (persisted.status || "ok"),
+      fetchedCount: events.length,
+      ...diagnostics,
+    };
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 80) : "GDACS_REFRESH_FAILED";
     await markError(base, credential, sourceKey, code);

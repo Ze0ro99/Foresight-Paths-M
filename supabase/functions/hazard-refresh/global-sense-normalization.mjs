@@ -209,6 +209,14 @@ function boolValue(value) {
   return null;
 }
 
+function parseGdacsTimestamp(value) {
+  if (typeof value !== 'string') return NaN;
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)
+    ? value + 'Z'
+    : value;
+  return Date.parse(normalized);
+}
+
 function gdacsHazardType(value) {
   const code = cleanText(value, 8).toUpperCase();
   if (code === 'EQ') return 'earthquake';
@@ -267,14 +275,16 @@ export function normalizeGdacsFeatures(rawFeatures, now = Date.now(), maxRecords
 
     const fromRaw = firstDefined(properties, ['fromdate', 'fromDate', 'from_date']);
     const toRaw = firstDefined(properties, ['todate', 'toDate', 'to_date']);
-    const fromMs = typeof fromRaw === 'string' ? Date.parse(fromRaw) : NaN;
-    const toMs = typeof toRaw === 'string' ? Date.parse(toRaw) : NaN;
+    const fromMs = parseGdacsTimestamp(fromRaw);
+    const toMs = parseGdacsTimestamp(toRaw);
     const modifiedRaw = firstDefined(properties, ['datemodified', 'dateModified', 'date_modified']);
-    const modifiedMs = typeof modifiedRaw === 'string' ? Date.parse(modifiedRaw) : NaN;
+    const modifiedMs = parseGdacsTimestamp(modifiedRaw);
     const eventMs = Number.isFinite(fromMs) ? fromMs : modifiedMs;
     if (!Number.isFinite(eventMs) || eventMs <= 0 || eventMs > nowMs + MAX_FUTURE_SKEW_MS) continue;
-    if (eventMs < nowMs - 7 * 24 * 60 * 60 * 1000) continue;
-    if (Number.isFinite(toMs) && toMs < nowMs - MAX_FUTURE_SKEW_MS) continue;
+    // GDACS iscurrent identifies the latest active episode. Do not interpret
+    // todate as an end time for instantaneous events such as earthquakes:
+    // their todate commonly equals fromdate even while iscurrent remains true.
+    // The upstream query is time-bounded and current-state is provider-owned.
 
     const rawAlert = cleanText(firstDefined(properties, ['alertlevel', 'alertLevel', 'alert_level']), 24);
     const alertLevel = ['green', 'orange', 'red'].includes(rawAlert.toLowerCase())
@@ -290,12 +300,16 @@ export function normalizeGdacsFeatures(rawFeatures, now = Date.now(), maxRecords
       ? severityValueRaw : null;
     const severityText = cleanText(firstDefined(severityObject, ['severitytext', 'severityText', 'text']), 120);
     const severityUnit = cleanText(firstDefined(severityObject, ['severityunit', 'severityUnit', 'unit']), 40);
-    const eventName = cleanText(firstDefined(properties, ['eventname', 'eventName', 'name', 'title']), 400);
+    const eventName = cleanText(firstDefined(properties, ['name', 'title', 'eventname', 'eventName']), 400);
     const country = cleanText(firstDefined(properties, ['country', 'countries', 'location']), 180);
     const iso3 = cleanText(firstDefined(properties, ['iso3', 'iso_3']), 3).toUpperCase() || null;
     const description = cleanText(firstDefined(properties, ['description', 'summary', 'comment']), 1200) || null;
     const rawUrl = firstDefined(properties, ['reporturl', 'reportUrl', 'link', 'url', 'detailsUrl']);
-    const url = safeHttpUrl(rawUrl) || 'https://www.gdacs.org/feed_reference.aspx';
+    const nestedUrl = rawUrl && typeof rawUrl === 'object' && !Array.isArray(rawUrl)
+      ? firstDefined(rawUrl, ['report', 'details', 'geometry'])
+      : undefined;
+    const url = safeHttpUrl(rawUrl) || safeHttpUrl(nestedUrl)
+      || 'https://www.gdacs.org/feed_reference.aspx';
     const externalId = 'gdacs-' + eventId + (episodeId ? '-' + episodeId : '');
     const title = eventName || gdacsEventTypeName(eventType) + ' alert ' + eventId;
     const record = {
@@ -365,4 +379,53 @@ export function toGdacsHazardPersistenceRows(events, observedAt) {
   })).filter((row) => row.external_id && row.title &&
     Number.isFinite(row.latitude) && Number.isFinite(row.longitude) &&
     Number.isFinite(Date.parse(row.occurred_at)));
+}
+
+
+export function summarizeGdacsFeatures(features, normalizedCount) {
+  const safeFeatures = Array.isArray(features) ? features : [];
+  const allowed = [
+    'eventid', 'event_id', 'eventId',
+    'eventtype', 'event_type', 'eventType',
+    'episodeid', 'episode_id', 'episodeId',
+    'name', 'eventname', 'event_name', 'eventName',
+    'iscurrent', 'is_current', 'isCurrent',
+    'alertlevel', 'alert_level', 'alertLevel',
+    'fromdate', 'from_date', 'fromDate',
+    'todate', 'to_date', 'toDate',
+    'datemodified', 'date_modified', 'dateModified',
+    'country', 'iso3',
+    'reportUrl', 'reporturl', 'detailsUrl',
+  ];
+  const samples = safeFeatures.slice(0, 3).map((feature) => {
+    const properties = feature?.properties && typeof feature.properties === 'object'
+      && !Array.isArray(feature.properties) ? feature.properties : {};
+    const selected = {};
+    for (const key of allowed) {
+      if (Object.prototype.hasOwnProperty.call(properties, key)) {
+        const value = properties[key];
+        selected[key] = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+          ? String(value).slice(0, 180)
+          : value === null ? null : Array.isArray(value) ? '[array]' : '[object]';
+      }
+    }
+    return {
+      geometryType: typeof feature?.geometry?.type === 'string' ? feature.geometry.type : 'none',
+      propertyKeys: Object.keys(properties).slice(0, 60),
+      selectedProperties: selected,
+      coordinateShape: Array.isArray(feature?.geometry?.coordinates)
+        ? feature.geometry.coordinates.length === 0
+          ? 'none'
+          : Array.isArray(feature.geometry.coordinates[0])
+            ? Array.isArray(feature.geometry.coordinates[0][0]) ? 'nested-3d' : 'nested-2d'
+            : 'flat'
+        : 'none',
+    };
+  });
+  return {
+    upstreamFeatureCount: safeFeatures.length,
+    normalizedEventCount: Number.isSafeInteger(normalizedCount) && normalizedCount >= 0 ? normalizedCount : 0,
+    rejectedFeatureCount: Math.max(0, safeFeatures.length - (Number.isSafeInteger(normalizedCount) && normalizedCount >= 0 ? normalizedCount : 0)),
+    sampleFeatures: samples,
+  };
 }

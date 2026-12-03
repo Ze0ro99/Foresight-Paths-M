@@ -4,6 +4,7 @@ import {
   normalizeUsgsFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
+  summarizeGdacsFeatures,
   classifyEonetHazard,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
@@ -236,10 +237,10 @@ test('rejects GDACS non-current, expired, malformed and non-point features witho
   const now = Date.parse('2026-12-03T07:00:00Z');
   assert.deepEqual(normalizeGdacsFeatures([
     gdacsFeature({ properties: { iscurrent: 'false' } }),
-    gdacsFeature({ properties: { todate: '2026-12-02T00:00:00Z' } }),
+    gdacsFeature({ properties: { iscurrent: 'false', todate: '2026-12-02T00:00:00Z' } }),
     gdacsFeature({ geometry: { type: 'Polygon', coordinates: [] } }),
     gdacsFeature({ geometry: { type: 'Point', coordinates: [181, 10] } }),
-    gdacsFeature({ properties: { fromdate: '2026-11-01T00:00:00Z' } }),
+    gdacsFeature({ properties: { fromdate: '2026-11-01T00:00:00Z', iscurrent: 'false' } }),
     gdacsFeature({ properties: { eventid: '' } }),
   ], now), []);
 });
@@ -262,4 +263,68 @@ test('GDACS persistence rejects missing coordinates and malformed source timesta
     id: 'gdacs-bad', eventType: 'EQ', title: 'Bad', alertLevel: 'red',
     lat: null, lng: null, occurredAt: 'not-a-date',
   }], '2026-12-03T07:01:00Z'), []);
+});
+
+
+test('GDACS diagnostics distinguish an empty provider response from rejected source features', () => {
+  const empty = summarizeGdacsFeatures([], 0);
+  assert.equal(empty.upstreamFeatureCount, 0);
+  assert.equal(empty.normalizedEventCount, 0);
+  assert.equal(empty.rejectedFeatureCount, 0);
+  assert.deepEqual(empty.sampleFeatures, []);
+
+  const rejected = summarizeGdacsFeatures([{
+    type: 'Feature',
+    geometry: { type: 'MultiPolygon', coordinates: [] },
+    properties: { eventid: 1234, eventtype: 'EQ', iscurrent: 'true', name: 'Example' },
+  }], 0);
+  assert.equal(rejected.upstreamFeatureCount, 1);
+  assert.equal(rejected.normalizedEventCount, 0);
+  assert.equal(rejected.rejectedFeatureCount, 1);
+  assert.equal(rejected.sampleFeatures[0].geometryType, 'MultiPolygon');
+  assert.equal(rejected.sampleFeatures[0].selectedProperties.eventid, '1234');
+  assert.equal(rejected.sampleFeatures[0].selectedProperties.iscurrent, 'true');
+  assert.equal(rejected.sampleFeatures[0].coordinateShape, 'none');
+});
+
+
+test('retains current instantaneous GDACS earthquakes when provider todate equals fromdate', () => {
+  const raw = {
+    type: 'Feature',
+    bbox: [-102.7044, -35.7254, -102.7044, -35.7254],
+    geometry: { type: 'Point', coordinates: [-102.7044, -35.7254] },
+    properties: {
+      eventtype: 'EQ',
+      eventid: 1580692,
+      episodeid: 1750363,
+      eventname: '',
+      name: 'Earthquake in Southeast Of Easter Island',
+      description: 'Earthquake in Southeast Of Easter Island',
+      url: {
+        geometry: 'https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1580692&episodeid=1750363',
+        report: 'https://www.gdacs.org/report.aspx?eventid=1580692&episodeid=1750363&eventtype=EQ',
+        details: 'https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1580692',
+      },
+      alertlevel: 'Green',
+      alertscore: 1,
+      iscurrent: 'true',
+      country: 'Southeast Of Easter Island',
+      fromdate: '2026-12-03T02:57:05',
+      todate: '2026-12-03T02:57:05',
+      datemodified: '2026-12-03T05:02:10',
+      iso3: '',
+      severitydata: { severity: 5.6, severitytext: 'Magnitude 5.6M, Depth:10km', severityunit: 'M' },
+    },
+  };
+  const [event] = normalizeGdacsFeatures([raw], Date.parse('2026-12-03T05:39:38Z'));
+  assert.equal(event.eventId, '1580692');
+  assert.equal(event.episodeId, '1750363');
+  assert.equal(event.title, 'Earthquake in Southeast Of Easter Island');
+  assert.equal(event.alertLevel, 'green');
+  assert.equal(event.lat, -35.7254);
+  assert.equal(event.lng, -102.7044);
+  assert.equal(event.occurredAt, '2026-12-03T02:57:05.000Z');
+  assert.equal(event.observedAt, '2026-12-03T05:02:10.000Z');
+  assert.equal(event.endAt, '2026-12-03T02:57:05.000Z');
+  assert.equal(event.url, 'https://www.gdacs.org/report.aspx?eventid=1580692&episodeid=1750363&eventtype=EQ');
 });
