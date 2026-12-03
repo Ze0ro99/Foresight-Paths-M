@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getGeminiModel } from '@/lib/gemini-config.mjs';
+import { isPiSubscriptionLedgerReady } from '@/lib/pi-mainnet-payments.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   const pi = getPiGatewayReadiness();
+  const paymentsReady = pi.paymentsEnabled && await isPiSubscriptionLedgerReady();
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
   const status = pi.mainnetIdentityReady ? 'operational_with_restricted_features' : 'setup_incomplete';
   return NextResponse.json({
@@ -24,8 +26,8 @@ export async function GET() {
       newsAndGlobalSignals: 'source_availability_varies',
       agents: 'preview_only',
       smartContracts: 'draft_only',
-      payments: pi.paymentsEnabled ? 'configured_not_runtime_verified' : 'disabled',
-      subscriptions: pi.paymentsEnabled ? 'manual_monthly_purchase_ready_for_verification' : 'preview_only',
+      payments: paymentsReady ? 'configured_not_runtime_verified' : 'disabled',
+      subscriptions: paymentsReady ? 'manual_monthly_purchase_ready_for_verification' : 'preview_only',
       a2u: 'disabled',
       signing: 'disabled',
       transfers: 'disabled',
