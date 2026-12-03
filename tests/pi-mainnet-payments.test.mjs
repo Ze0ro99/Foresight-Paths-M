@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  PI_MONTHLY_PASS,
+  amountToStroops,
+  getPiPaymentConfiguration,
+  validateMonthlyPayment,
+} from '../lib/pi-mainnet-payments.mjs';
+
+const validPayment = {
+  identifier: 'payment-12345678',
+  user_uid: 'pi-user-123',
+  amount: 0.0001,
+  memo: PI_MONTHLY_PASS.memo,
+  metadata: { ...PI_MONTHLY_PASS.metadata },
+  to_address: 'G' + 'A'.repeat(55),
+  direction: 'user_to_app',
+  network: 'Pi Network',
+  status: { developer_approved: false, developer_completed: false, cancelled: false, user_cancelled: false },
+  transaction: null,
+};
+
+test('0.0001 Pi is exactly 1,000 stroops', () => {
+  assert.equal(amountToStroops(0.0001), 1000n);
+  assert.equal(PI_MONTHLY_PASS.amountStroops, 1000n);
+});
+
+test('rejects values that cannot be represented as whole stroops', () => {
+  assert.equal(amountToStroops(0.00010001), null);
+  assert.equal(amountToStroops(Number.NaN), null);
+  assert.equal(amountToStroops(-0.0001), null);
+});
+
+test('requires a correctly configured Mainnet payment gate and app wallet', () => {
+  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'true', PI_API_KEY: 'server-key', PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55) }).configured, true);
+  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'false', PI_API_KEY: 'server-key', PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55) }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'true', PI_API_KEY: 'server-key' }).configured, false);
+});
+
+test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
+  assert.deepEqual(validateMonthlyPayment(validPayment, 'pi-user-123', validPayment.to_address), { ok: true, error: null });
+  assert.equal(validateMonthlyPayment({ ...validPayment, network: 'Pi Testnet' }, 'pi-user-123').ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, direction: 'app_to_user' }, 'pi-user-123').ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, user_uid: 'other-user' }, 'pi-user-123').ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, amount: 0.001 }, 'pi-user-123').ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, metadata: { ...validPayment.metadata, durationDays: 365 } }, 'pi-user-123').ok, false);
+  assert.equal(validateMonthlyPayment({ ...validPayment, to_address: 'G' + 'B'.repeat(55) }, 'pi-user-123', validPayment.to_address).ok, false);
+});
