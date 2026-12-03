@@ -429,7 +429,8 @@ export type MapLayerKey =
   | 'live_events'
   | 'global_sensors'
   | 'subsea_chokepoints'
-  | 'encrypted_maps';
+  | 'encrypted_maps'
+  | 'africa_country_borders';
 
 export type TimeRangeKey = '1h' | '6h' | '24h' | '48h' | '7d' | 'all';
 
