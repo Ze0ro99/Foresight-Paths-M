@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   schedule:
     # Retry once daily after the Vercel Hobby deployment quota can replenish.
-    - cron: '15 10 * * *'
+    - cron: '15 17 * * *'
 
 permissions:
   contents: read
