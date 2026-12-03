@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
   const eonetTerms: Record<string, string[]> = {
     fire: ['wildfire', 'fire'], wildfire: ['wildfire', 'fire'], flood: ['flood'],
     storm: ['storm'], volcano: ['volcano'], earthquake: ['earthquake'],
-    landslide: ['landslide'], drought: ['drought'], other: [],
+    landslide: ['landslide'], drought: ['drought'],
   };
   if (coordinates && Object.prototype.hasOwnProperty.call(eonetTerms, eventType) && eventType !== 'earthquake') {
     try {
@@ -175,7 +175,6 @@ export async function POST(request: NextRequest) {
     mediaDomains: mediaEvidence.distinctPublisherDomains,
     directGeoMatches: allGeoMatches.length,
     sourcesAvailable: [usgsStatus, eonetStatus, firmsStatus].filter((status) => status === 'ok').length,
-    eventType,
   });
 
   const geojson = buildGeoJsonFeatures({ location, coordinates }, earthquakeMatches);
