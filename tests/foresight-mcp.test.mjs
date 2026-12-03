@@ -36,6 +36,13 @@ test('MCP argument normalization clamps limits and validates enumerated filters'
   assert.equal(normalizeForesightMcpArguments('get_active_hazards', { table: 'users' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('get_risk_assessments', { evidenceClass: 'private' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('unknown_tool', {}).ok, false);
+  assert.deepEqual(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '0.25', periods: 12 }), {
+    ok: true,
+    value: { amountPi: '0.25', periods: 12 },
+  });
+  assert.equal(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '0' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '1.12345678' }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '1', periods: 121 }).ok, false);
 });
 
 test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
@@ -69,4 +76,13 @@ test('public MCP never exposes demo risk assessments or scenario snapshots', asy
   const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
   assert.match(route, /get_risk_assessments:[\s\S]*?filters: \(args:[\s\S]*?is_demo: 'eq\\.false'/);
   assert.match(route, /get_scenario_forecasts:[\s\S]*?filters: \(\) => \(\{ is_demo: 'eq\\.false' \}\)/);
+});
+
+test('Pi Mainnet fee quote MCP tool is read-only and exposes no payment action', () => {
+  const tool = FORESIGHT_MCP_TOOLS.find((item) => item.name === 'get_pi_mainnet_fee_quote');
+  assert.ok(tool);
+  assert.equal(tool.annotations.readOnlyHint, true);
+  assert.equal(tool.annotations.destructiveHint, false);
+  assert.deepEqual(tool.inputSchema.required, ['amountPi']);
+  assert.equal(tool.inputSchema.additionalProperties, false);
 });
