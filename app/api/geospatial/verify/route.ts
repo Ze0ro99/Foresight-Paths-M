@@ -114,8 +114,14 @@ export async function POST(request: NextRequest) {
 
   const geojson = buildGeoJsonFeatures({ location, coordinates }, earthquakeMatches);
 
+  const requiredSourceStatuses = [mediaStatus, ...(eventType === 'earthquake' && coordinates ? [usgsStatus] : [])];
+  const availableSourceCount = requiredSourceStatuses.filter((status) => status === 'ok').length;
+  const overallStatus = availableSourceCount === requiredSourceStatuses.length
+    ? 'ok'
+    : availableSourceCount > 0 ? 'partial' : 'unavailable';
+
   return json({
-    status: mediaStatus === 'ok' || usgsStatus === 'ok' ? 'partial' : 'unavailable',
+    status: overallStatus,
     generatedAt: new Date().toISOString(),
     query: { title, location, eventType, coordinates },
     location: {
