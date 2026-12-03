@@ -36,6 +36,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" dir="ltr">
       <head>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css" />
+        <Script
+          id="maplibre-gl"
+          src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js"
+          strategy="beforeInteractive"
+        />
         <Script
           id="pi-browser-sdk"
           src="https://sdk.minepi.com/pi-sdk.js"
