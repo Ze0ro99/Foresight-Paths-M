@@ -21,6 +21,7 @@ export interface EvidenceMapPoint {
   source: string;
   detail: string;
   url?: string | null;
+  observedAt?: string;
 }
 
 type FeatureKind =
@@ -324,6 +325,8 @@ export default function MapLibreCanvas({
       point.status === 'verified' ? 'source_match' : 'reported_not_verified',
       '',
       point.url || '',
+      '',
+      point.observedAt || '',
     ));
 
     return { type: 'FeatureCollection', features };
