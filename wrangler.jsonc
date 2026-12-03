@@ -43,5 +43,13 @@
       "enabled": true,
       "head_sampling_rate": 0.1
     }
+  },
+  "secrets": {
+    "required": [
+      "PI_APP_SESSION_SECRET",
+      "PI_APP_VALIDATION_KEY",
+      "SUPABASE_SECRET_KEY",
+      "GEMINI_API_KEY"
+    ]
   }
 }
