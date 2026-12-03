@@ -67,7 +67,7 @@ const DATASETS = {
     table: 'scenario_snapshots',
     select: 'title,narrative,horizon,probability,impact_score,evidence_class,generated_at,is_demo',
     order: 'generated_at.desc',
-    filters: () => ({}),
+    filters: () => ({ is_demo: 'eq.false' }),
   },
   get_source_status: {
     table: 'source_registry',
