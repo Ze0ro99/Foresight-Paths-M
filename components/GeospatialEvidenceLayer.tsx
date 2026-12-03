@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Crosshair, Layers3, LoaderCircle, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import type { EvidenceMapPoint } from './MapLibreCanvas';
 
 type ViewBox = { x: number; y: number; w: number; h: number };
 type Match = { id: string; title: string; place: string; magnitude: number | null; occurredAt: string; distanceKm: number; url: string | null; coordinates: { lat: number; lng: number } };
@@ -17,7 +18,12 @@ type Result = {
   };
   sources: { acled: { status: string }; nasaFirms: { status: string }; gdacs: { status: string } };
 };
-interface Props { locale: AppLocale; viewBox: ViewBox }
+interface Props {
+  locale: AppLocale;
+  viewBox: ViewBox;
+  renderSvgMarkers?: boolean;
+  onMapPointsChange?: (points: EvidenceMapPoint[]) => void;
+}
 
 const MAP_W = 1200;
 const MAP_H = 580;
@@ -28,7 +34,7 @@ function project(lat: number, lng: number) {
   };
 }
 
-export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
+export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMarkers = true, onMapPointsChange }: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -59,6 +65,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
     event.preventDefault();
     setError('');
     setResult(null);
+    onMapPointsChange?.([]);
     if ((latitude.trim() && !longitude.trim()) || (!latitude.trim() && longitude.trim())) {
       setError(ar ? 'أدخل خط العرض والطول معًا.' : 'Enter both coordinates, or leave both blank.');
       return;
@@ -83,7 +90,32 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
           ? (ar ? 'تم بلوغ حد الطلبات. حاول لاحقًا.' : 'Rate limit reached. Try again shortly.')
           : (ar ? 'تعذر إكمال التحقق من المصادر.' : 'Source verification failed.'));
       }
-      setResult(payload as Result);
+      const parsed = payload as Result;
+      const mapPoints: EvidenceMapPoint[] = [];
+      if (parsed.location.coordinates) {
+        mapPoints.push({
+          id: 'reported-location',
+          lat: parsed.location.coordinates.lat,
+          lng: parsed.location.coordinates.lng,
+          title: ar ? 'الموقع المبلّغ عنه' : 'Reported location',
+          status: 'reported',
+          source: ar ? 'إحداثيات مقدّمة من المستخدم' : 'User-supplied coordinates',
+          detail: ar ? 'إحداثيات البلاغ — غير متحققة بصورة مستقلة' : 'Reported coordinates — not independently verified',
+        });
+      }
+      parsed.evidence.geospatial.matches.forEach((match) => mapPoints.push({
+        id: match.id,
+        lat: match.coordinates.lat,
+        lng: match.coordinates.lng,
+        title: match.title || match.place,
+        status: 'verified',
+        source: 'USGS',
+        detail: (ar ? 'مطابقة قريبة · ' : 'Nearby source match · ') + match.distanceKm + ' km · ' + (match.magnitude === null ? 'M —' : 'M ' + match.magnitude),
+        url: match.url,
+        observedAt: match.occurredAt,
+      }));
+      onMapPointsChange?.(mapPoints);
+      setResult(parsed);
       setShowOnMap(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (ar ? 'حدث خطأ غير متوقع.' : 'Unexpected error.'));
@@ -98,7 +130,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30">
-      {markers.length > 0 && (
+      {renderSvgMarkers && markers.length > 0 && (
         <svg aria-label={ar ? 'طبقة نتائج التحقق الجغرافي' : 'Geospatial verification result layer'}
           viewBox={[viewBox.x, viewBox.y, viewBox.w, viewBox.h].join(' ')}
           preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
