@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Vercel intentionally redacts sensitive env values from CLI pulls. Keep this optional backup disabled unless runtime secrets are separately provisioned as GitHub Actions secrets.\n    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.CLOUDFLARE_BACKUP_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
