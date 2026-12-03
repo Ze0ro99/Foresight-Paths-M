@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { headers } from 'next/headers';
 import { Analytics } from '@vercel/analytics/next';
 import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
+import LanguagePreferenceControl from '@/components/LanguagePreferenceControl';
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         className="bg-[#07070B] text-[#F3F4F6] antialiased selection:bg-[#9333EA]/30 selection:text-white"
       >
         {children}
+        <LanguagePreferenceControl />
         <PiAppStudioSignIn />
         <Analytics />
       </body>
