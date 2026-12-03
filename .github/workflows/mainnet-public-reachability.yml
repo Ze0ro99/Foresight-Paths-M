@@ -52,7 +52,7 @@ jobs:
           vercel whoami --token="$VERCEL_TOKEN" >/dev/null
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      - name: Verify expected Vercel secrets were pulled (values stay hidden)
+      - name: Verify expected Vercel secret names exist (values intentionally redacted)
         shell: bash
         run: |
           set -euo pipefail
@@ -63,7 +63,7 @@ jobs:
               echo "::error::Vercel Production environment is missing or blank for ${name}."
               exit 1
             fi
-            echo "${name}: pulled from Vercel Production"
+            echo "${name}: configured in Vercel Production; CLI value redacted"
           done
 
       - name: Smoke-test public production routes without Vercel authentication bypass
