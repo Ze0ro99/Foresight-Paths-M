@@ -142,20 +142,28 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         }, {
           onReadyForServerApproval: (paymentId: string) => {
             void postPayment('/api/pi/subscriptions/approve', authToken, { paymentId })
-              .then(() => setMessage(ar ? 'تم اعتماد الدفع؛ أكمل التأكيد داخل محفظة Pi.' : 'Payment approved. Confirm it in your Pi Wallet.'))
-              .catch((reason: unknown) => finish(() => reject(reason instanceof Error ? reason : new Error('Payment approval failed.'))));
+              .then(() => {
+                setError('');
+                setMessage(ar ? 'تم اعتماد الدفع؛ أكمل التأكيد داخل محفظة Pi.' : 'Payment approved. Confirm it in your Pi Wallet.');
+              })
+              .catch((reason: unknown) => {
+                setError(reason instanceof Error ? reason.message : 'Pi approval is temporarily unavailable. Pi will retry.');
+              });
           },
           onReadyForServerCompletion: (paymentId: string, txid: string) => {
             void postPayment('/api/pi/subscriptions/complete', authToken, { paymentId, txid })
               .then(async (result) => {
                 const expiry = result.entitlement?.expiresAt;
+                setError('');
                 setMessage(ar
                   ? `تم تأكيد الدفع وتفعيل الاشتراك حتى ${typeof expiry === 'string' ? new Date(expiry).toLocaleString('ar') : 'تاريخ الانتهاء'}.`
                   : `Payment confirmed. Premium access is active until ${typeof expiry === 'string' ? new Date(expiry).toLocaleString() : 'the expiry date'}.`);
                 await refresh();
                 finish(resolve);
               })
-              .catch((reason: unknown) => finish(() => reject(reason instanceof Error ? reason : new Error('Payment completion failed.'))));
+              .catch((reason: unknown) => {
+                setError(reason instanceof Error ? reason.message : 'Pi completion is temporarily unavailable. Pi will retry.');
+              });
           },
           onCancel: () => finish(() => reject(new Error(ar ? 'تم إلغاء الدفع. لم يتم تفعيل الاشتراك.' : 'Payment was cancelled. No subscription was activated.'))),
           onError: (reason: Error) => finish(() => reject(new Error(reason?.message || 'Pi payment failed.'))),
@@ -223,8 +231,8 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {(ar
-          ? ['تحليلات الخريطة الحية وتحديثات أسرع', 'اقتراحات تحسين التطبيقات بالذكاء الاصطناعي', 'معاينة الوكلاء وإمكانيات التأجير', 'استوديو مسودات العقود الذكية']
-          : ['Live-map analytics and faster refresh', 'AI application improvement recommendations', 'Agent marketplace and rental previews', 'Smart-contract draft studio']
+          ? ['تحليلات AI متقدمة للأحداث والخرائط', 'اقتراحات تحسين التطبيقات بالذكاء الاصطناعي', 'مساحة عمل متقدمة للوكلاء', 'محتوى عام وقوالب العقود تبقى متاحة للمعاينة']
+          : ['Advanced AI event and map analysis', 'AI application improvement recommendations', 'Advanced agent workbench access', 'Public agent and contract drafts remain available as previews']
         ).map((feature) => (
           <div key={feature} className="rounded-lg border border-white/10 bg-white/[0.025] p-2.5 text-xs text-slate-200">{feature}</div>
         ))}
