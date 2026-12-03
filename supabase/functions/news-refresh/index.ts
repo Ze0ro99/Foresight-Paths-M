@@ -8,8 +8,12 @@ import {
   classifyGdeltUpstreamError,
   normalizeGdeltArticles,
   normalizeRssArticles,
+  normalizeWhoDiseaseOutbreakNews,
+  normalizeNasaCneosFireballs,
   toGdeltPersistenceRows,
   toRssPersistenceRows,
+  toWhoDiseaseOutbreakPersistenceRows,
+  toNasaCneosPersistenceRows,
 } from "./workbench.mjs";
 
 const CORS_HEADERS = {
@@ -27,6 +31,80 @@ const BBC_RSS_FEEDS = [
 ];
 const MAX_BODY_BYTES = 1024;
 const CACHE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+const WHO_DON_REFRESH_INTERVAL_SECONDS = 1800;
+const NASA_CNEOS_REFRESH_INTERVAL_SECONDS = 21600;
+const WHO_DON_URL = "https://www.who.int/api/hubs/diseaseoutbreaknews";
+
+function nasaCneosUrl() {
+  const url = new URL("https://ssd-api.jpl.nasa.gov/fireball.api");
+  url.searchParams.set("limit", "100");
+  url.searchParams.set("req-loc", "true");
+  url.searchParams.set("date-min", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10));
+  return url.toString();
+}
+
+async function refreshOfficialNewsSource(
+  base: string,
+  credential: { key: string; legacy: boolean },
+  sourceKey: string,
+  intervalSeconds: number,
+  endpoint: string,
+  normalize: (payload: unknown, now?: number) => Array<{ id: string }>,
+  toRows: (items: Array<{ id: string }>) => Array<Record<string, unknown>>,
+) {
+  try {
+    const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh", {
+      p_source_key: sourceKey,
+      p_min_interval_seconds: intervalSeconds,
+    }, 1500);
+    if (claimed !== true) return;
+
+    const response = await fetch(endpoint, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) throw new Error(sourceKey.toUpperCase().replace(/-/g, "_") + "_UPSTREAM_HTTP_" + response.status);
+    const raw = await response.text();
+    if (raw.length > 2_000_000) throw new Error(sourceKey.toUpperCase().replace(/-/g, "_") + "_RESPONSE_TOO_LARGE");
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new Error(sourceKey.toUpperCase().replace(/-/g, "_") + "_INVALID_JSON");
+    }
+    const records = normalize(payload, Date.now());
+    const rows = toRows(records);
+    if (rows.length === 0) throw new Error(sourceKey.toUpperCase().replace(/-/g, "_") + "_NO_VALID_RECORDS");
+    await adminRpc<number>(base, credential, "ingest_news_batch", {
+      p_source_key: sourceKey,
+      p_rows: rows,
+    }, 4500);
+  } catch (error) {
+    const code = error instanceof Error ? error.message.slice(0, 80) : "OFFICIAL_SOURCE_REFRESH_FAILED";
+    await markSourceError(base, credential, code, sourceKey);
+  }
+}
+
+async function refreshSupplementalOfficialSources(
+  base: string,
+  credential: { key: string; legacy: boolean },
+) {
+  await Promise.all([
+    refreshOfficialNewsSource(
+      base, credential, "who-disease-outbreak-news",
+      WHO_DON_REFRESH_INTERVAL_SECONDS, WHO_DON_URL,
+      normalizeWhoDiseaseOutbreakNews, toWhoDiseaseOutbreakPersistenceRows,
+    ),
+    refreshOfficialNewsSource(
+      base, credential, "nasa-cneos-fireballs",
+      NASA_CNEOS_REFRESH_INTERVAL_SECONDS, nasaCneosUrl(),
+      normalizeNasaCneosFireballs, toNasaCneosPersistenceRows,
+    ),
+  ]);
+}
+
 const CATEGORIES = new Set([
   "disasters", "conflict", "politics", "economy", "health", "cyber", "science", "energy", "other",
 ]);
@@ -315,6 +393,10 @@ Deno.serve(async (request: Request) => {
   if (!base || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !credential) {
     return json({ ok: false, error: "The source-ingestion service is not configured." }, 503);
   }
+
+  // Refresh official health and atmospheric-observation sources independently.
+  // A failure in either supplemental feed must not block the GDELT/BBC news path.
+  await refreshSupplementalOfficialSources(base, credential);
 
   try {
     const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh", {
