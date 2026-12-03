@@ -55,7 +55,7 @@ jobs:
             if [[ -z "${!name:-}" ]]; then missing+=("${name}"); fi
           done
           if (( ${#missing[@]} > 0 )); then
-            printf '::error::Missing GitHub Actions repository secrets required for Cloudflare runtime: %s\\n' "${missing[*]}"
+            printf '::error::Missing GitHub Actions repository secrets required for Cloudflare runtime: %s\n' "${missing[*]}"
             echo "::notice::Add these values under Settings → Secrets and variables → Actions. Do not paste them into chat or commit them."
             exit 1
           fi
@@ -63,7 +63,7 @@ jobs:
             echo "::error::PI_APP_SESSION_SECRET must contain at least 32 characters."
             exit 1
           fi
-          if [[ "${PI_APP_VALIDATION_KEY}" == *$'\\n'* || "${PI_APP_VALIDATION_KEY}" == *$'\\r'* ]]; then
+          if [[ "${PI_APP_VALIDATION_KEY}" == *$'\n'* || "${PI_APP_VALIDATION_KEY}" == *$'\r'* ]]; then
             echo "::error::PI_APP_VALIDATION_KEY must be a single-line validation token."
             exit 1
           fi
@@ -78,10 +78,10 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/mainnet-source.tar.gz"
-          curl --fail --silent --show-error --location --retry 3 \\
-            -H "Authorization: Bearer ${GH_TOKEN}" \\
-            -H "Accept: application/vnd.github+json" \\
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \\
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${TARGET_SHA}" \
             --output "${archive}"
           tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
           test -f package-lock.json
