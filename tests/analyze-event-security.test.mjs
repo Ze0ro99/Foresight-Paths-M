@@ -6,6 +6,7 @@ const route = await readFile(new URL('../app/api/analyze-event/route.ts', import
 
 test('Gemini event analysis requires a verified Pi app session', () => {
   assert.match(route, /PI_APP_SESSION_COOKIE/);
+  assert.match(route, /foresight_pi_oauth_session/);
   assert.match(route, /openPiAppStudioSession\(/);
   assert.match(route, /PI_APP_SESSION_SECRET/);
   assert.match(route, /https:\/\/api\.minepi\.com\/v2\/me/);
