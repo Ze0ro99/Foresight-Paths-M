@@ -77,16 +77,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node <<'NODE' >> "$GITHUB_ENV"
-          import fs from 'node:fs';
-          const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
-          for (const [key, value] of Object.entries(config.vars ?? {})) {
-            if (typeof value !== 'string' || /[\\r\\n]/.test(value)) {
-              throw new Error('Wrangler vars must be single-line strings for the build environment.');
-            }
-            process.stdout.write(`${key}=${value}\\n`);
-          }
-          NODE
+          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
+            while IFS=$'\t' read -r key value; do
+              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            done
 
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
