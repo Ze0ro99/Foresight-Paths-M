@@ -34,6 +34,7 @@ import {
   TimeRangeKey,
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
+import MapLibreWorldMap from './MapLibreWorldMap';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import {
@@ -189,6 +190,7 @@ export default function FullScreenMapCanvas({
   hasMoreSeedEvents,
 }: FullScreenMapCanvasProps) {
   const [filterMode, setFilterMode] = useState<MapFilterMode>('all');
+  const [mapEngine, setMapEngine] = useState<'legacy' | 'maplibre'>('legacy');
   const [timeRange, setTimeRange] = useState<TimeRangeKey>('all');
   const [regionView, setRegionView] = useState<RegionViewKey>('global');
   const [zoomMult, setZoomMult] = useState(1);
@@ -709,13 +711,18 @@ export default function FullScreenMapCanvas({
 
       {/* Main Full-Screen Interactive Multi-Layer World Map */}
       <div className="relative flex-1 w-full overflow-hidden bg-[#07070B]">
-        <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} />
+        <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} showMapMarkers={mapEngine === 'legacy'} />
+        <div className="absolute bottom-3 right-3 z-40 flex items-center gap-1 rounded-lg border border-white/15 bg-[#080D16]/95 p-1 shadow-xl">
+          <button type="button" onClick={() => setMapEngine('legacy')} aria-pressed={mapEngine === 'legacy'} className={`rounded px-2.5 py-1.5 text-[11px] font-semibold ${mapEngine === 'legacy' ? 'bg-violet-700 text-white' : 'text-slate-300 hover:bg-white/10'}`}>{locale === 'ar' ? 'الخريطة الحالية' : 'Classic'}</button>
+          <button type="button" onClick={() => setMapEngine('maplibre')} aria-pressed={mapEngine === 'maplibre'} className={`rounded px-2.5 py-1.5 text-[11px] font-semibold ${mapEngine === 'maplibre' ? 'bg-cyan-700 text-white' : 'text-slate-300 hover:bg-white/10'}`}>MapLibre</button>
+        </div>
+        {mapEngine === 'maplibre' && <MapLibreWorldMap locale={locale} events={events} forecasts={forecasts} globalSignals={filteredSignals} geodesicArcs={geodesicArcs} onSelectItem={onSelectItem} />}
         <div
           dir="ltr"
           data-testid="full-screen-map"
           className="relative h-full w-full overflow-x-auto overflow-y-hidden sm:overflow-hidden"
         >
-          <div className="relative h-full min-w-[780px] w-full sm:min-w-0">
+          <div className={`relative h-full min-w-[780px] w-full sm:min-w-0 ${mapEngine === 'maplibre' ? 'invisible pointer-events-none' : ''}`}>
             <svg
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
               preserveAspectRatio="none"
