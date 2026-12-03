@@ -21,7 +21,7 @@ test('SoloHost configures only the allowlisted read-only Foresight MCP tools', (
   assert.match(compose, /FORESIGHT_MCP_URL/);
   assert.match(compose, /foresight_paths/);
   assert.match(compose, /get_global_news.*get_active_hazards.*get_risk_assessments.*get_source_status.*get_scenario_forecasts.*get_read_only_agent_templates.*get_pi_mainnet_fee_quote/s);
-  assert.match(options, /https:\/\/foresight-paths-mainnet\.vercel\.app\/api\/mcp/);
+  assert.match(options, /https:\/\/foresight-paths-mainnet-ze0ro99s-projects\.vercel\.app\/api\/mcp/);
   assert.match(options, /name: FORESIGHT_MCP_URL[\s\S]*type: hidden/);
   assert.match(readme, /one-way, read-only MCP connection/);
 });
