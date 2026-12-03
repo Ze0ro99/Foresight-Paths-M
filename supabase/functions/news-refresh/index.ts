@@ -44,14 +44,14 @@ function nasaCneosUrl() {
   return url.toString();
 }
 
-async function refreshOfficialNewsSource(
+async function refreshOfficialNewsSource<T extends { id: string }>(
   base: string,
   credential: { key: string; legacy: boolean },
   sourceKey: string,
   intervalSeconds: number,
   endpoint: string,
-  normalize: (payload: unknown, now?: number) => Array<{ id: string }>,
-  toRows: (items: Array<{ id: string }>) => Array<Record<string, unknown>>,
+  normalize: (payload: unknown, now?: number) => T[],
+  toRows: (items: T[]) => Array<Record<string, unknown>>,
 ) {
   try {
     const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh", {
