@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   FORESIGHT_MCP_PROTOCOL_VERSION,
   FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
@@ -62,4 +63,10 @@ test('MCP rate limiter bounds repeated calls and resets after its window', () =>
   assert.equal(consume('client-a', 1001).allowed, true);
   assert.deepEqual(consume('client-a', 1002), { allowed: false, retryAfterSeconds: 1 });
   assert.equal(consume('client-a', 2001).allowed, true);
+});
+
+test('public MCP never exposes demo risk assessments or scenario snapshots', async () => {
+  const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /get_risk_assessments:[\s\S]*?filters: \(args:[\s\S]*?is_demo: 'eq\\.false'/);
+  assert.match(route, /get_scenario_forecasts:[\s\S]*?filters: \(\) => \(\{ is_demo: 'eq\\.false' \}\)/);
 });
