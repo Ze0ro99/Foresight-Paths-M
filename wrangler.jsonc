@@ -17,7 +17,7 @@
     "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev",
     "SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
     "NEXT_PUBLIC_SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_N",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_PN8KgarN",
     "GEMINI_MODEL": "gemini-3.8-flash",
     "PLATFORM_FEE_BPS": "0",
     "PI_PAYMENTS_ENABLED": "false",
