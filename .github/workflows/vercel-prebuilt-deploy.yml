@@ -69,11 +69,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${VERCEL_TOKEN}" ]]; then
-            echo "::warning::Production deployment skipped: add the VERCEL_TOKEN repository secret, then run this workflow manually."
-            echo "ready=false" >> "${GITHUB_OUTPUT}"
-          else
-            echo "ready=true" >> "${GITHUB_OUTPUT}"
+            echo "::error::Production deployment blocked: add VERCEL_TOKEN as a GitHub Actions repository secret before running this workflow."
+            exit 1
           fi
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Node.js 24
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
