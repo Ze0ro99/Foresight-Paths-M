@@ -98,17 +98,20 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         : 'Open this app in an up-to-date Pi Browser to make a payment.');
       await initializePiSdk();
 
+      let incompletePayment: PaymentRecord | null = null;
+      let resolveAccessToken: (value: string) => void = () => {};
+      const accessTokenReady = new Promise<string>((resolve) => { resolveAccessToken = resolve; });
       let incompletePaymentTask: Promise<void> = Promise.resolve();
       const auth = await window.Pi.authenticate(['username', 'payments'], (payment: unknown) => {
-        incompletePaymentTask = completeInterruptedPayment(payment as PaymentRecord, authToken);
-      }).catch((reason: unknown) => {
-        throw reason;
+        incompletePayment = payment as PaymentRecord;
+        incompletePaymentTask = accessTokenReady.then((token) => completeInterruptedPayment(incompletePayment as PaymentRecord, token));
       });
       const authToken = auth.accessToken;
       if (typeof authToken !== 'string' || authToken.length < 20) {
         throw new Error(ar ? 'لم يُرجع Pi رمز مصادقة صالحاً.' : 'Pi did not return a valid access token.');
       }
-      await incompletePaymentTask;
+      resolveAccessToken(authToken);
+      if (incompletePayment) await incompletePaymentTask;
 
       await new Promise<void>((resolve, reject) => {
         let finished = false;
