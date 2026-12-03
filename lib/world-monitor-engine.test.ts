@@ -23,6 +23,17 @@ test('ENCRYPTED_MAP_NODES covers Economist 2027, Great Awakening, and Q-Web coor
   assert.equal(london.epistemicTier, 'symbolic');
 });
 
+test('Africa is available as a dedicated regional map viewport', () => {
+  const { REGION_VIEWBOX_PRESETS } = require('./world-monitor-engine') as typeof import('./world-monitor-engine');
+  const africa = REGION_VIEWBOX_PRESETS.africa;
+  assert.ok(africa);
+  assert.equal(africa.labelEn, 'Africa');
+  assert.equal(africa.labelAr, 'أفريقيا');
+  assert.ok(africa.centerX > 540 && africa.centerX < 780);
+  assert.ok(africa.centerY > 170 && africa.centerY < 420);
+  assert.ok(africa.baseScale > 1);
+});
+
 test('enrichGlobalSignal marks Gematria/Pi overlays as symbolic rather than documented evidence', () => {
   const signal = enrichGlobalSignal({
     id: 'sig-test-1',
