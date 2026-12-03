@@ -12,6 +12,7 @@ import {
 } from '@/lib/types';
 
 const PI_AUTH_URL = 'https://api.minepi.com/v2/me';
+const PI_OAUTH_SESSION_COOKIE = 'foresight_pi_oauth_session';
 const RATE_LIMIT = 5;
 const RATE_WINDOW_SECONDS = 60;
 
@@ -151,7 +152,7 @@ export async function POST(req: NextRequest) {
   if (sessionSecret.length < 32) {
     return NextResponse.json({ error: 'Pi session verification is not configured.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
-  const sessionCookie = req.cookies.get(PI_APP_SESSION_COOKIE)?.value || '';
+  const sessionCookie = req.cookies.get(PI_APP_SESSION_COOKIE)?.value || req.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value || '';
   const session = openPiAppStudioSession(sessionCookie, sessionSecret);
   if (!session) {
     return NextResponse.json({ error: 'Sign in with Pi Browser before requesting AI event analysis.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
