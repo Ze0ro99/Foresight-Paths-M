@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin refs/heads/main
+          git fetch --no-tags --depth=2 origin refs/heads/main
           ACTUAL_SHA="$(git rev-parse FETCH_HEAD)"
           if [[ "${ACTUAL_SHA}" != "${TARGET_SHA}" ]]; then
             echo "::notice::Skipping stale deployment. main=${ACTUAL_SHA}; validated CI commit=${TARGET_SHA}."
@@ -79,6 +79,28 @@ jobs:
             exit 0
           fi
           git checkout --detach FETCH_HEAD
+          if [[ "${GITHUB_EVENT_NAME}" == "schedule" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo "::notice::Scheduled/manual retry is force-enabled for the latest exact Mainnet commit after CI validation."
+            echo "deploy=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          CHANGED_FILES="$(git diff --name-only "${TARGET_SHA}^" "${TARGET_SHA}")"
+          NEEDS_DEPLOY=false
+          while IFS= read -r path; do
+            [[ -z "${path}" ]] && continue
+            case "${path}" in
+              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md)
+                ;;
+              *)
+                NEEDS_DEPLOY=true
+                ;;
+            esac
+          done <<< "${CHANGED_FILES}"
+          if [[ "${NEEDS_DEPLOY}" != "true" ]]; then
+            echo "::notice::Skipping Vercel deployment for docs/test/workflow-only commit; exact Mainnet CI passed and no app code changed."
+            echo "deploy=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
           echo "deploy=true" >> "${GITHUB_OUTPUT}"
 
       - name: Check Vercel credential availability
