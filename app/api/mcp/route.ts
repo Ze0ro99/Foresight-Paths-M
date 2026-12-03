@@ -61,7 +61,7 @@ const DATASETS = {
     table: 'risk_assessments',
     select: 'title,summary,risk_score,confidence,evidence_class,generated_at,is_demo',
     order: 'generated_at.desc',
-    filters: (args: { evidenceClass?: string }) => args.evidenceClass ? { evidence_class: 'eq.' + args.evidenceClass } : {},
+    filters: (args: { evidenceClass?: string }) => ({ is_demo: 'eq.false', ...(args.evidenceClass ? { evidence_class: 'eq.' + args.evidenceClass } : {}) }),
   },
   get_scenario_forecasts: {
     table: 'scenario_snapshots',
