@@ -17,7 +17,7 @@ type Result = {
   };
   sources: { acled: { status: string }; nasaFirms: { status: string }; gdacs: { status: string } };
 };
-interface Props { locale: AppLocale; viewBox: ViewBox }
+interface Props { locale: AppLocale; viewBox: ViewBox; showMapMarkers?: boolean }
 
 const MAP_W = 1200;
 const MAP_H = 580;
@@ -28,7 +28,7 @@ function project(lat: number, lng: number) {
   };
 }
 
-export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
+export default function GeospatialEvidenceLayer({ locale, viewBox, showMapMarkers = true }: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -42,7 +42,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox }: Props) {
   const ar = locale === 'ar';
 
   const markers = useMemo(() => {
-    if (!result || !showOnMap) return [];
+    if (!result || !showOnMap || !showMapMarkers) return [];
     const points: Array<{ id: string; lat: number; lng: number; verified: boolean; label: string }> = [];
     if (result.location.coordinates) points.push({
       id: 'reported', lat: result.location.coordinates.lat, lng: result.location.coordinates.lng,
