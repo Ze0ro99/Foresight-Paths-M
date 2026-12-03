@@ -17,6 +17,16 @@ type Listing = {
 };
 type OwnListing = Listing & { agentId: string; agentName: string; templateKey: string | null };
 type Preview = { id: string; listingId: string; version: number; status: string; paymentState: string; entitlementGranted: boolean; createdAt: string };
+type AgentRunResult = { run: { id: string; run_status: string; execution_mode: string; created_at: string }; result: { status?: string; summary?: string; findings?: Array<{ title?: string; summary?: string; description?: string }>; riskScore?: number | null; forecast?: unknown } };
+
+const RUN_COPY: Record<AppLocale, Record<string, string>> = {
+  en: { title: 'Agent test bench', run: 'Run safe test', choose: 'Select an agent to test', safety: 'Read-only simulation. No external actions, signing, payments, or transfers.', empty: 'Create an approved agent first.', result: 'Latest test result', status: 'Status', findings: 'Findings', risk: 'Risk score', unavailable: 'Unavailable' },
+  ar: { title: 'مختبر اختبار الوكلاء', run: 'تشغيل اختبار آمن', choose: 'اختر وكيلاً للاختبار', safety: 'محاكاة للقراءة فقط. لا إجراءات خارجية أو توقيع أو دفع أو تحويل.', empty: 'أنشئ وكيلاً معتمداً أولاً.', result: 'أحدث نتيجة اختبار', status: 'الحالة', findings: 'النتائج', risk: 'درجة المخاطر', unavailable: 'غير متاح' },
+  fr: { title: 'Banc de test des agents', run: 'Lancer un test sûr', choose: 'Choisir un agent à tester', safety: 'Simulation en lecture seule. Aucune action externe, signature, paiement ou transfert.', empty: 'Créez d’abord un agent approuvé.', result: 'Dernier résultat', status: 'État', findings: 'Constats', risk: 'Score de risque', unavailable: 'Indisponible' },
+  id: { title: 'Meja uji agen', run: 'Jalankan uji aman', choose: 'Pilih agen untuk diuji', safety: 'Simulasi hanya-baca. Tidak ada tindakan eksternal, penandatanganan, pembayaran, atau transfer.', empty: 'Buat agen yang disetujui terlebih dahulu.', result: 'Hasil uji terbaru', status: 'Status', findings: 'Temuan', risk: 'Skor risiko', unavailable: 'Tidak tersedia' },
+  vi: { title: 'Bàn thử nghiệm tác nhân', run: 'Chạy kiểm tra an toàn', choose: 'Chọn tác nhân để kiểm tra', safety: 'Mô phỏng chỉ đọc. Không có hành động bên ngoài, ký, thanh toán hoặc chuyển tiền.', empty: 'Hãy tạo tác nhân được duyệt trước.', result: 'Kết quả kiểm tra gần nhất', status: 'Trạng thái', findings: 'Phát hiện', risk: 'Điểm rủi ro', unavailable: 'Không khả dụng' },
+};
+function runText(locale: AppLocale, key: string) { return RUN_COPY[locale]?.[key] ?? RUN_COPY.en[key] ?? key; }
 
 const CATEGORY: Record<string, string> = {
   cybersecurity: 'Cybersecurity', global_intelligence: 'Global intelligence',
@@ -98,6 +108,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [previewPeriods, setPreviewPeriods] = useState('12');
   const [license, setLicense] = useState('rental_access_only');
   const [previews, setPreviews] = useState<Preview[]>([]);
+  const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
 
   const eligibleTemplates = useMemo(
     () => templates.filter((item) => item.mainnet_enabled === true && ['prototype', 'demo'].includes(item.capability_level) && !item.requires_external_credentials && Boolean(MANIFESTS[item.template_key])),
@@ -246,6 +257,20 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+  async function testAgent() {
+    if (!token || !agentId) return;
+    setBusy('test'); setError(''); setNotice(''); setRunResult(null);
+    try {
+      const result = await call(token, 'run_agent', { agentId });
+      setRunResult(result as AgentRunResult);
+      setNotice(ar ? 'اكتمل الاختبار التجريبي وحُفظ في سجل التشغيل.' : 'Safe agent simulation completed and saved to run history.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Agent test failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function previewRent(listing: Listing) {
     if (!token) return;
     setBusy('rent:' + listing.id); setError(''); setNotice('');
@@ -292,6 +317,25 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <p className="text-[11px] leading-5 text-slate-400">{t('protected', ar)}</p>
               <button type="submit" disabled={!token || Boolean(busy) || !eligibleTemplates.some((item) => item.template_key === templateKey)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40"><Plus className="h-4 w-4" />{busy === 'create' ? (ar ? 'جارٍ الحفظ...' : 'Saving...') : t('create', ar)}</button>
             </form>
+          </div>
+
+          <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
+            <div className="mb-2 flex items-center gap-2"><Bot className="h-4 w-4 text-cyan-200" /><h3 className="text-sm font-bold text-white">{runText(locale, 'title')}</h3></div>
+            <label className="mb-2 block text-xs text-slate-300">{runText(locale, 'choose')}</label>
+            <select value={agentId} onChange={(event) => { setAgentId(event.target.value); setRunResult(null); }} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+              {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}
+            </select>
+            {eligibleAgents.length === 0 && <p className="mt-2 text-xs text-amber-200">{runText(locale, 'empty')}</p>}
+            <button type="button" onClick={() => void testAgent()} disabled={!token || !agentId || Boolean(busy) || eligibleAgents.length === 0} className="mt-3 w-full rounded-lg bg-cyan-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'test' ? (ar ? 'جارٍ الاختبار...' : 'Testing...') : runText(locale, 'run')}</button>
+            <p className="mt-2 text-[10px] leading-4 text-cyan-100/70">{runText(locale, 'safety')}</p>
+            {runResult && <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-slate-200">
+              <p className="font-semibold text-white">{runText(locale, 'result')}</p>
+              <p className="mt-1">{runText(locale, 'status')}: {runResult.result?.status ?? runResult.run?.run_status ?? runText(locale, 'unavailable')}</p>
+              <p>{runText(locale, 'findings')}: {Array.isArray(runResult.result?.findings) ? runResult.result.findings.length : 0}</p>
+              <p>{runText(locale, 'risk')}: {typeof runResult.result?.riskScore === 'number' ? runResult.result.riskScore : runText(locale, 'unavailable')}</p>
+              {runResult.result?.summary && <p className="mt-2 leading-5 text-slate-300">{runResult.result.summary}</p>}
+              <p className="mt-2 text-[10px] text-slate-500">{runResult.run?.execution_mode ?? 'simulation'} · {runResult.run?.created_at ? new Date(runResult.run.created_at).toLocaleString(locale) : ''}</p>
+            </div>}
           </div>
 
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
