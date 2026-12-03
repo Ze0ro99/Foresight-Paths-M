@@ -220,7 +220,8 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
     const events = normalizeGdacsFeatures(collection.features, Date.now(), 100);
     const observedAt = new Date().toISOString();
     const rows = toGdacsHazardPersistenceRows(events, observedAt);
-    if (rows.length === 0) throw new Error("GDACS_NO_VALID_CURRENT_EVENTS");
+    // An empty, valid GeoJSON FeatureCollection is a healthy feed result.
+    // The empty batch still claims the source refresh and updates last_success_at.
     const persisted = await persistBatch(base, credential, sourceKey, rows);
     return { source: "GDACS", fetchedCount: events.length, ...persisted };
   } catch (error) {
