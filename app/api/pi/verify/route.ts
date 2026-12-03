@@ -18,12 +18,12 @@ export async function GET() {
     network: 'Pi Network',
     status: readiness.mainnetIdentityReady ? 'configured' : 'setup_incomplete',
     identityReady: readiness.mainnetIdentityReady,
-    paymentsEnabled: false,
+    paymentsEnabled: readiness.paymentsEnabled,
     a2uEnabled: false,
     signingEnabled: false,
     transfersEnabled: false,
     x402SettlementEnabled: false,
-    note: 'Identity verification only. Financial operations are unavailable in this release.',
+    note: readiness.paymentsEnabled\n      ? 'Mainnet one-time monthly U2A checkout is configured but still requires a successful live Pi Browser transaction test. Automatic recurring billing remains unavailable.'\n      : 'Identity verification is available; Mainnet payment checkout remains disabled until the App Wallet, Incoming Multisig, server key, wallet address, and subscription ledger are configured.',
   });
 }
 
