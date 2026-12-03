@@ -4,10 +4,8 @@ on:
   workflow_run:
     workflows:
       - Foresight Paths Mainnet CI (bounded GDELT budget)
-    types:
-      - completed
-    branches:
-      - main
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,18 +30,37 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${CF_ACCOUNT_ID}" || -z "${CF_API_TOKEN}" ]]; then
-            echo "::notice::Cloudflare backup deploy is safely skipped until CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN repository secrets are configured."
+            echo "::notice::Cloudflare deploy is skipped until CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are configured."
             echo "ready=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Resolve exact Mainnet source SHA
+        id: target
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
+            TARGET_SHA="${WORKFLOW_RUN_SHA}"
+          else
+            TARGET_SHA="${GITHUB_SHA}"
+          fi
+          if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Expected a 64-character SHA-256 commit identifier."
+            exit 1
+          fi
+          echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
 
       - name: Download exact Mainnet source archive (SHA-256 repository safe)
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/mainnet-source.tar.gz"
@@ -57,7 +74,7 @@ jobs:
           test -f wrangler.jsonc
           test -f scripts/sync-vercel-secrets-to-cloudflare.sh
 
-      - name: Prepare protected Mainnet secrets from GitHub Actions Secrets
+      - name: Prepare protected Mainnet runtime secrets
         id: runtime_secrets
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
@@ -66,10 +83,12 @@ jobs:
           PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}\n          PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}\n          PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+          PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}
+          PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
         run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
-      - name: Setup Node.js 24
+      - name: Set up Node.js 24
         if: steps.credentials.outputs.ready == 'true'
         uses: actions/setup-node@v4
         with:
@@ -94,68 +113,132 @@ jobs:
               printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
             done
 
+      - name: Validate Wrangler configuration
+        if: steps.credentials.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
         run: npx opennextjs-cloudflare build
 
-      - name: Deploy backup Worker
+      - name: Upload isolated candidate Worker version (does not change production traffic)
+        id: upload
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-upload-output.jsonl
+          RUNTIME_SECRETS_FILE: ${{ steps.runtime_secrets.outputs.file }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          rm -f "$WRANGLER_OUTPUT_FILE_PATH"
+          npx wrangler versions upload \
+            --keep-vars \
+            --secrets-file "$RUNTIME_SECRETS_FILE" \
+            --preview-alias candidate \
+            --message "Candidate Mainnet build ${TARGET_SHA}"
+          test -s "$WRANGLER_OUTPUT_FILE_PATH"
+          VERSION_ID="$(jq -sr '[.[] | select(.type == "version-upload")][-1].version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")"
+          if [[ ! "${VERSION_ID}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::Wrangler did not return a valid uploaded version ID. Production traffic remains unchanged."
+            cat "$WRANGLER_OUTPUT_FILE_PATH"
+            exit 1
+          fi
+          echo "version_id=${VERSION_ID}" >> "$GITHUB_OUTPUT"
+          echo "candidate_url=https://candidate-foresight-paths-mainnet-backup.kamelkadah910.workers.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test candidate before production promotion
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          WORKER_URL: ${{ steps.upload.outputs.candidate_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "${WORKER_URL}/" --output "$RUNNER_TEMP/candidate-home.html"
+          grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-home.html"
+
+          for route in /privacy /api/health /api/pi/verify; do
+            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+              -o "$RUNNER_TEMP/candidate-response" -w '%{http_code}' "${WORKER_URL}${route}")"
+            if [[ "$code" != "200" ]]; then
+              echo "::error::Candidate smoke test failed for ${route}: HTTP ${code}. Production traffic remains unchanged."
+              exit 1
+            fi
+          done
+
+          curl --fail --silent --show-error --location "${WORKER_URL}/api/health" \
+            --output "$RUNNER_TEMP/candidate-health.json"
+          curl --fail --silent --show-error --location "${WORKER_URL}/api/pi/verify" \
+            --output "$RUNNER_TEMP/candidate-pi.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-health.json', 'utf8'));
+          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-pi.json', 'utf8'));
+          const paymentsConfigured = health.services?.payments === 'configured_not_runtime_verified';
+          const expectedSubscriptionState = paymentsConfigured
+            ? 'manual_monthly_purchase_ready_for_verification'
+            : 'preview_only';
+          if (health.status !== 'operational_with_restricted_features' ||
+              health.services?.application !== 'ok' ||
+              health.services?.piIdentity !== 'configured_not_runtime_verified' ||
+              health.services?.dataBackend !== 'configured_not_runtime_verified' ||
+              health.services?.aiAnalysis !== 'configured_not_runtime_verified') {
+            throw new Error('Candidate core service readiness checks failed.');
+          }
+          if (health.services?.subscriptions !== expectedSubscriptionState ||
+              (health.services?.payments !== 'disabled' && !paymentsConfigured)) {
+            throw new Error('Candidate payment status is inconsistent; refusing production promotion.');
+          }
+          if (health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
+              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
+            throw new Error('Unexpected financial capability state; refusing production promotion.');
+          }
+          if (pi.identityReady !== true || pi.status !== 'configured' ||
+              pi.paymentsEnabled !== paymentsConfigured ||
+              pi.a2uEnabled !== false || pi.signingEnabled !== false ||
+              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
+            throw new Error('Pi readiness response does not match candidate configuration.');
+          }
+          console.log('Candidate passed route, Mainnet identity and fail-closed financial readiness checks.');
+          NODE
+
+      - name: Promote the exact smoke-tested Worker version to production
         if: steps.credentials.outputs.ready == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --keep-vars --secrets-file "${{ steps.runtime_secrets.outputs.file }}"
+          VERSION_ID: ${{ steps.upload.outputs.version_id }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          npx wrangler versions deploy "${VERSION_ID}@100%" --yes \
+            --message "Promote smoke-tested Mainnet SHA-256 commit ${TARGET_SHA}"
 
-      - name: Smoke-test deployed Worker and Pi Mainnet identity readiness
+      - name: Verify stable production Worker after promotion
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/" --output "$RUNNER_TEMP/worker-home.html"
-          grep -qi "Foresight Paths" "$RUNNER_TEMP/worker-home.html"
+          for route in / /privacy /api/health /api/pi/verify; do
+            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+              -o "$RUNNER_TEMP/production-response" -w '%{http_code}' "${WORKER_URL}${route}")"
+            if [[ "$code" != "200" ]]; then
+              echo "::error::Production post-promotion smoke test failed for ${route}: HTTP ${code}."
+              exit 1
+            fi
+          done
+          echo "Production Worker route smoke tests passed."
 
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/api/health" --output "$RUNNER_TEMP/worker-health.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const health = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-health.json', 'utf8'));
-          console.log('Worker health summary:', JSON.stringify({
-            status: health.status,
-            application: health.services?.application,
-            piIdentity: health.services?.piIdentity,
-            dataBackend: health.services?.dataBackend,
-            aiAnalysis: health.services?.aiAnalysis
-          }));
-          if (health.services?.application !== 'ok') throw new Error('Worker health endpoint did not report application=ok.');
-          if (health.status !== 'operational_with_restricted_features') throw new Error('Mainnet runtime is not healthy.');
-          if (health.services?.piIdentity !== 'configured_not_runtime_verified') throw new Error('Pi identity is not configured on the Cloudflare Worker.');
-          if (health.services?.dataBackend !== 'configured_not_runtime_verified') throw new Error('Supabase backend is not configured on the Cloudflare Worker.');
-          if (health.services?.aiAnalysis !== 'configured_not_runtime_verified') throw new Error('Gemini AI is not configured on the Cloudflare Worker.');
-          if (health.services?.payments !== 'disabled' || health.services?.subscriptions !== 'preview_only' ||
-              health.services?.a2u !== 'disabled' || health.services?.signing !== 'disabled' ||
-              health.services?.transfers !== 'disabled' || health.services?.x402Settlement !== 'disabled') {
-            throw new Error('Unexpected financial feature state; refusing backup health validation.');
-          }
-          console.log('Worker health, Pi identity readiness and restricted financial boundaries verified.');
-          NODE
-
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-            "${WORKER_URL}/api/pi/verify" --output "$RUNNER_TEMP/worker-pi.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const pi = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/worker-pi.json', 'utf8'));
-          if (pi.identityReady !== true || pi.status !== 'configured') throw new Error('Pi identity readiness endpoint did not confirm configured Mainnet identity.');
-          if (pi.paymentsEnabled !== false || pi.a2uEnabled !== false || pi.signingEnabled !== false ||
-              pi.transfersEnabled !== false || pi.x402SettlementEnabled !== false) {
-            throw new Error('Financial operations must remain disabled in this release.');
-          }
-          console.log('Pi identity readiness endpoint verified; financial operations remain disabled.');
-          NODE
-
-      - name: Remove temporary runtime credentials
+      - name: Remove temporary runtime credentials and source archive
         if: always()
         shell: bash
         run: |
-          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" "$RUNNER_TEMP/mainnet-source.tar.gz"
+          rm -f "$RUNNER_TEMP/foresight-paths-runtime-secrets.json" \
+            "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" \
+            "$RUNNER_TEMP/wrangler-upload-output.jsonl" \
+            "$RUNNER_TEMP/mainnet-source.tar.gz"
