@@ -38,18 +38,6 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
-      - name: Prepare protected Mainnet secrets from GitHub Actions Secrets
-        id: runtime_secrets
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        env:
-          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
-          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
-        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
-
       - name: Download exact Mainnet source archive (SHA-256 repository safe)
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
@@ -68,6 +56,18 @@ jobs:
           test -f package-lock.json
           test -f wrangler.jsonc
           test -f scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Prepare protected Mainnet secrets from GitHub Actions Secrets
+        id: runtime_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Setup Node.js 24
         if: steps.credentials.outputs.ready == 'true'
