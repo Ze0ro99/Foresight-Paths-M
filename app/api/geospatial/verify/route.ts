@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createMcpRateLimiter } from '@/lib/foresight-mcp.mjs';
 import {
   buildGeoJsonFeatures,
   cleanSearchText,
@@ -14,6 +15,7 @@ export const maxDuration = 20;
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_GDELT_BYTES = 512 * 1024;
 const TIMEOUT_MS = 9000;
+const consumeGeospatialRateLimit = createMcpRateLimiter({ maxRequests: 12, windowMs: 60_000 });
 
 function json(payload: unknown, status = 200) {
   return NextResponse.json(payload, {
@@ -31,6 +33,13 @@ async function readBoundedJson(response: Response, maxBytes: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const forwardedFor = request.headers.get('x-forwarded-for') || '';
+  const clientKey = forwardedFor.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+  const rateLimit = consumeGeospatialRateLimit(clientKey);
+  if (!rateLimit.allowed) {
+    return json({ error: 'RATE_LIMITED', retryAfterSeconds: rateLimit.retryAfterSeconds }, 429);
+  }
+
   const declaredLength = Number(request.headers.get('content-length') || 0);
   if (declaredLength > MAX_BODY_BYTES) return json({ error: 'REQUEST_TOO_LARGE' }, 413);
 
@@ -87,7 +96,7 @@ export async function POST(request: NextRequest) {
   let usgsStatus: 'not_applicable' | 'ok' | 'unavailable' = 'not_applicable';
   if (eventType === 'earthquake' && coordinates) {
     try {
-      const response = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson', {
+      const response = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson', {
         headers: { Accept: 'application/geo+json, application/json' },
         signal: AbortSignal.timeout(TIMEOUT_MS),
         next: { revalidate: 60 },
