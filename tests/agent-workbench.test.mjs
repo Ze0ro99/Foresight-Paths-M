@@ -93,11 +93,12 @@ test("space/anomaly reports are not promoted into extraordinary claims", () => {
       canonical_url: "https://example.org/report",
       source_domain: "example.org",
       evidence_class: "unverified",
+      metadata: { source_key: "nasa-cneos-fireballs", event_kind: "atmospheric_fireball" },
     }],
   }, { observedAt, locale: "en" });
 
   assert.equal(result.status, "partial");
-  assert.match(result.summary, /unverified/i);
+  assert.match(result.summary, /bolide observations|atmospheric fireball/i);
   assert.equal(result.findings[0].evidenceClass, "unverified");
 });
 
