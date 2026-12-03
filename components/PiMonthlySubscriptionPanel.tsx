@@ -55,7 +55,28 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     }
   }, [ar]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/pi/subscriptions/status', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        setState(payload);
+        if (!response.ok && response.status !== 401) {
+          setError(ar ? 'تعذر التحقق من حالة الاشتراك حالياً.' : 'Subscription status is temporarily unavailable.');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError(ar ? 'تعذر الاتصال بخدمة الاشتراكات.' : 'Could not reach the subscription service.');
+      })
+      .finally(() => {
+        if (!cancelled) setRefreshing(false);
+      });
+    return () => { cancelled = true; };
+  }, [ar]);
 
   async function postPayment(path: string, accessToken: string, payload: Record<string, unknown>) {
     const response = await fetch(path, {
