@@ -146,6 +146,6 @@ begin
  insert into public.agent_marketplace_versions(listing_id,version_number,public_snapshot,price_stroops,currency,billing_period,license_code)
  values(v_listing_id,v_next_version,v_snapshot,p_price_stroops,'PI',p_billing_period,p_license_code);
  return v_listing_id;
-end $;
+end $$;
 REVOKE ALL ON FUNCTION public.publish_agent_marketplace_listing(text,uuid,text,text,text,jsonb,bigint,text,text,text) FROM public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_agent_marketplace_listing(text,uuid,text,text,text,jsonb,bigint,text,text,text) TO service_role;
