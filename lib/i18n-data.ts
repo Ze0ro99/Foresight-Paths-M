@@ -368,11 +368,11 @@ export const QKEY_I18N: LocaleTextMap<Record<QKeyDomainId, { label: string; exam
 };
 
 export const REGION_LABELS_I18N: LocaleTextMap<Record<RegionViewKey, string>> = {
-  ar: { global: 'العالم', mena: 'الشرق الأوسط MENA', europe: 'أوروبا', americas: 'الأمريكتان', asia: 'آسيا والمحيط' },
-  en: { global: 'Global', mena: 'Middle East (MENA)', europe: 'Europe', americas: 'Americas', asia: 'Asia-Pacific' },
-  fr: { global: 'Monde', mena: 'Moyen-Orient (MENA)', europe: 'Europe', americas: 'Amériques', asia: 'Asie-Pacifique' },
-  id: { global: 'Global', mena: 'Timur Tengah (MENA)', europe: 'Eropa', americas: 'Amerika', asia: 'Asia-Pasifik' },
-  vi: { global: 'Toàn Cầu', mena: 'Trung Đông (MENA)', europe: 'Châu Âu', americas: 'Châu Mỹ', asia: 'Châu Á - TBD' },
+  ar: { global: 'العالم', africa: 'أفريقيا', mena: 'الشرق الأوسط MENA', europe: 'أوروبا', americas: 'الأمريكتان', asia: 'آسيا والمحيط' },
+  en: { global: 'Global', africa: 'Africa', mena: 'Middle East (MENA)', europe: 'Europe', americas: 'Americas', asia: 'Asia-Pacific' },
+  fr: { global: 'Monde', africa: 'Afrique', mena: 'Moyen-Orient (MENA)', europe: 'Europe', americas: 'Amériques', asia: 'Asie-Pacifique' },
+  id: { global: 'Global', africa: 'Afrika', mena: 'Timur Tengah (MENA)', europe: 'Eropa', americas: 'Amerika', asia: 'Asia-Pasifik' },
+  vi: { global: 'Toàn Cầu', africa: 'Châu Phi', mena: 'Trung Đông (MENA)', europe: 'Châu Âu', americas: 'Châu Mỹ', asia: 'Châu Á - TBD' },
 };
 
 export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<

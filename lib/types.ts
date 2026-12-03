@@ -433,7 +433,7 @@ export type MapLayerKey =
 
 export type TimeRangeKey = '1h' | '6h' | '24h' | '48h' | '7d' | 'all';
 
-export type RegionViewKey = 'global' | 'mena' | 'europe' | 'americas' | 'asia';
+export type RegionViewKey = 'global' | 'africa' | 'mena' | 'europe' | 'americas' | 'asia';
 
 export interface GlobalSensedSignal {
   id: string;

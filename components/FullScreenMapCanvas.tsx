@@ -128,7 +128,14 @@ const CONTINENT_PATHS: { id: string; d: string }[] = [
   },
   {
     id: 'africa',
-    d: 'M 566 188 L 642 184 L 698 212 L 738 248 L 746 296 L 718 352 L 688 424 L 654 436 L 624 384 L 610 324 L 574 292 L 550 248 Z',
+    // Simplified Natural-Earth-style continental outline in the shared equirectangular map space.
+    // The extra vertices preserve the Gulf of Guinea, Sahel, Horn, Great Lakes and Cape outlines.
+    d: 'M 545 234 L 550 243 L 547 246 L 550 258 L 563 263 L 567 274 L 573 274 L 590 274 L 603 270 L 607 270 L 610 277 L 630 277 L 637 293 L 640 306 L 643 316 L 657 361 L 667 400 L 681 410 L 695 398 L 707 383 L 717 345 L 733 309 L 740 274 L 770 251 L 743 254 L 733 241 L 730 238 L 720 219 L 710 190 L 683 184 L 633 171 L 600 171 L 580 177 L 568 192 L 557 210 Z',
+  },
+  {
+    id: 'africa-islands',
+    // Madagascar and nearby island groups are kept distinct from the mainland silhouette.
+    d: 'M 760 326 L 769 340 L 767 366 L 759 389 L 750 379 L 752 353 Z M 522 235 L 526 237 L 524 241 Z M 790 236 L 794 238 L 792 241 Z',
   },
   {
     id: 'asia',
