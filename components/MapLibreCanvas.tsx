@@ -204,6 +204,8 @@ export default function MapLibreCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMapLike | null>(null);
   const onSelectItemRef = useRef(onSelectItem);
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
   const linesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
   const hasLoadedRef = useRef(false);
@@ -498,8 +500,9 @@ export default function MapLibreCanvas({
             if (id && selectedKind === 'global_signal') onSelectItemRef.current({ kind: 'global_signal', id });
             if (id && selectedKind === 'encrypted_node') onSelectItemRef.current({ kind: 'encrypted_node', id });
 
+            const popupArabic = localeRef.current === 'ar';
             const content = document.createElement('div');
-            content.dir = ar ? 'rtl' : 'ltr';
+            content.dir = popupArabic ? 'rtl' : 'ltr';
             content.style.maxWidth = '260px';
             content.style.color = '#0F172A';
             content.style.fontSize = '12px';
@@ -511,11 +514,11 @@ export default function MapLibreCanvas({
             content.appendChild(heading);
 
             const rows = [
-              [ar ? 'التصنيف' : 'Layer', kind],
-              [ar ? 'المصدر' : 'Source', String(properties.source || 'Not recorded')],
-              [ar ? 'التحقق' : 'Evidence tier', String(properties.tier || 'Not recorded')],
-              [ar ? 'التفاصيل' : 'Details', String(properties.detail || '')],
-              [ar ? 'الوقت' : 'Observed time', String(properties.timestamp || '')],
+              [popupArabic ? 'التصنيف' : 'Layer', kind],
+              [popupArabic ? 'المصدر' : 'Source', String(properties.source || 'Not recorded')],
+              [popupArabic ? 'التحقق' : 'Evidence tier', String(properties.tier || 'Not recorded')],
+              [popupArabic ? 'التفاصيل' : 'Details', String(properties.detail || '')],
+              [popupArabic ? 'الوقت' : 'Observed time', String(properties.timestamp || '')],
             ];
             rows.forEach(([label, value]) => {
               if (!value) return;
@@ -531,7 +534,7 @@ export default function MapLibreCanvas({
               link.href = sourceUrl;
               link.target = '_blank';
               link.rel = 'noopener noreferrer';
-              link.textContent = ar ? 'فتح سجل المصدر' : 'Open source record';
+              link.textContent = popupArabic ? 'فتح سجل المصدر' : 'Open source record';
               link.style.display = 'inline-block';
               link.style.marginTop = '6px';
               link.style.color = '#0E7490';
