@@ -41,6 +41,9 @@ export async function POST(request: NextRequest) {
     }
 
     const identity = await exchangePiAccessToken(token);
+    if (!identity.scopes.includes('payments')) {
+      return reply({ ok: false, error: 'The Pi payments permission was not granted. Authenticate again and approve the payments scope.' }, 403);
+    }
     const payment = await readPiPayment(paymentId, config);
     const validation = validateMonthlyPayment(payment, identity.user.uid, config.walletAddress);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
