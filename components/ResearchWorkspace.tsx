@@ -617,6 +617,18 @@ export default function ResearchWorkspace() {
       />
       <GatewayNavigation locale={locale} />
 
+      {isProMode && (
+        <section
+          role="note"
+          aria-label={locale === 'ar' ? 'تنويه معاينة السيناريوهات' : 'Scenario preview notice'}
+          className="mx-4 mt-3 rounded-md border border-sky-300/20 bg-sky-300/[0.04] px-4 py-3 text-xs leading-relaxed text-sky-100/90 md:mx-6"
+        >
+          {locale === 'ar'
+            ? 'معاينة السيناريوهات المتقدمة: بعض المسارات مولّدة لأغراض الاستكشاف وليست تنبؤات مؤكدة أو نتائج موثقة. وضع Pro هنا وضع عرض تجريبي وليس استحقاق اشتراك مدفوع.'
+            : 'Advanced scenario preview: some pathways are illustrative and model-generated, not verified forecasts or guaranteed outcomes. Pro Mode is currently a presentation preview, not a paid subscription entitlement.'}
+        </section>
+      )}
+
       {senseCoverageNote && (
         <section
           aria-label={locale === 'ar' ? 'تغطية مصادر الرصد' : 'Global signal source coverage'}

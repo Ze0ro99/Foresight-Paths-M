@@ -18,6 +18,7 @@ services:
       - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      - FORESIGHT_MCP_URL=${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}
       - HERMES_CUSTOM_API_KEY=${HERMES_CUSTOM_API_KEY:-}
       - HERMES_CUSTOM_BASE_URL=${HERMES_CUSTOM_BASE_URL:-}
       - HERMES_CUSTOM_MODEL=${HERMES_CUSTOM_MODEL:-}
@@ -42,6 +43,7 @@ services:
         fi
         python - <<'PY'
         import os
+        import urllib.request
         from pathlib import Path
         import yaml
 
@@ -90,11 +92,48 @@ services:
             raise SystemExit("Unsupported HERMES_MODEL_PROVIDER. Choose dmr, gemini, or custom.")
 
         config["model"] = model_config
+
+        mcp_servers = config.get("mcp_servers")
+        if not isinstance(mcp_servers, dict):
+            mcp_servers = {}
+        mcp_servers["foresight_paths"] = {
+            "url": os.environ.get(
+                "FORESIGHT_MCP_URL",
+                "https://foresight-paths-mainnet.vercel.app/api/mcp",
+            ),
+            "timeout": 30,
+            "connect_timeout": 15,
+            "tools": {
+                "include": [
+                    "get_global_news",
+                    "get_active_hazards",
+                    "get_risk_assessments",
+                    "get_source_status",
+                    "get_scenario_forecasts",
+                    "get_read_only_agent_templates",
+                    "get_pi_mainnet_fee_quote",
+                ],
+            },
+        }
+        config["mcp_servers"] = mcp_servers
+
+        skill_dir = home / "skills" / "foresight-agent-builder"
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        skill_url = "https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/main/solohost/hermes/skills/foresight-agent-builder/SKILL.md"
+        try:
+            with urllib.request.urlopen(skill_url, timeout=10) as response:
+                skill_content = response.read(65537)
+            if len(skill_content) <= 65536 and b"Foresight Paths Agent Builder" in skill_content:
+                (skill_dir / "SKILL.md").write_bytes(skill_content)
+                print("Foresight agent-builder skill installed.")
+        except Exception:
+            print("Foresight agent-builder skill refresh unavailable; continuing with the existing local copy.")
+
         config_path.write_text(
             yaml.safe_dump(config, sort_keys=False, allow_unicode=True),
             encoding="utf-8",
         )
-        print("Hermes provider configuration prepared; credentials are not printed.")
+        print("Hermes provider and Foresight read-only MCP configuration prepared; credentials are not printed.")
         PY
         exec hermes dashboard --host 0.0.0.0 --port 9119 --no-open
     healthcheck:
