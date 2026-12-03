@@ -89,7 +89,7 @@ jobs:
           while IFS= read -r path; do
             [[ -z "${path}" ]] && continue
             case "${path}" in
-              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md)
+              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts)
                 ;;
               *)
                 NEEDS_DEPLOY=true
