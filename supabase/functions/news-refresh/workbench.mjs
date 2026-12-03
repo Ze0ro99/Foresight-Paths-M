@@ -225,8 +225,8 @@ export function toRssPersistenceRows(articles) {
 function cleanOfficialText(value, maxLength) {
   if (typeof value !== 'string') return '';
   const decoded = value
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, ' ')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&quot;/gi, '"')
@@ -234,7 +234,7 @@ function cleanOfficialText(value, maxLength) {
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&amp;/gi, '&')
-    .replace(/&#(\\d+);/g, (_, digits) => {
+    .replace(/&#(\d+);/g, (_, digits) => {
       const code = Number.parseInt(digits, 10);
       return Number.isSafeInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
     })
@@ -355,7 +355,7 @@ export function normalizeNasaCneosFireballs(payload, now = Date.now(), windowDay
   for (const row of payload.data.slice(0, 500)) {
     if (!Array.isArray(row) || row.length < fields.length) continue;
     const dateRaw = row[indexes.date];
-    if (typeof dateRaw !== 'string' || !/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(dateRaw)) continue;
+    if (typeof dateRaw !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(dateRaw)) continue;
     const observedAt = new Date(dateRaw.replace(' ', 'T') + 'Z');
     const observedMs = observedAt.getTime();
     if (!Number.isFinite(observedMs) || observedMs > nowMs + 300000 || observedMs < minimumMs) continue;
