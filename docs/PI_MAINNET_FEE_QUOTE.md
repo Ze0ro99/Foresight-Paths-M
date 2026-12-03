@@ -24,3 +24,7 @@ Foresight Paths keeps the platform service fee and Pi network fee separate.
 The subscription quote assumes one payment operation per illustrative billing period and multiplies the network-fee estimate by the selected number of periods. This is only a base-fee illustration: actual Soroban resource and storage costs may be higher and require contract simulation. It is not a subscription registration, payment authorization, recurring charge, or entitlement.
 
 Pi Mainnet payments, signing, transfers, A2U, and recurring billing remain disabled until the app is approved and the Mainnet payment flow has passed explicit end-to-end tests.
+
+## Pi subscription support gate
+
+Pi's published subscription implementation currently describes Testnet availability and states that its v1 contract is to be replaced before Mainnet. Foresight therefore keeps Mainnet subscriptions as quote-only previews until Pi publishes and enables the supported Mainnet contract: [Pi Developers — Subscription implementation](https://developers.minepi.com/docs/subscriptions/Implementation).
