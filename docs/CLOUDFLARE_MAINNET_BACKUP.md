@@ -7,6 +7,7 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
 - Uses the Cloudflare-supported OpenNext adapter to preserve Next.js server rendering and Route Handlers; this is not a static export.
 - GitHub Actions deploys only after the exact Mainnet CI workflow succeeds, or after an owner manually dispatches the backup workflow.
 - The deploy job skips safely when the Cloudflare GitHub Actions secrets are missing.
+- Wrangler deploys with `--keep-vars` so dashboard-managed non-secret runtime variables are not overwritten by the deployment; encrypted Worker secrets are retained by normal Wrangler deployments. Vercel environment variables are not automatically copied to Cloudflare.
 - Vercel remains the primary production host. Do not point the registered Pi app domain at this backup until Pi Browser identity and every critical API route have been tested end-to-end on the backup origin.
 - Cloudflare free Workers limits, adapter compatibility, app bundle size, and external API behavior must be validated before treating this as a production failover. A successful build/deploy is not by itself proof of feature parity.
 
