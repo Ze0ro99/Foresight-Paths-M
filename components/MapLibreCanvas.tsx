@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import type {
   AppLocale,
   ChokepointNode,
@@ -87,7 +88,8 @@ interface MapLibrePopupLike {
 interface MapLibreMapLike {
   addControl(control: unknown, position?: string): void;
   addSource(id: string, source: Record<string, unknown>): void;
-  addLayer(layer: Record<string, unknown>): void;
+  addLayer(layer: Record<string, unknown>, beforeId?: string): void;
+  getStyle(): { layers?: Array<{ id: string; type: string }> };
   getSource(id: string): GeoJsonSourceLike | undefined;
   setLayoutProperty(layerId: string, name: string, value: unknown): void;
   easeTo(options: { center: [number, number]; zoom: number; duration?: number }): void;
@@ -121,6 +123,7 @@ interface Props {
   subseaCables: SubseaCableSpan[];
   chokepoints: ChokepointNode[];
   evidencePoints: EvidenceMapPoint[];
+  showSatelliteImagery: boolean;
   showEvents: boolean;
   showSignals: boolean;
   showInfrastructure: boolean;
@@ -191,6 +194,7 @@ export default function MapLibreCanvas({
   subseaCables,
   chokepoints,
   evidencePoints,
+  showSatelliteImagery,
   showEvents,
   showSignals,
   showInfrastructure,
@@ -207,6 +211,7 @@ export default function MapLibreCanvas({
   const localeRef = useRef(locale);
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
   const linesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
+  const satelliteImageryRef = useRef(showSatelliteImagery);
   const hasLoadedRef = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [tileWarning, setTileWarning] = useState(false);
@@ -367,7 +372,8 @@ export default function MapLibreCanvas({
     localeRef.current = locale;
     pointsRef.current = points;
     linesRef.current = lines;
-  }, [onSelectItem, locale, points, lines]);
+    satelliteImageryRef.current = showSatelliteImagery;
+  }, [onSelectItem, locale, points, lines, showSatelliteImagery]);
 
   useEffect(() => {
     let disposed = false;
@@ -396,6 +402,29 @@ export default function MapLibreCanvas({
         map.on('load', () => {
           if (disposed || !map) return;
           hasLoadedRef.current = true;
+
+          // NASA GIBS provides public satellite imagery. Place it beneath map labels
+          // and above the vector basemap so labels and Foresight evidence remain legible.
+          const firstSymbolLayer = map.getStyle().layers?.find((layer) => layer.type === 'symbol')?.id;
+          map.addSource('fp-nasa-satellite-imagery', {
+            type: 'raster',
+            tiles: [NASA_GIBS_IMAGERY.tileUrl],
+            tileSize: NASA_GIBS_IMAGERY.tileSize,
+            minzoom: NASA_GIBS_IMAGERY.minZoom,
+            maxzoom: NASA_GIBS_IMAGERY.maxZoom,
+            attribution: NASA_GIBS_IMAGERY.attribution,
+          });
+          map.addLayer({
+            id: 'fp-nasa-satellite-imagery',
+            type: 'raster',
+            source: 'fp-nasa-satellite-imagery',
+            layout: { visibility: satelliteImageryRef.current ? 'visible' : 'none' },
+            paint: {
+              'raster-opacity': 0.84,
+              'raster-fade-duration': 250,
+            },
+          }, firstSymbolLayer);
+
           map.addSource('fp-map-points', {
             type: 'geojson',
             data: pointsRef.current,
@@ -577,6 +606,15 @@ export default function MapLibreCanvas({
   }, []);
 
   useEffect(() => {
+    if (status !== 'ready') return;
+    mapRef.current?.setLayoutProperty(
+      'fp-nasa-satellite-imagery',
+      'visibility',
+      showSatelliteImagery ? 'visible' : 'none',
+    );
+  }, [showSatelliteImagery, status]);
+
+  useEffect(() => {
     mapRef.current?.getSource('fp-map-points')?.setData(points);
   }, [points, status]);
 
@@ -602,6 +640,11 @@ export default function MapLibreCanvas({
         <div className="mt-1 text-[10px] text-slate-400">
           OpenFreeMap · OpenMapTiles · OpenStreetMap
         </div>
+        {showSatelliteImagery && (
+          <div className="mt-1 text-[10px] text-emerald-200">
+            NASA GIBS · Terra/MODIS · latest available scene
+          </div>
+        )}
         {tileWarning && status === 'ready' && (
           <div role="status" className="mt-1 text-amber-200">
             {ar ? 'بعض طلبات البلاطات لم تكتمل؛ قد تظهر أجزاء من الخريطة فارغة.' : 'Some tile requests failed; parts of the basemap may be blank.'}
