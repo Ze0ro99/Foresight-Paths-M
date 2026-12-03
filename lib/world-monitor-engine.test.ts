@@ -4,6 +4,7 @@ import {
   ENCRYPTED_MAP_NODES,
   SUBSEA_CABLES,
   MARITIME_CHOKEPOINTS,
+  REGION_VIEWBOX_PRESETS,
   computeQClockWorldSweep,
   correlateEncryptedAndGlobalSignals,
   enrichGlobalSignal,
@@ -24,7 +25,6 @@ test('ENCRYPTED_MAP_NODES covers Economist 2027, Great Awakening, and Q-Web coor
 });
 
 test('Africa is available as a dedicated regional map viewport', () => {
-  const { REGION_VIEWBOX_PRESETS } = require('./world-monitor-engine') as typeof import('./world-monitor-engine');
   const africa = REGION_VIEWBOX_PRESETS.africa;
   assert.ok(africa);
   assert.equal(africa.labelEn, 'Africa');
