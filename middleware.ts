@@ -7,7 +7,7 @@ export function middleware(request: NextRequest) {
     "base-uri 'self'",
     "object-src 'none'",
     "form-action 'self'",
-    script-src 'self' 'nonce-${nonce}' https://sdk.minepi.com https://unpkg.com`,
+    `script-src 'self' 'nonce-${nonce}' https://sdk.minepi.com https://unpkg.com`,
     "style-src 'self' 'unsafe-inline' https://unpkg.com",
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
