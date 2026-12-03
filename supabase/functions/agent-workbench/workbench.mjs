@@ -145,37 +145,49 @@ export function buildAgentRunSummary(templateKey, dataset = {}, options = {}) {
         : ["Connect a licensed price feed and reliable history for each asset.", "Use multiple scenarios and uncertainty intervals once data is complete, never a guaranteed forecast."];
       break;
 
-    case "space-anomaly-observer":
-      relevantNews = news.filter((item) => item.category === "science");
-      relevantSources = sourceCoverage.filter((source) => source.sourceType === "research" || source.sourceType === "news");
-      expected = ["attributed-space-science-source"];
+    case "space-anomaly-observer": {
+      relevantNews = news.filter((item) =>
+        item.category === "science" && item.metadata?.source_key === "nasa-cneos-fireballs",
+      );
+      relevantSources = sourceCoverage.filter((source) => source.key === "nasa-cneos-fireballs");
+      expected = ["nasa-cneos-fireballs"];
       dataCount = relevantNews.length;
       summaryEn = dataCount
-        ? "Found " + dataCount + " science/space report(s). Unusual claims remain unverified unless independently confirmed by primary observations."
-        : "No dedicated space-object or anomaly feed is connected. Extraordinary claims remain unassessed.";
+        ? "Reviewed " + dataCount + " NASA/JPL atmospheric fireball catalog record(s) with reported coordinates. These are bolide observations, not UAP determinations or evidence of extraterrestrial origin."
+        : "No recent NASA/JPL CNEOS fireball records with valid coordinates are available. This does not mean that no objects were observed.";
       summaryAr = dataCount
-        ? "تم العثور على " + dataCount + " تقريرًا علميًا أو فضائيًا. تبقى الادعاءات غير المعتادة غير متحققة ما لم تؤكدها ملاحظات أولية مستقلة."
-        : "لا يوجد مصدر متخصص متصل للأجسام الفضائية أو الظواهر غير المعتادة. تبقى الادعاءات الاستثنائية دون تقييم.";
+        ? "تمت مراجعة " + dataCount + " سجلًا من كتالوج الأجسام النارية الجوية لدى NASA/JPL بإحداثيات منشورة. هذه رصود لكرات نارية جوية وليست إثباتًا لظواهر UAP أو لأصل خارج الأرض."
+        : "لا تتوفر حاليًا سجلات حديثة بإحداثيات صالحة من كتالوج NASA/JPL CNEOS. لا يعني ذلك عدم رصد أجسام.";
       recommendations = locale === "ar"
-        ? ["ميّز بين رصد منشور وتفسير علمي وادعاء متنازع عليه أو رمزي.", "لا تصف ظاهرة بأنها فضائية أو خارقة دون دليل أولي قابل لإعادة الفحص."]
-        : ["Distinguish a published observation from scientific interpretation, disputed claims, and symbolism.", "Do not label an event extraterrestrial or extraordinary without reproducible primary evidence."];
+        ? ["راجع توقيت الرصد والإحداثيات والبيانات الطاقية بوصفها قياسات تقريبية عند ذروة السطوع.", "قارن أي ادعاء بملاحظات أولية مستقلة وبيانات فلكية منشورة أخرى.", "لا تصنّف الحدث على أنه جسم مجهول أو مركبة فضائية اعتمادًا على هذا الكتالوج وحده."]
+        : ["Review the observation time, coordinates, and approximate energy measurements at peak brightness.", "Compare claims with independent primary observations and other published astronomical data.", "Do not label a record as an unidentified object or spacecraft based on this catalog alone."];
+      limits.push(localize(locale,
+        "بيانات كتالوج CNEOS لكرات نارية جوية؛ لا تثبت أصلًا خارج الأرض ولا تمثل تغطية كاملة لكل الرصدات أو بلاغات UAP.",
+        "CNEOS records atmospheric fireballs; they do not prove extraterrestrial origin and are not a complete dataset of all observations or UAP reports."));
       break;
+    }
 
-    case "public-health-watch":
-      relevantNews = news.filter((item) => item.category === "health");
-      relevantSources = sourceCoverage.filter((source) => source.sourceType === "news" || source.sourceType === "research");
-      expected = ["official-public-health-feed"];
+    case "public-health-watch": {
+      relevantNews = news.filter((item) =>
+        item.category === "health" && item.metadata?.source_key === "who-disease-outbreak-news",
+      );
+      relevantSources = sourceCoverage.filter((source) => source.key === "who-disease-outbreak-news");
+      expected = ["who-disease-outbreak-news"];
       dataCount = relevantNews.length;
       summaryEn = dataCount
-        ? "Found " + dataCount + " public-health report(s). This is situational awareness only; case counts and guidance must be checked with health authorities."
-        : "No public-health reports are currently indexed. This is not evidence that no outbreak exists.";
+        ? "Reviewed " + dataCount + " WHO Disease Outbreak News publication record(s). These are official reports, not a complete global outbreak census or a diagnosis."
+        : "No recent WHO Disease Outbreak News records are available from the connected feed. This is a coverage gap, not evidence that no outbreak exists.";
       summaryAr = dataCount
-        ? "تم العثور على " + dataCount + " تقريرًا للصحة العامة. هذه متابعة للمشهد فقط؛ يجب التحقق من أعداد الحالات والإرشادات لدى الجهات الصحية."
-        : "لا توجد تقارير صحة عامة مفهرسة حاليًا. هذا ليس دليلًا على عدم وجود تفشٍ.";
+        ? "تمت مراجعة " + dataCount + " مادة منشورة في أخبار تفشي الأمراض لدى منظمة الصحة العالمية. هذه تقارير رسمية وليست تعدادًا عالميًا كاملًا للتفشيات أو تشخيصًا."
+        : "لا تتوفر حاليًا سجلات منشورة حديثة من مصدر أخبار تفشي الأمراض لدى منظمة الصحة العالمية. هذه فجوة تغطية وليست دليلًا على عدم وجود تفشٍ.";
       recommendations = locale === "ar"
-        ? ["اعتمد إرشادات السلطات الصحية الرسمية فقط.", "لا تُحوّل تقارير الأخبار إلى تشخيص أو نصيحة طبية."]
-        : ["Use official public-health authority guidance.", "Do not turn news reports into a diagnosis or medical advice."];
+        ? ["تحقق من تحديثات وزارة الصحة والسلطات الصحية المحلية عند تقييم وضع بلد معين.", "استخدم تقييمات WHO الأصلية مع تاريخ النشر ونطاقها الجغرافي؛ لا تستنتج معدل انتشار من عنوان الخبر وحده.", "لا تستخدم هذا الوكيل للتشخيص أو وصف العلاج."]
+        : ["Check local health ministry and public-health authority updates for country-specific decisions.", "Use the original WHO report with its publication date and geographic scope; do not infer prevalence from a headline alone.", "Do not use this agent for diagnosis or treatment advice."];
+      limits.push(localize(locale,
+        "تنشر WHO أخبار التفشي للحالات التي تستوفي معاييرها فقط؛ القائمة ليست حصرًا لكل الأحداث الصحية ولا بديلًا عن السلطات الصحية.",
+        "WHO publishes Disease Outbreak News for events meeting its criteria; the feed is not exhaustive and does not replace local health authorities."));
       break;
+    }
 
     default:
       relevantNews = news;
@@ -192,13 +204,32 @@ export function buildAgentRunSummary(templateKey, dataset = {}, options = {}) {
 
   if (relevantNews.length > 0) {
     const newsLimit = templateKey === "cyber-threat-watch" ? 4 : 8;
-    findings.push(...relevantNews.slice(0, newsLimit).map((item) => ({
-      title: String(item.title || "Untitled report").slice(0, 240),
-      detail: String(item.source_domain || "Source unavailable"),
-      evidenceClass: String(item.evidence_class || "unverified"),
-      sourceUrl: safeUrl(item.canonical_url),
-      observedAt: item.observed_at || item.published_at || null,
-    })));
+    findings.push(...relevantNews.slice(0, newsLimit).map((item) => {
+      const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
+        ? item.metadata
+        : {};
+      const coordinates = typeof metadata.latitude === "number" && Number.isFinite(metadata.latitude)
+        && typeof metadata.longitude === "number" && Number.isFinite(metadata.longitude)
+        ? { latitude: metadata.latitude, longitude: metadata.longitude }
+        : null;
+      const details = [String(item.source_domain || "Source unavailable")];
+      if (coordinates) details.push("Coordinates " + coordinates.latitude.toFixed(4) + ", " + coordinates.longitude.toFixed(4));
+      if (typeof metadata.total_radiated_energy_1e10_j === "number") {
+        details.push("Radiated energy " + metadata.total_radiated_energy_1e10_j + " × 10^10 J");
+      }
+      if (typeof metadata.estimated_impact_energy_kt === "number") {
+        details.push("Estimated impact energy " + metadata.estimated_impact_energy_kt + " kt");
+      }
+      return {
+        title: String(item.title || "Untitled report").slice(0, 240),
+        detail: details.join(" · ").slice(0, 1000),
+        evidenceClass: String(item.evidence_class || "unverified"),
+        sourceUrl: safeUrl(item.canonical_url),
+        observedAt: item.observed_at || item.published_at || null,
+        coordinates,
+        observationKind: typeof metadata.event_kind === "string" ? metadata.event_kind : null,
+      };
+    }));
   }
   if (templateKey === "cyber-threat-watch" && relevantCisaKev.length > 0) {
     findings.push(...relevantCisaKev.slice(0, 8).map((item) => ({
