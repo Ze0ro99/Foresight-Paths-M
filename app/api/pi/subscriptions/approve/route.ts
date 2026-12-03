@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
       return reply({ ok: false, error: 'Mainnet payments are not enabled for this app yet. Complete the Pi App Wallet and Incoming Multisig setup first.' }, 503);
     }
 
-    if (!(await isPiSubscriptionLedgerReady())) {\n      return reply({ ok: false, error: 'The monthly subscription ledger migration is not applied or is unavailable. No Pi payment has been approved.' }, 503);\n    }\n\n    const identity = await exchangePiAccessToken(token);
+    if (!(await isPiSubscriptionLedgerReady())) {
+      return reply({ ok: false, error: 'The monthly subscription ledger migration is not applied or is unavailable. No Pi payment has been approved.' }, 503);
+    }
+
+    const identity = await exchangePiAccessToken(token);
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission was not granted. Sign in again and approve the payments scope.' }, 403);
     }
