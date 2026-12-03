@@ -8,6 +8,7 @@
     "global_fetch_strictly_public"
   ],
   "keep_vars": true,
+  "preview_urls": true,
   "vars": {
     "PI_NETWORK": "Pi Network",
     "PI_MAINNET_APP_ENABLED": "true",
@@ -16,13 +17,13 @@
     "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev",
     "SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
     "NEXT_PUBLIC_SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_PN8KgarN",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_N",
     "GEMINI_MODEL": "gemini-3.8-flash",
     "PLATFORM_FEE_BPS": "0",
     "PI_PAYMENTS_ENABLED": "false",
     "PI_PAYMENT_INTENT_LEDGER_READY": "false",
     "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
-    "PI_MAINNET_PAYMENTS_APPROVED": "false",\n    "PI_MAINNET_PAYMENTS_ENABLED": "false"
+    "PI_MAINNET_PAYMENTS_APPROVED": "false"
   },
   "assets": {
     "directory": ".open-next/assets",
