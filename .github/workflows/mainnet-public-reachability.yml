@@ -52,7 +52,7 @@ jobs:
           vercel whoami --token="$VERCEL_TOKEN" >/dev/null
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      - name: Verify expected Vercel secret names exist (values intentionally redacted)
+      - name: Verify expected Vercel Production secret names are configured (values intentionally redacted)
         shell: bash
         run: |
           set -euo pipefail
@@ -63,7 +63,7 @@ jobs:
               echo "::error::Vercel Production environment is missing or blank for ${name}."
               exit 1
             fi
-            echo "${name}: configured in Vercel Production; CLI value redacted"
+            echo "${name}: present in Vercel Production configuration; CLI redacts value"
           done
 
       - name: Smoke-test public production routes without Vercel authentication bypass
@@ -95,6 +95,11 @@ jobs:
           grep -qi "Foresight Paths" "$home_file"
           privacy_file="$(check_route "/privacy" 200)"
           health_file="$(check_route "/api/health" 200)"
+          news_file="$(check_route "/api/news" 200)"
+          overview_file="$(check_route "/api/intelligence/overview" 200)"
+          global_file="$(check_route "/api/global-sense" 200)"
+          validation_file="$(check_route "/validation-key.txt" 200)"
+          test -s "$validation_file"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const path = process.env.RUNNER_TEMP + '/response-_api_health';
@@ -117,6 +122,8 @@ jobs:
           }
           console.log('Public Pi identity readiness: configured');
           NODE
+
+          echo 'Public app route and Pi domain validation smoke tests completed.'
 
       - name: Remove pulled production secrets
         if: always()
