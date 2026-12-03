@@ -244,13 +244,14 @@ export async function POST(request: NextRequest) {
     if (!normalized.value) return toolError(body.id as string | number | null, 'Invalid tool arguments.', responseProtocol);
 
     if (toolName === 'get_pi_mainnet_fee_quote') {
+      const feeArgs = normalized.value as { amountPi: string; periods: number };
       const horizon = await fetchMainnetHorizonFeeStats();
       if (!horizon) {
         return toolError(body.id as string | number | null, 'Pi Mainnet Horizon fee statistics are unavailable; no fee quote can be produced.', responseProtocol);
       }
       const impact = calculateNetworkFeeImpact(
-        normalized.value.amountPi,
-        normalized.value.periods,
+        feeArgs.amountPi,
+        feeArgs.periods,
         horizon,
         Number(process.env.PLATFORM_FEE_BPS ?? '0'),
       );
@@ -261,7 +262,7 @@ export async function POST(request: NextRequest) {
         BigInt(impact.platformQuote.platformFeeStroops) * BigInt(impact.periods)
       ).toString();
       return toolResult(body.id as string | number | null, {
-        amountPiPerPayment: normalized.value.amountPi,
+        amountPiPerPayment: feeArgs.amountPi,
         periods: impact.periods,
         platformFeePerPaymentPi: impact.platformQuote.platformFeePi,
         platformFeeTotalPi: formatStroopsAsPi(totalPlatformFeeStroops),
@@ -287,18 +288,19 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const filters = dataset.filters(normalized.value as never) as Record<string, string>;
+      const datasetArgs = normalized.value as { limit: number; category?: string; evidenceClass?: string };
+      const filters = dataset.filters(datasetArgs as never) as Record<string, string>;
       const rows = await readPublicDataset(
         dataset.table,
         dataset.select,
         dataset.order,
-        normalized.value.limit,
+        datasetArgs.limit,
         filters,
       );
       return toolResult(body.id as string | number | null, {
         records: sanitizePublicRows(dataset.table, rows),
         count: rows.length,
-        limit: normalized.value.limit,
+        limit: datasetArgs.limit,
         source: 'Supabase public read-only dataset',
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
       }, responseProtocol);
