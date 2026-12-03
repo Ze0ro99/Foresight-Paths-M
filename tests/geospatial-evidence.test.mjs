@@ -13,6 +13,8 @@ test('coordinate normalization rejects out-of-range and non-finite values', () =
   assert.deepEqual(normalizeCoordinates(31.95, 35.91), { lat: 31.95, lng: 35.91 });
   assert.equal(normalizeCoordinates(91, 0), null);
   assert.equal(normalizeCoordinates(0, Infinity), null);
+  assert.equal(normalizeCoordinates(null, 35.91), null);
+  assert.equal(normalizeCoordinates('', 35.91), null);
 });
 
 test('haversine distance is symmetric and approximately correct', () => {
