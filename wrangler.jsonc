@@ -8,6 +8,7 @@
     "global_fetch_strictly_public"
   ],
   "keep_vars": true,
+  "preview_urls": true,
   "vars": {
     "PI_NETWORK": "Pi Network",
     "PI_MAINNET_APP_ENABLED": "true",

@@ -1,8 +1,24 @@
 'use client';
 
+type PiPayment = {
+  identifier: string;
+  transaction?: { txid?: string } | null;
+};
+type PiPaymentData = {
+  amount: number;
+  memo: string;
+  metadata: Record<string, string | number | boolean>;
+};
+type PiPaymentCallbacks = {
+  onReadyForServerApproval: (paymentId: string) => void;
+  onReadyForServerCompletion: (paymentId: string, txid: string) => void;
+  onCancel: (paymentId: string) => void;
+  onError: (error: Error, payment?: PiPayment) => void;
+};
 type PiSdk = {
   init: (config: { version: string; sandbox: boolean }) => Promise<void> | void;
-  authenticate: (scopes: string[], onIncompletePaymentFound: (payment: unknown) => void) => Promise<{ accessToken: string; user?: { uid?: string; username?: string } }>;
+  authenticate: (scopes: string[], onIncompletePaymentFound: (payment: PiPayment) => void) => Promise<{ accessToken: string; user?: { uid?: string; username?: string } }>;
+  createPayment: (paymentData: PiPaymentData, callbacks: PiPaymentCallbacks) => void;
   signIn?: (options: { clientId: string; redirectUri: string; scopes?: string[]; state?: string }) => void;
 };
 type PiWindowState = Window & { __foresightPiSdkInit?: Promise<void> };

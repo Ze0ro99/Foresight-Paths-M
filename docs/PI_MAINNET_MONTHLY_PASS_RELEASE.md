@@ -1,0 +1,107 @@
+# Mainnet 30-Day Pass and Safe Release Plan
+
+## Product contract
+
+- Product: Foresight Paths Premium, plan key `monthly-30d`.
+- Price: **0.0001 Pi per purchase** (1,000 stroops).
+- Duration: **30 days** from server-confirmed settlement.
+- Renewal: **manual**; each renewal is a new U2A purchase. There is no automatic recurring billing.
+- Platform service fee: 0 bps in this release. Pi network fees are separate and are not fabricated or folded into this plan price.
+- The app grants no time when a payment is merely created, approved, cancelled, pending, simulated, or submitted by the client. The server reads the payment from Pi, validates account, amount, memo, metadata, Mainnet network, U2A direction and exact app-wallet destination, completes it with Pi, reads the final record back, then performs an idempotent database grant.
+
+## Entitlement enforcement implemented in this branch
+
+The server-side entitlement lookup uses the private Supabase server credential and checks the exact plan, active status and future expiry. Client-side flags cannot unlock paid APIs. While PI_MAINNET_PAYMENTS_ENABLED is false, the existing production access model remains unchanged; paid enforcement activates only after the owner deliberately enables the Mainnet payment rollout. Once enabled, ledger outages fail closed for paid routes.
+
+Current paid route gates:
+- `POST /api/analyze-event`: advanced event analysis.
+- `POST /api/links/ideas`: AI application improvement recommendations.
+- `POST /api/agents/workbench`: the private agent workbench.
+
+The public observatory, basic public news/global-signal data and passive URL inspection remain available without a paid entitlement. This branch does not claim that agent rental, autonomous contract deployment, contract execution, or automatic recurring subscriptions are live. Agent/contract outputs that remain drafts or previews are labelled accordingly. More premium products must receive their own server-side entitlement gates before being advertised as included.
+
+## Database migration
+
+Apply `supabase/migrations/202612040001_mainnet_pi_monthly_entitlements.sql` to the dedicated Mainnet Supabase project. It creates private payment and entitlement records, enables RLS, denies anon/authenticated table access, and exposes only service-role RPCs. The grant RPC is idempotent by payment ID and txid, locks per Pi UID, and extends an existing unexpired entitlement by 30 days.
+
+The migration has **not** been confirmed as applied by the connected Supabase session. Reauthorize the Supabase project or apply this exact migration in the Supabase SQL Editor, then verify the `pi_subscription_ledger_ready` RPC. Do not enable checkout until this succeeds.
+
+## Payment release requirements
+
+Keep `PI_MAINNET_PAYMENTS_ENABLED=false` until every item below is completed:
+
+1. The Mainnet Pi Developer Portal app has its App Wallet connected and the Incoming Multisig Wallet approval completed.
+2. The Pi Server API key exists as `PI_API_KEY` or `PINETWORK_API_KEY` in server-only secrets.
+3. `PI_APP_WALLET_ADDRESS` is the verified app wallet public address (never a seed or passphrase).
+4. The Mainnet Supabase migration is applied and its readiness RPC succeeds.
+5. The Pi Browser production app domain passes domain validation and a live test purchase is completed using an owner-controlled test account.
+6. The returned Pi PaymentDTO confirms `developer_completed`, `transaction_verified`, verified transaction txid, matching UID and exact app-wallet recipient.
+
+Required server settings:
+- `PI_MAINNET_PAYMENTS_ENABLED=true` only after the above gates.
+- `PI_APP_WALLET_ADDRESS=<verified public G... address>`.
+- `PI_API_KEY` or `PINETWORK_API_KEY` (server secret).
+- Existing `PI_NETWORK=Pi Network`, Sandbox false, encrypted session secret and validation key.
+
+Never test with real Mainnet funds without an explicit owner-approved test and a confirmed safe payment route. The CI suite uses fixtures only and must never initiate a live Pi transaction.
+
+## GitHub Actions and Cloudflare
+
+Required GitHub Actions secrets:
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`
+- `VERCEL_TOKEN`
+
+The Vercel CLI authenticates and downloads project settings, but it intentionally replaces Vercel Sensitive environment-variable values with `[SENSITIVE]` placeholders. Therefore those downloaded files cannot be used to transfer Vercel secrets to Cloudflare. Cloudflare backup remains disabled by default and must not be enabled until these runtime values are separately provisioned as GitHub Actions secrets:
+- `PI_APP_SESSION_SECRET`
+- `PI_APP_VALIDATION_KEY`
+- `SUPABASE_SECRET_KEY`
+- `GEMINI_API_KEY`
+
+Optional until checkout is approved:
+- `PINETWORK_API_KEY`
+
+Set the Actions variable `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true` only after the above secrets are present and the separate Worker has passed its first deployment smoke test.
+
+GitHub Actions variables (not secret):
+- `PI_APP_WALLET_ADDRESS`: verified public app wallet address.
+- `PI_MAINNET_PAYMENTS_ENABLED`: set to `false` until all Mainnet payment gates are satisfied.
+
+The Vercel environment and GitHub Actions secrets are separate stores; having a secret in Vercel does not make it available to GitHub Actions or Cloudflare.
+
+### First Cloudflare deployment
+
+Cloudflare does not allow `wrangler versions upload` as the first deployment of a new Worker. The first deployment must create the Worker using `wrangler deploy`. This bootstrap is intended for an unregistered backup host; keep the Pi Developer Portal pointed at its current validated production URL until the Cloudflare Worker passes the route checks and is verified in Pi Browser.
+
+After the first successful bootstrap, set the repository Actions variable `CLOUDFLARE_WORKER_BOOTSTRAPPED=true`. All later deployments use the isolated version workflow below.
+
+### Every subsequent Cloudflare update
+
+1. Download the exact commit archive identified by Git SHA-256.
+2. Validate the secret inputs and build the OpenNext Worker.
+3. Upload a new version with the persistent `candidate` preview alias.
+4. Smoke-test the candidate's home page, privacy page, health route, Pi identity readiness and `/validation-key.txt` without printing the validation key.
+5. Promote that exact version only if every candidate check passes.
+6. Smoke-test the stable production Worker after promotion.
+
+Cloudflare versions separate upload from production traffic assignment; a failed build or candidate smoke test leaves the existing production Worker serving traffic. The first bootstrap is the one-time exception because the Worker does not yet exist.
+
+## Pi Browser production URL
+
+Pi Browser routes the app through the exact Production URL configured in the Pi Developer Portal. After the stable Cloudflare Worker is live and all route checks pass:
+
+1. Open the Mainnet app in the Pi Developer Portal.
+2. Change its Production URL to the verified Cloudflare Worker URL.
+3. Verify that `https://<worker-host>/validation-key.txt` still serves the exact portal validation key, then re-run domain verification if requested.
+4. Test the app in Pi Browser: home load, sign-in, privacy page, public data, app URL inspection, and the payment flow only after payment gates are enabled.
+5. Keep Vercel deployed as a fallback until Cloudflare and Pi Browser have passed the same checks.
+
+The ChatGPT-connected session cannot edit the Pi Developer Portal; this final URL and domain verification must be performed by the app owner.
+
+## Operational honesty
+
+- A successful GitHub CI run is not a production deployment.
+- A Cloudflare version upload is not a production promotion.
+- A health response marked configured is not proof of real Pi authentication or a successful payment.
+- A successful payment approval is not settlement.
+- No premium entitlement is active until the payment is completed by Pi and the database grant RPC succeeds.

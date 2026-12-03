@@ -10,7 +10,7 @@ import CisaKevPanel from '@/components/CisaKevPanel';
 import LinkScannerPanel from '@/components/LinkScannerPanel';
 import LiveNewsPanel from '@/components/LiveNewsPanel';
 import PortalFrame from '@/components/PortalFrame';
-import SubscriptionQuotePanel from '@/components/SubscriptionQuotePanel';
+import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -61,10 +61,10 @@ const PORTALS: Record<
     ],
   },
   'subscription-quote-preview': {
-    title: ['معاينة رسوم الاشتراك', 'Subscription quote preview'],
+    title: ['العضوية المميزة', 'Premium membership'],
     description: [
-      'احسب تقديرًا توضيحيًا بالدفع بـ Pi فقط. هذه البوابة لا تنشئ اشتراكًا أو موافقة محفظة أو استحقاقًا ولا تنفذ أي خصم.',
-      'Calculate an illustrative Pi-denominated quote only. This portal creates no subscription, wallet approval, entitlement, or charge.',
+      'اشترك لمدة 30 يومًا مقابل 0.0001 Pi، مع تجديد يدوي، ولا يتم تفعيل المزايا إلا بعد تأكيد الدفع من Pi والخادم.',
+      'Purchase a 30-day Foresight Paths pass for 0.0001 Pi, with server-verified activation and manual renewal once Mainnet wallet approvals are complete.',
     ],
   },
 };
@@ -98,7 +98,7 @@ export default function PortalRoutePage() {
       content = <AgentContractStudioPortal locale={locale as AppLocale} />;
       break;
     case 'subscription-quote-preview':
-      content = <SubscriptionQuotePanel />;
+      content = <PiMonthlySubscriptionPanel locale={locale} />;
       break;
     default:
       content = (

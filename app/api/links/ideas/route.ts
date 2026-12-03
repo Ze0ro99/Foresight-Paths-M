@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getGeminiModel } from '@/lib/gemini-config.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
@@ -72,6 +73,14 @@ export async function POST(request: NextRequest) {
     identity = await exchangePiAccessToken(token);
   } catch {
     return reply({ ok: false, error: 'Pi could not verify this session. Sign in again and retry.' }, 401);
+  }
+
+  const entitlement = await getPiMonthlyEntitlement(identity.user.uid);
+  if (entitlement.status === 'ledger_unavailable') {
+    return reply({ ok: false, error: 'The secure subscription ledger is unavailable. AI recommendations are temporarily locked.' }, 503);
+  }
+  if (!entitlement.active) {
+    return reply({ ok: false, error: 'An active 30-day Foresight Paths subscription is required for AI application improvement recommendations.', code: 'SUBSCRIPTION_REQUIRED' }, 402);
   }
 
   const quota = await consumeIdeaSlot(identity.user.uid);

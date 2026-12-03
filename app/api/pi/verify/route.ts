@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { isPiSubscriptionLedgerReady } from '@/lib/pi-mainnet-payments.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,17 +14,20 @@ function noStore(body: unknown, status = 200) {
 
 export async function GET() {
   const readiness = getPiGatewayReadiness();
+  const paymentsEnabled = readiness.paymentsEnabled && await isPiSubscriptionLedgerReady();
   return noStore({
     service: 'Pi identity',
     network: 'Pi Network',
     status: readiness.mainnetIdentityReady ? 'configured' : 'setup_incomplete',
     identityReady: readiness.mainnetIdentityReady,
-    paymentsEnabled: false,
+    paymentsEnabled,
     a2uEnabled: false,
     signingEnabled: false,
     transfersEnabled: false,
     x402SettlementEnabled: false,
-    note: 'Identity verification only. Financial operations are unavailable in this release.',
+    note: paymentsEnabled
+      ? 'Mainnet one-time monthly U2A checkout is configured but still requires a successful live Pi Browser transaction test. Automatic recurring billing remains unavailable.'
+      : 'Identity verification is available; Mainnet payment checkout remains disabled until the App Wallet, Incoming Multisig, server key, wallet address, and subscription ledger are configured.',
   });
 }
 
@@ -40,7 +44,7 @@ export async function POST(request: NextRequest) {
     return noStore({
       verified: false,
       status: 'financial_operations_disabled',
-      error: 'This endpoint supports identity verification only. Payment and transaction operations are disabled.',
+      error: 'This endpoint is reserved for identity verification. Use the dedicated, server-verified monthly checkout endpoints for payments.',
     }, 403);
   }
 

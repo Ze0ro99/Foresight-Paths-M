@@ -4,6 +4,7 @@ import { getGeminiModel } from '@/lib/gemini-config.mjs';
 import { buildAiAnalysisQuality } from '@/lib/ai-analysis-quality.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
+import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import {
   AppLocale,
@@ -161,6 +162,14 @@ export async function POST(req: NextRequest) {
   const verifiedUid = await verifyPiSessionToken(session.sessionToken);
   if (!verifiedUid || verifiedUid !== session.uid) {
     return NextResponse.json({ error: 'Pi could not verify this session. Sign in again and retry.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const entitlement = await getPiMonthlyEntitlement(session.uid);
+  if (entitlement.status === 'ledger_unavailable') {
+    return NextResponse.json({ error: 'The secure subscription ledger is unavailable. Advanced AI analysis is temporarily locked.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!entitlement.active) {
+    return NextResponse.json({ error: 'An active 30-day Foresight Paths subscription is required for advanced AI event analysis.', code: 'SUBSCRIPTION_REQUIRED' }, { status: 402, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const slot = await consumeEventAnalysisSlot(session.uid);

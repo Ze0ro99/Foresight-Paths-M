@@ -28,8 +28,32 @@ jobs:
           REF="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
           git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
           git checkout --detach FETCH_HEAD
-      - name: Validate Cloudflare deployment workflow YAML
-        run: ruby -r yaml -e 'YAML.parse_file(".github/workflows/cloudflare-workers-backup.yml"); puts "Cloudflare workflow YAML syntax is valid"'
+      - name: Validate deployment workflow YAML and shell syntax
+        run: |
+          ruby -r yaml -e '
+            files = [
+              ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/mainnet-public-reachability.yml",
+              ".github/workflows/vercel-prebuilt-deploy.yml"
+            ]
+            files.each do |file|
+              YAML.parse_file(file)
+              puts "#{file}: YAML syntax valid"
+            end
+            [".github/workflows/cloudflare-workers-backup.yml", ".github/workflows/vercel-prebuilt-deploy.yml"].each do |file|
+              workflow = YAML.load_file(file)
+              workflow.fetch("jobs", {}).each_value do |job|
+                Array(job["steps"]).each_with_index do |step, index|
+                  next unless step["run"].is_a?(String)
+                  script = "/tmp/workflow-shell-check.sh"
+                  File.write(script, step["run"])
+                  unless system("bash", "-n", script)
+                    abort "#{file}: shell syntax failed in step #{index + 1} (#{step["name"]})"
+                  end
+                end
+              end
+            end
+          '
       - name: Validate Cloudflare runtime secret sync script
         run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Setup Node.js
