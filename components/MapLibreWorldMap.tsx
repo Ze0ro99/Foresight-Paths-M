@@ -46,12 +46,26 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
   useEffect(() => { onSelectItemRef.current = onSelectItem; }, [onSelectItem]);
   const [satellite, setSatellite] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [libraryReady, setLibraryReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
   const ar = locale === 'ar';
+
+  useEffect(() => {
+    if (window.maplibregl) { setLibraryReady(true); return; }
+    const existing = document.querySelector<HTMLScriptElement>('script[src*="maplibre-gl.js"]');
+    const script = existing ?? document.createElement('script');
+    const handleLoad = () => { if (window.maplibregl) setLibraryReady(true); else setMapError(true); };
+    const handleError = () => setMapError(true);
+    script.addEventListener('load', handleLoad);
+    script.addEventListener('error', handleError);
+    if (!existing) { script.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js'; script.async = true; document.head.appendChild(script); }
+    return () => { script.removeEventListener('load', handleLoad); script.removeEventListener('error', handleError); };
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
     const api = window.maplibregl;
-    if (!container || !api || mapRef.current) return;
+    if (!container || !api || !libraryReady || mapRef.current) return;
 
     const map = new api.Map({
       container,
@@ -91,6 +105,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
         onSelectItemRef.current({ kind: properties.kind as SelectedMapItem['kind'], id: properties.id });
       }
     };
+    map.on('error', () => setMapError(true));
     map.on('load', () => {
       map.addSource('observations-data', { type: 'geojson', data: EMPTY });
       map.addLayer({
@@ -122,7 +137,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [libraryReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -174,7 +189,7 @@ export default function MapLibreWorldMap({ locale, events, forecasts, globalSign
           {ar ? 'الأقمار الصناعية' : 'Satellite'}
         </button>
       </div>
-      {!mapReady && <div className="absolute inset-0 grid place-items-center bg-[#07070B] text-xs text-slate-400">{ar ? 'جارٍ تحميل محرك الخريطة…' : 'Loading map engine…'}</div>}
+      {!mapReady && <div className="absolute inset-0 grid place-items-center bg-[#07070B] text-xs text-slate-400">{mapError ? (ar ? 'تعذر تحميل الخريطة. يمكنك العودة إلى الخريطة الكلاسيكية.' : 'Map failed to load. You can switch back to Classic.') : (ar ? 'جارٍ تحميل محرك الخريطة…' : 'Loading map engine…')}</div>}
       <div className="absolute bottom-3 left-3 z-10 rounded-md border border-white/10 bg-[#080D16]/90 px-2.5 py-1.5 text-[10px] text-slate-300">
         {ar ? 'البيانات المعروضة: أحداث وإشارات ومسارات — التوقعات ليست وقائع مؤكدة.' : 'Displayed data: events, signals and paths — forecasts are not confirmed incidents.'}
       </div>
