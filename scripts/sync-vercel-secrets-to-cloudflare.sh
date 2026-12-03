@@ -54,8 +54,14 @@ printf '{}\n' > "${secrets_file}"
 for name in "${required[@]}" "${optional[@]}"; do
   value="${!name:-}"
   if [[ -z "${value}" ]]; then
-    if [[ "${name}" == "PINETWORK_API_KEY" ]]; then
-      echo "::notice::Optional PINETWORK_API_KEY is not configured; omitting it from the Worker."
+    is_optional=false
+    for optional_name in "${optional[@]}"; do
+      if [[ "${name}" == "${optional_name}" ]]; then
+        is_optional=true
+        break
+      fi
+    done
+    if [[ "${is_optional}" == "true" ]]; then
       continue
     fi
     echo "::error::Required runtime secret ${name} is empty."
