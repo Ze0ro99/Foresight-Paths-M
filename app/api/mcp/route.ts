@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { calculateNetworkFeeImpact, fetchMainnetHorizonFeeStats } from '@/lib/pi-horizon-fees.mjs';
+import { formatStroopsAsPi } from '@/lib/pi-amounts.mjs';
 import {
   createMcpJsonRpcError,
   createMcpRateLimiter,
@@ -237,14 +239,52 @@ export async function POST(request: NextRequest) {
       ? body.params as Record<string, unknown>
       : {};
     const toolName = typeof params.name === 'string' ? params.name : '';
+    const normalized = normalizeForesightMcpArguments(toolName, params.arguments);
+    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error || 'Invalid tool arguments.', responseProtocol);
+    if (!normalized.value) return toolError(body.id as string | number | null, 'Invalid tool arguments.', responseProtocol);
+
+    if (toolName === 'get_pi_mainnet_fee_quote') {
+      const horizon = await fetchMainnetHorizonFeeStats();
+      if (!horizon) {
+        return toolError(body.id as string | number | null, 'Pi Mainnet Horizon fee statistics are unavailable; no fee quote can be produced.', responseProtocol);
+      }
+      const impact = calculateNetworkFeeImpact(
+        normalized.value.amountPi,
+        normalized.value.periods,
+        horizon,
+        Number(process.env.PLATFORM_FEE_BPS ?? '0'),
+      );
+      if (!impact) {
+        return toolError(body.id as string | number | null, 'Unable to calculate a safe fee preview for this amount and period count.', responseProtocol);
+      }
+      const totalPlatformFeeStroops = (
+        BigInt(impact.platformQuote.platformFeeStroops) * BigInt(impact.periods)
+      ).toString();
+      return toolResult(body.id as string | number | null, {
+        amountPiPerPayment: normalized.value.amountPi,
+        periods: impact.periods,
+        platformFeePerPaymentPi: impact.platformQuote.platformFeePi,
+        platformFeeTotalPi: formatStroopsAsPi(totalPlatformFeeStroops),
+        recipientNetPerPaymentPi: impact.platformQuote.netAmountPi,
+        estimatedNetworkFeePerPaymentPi: impact.networkFeePerPaymentPi,
+        estimatedNetworkFeeTotalPi: impact.totalNetworkFeePi,
+        estimatedTotalUserOutlayPi: impact.totalUserOutlayPi,
+        feeEstimateBasis: impact.feeStats.estimateBasis,
+        lastLedger: impact.feeStats.lastLedger,
+        assumedOperationsPerPayment: impact.assumedOperationsPerPayment,
+        networkFeeExceedsPaymentAmount: impact.networkFeeExceedsPaymentAmount,
+        paymentViable: impact.paymentViable,
+        quoteOnly: true,
+        billingEnabled: false,
+        source: 'Pi Mainnet Horizon fee_stats',
+        note: impact.note,
+      }, responseProtocol);
+    }
+
     const dataset = DATASETS[toolName as keyof typeof DATASETS];
     if (!dataset) {
       return json(createMcpJsonRpcError(body.id as string | number | null, -32602, 'Unknown read-only tool.'), 400, responseProtocol);
     }
-
-    const normalized = normalizeForesightMcpArguments(toolName, params.arguments);
-    if (!normalized.ok) return toolError(body.id as string | number | null, normalized.error || 'Invalid tool arguments.', responseProtocol);
-    if (!normalized.value) return toolError(body.id as string | number | null, 'Invalid tool arguments.', responseProtocol);
 
     try {
       const filters = dataset.filters(normalized.value as never) as Record<string, string>;
