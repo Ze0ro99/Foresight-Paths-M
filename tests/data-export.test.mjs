@@ -11,6 +11,7 @@ test('collects only explicitly supported workspace and public-source collections
       scenarioProbabilities: { adaptation: 40, fragility: 30, fragmentation: 30 },
     },
     sources: {
+      globalSense: { signals: [{ id: 'signal-2', source: 'NASA_EONET' }] },
       news: { articles: [{ id: 'news-1', title: 'Public article' }] },
       intelligence: {
         data: {
@@ -31,6 +32,7 @@ test('collects only explicitly supported workspace and public-source collections
   assert.deepEqual(types, [
     'workspace_summary',
     'workspace_event',
+    'workspace_global_signal',
     'global_signal',
     'forecast',
     'news_article',
