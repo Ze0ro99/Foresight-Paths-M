@@ -38,11 +38,23 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
-      - name: Checkout exact Mainnet CI source
+      - name: Checkout repository
         if: steps.credentials.outputs.ready == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: main
+          fetch-depth: 1
+
+      - name: Checkout exact Mainnet CI commit
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "${TARGET_SHA}"
+          git checkout --detach "${TARGET_SHA}"
+          test "$(git rev-parse HEAD)" = "${TARGET_SHA}"
 
       - name: Setup Node.js 24
         if: steps.credentials.outputs.ready == 'true'
