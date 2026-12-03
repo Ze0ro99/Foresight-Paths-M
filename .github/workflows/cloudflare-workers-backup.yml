@@ -38,6 +38,18 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
+      - name: Prepare protected Mainnet secrets from GitHub Actions Secrets
+        id: runtime_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
+
       - name: Download exact Mainnet source archive (SHA-256 repository safe)
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
@@ -85,16 +97,6 @@ jobs:
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
         run: npx opennextjs-cloudflare build
-
-      - name: Prepare protected Mainnet secrets from Vercel Production
-        id: runtime_secrets
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: prj_xgur8P6JD4PXgIpUO7BN8wlC5fd3
-          VERCEL_TEAM_ID: team_F1QAXWYDoABSfuGxahv9FQOW
-        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Deploy backup Worker
         if: steps.credentials.outputs.ready == 'true'
