@@ -53,7 +53,7 @@ export default function GeospatialEvidenceLayer({ locale, viewBox, showMapMarker
       verified: true, label: match.title || match.place,
     }));
     return points;
-  }, [result, showOnMap, ar]);
+  }, [result, showOnMap, showMapMarkers, ar]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
