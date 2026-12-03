@@ -28,6 +28,8 @@ jobs:
           REF="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
           git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
           git checkout --detach FETCH_HEAD
+      - name: Validate Cloudflare deployment workflow YAML
+        run: ruby -r yaml -e 'YAML.parse_file(".github/workflows/cloudflare-workers-backup.yml"); puts "Cloudflare workflow YAML syntax is valid"'
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
