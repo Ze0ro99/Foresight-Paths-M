@@ -269,7 +269,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
 
   const [sourcesResult, newsResult, hazardsResult, risksResult, scenariosResult] = await Promise.all([
     admin.from("source_registry").select("source_key,display_name,source_type,enabled,last_success_at,coverage_note").eq("enabled", true),
-    admin.from("news_items").select("category,title,canonical_url,source_domain,evidence_class,observed_at,published_at,metadata").order("observed_at", { ascending: false }).limit(40),
+    admin.from("news_items").select("category,title,canonical_url,source_domain,evidence_class,observed_at,published_at,metadata").order("observed_at", { ascending: false }).limit(200),
     admin.from("hazard_events").select("hazard_type,title,severity_label,latitude,longitude,location_label,occurred_at,observed_at,source_url,status").eq("status", "active").order("occurred_at", { ascending: false }).limit(40),
     admin.from("risk_assessments").select("risk_score,confidence,evidence_class,generated_at").order("generated_at", { ascending: false }).limit(20),
     admin.from("scenario_snapshots").select("evidence_class,probability,impact_score,generated_at").order("generated_at", { ascending: false }).limit(20),
