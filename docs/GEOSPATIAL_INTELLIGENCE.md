@@ -81,7 +81,7 @@ Do not create one opaque percentage called truth confidence. Keep separate dimen
 - Geospatial match: distance, temporal window, geometry type, and coordinate provenance.
 - Claim assessment: human-reviewed synthesis with supporting and contradicting evidence.
 
-The API in this branch currently calculates media-domain diversity and a bounded USGS proximity match only. It does not claim ACLED, FIRMS, GDACS, Copernicus, or geocoding support.
+The geospatial verification API now calculates media-domain diversity, bounded USGS earthquake matches, NASA EONET event matches, and optional NASA FIRMS thermal detections when a server-side MAP_KEY is configured. ACLED and GDACS are still reported as not configured by this endpoint; Copernicus imagery and geocoding are not represented as connected evidence. A provider returning no nearby match is not evidence that the claim is false.
 
 ## Security and operations
 
@@ -105,3 +105,30 @@ The API in this branch currently calculates media-domain diversity and a bounded
 - MapLibre GL JS: https://maplibre.org/maplibre-gl-js/docs/
 - Nominatim usage policy: https://operations.osmfoundation.org/policies/nominatim/
 - OSM tile usage policy: https://operations.osmfoundation.org/policies/tiles/
+
+
+## Implemented multi-source verification (Mainnet application)
+
+The current implementation at `/api/geospatial/verify` uses a source-specific workflow:
+
+1. GDELT DOC 2.0 searches recent media coverage. Publisher-domain diversity is reported separately from primary-source confirmation; syndication is not treated as independent corroboration.
+2. USGS GeoJSON is queried for earthquake reports when the event type is earthquake and the requester supplied coordinates. A match is bounded by distance and age.
+3. NASA EONET is queried for supported natural-event categories (wildfire/fire, flood, storm, volcano, landslide, drought) when coordinates are supplied. Event geometries are filtered by time and distance.
+4. NASA FIRMS VIIRS near-real-time detections are queried only for fire/wildfire reports with coordinates and a server-side `NASA_FIRMS_MAP_KEY` (or `FIRMS_MAP_KEY`). The key must never be exposed through a public environment variable.
+5. The response includes provider statuses, record links, distances, timestamps, GeoJSON features, and explicit limitations. Reported coordinates remain unverified until a source-specific observation supports them.
+
+### Evidence labels
+
+- `Documented`: an authoritative geospatial feed contains a time- and location-matched observation. This documents that observation only, not the entire headline, attribution, or causation.
+- `Plausible`: multiple distinct publisher domains report related material, but no matching geospatial observation was found.
+- `Speculative`: independent support is missing or source coverage is unavailable.
+- `Disputed`: reserved for an actual, attributable conflict between credible records; absence of a match must never automatically produce this label.
+- `Symbolic`: reserved for explicitly symbolic, allegorical, or non-empirical claims; it must never be used as an operational incident status.
+
+### Remaining provider work
+
+- ACLED requires a registered account and approved API credentials; no credentials are assumed.
+- GDACS feed integration still requires a stable official endpoint, bounded parser, provenance, and tests.
+- Copernicus/Sentinel imagery is a separate visual layer with acquisition time, resolution, attribution, and licensing metadata. It must not be described as live imagery unless the provider supports the requested time.
+- Nominatim must not be used as unbounded geocoding/autocomplete. Coordinates should be user supplied or obtained through an approved, cached provider.
+
