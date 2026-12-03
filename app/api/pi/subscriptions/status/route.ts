@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { openPiAppStudioSession, PI_APP_SESSION_COOKIE } from '@/lib/pi-appstudio-session.mjs';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
-import { getPiPaymentConfiguration, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
+import { getPiPaymentConfiguration, isPiSubscriptionLedgerReady, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       planKey: row?.plan_key ?? null,
       startedAt: row?.started_at ?? null,
       expiresAt: row?.expires_at ?? null,
-      paymentsReady: getPiGatewayReadiness().paymentsEnabled && getPiPaymentConfiguration().configured,
+      paymentsReady: getPiGatewayReadiness().paymentsEnabled && getPiPaymentConfiguration().configured && await isPiSubscriptionLedgerReady(),
       plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       features: active ? [
         'live_map_analytics',
