@@ -17,6 +17,7 @@ Use the remote MCP server named `foresight_paths`. Its tools are read-only:
 - `get_source_status`
 - `get_scenario_forecasts`
 - `get_read_only_agent_templates`
+- `get_pi_mainnet_fee_quote`
 
 Do not assume a missing record means an event did not happen. State when a dataset is empty or stale. The published scenario-snapshot and risk-assessment tables may currently contain no rows; never invent a forecast when those tools return an empty set. Preserve source URLs, observation times, and evidence classifications in every analysis.
 
@@ -57,7 +58,7 @@ Do not create signing keys, sign transactions, deploy contracts, transfer Pi, in
 
 ## Prepare subscription previews
 
-Produce plan names, monthly period definitions, included features, usage limits, cancellation behavior, and a transparent Pi-denominated cost model. Keep all calculations as previews. Do not collect payments, create recurring billing, issue entitlements, or describe a preview as an active subscription.
+Produce plan names, monthly period definitions, included features, usage limits, cancellation behavior, and a transparent Pi-denominated cost model. Call `get_pi_mainnet_fee_quote` for a live Horizon-based fee preview when available. Explain that the protocol fee is separate, that Soroban resource/storage costs are excluded, and that a fee equal to or above the amount makes the payment uneconomic. Keep all calculations as previews. Do not collect payments, create recurring billing, issue entitlements, or describe a preview as an active subscription.
 
 ## Safety and privacy
 
