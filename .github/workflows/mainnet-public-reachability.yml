@@ -74,7 +74,9 @@ jobs:
           check_route() {
             local path="$1"
             local expected="$2"
-            local output="$RUNNER_TEMP/response"
+            local safe
+            safe="$(printf '%s' "$path" | sed 's/[^A-Za-z0-9]/_/g')"
+            local output="$RUNNER_TEMP/response-${safe}"
             local code
             code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
               --connect-timeout 12 --max-time 35 \
@@ -82,20 +84,20 @@ jobs:
               -o "$output" -w '%{http_code}' "${base}${path}")"
             if [[ "$code" != "$expected" ]]; then
               echo "::error::Public route ${path} returned HTTP ${code}; expected ${expected}."
-              head -c 500 "$output" || true
+              head -c 500 "$output" >&2 || true
               exit 1
             fi
-            echo "${path}: HTTP ${code}"
+            echo "${path}: HTTP ${code}" >&2
             printf '%s' "$output"
           }
 
-          check_route "/" 200 > "$RUNNER_TEMP/home.path"
-          grep -qi "Foresight Paths" "$RUNNER_TEMP/home.path"
-          check_route "/privacy" 200 > "$RUNNER_TEMP/privacy.path"
-          check_route "/api/health" 200 > "$RUNNER_TEMP/health.path"
+          home_file="$(check_route "/" 200)"
+          grep -qi "Foresight Paths" "$home_file"
+          privacy_file="$(check_route "/privacy" 200)"
+          health_file="$(check_route "/api/health" 200)"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const path = fs.readFileSync(process.env.RUNNER_TEMP + '/health.path', 'utf8').trim();
+          const path = process.env.RUNNER_TEMP + '/response-_api_health';
           const raw = fs.readFileSync(path, 'utf8');
           const health = JSON.parse(raw);
           if (health.status !== 'operational_with_restricted_features' ||
@@ -105,10 +107,10 @@ jobs:
           console.log('Public health payload: operational');
           NODE
 
-          check_route "/api/pi/verify" 200 > "$RUNNER_TEMP/pi.path"
+          pi_file="$(check_route "/api/pi/verify" 200)"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const path = fs.readFileSync(process.env.RUNNER_TEMP + '/pi.path', 'utf8').trim();
+          const path = process.env.RUNNER_TEMP + '/response-_api_pi_verify';
           const pi = JSON.parse(fs.readFileSync(path, 'utf8'));
           if (pi.identityReady !== true || pi.status !== 'configured') {
             throw new Error('Public Pi identity readiness is not configured.');
