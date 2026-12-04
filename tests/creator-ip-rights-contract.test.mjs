@@ -111,7 +111,7 @@ test('creator marketplace stays available while the separate ownership migration
 });
 
 test('ownership withdrawal revokes all active permissions and records the owner request', () => {
-  assert.match(migration, /create or replace function public\.withdraw_creator_asset_ownership\(p_owner_pi_uid text,\s*p_asset_id uuid\)/i);
+  assert.match(migration, /create or replace function public\.withdraw_creator_asset_ownership\(\s*p_owner_pi_uid text,\s*p_asset_id uuid\s*\)/i);
   assert.match(migration, /set status = 'withdrawn', updated_at = now\(\)/i);
   assert.match(migration, /jsonb_build_object\('reason', 'ownership_withdrawn'\)/i);
   assert.match(migration, /'ownership_withdrawn'/i);

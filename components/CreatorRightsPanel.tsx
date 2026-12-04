@@ -310,6 +310,7 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
       permission_revoked: copy.eventPermissionRevoked,
       ownership_withdrawn: copy.eventOwnershipWithdrawn,
     };
+    if (event.eventType === 'ownership_withdrawn') return copy.eventOwnershipWithdrawn;
     if (event.reason === 'snapshot_changed') return copy.reasonSnapshotChanged;
     if (event.reason === 'owner_requested') return copy.reasonOwnerRequested;
     if (event.reason === 'ownership_withdrawn') return copy.reasonOwnershipWithdrawn;
