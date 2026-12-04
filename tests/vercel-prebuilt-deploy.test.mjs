@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflow = await readFile(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
+const vercelConfig = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 test('prebuilt production deploy validates exact Mainnet SHA and fetches parent for path gating', () => {
   assert.match(workflow, /git fetch --no-tags --depth=2 origin refs\/heads\/main/);
@@ -21,4 +22,10 @@ test('manual and scheduled retries force deployment only after exact successful 
   assert.match(workflow, /successful push CI run/);
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
   assert.match(workflow, /cron: '45 23 \\* \\* \\*'/);
+});
+
+
+test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remains configured', () => {
+  assert.equal(vercelConfig.git?.deploymentEnabled, false);
+  assert.match(workflow, /vercel deploy --prebuilt --prod/);
 });
