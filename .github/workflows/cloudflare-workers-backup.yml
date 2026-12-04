@@ -115,6 +115,12 @@ jobs:
         id: runtime_secrets
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
+        env:
+          # GitHub Actions secrets are the only safe fallback for values Vercel CLI redacts as [SENSITIVE].
+          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -euo pipefail
           node --input-type=commonjs <<'NODE'
@@ -130,6 +136,16 @@ jobs:
             'GEMINI_API_KEY',
           ];
           const optional = ['PINETWORK_API_KEY'];
+
+          // Prefer explicitly configured GitHub Actions secrets. Vercel CLI
+          // redacts sensitive environment values as [SENSITIVE] in env pulls.
+          for (const key of required) {
+            const fromActions = process.env[key];
+            if (typeof fromActions === 'string' && fromActions.trim() !== '') {
+              parsed[key] = fromActions;
+            }
+          }
+
           const missing = required.filter((key) => typeof parsed[key] !== 'string' || parsed[key].trim() === '');
           const redacted = required.filter((key) => parsed[key] === '[SENSITIVE]');
           if (redacted.length) {

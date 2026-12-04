@@ -10,7 +10,7 @@ on:
       - main
   workflow_dispatch:
   schedule:
-    - cron: '45 17 * * *'
+    - cron: '45 23 * * *'
 
 permissions:
   contents: read
@@ -92,7 +92,7 @@ jobs:
           while IFS= read -r path; do
             [[ -z "${path}" ]] && continue
             case "${path}" in
-              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts)
+              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts|vercel.json)
                 ;;
               *)
                 NEEDS_DEPLOY=true
