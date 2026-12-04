@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import AgentMarketplacePanel from '@/components/AgentMarketplacePanel';
+import PiMicroEconomyPanel from '@/components/PiMicroEconomyPanel';
 import AgentContractStudioPortal from '@/components/AgentContractStudioPortal';
 import CisaKevPanel from '@/components/CisaKevPanel';
 import LinkScannerPanel from '@/components/LinkScannerPanel';
@@ -43,7 +44,7 @@ export default function PortalRoutePage() {
       content = <LinkScannerPanel locale={locale} />;
       break;
     case 'agent-marketplace':
-      content = <AgentMarketplacePanel locale={locale} />;
+      content = <><AgentMarketplacePanel locale={locale} /><PiMicroEconomyPanel locale={locale} /></>;
       break;
     case 'agent-contract-studio':
       content = <AgentContractStudioPortal locale={locale} />;

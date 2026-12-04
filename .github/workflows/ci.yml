@@ -2,9 +2,9 @@ name: Foresight Paths Mainnet CI (bounded GDELT budget)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/complete-portal-localization-and-service-health]
   push:
-    branches: [main, feat/mainnet-independent-foundation]
+    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos]
   workflow_dispatch:
 
 permissions:
@@ -34,13 +34,18 @@ jobs:
             files = [
               ".github/workflows/cloudflare-workers-backup.yml",
               ".github/workflows/mainnet-public-reachability.yml",
-              ".github/workflows/vercel-prebuilt-deploy.yml"
+              ".github/workflows/vercel-prebuilt-deploy.yml",
+              ".github/workflows/publish-mainnet-release.yml"
             ]
             files.each do |file|
               YAML.parse_file(file)
               puts "#{file}: YAML syntax valid"
             end
-            [".github/workflows/cloudflare-workers-backup.yml", ".github/workflows/vercel-prebuilt-deploy.yml"].each do |file|
+            [
+              ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/vercel-prebuilt-deploy.yml",
+              ".github/workflows/publish-mainnet-release.yml"
+            ].each do |file|
               workflow = YAML.load_file(file)
               workflow.fetch("jobs", {}).each_value do |job|
                 Array(job["steps"]).each_with_index do |step, index|
