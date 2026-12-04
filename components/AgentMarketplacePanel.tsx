@@ -264,10 +264,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     event.preventDefault();
     if (!token || !agentId) return;
     const priceStroops = parsePiToStroops(price);
-    if (priceStroops === null) { setError(t('emptyPrice', ar)); return; }
+    if (priceStroops === null) { setError(t('emptyPrice', locale)); return; }
     const agent = agents.find((item) => item.id === agentId);
     const manifest = agent ? MANIFESTS[agent.template_key] : null;
-    if (!manifest) { setError(t('notReady', ar)); return; }
+    if (!manifest) { setError(t('notReady', locale)); return; }
     setBusy('publish'); setError(''); setNotice('');
     try {
       await call(token, 'marketplace_publish', {
@@ -328,7 +328,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     try {
       const result = await call(token, 'marketplace_rent_preview', { listingId: listing.id, idempotencyKey: crypto.randomUUID() });
       setPreviews((current) => [result.intent, ...current.filter((item) => item.id !== result.intent.id)].slice(0, 10));
-      setNotice(t('success', ar) + ' ' + t('noPayment', ar));
+      setNotice(t('success', locale) + ' ' + t('noPayment', locale));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Rental preview failed.');
     } finally {
@@ -398,7 +398,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <div><FieldLabel>{t('publicTitle', ar)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{t('summary', ar)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div className="grid grid-cols-2 gap-2">
-                <div><FieldLabel>{t('category', ar)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{categoryText(locale, key)}</option>)}</select></div>
+                <div><FieldLabel>{t('category', ar)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{t('category_' + key, locale)}</option>)}</select></div>
                 <div><FieldLabel>{t('price', ar)}</FieldLabel><input inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); setFeeQuote(null); setFeeNetwork(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
               </div>
 
@@ -409,7 +409,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               {period !== 'per_run' && <div className="mt-2 max-w-48"><FieldLabel>{t('previewCycles', locale)}</FieldLabel><input type="number" min={1} max={120} step={1} value={previewPeriods} onChange={(event) => { setPreviewPeriods(event.target.value); setFeeQuote(null); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void quotePlatformFee()} disabled={feeQuoteBusy || !/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,7})?$/.test(price) || Number(price) <= 0 || (period !== 'per_run' && (!/^[1-9][0-9]{0,2}$/.test(previewPeriods) || Number(previewPeriods) > 120))} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{feeQuoteBusy ? (t('calculatingPreview', locale)) : (period === 'per_run' ? (t('dynamicFeePreview', locale)) : (t('subscriptionFeePreview', locale)))}</button>
-                {feeQuote?.perPeriod ? <span className="text-[11px] text-white/60">{t('feePerCycle', locale) + ' '}{feeQuote.perPeriod.platformFeePi} Pi · {ar ? 'إجمالي الرسوم: ' : 'Total fee: '}{feeQuote.totalPlatformFeePi} Pi · {t('illustrativeRemainder', locale) + ' '}{feeQuote.totalNetAmountPi} Pi ({feeQuote.periods} {ar ? 'دورة' : 'cycles'})</span> : feeQuote && <span className="text-[11px] text-white/60">{t('platformFee', locale) + ' '}{feeQuote.platformFeePi} Pi · {t('illustrativeRemainder', locale) + ' '}{feeQuote.netAmountPi} Pi · {feeQuote.feeRatePercent}%</span>}
+                {feeQuote?.perPeriod ? <span className="text-[11px] text-white/60">{t('feePerCycle', locale) + ' '}{feeQuote.perPeriod.platformFeePi} Pi · {t('totalFees', locale) + ' '}{feeQuote.totalPlatformFeePi} Pi · {t('illustrativeRemainder', locale) + ' '}{feeQuote.totalNetAmountPi} Pi ({feeQuote.periods} {t('cycles', locale)})</span> : feeQuote && <span className="text-[11px] text-white/60">{t('platformFee', locale) + ' '}{feeQuote.platformFeePi} Pi · {t('illustrativeRemainder', locale) + ' '}{feeQuote.netAmountPi} Pi · {feeQuote.feeRatePercent}%</span>}
               </div>
               {feeQuoteError && <p role="alert" className="text-[11px] text-amber-200">{feeQuoteError}</p>}
               {feeNetwork?.status === 'available' && (
