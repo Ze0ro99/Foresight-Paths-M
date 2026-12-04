@@ -96,7 +96,6 @@ function FieldLabel({ children }: { children: ReactNode }) {
 }
 
 export default function AgentMarketplacePanel({ locale }: { locale: AppLocale }) {
-  const ar = locale === 'ar';
   const [sdkReady, setSdkReady] = useState(false);
   const [sdkError, setSdkError] = useState('');
   const [token, setToken] = useState('');
@@ -214,7 +213,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         .catch((reason: unknown) => { if (active) setSdkError(reason instanceof Error ? reason.message : 'Pi SDK could not initialize.'); });
     }, 250);
     return () => { active = false; window.clearInterval(timer); };
-  }, [ar]);
+  }, [locale]);
 
   async function signIn() {
     const pi = window.Pi as (Window['Pi'] & { authenticate: (scopes: string[]) => Promise<AuthResult> }) | undefined;
