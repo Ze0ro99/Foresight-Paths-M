@@ -2,7 +2,7 @@ name: Refresh dependency lockfile
 
 on:
   push:
-    branches: [feat/mainnet-independent-foundation]
+    branches: [feat/mainnet-independent-foundation, feat/supabase-auth-protected-routes]
     paths:
       - package.json
 
@@ -40,6 +40,6 @@ jobs:
             exit 0
           fi
           git add package-lock.json
-          git commit -m "chore: refresh lockfile for patched dependencies"
+          git commit -m "chore: refresh lockfile for Supabase SSR"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
