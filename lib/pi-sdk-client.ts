@@ -10,8 +10,8 @@ type PiPaymentData = {
   metadata: Record<string, string | number | boolean>;
 };
 type PiPaymentCallbacks = {
-  onReadyForServerApproval: (paymentId: string) => void;
-  onReadyForServerCompletion: (paymentId: string, txid: string) => void;
+  onReadyForServerApproval: (paymentId: string) => void | Promise<void>;
+  onReadyForServerCompletion: (paymentId: string, txid: string) => void | Promise<void>;
   onCancel: (paymentId: string) => void;
   onError: (error: Error, payment?: PiPayment) => void;
 };

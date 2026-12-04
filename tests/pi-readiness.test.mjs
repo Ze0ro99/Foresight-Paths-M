@@ -28,12 +28,34 @@ test('all financial capabilities remain disabled even when Mainnet identity is r
     PI_PAYMENTS_ENABLED: 'true',
     PI_PAYMENT_INTENT_LEDGER_READY: 'true',
     PI_MAINNET_PAYMENTS_APPROVED: 'true',
+    PI_ENTITLEMENT_LEDGER_ENABLED: 'true',
   });
   assert.equal(result.mainnetIdentityReady, true);
   assert.equal(result.paymentEnabled, false);
+  assert.equal(result.paymentsEnabled, false);
   assert.equal(result.releaseFlagsEnabled, false);
   assert.equal(result.paymentFlagEnabled, false);
   assert.equal(result.paymentIntentLedgerReady, false);
+});
+
+test('payment readiness requires explicit payment enablement, Pi approval and both ledger feature gates', () => {
+  const result = getPiGatewayReadiness({
+    ...mainnet,
+    PI_MAINNET_PAYMENTS_ENABLED: 'true',
+    PI_MAINNET_PAYMENTS_APPROVED: 'false',
+    PI_PAYMENT_INTENT_LEDGER_READY: 'false',
+    PI_ENTITLEMENT_LEDGER_ENABLED: 'false',
+    PI_API_KEY: 'server-key',
+    PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55),
+  });
+  assert.equal(result.paymentEnabled, false);
+  assert.equal(result.paymentFlagEnabled, true);
+  assert.equal(result.mainnetPaymentsApproved, false);
+  assert.equal(result.paymentIntentLedgerFlagReady, false);
+  assert.equal(result.entitlementLedgerEnabled, false);
+  assert.ok(result.paymentRequirements.some((item) => item.includes('PI_MAINNET_PAYMENTS_APPROVED')));
+  assert.ok(result.paymentRequirements.includes('PI_PAYMENT_INTENT_LEDGER_READY=true'));
+  assert.ok(result.paymentRequirements.includes('PI_ENTITLEMENT_LEDGER_ENABLED=true'));
 });
 
 test('the PINETWORK_API_KEY alias is recognized as a server-only Pi Platform key', () => {

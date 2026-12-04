@@ -20,6 +20,15 @@ const validPayment = {
   transaction: null,
 };
 
+const approvedPaymentEnv = {
+  PI_MAINNET_PAYMENTS_ENABLED: 'true',
+  PI_MAINNET_PAYMENTS_APPROVED: 'true',
+  PI_PAYMENT_INTENT_LEDGER_READY: 'true',
+  PI_ENTITLEMENT_LEDGER_ENABLED: 'true',
+  PI_API_KEY: 'server-key',
+  PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55),
+};
+
 test('0.0001 Pi is exactly 1,000 stroops', () => {
   assert.equal(amountToStroops(0.0001), 1000n);
   assert.equal(PI_MONTHLY_PASS.amountStroops, 1000n);
@@ -31,10 +40,14 @@ test('rejects values that cannot be represented as whole stroops', () => {
   assert.equal(amountToStroops(-0.0001), null);
 });
 
-test('requires a correctly configured Mainnet payment gate and app wallet', () => {
-  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'true', PI_API_KEY: 'server-key', PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55) }).configured, true);
-  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'false', PI_API_KEY: 'server-key', PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55) }).configured, false);
-  assert.equal(getPiPaymentConfiguration({ PI_MAINNET_PAYMENTS_ENABLED: 'true', PI_API_KEY: 'server-key' }).configured, false);
+test('requires an explicit Mainnet approval, both ledger gates, server key, and app wallet', () => {
+  assert.equal(getPiPaymentConfiguration(approvedPaymentEnv).configured, true);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_MAINNET_PAYMENTS_ENABLED: 'false' }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_MAINNET_PAYMENTS_APPROVED: 'false' }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_PAYMENT_INTENT_LEDGER_READY: 'false' }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_ENTITLEMENT_LEDGER_ENABLED: 'false' }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_APP_WALLET_ADDRESS: '' }).configured, false);
+  assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_API_KEY: '' }).configured, false);
 });
 
 test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {

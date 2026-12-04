@@ -157,32 +157,32 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           memo: PLAN_MEMO,
           metadata: PLAN_METADATA,
         }, {
-          onReadyForServerApproval: (paymentId: string) => {
-            void postPayment('/api/pi/subscriptions/approve', authToken, { paymentId })
-              .then(() => {
-                setError('');
-                setMessage(copy.approvalPending);
-              })
-              .catch(() => {
-                setError(copy.paymentFailed);
-              });
+          onReadyForServerApproval: async (paymentId: string) => {
+            try {
+              await postPayment('/api/pi/subscriptions/approve', authToken, { paymentId });
+              setError('');
+              setMessage(copy.approvalPending);
+            } catch {
+              setError(copy.paymentFailed);
+              finish(() => reject(new Error(copy.paymentFailed)));
+            }
           },
-          onReadyForServerCompletion: (paymentId: string, txid: string) => {
-            void postPayment('/api/pi/subscriptions/complete', authToken, { paymentId, txid })
-              .then(async (result) => {
-                const expiry = result.entitlement?.expiresAt;
-                setError('');
-                setMessage(
-                  typeof expiry === 'string'
-                    ? `${copy.paymentConfirmed} ${new Date(expiry).toLocaleString(DATE_LOCALE[language])}.`
-                    : copy.previousReconciled
-                );
-                await refresh();
-                finish(resolve);
-              })
-              .catch(() => {
-                setError(copy.completionFailed);
-              });
+          onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+            try {
+              const result = await postPayment('/api/pi/subscriptions/complete', authToken, { paymentId, txid });
+              const expiry = result.entitlement?.expiresAt;
+              setError('');
+              setMessage(
+                typeof expiry === 'string'
+                  ? copy.paymentConfirmed + ' ' + new Date(expiry).toLocaleString(DATE_LOCALE[language]) + '.'
+                  : copy.previousReconciled
+              );
+              await refresh();
+              finish(resolve);
+            } catch {
+              setError(copy.completionFailed);
+              finish(() => reject(new Error(copy.completionFailed)));
+            }
           },
           onCancel: () => finish(() => reject(new Error(copy.paymentCancelled))),
           onError: () => finish(() => reject(new Error(copy.paymentFailed))),
