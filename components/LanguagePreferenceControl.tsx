@@ -12,6 +12,14 @@ import {
 } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
 
+const LANGUAGE_LABEL: Record<AppLocale, string> = {
+  en: 'Choose application language',
+  ar: 'اختيار لغة التطبيق',
+  fr: 'Choisir la langue de l’application',
+  id: 'Pilih bahasa aplikasi',
+  vi: 'Chọn ngôn ngữ ứng dụng',
+};
+
 export default function LanguagePreferenceControl() {
   const pathname = usePathname();
   const locale = useSyncExternalStore(
@@ -19,7 +27,7 @@ export default function LanguagePreferenceControl() {
     getStoredLocaleSnapshot,
     getServerLocaleSnapshot,
   );
-  const LANGUAGE_LABEL: Record<AppLocale, string> = {\n    en: 'Choose application language',\n    ar: 'اختيار لغة التطبيق',\n    fr: 'Choisir la langue de l’application',\n    id: 'Pilih bahasa aplikasi',\n    vi: 'Chọn ngôn ngữ ứng dụng',\n  };\n  const isArabic = locale === 'ar';
+  const isArabic = locale === 'ar';
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -42,7 +50,7 @@ export default function LanguagePreferenceControl() {
         id="global-app-locale"
         value={locale}
         onChange={(event) => setStoredLocale(event.target.value as AppLocale)}
-        aria-label={isArabic ? 'اختيار لغة التطبيق' : 'Choose application language'}
+        aria-label={LANGUAGE_LABEL[locale]}
         className="max-w-40 cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
       >
         {LOCALE_OPTIONS.map((option) => (
