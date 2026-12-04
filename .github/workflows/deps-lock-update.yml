@@ -1,6 +1,11 @@
 name: Refresh dependency lockfile
 
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - package.json
   push:
     branches: [feat/mainnet-independent-foundation, feat/supabase-auth-protected-routes]
     paths:
@@ -11,6 +16,7 @@ permissions:
 
 jobs:
   refresh-lockfile:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,9 +24,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "refs/heads/${GITHUB_REF_NAME}"
+          git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
           git checkout --detach FETCH_HEAD
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -33,6 +40,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet -- package-lock.json; then
@@ -42,4 +50,4 @@ jobs:
           git add package-lock.json
           git commit -m "chore: refresh lockfile for Supabase SSR"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          git push origin "HEAD:refs/heads/${REF}"
