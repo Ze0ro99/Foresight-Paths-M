@@ -61,6 +61,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Refresh lockfile for security overrides
+        run: npm install --package-lock-only --no-audit --no-fund
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Audit all production and development dependencies
