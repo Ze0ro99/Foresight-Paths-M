@@ -318,6 +318,17 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+  async function withdrawCreatorAsset(assetId: string): Promise<void> {
+    if (!token || !creatorRightsAvailable) throw new Error('Ownership registry is not available.');
+    setBusy('creator:withdraw');
+    try {
+      await call(token, 'creator_asset_withdraw', { assetId });
+      await refresh(token);
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function updateCreatorPermission(assetId: string, scope: CreatorAssetPermissionScope, granted: boolean): Promise<void> {
     if (!token) throw new Error('Sign in with Pi before changing permissions.');
     setBusy('creator:permission');
@@ -488,6 +499,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             registryChecked={creatorRightsAvailable !== null}
             busy={busy}
             onRegister={registerCreatorAsset}
+            onWithdraw={withdrawCreatorAsset}
             onPermissionChange={updateCreatorPermission}
           />
           <div className="rounded-xl border border-violet-300/20 bg-violet-300/[0.035] p-4">

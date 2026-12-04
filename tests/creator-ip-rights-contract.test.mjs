@@ -11,6 +11,7 @@ const root = new URL('../', import.meta.url);
 const migration = readFileSync(new URL('supabase/migrations/202612040002_creator_ip_rights_registry.sql', root), 'utf8');
 const edge = readFileSync(new URL('supabase/functions/agent-workbench/index.ts', root), 'utf8');
 const panel = readFileSync(new URL('components/CreatorRightsPanel.tsx', root), 'utf8');
+const marketplacePanel = readFileSync(new URL('components/AgentMarketplacePanel.tsx', root), 'utf8');
 
 const agent = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -79,6 +80,8 @@ test('Edge Function dispatches rights actions only after server-side Pi token ve
   assert.match(edge, /case "creator_asset_register":[\s\S]*?registerCreatorAsset\(admin, user\.uid, body\)/);
   assert.match(edge, /case "creator_asset_permission_set":[\s\S]*?setCreatorAssetPermission\(admin, user\.uid, body\)/);
   assert.match(edge, /\.eq\("owner_pi_uid", uid\)/);
+  assert.match(edge, /case "creator_asset_withdraw":[\s\S]*?withdrawCreatorAssetOwnership\(admin, user\.uid, body\)/);
+  assert.match(edge, /admin\.from\("creator_asset_audit"\)[\s\S]*?\.eq\("owner_pi_uid", uid\)/);
 });
 
 test('creator UI exposes five locales, requires an ownership attestation, and keeps permissions revocable', () => {
@@ -90,6 +93,9 @@ test('creator UI exposes five locales, requires an ownership attestation, and ke
   assert.match(panel, /registryAvailable/);
   assert.match(panel, /disabled=\{!token \|\| !registryAvailable/);
   assert.match(panel, /No platform or third-party use is activated in this release|لا يتم تفعيل أي استخدام للمنصة أو للغير/);
+  assert.match(panel, /copy\.withdrawWarning/);
+  assert.match(panel, /copy\.confirmWithdraw/);
+  assert.match(panel, /asset\.activity\.slice\(0, 8\)/);
 });
 
 test('creator marketplace stays available while the separate ownership migration is pending', () => {
@@ -102,4 +108,18 @@ test('creator marketplace stays available while the separate ownership migration
   assert.match(marketplace, /registryChecked=\{creatorRightsAvailable !== null\}/);
   assert.match(marketplace, /import type \{ CreatorAsset, CreatorAssetPermissionScope \} from '\.\/creator-rights-types'/);
   assert.doesNotMatch(marketplace, /OwnedAgent.*creator-rights-types/);
+});
+
+test('ownership withdrawal revokes all active permissions and records the owner request', () => {
+  assert.match(migration, /create or replace function public\.withdraw_creator_asset_ownership\(p_owner_pi_uid text,\s*p_asset_id uuid\)/i);
+  assert.match(migration, /set status = 'withdrawn', updated_at = now\(\)/i);
+  assert.match(migration, /jsonb_build_object\('reason', 'ownership_withdrawn'\)/i);
+  assert.match(migration, /'ownership_withdrawn'/i);
+  assert.match(migration, /grant execute on function public\.withdraw_creator_asset_ownership\(text, uuid\) to service_role/i);
+});
+
+test('owner-facing activity history is capped and the withdrawal action remains owner-scoped', () => {
+  assert.match(edge, /\.in\("asset_id", assetIds\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)\.limit\(200\)/);
+  assert.match(edge, /p_owner_pi_uid: uid,[\s\S]*?p_asset_id: assetId/);
+  assert.match(marketplacePanel, /call\(token, 'creator_asset_withdraw', \{ assetId \}\)/);
 });

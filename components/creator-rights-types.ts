@@ -12,6 +12,14 @@ export type CreatorPermission = {
   revokedAt: string | null;
 };
 
+export type CreatorAuditEvent = {
+  id: string;
+  eventType: 'ownership_attested' | 'permission_granted' | 'permission_revoked' | 'ownership_withdrawn';
+  scope: CreatorAssetPermissionScope | null;
+  reason: 'snapshot_changed' | 'owner_requested' | 'ownership_withdrawn' | null;
+  createdAt: string;
+};
+
 export type CreatorAsset = {
   id: string;
   agentId: string;
@@ -22,6 +30,7 @@ export type CreatorAsset = {
   status: 'declared' | 'withdrawn' | 'disputed';
   attestedAt: string;
   permissions: CreatorPermission[];
+  activity: CreatorAuditEvent[];
 };
 
 export type OwnedAgent = {

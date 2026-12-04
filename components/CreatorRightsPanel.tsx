@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Fingerprint, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Fingerprint, LockKeyhole, ShieldCheck, History, ArchiveX } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
-import type { CreatorAsset, CreatorAssetPermissionScope, OwnedAgent } from './creator-rights-types';
+import type { CreatorAsset, CreatorAssetPermissionScope, CreatorAuditEvent, OwnedAgent } from './creator-rights-types';
 
 type Props = {
   locale: AppLocale;
@@ -14,6 +14,7 @@ type Props = {
   registryChecked: boolean;
   busy: string;
   onRegister: (agentId: string) => Promise<void>;
+  onWithdraw: (assetId: string) => Promise<void>;
   onPermissionChange: (assetId: string, scope: CreatorAssetPermissionScope, granted: boolean) => Promise<void>;
 };
 
@@ -38,6 +39,20 @@ const COPY: Record<AppLocale, {
   error: string;
   disclaimer: string;
   registryUnavailable: string;
+  activity: string;
+  noActivity: string;
+  eventOwnershipAttested: string;
+  eventPermissionGranted: string;
+  eventPermissionRevoked: string;
+  eventOwnershipWithdrawn: string;
+  reasonSnapshotChanged: string;
+  reasonOwnerRequested: string;
+  reasonOwnershipWithdrawn: string;
+  withdraw: string;
+  confirmWithdraw: string;
+  cancel: string;
+  withdrawWarning: string;
+  withdrawn: string;
 }> = {
   en: {
     title: 'Creator ownership & permissions',
@@ -65,6 +80,20 @@ const COPY: Record<AppLocale, {
     error: 'The rights record could not be updated.',
     disclaimer: 'These are explicit, revocable consent records only. They do not transfer copyright or source code, publish private missions, trigger AI training, enable rentals, or authorize payments. No platform or third-party use is activated in this release. A fingerprint and owner declaration are not independent legal proof of authorship.',
     registryUnavailable: 'Ownership controls are currently unavailable; check the private registry migration and backend connectivity. The existing marketplace remains available.',
+    activity: 'Ownership activity',
+    noActivity: 'No activity has been recorded.',
+    eventOwnershipAttested: 'Ownership declaration recorded',
+    eventPermissionGranted: 'Permission granted',
+    eventPermissionRevoked: 'Permission revoked',
+    eventOwnershipWithdrawn: 'Ownership declaration withdrawn',
+    reasonSnapshotChanged: 'Previous permissions were revoked because the saved agent changed.',
+    reasonOwnerRequested: 'Requested by the owner.',
+    reasonOwnershipWithdrawn: 'Permissions revoked with ownership withdrawal.',
+    withdraw: 'Withdraw declaration',
+    confirmWithdraw: 'Confirm withdrawal',
+    cancel: 'Cancel',
+    withdrawWarning: 'This marks the ownership record as withdrawn and revokes every active permission. The saved agent itself is not deleted.',
+    withdrawn: 'Ownership declaration withdrawn; active permissions revoked.',
   },
   ar: {
     title: 'ملكية المبدع وأذونات الاستخدام',
@@ -92,6 +121,20 @@ const COPY: Record<AppLocale, {
     error: 'تعذّر تحديث سجل الحقوق.',
     disclaimer: 'هذه سجلات موافقة صريحة قابلة للسحب فقط. لا تنقل حقوق النشر أو الشيفرة، ولا تنشر المهام الخاصة، ولا تبدأ تدريباً للذكاء الاصطناعي أو تأجيراً أو دفعاً. لا يتم تفعيل أي استخدام للمنصة أو للغير في هذا الإصدار. البصمة وإقرار المالك لا يشكلان إثباتاً قانونياً مستقلاً للتأليف.',
     registryUnavailable: 'أدوات توثيق الملكية غير متاحة حاليًا؛ تحقّق من ترحيل سجل الحقوق واتصال الخدمة الخلفية. يظل سوق المبدعين الحالي متاحًا.',
+    activity: 'سجل نشاط الملكية',
+    noActivity: 'لا يوجد نشاط مسجل بعد.',
+    eventOwnershipAttested: 'تم تسجيل إقرار الملكية',
+    eventPermissionGranted: 'تم منح إذن',
+    eventPermissionRevoked: 'تم سحب إذن',
+    eventOwnershipWithdrawn: 'تم سحب إقرار الملكية',
+    reasonSnapshotChanged: 'سُحبت الأذونات السابقة لأن بيانات الوكيل المحفوظ تغيّرت.',
+    reasonOwnerRequested: 'بناءً على طلب المالك.',
+    reasonOwnershipWithdrawn: 'سُحبت الأذونات مع سحب إقرار الملكية.',
+    withdraw: 'سحب إقرار الملكية',
+    confirmWithdraw: 'تأكيد السحب',
+    cancel: 'إلغاء',
+    withdrawWarning: 'سيُعلَّم سجل الملكية بأنه مسحوب وستُلغى جميع الأذونات النشطة. لن يتم حذف الوكيل المحفوظ نفسه.',
+    withdrawn: 'تم سحب إقرار الملكية وإلغاء الأذونات النشطة.',
   },
   fr: {
     title: 'Propriété du créateur et autorisations',
@@ -119,6 +162,20 @@ const COPY: Record<AppLocale, {
     error: 'Impossible de mettre à jour les droits.',
     disclaimer: 'Ces enregistrements constituent uniquement des consentements explicites et révocables. Ils ne transfèrent ni droit d’auteur ni code source, ne publient pas les missions privées et ne déclenchent ni entraînement IA, ni location, ni paiement. Aucun usage par la plateforme ou un tiers n’est activé dans cette version. Une empreinte et une déclaration ne constituent pas une preuve juridique indépendante de paternité.',
     registryUnavailable: 'Les contrôles de propriété sont actuellement indisponibles ; vérifiez la migration du registre privé et la connectivité du service. Le marché existant reste accessible.',
+    activity: 'Historique de propriété',
+    noActivity: 'Aucune activité enregistrée.',
+    eventOwnershipAttested: 'Déclaration de propriété enregistrée',
+    eventPermissionGranted: 'Autorisation accordée',
+    eventPermissionRevoked: 'Autorisation révoquée',
+    eventOwnershipWithdrawn: 'Déclaration de propriété retirée',
+    reasonSnapshotChanged: 'Les autorisations précédentes ont été révoquées car l’agent enregistré a changé.',
+    reasonOwnerRequested: 'À la demande du propriétaire.',
+    reasonOwnershipWithdrawn: 'Autorisations révoquées avec le retrait de la déclaration.',
+    withdraw: 'Retirer la déclaration',
+    confirmWithdraw: 'Confirmer le retrait',
+    cancel: 'Annuler',
+    withdrawWarning: 'Le registre sera marqué comme retiré et toutes les autorisations actives seront révoquées. L’agent enregistré ne sera pas supprimé.',
+    withdrawn: 'Déclaration retirée ; autorisations actives révoquées.',
   },
   id: {
     title: 'Kepemilikan kreator & izin',
@@ -146,6 +203,20 @@ const COPY: Record<AppLocale, {
     error: 'Catatan hak tidak dapat diperbarui.',
     disclaimer: 'Ini hanya catatan persetujuan eksplisit yang dapat dicabut. Catatan ini tidak memindahkan hak cipta atau kode sumber, tidak memublikasikan misi privat, dan tidak memulai pelatihan AI, penyewaan, atau pembayaran. Tidak ada penggunaan platform atau pihak ketiga yang diaktifkan dalam rilis ini. Sidik jari dan pernyataan pemilik bukan bukti hukum independen atas kepengarangan.',
     registryUnavailable: 'Kontrol kepemilikan saat ini tidak tersedia; periksa migrasi registri privat dan konektivitas backend. Marketplace yang ada tetap tersedia.',
+    activity: 'Riwayat kepemilikan',
+    noActivity: 'Belum ada aktivitas yang tercatat.',
+    eventOwnershipAttested: 'Pernyataan kepemilikan dicatat',
+    eventPermissionGranted: 'Izin diberikan',
+    eventPermissionRevoked: 'Izin dicabut',
+    eventOwnershipWithdrawn: 'Pernyataan kepemilikan ditarik',
+    reasonSnapshotChanged: 'Izin sebelumnya dicabut karena agen tersimpan telah berubah.',
+    reasonOwnerRequested: 'Diminta oleh pemilik.',
+    reasonOwnershipWithdrawn: 'Izin dicabut bersamaan dengan penarikan kepemilikan.',
+    withdraw: 'Tarik pernyataan',
+    confirmWithdraw: 'Konfirmasi penarikan',
+    cancel: 'Batal',
+    withdrawWarning: 'Catatan kepemilikan akan ditandai ditarik dan semua izin aktif dicabut. Agen tersimpan tidak akan dihapus.',
+    withdrawn: 'Pernyataan ditarik; izin aktif dicabut.',
   },
   vi: {
     title: 'Quyền sở hữu của nhà sáng tạo',
@@ -173,6 +244,20 @@ const COPY: Record<AppLocale, {
     error: 'Không thể cập nhật bản ghi quyền.',
     disclaimer: 'Đây chỉ là các bản ghi đồng ý rõ ràng và có thể thu hồi. Chúng không chuyển nhượng bản quyền hoặc mã nguồn, không công khai nhiệm vụ riêng tư và không kích hoạt huấn luyện AI, cho thuê hoặc thanh toán. Phiên bản này chưa kích hoạt bất kỳ việc sử dụng nào của nền tảng hoặc bên thứ ba. Dấu vân tay và tuyên bố của chủ sở hữu không phải bằng chứng pháp lý độc lập về quyền tác giả.',
     registryUnavailable: 'Các chức năng quyền sở hữu hiện chưa khả dụng; hãy kiểm tra migration của sổ đăng ký riêng tư và kết nối backend. Marketplace hiện tại vẫn hoạt động.',
+    activity: 'Lịch sử quyền sở hữu',
+    noActivity: 'Chưa có hoạt động nào được ghi lại.',
+    eventOwnershipAttested: 'Đã ghi nhận tuyên bố sở hữu',
+    eventPermissionGranted: 'Đã cấp quyền',
+    eventPermissionRevoked: 'Đã thu hồi quyền',
+    eventOwnershipWithdrawn: 'Đã rút tuyên bố sở hữu',
+    reasonSnapshotChanged: 'Các quyền trước đó đã bị thu hồi vì tác nhân đã lưu thay đổi.',
+    reasonOwnerRequested: 'Theo yêu cầu của chủ sở hữu.',
+    reasonOwnershipWithdrawn: 'Các quyền bị thu hồi cùng với việc rút tuyên bố sở hữu.',
+    withdraw: 'Rút tuyên bố',
+    confirmWithdraw: 'Xác nhận rút',
+    cancel: 'Hủy',
+    withdrawWarning: 'Hồ sơ sở hữu sẽ được đánh dấu đã rút và mọi quyền đang hoạt động sẽ bị thu hồi. Tác nhân đã lưu sẽ không bị xóa.',
+    withdrawn: 'Đã rút tuyên bố; các quyền đang hoạt động đã bị thu hồi.',
   },
 };
 
@@ -183,11 +268,12 @@ const SCOPES: CreatorAssetPermissionScope[] = [
   'commercial_derivative',
 ];
 
-export default function CreatorRightsPanel({ locale, token, agents, assets, registryAvailable, registryChecked, busy, onRegister, onPermissionChange }: Props) {
+export default function CreatorRightsPanel({ locale, token, agents, assets, registryAvailable, registryChecked, busy, onRegister, onWithdraw, onPermissionChange }: Props) {
   const copy = COPY[locale] ?? COPY.en;
   const [selectedAgentId, setSelectedAgentId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [withdrawConfirmationId, setWithdrawConfirmationId] = useState<string | null>(null);
 
   const activeAgentId = agents.some((agent) => agent.id === selectedAgentId)
     ? selectedAgentId
@@ -203,6 +289,31 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
     } catch {
       setFeedback(copy.error);
     }
+  }
+
+  async function withdrawAsset(assetId: string) {
+    if (!token || busy) return;
+    setFeedback('');
+    try {
+      await onWithdraw(assetId);
+      setWithdrawConfirmationId(null);
+      setFeedback(copy.withdrawn);
+    } catch {
+      setFeedback(copy.error);
+    }
+  }
+
+  function auditLabel(event: CreatorAuditEvent) {
+    const labels: Record<CreatorAuditEvent['eventType'], string> = {
+      ownership_attested: copy.eventOwnershipAttested,
+      permission_granted: copy.eventPermissionGranted,
+      permission_revoked: copy.eventPermissionRevoked,
+      ownership_withdrawn: copy.eventOwnershipWithdrawn,
+    };
+    if (event.reason === 'snapshot_changed') return copy.reasonSnapshotChanged;
+    if (event.reason === 'owner_requested') return copy.reasonOwnerRequested;
+    if (event.reason === 'ownership_withdrawn') return copy.reasonOwnershipWithdrawn;
+    return labels[event.eventType];
   }
 
   async function updatePermission(assetId: string, scope: CreatorAssetPermissionScope, granted: boolean) {
@@ -258,6 +369,20 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
             <div className="mt-2 break-all rounded-md bg-black/30 p-2 text-[10px] text-slate-400">
               <Fingerprint className="mr-1 inline h-3 w-3" aria-hidden="true" />{copy.fingerprint}: {asset.fingerprintSha256}
             </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3">
+              <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-slate-200"><History className="h-3.5 w-3.5" aria-hidden="true" />{copy.activity}</p>
+              {asset.activity.length > 0 ? (
+                <ol className="space-y-2">
+                  {asset.activity.slice(0, 8).map((event) => (
+                    <li key={event.id} className="border-l border-emerald-300/20 pl-2 text-[10px] leading-4 text-slate-400">
+                      <p className="text-slate-200">{auditLabel(event)}</p>
+                      {event.scope && <p>{copy.scopes[event.scope]}</p>}
+                      <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString(locale)}</time>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="text-[10px] text-slate-500">{copy.noActivity}</p>}
+            </div>
             <div className="mt-3 space-y-2">
               {SCOPES.map((scope) => {
                 const granted = asset.permissions.some((permission) => permission.scope === scope && permission.status === 'granted');
@@ -274,6 +399,21 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
                 );
               })}
             </div>
+            {asset.status === 'declared' && (
+              <div className="mt-3 rounded-lg border border-rose-300/15 bg-rose-300/[0.025] p-3">
+                {withdrawConfirmationId === asset.id ? (
+                  <div className="space-y-2">
+                    <p className="text-[10px] leading-5 text-rose-100/90">{copy.withdrawWarning}</p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => void withdrawAsset(asset.id)} disabled={!token || !registryAvailable || Boolean(busy)} className="flex-1 rounded-md bg-rose-700 px-2 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40">{busy.startsWith('creator:') ? copy.pending : copy.confirmWithdraw}</button>
+                      <button type="button" onClick={() => setWithdrawConfirmationId(null)} disabled={Boolean(busy)} className="rounded-md border border-white/10 px-3 py-1.5 text-[10px] text-slate-300">{copy.cancel}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setWithdrawConfirmationId(asset.id)} disabled={!token || !registryAvailable || Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-md border border-rose-300/25 px-3 py-1.5 text-[10px] font-semibold text-rose-100 disabled:opacity-40"><ArchiveX className="h-3 w-3" aria-hidden="true" />{copy.withdraw}</button>
+                )}
+              </div>
+            )}
           </article>
         ))}
         {assets.length === 0 && <p className="text-xs text-slate-500">{copy.noAssets}</p>}

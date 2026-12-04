@@ -51,7 +51,8 @@ create table if not exists public.creator_asset_audit (
   event_type text not null check (event_type in (
     'ownership_attested',
     'permission_granted',
-    'permission_revoked'
+    'permission_revoked',
+    'ownership_withdrawn'
   )),
   scope text check (scope is null or scope in (
     'platform_improvement',
@@ -246,10 +247,75 @@ begin
 end;
 $function$;
 
+create or replace function public.withdraw_creator_asset_ownership(
+  p_owner_pi_uid text,
+  p_asset_id uuid
+) returns boolean
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_asset_status text;
+  v_permission record;
+begin
+  if p_owner_pi_uid is null or length(p_owner_pi_uid) < 3 or length(p_owner_pi_uid) > 160 then
+    raise exception 'INVALID_OWNER';
+  end if;
+  if p_asset_id is null then
+    raise exception 'INVALID_ASSET';
+  end if;
+
+  select a.status into v_asset_status
+  from public.creator_asset_ownership a
+  where a.id = p_asset_id and a.owner_pi_uid = p_owner_pi_uid
+  for update;
+  if v_asset_status is null then
+    raise exception 'ASSET_NOT_OWNED';
+  end if;
+  if v_asset_status = 'withdrawn' then
+    return false;
+  end if;
+
+  update public.creator_asset_ownership
+  set status = 'withdrawn', updated_at = now()
+  where id = p_asset_id and owner_pi_uid = p_owner_pi_uid;
+
+  for v_permission in
+    select p.scope
+    from public.creator_asset_permissions p
+    where p.asset_id = p_asset_id and p.owner_pi_uid = p_owner_pi_uid and p.status = 'granted'
+    for update
+  loop
+    update public.creator_asset_permissions
+    set status = 'revoked', revoked_at = now(), updated_at = now()
+    where asset_id = p_asset_id and owner_pi_uid = p_owner_pi_uid and scope = v_permission.scope;
+
+    insert into public.creator_asset_audit (
+      owner_pi_uid, asset_id, event_type, scope, consent_version, details
+    ) values (
+      p_owner_pi_uid, p_asset_id, 'permission_revoked', v_permission.scope, 1,
+      jsonb_build_object('reason', 'ownership_withdrawn')
+    );
+  end loop;
+
+  insert into public.creator_asset_audit (
+    owner_pi_uid, asset_id, event_type, details
+  ) values (
+    p_owner_pi_uid, p_asset_id, 'ownership_withdrawn',
+    jsonb_build_object('reason', 'owner_requested')
+  );
+
+  return true;
+end;
+$function$;
+
 revoke all on function public.register_creator_asset_ownership(text, uuid, text) from public, anon, authenticated;
 revoke all on function public.set_creator_asset_permission(text, uuid, text, boolean, smallint) from public, anon, authenticated;
+revoke all on function public.withdraw_creator_asset_ownership(text, uuid) from public, anon, authenticated;
 grant execute on function public.register_creator_asset_ownership(text, uuid, text) to service_role;
 grant execute on function public.set_creator_asset_permission(text, uuid, text, boolean, smallint) to service_role;
+grant execute on function public.withdraw_creator_asset_ownership(text, uuid) to service_role;
 
 comment on table public.creator_asset_ownership is
   'Private Pioneer ownership attestations for saved agents. Fingerprints are evidence of a recorded snapshot, not legal certification.';
