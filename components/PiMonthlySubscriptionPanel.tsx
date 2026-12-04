@@ -164,7 +164,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
                 setMessage(copy.approvalPending);
               })
               .catch(() => {
-                finish(() => reject(new Error(copy.paymentFailed)));
+                setError(copy.paymentFailed);
               });
           },
           onReadyForServerCompletion: (paymentId: string, txid: string) => {
@@ -181,7 +181,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
                 finish(resolve);
               })
               .catch(() => {
-                finish(() => reject(new Error(copy.completionFailed)));
+                setError(copy.completionFailed);
               });
           },
           onCancel: () => finish(() => reject(new Error(copy.paymentCancelled))),
