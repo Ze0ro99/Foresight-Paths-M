@@ -1,5 +1,3 @@
-import type { AppLocale } from '@/lib/types';
-
 export type CreatorAssetPermissionScope =
   | 'platform_improvement'
   | 'ai_training'

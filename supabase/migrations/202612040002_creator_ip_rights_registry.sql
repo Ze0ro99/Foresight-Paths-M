@@ -98,6 +98,8 @@ set search_path = pg_catalog, public
 as $function$
 declare
   v_asset_id uuid;
+  v_existing_fingerprint text;
+  v_permission record;
 begin
   if p_owner_pi_uid is null or length(p_owner_pi_uid) < 3 or length(p_owner_pi_uid) > 160 then
     raise exception 'INVALID_OWNER';
@@ -111,6 +113,32 @@ begin
     where a.id = p_agent_id and a.owner_pi_uid = p_owner_pi_uid and a.status = 'active'
   ) then
     raise exception 'ASSET_NOT_OWNED_OR_INACTIVE';
+  end if;
+
+  select a.id, a.fingerprint_sha256
+    into v_asset_id, v_existing_fingerprint
+  from public.creator_asset_ownership a
+  where a.agent_id = p_agent_id and a.owner_pi_uid = p_owner_pi_uid
+  for update;
+
+  if v_asset_id is not null and v_existing_fingerprint is distinct from p_fingerprint_sha256 then
+    for v_permission in
+      select p.scope
+      from public.creator_asset_permissions p
+      where p.asset_id = v_asset_id and p.owner_pi_uid = p_owner_pi_uid and p.status = 'granted'
+      for update
+    loop
+      update public.creator_asset_permissions
+      set status = 'revoked', revoked_at = now(), updated_at = now()
+      where asset_id = v_asset_id and owner_pi_uid = p_owner_pi_uid and scope = v_permission.scope;
+
+      insert into public.creator_asset_audit (
+        owner_pi_uid, asset_id, event_type, scope, consent_version, details
+      ) values (
+        p_owner_pi_uid, v_asset_id, 'permission_revoked', v_permission.scope, 1,
+        jsonb_build_object('reason', 'snapshot_changed')
+      );
+    end loop;
   end if;
 
   insert into public.creator_asset_ownership (
@@ -159,9 +187,9 @@ begin
   if p_owner_pi_uid is null or length(p_owner_pi_uid) < 3 or length(p_owner_pi_uid) > 160 then
     raise exception 'INVALID_OWNER';
   end if;
-  if p_asset_id is null or p_scope not in (
+  if p_asset_id is null or p_scope is null or p_scope not in (
     'platform_improvement','ai_training','third_party_rental','commercial_derivative'
-  ) or p_granted is null or p_consent_version <> 1 then
+  ) or p_granted is null or p_consent_version is distinct from 1 then
     raise exception 'INVALID_PERMISSION_REQUEST';
   end if;
 

@@ -107,6 +107,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [listings, setListings] = useState<Listing[]>([]);
   const [ownListings, setOwnListings] = useState<OwnListing[]>([]);
   const [creatorAssets, setCreatorAssets] = useState<CreatorAsset[]>([]);
+  const [creatorRightsAvailable, setCreatorRightsAvailable] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -180,18 +181,27 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     setBusy('refresh');
     setError('');
     try {
-      const [boot, market, mine, rights] = await Promise.all([
+      const [boot, market, mine] = await Promise.all([
         call(accessToken, 'bootstrap'),
         call(accessToken, 'marketplace_browse'),
         call(accessToken, 'marketplace_my_listings'),
-        call(accessToken, 'creator_assets_list'),
       ]);
       setTemplates(boot.templates || []);
       setProposals(boot.proposals || []);
       setAgents(boot.agents || []);
       setListings(market.listings || []);
       setOwnListings(mine.listings || []);
-      setCreatorAssets(rights.assets || []);
+
+      // The rights registry has its own migration lifecycle. If it is not live yet,
+      // keep all existing creator marketplace functionality available.
+      try {
+        const rights = await call(accessToken, 'creator_assets_list');
+        setCreatorAssets(rights.assets || []);
+        setCreatorRightsAvailable(true);
+      } catch {
+        setCreatorAssets([]);
+        setCreatorRightsAvailable(false);
+      }
       if (!agentId && boot.agents?.[0]) setAgentId(boot.agents[0].id);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load marketplace data.');
@@ -298,6 +308,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
   async function registerCreatorAsset(selectedAgentId: string): Promise<void> {
     if (!token) throw new Error('Sign in with Pi before recording ownership.');
+    if (!creatorRightsAvailable) throw new Error('The ownership registry migration is not available yet.');
     setBusy('creator:register');
     try {
       await call(token, 'creator_asset_register', { agentId: selectedAgentId });
@@ -473,6 +484,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             token={token}
             agents={agents as OwnedAgent[]}
             assets={creatorAssets}
+            registryAvailable={creatorRightsAvailable}
             busy={busy}
             onRegister={registerCreatorAsset}
             onPermissionChange={updateCreatorPermission}

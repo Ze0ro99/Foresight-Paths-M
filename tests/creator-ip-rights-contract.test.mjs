@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   creatorAgentFingerprintPayload,
   hashCreatorAgentFingerprint,
@@ -55,7 +54,7 @@ test('creator ownership and consent tables are private to the service role', () 
   assert.match(migration, /revoke all on table public\.creator_asset_permissions from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert on table public\.creator_asset_audit to service_role/i);
   assert.match(migration, /grant execute on function public\.set_creator_asset_permission\(text, uuid, text, boolean, smallint\) to service_role/i);
-  assert.doesNotMatch(migration, /grant .*creator_asset_(ownership|permissions|audit).* to anon|authenticated/i);
+  assert.doesNotMatch(migration, /grant[^;]*creator_asset_[^;]*\bto\s+(?:anon|authenticated)\b/i);
 });
 
 test('ownership RPC verifies that the active saved agent belongs to the authenticated Pioneer UID', () => {
@@ -86,5 +85,7 @@ test('creator UI exposes five locales, requires an ownership attestation, and ke
   assert.match(panel, /disabled=\{!token \|\| !activeAgentId \|\| !confirmed/);
   assert.match(panel, /onPermissionChange\(assetId, scope, granted\)/);
   assert.match(panel, /copy\.revoke/);
+  assert.match(panel, /registryAvailable/);
+  assert.match(panel, /disabled=\{!token \|\| !registryAvailable/);
   assert.match(panel, /No platform or third-party use is activated in this release|لا يتم تفعيل أي استخدام للمنصة أو للغير/);
 });
