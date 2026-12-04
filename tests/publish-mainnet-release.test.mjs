@@ -6,7 +6,7 @@ const workflow = await readFile(new URL('../.github/workflows/publish-mainnet-re
 
 test('release is gated on the upstream Vercel promotion and canonical smoke-test steps', () => {
   assert.match(workflow, /actions: read/);
-  assert.match(workflow, /actions\/runs\/\\$\{UPSTREAM_RUN_ID\}\/jobs/);
+  assert.ok(workflow.includes('actions/runs/${UPSTREAM_RUN_ID}/jobs'));
   assert.match(workflow, /Promote the exact smoke-tested staged Production deployment/);
   assert.match(workflow, /Verify stable production domain after promotion and roll back if unhealthy/);
   assert.match(workflow, /steps\.deployment\.outputs\.eligible == 'true'/);
