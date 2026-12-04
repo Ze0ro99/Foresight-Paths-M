@@ -11,14 +11,14 @@ test('agent and contract studio fallback text and model disclaimer cover every s
   for (const locale of locales) {
     assert.match(studio, new RegExp('^\\s*' + locale + ': \\{', 'm'));
   }
-  assert.match(portal, /STUDIO_COPY\[locale\]/);
-  assert.match(risk, /ui\.scenarioDisclaimer/);
-  assert.doesNotMatch(risk, /Scenario inputs · manual assumptions only/);
+  assert.match(portal, /STUDIO_COPY\\[locale\\]/);
+  assert.match(studio, /scenarioDisclaimer: 'Scenario inputs · manual assumptions only/);
+  assert.match(risk, /ui\\.scenarioDisclaimer/);
 });
 
 test('AI-generated scenario source and verification caveats remain explicit', () => {
-  assert.match(portal, /copy\.modelSource/);
-  assert.match(portal, /copy\.fallbackSummary/);
-  assert.match(portal, /setError\(copy\.analysisFailed\)/);
-  assert.match(portal, /copy\.unverifiedProjection/);
+  assert.match(portal, /copy\\.modelSource/);
+  assert.match(portal, /copy\\.fallbackSummary/);
+  assert.match(portal, /setError\\(copy\\.analysisFailed\\)/);
+  assert.match(portal, /copy\\.unverifiedProjection/);
 });
