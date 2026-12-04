@@ -15,12 +15,14 @@ test('membership controls and release-gate messaging have all supported locale r
   assert.match(panel, /copy\.readinessClosed/);
 });
 
-test('payment flow still uses the official Pi SDK callbacks and server-side verification endpoints', () => {
+test('payment flow still uses Pi SDK callbacks, server verification, and retry-safe error handling', () => {
   assert.match(panel, /window\.Pi\.authenticate\(\['username', 'payments'\]/);
   assert.match(panel, /onReadyForServerApproval/);
   assert.match(panel, /onReadyForServerCompletion/);
   assert.match(panel, /\/api\/pi\/subscriptions\/approve/);
   assert.match(panel, /\/api\/pi\/subscriptions\/complete/);
   assert.match(panel, /\/api\/pi\/subscriptions\/status/);
-  assert.match(panel, /setError\(copy\.paymentFailed\)/);\n  assert.match(panel, /setError\(copy\.completionFailed\)/);\n  assert.match(panel, /finish\(\(\) => reject\(new Error\(copy\.paymentCancelled\)\)\)/);
+  assert.match(panel, /setError\(copy\.paymentFailed\)/);
+  assert.match(panel, /setError\(copy\.completionFailed\)/);
+  assert.match(panel, /finish\(\(\) => reject\(new Error\(copy\.paymentCancelled\)\)\)/);
 });

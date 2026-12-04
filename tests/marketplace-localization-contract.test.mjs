@@ -18,7 +18,7 @@ test('French, Indonesian, and Vietnamese cover every marketplace interface key',
   for (const locale of ['fr', 'id', 'vi']) {
     const section = localeSection(locale);
     for (const key of usedKeys) {
-      assert.match(section, new RegExp('\\b' + key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '\\s*:'), locale + ' is missing marketplace key: ' + key);
+      assert.match(section, new RegExp('\\b' + key + '\\s*:'), locale + ' is missing marketplace key: ' + key);
     }
   }
 });
