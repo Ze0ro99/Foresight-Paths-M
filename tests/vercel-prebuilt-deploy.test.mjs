@@ -13,10 +13,12 @@ test('prebuilt production deploy validates exact Mainnet SHA and fetches parent 
 test('normal CI workflow-run deployments skip docs, tests, and workflow-only changes', () => {
   assert.match(workflow, /\*\.md\|docs\/\*\|tests\/\*\|\.github\/workflows\/\*\|AGENTS\.md/);
   assert.match(workflow, /Skipping Vercel deployment for docs\/test\/workflow-only commit/);
+  assert.match(workflow, /vercel\.json\)/);
 });
 
 test('manual and scheduled retries force deployment only after exact successful Mainnet CI validation', () => {
   assert.match(workflow, /GITHUB_EVENT_NAME.*schedule.*workflow_dispatch/s);
   assert.match(workflow, /successful push CI run/);
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
+  assert.match(workflow, /cron: '45 23 \\* \\* \\*'/);
 });
