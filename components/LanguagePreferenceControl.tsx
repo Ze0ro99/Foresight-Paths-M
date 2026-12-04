@@ -19,7 +19,7 @@ export default function LanguagePreferenceControl() {
     getStoredLocaleSnapshot,
     getServerLocaleSnapshot,
   );
-  const isArabic = locale === 'ar';
+  const LANGUAGE_LABEL: Record<AppLocale, string> = {\n    en: 'Choose application language',\n    ar: 'اختيار لغة التطبيق',\n    fr: 'Choisir la langue de l’application',\n    id: 'Pilih bahasa aplikasi',\n    vi: 'Chọn ngôn ngữ ứng dụng',\n  };\n  const isArabic = locale === 'ar';
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -36,7 +36,7 @@ export default function LanguagePreferenceControl() {
     >
       <Languages className="h-4 w-4 shrink-0 text-[#C084FC]" aria-hidden="true" />
       <label htmlFor="global-app-locale" className="sr-only">
-        {isArabic ? 'اختيار لغة التطبيق' : 'Choose application language'}
+        {LANGUAGE_LABEL[locale]}
       </label>
       <select
         id="global-app-locale"
