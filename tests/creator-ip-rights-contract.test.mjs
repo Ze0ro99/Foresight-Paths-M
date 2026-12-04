@@ -98,5 +98,7 @@ test('creator marketplace stays available while the separate ownership migration
   assert.match(marketplace, /call\(accessToken, 'marketplace_my_listings'\)/);
   assert.match(marketplace, /try\s*\{\s*const rights = await call\(accessToken, 'creator_assets_list'\)/);
   assert.match(marketplace, /catch\s*\{\s*setCreatorAssets\(\[\]\);\s*setCreatorRightsAvailable\(false\);/);
-  assert.match(marketplace, /registryAvailable=\{creatorRightsAvailable\}/);
+  assert.match(marketplace, /registryAvailable=\{creatorRightsAvailable === true\}/);
+  assert.match(marketplace, /registryChecked=\{creatorRightsAvailable !== null\}/);
+  assert.match(marketplace, /OwnedAgent from '\.\/creator-rights-types'/);
 });

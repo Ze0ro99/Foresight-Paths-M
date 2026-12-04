@@ -11,6 +11,7 @@ type Props = {
   agents: OwnedAgent[];
   assets: CreatorAsset[];
   registryAvailable: boolean;
+  registryChecked: boolean;
   busy: string;
   onRegister: (agentId: string) => Promise<void>;
   onPermissionChange: (assetId: string, scope: CreatorAssetPermissionScope, granted: boolean) => Promise<void>;
@@ -63,7 +64,7 @@ const COPY: Record<AppLocale, {
     success: 'Permission record updated.',
     error: 'The rights record could not be updated.',
     disclaimer: 'These are explicit, revocable consent records only. They do not transfer copyright or source code, publish private missions, trigger AI training, enable rentals, or authorize payments. No platform or third-party use is activated in this release. A fingerprint and owner declaration are not independent legal proof of authorship.',
-    registryUnavailable: 'Ownership controls are unavailable until the private database migration is applied. The existing marketplace remains available.',
+    registryUnavailable: 'Ownership controls are currently unavailable; check the private registry migration and backend connectivity. The existing marketplace remains available.',
   },
   ar: {
     title: 'ملكية المبدع وأذونات الاستخدام',
@@ -90,7 +91,7 @@ const COPY: Record<AppLocale, {
     success: 'تم تحديث سجل الإذن.',
     error: 'تعذّر تحديث سجل الحقوق.',
     disclaimer: 'هذه سجلات موافقة صريحة قابلة للسحب فقط. لا تنقل حقوق النشر أو الشيفرة، ولا تنشر المهام الخاصة، ولا تبدأ تدريباً للذكاء الاصطناعي أو تأجيراً أو دفعاً. لا يتم تفعيل أي استخدام للمنصة أو للغير في هذا الإصدار. البصمة وإقرار المالك لا يشكلان إثباتاً قانونياً مستقلاً للتأليف.',
-    registryUnavailable: 'أدوات توثيق الملكية غير متاحة حتى تطبيق ترحيل قاعدة البيانات الخاصة. يظل سوق المبدعين الحالي متاحاً.',
+    registryUnavailable: 'أدوات توثيق الملكية غير متاحة حاليًا؛ تحقّق من ترحيل سجل الحقوق واتصال الخدمة الخلفية. يظل سوق المبدعين الحالي متاحًا.',
   },
   fr: {
     title: 'Propriété du créateur et autorisations',
@@ -117,7 +118,7 @@ const COPY: Record<AppLocale, {
     success: 'Autorisation mise à jour.',
     error: 'Impossible de mettre à jour les droits.',
     disclaimer: 'Ces enregistrements constituent uniquement des consentements explicites et révocables. Ils ne transfèrent ni droit d’auteur ni code source, ne publient pas les missions privées et ne déclenchent ni entraînement IA, ni location, ni paiement. Aucun usage par la plateforme ou un tiers n’est activé dans cette version. Une empreinte et une déclaration ne constituent pas une preuve juridique indépendante de paternité.',
-    registryUnavailable: 'Les contrôles de propriété seront disponibles après l’application de la migration privée de la base de données. Le marché existant reste accessible.',
+    registryUnavailable: 'Les contrôles de propriété sont actuellement indisponibles ; vérifiez la migration du registre privé et la connectivité du service. Le marché existant reste accessible.',
   },
   id: {
     title: 'Kepemilikan kreator & izin',
@@ -144,7 +145,7 @@ const COPY: Record<AppLocale, {
     success: 'Catatan izin diperbarui.',
     error: 'Catatan hak tidak dapat diperbarui.',
     disclaimer: 'Ini hanya catatan persetujuan eksplisit yang dapat dicabut. Catatan ini tidak memindahkan hak cipta atau kode sumber, tidak memublikasikan misi privat, dan tidak memulai pelatihan AI, penyewaan, atau pembayaran. Tidak ada penggunaan platform atau pihak ketiga yang diaktifkan dalam rilis ini. Sidik jari dan pernyataan pemilik bukan bukti hukum independen atas kepengarangan.',
-    registryUnavailable: 'Kontrol kepemilikan belum tersedia sampai migrasi basis data privat diterapkan. Marketplace yang ada tetap tersedia.',
+    registryUnavailable: 'Kontrol kepemilikan saat ini tidak tersedia; periksa migrasi registri privat dan konektivitas backend. Marketplace yang ada tetap tersedia.',
   },
   vi: {
     title: 'Quyền sở hữu của nhà sáng tạo',
@@ -171,7 +172,7 @@ const COPY: Record<AppLocale, {
     success: 'Đã cập nhật bản ghi quyền.',
     error: 'Không thể cập nhật bản ghi quyền.',
     disclaimer: 'Đây chỉ là các bản ghi đồng ý rõ ràng và có thể thu hồi. Chúng không chuyển nhượng bản quyền hoặc mã nguồn, không công khai nhiệm vụ riêng tư và không kích hoạt huấn luyện AI, cho thuê hoặc thanh toán. Phiên bản này chưa kích hoạt bất kỳ việc sử dụng nào của nền tảng hoặc bên thứ ba. Dấu vân tay và tuyên bố của chủ sở hữu không phải bằng chứng pháp lý độc lập về quyền tác giả.',
-    registryUnavailable: 'Các chức năng quyền sở hữu chưa khả dụng cho đến khi áp dụng migration cơ sở dữ liệu riêng tư. Marketplace hiện tại vẫn hoạt động.',
+    registryUnavailable: 'Các chức năng quyền sở hữu hiện chưa khả dụng; hãy kiểm tra migration của sổ đăng ký riêng tư và kết nối backend. Marketplace hiện tại vẫn hoạt động.',
   },
 };
 
@@ -182,7 +183,7 @@ const SCOPES: CreatorAssetPermissionScope[] = [
   'commercial_derivative',
 ];
 
-export default function CreatorRightsPanel({ locale, token, agents, assets, registryAvailable, busy, onRegister, onPermissionChange }: Props) {
+export default function CreatorRightsPanel({ locale, token, agents, assets, registryAvailable, registryChecked, busy, onRegister, onPermissionChange }: Props) {
   const copy = COPY[locale] ?? COPY.en;
   const [selectedAgentId, setSelectedAgentId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -222,7 +223,7 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
         <h3 id="creator-rights-title" className="text-sm font-bold text-white">{copy.title}</h3>
       </div>
       <p className="mb-3 text-[11px] leading-5 text-slate-400">{copy.description}</p>
-      {!registryAvailable && <p role="status" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] p-3 text-xs leading-5 text-amber-100">{copy.registryUnavailable}</p>}
+      {registryChecked && !registryAvailable && <p role="status" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] p-3 text-xs leading-5 text-amber-100">{copy.registryUnavailable}</p>}
 
       {agents.length > 0 ? (
         <div className="space-y-2 rounded-lg border border-white/10 bg-black/20 p-3">

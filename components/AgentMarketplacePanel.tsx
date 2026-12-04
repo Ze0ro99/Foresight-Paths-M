@@ -8,7 +8,7 @@ import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { formatStroopsAsPi, parsePiToStroops } from '@/lib/pi-amounts.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
-import type { CreatorAsset, CreatorAssetPermissionScope, OwnedAgent } from './creator-rights-types';
+import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
 type AuthResult = { accessToken: string; user?: { username?: string; uid?: string } };
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -107,7 +107,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [listings, setListings] = useState<Listing[]>([]);
   const [ownListings, setOwnListings] = useState<OwnListing[]>([]);
   const [creatorAssets, setCreatorAssets] = useState<CreatorAsset[]>([]);
-  const [creatorRightsAvailable, setCreatorRightsAvailable] = useState(false);
+  const [creatorRightsAvailable, setCreatorRightsAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -482,9 +482,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <CreatorRightsPanel
             locale={locale}
             token={token}
-            agents={agents as OwnedAgent[]}
+            agents={agents}
             assets={creatorAssets}
-            registryAvailable={creatorRightsAvailable}
+            registryAvailable={creatorRightsAvailable === true}
+            registryChecked={creatorRightsAvailable !== null}
             busy={busy}
             onRegister={registerCreatorAsset}
             onPermissionChange={updateCreatorPermission}
