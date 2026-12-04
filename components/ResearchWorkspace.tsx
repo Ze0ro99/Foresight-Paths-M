@@ -54,6 +54,11 @@ export default function ResearchWorkspace() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const onboardingCompleted = useSyncExternalStore(
+    () => () => {},
+    () => { try { return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'; } catch { return true; } },
+    () => true,
+  );
   const [isProMode, setIsProMode] = useState(false);
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -76,16 +81,6 @@ export default function ResearchWorkspace() {
   const [qClockMinuteTick, setQClockMinuteTick] = useState(() =>
     new Date().getUTCMinutes()
   );
-
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true') {
-        setIsOnboardingOpen(true);
-      }
-    } catch {
-      // Keep the app usable when browser storage is restricted.
-    }
-  }, []);
 
   useEffect(() => {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
@@ -740,7 +735,7 @@ export default function ResearchWorkspace() {
         isAnalyzingAi={isAnalyzingAi}
       />
 
-      <OnboardingTour locale={locale} open={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />
+      <OnboardingTour key={isOnboardingOpen ? 'manual-tour' : 'first-run-tour'} locale={locale} open={!onboardingCompleted || isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />
       <AddEventModal
         open={isAddModalOpen}
         locale={locale}

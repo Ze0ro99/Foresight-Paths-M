@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
@@ -80,10 +80,6 @@ const COPY: Record<AppLocale, {
 export default function OnboardingTour({ locale, open, onClose }: { locale: AppLocale; open: boolean; onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const copy = COPY[locale] ?? COPY.en;
-
-  useEffect(() => {
-    if (open) setIndex(0);
-  }, [open]);
 
   if (!open) return null;
 
