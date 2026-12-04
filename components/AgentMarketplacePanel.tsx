@@ -7,6 +7,8 @@ import type { AppLocale } from '@/lib/types';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { formatStroopsAsPi, parsePiToStroops } from '@/lib/pi-amounts.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
+import CreatorRightsPanel from './CreatorRightsPanel';
+import type { CreatorAsset, CreatorAssetPermissionScope, OwnedAgent } from './creator-rights-types';
 
 type AuthResult = { accessToken: string; user?: { username?: string; uid?: string } };
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -104,6 +106,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [agents, setAgents] = useState<OwnedAgent[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [ownListings, setOwnListings] = useState<OwnListing[]>([]);
+  const [creatorAssets, setCreatorAssets] = useState<CreatorAsset[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -177,16 +180,18 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     setBusy('refresh');
     setError('');
     try {
-      const [boot, market, mine] = await Promise.all([
+      const [boot, market, mine, rights] = await Promise.all([
         call(accessToken, 'bootstrap'),
         call(accessToken, 'marketplace_browse'),
         call(accessToken, 'marketplace_my_listings'),
+        call(accessToken, 'creator_assets_list'),
       ]);
       setTemplates(boot.templates || []);
       setProposals(boot.proposals || []);
       setAgents(boot.agents || []);
       setListings(market.listings || []);
       setOwnListings(mine.listings || []);
+      setCreatorAssets(rights.assets || []);
       if (!agentId && boot.agents?.[0]) setAgentId(boot.agents[0].id);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load marketplace data.');
@@ -286,6 +291,28 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setNotice(t('simulationNotice', locale));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Agent test failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function registerCreatorAsset(selectedAgentId: string): Promise<void> {
+    if (!token) throw new Error('Sign in with Pi before recording ownership.');
+    setBusy('creator:register');
+    try {
+      await call(token, 'creator_asset_register', { agentId: selectedAgentId });
+      await refresh(token);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function updateCreatorPermission(assetId: string, scope: CreatorAssetPermissionScope, granted: boolean): Promise<void> {
+    if (!token) throw new Error('Sign in with Pi before changing permissions.');
+    setBusy('creator:permission');
+    try {
+      await call(token, 'creator_asset_permission_set', { assetId, scope, granted });
+      await refresh(token);
     } finally {
       setBusy('');
     }
@@ -441,6 +468,15 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="font-semibold text-white">{item.title}</div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {formatStroopsAsPi(item.priceStroops)} Pi</p></div>)}{ownListings.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
           </div>
 
+          <CreatorRightsPanel
+            locale={locale}
+            token={token}
+            agents={agents as OwnedAgent[]}
+            assets={creatorAssets}
+            busy={busy}
+            onRegister={registerCreatorAsset}
+            onPermissionChange={updateCreatorPermission}
+          />
           <div className="rounded-xl border border-violet-300/20 bg-violet-300/[0.035] p-4">
             <div className="mb-2 flex items-center gap-2"><Sparkles className="h-4 w-4 text-violet-200" /><h3 className="text-sm font-bold text-white">{governanceText(locale, 'title')}</h3></div>
             <p className="mb-3 text-[11px] leading-5 text-slate-400">{governanceText(locale, 'description')}</p>

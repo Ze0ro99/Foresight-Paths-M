@@ -51,6 +51,13 @@
 - [Platform API](https://developers.minepi.com/docs/api-reference/Platform)
 - [Pi Network developer capabilities announcement](https://minepi.com/blog/dev-capabilities-documentation/)
 
+## Creator ownership and consent controls
+
+- Saved agents can be registered against the server-verified Pi UID with a SHA-256 fingerprint of the saved snapshot.
+- Ownership records are private to the owner and service role; the hash is a tamper-evident snapshot reference, not independent legal proof of authorship or an on-chain timestamp.
+- Purpose-specific permissions are opt-in and separately revocable: platform improvement, AI training, third-party rental, and commercial derivatives. Missing or revoked rows do not authorize use.
+- In this release, permission changes are records only. They do not expose private missions/source code, transfer copyright, trigger training, enable rentals, grant third-party execution, or authorize payment. Any later use must be implemented behind the exact corresponding permission check and separate release review.
+
 ## Change control
 
 This roadmap is documentation only. It does not register or configure an app in the Pi Developer Portal, change Supabase schema or secrets, enable Vercel/Cloudflare production settings, turn on Mainnet payments, or prove app eligibility for ads, staking, notifications, PiNet, SoloHost, or native features. Each implementation requires a reviewed code change and platform-specific validation.
