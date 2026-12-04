@@ -60,6 +60,7 @@ const RISK_GEN_UI: Record<
   AppLocale,
   {
     sectionHeading: string;
+    scenarioDisclaimer: string;
     threatCatLabel: string;
     titleLabel: string;
     severityLabel: string;
@@ -102,6 +103,7 @@ const RISK_GEN_UI: Record<
 > = {
   ar: {
     sectionHeading: 'محاكي سيناريوهات المخاطر ومولّد مسودات الوكلاء والعقود',
+    scenarioDisclaimer: 'مدخلات السيناريو · افتراضات يدوية فقط؛ لا يوجد أوراكل مباشر أو إجراء على الشبكة',
     threatCatLabel: 'فئة التهديد المستقبلي',
     titleLabel: 'وصف سيناريو الخطر المستهدف',
     severityLabel: 'الشدة (1-10)',
@@ -144,6 +146,7 @@ const RISK_GEN_UI: Record<
   },
   en: {
     sectionHeading: 'Agent & Contract Studio — Hermes, SoloHost and Soroban Drafts',
+    scenarioDisclaimer: 'Scenario inputs · manual assumptions only; no live oracle or network action',
     threatCatLabel: 'Threat Category',
     titleLabel: 'Target Risk Scenario Description',
     severityLabel: 'Severity (1–10)',
@@ -186,6 +189,7 @@ const RISK_GEN_UI: Record<
   },
   fr: {
     sectionHeading: 'Simulateur de scénarios de risque et générateur de plans d’agents/contrats',
+    scenarioDisclaimer: 'Entrées du scénario · hypothèses manuelles uniquement ; aucun oracle en direct ni action réseau',
     threatCatLabel: 'Catégorie de menace',
     titleLabel: 'Scénario de risque ciblé',
     severityLabel: 'Sévérité (1–10)',
@@ -228,6 +232,7 @@ const RISK_GEN_UI: Record<
   },
   id: {
     sectionHeading: 'Simulator Skenario Risiko & Generator Rancangan Agen/Kontrak',
+    scenarioDisclaimer: 'Input skenario · hanya asumsi manual; tidak ada oracle langsung atau tindakan jaringan',
     threatCatLabel: 'Kategori Ancaman',
     titleLabel: 'Deskripsi Skenario Risiko Target',
     severityLabel: 'Keparahan (1–10)',
@@ -270,6 +275,7 @@ const RISK_GEN_UI: Record<
   },
   vi: {
     sectionHeading: 'Mô Phỏng Rủi Ro & Tạo Bản Thiết Kế Tác Nhân/Hợp Đồng',
+    scenarioDisclaimer: 'Dữ liệu kịch bản · chỉ giả định thủ công; không có oracle trực tiếp hoặc thao tác mạng',
     threatCatLabel: 'Nhóm Mối Đe Dọa',
     titleLabel: 'Mô Tả Kịch Bản Rủi Ro Mục Tiêu',
     severityLabel: 'Mức Độ (1–10)',
@@ -464,9 +470,7 @@ export default function RiskAgentGeneratorView({
             <Cpu className="h-5 w-5 text-[#C084FC]" aria-hidden="true" />
             <h3 className="text-base font-bold text-white">{ui.sectionHeading}</h3>
           </div>
-          <span className="font-latin-math text-xs text-[#A5B4FC]">
-            Scenario inputs · manual assumptions only; no live oracle or network action
-          </span>
+          <span className="font-latin-math text-xs text-[#A5B4FC]">{ui.scenarioDisclaimer}</span>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">

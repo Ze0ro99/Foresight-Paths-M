@@ -20,7 +20,7 @@ const SERVICE_ORDER = [
 
 function statusTone(status: string): string {
   if (status === 'ok') return 'border-emerald-300/25 bg-emerald-300/[0.07] text-emerald-100';
-  if (status === 'configured_not_runtime_verified' || status === 'source_availability_varies') {
+  if (status === 'configured_not_runtime_verified' || status === 'source_availability_varies' || status === 'manual_monthly_purchase_ready_for_verification') {
     return 'border-amber-300/25 bg-amber-300/[0.07] text-amber-100';
   }
   if (status === 'disabled' || status === 'preview_only' || status === 'draft_only') {
