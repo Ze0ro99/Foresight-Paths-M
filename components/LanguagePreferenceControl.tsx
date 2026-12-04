@@ -12,6 +12,14 @@ import {
 } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
 
+const LANGUAGE_LABEL: Record<AppLocale, string> = {
+  en: 'Choose application language',
+  ar: 'اختيار لغة التطبيق',
+  fr: 'Choisir la langue de l’application',
+  id: 'Pilih bahasa aplikasi',
+  vi: 'Chọn ngôn ngữ ứng dụng',
+};
+
 export default function LanguagePreferenceControl() {
   const pathname = usePathname();
   const locale = useSyncExternalStore(
@@ -26,8 +34,8 @@ export default function LanguagePreferenceControl() {
     document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
   }, [locale, isArabic]);
 
-  // The observatory home page already exposes the selector in its primary navigation.
-  if (pathname === '/') return null;
+  // The home navigation and portal header own their respective language controls.
+  if (pathname === '/' || pathname.startsWith('/portals/')) return null;
 
   return (
     <div
@@ -36,13 +44,13 @@ export default function LanguagePreferenceControl() {
     >
       <Languages className="h-4 w-4 shrink-0 text-[#C084FC]" aria-hidden="true" />
       <label htmlFor="global-app-locale" className="sr-only">
-        {isArabic ? 'اختيار لغة التطبيق' : 'Choose application language'}
+        {LANGUAGE_LABEL[locale]}
       </label>
       <select
         id="global-app-locale"
         value={locale}
         onChange={(event) => setStoredLocale(event.target.value as AppLocale)}
-        aria-label={isArabic ? 'اختيار لغة التطبيق' : 'Choose application language'}
+        aria-label={LANGUAGE_LABEL[locale]}
         className="max-w-40 cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
       >
         {LOCALE_OPTIONS.map((option) => (

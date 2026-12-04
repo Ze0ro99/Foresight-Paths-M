@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
 import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops } from "./marketplace.mjs";
+import { hashCreatorAgentFingerprint, isCreatorAssetPermissionScope } from "./creator-rights.mjs";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -503,6 +504,164 @@ async function marketplaceRentPreview(admin: any, uid: string, body: Record<stri
   }, notice: "Preview only. No wallet prompt, payment, source transfer, or entitlement was started." });
 }
 
+
+async function listCreatorAssets(admin: any, uid: string) {
+  const { data: rows, error } = await admin.from("creator_asset_ownership")
+    .select("id,agent_id,fingerprint_sha256,attestation_version,status,attested_at")
+    .eq("owner_pi_uid", uid)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return json({ ok: false, error: "Your private ownership records could not be loaded." }, 503);
+
+  const assetIds = (rows || []).map((row: any) => row.id);
+  const agentIds = (rows || []).map((row: any) => row.agent_id);
+  const [permissionsResult, agentsResult, activityResult] = await Promise.all([
+    assetIds.length
+      ? admin.from("creator_asset_permissions")
+          .select("asset_id,scope,status,consent_version,granted_at,revoked_at")
+          .eq("owner_pi_uid", uid).in("asset_id", assetIds)
+      : { data: [], error: null },
+    agentIds.length
+      ? admin.from("user_agents").select("id,name,template_key")
+          .eq("owner_pi_uid", uid).in("id", agentIds)
+      : { data: [], error: null },
+    assetIds.length
+      ? admin.from("creator_asset_audit")
+          .select("id,asset_id,event_type,scope,details,created_at")
+          .eq("owner_pi_uid", uid).in("asset_id", assetIds)
+          .order("created_at", { ascending: false }).limit(200)
+      : { data: [], error: null },
+  ]);
+  if (permissionsResult.error || agentsResult.error || activityResult.error) {
+    return json({ ok: false, error: "Your ownership records and activity could not be loaded." }, 503);
+  }
+
+  const byAgent = new Map<string, any>((agentsResult.data || []).map((agent: any) => [agent.id, agent]));
+  const byAsset = new Map<string, any[]>();
+  for (const permission of permissionsResult.data || []) {
+    const current = byAsset.get(permission.asset_id) || [];
+    current.push({
+      scope: permission.scope,
+      status: permission.status,
+      consentVersion: permission.consent_version,
+      grantedAt: permission.granted_at,
+      revokedAt: permission.revoked_at,
+    });
+    byAsset.set(permission.asset_id, current);
+  }
+
+  const activityByAsset = new Map<string, any[]>();
+  for (const event of activityResult.data || []) {
+    const current = activityByAsset.get(event.asset_id) || [];
+    current.push({
+      id: event.id,
+      eventType: event.event_type,
+      scope: event.scope,
+      reason: typeof event.details?.reason === "string" ? event.details.reason : null,
+      createdAt: event.created_at,
+    });
+    activityByAsset.set(event.asset_id, current);
+  }
+
+  return json({
+    ok: true,
+    assets: (rows || []).flatMap((row: any) => {
+      const agent = byAgent.get(row.agent_id);
+      if (!agent) return [];
+      return [{
+        id: row.id,
+        agentId: row.agent_id,
+        agentName: agent.name,
+        templateKey: agent.template_key,
+        fingerprintSha256: row.fingerprint_sha256,
+        attestationVersion: row.attestation_version,
+        status: row.status,
+        attestedAt: row.attested_at,
+        permissions: byAsset.get(row.id) || [],
+        activity: activityByAsset.get(row.id) || [],
+      }];
+    }),
+  });
+}
+
+async function registerCreatorAsset(admin: any, uid: string, body: Record<string, unknown>) {
+  const agentId = cleanText(body.agentId, 64);
+  if (!isUuid(agentId)) return json({ ok: false, error: "Choose one of your saved agents." }, 400);
+
+  const { data: agent, error: agentError } = await admin.from("user_agents")
+    .select("id,template_key,name,mission,status")
+    .eq("id", agentId).eq("owner_pi_uid", uid).maybeSingle();
+  if (agentError) return json({ ok: false, error: "Agent ownership could not be verified." }, 503);
+  if (!agent || agent.status !== "active") {
+    return json({ ok: false, error: "This saved agent is not owned by this Pioneer or is inactive." }, 403);
+  }
+
+  const fingerprint = await hashCreatorAgentFingerprint(agent);
+  const { data, error } = await admin.rpc("register_creator_asset_ownership", {
+    p_owner_pi_uid: uid,
+    p_agent_id: agentId,
+    p_fingerprint_sha256: fingerprint,
+  });
+  if (error || !data) {
+    const code = String(error?.message || "");
+    if (code.includes("ASSET_NOT_OWNED")) return json({ ok: false, error: "The ownership record does not match this Pioneer." }, 403);
+    return json({ ok: false, error: "The ownership declaration could not be recorded." }, 503);
+  }
+  return json({
+    ok: true,
+    assetId: data,
+    fingerprintSha256: fingerprint,
+    notice: "Ownership declaration recorded. This is not independent legal proof of authorship.",
+  });
+}
+
+async function setCreatorAssetPermission(admin: any, uid: string, body: Record<string, unknown>) {
+  const assetId = cleanText(body.assetId, 64);
+  const scope = cleanText(body.scope, 40);
+  if (!isUuid(assetId) || !isCreatorAssetPermissionScope(scope) || typeof body.granted !== "boolean") {
+    return json({ ok: false, error: "Choose a valid asset, permission scope, and explicit grant or revoke action." }, 400);
+  }
+
+  const { data, error } = await admin.rpc("set_creator_asset_permission", {
+    p_owner_pi_uid: uid,
+    p_asset_id: assetId,
+    p_scope: scope,
+    p_granted: body.granted,
+    p_consent_version: 1,
+  });
+  if (error) {
+    const code = String(error.message || "");
+    if (code.includes("ASSET_NOT_OWNED")) return json({ ok: false, error: "This ownership record does not belong to this Pioneer." }, 403);
+    if (code.includes("ASSET_NOT_ACTIVE")) return json({ ok: false, error: "Withdrawn or disputed assets cannot receive new permissions." }, 409);
+    return json({ ok: false, error: "The permission change could not be recorded." }, 503);
+  }
+  return json({
+    ok: true,
+    changed: data === true,
+    notice: body.granted ? "Permission grant recorded." : "Permission revocation recorded when a grant existed.",
+  });
+}
+
+async function withdrawCreatorAssetOwnership(admin: any, uid: string, body: Record<string, unknown>) {
+  const assetId = cleanText(body.assetId, 64);
+  if (!isUuid(assetId)) return json({ ok: false, error: "Choose one of your registered assets." }, 400);
+
+  const { data, error } = await admin.rpc("withdraw_creator_asset_ownership", {
+    p_owner_pi_uid: uid,
+    p_asset_id: assetId,
+  });
+  if (error) {
+    const code = String(error.message || "");
+    if (code.includes("ASSET_NOT_OWNED")) return json({ ok: false, error: "This ownership record does not belong to this Pioneer." }, 403);
+    return json({ ok: false, error: "The ownership declaration could not be withdrawn." }, 503);
+  }
+  return json({
+    ok: true,
+    changed: data === true,
+    notice: "Ownership declaration withdrawn. All active purpose-specific permissions have been revoked.",
+  });
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
@@ -554,6 +713,14 @@ Deno.serve(async (request: Request) => {
         return await marketplacePublish(admin, user.uid, user.username, body);
       case "marketplace_rent_preview":
         return await marketplaceRentPreview(admin, user.uid, body);
+      case "creator_assets_list":
+        return await listCreatorAssets(admin, user.uid);
+      case "creator_asset_register":
+        return await registerCreatorAsset(admin, user.uid, body);
+      case "creator_asset_permission_set":
+        return await setCreatorAssetPermission(admin, user.uid, body);
+      case "creator_asset_withdraw":
+        return await withdrawCreatorAssetOwnership(admin, user.uid, body);
       default:
         return json({ ok: false, error: "Unsupported workbench action." }, 400);
     }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { AppLocale } from '@/lib/types';
+import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
 
 type Vulnerability = {
   cveID: string;
@@ -29,8 +31,17 @@ type Payload = {
   note: string;
 };
 
-export default function CisaKevPanel({ locale }: { locale: string }) {
-  const ar = locale === 'ar';
+const DATE_LOCALE: Record<AppLocale, string> = {
+  en: 'en-US',
+  ar: 'ar',
+  fr: 'fr-FR',
+  id: 'id-ID',
+  vi: 'vi-VN',
+};
+
+export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
+  const language = resolvePortalLocale(locale);
+  const copy = PORTAL_WIDGET_COPY[language].cyber;
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,11 +57,11 @@ export default function CisaKevPanel({ locale }: { locale: string }) {
       setData(payload);
       setError('');
     } catch {
-      setError(ar ? 'كتالوج CISA غير متاح مؤقتًا؛ لم يتم إنشاء تنبيهات بديلة.' : 'CISA KEV is temporarily unavailable; no synthetic alerts are shown.');
+      setError(copy.failed);
     } finally {
       setLoading(false);
     }
-  }, [ar]);
+  }, [copy.failed]);
 
   useEffect(() => {
     const initialFetch = window.setTimeout(() => { void refresh(); }, 0);
@@ -66,24 +77,21 @@ export default function CisaKevPanel({ locale }: { locale: string }) {
   return (
     <section
       id="cyber-defense"
-      aria-label={ar ? 'الثغرات المستغلة المعروفة من CISA' : 'CISA known exploited vulnerabilities'}
+      aria-label={copy.aria}
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
       className="mx-4 my-4 rounded-xl border border-rose-400/15 bg-[#120D16] p-4 md:mx-6"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-white">
-            {ar ? 'الثغرات المستغلة المعروفة (CISA KEV)' : 'Known Exploited Vulnerabilities (CISA KEV)'}
-          </h2>
-          <p className="mt-1 text-[11px] text-white/50">
-            {ar ? 'كتالوج رسمي مستقل · تحديث مخزّن مؤقتًا كل 15 دقيقة' : 'Independent official catalog · cached refresh every 15 minutes'}
-          </p>
+          <h2 className="text-sm font-bold text-white">{copy.heading}</h2>
+          <p className="mt-1 text-[11px] text-white/50">{copy.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" className="rounded border border-rose-300/20 px-3 py-1.5 text-xs text-rose-100 hover:bg-rose-500/10">
-            {ar ? 'كتالوج CISA' : 'CISA catalog'}
+            {copy.catalog}
           </a>
           <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-50">
-            {loading ? (ar ? 'جارٍ التحديث…' : 'Refreshing…') : (ar ? 'تحديث' : 'Refresh')}
+            {loading ? copy.refreshing : copy.refresh}
           </button>
         </div>
       </div>
@@ -93,10 +101,10 @@ export default function CisaKevPanel({ locale }: { locale: string }) {
       {data && (
         <>
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-white/50">
-            <span>{ar ? 'إصدار الكتالوج' : 'Catalog version'}: {data.catalogVersion}</span>
-            <span>{ar ? 'إجمالي السجلات' : 'Catalog entries'}: {data.count}</span>
-            <span>{ar ? 'المتحقق منها' : 'Validated'}: {data.validatedCount}</span>
-            <span>{ar ? 'تاريخ النشر' : 'Released'}: {data.dateReleased.slice(0, 10)}</span>
+            <span>{copy.catalogVersion}: {data.catalogVersion}</span>
+            <span>{copy.entries}: {data.count}</span>
+            <span>{copy.validated}: {data.validatedCount}</span>
+            <span>{copy.released}: {new Date(data.dateReleased).toLocaleDateString(DATE_LOCALE[language], { timeZone: 'UTC' })}</span>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             {items.slice(0, 8).map((item) => (
@@ -109,31 +117,29 @@ export default function CisaKevPanel({ locale }: { locale: string }) {
                   </div>
                   {item.knownRansomwareCampaignUse === 'Known' && (
                     <span className="rounded bg-rose-500/15 px-2 py-1 text-[10px] text-rose-100">
-                      {ar ? 'استخدام معروف في فدية' : 'Known ransomware use'}
+                      {copy.knownRansomware}
                     </span>
                   )}
                 </div>
                 <p className="mt-2 text-[11px] leading-5 text-white/75">{item.shortDescription}</p>
                 <div className="mt-2 rounded-md border border-amber-300/10 bg-amber-950/15 p-2">
-                  <p className="text-[10px] font-semibold text-amber-100">{ar ? 'الإجراء المطلوب من CISA' : 'CISA required action'}</p>
+                  <p className="text-[10px] font-semibold text-amber-100">{copy.action}</p>
                   <p className="mt-1 text-[11px] leading-5 text-amber-50/80">{item.requiredAction}</p>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-white/45">
-                  <span>{ar ? 'أضيف' : 'Added'}: {item.dateAdded}</span>
-                  <span>{ar ? 'الاستحقاق' : 'Due'}: {item.dueDate}</span>
+                  <span>{copy.added}: {new Date(item.dateAdded).toLocaleDateString(DATE_LOCALE[language], { timeZone: 'UTC' })}</span>
+                  <span>{copy.due}: {new Date(item.dueDate).toLocaleDateString(DATE_LOCALE[language], { timeZone: 'UTC' })}</span>
                   {item.cwes.length > 0 && <span>{item.cwes.join(', ')}</span>}
                 </div>
               </article>
             ))}
-            {items.length === 0 && <p className="text-xs text-white/50">{ar ? 'لا توجد سجلات صالحة للعرض من الكتالوج.' : 'No valid catalog records are available to display.'}</p>}
+            {items.length === 0 && <p className="text-xs text-white/50">{copy.empty}</p>}
           </div>
           <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-relaxed text-white/45">
-            {ar
-              ? 'إدراج الثغرة في CISA KEV يعني أنها مدرجة كثغرة مستغلة معروفة؛ ولا يثبت أن أنظمتك متأثرة. طابق الشركة والمنتج والإصدار والتعرض قبل أي قرار. لا يقوم التطبيق بمسح الأنظمة أو استغلال الثغرات أو تطبيق تحديثات تلقائيًا.'
-              : data.note + ' This panel is read-only: it does not scan, exploit, or patch systems.'}
+            {copy.originalText} {copy.caveat}
           </p>
           <p className="mt-2 text-[10px] text-white/35">
-            {ar ? 'آخر جلب' : 'Last fetched'}: {new Date(data.fetchedAtUtc).toLocaleString(ar ? 'ar' : 'en', { timeZone: 'UTC' })} UTC
+            {copy.lastFetched}: {new Date(data.fetchedAtUtc).toLocaleString(DATE_LOCALE[language], { timeZone: 'UTC' })} UTC
           </p>
         </>
       )}

@@ -13,6 +13,7 @@ import { localizeEvent } from '@/lib/i18n';
 import { SEMIOTIC_MARKERS, SEED_EVENTS } from '@/lib/seed-data';
 import type { AppLocale, EventDraftInput, LiveEvent } from '@/lib/types';
 import RiskAgentGeneratorView from './RiskAgentGeneratorView';
+import { STUDIO_COPY } from '@/lib/studio-i18n';
 
 function readText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0
@@ -36,6 +37,7 @@ export default function AgentContractStudioPortal({
 }: {
   locale: AppLocale;
 }) {
+  const copy = STUDIO_COPY[locale];
   const [events, setEvents] = useState<LiveEvent[]>(() => SEED_EVENTS.slice(0, 4));
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     () => SEED_EVENTS[3]?.id ?? SEED_EVENTS[0]?.id ?? null,
@@ -136,7 +138,7 @@ export default function AgentContractStudioPortal({
       };
 
       if (!response.ok || !payload.analysis) {
-        throw new Error(payload.error || 'The scenario forecast could not be generated.');
+        throw new Error(copy.forecastFailed);
       }
 
       const analysis = payload.analysis;
@@ -147,18 +149,18 @@ export default function AgentContractStudioPortal({
       const lastEvent = localizedEvents[localizedEvents.length - 1];
 
       const draft: EventDraftInput = {
-        title: readText(analysis.title, 'Projected infrastructure event'),
-        summary: readText(analysis.summary, 'Model-generated scenario; not independently verified.'),
+        title: readText(analysis.title, copy.fallbackTitle),
+        summary: readText(analysis.summary, copy.fallbackSummary),
         sector: 'finance',
         track: 'contagion',
         threatMechanism: 'algo_contagion',
         platformLayer: 'financial_hft',
-        city: readText(rawCoordinates.city, 'Unverified location'),
+        city: readText(rawCoordinates.city, copy.unverifiedLocation),
         lat: readNumber(rawCoordinates.lat, -90, 90, 35.6762),
         lng: readNumber(rawCoordinates.lng, -180, 180, 139.6503),
-        sourceName: 'Gemini model inference — unverified',
+        sourceName: copy.modelSource,
         reliabilityGrade: 'D4',
-        spofNode: readText(analysis.spofNode, 'Unverified model projection'),
+        spofNode: readText(analysis.spofNode, copy.unverifiedProjection),
         parentEventId: lastEvent?.id ?? null,
         marketImpactBps: readNumber(analysis.marketImpactBps, 0, 5000, 0),
         latencySpikeMs: readNumber(analysis.latencySpikeMs, 0, 10000, 0),
@@ -191,8 +193,8 @@ export default function AgentContractStudioPortal({
 
       setEvents((current) => [...current, enriched]);
       setSelectedEventId(enriched.id);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Scenario analysis failed.');
+    } catch {
+      setError(copy.analysisFailed);
     } finally {
       setIsSimulatingAi(false);
     }

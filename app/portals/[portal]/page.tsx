@@ -11,63 +11,14 @@ import LinkScannerPanel from '@/components/LinkScannerPanel';
 import LiveNewsPanel from '@/components/LiveNewsPanel';
 import PortalFrame from '@/components/PortalFrame';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
+import ServiceStatusPanel from '@/components/ServiceStatusPanel';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
   subscribeToLocale,
 } from '@/lib/i18n';
+import { PORTAL_PAGE_COPY } from '@/lib/portal-i18n';
 import type { AppLocale } from '@/lib/types';
-
-const PORTALS: Record<
-  string,
-  {
-    title: [string, string];
-    description: [string, string];
-  }
-> = {
-  'global-news': {
-    title: ['الأخبار العالمية', 'Global news'],
-    description: [
-      'موجز أخبار مستقل يعرض المصادر والتوقيت وحالة التحديث، مع فصل الخبر المنشور عن وقت رصده داخل المنصة.',
-      'An independent news feed with source, publication timing, observation time, and refresh status kept distinct.',
-    ],
-  },
-  'cyber-defense': {
-    title: ['بوابة الدفاع السيبراني', 'Cyber defense portal'],
-    description: [
-      'متابعة الثغرات المستغلة المعروفة وإجراءات المعالجة من موجز CISA KEV، في مساحة منفصلة عن الأخبار والتحليل الجغرافي.',
-      'Track known exploited vulnerabilities and remediation guidance from the CISA KEV feed, separately from news and geospatial analysis.',
-    ],
-  },
-  'link-analyzer': {
-    title: ['محلل التطبيقات والروابط', 'App and link analyzer'],
-    description: [
-      'افحص رابط تطبيق عام، وراجع ترويسات الأمان وإشارات توافق Pi، ثم حوّل النتائج إلى أولويات تحسين ومخطط تكامل للمطوّر.',
-      'Inspect a public app URL, review security headers and Pi integration signals, then turn findings into prioritized developer improvements.',
-    ],
-  },
-  'agent-marketplace': {
-    title: ['سوق الوكلاء', 'Agent marketplace'],
-    description: [
-      'أنشئ وكلاء قراءة وتحليل، وراجع القوالب والعروض وطلبات المعاينة. عمليات التنفيذ والتسوية المالية ليست مفعلة في هذا الإصدار.',
-      'Create read-only research agents and review templates, listings, and preview requests. Execution and financial settlement remain disabled in this release.',
-    ],
-  },
-  'agent-contract-studio': {
-    title: ['استوديو الوكلاء والعقود', 'Agent and contract studio'],
-    description: [
-      'ابنِ سيناريوهات المخاطر ومسوّدات MCP وSoroban وHermes وSoloHost، واختبر الفرضيات محليًا دون نشر عقد أو توقيع أو تحويل.',
-      'Build risk scenarios and MCP, Soroban, Hermes, and SoloHost drafts. Explore hypotheses locally without contract deployment, signing, or transfers.',
-    ],
-  },
-  'subscription-quote-preview': {
-    title: ['العضوية المميزة', 'Premium membership'],
-    description: [
-      'اشترك لمدة 30 يومًا مقابل 0.0001 Pi، مع تجديد يدوي، ولا يتم تفعيل المزايا إلا بعد تأكيد الدفع من Pi والخادم.',
-      'Purchase a 30-day Foresight Paths pass for 0.0001 Pi, with server-verified activation and manual renewal once Mainnet wallet approvals are complete.',
-    ],
-  },
-};
 
 export default function PortalRoutePage() {
   const params = useParams<{ portal: string }>();
@@ -78,7 +29,7 @@ export default function PortalRoutePage() {
     getServerLocaleSnapshot,
   );
   const ar = locale === 'ar';
-  const portal = PORTALS[portalId];
+  const portal = PORTAL_PAGE_COPY[portalId];
 
   let content: ReactNode = null;
   switch (portalId) {
@@ -89,16 +40,19 @@ export default function PortalRoutePage() {
       content = <CisaKevPanel locale={locale} />;
       break;
     case 'link-analyzer':
-      content = <LinkScannerPanel locale={locale as AppLocale} />;
+      content = <LinkScannerPanel locale={locale} />;
       break;
     case 'agent-marketplace':
-      content = <AgentMarketplacePanel locale={locale as AppLocale} />;
+      content = <AgentMarketplacePanel locale={locale} />;
       break;
     case 'agent-contract-studio':
-      content = <AgentContractStudioPortal locale={locale as AppLocale} />;
+      content = <AgentContractStudioPortal locale={locale} />;
       break;
     case 'subscription-quote-preview':
       content = <PiMonthlySubscriptionPanel locale={locale} />;
+      break;
+    case 'service-status':
+      content = <ServiceStatusPanel locale={locale} />;
       break;
     default:
       content = (
@@ -128,12 +82,10 @@ export default function PortalRoutePage() {
     );
   }
 
+  const copy = portal[locale as AppLocale];
+
   return (
-    <PortalFrame
-      locale={locale}
-      title={portal.title[ar ? 0 : 1]}
-      description={portal.description[ar ? 0 : 1]}
-    >
+    <PortalFrame locale={locale} title={copy.title} description={copy.description}>
       {content}
     </PortalFrame>
   );

@@ -1,0 +1,146 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from 'lucide-react';
+import type { AppLocale } from '@/lib/types';
+import { SERVICE_STATUS_COPY } from '@/lib/portal-i18n';
+
+type HealthPayload = {
+  status?: string;
+  checkedAt?: string;
+  checkedAtUtc?: string;
+  services?: Record<string, string>;
+  note?: string;
+};
+
+const SERVICE_ORDER = [
+  'application', 'piIdentity', 'dataBackend', 'aiAnalysis', 'aiModel', 'newsAndGlobalSignals',
+  'agents', 'smartContracts', 'payments', 'subscriptions', 'a2u', 'signing', 'transfers', 'x402Settlement',
+] as const;
+
+function statusTone(status: string): string {
+  if (status === 'ok') return 'border-emerald-300/25 bg-emerald-300/[0.07] text-emerald-100';
+  if (status === 'configured_not_runtime_verified' || status === 'source_availability_varies' || status === 'manual_monthly_purchase_ready_for_verification') {
+    return 'border-amber-300/25 bg-amber-300/[0.07] text-amber-100';
+  }
+  if (status === 'disabled' || status === 'preview_only' || status === 'draft_only') {
+    return 'border-slate-300/15 bg-slate-300/[0.04] text-slate-300';
+  }
+  return 'border-rose-300/20 bg-rose-300/[0.06] text-rose-100';
+}
+
+export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
+  const copy = SERVICE_STATUS_COPY[locale];
+  const [payload, setPayload] = useState<HealthPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const response = await fetch('/api/health', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      const next = await response.json().catch(() => null) as HealthPayload | null;
+      if (!response.ok || !next || typeof next.services !== 'object' || next.services === null) {
+        throw new Error('HEALTH_RESPONSE_UNAVAILABLE');
+      }
+      setPayload(next);
+      setError('');
+    } catch {
+      setError(copy.refreshFailed);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [copy.refreshFailed]);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => { void refresh(); }, 0);
+    const interval = window.setInterval(() => { void refresh(); }, 60_000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+    };
+  }, [refresh]);
+
+  const services = payload?.services;
+  const checkedAt = payload?.checkedAtUtc ?? payload?.checkedAt;
+
+  return (
+    <section
+      aria-labelledby="service-status-heading"
+      className="rounded-2xl border border-cyan-300/15 bg-[#0C111B] p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Activity className="h-5 w-5 text-cyan-200" aria-hidden="true" />
+          <h2 id="service-status-heading" className="text-base font-bold text-white">{copy.heading}</h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={refreshing}
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/[0.07] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-300/[0.13] disabled:cursor-wait disabled:opacity-50"
+        >
+          <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden="true" />
+          {refreshing ? copy.refreshing : copy.refresh}
+        </button>
+      </div>
+
+      {loading && !payload && (
+        <p role="status" className="mt-5 text-sm text-slate-300">{copy.loading}</p>
+      )}
+      {error && (
+        <p role="alert" className="mt-4 flex items-center gap-2 text-sm text-amber-200">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{error}
+        </p>
+      )}
+      {!loading && !payload && !error && (
+        <p role="status" className="mt-5 text-sm text-slate-300">{copy.unavailable}</p>
+      )}
+
+      {payload && services && (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+              {payload.status === 'operational_with_restricted_features'
+                ? <CheckCircle2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                : <ShieldCheck className="h-4 w-4 text-amber-200" aria-hidden="true" />}
+              {payload.status === 'operational_with_restricted_features'
+                ? copy.summaryOperational
+                : copy.summarySetup}
+            </span>
+            {checkedAt && (
+              <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+                <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.checkedAt}: {new Date(checkedAt).toLocaleString(locale)}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {SERVICE_ORDER.map((key) => {
+              const value = services[key];
+              if (typeof value !== 'string') return null;
+              const isModel = key === 'aiModel';
+              const label = copy.serviceNames[key] ?? key;
+              const status = isModel ? value : copy.statuses[value] ?? value.replaceAll('_', ' ');
+              return (
+                <article key={key} className="min-w-0 rounded-xl border border-white/10 bg-[#090D17] p-3">
+                  <p className="text-[11px] font-semibold text-slate-300">{label}</p>
+                  <p className={'mt-2 inline-flex max-w-full items-center rounded-md border px-2 py-1 text-xs font-semibold ' + (isModel ? 'border-violet-300/20 bg-violet-300/[0.06] text-violet-100' : statusTone(value))}>
+                    <span className="truncate">{status}</span>
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+
+          <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.04] p-3 text-[11px] leading-6 text-amber-100/80">
+            {copy.note}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

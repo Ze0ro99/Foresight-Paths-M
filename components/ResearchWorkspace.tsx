@@ -36,6 +36,7 @@ import {
   ThreatMechanismId,
 } from '@/lib/types';
 import TopNav from './TopNav';
+import OnboardingTour, { ONBOARDING_STORAGE_KEY } from './OnboardingTour';
 import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
@@ -52,6 +53,12 @@ export default function ResearchWorkspace() {
   );
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const onboardingCompleted = useSyncExternalStore(
+    () => () => {},
+    () => { try { return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'; } catch { return true; } },
+    () => true,
+  );
   const [isProMode, setIsProMode] = useState(false);
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -614,6 +621,7 @@ export default function ResearchWorkspace() {
           setIsAddModalOpen(false);
         }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
+        onOpenOnboarding={() => setIsOnboardingOpen(true)}
         exportSnapshot={{
           events: localizedEvents,
           globalSignals,
@@ -727,6 +735,7 @@ export default function ResearchWorkspace() {
         isAnalyzingAi={isAnalyzingAi}
       />
 
+      <OnboardingTour key={isOnboardingOpen ? 'manual-tour' : 'first-run-tour'} locale={locale} open={!onboardingCompleted || isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />
       <AddEventModal
         open={isAddModalOpen}
         locale={locale}
