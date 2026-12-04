@@ -100,5 +100,6 @@ test('creator marketplace stays available while the separate ownership migration
   assert.match(marketplace, /catch\s*\{\s*setCreatorAssets\(\[\]\);\s*setCreatorRightsAvailable\(false\);/);
   assert.match(marketplace, /registryAvailable=\{creatorRightsAvailable === true\}/);
   assert.match(marketplace, /registryChecked=\{creatorRightsAvailable !== null\}/);
-  assert.match(marketplace, /OwnedAgent from '\.\/creator-rights-types'/);
+  assert.match(marketplace, /import type \{ CreatorAsset, CreatorAssetPermissionScope \} from '\.\/creator-rights-types'/);
+  assert.doesNotMatch(marketplace, /OwnedAgent.*creator-rights-types/);
 });
