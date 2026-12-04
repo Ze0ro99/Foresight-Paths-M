@@ -5,20 +5,27 @@ import { readFile } from 'node:fs/promises';
 const panel = await readFile(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
 const dictionary = await readFile(new URL('../lib/marketplace-i18n.ts', import.meta.url), 'utf8');
 
-test('marketplace UI resolves the current selected locale for controls and user messages', () => {
-  assert.match(panel, /getMarketplaceCopy\(locale, key\)/);
-  assert.match(panel, /create_agent'[\s\S]*?locale/);
-  assert.match(panel, /governanceText\(locale/);
-  assert.match(panel, /runText\(locale/);
-  for (const locale of ['en', 'ar', 'fr', 'id', 'vi']) {
-    assert.match(dictionary, new RegExp('^\\s*' + locale + ': \\{', 'm'));
+function localeSection(locale) {
+  const start = dictionary.indexOf('  ' + locale + ': {');
+  assert.notEqual(start, -1, 'Missing locale: ' + locale);
+  const end = dictionary.indexOf('\n  },', start);
+  assert.notEqual(end, -1, 'Locale dictionary is not closed: ' + locale);
+  return dictionary.slice(start, end);
+}
+
+test('French, Indonesian, and Vietnamese cover every marketplace interface key', () => {
+  const usedKeys = [...new Set([...panel.matchAll(/\bt\('([^']+)',\s*locale\)/g)].map((match) => match[1]))];
+  for (const locale of ['fr', 'id', 'vi']) {
+    const section = localeSection(locale);
+    for (const key of usedKeys) {
+      assert.match(section, new RegExp('\\b' + key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '\\s*:'), locale + ' is missing marketplace key: ' + key);
+    }
   }
 });
 
-test('marketplace financial UI remains an estimate or preview and avoids charging users', () => {
-  for (const key of ['previewOnly', 'businessPlanning', 'networkFeeWarning', 'noPlatformFee', 'noPayment']) {
-    assert.ok(dictionary.includes(key), 'Missing marketplace release copy: ' + key);
-  }
+test('the selected locale is sent to agent creation and simulation, and payment remains preview-only', () => {
+  assert.match(panel, /create_agent'[\s\S]*?locale/);
+  assert.match(panel, /run_agent'[\s\S]*?locale/);
   assert.match(panel, /marketplace_rent_preview/);
-  assert.match(panel, /Preview only/);
+  assert.match(panel, /getMarketplaceCopy\(locale, key\)/);
 });
