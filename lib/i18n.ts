@@ -186,7 +186,7 @@ export interface FullUiCopy {
 
 export const UI_COPY: Record<AppLocale, FullUiCopy> = {
   ar: {
-    brandTitle: 'Foresight Paths Observatory Observatory',
+    brandTitle: 'مرصد مسارات الاستشراف',
     dominantLabel: 'المسار المرجّح الآن:',
     backendBtn: 'الآليات الخلفية',
     addEventBtnShort: 'إضافة خبر',

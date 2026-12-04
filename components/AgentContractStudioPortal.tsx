@@ -138,7 +138,7 @@ export default function AgentContractStudioPortal({
       };
 
       if (!response.ok || !payload.analysis) {
-        throw new Error(payload.error || copy.forecastFailed);
+        throw new Error(copy.forecastFailed);
       }
 
       const analysis = payload.analysis;
@@ -194,7 +194,7 @@ export default function AgentContractStudioPortal({
       setEvents((current) => [...current, enriched]);
       setSelectedEventId(enriched.id);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : copy.analysisFailed);
+      setError(copy.analysisFailed);
     } finally {
       setIsSimulatingAi(false);
     }

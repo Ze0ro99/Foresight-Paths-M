@@ -19,5 +19,6 @@ test('agent and contract studio fallback text and model disclaimer cover every s
 test('AI-generated scenario source and verification caveats remain explicit', () => {
   assert.match(portal, /copy\.modelSource/);
   assert.match(portal, /copy\.fallbackSummary/);
+  assert.match(portal, /setError\(copy\.analysisFailed\)/);
   assert.match(portal, /copy\.unverifiedProjection/);
 });
