@@ -61,6 +61,8 @@ test('ownership RPC verifies that the active saved agent belongs to the authenti
   assert.match(migration, /where a\.id = p_agent_id and a\.owner_pi_uid = p_owner_pi_uid and a\.status = 'active'/i);
   assert.match(migration, /fingerprint_sha256 !~ '\^\[0-9a-f\]\{64\}\$'/i);
   assert.match(migration, /on conflict \(agent_id\) do update/i);
+  assert.match(migration, /v_existing_fingerprint is distinct from p_fingerprint_sha256/i);
+  assert.match(migration, /jsonb_build_object\('reason', 'snapshot_changed'\)/i);
   assert.match(migration, /'ownership_attested'/i);
 });
 
@@ -82,10 +84,19 @@ test('Edge Function dispatches rights actions only after server-side Pi token ve
 test('creator UI exposes five locales, requires an ownership attestation, and keeps permissions revocable', () => {
   for (const locale of ['en:', 'ar:', 'fr:', 'id:', 'vi:']) assert.ok(panel.includes(locale));
   assert.match(panel, /checked=\{confirmed\}/);
-  assert.match(panel, /disabled=\{!token \|\| !activeAgentId \|\| !confirmed/);
+  assert.match(panel, /disabled=\{!token \|\| !registryAvailable \|\| !activeAgentId \|\| !confirmed/);
   assert.match(panel, /onPermissionChange\(assetId, scope, granted\)/);
   assert.match(panel, /copy\.revoke/);
   assert.match(panel, /registryAvailable/);
   assert.match(panel, /disabled=\{!token \|\| !registryAvailable/);
   assert.match(panel, /No platform or third-party use is activated in this release|لا يتم تفعيل أي استخدام للمنصة أو للغير/);
+});
+
+test('creator marketplace stays available while the separate ownership migration is pending', () => {
+  const marketplace = readFileSync(new URL('components/AgentMarketplacePanel.tsx', root), 'utf8');
+  assert.match(marketplace, /call\(accessToken, 'marketplace_browse'\)/);
+  assert.match(marketplace, /call\(accessToken, 'marketplace_my_listings'\)/);
+  assert.match(marketplace, /try\s*\{\s*const rights = await call\(accessToken, 'creator_assets_list'\)/);
+  assert.match(marketplace, /catch\s*\{\s*setCreatorAssets\(\[\]\);\s*setCreatorRightsAvailable\(false\);/);
+  assert.match(marketplace, /registryAvailable=\{creatorRightsAvailable\}/);
 });
