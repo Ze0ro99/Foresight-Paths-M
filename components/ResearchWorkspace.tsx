@@ -614,6 +614,22 @@ export default function ResearchWorkspace() {
           setIsAddModalOpen(false);
         }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
+        exportSnapshot={{
+          events: localizedEvents,
+          globalSignals,
+          forecasts,
+          scenarioProbabilities: probabilities,
+          trajectoryMetrics: mathMetrics,
+          achRankings,
+          platformImpactMatrix: platformMatrix,
+          sourceCoverage: {
+            lastSenseUtc,
+            coverageNote: senseCoverageNote,
+            sourceCounts: senseSourceCounts,
+          },
+          selectedItem,
+          selectedDossier,
+        }}
       />
       <GatewayNavigation locale={locale} />
 

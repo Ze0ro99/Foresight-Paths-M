@@ -5,6 +5,7 @@ import { Plus, SlidersHorizontal, Globe2, Languages } from 'lucide-react';
 import { AppLocale, ScenarioId, ScenarioProbabilities } from '@/lib/types';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { LOCALE_OPTIONS, UI_COPY, getScenarioCopy } from '@/lib/i18n';
+import DataExportMenu from './DataExportMenu';
 
 interface TopNavProps {
   locale: AppLocale;
@@ -14,6 +15,7 @@ interface TopNavProps {
   isProMode: boolean;
   onToggleProMode: () => void;
   onOpenAddEvent: () => void;
+  exportSnapshot: Record<string, unknown>;
 }
 
 export default function TopNav({
@@ -24,6 +26,7 @@ export default function TopNav({
   isProMode,
   onToggleProMode,
   onOpenAddEvent,
+  exportSnapshot,
 }: TopNavProps) {
   const dominantId: ScenarioId = probabilities.dominant;
   const dominantMeta = SCENARIO_META[dominantId];
@@ -77,6 +80,8 @@ export default function TopNav({
               ))}
             </select>
           </div>
+
+          <DataExportMenu locale={locale} snapshot={exportSnapshot} />
 
           <button
             type="button"
