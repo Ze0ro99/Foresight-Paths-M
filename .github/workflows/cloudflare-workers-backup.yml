@@ -89,6 +89,10 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh lockfile for security overrides
+        if: steps.credentials.outputs.ready == 'true'
+        run: npm install --package-lock-only --no-audit --no-fund
+
       - name: Install locked application dependencies
         if: steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
