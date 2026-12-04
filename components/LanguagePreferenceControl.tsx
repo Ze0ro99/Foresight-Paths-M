@@ -26,8 +26,8 @@ export default function LanguagePreferenceControl() {
     document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
   }, [locale, isArabic]);
 
-  // The observatory home page already exposes the selector in its primary navigation.
-  if (pathname === '/') return null;
+  // The home navigation and portal header own their respective language controls.
+  if (pathname === '/' || pathname.startsWith('/portals/')) return null;
 
   return (
     <div

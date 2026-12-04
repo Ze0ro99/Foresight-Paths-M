@@ -10,62 +10,78 @@ import {
   ScanSearch,
   Store,
   Calculator,
+  Activity,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import { PORTAL_CHROME } from '@/lib/portal-i18n';
 
-const GATEWAYS = [
+type Gateway = {
+  id: string;
+  href: string;
+  icon: LucideIcon;
+  label: Record<AppLocale, string>;
+};
+
+const GATEWAYS: Gateway[] = [
   {
     id: 'global-intelligence',
     href: '/',
     icon: Globe,
-    label: ['المرصد الاستخباراتي', 'Intelligence observatory'],
+    label: { en: 'Intelligence observatory', ar: 'المرصد الاستخباراتي', fr: 'Observatoire stratégique', id: 'Observatorium intelijen', vi: 'Đài quan sát tình báo' },
   },
   {
     id: 'global-news',
     href: '/portals/global-news',
     icon: Newspaper,
-    label: ['الأخبار العالمية', 'Global news'],
+    label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' },
   },
   {
     id: 'cyber-defense',
     href: '/portals/cyber-defense',
     icon: Shield,
-    label: ['الدفاع السيبراني', 'Cyber defense'],
+    label: { en: 'Cyber defense', ar: 'الدفاع السيبراني', fr: 'Défense cyber', id: 'Pertahanan siber', vi: 'Phòng thủ mạng' },
   },
   {
     id: 'link-analyzer',
     href: '/portals/link-analyzer',
     icon: ScanSearch,
-    label: ['محلل التطبيقات والروابط', 'App & link analyzer'],
+    label: { en: 'App & link analyzer', ar: 'محلل التطبيقات والروابط', fr: 'Analyseur d’apps et liens', id: 'Analisis aplikasi & tautan', vi: 'Phân tích ứng dụng và liên kết' },
   },
   {
     id: 'agent-marketplace',
     href: '/portals/agent-marketplace',
     icon: Store,
-    label: ['سوق الوكلاء', 'Agent marketplace'],
+    label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân AI' },
   },
   {
     id: 'agent-contract-studio',
     href: '/portals/agent-contract-studio',
     icon: Calculator,
-    label: ['استوديو الوكلاء والعقود', 'Agent & contract studio'],
+    label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' },
   },
   {
     id: 'subscription-quote-preview',
     href: '/portals/subscription-quote-preview',
     icon: Calculator,
-    label: ['معاينة الاشتراك', 'Subscription quote preview'],
+    label: { en: 'Premium membership', ar: 'العضوية المميزة', fr: 'Adhésion Premium', id: 'Keanggotaan premium', vi: 'Thành viên cao cấp' },
   },
-] as const;
+  {
+    id: 'service-status',
+    href: '/portals/service-status',
+    icon: Activity,
+    label: { en: 'Service status', ar: 'حالة الخدمات', fr: 'État des services', id: 'Status layanan', vi: 'Trạng thái dịch vụ' },
+  },
+];
 
 export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
-  const ar = locale === 'ar';
   const pathname = usePathname();
+  const chrome = PORTAL_CHROME[locale];
 
   return (
     <nav
-      aria-label={ar ? 'التنقل بين بوابات المنصة' : 'Platform portal navigation'}
-      dir={ar ? 'rtl' : 'ltr'}
+      aria-label={chrome.navigationLabel}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto">
@@ -87,7 +103,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
               }
             >
               <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-200" aria-hidden="true" />
-              <span>{label[ar ? 0 : 1]}</span>
+              <span>{label[locale]}</span>
             </Link>
           );
         })}
