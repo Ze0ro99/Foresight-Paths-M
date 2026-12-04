@@ -193,7 +193,7 @@ export default function AgentContractStudioPortal({
 
       setEvents((current) => [...current, enriched]);
       setSelectedEventId(enriched.id);
-    } catch (reason) {
+    } catch {
       setError(copy.analysisFailed);
     } finally {
       setIsSimulatingAi(false);

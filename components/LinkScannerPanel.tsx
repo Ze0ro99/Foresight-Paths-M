@@ -67,7 +67,7 @@ function buildIntegrationBlueprints(report: InspectionReport, copy: ReturnType<t
     { ...product, why: productWhy, priority: 'medium' },
     {
       ...security,
-      why: securityGaps.length ? security.why : security.why,
+      why: security.why,
       steps: securityGaps.length ? securityGaps : security.steps,
       priority: securityGaps.length ? 'high' : 'medium',
     },
