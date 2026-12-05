@@ -41,7 +41,7 @@ test('MCP argument normalization clamps limits and validates enumerated filters'
     catalogKind: 'smart_contract',
   }), {
     ok: true,
-    value: { limit: 30, catalogKind: 'smart_contract' },
+    value: { limit: 30, offset: 0, catalogKind: 'smart_contract' },
   });
   assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
     catalogKind: 'untrusted_table',
