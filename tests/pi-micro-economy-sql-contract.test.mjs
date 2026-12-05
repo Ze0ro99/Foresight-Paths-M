@@ -42,3 +42,32 @@ test('utility action and rental operations are idempotent', () => {
   assert.match(migration, /on conflict \(pi_uid, idempotency_key\) do nothing/i);
   assert.match(migration, /IDEMPOTENCY_KEY_REUSED/i);
 });
+
+
+test('rental entitlements are version-bound, creator-consented, and service-role claimed', () => {
+  assert.match(migration, /create table if not exists public\.agent_marketplace_rental_entitlements/i);
+  assert.match(migration, /listing_version integer not null/i);
+  assert.match(migration, /billing_period in \('per_run','weekly','monthly'\)/i);
+  assert.match(migration, /runs_remaining between 0 and 1/i);
+  assert.match(migration, /third_party_rental/i);
+  assert.match(migration, /permission\.status = 'granted'/i);
+  assert.match(migration, /create or replace function public\.claim_agent_marketplace_rental_run/i);
+  assert.match(migration, /grant execute on function public\.claim_agent_marketplace_rental_run\(text,uuid\) to service_role/i);
+  assert.match(migration, /alter table public\.agent_marketplace_rental_entitlements enable row level security/i);
+});
+
+test('approved internal PFO grants are distinct from FPO claims and not client-callable', () => {
+  assert.match(migration, /create table if not exists public\.pi_economy_pfo_grants/i);
+  assert.match(migration, /create or replace function public\.grant_approved_pfos_reward/i);
+  assert.match(migration, /grant execute on function public\.grant_approved_pfos_reward\(text,bigint,text,text,text,uuid\) to service_role/i);
+  assert.match(migration, /revoke all on function public\.grant_approved_pfos_reward\(text,bigint,text,text,text,uuid\) from public, anon, authenticated/i);
+  assert.match(migration, /pfos_balance = pfos_balance \+ p_amount_pfos/i);
+});
+
+test('PFO listing price and creator share are preserved for every listing version', () => {
+  assert.match(migration, /create table if not exists public\.agent_marketplace_pfo_pricing_history/i);
+  assert.match(migration, /primary key \(listing_id, listing_version\)/i);
+  assert.match(migration, /insert into public\.agent_marketplace_pfo_pricing_history/i);
+  assert.match(migration, /p_price_pfos <= 9007199254740991/i);
+  assert.match(migration, /p_creator_share_bps not between 0 and 10000/i);
+});
