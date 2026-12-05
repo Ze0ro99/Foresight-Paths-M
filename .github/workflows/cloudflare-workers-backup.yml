@@ -161,6 +161,36 @@ jobs:
               ;;
           esac
 
+      - name: Inspect existing Worker session secret (names only)
+        id: session_secret_state
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_WORKER_EXISTS: ${{ steps.worker_state.outputs.exists }}
+        run: |
+          set -euo pipefail
+          if [[ "${CLOUDFLARE_WORKER_EXISTS}" == "false" ]]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No Worker exists; a one-time session secret will be generated for the first version."
+            exit 0
+          fi
+
+          # Wrangler secret list returns metadata (name/type) only, never values.
+          npx wrangler secret list --name foresight-paths-mainnet-backup > "$RUNNER_TEMP/cloudflare-secret-names.json"
+          if ! jq -e 'type == "array"' "$RUNNER_TEMP/cloudflare-secret-names.json" >/dev/null; then
+            echo "::error::Wrangler did not return a valid secret-name inventory; refusing to rotate or guess the session key."
+            exit 1
+          fi
+          if jq -e 'any(.[]; .name == "PI_APP_SESSION_SECRET" and .type == "secret_text")' "$RUNNER_TEMP/cloudflare-secret-names.json" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare session secret exists; it will be preserved without reading its value."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare session secret is absent; a new host-specific secret will be attached to the candidate version."
+          fi
+
       - name: Package Mainnet secrets directly from Vercel Production (no duplicate required)
         id: package_secrets
         if: steps.credentials.outputs.ready == 'true'
@@ -168,6 +198,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           CLOUDFLARE_WORKER_EXISTS: ${{ steps.worker_state.outputs.exists }}
+          CLOUDFLARE_SESSION_SECRET_EXISTS: ${{ steps.session_secret_state.outputs.exists }}
           # GitHub values are optional fallbacks; Vercel Production injection is preferred.
           GH_FALLBACK_PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
           GH_FALLBACK_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
