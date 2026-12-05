@@ -25,7 +25,7 @@ POST /api/geospatial/verify accepts a headline, a place label, an optional event
 - USGS GeoJSON: queried only for earthquake investigations with coordinates; nearby observations are matched within 75 km and 48 hours.
 - GDACS official GeoJSON API: queried for recent disaster event points within the selected event-type family; only dated point geometries are spatially matched, while polygon-only records are not converted to guessed centroids.
 - GeoJSON FeatureCollection: reported location is marked user-supplied and verified=false; USGS matches retain their source URLs and metadata.
-- Source availability is returned explicitly. ACLED, FIRMS, and GDACS are not silently represented as connected when credentials/integration are absent.
+- Source availability is returned explicitly. ACLED remains unconfigured until approved API credentials are supplied; NASA FIRMS remains optional behind a free server-side MAP_KEY; GDACS uses its public feed and reports provider availability separately from local event matches.
 
 Example request:
 
@@ -82,7 +82,7 @@ Do not create one opaque percentage called truth confidence. Keep separate dimen
 - Geospatial match: distance, temporal window, geometry type, and coordinate provenance.
 - Claim assessment: human-reviewed synthesis with supporting and contradicting evidence.
 
-The geospatial verification API now calculates media-domain diversity, bounded USGS earthquake matches, NASA EONET event matches, and optional NASA FIRMS thermal detections when a server-side MAP_KEY is configured. ACLED is still reported as not configured by this endpoint; Copernicus imagery and geocoding are not represented as connected evidence. A provider returning no nearby match is not evidence that the claim is false.
+The geospatial verification API now calculates media-domain diversity, bounded USGS earthquake matches, NASA EONET event matches, GDACS disaster-event point matches, and optional NASA FIRMS thermal detections when a server-side MAP_KEY is configured. ACLED is still reported as not configured by this endpoint; Copernicus imagery and geocoding are not represented as connected evidence. A provider returning no nearby match is not evidence that the claim is false.
 
 ## Security and operations
 
