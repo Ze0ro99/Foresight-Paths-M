@@ -5,8 +5,8 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
 ## Architecture and safety
 
 - Uses the Cloudflare-supported OpenNext adapter to preserve Next.js server rendering and Route Handlers; this is not a static export.
-- GitHub Actions deploys only after the exact Mainnet CI workflow succeeds, or after an owner manually dispatches the backup workflow.
-- The deploy job skips safely when the Cloudflare GitHub Actions secrets are missing.
+- GitHub Actions attempts the isolated backup after the exact Mainnet CI workflow succeeds, or after an owner manually dispatches the backup workflow.
+- The deploy job validates Cloudflare, Vercel, and runtime secrets before any Cloudflare API write. Missing or invalid credentials fail closed; Vercel remains the production host.
 - Wrangler deploys with `--keep-vars` so dashboard-managed non-secret runtime variables are not overwritten by the deployment; encrypted Worker secrets are retained by normal Wrangler deployments. Vercel environment variables are not automatically copied to Cloudflare.
 - Vercel remains the primary production host. Do not point the registered Pi app domain at this backup until Pi Browser identity and every critical API route have been tested end-to-end on the backup origin.
 - Cloudflare free Workers limits, adapter compatibility, app bundle size, and external API behavior must be validated before treating this as a production failover. A successful build/deploy is not by itself proof of feature parity.
@@ -18,13 +18,14 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
 3. In GitHub repository Settings → Secrets and variables → Actions, add these repository secrets:
    - `CLOUDFLARE_ACCOUNT_ID`
    - `CLOUDFLARE_API_TOKEN` — scoped deployment token.
+   - `VERCEL_TOKEN` — token scoped to the Mainnet Vercel project/team.
    - `PI_APP_SESSION_SECRET`
    - `PI_APP_VALIDATION_KEY`
    - `SUPABASE_SECRET_KEY`
    - `GEMINI_API_KEY`
    - `PINETWORK_API_KEY` — optional, only when the app uses it.
 4. Copy the sensitive values from the original secure source available to the owner directly into GitHub Actions secrets. Vercel variables created with the `sensitive` type are write-only and cannot be exported back into another provider by this workflow. Never paste secret values into chat, commit them, or place them in `NEXT_PUBLIC_*` variables.
-5. Review and run the GitHub Actions workflow **Cloudflare Workers Mainnet Backup Deploy** manually. It validates the required secret names and formats, builds the OpenNext runtime, then deploys only when the checks pass. Wrangler uploads the encrypted secrets with the Worker deployment; a manual pre-entry in the Cloudflare dashboard is not required.
+5. After these secrets are configured, the GitHub Actions workflow **Cloudflare Workers Mainnet Backup Deploy** attempts the backup automatically after successful Mainnet CI. It validates secret names and formats, builds the OpenNext runtime, and only then creates or updates the separate backup Worker. A manual dispatch remains available for retries. Wrangler uploads the encrypted secrets with the Worker deployment; a manual pre-entry in the Cloudflare dashboard is not required.
 
 ## Runtime configuration to migrate securely
 
