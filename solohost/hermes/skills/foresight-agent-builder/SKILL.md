@@ -17,9 +17,17 @@ Use the remote MCP server named `foresight_paths`. Its tools are read-only:
 - `get_source_status`
 - `get_scenario_forecasts`
 - `get_read_only_agent_templates`
+- `get_agent_catalog_drafts` — browse up to 30 public draft blueprints at a time, optionally filtered by family
 - `get_pi_mainnet_fee_quote`
 
 Do not assume a missing record means an event did not happen. State when a dataset is empty or stale. The published scenario-snapshot and risk-assessment tables may currently contain no rows; never invent a forecast when those tools return an empty set. Preserve source URLs, observation times, and evidence classifications in every analysis.
+
+## Browse the 30,000-item draft catalogue
+
+Use `get_agent_catalog_drafts` to discover the three public blueprint families:
+`smart_contract_agent`, `smart_contract`, and `ai_agent`. Request no more than 30 records per call and use the `catalogKind` filter when the user selects a family.
+
+Every result is a blueprint only. `testnet_enabled` and `mainnet_enabled` are false; `pricing_status` is not an approved price. Translate the selected blueprint into a local specification under `/workspace/foresight-agents/<slug>/`. Do not call it a registered agent, runnable contract, entitlement, or purchased item. Do not try to write to the public catalogue.
 
 ## Create local agent specifications
 
