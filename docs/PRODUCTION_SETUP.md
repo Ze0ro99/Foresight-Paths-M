@@ -1,62 +1,55 @@
-# Mainnet production setup
+# Pi Mainnet production setup and verified baseline
 
-This repository is the independent **Pi Network Mainnet** edition of Foresight Paths. It must use only the separately registered Mainnet Pi app and the isolated Supabase project `foresight-paths-mainnet`. Do not connect it to the Testnet app, Testnet database, Testnet payment ledger, or Testnet validation material.
+Audit date: 2026-12-05 (UTC). This document separates verified configuration from live user-flow tests.
 
-## Pi identity
+## Production target
 
-- Confirm the Pi Developer Portal app is registered as **Pi Network (Mainnet)** and that its production domain exactly matches the Vercel production domain.
-- Load the official Pi SDK v2 and initialize it with `sandbox: false`.
-- Request only the `username` scope for sign-in.
-- Send the Pi access token to the server; the server verifies it with the official Platform API `GET https://api.minepi.com/v2/me`.
-- Trust only the UID and username returned by Pi. Never accept identity fields supplied by the browser.
-- The server encrypts the session using `PI_APP_SESSION_SECRET` and issues a Secure, HttpOnly, SameSite=None cookie for Pi Browser/PiNet embedding.
-- Set `PI_APP_VALIDATION_KEY` to the exact validation key issued for this Mainnet app. The application serves it as plain text at `/validation-key.txt`; do not place the key in source control.
-- Optional OAuth requires the exact client ID and redirect URI registered in the same Mainnet app.
+- Repository: `Ze0ro99/Foresight-Paths-M`, default branch `main`.
+- Vercel project: `foresight-paths-mainnet`.
+- Canonical production domain: `https://foresight-paths-mainnet.vercel.app`.
+- Verified pre-change baseline: package version `1.0.4`, commit `af1530f7302ce127dfa7dbddb57fbeef8be4924c816387372476a79a2a9908c4`, deployment `dpl_2oE7VST9WPDCbxxVAMv2SZhpgJbM` in `READY` state. The canonical domain was attached to that deployment.
+- GitHub Actions Mainnet CI run `47472579565` (run `#569`) passed for the baseline commit.
+- Vercel runtime error query over the preceding 24 hours returned no runtime errors.
+- The home page and seven portal routes returned HTTP 200. `/api/health`, `/api/news`, `/api/intelligence/overview`, `/api/global-sense`, `/api/pi/verify`, and `/api/pi/feature-readiness` also returned HTTP 200.
+- The unauthenticated `GET /api/pi/auth` and `GET /api/pi/subscriptions/status` returned HTTP 401 with signed-out payloads; this is the expected anonymous state, not evidence of a failed authenticated Pi Browser session.
 
-## Vercel environment variables
+This is a recorded baseline before the patch proposed alongside this document. Do not treat it as proof that the next commit has been deployed or released.
 
-Configure Preview and Production independently as appropriate. Keep every server secret out of `NEXT_PUBLIC_*` variables.
+## Pi identity and session
 
-| Variable | Purpose |
-| --- | --- |
-| `PI_NETWORK` | Must be exactly `Pi Network`. |
-| `PI_MAINNET_APP_ENABLED` | Must be `true` for Mainnet identity readiness. |
-| `PI_SANDBOX_MODE` | Must be `false`. |
-| `NEXT_PUBLIC_PI_SANDBOX_MODE` | Must be `false` and match the server setting. |
-| `PI_APP_SESSION_SECRET` | Server-only random secret, at least 32 characters. |
-| `PI_APP_VALIDATION_KEY` | Exact validation key for the registered Mainnet app. |
-| `PI_API_KEY` / `PINETWORK_API_KEY` | Server-only Pi Platform credential. Both names are accepted; the key is not needed to verify identity with a user access token. |
-| `NEXT_PUBLIC_PI_OAUTH_CLIENT_ID` | Optional Mainnet OAuth client ID for sign-in outside Pi Browser. |
-| `NEXT_PUBLIC_PI_OAUTH_REDIRECT_URI` | Optional exact registered Mainnet OAuth redirect URI. |
-| `SUPABASE_URL` | Server-side URL for the isolated Mainnet Supabase project. |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public URL for the same isolated Mainnet Supabase project. |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase key; RLS restricts public database access to read-only operations. |
-| `SUPABASE_SECRET_KEY` | Preferred server-only elevated key for private RPCs and write operations. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Legacy server-only elevated-key name, supported only when it contains a real service-role credential. |
-| `GEMINI_API_KEY` | Server-only key for Gemini analysis features. |
-| `GEMINI_MODEL` | Model selection; defaults to `gemini-3.8-flash`. |
-| `PLATFORM_FEE_BPS` | Optional platform service-fee rate in basis points (100 = 1%); defaults to 0 and is capped at 100% of the entered amount. Preview only while payments are disabled. |
+- Production uses the Mainnet Pi app with `PI_NETWORK=Pi Network`, `PI_MAINNET_APP_ENABLED=true`, and both server and public sandbox flags set to `false`.
+- `PI_APP_SESSION_SECRET` is already stored as a Vercel Production Sensitive variable. The readiness endpoint confirms it is present and meets the 32-character minimum. It encrypts the app's server-side session cookie; it is not a Pi wallet seed, a Pioneer passphrase, an app-wallet secret, or a Pi Server API key.
+- Do not retrieve, paste, commit, or rotate this secret merely to inspect it. Rotating it can invalidate existing encrypted sessions.
+- `PI_APP_VALIDATION_KEY` and the server-only `PINETWORK_API_KEY` are configured as Sensitive production entries. Never expose them through `NEXT_PUBLIC_*` variables.
+- The production readiness endpoint reports identity configuration as ready, but `runtimeVerified=false`. A real Pi Browser authentication/session-cookie test remains outstanding.
 
-The Mainnet release flags must remain `PI_PAYMENTS_ENABLED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PI_MAINNET_PAYMENTS_APPROVED=false`. Do not enable them as part of identity setup.
+## Wallet separation and payments
 
-## Supabase and data isolation
+There are three distinct wallet roles; they must never be conflated:
 
-- The Mainnet application uses only project `foresight-paths-mainnet`.
-- Eight Mainnet migrations are applied.
-- Public tables have RLS enabled; public/anonymous roles have no write policies.
-- Private writes and RPCs require an elevated server-side credential.
-- The `news-refresh` and `agent-workbench` Edge Functions are deployed in this project. They use Supabase's server-injected secret material inside the Edge Function runtime; do not copy those internal secrets into client-side code.
-- Do not copy Testnet users, balances, payment intents, entitlements, validation keys, or transaction records into Mainnet.
+1. **Pioneer personal wallet** — belongs to the user. The user authorizes U2A payments from this wallet. It is not an application treasury and is not used as the app's payout key.
+2. **App Incoming Multisig wallet** — the application receiving destination for U2A payments. The app owner must obtain approval and connect this exact wallet in the Pi Developer Portal. The Production `PI_APP_WALLET_ADDRESS` variable is currently empty, so the recipient is not configured.
+3. **App Outgoing Wallet** — a separate app-controlled wallet used for A2U payouts. Pi's Mainnet launch guide says A2U requires an Outgoing Wallet application and is available only to Testnet apps and selected Mainnet apps. This project has not been verified as selected for Mainnet A2U; its public readiness endpoint reports A2U disabled.
 
-## Current release gates
+Production payment-related flags remain false: `PI_MAINNET_PAYMENTS_ENABLED`, `PI_MAINNET_PAYMENTS_APPROVED`, `PI_PAYMENTS_ENABLED`, `PI_PAYMENT_INTENT_LEDGER_READY`, and `PI_ENTITLEMENT_LEDGER_ENABLED`. The identity endpoint reports payments, A2U, signing, transfers, and x402 settlement disabled. No payment flag was changed during this audit.
 
-- GitHub Actions must pass on the exact PR head SHA.
-- Vercel Preview must be READY for that same SHA before runtime checks are accepted.
-- Verify `/api/health`, `/api/pi/verify`, `/api/news`, and `/api/global-sense`.
-- Test Pi Browser sign-in against the exact registered Mainnet app and production domain.
-- Confirm Supabase security/performance advisors and inspect application logs.
-- Have the owner review the exact production deployment before any production promotion.
+The app-defined 30-day membership is a one-time U2A plan with manual renewal, not the native recurring Pi Subscription contract. Its UI remains preview-only and cannot complete checkout while the release gates are closed. Never display an exchange-rate or fiat equivalent for Pi or internal FPO/PFO units.
 
-## Financial safety
+## Supabase Mainnet
 
-Pi payments, A2U payouts, wallet signing, transfers, paid subscriptions, entitlement grants, and x402 settlement are disabled. The Pi verification endpoint is identity-only. The x402 endpoint exposes read-only tool discovery and rejects paid execution. Any future financial release requires separate written owner approval, official current Pi documentation review, an isolated payment/entitlement ledger, idempotency and replay protection, refund/recovery design, security review, and end-to-end Mainnet testing.
+- Production project: `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev`), status `ACTIVE_HEALTHY`, region `eu-central-1`.
+- Supabase migration history returned 16 applied entries. The repository contains 17 SQL migration files; `202612050001_pi_micro_economy_ledger.sql` is not present in the applied history.
+- That pending migration creates internal PFO/FPO accounting tables and service-role RPCs. It does not mint Pi, issue an on-chain token, transfer Pi, or perform a Pi payment. Keep it unapplied and the UI simulation-only until its funding, authorization, replay/idempotency, refund, and audit semantics are reviewed and tested.
+- A catalog query found no public base table with RLS disabled. Security and health advisors returned no issues. Performance advisories reported two foreign-key indexes to review and 15 indexes with no observed scans; do not remove indexes solely from an unused-index advisory.
+- Four Edge Functions are active: `news-refresh` v5, `agent-workbench` v5, `cisa-kev-refresh` v1, and `hazard-refresh` v4.
+
+## Data and interface observations
+
+- News and global-signal routes return source-attributed results, but current coverage is explicitly partial. The news response is served from cache and has categories without results; USGS and NASA EONET returned signals while their persistence adapters reported rate limiting. Do not present this as comprehensive global coverage.
+- The home page and seven portals were checked for visible USD, USDT, PI/USDT, the cited 0.67 quote, fiat wording, and dollar symbols; none appeared in the fetched server-rendered text.
+- The main observatory exposes the MapLibre vector map by default, with a classic-map fallback and additional evidence/layer controls. The MapLibre runtime asset returned HTTP 200. Actual map interaction, external tile loading, and responsive behavior still require a real browser/Pi Browser visual test.
+- Risk and agent outputs remain scenario analysis or drafts, not calibrated probabilities, live oracles, deployed contracts, or external actions.
+
+## Release gate
+
+Before enabling payments or promoting a new financial feature, complete the wallet steps in [PI Mainnet Payment Release Gates](PI_MAINNET_PAYMENT_RELEASE_GATES.md), perform an approved Mainnet U2A test in Pi Browser, verify server-side approval/completion/read-back and idempotent ledger settlement, and obtain explicit owner approval. A2U additionally requires proof that the app is selected for Mainnet A2U and a separate approved Outgoing Wallet.

@@ -1,8 +1,6 @@
 import {
   BPS_DENOMINATOR,
   PFOS_PER_FPO,
-  PFOS_PER_PI,
-  STROOPS_PER_PI,
   TREASURY_BUCKETS,
   type TreasuryBucket,
   assertNonNegativeInteger,
@@ -11,7 +9,6 @@ import {
 export type MicroActionQuote = {
   action: string;
   costPfos: bigint;
-  piEquivalentStroops: bigint;
   treasury: Record<TreasuryBucket, bigint>;
 };
 
@@ -51,9 +48,6 @@ export function calculateMicroActionQuote(action: string, costPfos: bigint): Mic
   return {
     action,
     costPfos,
-    // Convert using integer arithmetic. Values below one stroop are rounded down here;
-    // the UI displays the exact PFO-to-Pi decimal separately.
-    piEquivalentStroops: (costPfos * STROOPS_PER_PI) / PFOS_PER_PI,
     treasury: splitFourEqual(costPfos),
   };
 }
@@ -105,7 +99,3 @@ export function fpoToPfos(fpo: bigint): bigint {
   return fpo * PFOS_PER_FPO;
 }
 
-export function pfosToPiStroops(pfos: bigint): bigint {
-  assertNonNegativeInteger(pfos, 'pfos');
-  return (pfos * STROOPS_PER_PI) / PFOS_PER_PI;
-}

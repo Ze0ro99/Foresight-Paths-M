@@ -1,8 +1,5 @@
 /** Internal app economy units. These are ledger/accounting units, not live Pi or FPO tokens. */
-export const STROOPS_PER_PI = 10_000_000n;
-export const FPO_PER_PI = 10_000n;
 export const PFOS_PER_FPO = 10_000n;
-export const PFOS_PER_PI = 100_000_000n;
 export const FPO_BURN_RATE_BPS = 0n;
 export const TREASURY_SPLIT_BPS = [2_500n, 2_500n, 2_500n, 2_500n] as const;
 export const CREATOR_DEFAULT_SHARE_BPS = 7_000n;

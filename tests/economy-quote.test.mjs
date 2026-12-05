@@ -1,23 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calculateMicroActionQuote, calculateRentalSettlement, fpoToPfos, pfosToPiStroops } from '../lib/economy/quote.mjs';
+import { calculateMicroActionQuote, calculateRentalSettlement, fpoToPfos } from '../lib/economy/quote.mjs';
 
 const migration = readFileSync(
   new URL('../supabase/migrations/202612050001_pi_micro_economy_ledger.sql', import.meta.url),
   'utf8',
 );
+const panel = readFileSync(
+  new URL('../components/PiMicroEconomyPanel.tsx', import.meta.url),
+  'utf8',
+);
+const quoteModule = readFileSync(
+  new URL('../lib/economy/quote.mjs', import.meta.url),
+  'utf8',
+);
 
-test('exact integer scale constants convert 1 FPO to 10,000 PFOs', () => {
+test('FPO and PFO are scaled only as internal accounting units', () => {
   assert.equal(fpoToPfos(1n), 10_000n);
-  assert.equal(pfosToPiStroops(100_000_000n), 10_000_000n);
 });
 
-test('micro action quote distributes every PFO exactly into four treasury buckets', () => {
+test('micro action quote allocates internal PFOs without producing a Pi-equivalent amount', () => {
   const q = calculateMicroActionQuote('agent-build', 101n);
-  assert.equal(q.piEquivalentStroops, 10n);
+  assert.equal(q.costPfos, 101n);
+  assert.equal(Object.hasOwn(q, 'piEquivalentStroops'), false);
   assert.equal(Object.values(q.treasury).reduce((a,b)=>a+b,0n), 101n);
   assert.equal(q.treasury.ops_subsidy_pool, 26n);
+  assert.doesNotMatch(quoteModule, /piEquivalentStroops|PFOS_PER_PI|pfosToPiStroops/);
+});
+
+test('micro-economy UI labels internal units and never renders a Pi or exchange-rate equivalent', () => {
+  assert.match(panel, /internal accounting units/i);
+  assert.doesNotMatch(panel, /exactPi|Pi-equivalent display|formatIntegerUnits\(actionQuote\.costPfos,\s*8\).*Pi/i);
 });
 
 test('rental settlement burns PFOs internally, grants only creator rental entitlement, and never burns FPO', () => {
