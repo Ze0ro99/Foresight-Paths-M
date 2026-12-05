@@ -37,6 +37,7 @@ test('runtime credentials are injected from Vercel and the backup hostname owns 
   assert.match(secretSync, /::add-mask::/);
   assert.match(secretSync, /GITHUB_ENV/);
   assert.match(secretSync, /Vercel Production env run and Actions fallback/);
+  assert.match(secretSync, /Ignoring invalid optional PI_APP_WALLET_ADDRESS because Mainnet payments are disabled/);
   assert.doesNotMatch(workflow, /Vercel CLI intentionally redacts sensitive Production values/);
 });
 
