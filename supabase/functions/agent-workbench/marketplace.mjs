@@ -3,7 +3,8 @@ const ALLOWED_CAPABILITIES = new Set(['read_news','read_hazards','read_cisa_kev'
 const ALLOWED_INPUTS = new Set(['topic','region','time_window','public_url','project_context']);
 const ALLOWED_OUTPUTS = new Set(['plain_report','risk_summary','map_signals','source_list','recommendations']);
 const ALLOWED_SOURCES = new Set(['GDELT_DOC','USGS','NASA_EONET','CISA_KEV','WHO_DON','NASA_CNEOS_FIREBALLS']);
-const MAX_INT64 = 9007199254740991n;
+const MAX_INT64 = 9223372036854775807n;
+const MAX_SAFE_PFOS = 9007199254740991n;
 
 function normalizeEnumArray(value, allowed, required = false) {
   if (!Array.isArray(value) || value.length > 8 || (required && value.length === 0)) return null;
@@ -87,7 +88,7 @@ export function parsePfos(value) {
   if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,18})$/.test(value)) return null;
   try {
     const amount = BigInt(value);
-    return amount > 0n && amount <= MAX_INT64 ? amount.toString() : null;
+    return amount > 0n && amount <= MAX_SAFE_PFOS ? amount.toString() : null;
   } catch {
     return null;
   }
