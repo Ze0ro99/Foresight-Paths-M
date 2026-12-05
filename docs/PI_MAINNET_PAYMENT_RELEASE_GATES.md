@@ -1,6 +1,6 @@
 # Pi Mainnet Payment Release Gates
 
-This is a safety and engineering checklist, not a claim that the payment system is live. U2A is a Pioneer-to-app payment: the Pioneer authorizes the payment in Pi Browser from their own wallet; the app's approved Incoming Multisig receiving wallet is the destination. The developer app receiving wallet is separate from the Pioneer’s mined balance. U2A is a Pioneer-to-app payment: the Pioneer authorizes the payment in Pi Browser from their own wallet; the app's approved Incoming Multisig receiving wallet is the destination. The developer app receiving wallet is separate from the Pioneer’s mined balance.
+This is a safety and engineering checklist, not a claim that the payment system is live. U2A is a Pioneer-to-app payment: the Pioneer authorizes the payment in Pi Browser from their own wallet; the app's approved Incoming Multisig receiving wallet is the destination. The developer app receiving wallet is separate from the Pioneer’s mined balance.
 
 ## Required protocol flow
 
