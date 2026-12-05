@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 
 type Message = { id: number; role: 'assistant' | 'user'; text: string; locale: string };
@@ -48,7 +49,7 @@ export default function UserGuideAssistant() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-10 text-white sm:px-6">
       <header className="space-y-3">
-        <a href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</a>
+        <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Help centre · Multilingual</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{labels.title}</h1>
         <p className="max-w-2xl text-sm leading-6 text-slate-300">{labels.subtitle}</p>
