@@ -2,7 +2,7 @@ name: Refresh dependency lockfile
 
 on:
   push:
-    branches: [feat/mainnet-independent-foundation]
+    branches: [feat/mainnet-independent-foundation, fix/mainnet-feature-readiness-smoke-gates]
     paths:
       - package.json
 
