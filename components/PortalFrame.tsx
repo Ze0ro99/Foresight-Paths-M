@@ -47,10 +47,11 @@ export default function PortalFrame({
       return false;
     }
   }, [guideStorageKey]);
+  const getGuideServerSnapshot = useCallback(() => null, []);
   const isGuideCompleted = useSyncExternalStore(
     subscribeToGuideState,
     getGuideCompletedSnapshot,
-    () => null
+    getGuideServerSnapshot
   );
   const guideOpen = manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession);
 
