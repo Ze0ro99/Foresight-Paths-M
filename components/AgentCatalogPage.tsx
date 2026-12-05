@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 
 type CatalogItem = {
@@ -43,7 +44,7 @@ export default function AgentCatalogPage() {
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(true); }, [kind]);
+  useEffect(() => { queueMicrotask(() => { void load(true); }); }, [kind]);
 
   async function saveDraft(item: CatalogItem) {
     setWorkingId(item.id); setError(''); setNotice('');
@@ -76,7 +77,7 @@ export default function AgentCatalogPage() {
   return (
     <main className="mx-auto min-h-screen max-w-7xl space-y-8 px-4 py-10 text-white sm:px-6">
       <header className="space-y-3">
-        <a href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</a>
+        <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Blueprint library · 30,000 draft items</p>
         <h1 className="text-3xl font-semibold sm:text-4xl">Agent & Contract Catalogue</h1>
         <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. Save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
