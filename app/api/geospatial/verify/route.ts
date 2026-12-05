@@ -8,7 +8,7 @@ import {
   normalizeCoordinates,
   normalizeGdeltArticles,
 } from '@/lib/geospatial-evidence.mjs';
-import { classifyCrossSourceEvidence, findNearbyEonetEvents, findNearbyFirmsDetections } from '@/lib/geospatial-crosscheck.mjs';
+import { classifyCrossSourceEvidence, findNearbyEonetEvents, findNearbyFirmsDetections, findNearbyGdacsEvents } from '@/lib/geospatial-crosscheck.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -17,6 +17,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 const MAX_GDELT_BYTES = 512 * 1024;
 const MAX_EONET_BYTES = 3 * 1024 * 1024;
 const MAX_FIRMS_BYTES = 2 * 1024 * 1024;
+const MAX_GDACS_BYTES = 3 * 1024 * 1024;
 const TIMEOUT_MS = 9000;
 const consumeGeospatialRateLimit = createMcpRateLimiter({ maxRequests: 12, windowMs: 60_000 });
 
@@ -169,16 +170,62 @@ export async function POST(request: NextRequest) {
     } else firmsStatus = 'unavailable';
   }
 
+
+  let gdacsMatches: ReturnType<typeof findNearbyGdacsEvents> = [];
+  let gdacsStatus: 'not_applicable' | 'ok' | 'unavailable' = 'not_applicable';
+  if (coordinates) {
+    const eventCodes: Record<string, string[]> = {
+      earthquake: ['EQ'],
+      storm: ['TC'], cyclone: ['TC'], hurricane: ['TC'], typhoon: ['TC'],
+      flood: ['FL'], fire: ['WF'], wildfire: ['WF'], volcano: ['VO'], drought: ['DR'],
+    };
+    const requestedTypes = eventCodes[eventType] || ['EQ', 'TC', 'FL', 'VO', 'DR', 'WF'];
+    const now = Date.now();
+    const fromDate = new Date(now - 30 * 86_400_000).toISOString().slice(0, 10);
+    const toDate = new Date(now).toISOString().slice(0, 10);
+    const gdacsParams = new URLSearchParams({
+      eventlist: requestedTypes.join(';'),
+      fromdate: fromDate,
+      todate: toDate,
+      alertlevel: 'red;orange;green',
+      pagesize: '100',
+      pagenumber: '1',
+    });
+    try {
+      const response = await fetch(
+        'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString(),
+        {
+          headers: { Accept: 'application/geo+json, application/json' },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          next: { revalidate: 300 },
+        },
+      );
+      if (response.ok) {
+        const payload = await readBoundedJson(response, MAX_GDACS_BYTES);
+        gdacsMatches = findNearbyGdacsEvents(payload, coordinates, {
+          radiusKm: 150,
+          maxAgeDays: 30,
+          eventTypes: requestedTypes,
+        });
+        gdacsStatus = 'ok';
+      } else {
+        gdacsStatus = 'unavailable';
+      }
+    } catch {
+      gdacsStatus = 'unavailable';
+    }
+  }
+
   const mediaEvidence = gradeMediaCorroboration(mediaArticles);
-  const allGeoMatches = [...earthquakeMatches, ...eonetMatches, ...firmsMatches];
+  const allGeoMatches = [...earthquakeMatches, ...eonetMatches, ...firmsMatches, ...gdacsMatches];
   const geoEvidence = classifyCrossSourceEvidence({
     mediaDomains: mediaEvidence.distinctPublisherDomains,
     directGeoMatches: allGeoMatches.length,
-    sourcesAvailable: [usgsStatus, eonetStatus, firmsStatus].filter((status) => status === 'ok').length,
+    sourcesAvailable: [usgsStatus, eonetStatus, firmsStatus, gdacsStatus].filter((status) => status === 'ok').length,
   });
 
   const geojson = buildGeoJsonFeatures({ location, coordinates }, earthquakeMatches);
-  for (const match of [...eonetMatches, ...firmsMatches]) {
+  for (const match of [...eonetMatches, ...firmsMatches, ...gdacsMatches]) {
     geojson.features.push({
       type: 'Feature',
       id: match.id,
@@ -201,6 +248,7 @@ export async function POST(request: NextRequest) {
     ...(eventType === 'earthquake' && coordinates ? [usgsStatus] : []),
     ...(eonetStatus !== 'not_applicable' ? [eonetStatus] : []),
     ...(firmsStatus === 'ok' || firmsStatus === 'unavailable' ? [firmsStatus] : []),
+    ...(coordinates ? [gdacsStatus] : []),
   ];
   const availableSourceCount = requiredSourceStatuses.filter((status) => status === 'ok').length;
   const overallStatus = availableSourceCount === requiredSourceStatuses.length
@@ -228,7 +276,7 @@ export async function POST(request: NextRequest) {
       nasaEonet: { status: eonetStatus, url: 'https://eonet.gsfc.nasa.gov/api/v3/events' },
       acled: { status: 'not_configured', note: 'Requires an approved myACLED account and API authentication.' },
       nasaFirms: { status: firmsStatus, url: firmsStatus === 'not_configured' ? 'https://firms.modaps.eosdis.nasa.gov/api/map_key/' : 'https://firms.modaps.eosdis.nasa.gov/map/' },
-      gdacs: { status: 'not_configured', note: 'Not yet connected to this verification endpoint.' },
+      gdacs: { status: gdacsStatus, url: 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH', note: 'Free official GDACS GeoJSON feed; current point matches only, bounded to 100 records and 30 days.' },
     },
     map: {
       format: 'GeoJSON',
@@ -238,6 +286,7 @@ export async function POST(request: NextRequest) {
         { id: 'usgs-earthquakes', label: 'USGS earthquakes', provenance: 'USGS', verified: true },
         { id: 'nasa-eonet', label: 'NASA EONET events', provenance: 'NASA EONET', verified: true },
         { id: 'nasa-firms', label: 'NASA FIRMS thermal detections', provenance: 'NASA FIRMS', verified: true },
+        { id: 'gdacs-events', label: 'GDACS disaster event points', provenance: 'GDACS', verified: true },
       ],
     },
     limitations: [
