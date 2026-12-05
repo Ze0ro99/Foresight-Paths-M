@@ -1,6 +1,7 @@
 import {
   ACHEvidenceMap,
   AppLocale,
+  AstronomicalTimeContext,
   EventDraftInput,
   FilmSceneBeat,
   ForecastBranch,
@@ -326,6 +327,66 @@ export function computeGeodesicArcs(
 }
 
 /**
+ * Approximate solar/lunar context from a complete UTC/offset timestamp.
+ * Time-of-day labels (e.g. "08:14:02 UTC") are deliberately rejected because
+ * they do not identify a calendar date. This context is descriptive only and
+ * never contributes to scenario probabilities or causal claims.
+ */
+export function computeAstronomicalTimeContext(
+  timestamp: string
+): AstronomicalTimeContext | null {
+  if (
+    typeof timestamp !== 'string' ||
+    !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(timestamp)
+  ) return null;
+
+  const epochMs = Date.parse(timestamp);
+  if (!Number.isFinite(epochMs)) return null;
+
+  const referenceTimestampUtc = new Date(epochMs).toISOString();
+  const julianDayUtc = epochMs / 86_400_000 + 2_440_587.5;
+  const centuries = (julianDayUtc - 2_451_545) / 36_525;
+  const toRadians = (degrees: number) => (degrees * PI_CONST) / 180;
+  const normalizeDegrees = (degrees: number) => ((degrees % 360) + 360) % 360;
+
+  // NOAA-style low-precision apparent solar ecliptic longitude.
+  const meanSolarLongitude = normalizeDegrees(
+    280.46646 + centuries * (36_000.76983 + 0.0003032 * centuries)
+  );
+  const meanSolarAnomaly = normalizeDegrees(
+    357.52911 + centuries * (35_999.05029 - 0.0001537 * centuries)
+  );
+  const solarAnomalyRad = toRadians(meanSolarAnomaly);
+  const equationOfCenter =
+    Math.sin(solarAnomalyRad) * (1.914602 - centuries * (0.004817 + 0.000014 * centuries)) +
+    Math.sin(2 * solarAnomalyRad) * (0.019993 - 0.000101 * centuries) +
+    Math.sin(3 * solarAnomalyRad) * 0.000289;
+  const omega = toRadians(125.04 - 1934.136 * centuries);
+  const solarApparentLongitudeDeg = normalizeDegrees(
+    meanSolarLongitude + equationOfCenter - 0.00569 - 0.00478 * Math.sin(omega)
+  );
+
+  // Mean synodic phase referenced to the 2000-01-06 new moon epoch.
+  // It is suitable for broad phase/illumination context, not eclipse prediction.
+  const synodicMonthDays = 29.530588853;
+  const phaseDays = (julianDayUtc - 2_451_550.09765) % synodicMonthDays;
+  const lunarAgeDays = (phaseDays + synodicMonthDays) % synodicMonthDays;
+  const lunarPhaseFraction = lunarAgeDays / synodicMonthDays;
+  const lunarIlluminationPct =
+    ((1 - Math.cos(2 * PI_CONST * lunarPhaseFraction)) / 2) * 100;
+
+  return {
+    referenceTimestampUtc,
+    julianDayUtc: Number(julianDayUtc.toFixed(5)),
+    solarApparentLongitudeDeg: Number(solarApparentLongitudeDeg.toFixed(3)),
+    lunarPhaseFraction: Number(lunarPhaseFraction.toFixed(4)),
+    lunarAgeDays: Number(lunarAgeDays.toFixed(3)),
+    lunarIlluminationPct: Number(lunarIlluminationPct.toFixed(2)),
+    interpretation: 'timing_context_only_not_causal_evidence',
+  };
+}
+
+/**
  * Aggregates live propagation pressure across the 5 platform layers.
  */
 export function computePlatformImpactMatrix(
@@ -472,6 +533,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: string;
     riskName: string;
     riskInterp: string;
+    astronomyName: string;
+    astronomyInterp: string;
   }
 > = {
   ar: {
@@ -484,6 +547,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'يربط كثافة عقد التشعب في خريطة QAnon بمؤشرات المجلة (ΠΣV، الطاقة، والذكاء الاصطناعي).',
     riskName: 'موجة التصعيد والمدى الكروي (Rnext)',
     riskInterp: 'مؤشر الإنذار المركب لانتقال الأزمة عبر الإحداثيات الجغرافية والمنصات في النافذة القادمة.',
+    astronomyName: 'السياق الشمسي والقمري (UTC)',
+    astronomyInterp: 'وصف فلكي تقريبي لتوقيت الرصد فقط؛ لا يضيف وزنًا سببيًا ولا يغيّر درجات السيناريو.',
   },
   en: {
     phaseName: 'Pi Harmonic Phase Equation (Φπ)',
@@ -495,6 +560,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Pairs Q-Map branching node weights against Economist 2027 vectors (ΠΣV, energy, AI).',
     riskName: 'Cascade Escalation & Geodesic Span (Rnext)',
     riskInterp: 'Composite early-warning index for cross-border shock propagation in the next window.',
+    astronomyName: 'Solar & Lunar Timing Context (UTC)',
+    astronomyInterp: 'Approximate astronomical timing context only; it adds no causal weight and does not change scenario scores.',
   },
   fr: {
     phaseName: 'Équation de Phase Harmonique (Φπ)',
@@ -506,6 +573,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Relie la densité des nœuds QAnon aux vecteurs de la couverture 2027 (ΠΣV, énergie, IA).',
     riskName: 'Indice d’Escalade & Portée Géodésique (Rnext)',
     riskInterp: 'Indicateur avancé de propagation des chocs à travers les coordonnées et plateformes.',
+    astronomyName: 'Contexte solaire et lunaire (UTC)',
+    astronomyInterp: 'Contexte astronomique approximatif uniquement ; aucun poids causal ni effet sur les scores de scénario.',
   },
   id: {
     phaseName: 'Persamaan Fase Harmonik (Φπ)',
@@ -517,6 +586,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Menghubungkan simpul percabangan QAnon dengan vektor sampul 2027 (ΠΣV, energi, AI).',
     riskName: 'Gelombang Eskalasi & Bentang Geodesik (Rnext)',
     riskInterp: 'Indeks peringatan dini gabungan bagi penjalaran krisis lintas koordinat berikutnya.',
+    astronomyName: 'Konteks Waktu Matahari & Bulan (UTC)',
+    astronomyInterp: 'Konteks astronomi perkiraan saja; tidak memberi bobot kausal dan tidak mengubah skor skenario.',
   },
   vi: {
     phaseName: 'Phương Trình Pha Điều Hòa (Φπ)',
@@ -528,6 +599,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Kết nối mật độ nút phân nhánh QAnon với các véc-tơ bìa 2027 (ΠΣV, năng lượng, AI).',
     riskName: 'Chỉ Số Leo Thang & Phạm Vi Trắc Địa (Rnext)',
     riskInterp: 'Cảnh báo sớm tổng hợp về khả năng lan truyền khủng hoảng qua các tọa độ tiếp theo.',
+    astronomyName: 'Ngữ cảnh thời gian Mặt Trời & Mặt Trăng (UTC)',
+    astronomyInterp: 'Chỉ là ngữ cảnh thiên văn gần đúng; không có trọng số nhân quả và không thay đổi điểm kịch bản.',
   },
 };
 
@@ -601,6 +674,15 @@ export function computePiTrajectoryMetrics(
     )
   );
 
+  // Only strict full timestamps are accepted; synthetic time-of-day labels are ignored.
+  const astronomicalContext = events.reduce<AstronomicalTimeContext | null>((latest, event) => {
+    const context = computeAstronomicalTimeContext(event.timestamp);
+    if (!context) return latest;
+    return !latest || Date.parse(context.referenceTimestampUtc) > Date.parse(latest.referenceTimestampUtc)
+      ? context
+      : latest;
+  }, null);
+
   const eqText = EQ_LOCALE_TEXT[locale];
 
   return {
@@ -612,6 +694,7 @@ export function computePiTrajectoryMetrics(
     economistVectorIndex,
     nextCascadeRiskPct,
     totalGeodesicSpanKm,
+    astronomicalContext,
     equationSteps: [
       {
         id: 'eq-phase',
@@ -645,6 +728,14 @@ export function computePiTrajectoryMetrics(
         unit: '%',
         interpretation: eqText.riskInterp,
       },
+      ...(astronomicalContext ? [{
+        id: 'eq-astronomical-time',
+        name: eqText.astronomyName,
+        formula: `JD=${astronomicalContext.julianDayUtc} · λ☉=${astronomicalContext.solarApparentLongitudeDeg}° · Moon age=${astronomicalContext.lunarAgeDays}d`,
+        computedValue: astronomicalContext.lunarIlluminationPct,
+        unit: '% lunar illumination',
+        interpretation: `${eqText.astronomyInterp} ${astronomicalContext.referenceTimestampUtc}`,
+      }] : []),
     ],
   };
 }
