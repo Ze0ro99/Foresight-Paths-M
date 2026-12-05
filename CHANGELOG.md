@@ -2,6 +2,10 @@
 
 ## [2.0.6] — 2026-12-06 (unreleased)
 
+### Added
+- Independently attested `task_progress` receipts award PFOs proportionally for unique, non-overlapping work segments; only distinct completed task references count toward the free three-month threshold.
+- Each Hermes award is recorded as an idempotent positive PFO movement in the shared economy ledger with its attestation reference and digest.
+
 ### Fixed
 - Premium entitlement resolution now accepts independently verified Hermes three-month rewards as well as a completed Pi monthly pass.
 - The membership status API and UI identify earned Hermes Premium as free and expose the shared Premium feature set.
