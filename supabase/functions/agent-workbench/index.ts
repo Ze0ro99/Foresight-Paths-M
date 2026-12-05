@@ -949,6 +949,8 @@ Deno.serve(async (request: Request) => {
         return await castVote(admin, user.uid, body);
       case "subscription_preview":
         return await createSubscriptionPreview(admin, user.uid, body);
+      case "catalog_install_draft":
+        return await installCatalogDraft(admin, user.uid, body);
       case "marketplace_browse":
         return await marketplaceBrowse(admin);
       case "marketplace_my_listings":
