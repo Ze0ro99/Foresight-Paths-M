@@ -38,7 +38,7 @@ test('non-main branch pushes stage Preview only with exact pull-request CI and s
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
   assert.match(workflow, /Waiting for successful pull-request CI on exact preview commit/);
   assert.match(workflow, /Skipping Preview deployment: no successful pull-request CI run exists for this exact branch commit after the validation window/);
-  assert.match(workflow, /Skipping Preview deployment:[^\\n]*\\n\\s+echo "eligible=false" >> "\\$\\{GITHUB_OUTPUT\\}"\\n\\s+exit 0/);
+  assert.match(workflow, /Skipping Preview deployment:[^\n]*\n\s+echo "eligible=false" >> "\$\{GITHUB_OUTPUT\}"\n\s+exit 0/);
   assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
 });
 
