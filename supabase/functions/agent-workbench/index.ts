@@ -170,6 +170,59 @@ async function createAgent(admin: any, uid: string, body: Record<string, unknown
   return json({ ok: true, agent: data });
 }
 
+
+async function installCatalogDraft(admin: any, uid: string, body: Record<string, unknown>) {
+  const catalogTemplateId = cleanText(body.catalogTemplateId, 64);
+  const requestId = cleanText(body.requestId, 64);
+  const instanceName = cleanText(body.instanceName, 80);
+
+  if (!isUuid(catalogTemplateId) || !isUuid(requestId) || instanceName.length < 2) {
+    return json({ ok: false, error: "Choose a valid catalogue blueprint and draft name." }, 400);
+  }
+
+  // The Pi UID comes only from the server-verified /v2/me response in the request handler.
+  // The RPC is service_role-only and creates a private draft; it cannot execute an agent or contract.
+  const { data, error } = await admin.rpc("install_agent_catalog_template", {
+    p_owner_pi_uid: uid,
+    p_catalog_template_id: catalogTemplateId,
+    p_request_id: requestId,
+    p_instance_name: instanceName,
+  });
+
+  if (error) {
+    const code = String(error.message || "");
+    if (code.includes("CATALOG_TEMPLATE_UNAVAILABLE")) {
+      return json({ ok: false, error: "This catalogue blueprint is no longer available." }, 404);
+    }
+    if (code.includes("CATALOG_IDEMPOTENCY_KEY_REUSED")) {
+      return json({ ok: false, error: "The draft request ID was already used for another blueprint." }, 409);
+    }
+    if (code.includes("INVALID_CATALOG_INSTALL")) {
+      return json({ ok: false, error: "The catalogue draft details are invalid." }, 400);
+    }
+    return json({ ok: false, error: "The private catalogue draft could not be saved." }, 503);
+  }
+
+  if (!data || data.ok !== true || !data.instance || typeof data.instance !== "object") {
+    return json({ ok: false, error: "The catalogue returned an invalid draft response." }, 502);
+  }
+
+  const instance = data.instance;
+  return json({
+    ok: true,
+    idempotent: data.idempotent === true,
+    instance: {
+      id: instance.id,
+      catalogTemplateId: instance.catalog_template_id,
+      instanceName: instance.instance_name,
+      lifecycleState: instance.lifecycle_state,
+      executionMode: instance.execution_mode,
+      createdAt: instance.created_at,
+    },
+    notice: "Private draft saved. No agent or contract was executed, deployed, signed, or charged.",
+  });
+}
+
 const CISA_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 const CISA_KEV_SOURCE_URL = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
 
