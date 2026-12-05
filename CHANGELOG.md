@@ -1,6 +1,21 @@
 # Changelog
 
-## [2.0.7] — 2026-12-06 (unreleased)
+## [2.0.8] — 2026-12-06 (unreleased)
+
+### Added
+- Permanent sale of eligible user-owned saved agents using PFOs, with explicit Creator Rights `permanent_transfer` consent, independent algorithmic/seller sale pricing capped at +15%, active-rental blocking, idempotent settlement, ownership transfer, and audit history.
+- Snapshot-change invalidation: editing an attested agent revokes its permissions, marks ownership disputed, and disables sale until the owner re-attests the changed snapshot.
+- A buyer-facing permanent-purchase action separate from agent rental.
+
+### Safety
+- Permanent sale transfers only the saved-agent application record, not legal copyright, private source code, Pi, or on-chain assets. Previous seller permissions are removed; the new owner must grant their own permissions.
+- Smart-contract sale/rental remains unavailable while contract items are draft templates rather than owner-verified deployed assets.
+
+### Added
+- Hermes `task_progress` receipts award PFOs proportionally for unique, non-overlapping work segments; only distinct completed task references count toward the free three-month threshold.
+- Each Hermes award is recorded as an idempotent positive PFO movement in the shared economy ledger with its attestation reference and digest.
+
+## [2.0.7] — 2026-12-06 (released)
 
 ### Added
 - Hermes `task_progress` receipts award PFOs proportionally for unique, non-overlapping work segments; only distinct completed task references count toward the free three-month threshold.
