@@ -337,7 +337,7 @@ export function computeAstronomicalTimeContext(
 ): AstronomicalTimeContext | null {
   if (
     typeof timestamp !== 'string' ||
-    !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(timestamp)
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp)
   ) return null;
 
   const epochMs = Date.parse(timestamp);
