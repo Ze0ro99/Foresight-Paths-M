@@ -13,19 +13,15 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
 
 ## One-time account setup
 
-1. Create/sign into a Cloudflare account and open Workers & Pages.
-2. Create an API token scoped to the target account with Workers Scripts: Edit and the minimum required permissions for deployment. Do not use the Global API Key.
-3. In GitHub repository Settings → Secrets and variables → Actions, add these repository secrets:
+1. Sign in to the Cloudflare account that will host the isolated backup Worker.
+2. Create an API token scoped to the target account with Workers Scripts: Edit and only the minimum permissions required for deployment. Do not use the Global API Key.
+3. In GitHub repository **Settings → Secrets and variables → Actions**, ensure these infrastructure credentials exist:
    - `CLOUDFLARE_ACCOUNT_ID`
-   - `CLOUDFLARE_API_TOKEN` — scoped deployment token.
-   - `VERCEL_TOKEN` — token scoped to the Mainnet Vercel project/team.
-   - `PI_APP_SESSION_SECRET`
-   - `PI_APP_VALIDATION_KEY`
-   - `SUPABASE_SECRET_KEY`
-   - `GEMINI_API_KEY`
-   - `PINETWORK_API_KEY` — optional, only when the app uses it.
-4. Copy the sensitive values from the original secure source available to the owner directly into GitHub Actions secrets. Vercel variables created with the `sensitive` type are write-only and cannot be exported back into another provider by this workflow. Never paste secret values into chat, commit them, or place them in `NEXT_PUBLIC_*` variables.
-5. After these secrets are configured, the GitHub Actions workflow **Cloudflare Workers Mainnet Backup Deploy** attempts the backup automatically after successful Mainnet CI. It validates secret names and formats, builds the OpenNext runtime, and only then creates or updates the separate backup Worker. A manual dispatch remains available for retries. Wrangler uploads the encrypted secrets with the Worker deployment; a manual pre-entry in the Cloudflare dashboard is not required.
+   - `CLOUDFLARE_API_TOKEN` — account-scoped deployment token
+   - `VERCEL_TOKEN` — token scoped to the Mainnet Vercel team/project
+4. Keep application runtime secrets in the Vercel Mainnet project's **Production** environment. The workflow runs the secret-packaging script through `vercel env run --environment=production`, so Vercel passes the values directly to the protected runner process instead of exporting them in `.vercel/.env.production.local`. The helper masks values in GitHub logs and packages only the runtime keys Wrangler needs into a temporary file that is removed during cleanup.
+5. GitHub Actions secrets named `PI_APP_SESSION_SECRET`, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and optional `PINETWORK_API_KEY` are supported only as fallbacks. They are not required when Vercel Production environment injection supplies those values. Configure only a missing fallback if the workflow explicitly reports one; never paste a value into chat or commit it.
+6. After the infrastructure credentials and Vercel Production variables are available, the workflow attempts the backup automatically after successful Mainnet CI. A manual dispatch remains available for retries. Wrangler uploads encrypted secrets with the Worker deployment; a manual pre-entry in the Cloudflare dashboard is not required.
 
 ## Runtime configuration to migrate securely
 
@@ -35,9 +31,9 @@ Required/expected names from the Mainnet app include:
 - `PI_MAINNET_APP_ENABLED`
 - `PI_SANDBOX_MODE` = `false`
 - `NEXT_PUBLIC_PI_SANDBOX_MODE` = `false`
-- `PI_APP_SESSION_SECRET` (GitHub Actions secret; minimum 32 characters)
-- `PI_APP_VALIDATION_KEY` (GitHub Actions secret; single line)
-- `PINETWORK_API_KEY` (optional GitHub Actions secret, if configured)
+- `PI_APP_SESSION_SECRET` (Vercel Production Secret; minimum 32 characters; GitHub Actions fallback supported)
+- `PI_APP_VALIDATION_KEY` (Vercel Production Secret; single line; GitHub Actions fallback supported)
+- `PINETWORK_API_KEY` (optional Vercel Production Secret, with GitHub Actions fallback)
 - `SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
