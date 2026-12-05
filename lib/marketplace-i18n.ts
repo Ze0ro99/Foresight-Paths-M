@@ -99,7 +99,8 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     protected:'Kode dan misi privat tidak ditampilkan di katalog.', version:'Versi',
     notReady:'Templat ini masih direncanakan atau memerlukan konektor eksternal dan belum dapat dipublikasikan.',
     success:'Permintaan disimpan sebagai pratinjau tanpa pembayaran.', emptyPrice:'Masukkan harga positif bilangan bulat dalam PFOs.',
-    marketNote:'Harga algoritmik mengikuti beban data terukur dan permintaan 30 hari. Penjual dapat menetapkan harga lebih rendah atau maksimal 15% di atas referensi. Kredit PFO bersifat internal.'
+    marketNote:'Harga algoritmik mengikuti beban data terukur dan permintaan 30 hari. Penjual dapat menetapkan harga lebih rendah atau maksimal 15% di atas referensi. Kredit PFO bersifat internal.',
+    algorithmicPricing:'Harga algoritmik', sellerPricing:'Harga penjual (maks. +15%)', referencePrice:'Harga referensi sistem', pfoAccrued:'Kredit akuntansi PFO terkumpul',
     noPlatformFee:'Tidak ada biaya publikasi platform; kreator menentukan harga dalam Pi.',
     piBrowserRequired:'Buka platform melalui Pi Browser untuk menggunakan marketplace.', verifying:'Memverifikasi…',
     saving:'Menyimpan…', testing:'Menguji…', publishing:'Mempublikasikan…',
@@ -139,7 +140,8 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     protected:'Mã nguồn và nhiệm vụ riêng tư không được hiển thị trong danh mục.', version:'Phiên bản',
     notReady:'Mẫu này đang được lên kế hoạch hoặc cần kết nối bên ngoài nên chưa đủ điều kiện đăng.',
     success:'Yêu cầu đã được lưu dưới dạng bản xem trước không thanh toán.', emptyPrice:'Nhập số nguyên dương theo đơn vị PFOs.',
-    marketNote:'Giá thuật toán dựa trên khối lượng dữ liệu đo được và nhu cầu 30 ngày. Người bán có thể đặt thấp hơn hoặc tối đa 15% trên giá tham chiếu. Tín dụng PFO chỉ dùng nội bộ.'
+    marketNote:'Giá thuật toán dựa trên khối lượng dữ liệu đo được và nhu cầu 30 ngày. Người bán có thể đặt thấp hơn hoặc tối đa 15% trên giá tham chiếu. Tín dụng PFO chỉ dùng nội bộ.',
+    algorithmicPricing:'Giá thuật toán', sellerPricing:'Giá người bán (tối đa +15%)', referencePrice:'Giá tham chiếu hệ thống', pfoAccrued:'Khoản ghi nhận PFO tích lũy',
     noPlatformFee:'Nền tảng không thu phí đăng; nhà sáng tạo tự đặt giá bằng Pi.',
     piBrowserRequired:'Mở nền tảng trong Pi Browser để sử dụng chợ.', verifying:'Đang xác minh…',
     saving:'Đang lưu…', testing:'Đang kiểm tra…', publishing:'Đang đăng…',
