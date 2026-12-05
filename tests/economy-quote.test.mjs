@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { calculateMicroActionQuote, calculateRentalSettlement, fpoToPfos } from '../lib/economy/quote.mjs';
 
 const migration = readFileSync(
-  new URL('../supabase/migrations/202612050001_pi_micro_economy_ledger.sql', import.meta.url),
+  new URL('../supabase/migrations/20261205103000_pi_uid_micro_economy_ledger.sql', import.meta.url),
   'utf8',
 );
 const panel = readFileSync(
@@ -44,12 +44,13 @@ test('rental settlement burns PFOs internally, grants only creator rental entitl
   assert.equal(q.fpoBurned, 0n);
 });
 
-test('rental ledger keeps listing IDs separate from idempotency keys', () => {
-  assert.match(migration, /listing_id text/i);
-  assert.match(migration, /p_idempotency_key text/i);
-  assert.match(migration, /on conflict \(reference_id\)/i);
-  assert.match(migration, /'idempotent',true/i);
-  assert.match(migration, /Idempotency key is already used for a different rental request/i);
+test('rental ledger binds Pi UID, listing version, and idempotency key atomically', () => {
+  assert.match(migration, /listing_id uuid/i);
+  assert.match(migration, /p_idempotency_key uuid/i);
+  assert.match(migration, /unique \(pi_uid, idempotency_key\)/i);
+  assert.match(migration, /agent_marketplace_rental_entitlements/i);
+  assert.match(migration, /'idempotent', true/i);
+  assert.match(migration, /IDEMPOTENCY_KEY_REUSED/i);
 });
 
 test('rejects invalid share and negative values', () => {
