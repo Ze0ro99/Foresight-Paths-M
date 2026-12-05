@@ -13,6 +13,8 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   const pi = getPiGatewayReadiness();
+  const sessionSecret = process.env.PI_APP_SESSION_SECRET;
+  const piSessionConfigured = typeof sessionSecret === 'string' && sessionSecret.length >= 32;
   const [subscriptionLedgerReady, creatorRightsRegistryReady] = await Promise.all([
     isPiSubscriptionLedgerReady().catch(() => false),
     isCreatorRightsRegistryReady().catch(() => false),
@@ -28,6 +30,10 @@ export async function GET() {
       piIdentity: {
         configured: identityConfigured,
         runtimeVerified: false,
+      },
+      piSession: {
+        configured: piSessionConfigured,
+        minimumLengthSatisfied: piSessionConfigured,
       },
       monthlySubscription: {
         ledgerReady: subscriptionLedgerReady,

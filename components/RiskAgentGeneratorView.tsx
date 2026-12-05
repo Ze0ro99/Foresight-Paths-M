@@ -7,8 +7,7 @@ import {
   Copy,
   Check,
   Vote,
-  Coins,
-  ShieldAlert,
+  Coins
 } from 'lucide-react';
 import {
   AppLocale,
@@ -66,16 +65,10 @@ const RISK_GEN_UI: Record<
     severityLabel: string;
     probLabel: string;
     depLabel: string;
-    usdLabel: string;
-    piUsdLabel: string;
-    spreadLabel: string;
     compositeRiskLabel: string;
-    hedgeCostLabel: string;
-    spreadWarning: string;
     riskLevels: Record<'critical' | 'high' | 'moderate', string>;
     publishGovBtn: string;
     publishedPrefix: string;
-    publishedSummary: (piCost: number) => string;
     tabMcp: string;
     tabSoroban: string;
     tabSolohost: string;
@@ -109,17 +102,10 @@ const RISK_GEN_UI: Record<
     severityLabel: 'الشدة (1-10)',
     probLabel: 'احتمال السيناريو المفترض %',
     depLabel: 'الاعتمادية',
-    usdLabel: 'التكلفة ($)',
-    piUsdLabel: 'افتراض سعر PI/USD (يدوي وليس مباشرًا)',
-    spreadLabel: 'فارق السعر المفترض % (ليس أوراكل مباشرًا)',
     compositeRiskLabel: 'درجة مخاطر إرشادية وليست احتمالًا معايرًا',
-    hedgeCostLabel: 'المكافئ الحسابي لتكلفة السيناريو (Pi) وليس عرض سعر',
-    spreadWarning: 'تحذير نموذجي: تجاوز الفارق المفترض 4.5%؛ لا يوجد قاطع شبكة مباشر.',
     riskLevels: { critical: 'حرج', high: 'مرتفع', moderate: 'متوسط' },
     publishGovBtn: 'إضافة المسودة إلى معاينة مراجعة محلية',
     publishedPrefix: 'حزمة حماية:',
-    publishedSummary: (pi) =>
-      `تم إنشاء مسودة محلية. مبلغ ${pi} Pi تقدير سيناريو يعتمد على مدخلات يدوية، وليس سعرًا مباشرًا أو إجراءً منفذًا.`,
     tabMcp: 'مسودة وكيل MCP (تكامل x402 غير موصول)',
     tabSoroban: 'مسودة عقد Soroban مجتمعية',
     tabSolohost: 'حزمة SoloHost',
@@ -152,17 +138,10 @@ const RISK_GEN_UI: Record<
     severityLabel: 'Severity (1–10)',
     probLabel: 'Assumed Event Likelihood (%)',
     depLabel: 'Dependency',
-    usdLabel: 'Impact ($ USD)',
-    piUsdLabel: 'Assumed PI/USD (manual; not live)',
-    spreadLabel: 'Assumed Price Spread (%) (not live oracle)',
     compositeRiskLabel: 'Heuristic Risk Score (not calibrated probability)',
-    hedgeCostLabel: 'Scenario Budget Equivalent (Pi; not a quote)',
-    spreadWarning: 'Model warning: assumed spread exceeded 4.5%; no live network breaker was triggered.',
     riskLevels: { critical: 'Critical', high: 'High', moderate: 'Moderate' },
     publishGovBtn: 'Save local draft (preview only)',
     publishedPrefix: 'Guard Bundle:',
-    publishedSummary: (pi) =>
-      `Local design draft created. ${pi} Pi is a scenario estimate from manual inputs, not a live quote or executed action.`,
     tabMcp: 'MCP Agent Draft (not deployed)',
     tabSoroban: 'Soroban Contract Draft (not deployed)',
     tabSolohost: 'SoloHost Package Manifest (requires public image)',
@@ -195,17 +174,10 @@ const RISK_GEN_UI: Record<
     severityLabel: 'Sévérité (1–10)',
     probLabel: 'Vraisemblance supposée (%)',
     depLabel: 'Dépendance',
-    usdLabel: 'Coût ($ USD)',
-    piUsdLabel: 'PI/USD supposé (manuel, non direct)',
-    spreadLabel: 'Écart supposé (pas un oracle en direct)',
     compositeRiskLabel: 'Score heuristique (non calibré)',
-    hedgeCostLabel: 'Équivalent budgétaire du scénario (Pi; pas un devis)',
-    spreadWarning: 'Alerte du modèle : écart supposé > 4,5 %; aucun coupe-circuit réseau réel.',
     riskLevels: { critical: 'Critique', high: 'Élevé', moderate: 'Modéré' },
     publishGovBtn: 'Ajouter le brouillon à l’aperçu local',
     publishedPrefix: 'Module Défense :',
-    publishedSummary: (pi) =>
-      `Brouillon local créé. ${pi} Pi est une estimation de scénario fondée sur des entrées manuelles, pas un devis réel.`,
     tabMcp: 'Modèle MCP (x402 non connecté)',
     tabSoroban: 'Modèle de contrat Soroban communautaire',
     tabSolohost: 'Manifeste SoloHost',
@@ -238,17 +210,10 @@ const RISK_GEN_UI: Record<
     severityLabel: 'Keparahan (1–10)',
     probLabel: 'Kemungkinan Skenario Asumsi (%)',
     depLabel: 'Ketergantungan',
-    usdLabel: 'Biaya ($ USD)',
-    piUsdLabel: 'Asumsi PI/USD (manual; bukan live)',
-    spreadLabel: 'Selisih asumsi (bukan oracle live)',
     compositeRiskLabel: 'Skor heuristik (bukan probabilitas terkalibrasi)',
-    hedgeCostLabel: 'Setara Anggaran Skenario (Pi; bukan penawaran)',
-    spreadWarning: 'Peringatan model: selisih asumsi > 4,5%; tidak ada circuit breaker jaringan aktif.',
     riskLevels: { critical: 'Kritis', high: 'Tinggi', moderate: 'Sedang' },
     publishGovBtn: 'Tambahkan Draf ke Pratinjau Lokal',
     publishedPrefix: 'Paket Proteksi:',
-    publishedSummary: (pi) =>
-      `Draf lokal dibuat. ${pi} Pi adalah estimasi skenario dari input manual, bukan harga pasar atau tindakan nyata.`,
     tabMcp: 'Kerangka Agen MCP (x402 belum terhubung)',
     tabSoroban: 'Kerangka Kontrak Soroban Komunitas',
     tabSolohost: 'Manifes SoloHost',
@@ -281,17 +246,10 @@ const RISK_GEN_UI: Record<
     severityLabel: 'Mức Độ (1–10)',
     probLabel: 'Khả Năng Giả Định (%)',
     depLabel: 'Phụ Thuộc',
-    usdLabel: 'Chi Phí ($ USD)',
-    piUsdLabel: 'PI/USD giả định (thủ công; không trực tiếp)',
-    spreadLabel: 'Độ lệch giả định (không phải oracle trực tiếp)',
     compositeRiskLabel: 'Điểm rủi ro heuristic (không phải xác suất hiệu chuẩn)',
-    hedgeCostLabel: 'Giá trị ngân sách kịch bản (Pi; không phải báo giá)',
-    spreadWarning: 'Cảnh báo mô hình: độ lệch giả định > 4,5%; không kích hoạt bộ ngắt mạng thật.',
     riskLevels: { critical: 'Nghiêm Trọng', high: 'Cao', moderate: 'Trung Bình' },
     publishGovBtn: 'Thêm bản nháp vào bản xem trước cục bộ',
     publishedPrefix: 'Gói Bảo Vệ:',
-    publishedSummary: (pi) =>
-      `Đã tạo bản nháp cục bộ. ${pi} Pi là ước tính kịch bản từ dữ liệu nhập thủ công, không phải báo giá trực tiếp.`,
     tabMcp: 'Khung MCP (x402 chưa kết nối)',
     tabSoroban: 'Khung Hợp Đồng Soroban Cộng Đồng',
     tabSolohost: 'SoloHost Manifest',
@@ -347,9 +305,6 @@ export default function RiskAgentGeneratorView({
   const [severity, setSeverity] = useState(8);
   const [probabilityPct, setProbabilityPct] = useState(72);
   const [dependencyFactor, setDependencyFactor] = useState(7);
-  const [estimatedUsdCost, setEstimatedUsdCost] = useState(1250);
-  const [piUsdMedianPrice, setPiUsdMedianPrice] = useState(0.624);
-  const [oracleSpreadPct, setOracleSpreadPct] = useState(1.85);
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>('mcp');
   const [copied, setCopied] = useState(false);
 
@@ -371,9 +326,6 @@ export default function RiskAgentGeneratorView({
           severity,
           probabilityPct,
           dependencyFactor,
-          estimatedUsdCost,
-          piUsdMedianPrice,
-          oracleSpreadPct,
         },
         locale
       ),
@@ -383,9 +335,6 @@ export default function RiskAgentGeneratorView({
       severity,
       probabilityPct,
       dependencyFactor,
-      estimatedUsdCost,
-      piUsdMedianPrice,
-      oracleSpreadPct,
       locale,
     ]
   );
@@ -514,102 +463,6 @@ export default function RiskAgentGeneratorView({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label htmlFor="risk-sev" className="block text-[#A5B4FC]">
-                  {ui.severityLabel}
-                </label>
-                <input
-                  id="risk-sev"
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={severity}
-                  onChange={(e) => setSeverity(Number(e.target.value) || 1)}
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="risk-prob" className="block text-[#A5B4FC]">
-                  {ui.probLabel}
-                </label>
-                <input
-                  id="risk-prob"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={probabilityPct}
-                  onChange={(e) => setProbabilityPct(Number(e.target.value) || 1)}
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="risk-dep" className="block text-[#A5B4FC]">
-                  {ui.depLabel}
-                </label>
-                <input
-                  id="risk-dep"
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={dependencyFactor}
-                  onChange={(e) =>
-                    setDependencyFactor(Number(e.target.value) || 1)
-                  }
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label htmlFor="risk-usd" className="block text-[#A5B4FC]">
-                  {ui.usdLabel}
-                </label>
-                <input
-                  id="risk-usd"
-                  type="number"
-                  min={10}
-                  value={estimatedUsdCost}
-                  onChange={(e) =>
-                    setEstimatedUsdCost(Number(e.target.value) || 10)
-                  }
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="risk-pi-usd" className="block text-[#A5B4FC]">
-                  {ui.piUsdLabel}
-                </label>
-                <input
-                  id="risk-pi-usd"
-                  type="number"
-                  step="0.01"
-                  min={0.05}
-                  value={piUsdMedianPrice}
-                  onChange={(e) =>
-                    setPiUsdMedianPrice(Number(e.target.value) || 0.1)
-                  }
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="risk-spread" className="block text-[#A5B4FC]">
-                  {ui.spreadLabel}
-                </label>
-                <input
-                  id="risk-spread"
-                  type="number"
-                  step="0.1"
-                  min={0}
-                  max={30}
-                  value={oracleSpreadPct}
-                  onChange={(e) => setOracleSpreadPct(Number(e.target.value) || 0)}
-                  className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-2 py-1.5 font-latin-math text-white"
-                />
-              </div>
-            </div>
-
             {/* Precautionary Output Summary */}
             <div className="rounded border border-[#2B2856] bg-[#0C0D16] p-3.5 space-y-2">
               <div className="flex items-center justify-between">
@@ -618,18 +471,6 @@ export default function RiskAgentGeneratorView({
                   {bundle.riskScorePct}% ({ui.riskLevels[bundle.riskLevel]})
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-white">{ui.hedgeCostLabel}</span>
-                <span className="font-latin-math text-base font-bold text-[#C084FC] tabular-nums">
-                  {bundle.estimatedPiCost} Pi
-                </span>
-              </div>
-              {bundle.oracleStatus === 'spread_warning' && (
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#FBBF24]">
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{ui.spreadWarning}</span>
-                </div>
-              )}
               <ul className="mt-2 space-y-1 border-t border-[#1E1B4B] pt-2 text-[#CBD5E1]">
                 {bundle.precautionarySteps.map((step, idx) => (
                   <li key={idx}>• {step}</li>

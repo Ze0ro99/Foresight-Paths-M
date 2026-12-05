@@ -53,8 +53,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: string;
     srvStatus: string;
     circuitBreaker: string;
-    piMedian: string;
-    oracleSpread: string;
     healthyWord: string;
     readingGateway: string;
     mcpRespHeading: string;
@@ -94,8 +92,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: 'حالة بوابة MCP الفعلية',
     srvStatus: 'حالة الخادم: ',
     circuitBreaker: 'قاطع الدائرة: ',
-    piMedian: 'وسيط PI/USD: ',
-    oracleSpread: 'فارق الأوراكل: ',
     healthyWord: 'سليم',
     readingGateway: 'جارٍ قراءة حالة البوابة...',
     mcpRespHeading: 'استجابة الخادم الفعلية من /api/x402/mcp',
@@ -158,8 +154,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: 'Live MCP Gateway Status',
     srvStatus: 'Server State: ',
     circuitBreaker: 'Circuit Breaker: ',
-    piMedian: 'PI/USD Median: ',
-    oracleSpread: 'Oracle Spread: ',
     healthyWord: 'Healthy',
     readingGateway: 'Reading gateway state...',
     mcpRespHeading: 'Live Server Response from /api/x402/mcp',
@@ -222,8 +216,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: 'État réel de la passerelle MCP',
     srvStatus: 'État Serveur : ',
     circuitBreaker: 'Disjoncteur : ',
-    piMedian: 'Médiane PI/USD : ',
-    oracleSpread: 'Écart Oracle : ',
     healthyWord: 'Sain',
     readingGateway: 'Lecture de la passerelle...',
     mcpRespHeading: 'Réponse Serveur Directe de /api/x402/mcp',
@@ -286,8 +278,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: 'Status Gateway MCP',
     srvStatus: 'Status Server: ',
     circuitBreaker: 'Pemutus Sirkuit: ',
-    piMedian: 'Median PI/USD: ',
-    oracleSpread: 'Selisih Oracle: ',
     healthyWord: 'Sehat',
     readingGateway: 'Membaca status gateway...',
     mcpRespHeading: 'Respons Server Langsung dari /api/x402/mcp',
@@ -350,8 +340,6 @@ const PROTOCOL_UI: Record<
     pirc206Heading: 'Trạng thái cổng MCP',
     srvStatus: 'Trạng Thái Máy Chủ: ',
     circuitBreaker: 'Cầu Dao Ngắt Mạch: ',
-    piMedian: 'Trung Vị PI/USD: ',
-    oracleSpread: 'Biên Độ Oracle: ',
     healthyWord: 'Ổn Định',
     readingGateway: 'Đang đọc trạng thái cổng...',
     mcpRespHeading: 'Phản Hồi Thực Tế Từ /api/x402/mcp',
