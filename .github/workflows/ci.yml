@@ -73,6 +73,7 @@ jobs:
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export CLOUDFLARE_WORKER_EXISTS="false"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="false"
           unset PI_APP_SESSION_SECRET || true
           export PI_APP_VALIDATION_KEY="fixture-validation-key"
           export SUPABASE_SECRET_KEY="fixture-supabase-secret"
@@ -90,6 +91,7 @@ jobs:
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export CLOUDFLARE_WORKER_EXISTS="true"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="true"
           export PI_APP_SESSION_SECRET="fixture-vercel-session-key-that-must-not-be-copied"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
           existing_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
@@ -99,6 +101,18 @@ jobs:
             echo "Existing Worker session key must not be replaced."
             exit 1
           fi
+
+          # An existing Worker can still lack the required session binding; create it once.
+          export RUNNER_TEMP="$fixture_root/worker-missing-session"
+          mkdir -p "$RUNNER_TEMP"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
+          export GITHUB_ENV="$RUNNER_TEMP/github-env"
+          export CLOUDFLARE_WORKER_EXISTS="true"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="false"
+          export PI_APP_SESSION_SECRET="fixture-vercel-session-key-that-must-not-be-copied"
+          bash scripts/sync-vercel-secrets-to-cloudflare.sh
+          missing_session_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
+          jq -e '(.PI_APP_SESSION_SECRET | length >= 32) and .PI_APP_SESSION_SECRET != "fixture-vercel-session-key-that-must-not-be-copied"' "$missing_session_file" >/dev/null
 
           # Payment destination is optional while payment gates are closed; placeholders are never packaged.
           export RUNNER_TEMP="$fixture_root/wallet-disabled"
