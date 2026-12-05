@@ -79,10 +79,11 @@ jobs:
           export GEMINI_API_KEY="fixture-gemini-api-key"
           export GH_FALLBACK_PINETWORK_API_KEY="fixture-pi-network-api-key"
           export GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED="false"
+          export PI_APP_WALLET_ADDRESS="not-a-real-pi-wallet-address"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
           bootstrap_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
           test -s "$bootstrap_file"
-          jq -e '(.PI_APP_SESSION_SECRET | length >= 32) and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY and .PINETWORK_API_KEY and .PI_MAINNET_PAYMENTS_ENABLED == "false"' "$bootstrap_file" >/dev/null
+          jq -e '(.PI_APP_SESSION_SECRET | length >= 32) and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY and .PINETWORK_API_KEY and .PI_MAINNET_PAYMENTS_ENABLED == "false" and (has("PI_APP_WALLET_ADDRESS") | not)' "$bootstrap_file" >/dev/null
           grep -q "^PI_APP_SESSION_SECRET<<ghadelimiter_" "$GITHUB_ENV"
 
           # Later versions: ignore any Vercel session key and preserve the existing Worker secret.
@@ -91,14 +92,23 @@ jobs:
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export CLOUDFLARE_WORKER_EXISTS="true"
           export PI_APP_SESSION_SECRET="fixture-vercel-session-key-that-must-not-be-copied"
+          export PI_APP_WALLET_ADDRESS="not-a-real-pi-wallet-address"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
           existing_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
           test -s "$existing_file"
-          jq -e 'has("PI_APP_SESSION_SECRET") | not' "$existing_file" >/dev/null
+          jq -e '(has("PI_APP_SESSION_SECRET") | not) and (has("PI_APP_WALLET_ADDRESS") | not)' "$existing_file" >/dev/null
           if grep -q "^PI_APP_SESSION_SECRET<<" "$GITHUB_ENV"; then
             echo "Existing Worker session key must not be replaced."
             exit 1
           fi
+
+          # Payment activation must remain fail-closed until a valid approved wallet is configured.
+          export PI_MAINNET_PAYMENTS_ENABLED="true"
+          if bash scripts/sync-vercel-secrets-to-cloudflare.sh; then
+            echo "Payment activation with an invalid receiving wallet must fail."
+            exit 1
+          fi
+          unset PI_MAINNET_PAYMENTS_ENABLED
           rm -rf "$fixture_root"
       - name: Setup Node.js
         uses: actions/setup-node@v7
