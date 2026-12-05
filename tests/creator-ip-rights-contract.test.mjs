@@ -199,3 +199,12 @@ test('sale is authenticated through Pi identity, shown as a separate listing opt
   assert.match(ui, /saleConsentRequired/);
   assert.match(rights, /permanent_transfer/);
 });
+
+test('sale pricing has a required effective price and a service-role-only audit trail', () => {
+  assert.match(saleMigration, /sale_enabled=false and sale_price_pfos is null/);
+  assert.match(saleMigration, /sale_enabled=true and sale_price_pfos between 1 and 9007199254740991/);
+  assert.match(saleMigration, /alter table public\.agent_marketplace_sales enable row level security/);
+  assert.match(saleMigration, /revoke all on public\.agent_marketplace_sale_price_history,public\.agent_marketplace_sales from public,anon,authenticated/);
+  assert.match(saleMigration, /grant select,insert,update,delete on public\.agent_marketplace_sale_price_history,public\.agent_marketplace_sales to service_role/);
+  assert.match(saleMigration, /not an on-chain transfer/i);
+});
