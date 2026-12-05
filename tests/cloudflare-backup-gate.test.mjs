@@ -25,7 +25,43 @@ test('Cloudflare deployment validates provider credentials before any deployment
 
 test('runtime credentials are injected from Vercel and the backup hostname owns a separate persistent session key', () => {
   assert.ok(workflow.includes('npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh'));
-  assert.ok(workflow.indexOf('Detect whether the backup Worker already exists') < workflow.indexOf('Package Mainnet secrets directly from Vercel Production'));
+  assert.ok(workflow.indexOf('Detect whether the backup Worker already exists') < workflow.indexOf('Inspect existing Worker session secret (names only)'));
+  assert.ok(workflow.indexOf('Inspect existing Worker session secret (names only)') < workflow.indexOf('Package Mainnet secrets directly from Vercel Production'));
+  assert.ok(workflow.includes('CLOUDFLARE_SESSION_SECRET_EXISTS: ' + '
+  assert.ok(workflow.includes('CLOUDFLARE_WORKER_EXISTS: ' + '$' + '{{ steps.worker_state.outputs.exists }}'));
+  for (const name of ['PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
+    assert.ok(workflow.includes('secrets.' + name), 'Missing optional GitHub Actions fallback binding for ' + name);
+    assert.ok(workflow.includes('GH_FALLBACK_' + name), 'Missing fallback environment mapping for ' + name);
+  }
+  assert.doesNotMatch(workflow, /GH_FALLBACK_PI_APP_SESSION_SECRET/);
+  assert.match(secretSync, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
+  assert.match(secretSync, /openssl rand -hex 48/);
+  assert.match(secretSync, /unset PI_APP_SESSION_SECRET/);
+  assert.match(secretSync, /::add-mask::/);
+  assert.match(secretSync, /GITHUB_ENV/);
+  assert.match(secretSync, /Vercel Production env run and Actions fallback/);
+  assert.match(secretSync, /Ignoring invalid optional PI_APP_WALLET_ADDRESS because Mainnet payments are disabled/);
+  assert.doesNotMatch(workflow, /Vercel CLI intentionally redacts sensitive Production values/);
+});
+
+test('Pi app and OAuth session cookies are host-only, so the workers.dev backup keeps an independent key', () => {
+  const appCookieOptions = piAuthRoute.match(/response\.cookies\.set\(PI_APP_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
+  const oauthCookieOptions = piOAuthRoute.match(/response\.cookies\.set\(PI_OAUTH_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
+  assert.ok(appCookieOptions.length > 0, 'Pi app session cookie options exist');
+  assert.ok(oauthCookieOptions.length > 0, 'Pi OAuth session cookie options exist');
+  assert.doesNotMatch(appCookieOptions, /domain\s*:/);
+  assert.doesNotMatch(oauthCookieOptions, /domain\s*:/);
+});
+
+test('Cloudflare backup stays on an isolated hostname and is promoted only after candidate checks', () => {
+  assert.match(workflow, /foresight-paths-mainnet-backup\.kamelkadah910\.workers\.dev/);
+  assert.match(workflow, /Smoke-test isolated Worker candidate before production promotion/);
+  assert.match(workflow, /Promote the exact smoke-tested Worker version to production/);
+  assert.match(workflow, /Portal stays on the currently approved Vercel URL/);
+  assert.match(workflow, /Smoke-test stable Cloudflare Worker after bootstrap or promotion/);
+});
+ + '{{ steps.session_secret_state.outputs.exists }}'));
+  assert.ok(workflow.includes('npx wrangler secret list --name foresight-paths-mainnet-backup'));
   assert.ok(workflow.includes('CLOUDFLARE_WORKER_EXISTS: ' + '$' + '{{ steps.worker_state.outputs.exists }}'));
   for (const name of ['PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
     assert.ok(workflow.includes('secrets.' + name), 'Missing optional GitHub Actions fallback binding for ' + name);
