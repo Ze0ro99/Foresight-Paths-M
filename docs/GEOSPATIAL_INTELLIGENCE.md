@@ -23,6 +23,7 @@ POST /api/geospatial/verify accepts a headline, a place label, an optional event
 
 - GDELT DOC search: recent related media coverage, publisher domains, article URLs. Domain count is not proof of independent reporting.
 - USGS GeoJSON: queried only for earthquake investigations with coordinates; nearby observations are matched within 75 km and 48 hours.
+- GDACS official GeoJSON API: queried for recent disaster event points within the selected event-type family; only dated point geometries are spatially matched, while polygon-only records are not converted to guessed centroids.
 - GeoJSON FeatureCollection: reported location is marked user-supplied and verified=false; USGS matches retain their source URLs and metadata.
 - Source availability is returned explicitly. ACLED, FIRMS, and GDACS are not silently represented as connected when credentials/integration are absent.
 
@@ -46,7 +47,7 @@ The endpoint is a research aid, not an emergency alert or authoritative incident
 | 2 | USGS Earthquake GeoJSON | Official seismic observations and coordinates | Public GeoJSON feeds | Connected |
 | 3 | NASA EONET | Open natural-event catalogue and event geometries | Public API; geometry semantics vary by event | Existing Global Sense integration |
 | 4 | NASA FIRMS | Satellite thermal anomalies for fire/hotspot context | Free MAP_KEY required; keep key server-side and respect rate windows | Planned |
-| 5 | GDACS | Global disaster alerts and event geometry | Public feeds/API; verify schema and freshness before ingestion | Planned |
+| 5 | GDACS | Global disaster alerts and event geometry | Public GeoJSON API; bounded to 100 records per query, filter by event/date, acknowledge GDACS source and disclaimer | Connected on-demand in verification endpoint |
 | 6 | ACLED | Political violence and protest event records | myACLED account and authenticated API access required; verify licence/redistribution terms | Planned |
 | 7 | Copernicus Data Space / Browser | Sentinel imagery inspection and change-context links | Free account for Browser; API access has its own auth and quotas | External review link / planned API |
 | 8 | OpenStreetMap / Overpass | Roads, buildings, place context | OSM data licence/attribution; Overpass capacity limits | Planned |
@@ -81,7 +82,7 @@ Do not create one opaque percentage called truth confidence. Keep separate dimen
 - Geospatial match: distance, temporal window, geometry type, and coordinate provenance.
 - Claim assessment: human-reviewed synthesis with supporting and contradicting evidence.
 
-The geospatial verification API now calculates media-domain diversity, bounded USGS earthquake matches, NASA EONET event matches, and optional NASA FIRMS thermal detections when a server-side MAP_KEY is configured. ACLED and GDACS are still reported as not configured by this endpoint; Copernicus imagery and geocoding are not represented as connected evidence. A provider returning no nearby match is not evidence that the claim is false.
+The geospatial verification API now calculates media-domain diversity, bounded USGS earthquake matches, NASA EONET event matches, and optional NASA FIRMS thermal detections when a server-side MAP_KEY is configured. ACLED is still reported as not configured by this endpoint; Copernicus imagery and geocoding are not represented as connected evidence. A provider returning no nearby match is not evidence that the claim is false.
 
 ## Security and operations
 
@@ -128,7 +129,19 @@ The current implementation at `/api/geospatial/verify` uses a source-specific wo
 ### Remaining provider work
 
 - ACLED requires a registered account and approved API credentials; no credentials are assumed.
-- GDACS feed integration still requires a stable official endpoint, bounded parser, provenance, and tests.
+- Extend GDACS coverage only with bounded paging and explicit source provenance; the current endpoint reads one bounded page and does not imply complete global coverage.
 - Copernicus/Sentinel imagery is a separate visual layer with acquisition time, resolution, attribution, and licensing metadata. It must not be described as live imagery unless the provider supports the requested time.
 - Nominatim must not be used as unbounded geocoding/autocomplete. Coordinates should be user supplied or obtained through an approved, cached provider.
 
+
+
+## GDACS point corroboration — 2026-12-05
+
+The verification route now queries the official GDACS Events SEARCH endpoint when the requester supplies coordinates. It limits the request to the latest 30-day window, one page of up to 100 events, and a supported event-type list. A match requires a recent event timestamp and a nearby GeoJSON Point or MultiPoint geometry. Polygon-only events are not assigned a guessed centroid and therefore cannot create a false point match.
+
+Each matched feature retains the GDACS event key, alert level, country label, observation time, distance, coordinates, and official report URL. The API status ok means the provider returned a valid response, not that a matching disaster exists. An empty match set is not evidence that the reported event is false. The response continues to distinguish requester-supplied coordinates from source-backed event coordinates.
+
+GDACS asks users to acknowledge the source as “Global Disaster Alert and Coordination System, GDACS” and to follow its terms and disclaimer:
+- API: https://www.gdacs.org/gdacsapi/swagger/index.html
+- Quick start and usage notes: https://data.gdacs.org/Documents/2025/GDACS_API_quickstart_v1.pdf
+- Terms of use: https://www.gdacs.org/documents/2025/GDACS_Terms_of_use_Mar_25.pdf
