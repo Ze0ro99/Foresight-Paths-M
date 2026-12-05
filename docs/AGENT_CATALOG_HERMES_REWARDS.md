@@ -13,7 +13,7 @@ The proposed reward design credits internal PFOs in proportion to independently 
 - Heartbeats are not rewardable.
 - A free three-month subscription entitlement is granted after 100 independently verified completed tasks.
 - Only tasks flagged as completed by a trusted external attestor count toward the subscription threshold.
-- Awards and entitlements are idempotent and are created in the same database transaction as their ledger update.
+- Every award writes a positive `pfos_delta` row to `pi_economy_ledger` using the immutable receipt UUID as its idempotency key, before the wallet balance is credited. The Hermes reward row, economy ledger row, wallet balance, and any subscription entitlement settle in one database transaction.
 
 These are conservative initial defaults in the disabled policy row, not a declaration that Hermes rewards are live. The policy remains `program_enabled=false`, with no approver or approval timestamp. The Edge Function exposes authenticated progress status but does not itself attest actual hardware work.
 
