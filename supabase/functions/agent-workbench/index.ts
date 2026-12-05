@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
-import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, formatPfosAsFpo, parseCreatorShareBps } from "./marketplace.mjs";
+import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, parseCreatorShareBps } from "./marketplace.mjs";
 import { hashCreatorAgentFingerprint, isCreatorAssetPermissionScope } from "./creator-rights.mjs";
 
 const CORS_HEADERS = {
@@ -467,12 +467,24 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     summary.forecast = null;
   }
 
+  const resultForStorage: Record<string, unknown> = { ...summary };
+  if (!queryUnavailable) {
+    const workloadSignals = (sourcesResult.data || []).length
+      + (newsResult.data || []).length
+      + (hazardsResult.data || []).length
+      + (risksResult.data || []).length
+      + (scenariosResult.data || []).length
+      + (cisaKev?.vulnerabilities?.length || 0);
+    // Normalized data-workload proxy for pricing; this is not a hardware CPU measurement.
+    resultForStorage.marketplace_effort_units = Math.max(1, Math.min(100, 1 + Math.floor(workloadSignals / 20)));
+  }
+
   const { data: run, error: runError } = await admin.from("agent_runs").insert({
     owner_pi_uid: uid,
     agent_id: agent.id,
     run_status: summary.status,
     execution_mode: "simulation",
-    result: summary,
+    result: resultForStorage,
   }).select("id,run_status,execution_mode,created_at").single();
   if (runError || !run) return json({ ok: false, error: "The analysis completed but could not be saved to the run history." }, 503);
 
@@ -481,7 +493,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     agent: { id: agent.id, name: displayName },
     rental: rentalEntitlementId ? { entitlementId: rentalEntitlementId, listingId: requestedListingId, runClaimed: true } : null,
     run,
-    result: summary,
+    result: resultForStorage,
   });
 }
 async function createProposal(admin: any, uid: string, body: Record<string, unknown>) {
@@ -583,7 +595,7 @@ const MARKETPLACE_PUBLIC_COLUMNS = "id,public_title,public_summary,category,capa
 async function getPfoPricing(admin: any, listingIds: string[]) {
   if (!listingIds.length) return { rows: new Map<string, any>(), available: true };
   const { data, error } = await admin.from("agent_marketplace_pfo_pricing")
-    .select("listing_id,price_pfos,creator_share_bps,enabled")
+    .select("listing_id,price_pfos,algorithmic_reference_pfos,pricing_mode,seller_markup_bps,creator_share_bps,enabled")
     .in("listing_id", listingIds);
   if (error) return { rows: new Map<string, any>(), available: false };
   return {
@@ -594,11 +606,14 @@ async function getPfoPricing(admin: any, listingIds: string[]) {
 
 function presentPfoPrice(row: any, pricing: Map<string, any>) {
   const price = pricing.get(row.id);
-  if (!price || price.enabled !== true) return { pricePfos: null, priceFpo: null, creatorShareBps: null };
-  const pricePfos = String(price.price_pfos);
+  if (!price || price.enabled !== true) {
+    return { pricePfos: null, referencePricePfos: null, pricingMode: null, sellerMarkupBps: null, creatorShareBps: null };
+  }
   return {
-    pricePfos,
-    priceFpo: formatPfosAsFpo(pricePfos),
+    pricePfos: String(price.price_pfos),
+    referencePricePfos: String(price.algorithmic_reference_pfos),
+    pricingMode: String(price.pricing_mode),
+    sellerMarkupBps: Number(price.seller_markup_bps),
     creatorShareBps: Number(price.creator_share_bps),
   };
 }
@@ -609,6 +624,17 @@ async function marketplaceBrowse(admin: any) {
     .order("updated_at", { ascending: false }).limit(100);
   if (error) return json({ ok: false, error: "The creator catalogue is temporarily unavailable." }, 503);
   const rows = data || [];
+  const initialPricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
+  if (!initialPricing.available) {
+    return json({ ok: false, error: "PFO pricing is temporarily unavailable." }, 503);
+  }
+  const pricedRows = rows.filter((row: any) => initialPricing.rows.get(row.id)?.enabled === true);
+  const refreshed = await Promise.all(pricedRows.map((row: any) =>
+    admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: row.id })
+  ));
+  if (refreshed.some((item: any) => item.error)) {
+    return json({ ok: false, error: "Current algorithmic prices could not be verified. No stale price was shown." }, 503);
+  }
   const pricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
   return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
     id: row.id, title: row.public_title, summary: row.public_summary, category: row.category,
@@ -616,7 +642,7 @@ async function marketplaceBrowse(admin: any) {
     billingPeriod: row.billing_period, license: row.license_code, creatorLabel: row.creator_label,
     version: row.current_version, capabilityLevel: row.capability_level, status: row.listing_status,
     updatedAt: row.updated_at,
-  })), notice: "PFO internal utility pricing only. Creator earnings accrue as FPO accounting claims; this does not represent Pi or on-chain settlement." });
+  })), notice: "Prices are denominated in internal PFOs. A creator's PFO earnings are internal accounting credits, not an on-chain mint or withdrawal." });
 }
 
 async function marketplaceMyListings(admin: any, uid: string) {
@@ -625,8 +651,21 @@ async function marketplaceMyListings(admin: any, uid: string) {
     .eq("owner_pi_uid", uid).order("updated_at", { ascending: false }).limit(50);
   if (error) return json({ ok: false, error: "Your creator listings could not be loaded." }, 503);
   const rows = data || [];
-  const ids = rows.map((row: any) => row.agent_id);
   const listingIds = rows.map((row: any) => row.id);
+  const initialPricing = await getPfoPricing(admin, listingIds);
+  if (!initialPricing.available) {
+    return json({ ok: false, error: "Your PFO pricing is temporarily unavailable." }, 503);
+  }
+  const publishedPricedRows = rows.filter((row: any) =>
+    row.listing_status === "published" && initialPricing.rows.get(row.id)?.enabled === true
+  );
+  const refreshed = await Promise.all(publishedPricedRows.map((row: any) =>
+    admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: row.id })
+  ));
+  if (refreshed.some((item: any) => item.error)) {
+    return json({ ok: false, error: "One or more current listing prices could not be refreshed." }, 503);
+  }
+  const ids = rows.map((row: any) => row.agent_id);
   const [agents, pricing] = await Promise.all([
     ids.length
       ? admin.from("user_agents").select("id,name,template_key").eq("owner_pi_uid", uid).in("id", ids)
@@ -649,7 +688,8 @@ async function marketplacePublish(admin: any, uid: string, username: string | nu
   const title = cleanText(body.title, 80);
   const summary = cleanText(body.summary, 600);
   const category = cleanText(body.category, 40);
-  const pricePfos = parsePfos(body.pricePfos);
+  const pricingMode = cleanText(body.pricingMode, 20) || "algorithmic";
+  const sellerPricePfos = pricingMode === "seller" ? parsePfos(body.pricePfos) : null;
   const creatorShareBps = parseCreatorShareBps(body.creatorSharePercent === undefined ? 70 : body.creatorSharePercent);
   const billingPeriod = cleanText(body.billingPeriod, 20);
   const license = cleanText(body.license, 40);
@@ -657,29 +697,33 @@ async function marketplacePublish(admin: any, uid: string, username: string | nu
   if (!isUuid(agentId)) return json({ ok: false, error: "Choose one of your saved agents." }, 400);
   if (title.length < 3 || summary.length < 20) return json({ ok: false, error: "Add a public title and a description of at least 20 characters." }, 400);
   if (!MARKETPLACE_CATEGORIES.includes(category as any)) return json({ ok: false, error: "Choose a supported marketplace category." }, 400);
-  if (pricePfos === null) return json({ ok: false, error: "Enter a positive integer PFO price." }, 400);
+  if (!["algorithmic","seller"].includes(pricingMode)) return json({ ok: false, error: "Choose algorithmic pricing or seller pricing." }, 400);
+  if (pricingMode === "seller" && sellerPricePfos === null) return json({ ok: false, error: "Enter a positive integer PFOs price." }, 400);
   if (creatorShareBps === null) return json({ ok: false, error: "Creator share must be a whole percentage from 0 to 100." }, 400);
   if (!MARKETPLACE_BILLING_PERIODS.includes(billingPeriod as any)) return json({ ok: false, error: "Choose a supported rental period." }, 400);
-  if (!MARKETPLACE_LICENSES.includes(license as any)) return json({ ok: false, error: "Choose a supported rental licence." }, 400);
+  if (!MARKETPLACE_LICENSES.includes(license as any)) return json({ ok: false, error: "The licence is invalid." }, 400);
   if (!manifest) return json({ ok: false, error: "The capability definition is invalid or requests unsupported execution." }, 400);
   const { data: owned, error: ownershipError } = await admin.from("user_agents")
     .select("id,status").eq("id", agentId).eq("owner_pi_uid", uid).maybeSingle();
   if (ownershipError) return json({ ok: false, error: "Agent ownership could not be verified." }, 503);
   if (!owned || owned.status !== "active") return json({ ok: false, error: "This agent is not owned by this Pioneer or is inactive." }, 403);
-  const { data, error } = await admin.rpc("publish_agent_marketplace_pfo_listing", {
+  const { data, error } = await admin.rpc("publish_agent_marketplace_listing_with_pricing", {
     p_owner_pi_uid: uid, p_agent_id: agentId, p_public_title: title, p_public_summary: summary,
     p_category: category, p_capability_manifest: manifest, p_billing_period: billingPeriod,
     p_license_code: license, p_creator_label: cleanText(username, 60) || "Pi Pioneer",
-    p_price_pfos: pricePfos, p_creator_share_bps: creatorShareBps,
+    p_pricing_mode: pricingMode, p_seller_price_pfos: sellerPricePfos,
+    p_creator_share_bps: creatorShareBps,
   });
   if (error || !data) {
     const code = String(error?.message || "");
     if (code.includes("AGENT_NOT_OWNED_OR_NOT_MARKETPLACE_ELIGIBLE")) return json({ ok: false, error: "This agent is not eligible for marketplace publication." }, 409);
     if (code.includes("UNSUPPORTED_") || code.includes("INVALID_CAPABILITY")) return json({ ok: false, error: "The capability list includes an unsupported permission." }, 400);
-    if (code.includes("INVALID_PFO_PRICING")) return json({ ok: false, error: "The PFO price or creator share is invalid." }, 400);
-    return json({ ok: false, error: "The listing could not be published. Verify that the Pi UID economy migration is applied." }, 503);
+    if (code.includes("INVALID_MARKETPLACE_PRICING")) return json({ ok: false, error: "The pricing configuration is invalid." }, 400);
+    return json({ ok: false, error: "The listing could not be published. Verify that the fair PFO pricing migration is deployed." }, 503);
   }
-  return json({ ok: true, listingId: data, pricePfos, creatorShareBps, notice: "Published with internal PFO utility pricing. No Pi payment or FPO withdrawal was created." });
+  const { data: pricing } = await admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: data });
+  return json({ ok: true, listingId: data, pricing: pricing ?? null,
+    notice: "Published with server-calculated PFO pricing. Seller override cannot exceed 15% above the current reference." });
 }
 
 async function marketplaceRentPreview(admin: any, uid: string, body: Record<string, unknown>) {
@@ -768,8 +812,8 @@ async function marketplaceMyRentals(admin: any, uid: string) {
           license: row.license_code,
           runs_remaining: row.runs_remaining,
           charged_pfos: String(row.price_pfos),
-          creator_fpo_earnings: settlement.creator_fpo_earnings || null,
-          platform_fee_fpo: settlement.platform_fee_fpo || null,
+          creator_pfo_earnings: settlement.creator_pfo_earnings || null,
+          platform_fee_pfo: settlement.platform_fee_pfo || null,
           expires_at: row.expires_at,
           listing_version: row.listing_version,
           created_at: row.created_at,
@@ -794,12 +838,76 @@ async function marketplaceRentPfos(admin: any, uid: string, body: Record<string,
     if (code.includes("INSUFFICIENT_PFOS")) return json({ ok: false, error: "Your PFO balance is insufficient for this rental." }, 409);
     if (code.includes("CREATOR_CANNOT_RENT_OWN_LISTING")) return json({ ok: false, error: "Creators cannot rent their own listings." }, 409);
     if (code.includes("IDEMPOTENCY_KEY_REUSED")) return json({ ok: false, error: "This rental request key was already used." }, 409);
-    if (code.includes("LISTING_NOT_AVAILABLE")) return json({ ok: false, error: "This listing has no active PFO rental price." }, 404);
+    if (code.includes("SELLER_PRICE_EXCEEDS_15_PERCENT_CAP")) return json({ ok: false, error: "The seller price is above the current 15% limit. The owner must reprice the listing." }, 409);
+    if (code.includes("LISTING_NOT_AVAILABLE")) return json({ ok: false, error: "This listing has no current PFO price." }, 404);
     return json({ ok: false, error: "PFO rental settlement is unavailable. No Pi payment was attempted." }, 503);
   }
   const wallet = await admin.rpc("get_pi_economy_wallet_summary", { p_pi_uid: uid });
   return json({ ok: true, settlement: data, wallet: wallet.data ?? null,
-    notice: "PFOs were consumed internally. Creator earnings are FPO accounting claims only; no Pi transfer or FPO mint occurred." });
+    notice: "Buyer PFOs were burned in the internal ledger. Creator value is credited as PFO accounting earnings at 10,000 PFOs per PFO; no blockchain token was minted and no Pi was transferred." });
+}
+
+async function hermesRewardsStatus(admin: any, uid: string) {
+  const [policyResult, receiptsResult, ledgerResult, entitlementResult] = await Promise.all([
+    admin.from("hermes_reward_policy")
+      .select("program_enabled,pfo_per_compute_unit,max_receipts_per_device_daily,max_compute_units_per_device_daily,minimum_tasks_for_three_months,subscription_months")
+      .eq("id", true).maybeSingle(),
+    admin.from("hermes_runtime_receipts")
+      .select("id,event_type,compute_units,reward_state,created_at")
+      .eq("owner_pi_uid", uid).order("created_at", { ascending: false }).limit(1000),
+    admin.from("hermes_reward_ledger")
+      .select("receipt_id,pfo_awarded,award_state")
+      .eq("owner_pi_uid", uid).order("created_at", { ascending: false }).limit(1000),
+    admin.from("hermes_subscription_entitlements")
+      .select("id,starts_at,expires_at,status")
+      .eq("owner_pi_uid", uid).order("created_at", { ascending: false }).limit(10),
+  ]);
+  if (policyResult.error || receiptsResult.error || ledgerResult.error || entitlementResult.error || !policyResult.data) {
+    return json({ ok: false, error: "Hermes reward progress is not available." }, 503);
+  }
+  const receipts = receiptsResult.data || [];
+  const ledger = ledgerResult.data || [];
+  const awarded = new Map<string, any>(ledger.filter((row: any) => row.award_state === "awarded").map((row: any) => [row.receipt_id, row]));
+  const awardedIds = [...awarded.keys()];
+  const attestationsResult = awardedIds.length
+    ? await admin.from("hermes_runtime_attestations")
+        .select("receipt_id,task_verified,verification_status")
+        .in("receipt_id", awardedIds)
+    : { data: [], error: null };
+  if (attestationsResult.error) return json({ ok: false, error: "Hermes attestation progress is not available." }, 503);
+  const verifiedTasks = new Set((attestationsResult.data || [])
+    .filter((row: any) => row.verification_status === "verified" && row.task_verified === true)
+    .map((row: any) => row.receipt_id));
+  const taskCount = receipts.filter((row: any) =>
+    row.event_type === "task_completed" && awarded.has(row.id) && verifiedTasks.has(row.id)
+  ).length;
+  const totalAwarded = ledger.filter((row: any) => row.award_state === "awarded")
+    .reduce((total: bigint, row: any) => total + BigInt(String(row.pfo_awarded || "0")), 0n);
+  const now = Date.now();
+  const active = (entitlementResult.data || []).find((row: any) =>
+    row.status === "active" && Date.parse(row.expires_at) > now
+  ) || null;
+  return json({
+    ok: true,
+    policy: {
+      enabled: policyResult.data.program_enabled === true,
+      pfoPerVerifiedComputeUnit: policyResult.data.pfo_per_compute_unit === null ? null : String(policyResult.data.pfo_per_compute_unit),
+      dailyReceiptLimitPerDevice: policyResult.data.max_receipts_per_device_daily,
+      dailyComputeUnitLimitPerDevice: policyResult.data.max_compute_units_per_device_daily,
+      verifiedTasksForThreeMonths: policyResult.data.minimum_tasks_for_three_months,
+      subscriptionMonths: policyResult.data.subscription_months,
+      externalAttestationRequired: true,
+    },
+    progress: {
+      receipts: receipts.length,
+      verifiedCompletedTasks: taskCount,
+      pfoAwarded: totalAwarded.toString(),
+      remainingTasksForSubscription: policyResult.data.minimum_tasks_for_three_months === null
+        ? null : Math.max(0, policyResult.data.minimum_tasks_for_three_months - taskCount),
+      activeSubscription: active ? { startsAt: active.starts_at, expiresAt: active.expires_at } : null,
+    },
+    notice: "Device signatures alone do not qualify for rewards. PFOs are credited only after independent runtime attestation and an enabled policy."
+  });
 }
 
 async function listCreatorAssets(admin: any, uid: string) {
@@ -1014,6 +1122,8 @@ Deno.serve(async (request: Request) => {
         return await marketplaceRentPreview(admin, user.uid, body);
       case "micro_economy_wallet":
         return await microEconomyWallet(admin, user.uid);
+      case "hermes_rewards_status":
+        return await hermesRewardsStatus(admin, user.uid);
       case "marketplace_rent_pfos":
         return await marketplaceRentPfos(admin, user.uid, body);
       case "marketplace_my_rentals":

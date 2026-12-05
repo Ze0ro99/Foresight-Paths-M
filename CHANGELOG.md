@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.5] — 2026-12-06 (unreleased)
+
+### Added
+- Proportional Hermes rewards in PFOs based on independent compute attestation, with partial-work credit and a three-month subscription after 100 verified completed tasks. The programme remains disabled until an attestation provider and owner approval are in place.
+- Server-side marketplace pricing for user-owned agent listings: algorithmic workload/demand reference pricing or seller-set pricing capped at 15% above the current reference.
+- PFO point burning and separate creator PFO accounting credits, plus price history and a Hermes progress panel.
+
+### Safety
+- Pi U2A checkout, FPO minting/withdrawal, Hermes awards, and smart-contract asset trading remain disabled or unavailable pending their separate release gates.
+- The current workload measure is a bounded data-processing proxy, not a physical CPU/GPU or energy meter.
+
+
 ## [2.0.4] — 2026-12-05
 
 ### Added

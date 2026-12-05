@@ -1,83 +1,63 @@
-# Pi Micro-Economy Model — Pi UID Ledger Preview
+# Pi Micro-Economy — PFO Marketplace and Internal Credits
 
-## Fixed unit scale
+## Units and boundaries
 
 - 1 Pi = 10,000,000 Stroops.
 - 1 Pi = 10,000 FPO.
 - 1 FPO = 10,000 PFOs.
 - 1 Pi = 100,000,000 PFOs.
-- All amounts are represented as integer PFOs, integer Stroops, or bounded fixed-scale FPO decimals. Floating-point arithmetic is not used for settlement math.
-- FPO burn basis points are fixed at zero (FPO_BURN_BPS = 0).
+- This marketplace uses integer PFOs as internal application points. PFOs are not Pi, are not a Stellar asset, and are not transferable between wallets on-chain.
+- FPO is a separate legacy accounting denomination. New marketplace creator earnings are **PFO accounting credits**, not FPO earnings. Existing FPO ledger fields are preserved for older records and independent future approvals.
 
-## PFOs and creator earnings
+## PFO marketplace pricing
 
-PFOs are internal application utility credits. They are not Pi and are not transferable or withdrawable as FPO. A utility action debits integer PFOs from the user's Pi-UID wallet. A rental consumes and permanently burns the renter's PFOs in the internal accounting ledger.
+Every eligible published agent listing has a pricing mode:
 
-A creator's rental share is recorded separately as fpo_redeemable_earnings, denominated in FPO with eight decimal places. It is not a PFO balance and is not currently withdrawable or minted on-chain. Reward approvals are tracked independently in approved_prizes_rewards.
+1. **Algorithmic (default):** the listing's current reference price is calculated server-side.
+2. **Seller price:** the owner can choose a lower price, or up to 15% above the current reference. The database checks the cap on publication and again immediately before settlement. If the reference changes and the seller's saved amount would exceed 115%, the effective price is automatically clamped to the current 115% limit without taking the listing offline.
 
-The accounting formula is:
+Default pricing parameters are stored in the singleton `marketplace_pricing_policy` row:
+- Base: 100 PFOs per normalized workload unit.
+- Demand: +25 basis points (0.25%) per distinct renter in the trailing 30 days.
+- Maximum demand premium: 1,000 basis points (10%).
+- Seller markup cap: 1,500 basis points (15%).
 
-Claimable_Mainnet_FPO(creator) = Verified_Rental_FPO_Earnings(creator) + Approved_Prizes_Rewards(creator)
+The reference is:
 
-The wallet summary returns this sum as claimable_mainnet_fpo, while fpo_minting_enabled=false and withdrawal_enabled=false until a separately reviewed FPO asset/issuer and release process exist.
+`ceil(base × normalized_workload_units × (1 + demand_premium))`
 
-## Rental fee order and four-way split
+Workload is currently a bounded proxy based on the number of data records/sources processed in a successful read-only agent analysis. It is explicitly **not** a measurement of CPU cycles, energy, electricity, GPU time, or hardware performance. A missing/incomplete analysis does not write a workload metric. The demand measure is distinct renters over the previous 30 days. Re-pricing is performed when the catalogue is read, the owner views their active listings, the owner sets pricing, and before a rental debit. Price changes are written to an audit history.
 
-The rental RPC reads the published listing and its PFO price from the database; callers cannot submit an arbitrary creator identity, price, or creator share. The default creator share is 70% (7,000 bps), configurable by the listing owner from 0–100%.
+This gives demand and verified platform workload a measured effect, while placing a 15% cap on a creator-selected premium. The platform's reference formula and parameters are service-side controlled, not supplied by a browser.
 
-1. The renter is charged the listing's exact integer PFO price.
-2. The creator share is credited to the creator's FPO-denominated rental earnings.
-3. Only the remaining platform fee is split equally into four FPO-equivalent treasury accounting buckets:
-   - 25% Operations / Compute / Gas Subsidy.
-   - 25% Permanently Locked Liquidity allocation.
-   - 25% Community Rewards / Contests / Bounties.
-   - 25% R&D / Development Treasury.
+## Rental settlement and PFO accounting
 
-For a 10,000 PFO rental (1 FPO) with a 70% creator share, the creator earns 0.7 FPO and the remaining 0.3 FPO is accounted as 0.075 FPO per treasury bucket. The “locked liquidity” amount is an internal allocation label only; it is not represented as an on-chain locked balance.
+A successful rental runs in one Postgres transaction:
+1. Lock and re-evaluate the published listing's price.
+2. Confirm the creator's ownership and third-party rental permission.
+3. Debit the buyer's integer PFO balance.
+4. Record the full buyer debit in the PFO burn counter.
+5. Credit the creator's internal PFO accounting earnings.
+6. Allocate the remaining platform fee to four PFO-denominated internal buckets.
+7. Create the rental entitlement and write the ledger receipt.
 
-Utility-action charges are allocated in the same four equal quarters. The amount is accounted in FPO-equivalent treasury units; PFOs are burned from the internal balance. total_fpo_burned is constrained to zero.
+Default creator share remains 70%; the listing owner can choose a value from 0% through 100%. The conversion used for creator-accounting presentation is 10,000 consumed PFO points = 1 internal PFO accounting unit. It is an accounting scale only; it does not mint a blockchain asset or create a claim to withdraw Pi. The remaining 30% platform share (at the 70% default) is split equally between four internal buckets: operations/compute, locked-liquidity allocation, community rewards, and research/development. Those are accounting allocations, not actual Stellar reserves or escrow.
 
-## Atomicity, identity, and access controls
+PFO point balances are burned on marketplace use. Creator earnings are added to `user_wallets.pfo_accrued_earnings`; they are not added to `fpo_redeemable_earnings`. On-chain minting and withdrawals remain disabled. Existing FPO balances and historic FPO ledger entries are not converted or rewritten.
 
-- Wallet identity is pi_uid TEXT, matching the identity verified through the Pi Platform API. This schema deliberately does not assume that Pioneer identities are auth.users UUIDs.
-- process_utility_action and process_marketplace_rental reserve a unique (pi_uid, idempotency_key) ledger row before mutating balances. Replays return the prior settlement; reusing a key for a different action/listing is rejected.
-- Marketplace rental price and creator share are read under row locks from the published listing and agent_marketplace_pfo_pricing.
-- Renter PFO debit, creator FPO earnings, treasury distribution, burn counters, and ledger settlement occur in a single Postgres transaction.
-- SECURITY DEFINER RPCs use an empty search path and fully schema-qualified table references.
-- RLS is enabled on wallets, treasury, economy ledger, reward approvals, and PFO pricing. Client roles receive no direct read or mutation grants. The Edge Function first verifies the Pi access token and invokes the RPC using its server-only service role.
-- Creator rewards require an explicit approval reference, reward kind, approver identity, and idempotency key. Service-role access remains the trust boundary.
+## Identity, access, and replay safety
 
-## What is not live yet
+- Wallet identity remains `pi_uid` (the verified Pi Platform identity), not `auth.users.id`.
+- Service-role Edge Function calls authenticate the Pi access token before making database RPC calls.
+- Database pricing, wallet, and settlement functions are `SECURITY DEFINER` with an empty search path and fully qualified objects. New pricing history and policy tables are service-role only.
+- Rental requests use a unique idempotency key. Replays return the original settlement; reusing the key for another listing is rejected.
+- A rental is not allowed for the creator's own listing. It requires a published PFO price and current third-party rental permission.
+- The entitlement records the listing version and purchase price. The run endpoint re-checks creator permission, listing version, and read-only runtime eligibility.
 
-This migration is a proposed production schema and is not applied to the live Supabase project. The current marketplace is still PI/Stroops-priced and rental is preview_only; no live PFO balances, purchases, rentals, or entitlements have been activated by this branch.
+## Current limits
 
-There is no end-user PFO top-up path in this change. Any future purchase/grant adapter must be tied to a verified and completed Pi transaction or an independently approved reward, then audited separately. The FPO token contract, issuer, asset code, total supply, trustlines, mint authority, treasury custody, and legal controls must be reviewed before enabling FPO claims or withdrawals.
-
-Real Pi U2A checkout, A2U withdrawals, automatic renewals, wallet signing, AMM settlement, and x402 are not enabled by this model. Real Pi payments must remain behind their existing independent approval gates and pass a full Pi Browser end-to-end test first.
-
-
-## Versioned marketplace pricing and runtime access
-
-PFO pricing is kept separate from the legacy Pi/Stroops compatibility column. Each publication writes a version-specific record to agent_marketplace_pfo_pricing_history, and the rental entitlement records the listing version and price that were purchased. Existing PI/Stroops listings are not automatically converted; a creator must republish with an explicit FPO/PFO price.
-
-A rental is accepted only when:
-- The creator has a declared ownership record for the agent.
-- The creator explicitly grants the third_party_rental permission.
-- The listing is published and the PFO price is enabled.
-- The renter has enough PFO balance.
-- The listing is not the renter's own listing.
-
-PFO settlement and entitlement creation occur in the same Postgres transaction. A per_run entitlement permits one run. weekly and monthly entitlements remain valid for 7 and 30 days. The run endpoint rechecks the creator's current permission, verifies the same listing version and an explicitly Mainnet-enabled read-only prototype/demo template, and atomically consumes a per_run entitlement before writing a simulation run. Revoking creator permission or publishing a new listing version stops the old entitlement from running; that does not automatically refund PFOs.
-
-Active entitlement receipts are reloaded after sign-in. The runtime does not expose the creator's private mission or source definition to the renter. Only the published capability metadata and a bounded read-only analysis are exposed.
-
-## Approved internal PFO awards
-
-The service-only grant_approved_pfos_reward RPC can credit internal PFO awards against a unique approval reference, approver identity, reward category, and idempotency key. It is not exposed to the browser and does not issue FPO. The PFO purchase path through completed Pi U2A payments has deliberately not been connected while real payment approval and Pi Browser end-to-end testing remain pending.
-
-## Remaining integration gates
-
-- process_utility_action is present as an atomic/idempotent ledger RPC, but agent creation, contract drafting, and analysis actions do not yet charge it. The platform owner must approve a PFO cost schedule/compute-unit price model before wiring those charges; this branch does not invent per-action fees.
-- No public PFO top-up API exists. Credits can only come from a separately approved service-side internal award until the Pi U2A purchase flow is enabled.
-- No FPO token minting, issuer, trustline, transfer or withdrawal operation is enabled.
-- The SQL migration is proposed for review and has not been applied to production Supabase.
+- PFO top-up is not implemented in this release. Users cannot buy or transfer PFOs through the Pi checkout yet.
+- Pi Mainnet U2A payment, A2U withdrawal, recurring billing, wallet seed handling, and FPO minting are not part of this migration.
+- New rentals can only occur when a user has an internal PFO balance; no arbitrary top-up or free credit is inferred.
+- Marketplace pricing currently covers user-owned eligible **agent listings**. The generated smart-contract catalogue contains draft templates, not deployed/user-owned contract assets. Contract sale/rental must not be advertised as live until ownership, source/version handling, audit, network deployment state, and a separate contract listing model are implemented.
+- This migration file is a code change proposal until it is merged and applied to the target Supabase project. The PR and production database migration status must be checked separately.

@@ -1,33 +1,52 @@
-# Generated Agent Catalogue & Hermes Rewards
+# Generated Agent Catalogue and Hermes Rewards
 
-## Catalogue
+## Draft catalogue
 
-The migration seeds exactly 30,000 catalogue blueprints: 10,000 smart-contract agents, 10,000 Soroban contract drafts, and 10,000 defensive AI-agent blueprints. Each row has a bounded compute estimate, category, use cases, safety manifest, and an unapproved price placeholder.
+The catalogue contains 30,000 blueprints: 10,000 AI-agent blueprints, 10,000 smart-contract agent blueprints, and 10,000 Soroban contract drafts. These are reusable **draft templates**, not 30,000 independent live agents or deployed contracts. Testnet and Mainnet execution remain disabled by default. Contract drafts require source review, compilation, tests, security audit, and network-specific approval before deployment.
 
-These are generated, reusable **draft blueprints**, not 30,000 independent deployed runtimes. Contract entries have only a minimal Soroban scaffold and require a full security review, compile/test coverage, and network-specific approval before deployment. AI entries are read-only research blueprints. Every item has Testnet and Mainnet execution disabled by database constraints.
+## Proportional Hermes compute rewards
 
-The public catalogue API is `GET /api/agent-catalog`. Query with `kind`, `q`, `limit` (1–50), and `offset` (bounded to 30,000). It returns draft mode and disabled network flags.
+The proposed reward design credits internal PFOs in proportion to independently attested work:
+- 1 PFO point per independently verified compute unit.
+- A receipt may represent a partial amount of work; only the externally attested units are rewarded.
+- Per device limits remain 50 receipts and 1,000 compute units per calendar day.
+- Heartbeats are not rewardable.
+- A free three-month subscription entitlement is granted after 100 independently verified completed tasks.
+- Only tasks flagged as completed by a trusted external attestor count toward the subscription threshold.
+- Awards and entitlements are idempotent and are created in the same database transaction as their ledger update.
 
-## Pricing and user installs
+These are conservative initial defaults in the disabled policy row, not a declaration that Hermes rewards are live. The policy remains `program_enabled=false`, with no approver or approval timestamp. The Edge Function exposes authenticated progress status but does not itself attest actual hardware work.
 
-The compute pricing policy starts at `awaiting_owner_approval`, with no PFO rate set. Installation records are private service-role-managed drafts and are idempotent per Pi UID/template and request ID. No wallet debit is made by the catalogue installation RPC. Connect authenticated UI installation only after Pi UID verification and server-side route review.
+## External verification is mandatory
 
-## Hermes receipts
+A registered device's Ed25519 signature and payload digest prove the origin/integrity of a receipt; they do not independently prove CPU/GPU execution or consumed compute. Therefore:
+- No PFO award is issued from a device signature alone.
+- The settlement RPC requires a separate verified record in `hermes_runtime_attestations`.
+- The attestation must not claim more compute units than the receipt.
+- The provider integration, its trust root, anti-replay checks, attestation digest binding, and operational monitoring must be reviewed before approving the policy.
+- Until a trusted provider is connected and verified in production, receipt state stays pending and PFO awarded remains zero.
 
-Hermes receipts use unique receipt IDs, a registered device public key, signed payloads, digest, timestamp window, per-device quotas, and idempotent storage. A device signature proves integrity/registration, **not independently measured compute**. Receipts are provisional pending an external attestation/evidence policy; the RPC records zero awarded PFOs.
+The policy values (1 PFO/unit, daily caps 50/1,000, and 100 completed tasks for three months) can be reviewed and amended by the project owner. Enabling the programme requires an explicit approval identity and timestamp; the migration intentionally does not enable it.
 
-The reward policy is disabled by default. The owner must approve:
-- PFO reward rate per compute unit
-- minimum eligible completed tasks for the three-month subscription award
-- external evidence/anti-fraud policy and device attestation
-- budget and rate caps
+## PFO and FPO distinction
 
-PFOs remain internal credits and are never withdrawable. FPO earnings remain a distinct future claimable balance. No Pi transfer, FPO mint, or A2U endpoint is introduced.
+Hermes distributes PFO points only. PFOs are internal application utility points and are not Pi or a Stellar token. Hermes never awards FPO. No FPO mint, transfer, or withdrawal is implemented by this programme. Completing 100 verified tasks grants an application subscription entitlement for three months; it does not issue Pi or FPO.
 
-## In-app guide
+## User progress view
 
-`/guide` provides an app capability guide in English, Arabic, French, Indonesian, and Vietnamese. This initial assistant uses a safe topic router and reviewed localized content; it is not a live LLM, account-aware support bot, or transaction operator. It explains current app features, evidence uncertainty, catalogue draft status, Pi payment gates, and Hermes reward policy.
+The Agent Operations Workbench includes a Hermes panel showing:
+- Receipt count.
+- Independently verified completed tasks.
+- PFO awards actually settled.
+- Remaining verified tasks to the free three-month subscription.
+- Current programme status and daily caps.
 
-## Apply and validate
+The panel does not allow users to self-certify work or bypass the independent verifier. An unavailable status endpoint is shown as unavailable, not as a successful reward.
 
-Apply this migration only to an isolated Supabase development project. Verify row counts, constraints, RLS, RPC authorization, and idempotency before considering production. Do not deploy the 30,000 rows to Production until the migration is reviewed and the storage/compute budget is approved.
+## Hermes local package and MCP boundary
+
+The SoloHost Hermes package can use Foresight's read-only MCP interface for public news, hazards, risks, scenarios, sources, and draft catalogue metadata. It does not have Supabase service-role access or payment credentials. Local Hermes-generated agent and contract files remain drafts until independently reviewed and accepted through the platform.
+
+## Production release gates
+
+Do not enable Hermes awards until a trusted external attestation provider is connected, verified tasks and units can be reconciled, replay/forgery tests pass, rate limits are observed, and the owner records an explicit approval. Do not enable Pi checkout or FPO minting/withdrawal through Hermes. The migration must be reviewed, merged, and applied before the new progress panel can return production status.
