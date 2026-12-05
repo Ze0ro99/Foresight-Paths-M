@@ -13,6 +13,7 @@ import { localizeEvent } from '@/lib/i18n';
 import { SEMIOTIC_MARKERS, SEED_EVENTS } from '@/lib/seed-data';
 import type { AppLocale, EventDraftInput, LiveEvent } from '@/lib/types';
 import RiskAgentGeneratorView from './RiskAgentGeneratorView';
+import VisualPathBuilder from './VisualPathBuilder';
 import { STUDIO_COPY } from '@/lib/studio-i18n';
 
 function readText(value: unknown, fallback: string): string {
@@ -207,6 +208,7 @@ export default function AgentContractStudioPortal({
           {error}
         </p>
       )}
+      <VisualPathBuilder locale={locale} />
       <RiskAgentGeneratorView
         locale={locale}
         events={localizedEvents}
