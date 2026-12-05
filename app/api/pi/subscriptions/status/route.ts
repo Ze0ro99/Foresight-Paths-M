@@ -3,7 +3,7 @@ import { openPiAppStudioSession, PI_APP_SESSION_COOKIE } from '@/lib/pi-appstudi
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getPiPaymentConfiguration, isPiSubscriptionLedgerReady, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
-import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
+import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,38 +34,25 @@ export async function GET(request: NextRequest) {
       return reply({ authenticated: false, active: false, status: 'identity_mismatch' }, 401);
     }
 
-    const base = getSupabaseServerUrl();
-    const key = getSupabaseServerKey();
-    const kind = getSupabaseServerKeyKind(key);
-    if (!base || !key || (kind !== 'secret_key' && kind !== 'legacy_service_role_jwt')) {
+    const resolved = await getStoredPremiumEntitlement(identity.user.uid);
+    if (resolved.status === 'ledger_unavailable') {
       return reply({ authenticated: true, active: false, status: 'ledger_unavailable' }, 503);
     }
+    if (resolved.status === 'invalid_identity') {
+      return reply({ authenticated: false, active: false, status: 'identity_mismatch' }, 401);
+    }
 
-    const query = new URLSearchParams({
-      select: 'plan_key,status,started_at,expires_at,last_payment_id',
-      owner_pi_uid: `eq.${identity.user.uid}`,
-      limit: '1',
-    });
-    const response = await fetch(`${base.replace(/\/$/, '')}/rest/v1/pi_subscription_entitlements?${query.toString()}`, {
-      headers: { ...getSupabaseServerHeaders(key), Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!response.ok) return reply({ authenticated: true, active: false, status: 'ledger_unavailable' }, 503);
-    const rows = await response.json() as Array<{
-      plan_key?: string; status?: string; started_at?: string; expires_at?: string; last_payment_id?: string;
-    }>;
-    const row = Array.isArray(rows) ? rows[0] : undefined;
-    const expires = row?.expires_at ? Date.parse(row.expires_at) : 0;
-    const active = Boolean(row && row.plan_key === PI_MONTHLY_PASS.planKey && row.status === 'active' && Number.isFinite(expires) && expires > Date.now());
-
+    const entitlement = resolved.entitlement;
+    const active = resolved.active === true;
+    const source = entitlement?.source ?? null;
     return reply({
       authenticated: true,
       active,
-      status: active ? 'active' : row ? 'expired' : 'not_subscribed',
-      planKey: row?.plan_key ?? null,
-      startedAt: row?.started_at ?? null,
-      expiresAt: row?.expires_at ?? null,
+      status: resolved.status,
+      source,
+      planKey: entitlement?.plan_key ?? null,
+      startedAt: entitlement?.started_at ?? null,
+      expiresAt: entitlement?.expires_at ?? null,
       paymentsReady,
       plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       features: active ? [

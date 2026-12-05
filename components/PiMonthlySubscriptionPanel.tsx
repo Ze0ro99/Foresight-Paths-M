@@ -14,6 +14,7 @@ type PaymentEntitlement = {
   authenticated?: boolean;
   active?: boolean;
   status?: string;
+  source?: string | null;
   expiresAt?: string | null;
   paymentsReady?: boolean;
   features?: string[];
@@ -198,6 +199,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
 
   const expires = state?.expiresAt ? new Date(state.expiresAt) : null;
   const active = state?.active === true;
+  const hermesRewardMembership = active && state?.source === 'hermes_verified_runtime';
 
   return (
     <section
@@ -212,7 +214,12 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           <p className="mt-1 text-sm text-slate-300">{copy.summary}</p>
         </div>
         <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.06] px-3 py-2 text-end">
-          <p className="text-2xl font-bold text-white">{PLAN_AMOUNT} <span className="text-sm text-cyan-100">Pi</span></p>
+          <p className="text-2xl font-bold text-white">
+            {hermesRewardMembership
+              ? (language === 'ar' ? 'مجاناً' : 'FREE')
+              : <>{PLAN_AMOUNT} <span className="text-sm text-cyan-100">Pi</span></>}
+          </p>
+          {hermesRewardMembership && <p className="text-[10px] text-cyan-100">{language === 'ar' ? 'مكافأة Hermes' : 'Hermes verified-task reward'}</p>}
           <p className="text-[10px] text-slate-400">{copy.period}</p>
         </div>
       </div>
@@ -221,6 +228,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         {active ? (
           <div>
             <p className="text-sm font-semibold text-emerald-200">{copy.active}</p>
+            {hermesRewardMembership && <p className="mt-1 text-xs text-cyan-100">{language === 'ar' ? 'تم منح هذا الاشتراك مجاناً بعد إكمال مهام Hermes الموثقة.' : 'Earned free through independently verified Hermes tasks.'}</p>}
             <p className="mt-1 text-xs text-slate-300">
               {copy.expires}: {expires?.toLocaleString(DATE_LOCALE[language])}
             </p>

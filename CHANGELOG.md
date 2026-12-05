@@ -1,6 +1,13 @@
 # Changelog
 
-## [2.0.5] — 2026-12-06 (unreleased)
+## [2.0.6] — 2026-12-06 (unreleased)
+
+### Fixed
+- Premium entitlement resolution now accepts independently verified Hermes three-month rewards as well as a completed Pi monthly pass.
+- The membership status API and UI identify earned Hermes Premium as free and expose the shared Premium feature set.
+- Added tests for active, expired, and unavailable paid/Hermes entitlement ledgers.
+
+## [2.0.5] — 2026-12-06 (released)
 
 ### Added
 - Proportional Hermes rewards in PFOs based on independent compute attestation, with partial-work credit and a three-month subscription after 100 verified completed tasks. The programme remains disabled until an attestation provider and owner approval are in place.
