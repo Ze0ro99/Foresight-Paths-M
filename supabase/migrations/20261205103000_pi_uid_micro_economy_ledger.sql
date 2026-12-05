@@ -58,7 +58,7 @@ create index if not exists pi_economy_ledger_listing_created_idx
 
 create table if not exists public.agent_marketplace_pfo_pricing (
   listing_id uuid primary key references public.agent_marketplace_listings(id) on delete cascade,
-  price_pfos bigint not null check (price_pfos > 0),
+  price_pfos bigint not null check (price_pfos > 0 and price_pfos <= 9007199254740991),
   creator_share_bps integer not null default 7000 check (creator_share_bps between 0 and 10000),
   enabled boolean not null default true,
   created_at timestamptz not null default now(),
@@ -625,7 +625,7 @@ as $function$
 declare
   v_listing_id uuid;
 begin
-  if p_price_pfos is null or p_price_pfos <= 0
+  if p_price_pfos is null or p_price_pfos <= 0 or p_price_pfos > 9007199254740991
      or p_creator_share_bps is null or p_creator_share_bps not between 0 and 10000 then
     raise exception 'INVALID_PFO_PRICING';
   end if;
