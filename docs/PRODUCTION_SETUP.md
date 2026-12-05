@@ -38,7 +38,7 @@ The app-defined 30-day membership is a one-time U2A plan with manual renewal, no
 ## Supabase Mainnet
 
 - Production project: `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev`), status `ACTIVE_HEALTHY`, region `eu-central-1`.
-- Supabase migration history returned 16 applied entries. The repository contains 17 SQL migration files; `202612050001_pi_micro_economy_ledger.sql` is not present in the applied history.
+- Supabase migration history returned 16 applied entries. The repository contains the reviewed pending Pi UID micro-economy migration; `20261205103000_pi_uid_micro_economy_ledger.sql` is not present in the applied history.
 - That pending migration creates internal PFO/FPO accounting tables and service-role RPCs. It does not mint Pi, issue an on-chain token, transfer Pi, or perform a Pi payment. Keep it unapplied and the UI simulation-only until its funding, authorization, replay/idempotency, refund, and audit semantics are reviewed and tested.
 - A catalog query found no public base table with RLS disabled. Security and health advisors returned no issues. Performance advisories reported two foreign-key indexes to review and 15 indexes with no observed scans; do not remove indexes solely from an unused-index advisory.
 - Four Edge Functions are active: `news-refresh` v5, `agent-workbench` v5, `cisa-kev-refresh` v1, and `hazard-refresh` v4.

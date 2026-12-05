@@ -6,6 +6,9 @@ import {
   normalizeMarketplaceCapabilityManifest,
   parsePiToStroops,
   parseStroops,
+  parsePfos,
+  formatPfosAsFpo,
+  parseCreatorShareBps,
 } from '../supabase/functions/agent-workbench/marketplace.mjs';
 
 const manifest={
@@ -62,4 +65,27 @@ test('allows only the two additional official-source identifiers for read-only a
   assert.deepEqual(normalizeMarketplaceCapabilityManifest(who), who);
   assert.deepEqual(normalizeMarketplaceCapabilityManifest(cneos), cneos);
   assert.equal(normalizeMarketplaceCapabilityManifest({ ...manifest, data_sources:['PRIVATE_ENDPOINT'] }), null);
+});
+
+
+test('parses internal PFO listing prices as bounded positive integers',()=>{
+  assert.equal(parsePfos('1'),'1');
+  assert.equal(parsePfos('10000'),'10000');
+  assert.equal(parsePfos('0'),null);
+  assert.equal(parsePfos('1.0'),null);
+  assert.equal(parsePfos('01'),null);
+  assert.equal(parsePfos('9223372036854775808'),null);
+  assert.equal(formatPfosAsFpo('10000'),'1');
+  assert.equal(formatPfosAsFpo('10001'),'1.0001');
+  assert.equal(formatPfosAsFpo('invalid'),null);
+});
+
+test('accepts creator share only as an integer percentage and converts it to basis points',()=>{
+  assert.equal(parseCreatorShareBps(70),7000);
+  assert.equal(parseCreatorShareBps(0),0);
+  assert.equal(parseCreatorShareBps(100),10000);
+  assert.equal(parseCreatorShareBps(70.5),null);
+  assert.equal(parseCreatorShareBps(-1),null);
+  assert.equal(parseCreatorShareBps(101),null);
+  assert.equal(parseCreatorShareBps('70'),null);
 });

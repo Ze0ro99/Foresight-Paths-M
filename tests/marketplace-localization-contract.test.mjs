@@ -26,6 +26,7 @@ test('French, Indonesian, and Vietnamese cover every marketplace interface key',
 test('the selected locale is sent to agent creation and simulation, and payment remains preview-only', () => {
   assert.match(panel, /create_agent'[\s\S]*?locale/);
   assert.match(panel, /run_agent'[\s\S]*?locale/);
-  assert.match(panel, /marketplace_rent_preview/);
+  assert.match(panel, /marketplace_rent_pfos/);
+  assert.match(panel, /marketplace_my_rentals/);
   assert.match(panel, /getMarketplaceCopy\(locale, key\)/);
 });
