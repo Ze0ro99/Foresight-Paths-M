@@ -103,3 +103,23 @@ test('each Hermes award writes a positive, idempotent PFO delta to the economy l
   assert.match(sql, /'attestation_provider', v_attestation\.provider_id/);
   assert.match(sql, /'attestation_digest', v_attestation\.attestation_digest/);
 });
+
+
+test('Hermes partial task progress earns only unique attested segments and never counts as a completed task', async () => {
+  const sql = await read('supabase/migrations/20261206130000_hermes_compute_reward_economy_ledger.sql');
+  const edge = await read('supabase/functions/agent-workbench/index.ts');
+  const record = sql.slice(sql.indexOf('create or replace function public.record_hermes_runtime_receipt'),
+    sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
+  const settle = sql.slice(sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
+  assert.match(record, /p_event_type not in \('heartbeat','task_progress','task_completed'\)/);
+  assert.match(record, /p_event_type in \('task_progress','task_completed'\) and p_compute_units = 0/);
+  assert.match(sql, /hermes_work_segment_reference_unique/);
+  assert.match(sql, /hermes_completed_task_reference_unique/);
+  assert.match(settle, /v_receipt\.event_type in \('task_progress','task_completed'\)/);
+  assert.match(settle, /work_segment_reference is null/);
+  assert.match(settle, /count\(distinct a\.task_reference\)/);
+  assert.match(settle, /r\.event_type = 'task_completed'/);
+  assert.doesNotMatch(settle, /r\.event_type in \('task_progress','task_completed'\)\s+and a\.task_verified/);
+  assert.match(edge, /verifiedTaskReferences/);
+  assert.match(edge, /const taskCount = verifiedTaskReferences\.size/);
+});
