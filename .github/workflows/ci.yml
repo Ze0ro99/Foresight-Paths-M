@@ -90,6 +90,7 @@ jobs:
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export CLOUDFLARE_WORKER_EXISTS="true"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="true"
           export PI_APP_SESSION_SECRET="fixture-vercel-session-key-that-must-not-be-copied"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
           existing_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
@@ -100,11 +101,23 @@ jobs:
             exit 1
           fi
 
+          # Existing Worker without a session secret: generate a Worker-only key, never copy Vercel's key.
+          export RUNNER_TEMP="$fixture_root/existing-no-session"
+          mkdir -p "$RUNNER_TEMP"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
+          export GITHUB_ENV="$RUNNER_TEMP/github-env"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="false"
+          bash scripts/sync-vercel-secrets-to-cloudflare.sh
+          missing_session_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
+          jq -e '(.PI_APP_SESSION_SECRET | length >= 32) and (.PI_APP_SESSION_SECRET != "fixture-vercel-session-key-that-must-not-be-copied")' "$missing_session_file" >/dev/null
+          grep -q "^PI_APP_SESSION_SECRET<<ghadelimiter_" "$GITHUB_ENV"
+
           # Payment destination is optional while payment gates are closed; placeholders are never packaged.
           export RUNNER_TEMP="$fixture_root/wallet-disabled"
           mkdir -p "$RUNNER_TEMP"
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
+          export CLOUDFLARE_SESSION_SECRET_EXISTS="true"
           export PI_APP_WALLET_ADDRESS="[SENSITIVE]"
           export PI_MAINNET_PAYMENTS_ENABLED="false"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
