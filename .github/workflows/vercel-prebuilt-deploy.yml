@@ -29,7 +29,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && github.ref_name == 'feat/portal-guides-and-observatory-analytics-20261205' && 'foresight-mainnet-preview-portal-guides' || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.ref_name) || 'foresight-mainnet-production-deploy' }}
+  group: ${{ github.event_name == 'push' && github.ref_name == 'feat/portal-guides-and-observatory-analytics-20261205' && format('foresight-mainnet-preview-{0}', github.sha) || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.sha) || 'foresight-mainnet-production-deploy' }}
   cancel-in-progress: false
 
 jobs:

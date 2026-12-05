@@ -33,6 +33,7 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
 
 test('feature branch pushes trigger a Preview only after exact pull-request CI succeeds', () => {
   assert.ok(workflow.includes('feat/portal-guides-and-observatory-analytics-20261205'));
+  assert.match(workflow, /foresight-mainnet-preview-\\{0\\}/);
   assert.match(workflow, /Waiting for successful pull-request CI on exact preview commit/);
   assert.match(workflow, /pull-request CI for exact commit/);
   assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
