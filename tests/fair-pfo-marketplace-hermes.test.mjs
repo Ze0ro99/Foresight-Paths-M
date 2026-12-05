@@ -63,7 +63,6 @@ test('Hermes policy proposes proportional PFOs but remains disabled until truste
   assert.match(sql, /pfo_per_compute_unit = coalesce\(pfo_per_compute_unit, 1\)/);
   assert.match(sql, /minimum_tasks_for_three_months = coalesce\(minimum_tasks_for_three_months, 100\)/);
   assert.match(sql, /and program_enabled = false and approved_by is null/);
-  assert.match(sql, /and program_enabled = false and approved_by is null/);
   assert.match(sql, /create table if not exists public\.hermes_runtime_attestations/);
   assert.match(sql, /verification_status text not null check \(verification_status in \('verified','rejected'\)\)/);
   assert.match(sql, /EXTERNAL_ATTESTATION_REQUIRED/);
