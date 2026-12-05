@@ -45,7 +45,7 @@ export default function AgentCatalogPage() {
     } finally { setLoading(false); }
   }, [kind, searchQuery]);
 
-  useEffect(() => { void load(true); }, [load]);
+  useEffect(() => { queueMicrotask(() => { void load(true); }); }, [load]);
 
   function handleSearch() {
     const nextQuery = query.trim();
