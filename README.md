@@ -13,10 +13,10 @@
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M">GitHub</a> ·
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M/pulls">Pull requests</a> ·
   <a href="https://github.com/Ze0ro99/Foresight-Paths-M/actions">CI</a> ·
-  <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
+  <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Release status — 6 December 2026:** Production v2.0.8 is deployed on Mainnet commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`. Mainnet CI, Vercel build, staged readiness, pre-promotion route smoke tests, promotion and post-promotion checks all passed for the exact commit; the canonical `foresight-paths-mainnet.vercel.app` returned HTTP 200 on all tested routes. PRs #79, #80 and #81 are merged. The two PR #81 Supabase hardening migrations are applied and verified. The Cloudflare backup Worker candidate has been built, uploaded, smoke-tested and promoted; its stable-host smoke test is finishing separately from the Vercel production release.
+> **Release status — 6 December 2026:** Production v2.0.8 is deployed on Mainnet commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`. Mainnet CI, Vercel build, staged readiness, pre-promotion route smoke tests, promotion and post-promotion checks all passed for the exact commit; the canonical `foresight-paths-mainnet.vercel.app` returned HTTP 200 on all tested routes. PRs #79, #80 and #81 are merged. The two PR #81 Supabase hardening migrations are applied and verified. The Cloudflare backup Worker was built, uploaded, smoke-tested, promoted at 100%, and passed stable-host smoke tests on `foresight-paths-mainnet-backup.kamelkadah910.workers.dev`. It remains a separate backup origin and does not replace the canonical Vercel/Pi app domain.
 > Pi Mainnet payments remain fail-closed pending approved U2A configuration and a real Pi Browser transaction verification. PFOs are internal application utility units; creator PFO credits are internal accounting only. Future PiDEX tokenization and revenue-funded redemption are not currently enabled or guaranteed.
 
 ## Product
@@ -200,7 +200,8 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [x] PR #81 exact-head Mainnet CI passed; PR #81 was merged as `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`.
 - [x] Vercel Production staged build, readiness, route smoke tests, promotion and post-promotion canonical-domain smoke tests passed for commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`.
 - [x] Supabase Mainnet trigger-function ACL and marketplace foreign-key index migrations applied; anon/authenticated direct execute is denied while trigger hooks remain enabled.
-- [ ] Optional Cloudflare backup Worker stable-host smoke test must complete; a separate external `foresight-paths-m` Workers Builds integration check is still failing and requires Cloudflare-side diagnosis.
+- [x] Optional Cloudflare backup Worker OpenNext build, isolated candidate route tests, promotion and stable-host smoke tests passed for the same Mainnet merge commit.
+- [ ] A separate external Cloudflare Workers Builds integration for service `foresight-paths-m` still reports a failed build; this is distinct from the successful `foresight-paths-mainnet-backup` deployment and needs inspection in the Cloudflare dashboard.
 - [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
 - [ ] PiNet domain and metadata verified.
 - [ ] SoloHost hosted validator and disposable Pi Desktop install completed.
