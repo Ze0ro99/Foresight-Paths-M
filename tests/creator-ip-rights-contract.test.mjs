@@ -175,9 +175,9 @@ test('seller-selected PFO sale price is auto-capped at 15 percent and demand use
 });
 
 test('sale is authenticated through Pi identity, shown as a separate listing option, and remains distinct from rental', async () => {
-  const edge = await readFile(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
-  const ui = await readFile(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
-  const rights = await readFile(new URL('../components/CreatorRightsPanel.tsx', import.meta.url), 'utf8');
+  const edge = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const ui = readFileSync(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
+  const rights = readFileSync(new URL('../components/CreatorRightsPanel.tsx', import.meta.url), 'utf8');
   assert.match(edge, /case "marketplace_buy_pfos":[\s\S]*?marketplaceBuyPfos\(admin, user\.uid, user\.username, body\)/);
   assert.match(edge, /p_buyer_pi_uid: uid/);
   assert.match(edge, /p_sale_enabled: saleEnabled/);
