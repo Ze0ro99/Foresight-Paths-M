@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildGuideReply, detectGuideLocale } from '../lib/guide-assistant.mjs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261205120000_agent_catalog_hermes_rewards.sql', import.meta.url), 'utf8');
+const workbench = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
 
 test('catalog migration seeds exactly 10,000 rows for each blueprint family', () => {
   assert.match(migration, /generate_series\(1, 10000\)/i);
@@ -49,6 +50,15 @@ test('Arabic guide detects Arabic and describes the 30k catalogue without claimi
 test('guide clearly states A2U remains disabled and Hermes rewards are not activated', () => {
   assert.match(buildGuideReply('Are Pi payments enabled?').answer, /A2U remains disabled/i);
   assert.match(buildGuideReply('مكافآت Hermes').answer, /غير مفعلتين/i);
+});
+
+test('catalog installation is implemented as a private Pi UID-bound draft RPC', () => {
+  assert.match(workbench, /async function installCatalogDraft\\(/);
+  assert.match(workbench, /case "catalog_install_draft":\\s*return await installCatalogDraft\\(admin, user\\.uid, body\\)/);
+  assert.match(workbench, /admin\\.rpc\\("install_agent_catalog_template"/);
+  assert.match(workbench, /p_owner_pi_uid:\\s*uid/);
+  assert.match(workbench, /executionMode:\\s*instance\\.execution_mode/);
+  assert.match(workbench, /No agent or contract was executed, deployed, signed, or charged/);
 });
 
 test('guide language detection supports Arabic, French, Indonesian, Vietnamese and English fallback', () => {
