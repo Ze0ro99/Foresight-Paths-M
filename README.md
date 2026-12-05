@@ -16,7 +16,7 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production v2.0.7 is deployed at main commit `07ddfce9372690b39699dde3a22a7d910215c576df0d188549553c98cb8a514d`, with successful Mainnet CI, Vercel Production smoke tests/promotion, Cloudflare backup Worker promotion, Supabase Hermes migration and `agent-workbench` Edge Function v8. PR #79 prepares v2.0.8 and adds permanent sale of eligible user-owned saved-agent records using PFOs; it is **not yet merged or deployed**.
+> **Release status — 6 December 2026:** Production v2.0.8 is deployed at main commit `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3`. Mainnet CI run #721 passed and the Vercel Production deployment for that exact SHA is `READY`; the canonical `foresight-paths-mainnet.vercel.app` project-domain record is verified. PR #79 (permanent PFO sale of eligible saved-agent records) and PR #80 (Hermes heartbeat/reward safeguards and PFO product-economy documentation) are merged. PR #81 adds restricted trigger-function grants and covering foreign-key indexes; its exact-head validation and database application are still pending. The optional Cloudflare backup is separate from the canonical Vercel production host.
 >
 > Permanent sale requires an explicit Creator Rights `permanent_transfer` consent, auto-caps seller pricing at +15% of the current reference, blocks active rentals, burns buyer PFOs and internally credits the seller. It transfers the saved-agent app record only, not copyright or source code. Any edit to the attested agent snapshot revokes permissions and pauses sale until re-attestation. Smart-contract sale/rental remains unavailable because the catalogue contains draft templates, not owner-verified deployed assets.
 >
@@ -197,12 +197,14 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [x] Mainnet Pi SDK configuration and server-side identity verification implementation.
 - [x] Five selectable languages, English default, Arabic RTL and saved preference.
 - [x] Source-attributed scheduled news, CISA KEV and hazard ingestion.
-- [x] Public RLS enabled and Supabase security/health advisor checks currently clear.
+- [x] Public data access remains RLS-constrained; private marketplace, wallet, reward and attestation tables have no anon/authenticated policies.
 - [x] URL inspection and project-idea recommendation routes in the codebase.
 - [x] Fee and subscription quote calculations remain non-binding and fail closed.
-- [x] GitHub Actions run #249 passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0`.
-- [ ] A fresh exact-head CI run on the latest documentation/configuration-only commit is still required before treating the PR head as fully verified.
-- [ ] Vercel Preview is READY for the same commit as GitHub.
+- [x] GitHub Actions Mainnet CI run #249 passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0` (historical baseline).
+- [x] GitHub Actions Mainnet CI run #721 passed on PR #80 merge commit `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3`.
+- [x] Vercel Production deployment for `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3` reached `READY`; canonical project-domain record is verified.
+- [ ] PR #81 exact-head CI, production promotion and its two database migrations must complete before closing the security/performance hardening work.
+- [ ] Optional Cloudflare Workers backup build for the separate `foresight-paths-m` integration must be diagnosed and its backup-host smoke tests passed before treating that secondary host as healthy.
 - [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
 - [ ] PiNet domain and metadata verified.
 - [ ] SoloHost hosted validator and disposable Pi Desktop install completed.
