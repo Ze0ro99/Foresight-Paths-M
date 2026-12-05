@@ -176,8 +176,8 @@ begin
     end if;
     return jsonb_build_object(
       'ok', true, 'idempotent', true,
-      'charged_pfos', -v_existing.pfos_delta,
-      'pfos_balance_delta', v_existing.pfos_delta,
+      'charged_pfos', (-v_existing.pfos_delta)::text,
+      'pfos_balance_delta', v_existing.pfos_delta::text,
       'fpo_burned', 0,
       'treasury', v_existing.treasury_delta
     );
@@ -213,10 +213,10 @@ begin
 
   return jsonb_build_object(
     'ok', true, 'idempotent', false,
-    'charged_pfos', p_cost_pfos,
-    'pfos_balance_delta', -p_cost_pfos,
+    'charged_pfos', p_cost_pfos::text,
+    'pfos_balance_delta', (-p_cost_pfos)::text,
     'fpo_burned', 0,
-    'treasury_bucket_each_fpo', v_bucket
+    'treasury_bucket_each_fpo', v_bucket::text
   );
 end
 $function$;
@@ -268,7 +268,7 @@ begin
       'ok', true, 'idempotent', true,
       'listing_id', p_listing_id,
       'charged_pfos', -v_existing.pfos_delta,
-      'creator_fpo_earnings', v_existing.fpo_redeemable_delta,
+      'creator_fpo_earnings', v_existing.fpo_redeemable_delta::text,
       'platform_fee_fpo', v_existing.metadata ->> 'platform_fee_fpo',
       'fpo_burned', 0,
       'treasury', v_existing.treasury_delta
@@ -328,8 +328,8 @@ begin
       metadata = jsonb_build_object(
         'price_pfos', v_price_pfos,
         'creator_share_bps', v_creator_share_bps,
-        'creator_fpo_earnings', v_creator_earnings_fpo,
-        'platform_fee_fpo', v_platform_fee_fpo,
+        'creator_fpo_earnings', v_creator_earnings_fpo::text,
+        'platform_fee_fpo', v_platform_fee_fpo::text,
         'fpo_burn_bps', 0
       )
   where id = v_ledger_id;
@@ -337,13 +337,13 @@ begin
   return jsonb_build_object(
     'ok', true, 'idempotent', false,
     'listing_id', p_listing_id,
-    'charged_pfos', v_price_pfos,
+    'charged_pfos', v_price_pfos::text,
     'creator_fpo_earnings', v_creator_earnings_fpo,
     'platform_fee_fpo', v_platform_fee_fpo,
     'fpo_burned', 0,
     'pfos_burned', v_price_pfos,
-    'treasury_bucket_each_fpo', v_bucket_each_fpo,
-    'pfos_balance', v_current_balance
+    'treasury_bucket_each_fpo', v_bucket_each_fpo::text,
+    'pfos_balance', v_current_balance::text
   );
 end
 $function$;
@@ -428,9 +428,9 @@ begin
   select * into v_wallet from public.user_wallets where pi_uid = p_pi_uid;
   if not found then
     return jsonb_build_object(
-      'pi_uid', p_pi_uid, 'pfos_balance', 0,
-      'fpo_redeemable_earnings', 0, 'approved_prizes_rewards', 0,
-      'fpo_locked', 0, 'claimable_mainnet_fpo', 0,
+      'pi_uid', p_pi_uid, 'pfos_balance', '0',
+      'fpo_redeemable_earnings', '0', 'approved_prizes_rewards', '0',
+      'fpo_locked', '0', 'claimable_mainnet_fpo', '0',
       'fpo_burn_bps', 0, 'fpo_minting_enabled', false,
       'withdrawal_enabled', false
     );
@@ -438,11 +438,11 @@ begin
 
   return jsonb_build_object(
     'pi_uid', p_pi_uid,
-    'pfos_balance', v_wallet.pfos_balance,
-    'fpo_redeemable_earnings', v_wallet.fpo_redeemable_earnings,
-    'approved_prizes_rewards', v_wallet.approved_prizes_rewards,
-    'fpo_locked', v_wallet.fpo_locked,
-    'claimable_mainnet_fpo', v_wallet.fpo_redeemable_earnings + v_wallet.approved_prizes_rewards,
+    'pfos_balance', v_wallet.pfos_balance::text,
+    'fpo_redeemable_earnings', v_wallet.fpo_redeemable_earnings::text,
+    'approved_prizes_rewards', v_wallet.approved_prizes_rewards::text,
+    'fpo_locked', v_wallet.fpo_locked::text,
+    'claimable_mainnet_fpo', (v_wallet.fpo_redeemable_earnings + v_wallet.approved_prizes_rewards)::text,
     'fpo_burn_bps', 0,
     'fpo_minting_enabled', false,
     'withdrawal_enabled', false
