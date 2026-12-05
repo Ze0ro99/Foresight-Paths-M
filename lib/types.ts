@@ -393,16 +393,11 @@ export interface RiskScenarioInput {
   severity: number; // 1-10
   probabilityPct: number; // 1-100
   dependencyFactor: number; // 1-10
-  estimatedUsdCost: number;
-  piUsdMedianPrice: number;
-  oracleSpreadPct: number;
 }
 
 export interface GeneratedSolutionBundle {
   riskScorePct: number;
   riskLevel: 'critical' | 'high' | 'moderate';
-  oracleStatus: 'healthy' | 'spread_warning';
-  estimatedPiCost: number;
   precautionarySteps: string[];
   mcpAgentCode: string;
   agentsMarkdown: string;
