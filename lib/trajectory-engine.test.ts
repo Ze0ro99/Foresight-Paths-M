@@ -33,11 +33,11 @@ test('computeScenarioProbabilities always normalizes to 100 and reflects OSINT r
 
   const lowRelEvent = buildDeterministicEventAnalysis(
     {
-      title: 'رصد أداء شبكي قابل للتحقق',
-      summary: 'ملاحظة تشغيلية قابلة للمقارنة مع بيانات مستقلة، مع بقاء المصدر متوسط الموثوقية.',
+      title: 'رصد اضطراب توجيه شبكي قابل للتحقق',
+      summary: 'ملاحظة عن اضطراب توجيه شبكي قابلة للمقارنة مع بيانات مستقلة، مع بقاء المصدر متوسط الموثوقية.',
       sector: 'media',
       track: 'osint',
-      threatMechanism: 'infrastructure_failure',
+      threatMechanism: 'bgp_spof',
       platformLayer: 'social_swarm',
       city: 'نيويورك',
       lat: 40.7128,
@@ -224,11 +224,11 @@ test('buildFullScenarioDossier constructs complete 3-stage scenario for both new
 
 test('only documented and plausible events contribute to scenario weights', () => {
   const base = buildDeterministicEventAnalysis({
-    title: 'Verified infrastructure incident',
-    summary: 'A source-backed technical incident with independently checkable records.',
+    title: 'Verified BGP routing incident',
+    summary: 'A source-backed BGP routing incident with independently checkable records.',
     sector: 'telecom',
     track: 'osint',
-    threatMechanism: 'infrastructure_failure',
+    threatMechanism: 'bgp_spof',
     platformLayer: 'cloud_routing',
     city: 'Amman',
     lat: 31.95,
