@@ -15,6 +15,7 @@ import {
 test('Foresight MCP publishes only explicitly read-only tools', () => {
   assert.equal(FORESIGHT_MCP_PROTOCOL_VERSION, '2025-11-25');
   assert.equal(FORESIGHT_MCP_SERVER_INFO.name, 'foresight-paths-mainnet');
+  assert.equal(FORESIGHT_MCP_SERVER_INFO.version, '2.0.0');
   assert.deepEqual(
     FORESIGHT_MCP_TOOLS.map((tool) => tool.name),
     ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_scenario_forecasts', 'get_source_status', 'get_pi_mainnet_fee_quote', 'get_agent_catalog_drafts', 'get_read_only_agent_templates'],
