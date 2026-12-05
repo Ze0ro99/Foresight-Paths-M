@@ -646,7 +646,8 @@ async function marketplaceMyListings(admin: any, uid: string) {
   if (error) return json({ ok: false, error: "Your creator listings could not be loaded." }, 503);
   const rows = data || [];
   const listingIds = rows.map((row: any) => row.id);
-  const refreshed = await Promise.all(rows.map((row: any) =>
+  const publishedRows = rows.filter((row: any) => row.listing_status === "published");
+  const refreshed = await Promise.all(publishedRows.map((row: any) =>
     admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: row.id })
   ));
   if (refreshed.some((item: any) => item.error)) {
