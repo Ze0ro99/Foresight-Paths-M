@@ -12,17 +12,28 @@ if [[ "${worker_exists}" != "true" && "${worker_exists}" != "false" ]]; then
   exit 1
 fi
 
+session_secret_exists="${CLOUDFLARE_SESSION_SECRET_EXISTS:-}"
 if [[ "${worker_exists}" == "false" ]]; then
-  # The backup Worker uses its own hostname and host-only cookies. It does not
-  # share browser cookies with the Vercel origin, so it gets a separate key.
+  session_secret_exists="false"
+elif [[ "${session_secret_exists}" != "true" && "${session_secret_exists}" != "false" ]]; then
+  echo "::error::CLOUDFLARE_SESSION_SECRET_EXISTS must come from authenticated Worker secret-name discovery."
+  exit 1
+fi
+
+if [[ "${session_secret_exists}" == "false" ]]; then
+  # Never copy Vercel's browser-session key to the separate Cloudflare hostname.
+  # If the Worker has no session key yet, create a new random Worker-only key.
   PI_APP_SESSION_SECRET="$(openssl rand -hex 48)"
   export PI_APP_SESSION_SECRET
   printf '::add-mask::%s\n' "${PI_APP_SESSION_SECRET}"
   required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
-  echo "::notice::Generated a unique session-encryption secret for the isolated backup Worker; value hidden."
+  if [[ "${worker_exists}" == "false" ]]; then
+    echo "::notice::Generated a unique session-encryption secret for the first backup Worker; value hidden."
+  else
+    echo "::notice::Existing Worker had no session secret; generated a new isolated Worker-only key; value hidden."
+  fi
 else
-  # Never replace the Cloudflare hostname's existing key with Vercel's key.
-  # Wrangler preserves secrets omitted from --secrets-file on later versions.
+  # Cloudflare confirms this secret name exists; omit it so Wrangler preserves its encrypted value.
   unset PI_APP_SESSION_SECRET || true
   required=(PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
   echo "::notice::Preserving the existing Cloudflare Worker session secret across this version update."
