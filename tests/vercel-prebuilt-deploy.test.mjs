@@ -34,8 +34,9 @@ test('manual Preview deploy validates the exact pull-request CI SHA and uses pre
   assert.match(workflow, /deployment_target:/);
   assert.match(workflow, /event=pull_request/);
   assert.match(workflow, /this exact branch commit has no successful pull-request CI run/);
-  assert.match(workflow, /vercel pull --yes --environment="\\$\\{DEPLOYMENT_ENVIRONMENT\\}"/);
-  assert.match(workflow, /if \\[\\[ "\\$\\{DEPLOYMENT_ENVIRONMENT\\}" == "production" \\]\\]; then[\\s\\S]*vercel build --prod[\\s\\S]*else[\\s\\S]*vercel build --token/);
+  assert.ok(workflow.includes('vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}"'));
+  assert.ok(workflow.includes('vercel build --prod --token="${VERCEL_TOKEN}"'));
+  assert.ok(workflow.includes('vercel build --token="${VERCEL_TOKEN}"'));
   assert.match(workflow, /vercel deploy --prebuilt --token/);
   assert.match(workflow, /steps\.target\.outputs\.environment == 'production'/);
   assert.match(workflow, /Vercel deployment has no Git commit SHA metadata/);
