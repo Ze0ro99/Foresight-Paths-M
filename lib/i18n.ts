@@ -53,6 +53,47 @@ export function getServerLocaleSnapshot(): AppLocale {
   return 'en';
 }
 
+function getBrowserPreferredLocale(preferences: readonly string[]): AppLocale {
+  for (const preference of preferences) {
+    const language = preference.trim().toLowerCase().replace(/_/g, '-').split('-')[0];
+    if (SUPPORTED_LOCALES.includes(language as AppLocale)) {
+      return language as AppLocale;
+    }
+  }
+  return 'en';
+}
+
+/**
+ * Resolve the first-visit locale after hydration. A saved user choice always wins.
+ * Device detection is intentionally not persisted: the browser may change languages
+ * later, while an explicit selection is persisted by setStoredLocale().
+ */
+export function initializeLocaleFromDevice(): AppLocale {
+  if (typeof window === 'undefined') return 'en';
+
+  let savedLocale: string | null = null;
+  try {
+    savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+  } catch {
+    // Browser storage may be restricted; fall back to the device language.
+  }
+
+  const preferences = [
+    ...(Array.isArray(window.navigator.languages) ? window.navigator.languages : []),
+    window.navigator.language,
+  ].filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+
+  const nextLocale = SUPPORTED_LOCALES.includes(savedLocale as AppLocale)
+    ? (savedLocale as AppLocale)
+    : getBrowserPreferredLocale(preferences);
+
+  if (nextLocale !== inMemoryLocale) {
+    inMemoryLocale = nextLocale;
+    localeListeners.forEach((listener) => listener());
+  }
+  return nextLocale;
+}
+
 export function subscribeToLocale(listener: () => void) {
   localeListeners.add(listener);
   if (typeof window !== 'undefined') window.addEventListener('storage', listener);
