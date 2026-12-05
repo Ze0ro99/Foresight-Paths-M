@@ -369,7 +369,7 @@ export function computeAstronomicalTimeContext(
   // Mean synodic phase referenced to the 2000-01-06 new moon epoch.
   // It is suitable for broad phase/illumination context, not eclipse prediction.
   const synodicMonthDays = 29.530588853;
-  const phaseDays = (julianDayUtc - 2_451_550.09765) % synodicMonthDays;
+  const phaseDays = (julianDayUtc - 2_451_550.25972) % synodicMonthDays;
   const lunarAgeDays = (phaseDays + synodicMonthDays) % synodicMonthDays;
   const lunarPhaseFraction = lunarAgeDays / synodicMonthDays;
   const lunarIlluminationPct =
