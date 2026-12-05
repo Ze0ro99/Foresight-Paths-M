@@ -177,6 +177,16 @@ export interface MathEquationStep {
   interpretation: string;
 }
 
+export interface AstronomicalTimeContext {
+  referenceTimestampUtc: string;
+  julianDayUtc: number;
+  solarApparentLongitudeDeg: number;
+  lunarPhaseFraction: number;
+  lunarAgeDays: number;
+  lunarIlluminationPct: number;
+  interpretation: 'timing_context_only_not_causal_evidence';
+}
+
 export interface MathTrajectoryMetrics {
   piConstant: number;
   piPhaseHarmonic: number;
@@ -186,6 +196,7 @@ export interface MathTrajectoryMetrics {
   economistVectorIndex: number;
   nextCascadeRiskPct: number;
   totalGeodesicSpanKm: number;
+  astronomicalContext: AstronomicalTimeContext | null;
   equationSteps: MathEquationStep[];
 }
 
