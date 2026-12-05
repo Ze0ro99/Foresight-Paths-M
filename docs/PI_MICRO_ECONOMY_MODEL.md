@@ -14,7 +14,7 @@
 Every eligible published agent listing has a pricing mode:
 
 1. **Algorithmic (default):** the listing's current reference price is calculated server-side.
-2. **Seller price:** the owner can choose a lower price, or up to 15% above the current reference. The database checks the cap on publication and again immediately before settlement. The browser cannot override it.
+2. **Seller price:** the owner can choose a lower price, or up to 15% above the current reference. The database checks the cap on publication and again immediately before settlement. If the reference changes and the seller's saved amount would exceed 115%, the effective price is automatically clamped to the current 115% limit without taking the listing offline.
 
 Default pricing parameters are stored in the singleton `marketplace_pricing_policy` row:
 - Base: 100 PFOs per normalized workload unit.
