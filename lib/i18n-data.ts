@@ -380,9 +380,9 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
 > = {
   ar: [
     {
-      axis: 'دلالة الثابت الرياضي باي (3.14) والتسعير الحقيقي',
+      axis: 'الثابت الرياضي Pi (3.14) وسياسة عرض القيم',
       myth: 'ترويج تسعيرات كونية ثابتة غير مرتبطة بالسيولة الفعلية بدعوى تفعيل اتفاقيات QFS سرية.',
-      reality: 'الرمز 3.14 تيمّن بالثابت الرياضي وتاريخ التأسيس (14 مارس 2019)، ويعتمد التسعير الواقعي داخل التطبيق على أوراكل السوق الموثق (PiRC-203) وفواصل الحماية السعرية.',
+      reality: 'الرمز 3.14 يشير إلى الثابت الرياضي ويوم Pi (14 مارس 2019). لا يعرض التطبيق أسعار صرف أو تقييمات سوقية أو مكافئات بعملات ورقية؛ وتُعرض أي رسوم خدمة معتمدة بوحدتها الأصلية فقط.',
     },
     {
       axis: 'مرونة شبكة Pi عند انقطاع الإنترنت',
@@ -402,9 +402,9 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
   ],
   en: [
     {
-      axis: 'Pi Constant (3.14) vs Market-Oracle Pricing',
+      axis: 'Pi Constant (3.14) and App Value Display Policy',
       myth: 'Circulating unverified fixed symbolic valuations disconnected from actual liquidity and order books.',
-      reality: 'The 3.14 motif commemorates the mathematical constant and Pi Day (March 14, 2019); live app pricing relies strictly on verified PiRC-203 median oracles and PiRC-254 spread circuit breakers.',
+      reality: 'The 3.14 motif commemorates the mathematical constant and Pi Day (March 14, 2019). The app does not publish market quotes, exchange rates, or fiat equivalents; approved service fees stay in their native units.',
     },
     {
       axis: 'Pi Network Resilience During Outages',
@@ -424,9 +424,9 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
   ],
   fr: [
     {
-      axis: 'Constante Pi (3,14) et Tarification Oracle Réelle',
+      axis: 'Constante Pi (3,14) et politique d’affichage des valeurs',
       myth: 'Promotion de valeurs symboliques fixes déconnectées de la liquidité réelle du marché.',
-      reality: 'La référence 3,14 célèbre la constante mathématique et le Pi Day ; la tarification applicative repose sur l’oracle PiRC-203 et le disjoncteur PiRC-254.',
+      reality: 'La référence 3,14 célèbre la constante mathématique et le Pi Day ; l’application ne publie aucun cours de marché, taux de change ni équivalent en monnaie fiduciaire. Les frais approuvés restent affichés dans leur unité native.',
     },
     {
       axis: 'Résilience Pi Network hors connexion',
@@ -446,9 +446,9 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
   ],
   id: [
     {
-      axis: 'Konstanta Pi (3.14) vs Harga Oracle Pasar Nyata',
+      axis: 'Konstanta Pi (3.14) dan Kebijakan Tampilan Nilai Aplikasi',
       myth: 'Menyebarkan angka valuasi simbolik tetap yang terputus dari likuiditas dan buku pesanan aktual.',
-      reality: 'Angka 3.14 merujuk konstanta matematika & Pi Day (14 Maret 2019); harga di aplikasi wajib mengikuti oracle median PiRC-203 dan pemutus sirkuit PiRC-254.',
+      reality: 'Angka 3.14 merujuk konstanta matematika dan Pi Day (14 Maret 2019). Aplikasi tidak menampilkan kuotasi pasar, nilai tukar, atau ekuivalen mata uang fiat; biaya layanan yang disetujui ditampilkan dalam satuan aslinya.',
     },
     {
       axis: 'Ketahanan Jaringan Pi Saat Internet Terputus',
@@ -468,9 +468,9 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
   ],
   vi: [
     {
-      axis: 'Hằng Số Pi (3.14) và Định Giá Theo Oracle Thị Trường',
+      axis: 'Hằng Số Pi (3.14) và Chính Sách Hiển Thị Giá Trị',
       myth: 'Lan truyền các mức định giá biểu tượng cố định tách rời khỏi thanh khoản và sổ lệnh thực tế.',
-      reality: 'Con số 3.14 kỷ niệm hằng số toán học và Ngày Pi (14/03/2019); định giá thực tế trong ứng dụng dùng oracle PiRC-203 và cầu dao ngắt mạch PiRC-254.',
+      reality: 'Con số 3.14 kỷ niệm hằng số toán học và Ngày Pi (14/03/2019). Ứng dụng không công bố giá thị trường, tỷ giá hoặc giá trị quy đổi sang tiền pháp định; phí dịch vụ đã được phê duyệt chỉ hiển thị theo đơn vị gốc.',
     },
     {
       axis: 'Khả Năng Chịu Đựng Mạng Pi Khi Đứt Cáp Internet',

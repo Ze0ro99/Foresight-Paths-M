@@ -6,7 +6,9 @@ Scope: subscription design, contract provenance, dynamic fee calculation, and Ma
 
 ## Executive decision
 
-**Do not activate recurring Pi billing on Mainnet in this release.** The current official Pi developer documentation states that subscriptions are available only on Pi Testnet on contract v1, and that v1 will be replaced before Mainnet. The PiRC2 redesign is still a Draft pull request. The Mainnet application therefore supports only plan display, non-binding price/fee previews, and future-compatible data design. It must not create allowances, call the Testnet subscription contract, run merchant `process` jobs, or grant paid entitlements.
+**Do not activate native recurring Pi Subscription-contract billing on Mainnet in this release.** The current official Pi developer documentation still states that native subscriptions are available only on Pi Testnet on contract v1, and that v1 will be replaced before Mainnet. Do not call the Testnet subscription contract, create allowances, or run merchant `process` jobs on Mainnet.
+
+Foresight Paths has a separate **app-defined, one-time U2A 30-day pass**. It is not the native recurring Subscription contract and does not auto-renew: each renewal is a new Pioneer-authorized U2A payment in Pi Browser. The product contract is `0.0001 Pi` for 30 days, with manual renewal. The production Supabase entitlement/payment migration is applied and the readiness RPC is reachable, but the registered app's approved Incoming Multisig receiving address is not yet configured; Mainnet payment/approval/ledger flags remain off. Therefore checkout is Preview-only and no paid entitlement can currently be granted through a live Mainnet checkout. All user-facing plan/fee previews use native Pi units only; no USD/USDT or fiat conversion is generated.
 
 Official references:
 - Pi subscription overview: https://developers.minepi.com/docs/subscriptions/Overview
@@ -86,3 +88,13 @@ When Pi publishes its official Mainnet contract and SDK guide, implement against
 - [ ] Implement exact official Mainnet adapter and tests.
 - [ ] Complete wallet-to-Pioneer binding, server-side entitlement verification, cancel/extend/recovery, and process-job security review.
 - [ ] Run approved end-to-end Mainnet tests and obtain separate owner approval before enabling billing.
+
+
+## Current Foresight Paths Mainnet state — 2026-12-05
+
+- Project: `zbnhrfndkonltgvwsiev`.
+- The monthly entitlement and creator-rights migrations are applied; `pi_subscription_ledger_ready()` succeeds and the application readiness endpoint reports the subscription ledger reachable.
+- The 30-day pass is an app-defined U2A purchase, not a native recurring subscription. The Pioneer authorizes with their own Pi wallet; funds are directed to the app's approved Incoming Multisig receiving wallet. These addresses are distinct.
+- `PI_APP_WALLET_ADDRESS` remains unset until the exact public app receiving address is taken from the approved Pi Developer Portal configuration and verified against payment `to_address`.
+- `PI_MAINNET_PAYMENTS_ENABLED`, `PI_MAINNET_PAYMENTS_APPROVED`, `PI_PAYMENT_INTENT_LEDGER_READY`, and `PI_ENTITLEMENT_LEDGER_ENABLED` remain false. No live Mainnet payment test or entitlement grant has been claimed.
+- All monetary previews are Pi-native. No PI/USDT quote, USD conversion, dollar estimate, or market price is part of this subscription interface.
