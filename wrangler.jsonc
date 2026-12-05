@@ -20,6 +20,7 @@
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_PN8KgarN",
     "GEMINI_MODEL": "gemini-3.8-flash",
     "PLATFORM_FEE_BPS": "0",
+    "PI_MAINNET_PAYMENTS_ENABLED": "false",
     "PI_PAYMENTS_ENABLED": "false",
     "PI_PAYMENT_INTENT_LEDGER_READY": "false",
     "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
