@@ -18,7 +18,7 @@ test('rented execution rechecks the creator third-party rental consent', () => {
   assert.match(runAgent, /creator_asset_ownership/);
   assert.match(runAgent, /creator_asset_permissions/);
   assert.match(runAgent, /third_party_rental/);
-  assert.match(runAgent, /permission\.status/);
+  assert.match(runAgent, /\.eq\("status", "granted"\)/);
   assert.match(runAgent, /isMainnetReadOnlyAgentTemplate/);
 });
 
