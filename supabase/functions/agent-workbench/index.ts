@@ -871,16 +871,20 @@ async function hermesRewardsStatus(admin: any, uid: string) {
   const awardedIds = [...awarded.keys()];
   const attestationsResult = awardedIds.length
     ? await admin.from("hermes_runtime_attestations")
-        .select("receipt_id,task_verified,verification_status")
+        .select("receipt_id,task_reference,task_verified,verification_status")
         .in("receipt_id", awardedIds)
     : { data: [], error: null };
   if (attestationsResult.error) return json({ ok: false, error: "Hermes attestation progress is not available." }, 503);
-  const verifiedTasks = new Set((attestationsResult.data || [])
-    .filter((row: any) => row.verification_status === "verified" && row.task_verified === true)
-    .map((row: any) => row.receipt_id));
-  const taskCount = receipts.filter((row: any) =>
-    row.event_type === "task_completed" && awarded.has(row.id) && verifiedTasks.has(row.id)
-  ).length;
+  const completedReceiptIds = new Set(receipts
+    .filter((row: any) => row.event_type === "task_completed" && awarded.has(row.id))
+    .map((row: any) => row.id));
+  const verifiedTaskReferences = new Set((attestationsResult.data || [])
+    .filter((row: any) => row.verification_status === "verified"
+      && row.task_verified === true
+      && completedReceiptIds.has(row.receipt_id)
+      && typeof row.task_reference === "string")
+    .map((row: any) => row.task_reference));
+  const taskCount = verifiedTaskReferences.size;
   const totalAwarded = ledger.filter((row: any) => row.award_state === "awarded")
     .reduce((total: bigint, row: any) => total + BigInt(String(row.pfo_awarded || "0")), 0n);
   const now = Date.now();
