@@ -219,3 +219,59 @@ test('buildFullScenarioDossier constructs complete 3-stage scenario for both new
   assert.equal(forecastDossier.stages.length, 3);
   assert.equal(forecastDossier.filmScene.act, 'III');
 });
+
+
+test('only documented and plausible events contribute to scenario weights', () => {
+  const base = buildDeterministicEventAnalysis({
+    title: 'Verified infrastructure incident',
+    summary: 'A source-backed technical incident with independently checkable records.',
+    sector: 'telecom',
+    track: 'osint',
+    threatMechanism: 'infrastructure_failure',
+    platformLayer: 'cloud_routing',
+    city: 'Amman',
+    lat: 31.95,
+    lng: 35.91,
+    sourceName: 'Public incident report',
+    reliabilityGrade: 'A1',
+    epistemicTier: 'documented',
+    spofNode: 'regional route',
+    parentEventId: null,
+    marketImpactBps: 80,
+    latencySpikeMs: 240,
+    disinfoVelocity: 20,
+  }, 99, 1);
+
+  const documented = computeScenarioProbabilities([{ ...base, epistemicTier: 'documented' }]);
+  const plausible = computeScenarioProbabilities([{ ...base, epistemicTier: 'plausible' }]);
+  const symbolic = computeScenarioProbabilities([{ ...base, epistemicTier: 'symbolic' }]);
+  const speculative = computeScenarioProbabilities([{ ...base, epistemicTier: 'speculative' }]);
+  const disputed = computeScenarioProbabilities([{ ...base, epistemicTier: 'disputed' }]);
+  const unclassified = computeScenarioProbabilities([{ ...base, epistemicTier: undefined as never }]);
+  const baseline = computeScenarioProbabilities([]);
+
+  assert.equal(documented.evidenceBackedEventCount, 1);
+  assert.equal(plausible.evidenceBackedEventCount, 1);
+  assert.equal(documented.excludedNonEmpiricalEventCount, 0);
+  assert.equal(documented.isCalibrated, false);
+  assert.equal(symbolic.evidenceBackedEventCount, 0);
+  assert.equal(speculative.evidenceBackedEventCount, 0);
+  assert.equal(disputed.evidenceBackedEventCount, 0);
+  assert.equal(unclassified.evidenceBackedEventCount, 0);
+  assert.equal(symbolic.excludedNonEmpiricalEventCount, 1);
+  assert.equal(speculative.excludedNonEmpiricalEventCount, 1);
+  assert.equal(disputed.excludedNonEmpiricalEventCount, 1);
+  assert.equal(unclassified.excludedNonEmpiricalEventCount, 1);
+
+  assert.equal(symbolic.adaptation, baseline.adaptation);
+  assert.equal(symbolic.fragmentation, baseline.fragmentation);
+  assert.equal(symbolic.fragility, baseline.fragility);
+  assert.equal(symbolic.contagionRiskBps, 0);
+  assert.equal(symbolic.disinfoPressure, 0);
+  assert.equal(symbolic.resilienceIndex, baseline.resilienceIndex);
+
+  assert.equal(documented.adaptation, plausible.adaptation);
+  assert.equal(documented.fragmentation, plausible.fragmentation);
+  assert.equal(documented.fragility, plausible.fragility);
+  assert.ok(documented.contagionRiskBps > baseline.contagionRiskBps);
+});
