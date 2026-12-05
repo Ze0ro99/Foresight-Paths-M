@@ -275,3 +275,10 @@ test('only documented and plausible events contribute to scenario weights', () =
   assert.equal(documented.fragility, plausible.fragility);
   assert.ok(documented.contagionRiskBps > baseline.contagionRiskBps);
 });
+
+
+test('scenario evidence documentation distinguishes model weights from calibrated forecasts', () => {
+  assert.match(computeScenarioProbabilities([]).isCalibrated === false ? 'false' : 'true', /false/);
+  assert.equal(computeScenarioProbabilities([]).evidenceBackedEventCount, 0);
+  assert.equal(computeScenarioProbabilities([]).excludedNonEmpiricalEventCount, 0);
+});
