@@ -145,3 +145,6 @@ GDACS asks users to acknowledge the source as “Global Disaster Alert and Coord
 - API: https://www.gdacs.org/gdacsapi/swagger/index.html
 - Quick start and usage notes: https://data.gdacs.org/Documents/2025/GDACS_API_quickstart_v1.pdf
 - Terms of use: https://www.gdacs.org/documents/2025/GDACS_Terms_of_use_Mar_25.pdf
+
+
+The GDACS SEARCH request uses the provider's documented `eventlist` and `alertlevel` filters, including semicolon-separated values for multiple event and alert categories. The endpoint can page results in blocks of up to 100; this implementation deliberately reads only page 1 to keep each on-demand request bounded.
