@@ -16,9 +16,11 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production remains on v2.0.4 at commit `ef5a0f0649f6d1b42be71d3083f2c4449d3bd6347199fb00cedb99c3b989eff0`; its CI, Vercel production deployment, and Cloudflare backup deployment passed. Version v2.0.5 is being prepared in [PR #74](https://github.com/Ze0ro99/Foresight-Paths-M/pull/74) and is **not merged or deployed**. It adds capped PFO pricing for eligible user-owned agent listings and a disabled-by-default, attestation-gated Hermes reward model with partial-work PFO credit and a three-month entitlement after 100 verified completed tasks.
+> **Release status — 6 December 2026:** Production is on v2.0.5 at commit `5e390cba05f25c13a40777634fbc91d82fe58f51b25ab8290f0a88fa2fb6bb74`; CI, Vercel production deployment, and the Cloudflare backup Worker deployment passed. Version v2.0.6 is being prepared in [PR #75](https://github.com/Ze0ro99/Foresight-Paths-M/pull/75) to connect independently verified Hermes three-month entitlements to the same Premium access gates as a completed Pi monthly pass.
 >
-> Pi Mainnet payments remain fail-closed pending a real Pi Browser U2A verification. Hermes rewards remain disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. The current agent workload value is a normalized data-processing proxy, not hardware CPU/GPU or energy usage. Smart-contract sale/rental is not available: the catalogue currently contains draft templates, not owner-verified deployed contract assets. No FPO mint or withdrawal is enabled.
+> Hermes rewards remain disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. Its provisional policy is 1 PFO per independently verified compute unit, daily limits of 50 receipts/1,000 units, and a free three-month entitlement after 100 verified completed tasks. Agent marketplace pricing is live for eligible agent rentals only; agent sale/ownership transfer and smart-contract sale/rental are not available. The current workload measure is a normalized data-processing proxy, not hardware CPU/GPU or energy use.
+>
+> Pi Mainnet payments remain fail-closed pending a real Pi Browser U2A verification. PFOs are internal points; creator PFO credits are accounting only. No FPO mint or withdrawal is enabled.
 
 ## Product
 
