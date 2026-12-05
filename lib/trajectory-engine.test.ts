@@ -7,6 +7,7 @@ import {
   buildTrajectoryGraph,
   computeGeodesicArcs,
   computeGreatCircleKm,
+  computeAstronomicalTimeContext,
   computePiTrajectoryMetrics,
   computePlatformImpactMatrix,
   computeScenarioProbabilities,
@@ -91,6 +92,41 @@ test('computePiTrajectoryMetrics uses Pi (3.14159...) and produces valid bounded
     assert.ok(Math.abs(fc.projectedCoords.lat) <= 90);
     assert.ok(Math.abs(fc.projectedCoords.lng) <= 180);
   }
+});
+
+test('astronomical context is derived only from full timestamps and never inferred from time-only labels', () => {
+  const newMoon = computeAstronomicalTimeContext('2000-01-06T18:14:00Z');
+  assert.ok(newMoon);
+  assert.ok(newMoon.lunarIlluminationPct < 1);
+  assert.ok(newMoon.lunarAgeDays < 0.01);
+  assert.equal(newMoon.interpretation, 'timing_context_only_not_causal_evidence');
+
+  const fullMoon = computeAstronomicalTimeContext('2000-01-21T04:40:00Z');
+  assert.ok(fullMoon);
+  assert.ok(fullMoon.lunarIlluminationPct > 99);
+
+  const equinox = computeAstronomicalTimeContext('2024-03-20T03:06:00Z');
+  assert.ok(equinox);
+  assert.ok(equinox.solarApparentLongitudeDeg < 2 || equinox.solarApparentLongitudeDeg > 358);
+
+  assert.equal(computeAstronomicalTimeContext('08:14:02 UTC'), null);
+  assert.equal(computeAstronomicalTimeContext('not-a-date'), null);
+
+  const baseline = computePiTrajectoryMetrics(
+    SEED_EVENTS.slice(0, 1),
+    SEMIOTIC_MARKERS,
+    computeScenarioProbabilities(SEED_EVENTS.slice(0, 1))
+  );
+  assert.equal(baseline.astronomicalContext, null);
+
+  const datedEvent = { ...SEED_EVENTS[0], timestamp: '2024-03-20T03:06:00Z' };
+  const datedMetrics = computePiTrajectoryMetrics(
+    [datedEvent],
+    SEMIOTIC_MARKERS,
+    computeScenarioProbabilities([datedEvent])
+  );
+  assert.ok(datedMetrics.astronomicalContext);
+  assert.ok(datedMetrics.equationSteps.some((step) => step.id === 'eq-astronomical-time'));
 });
 
 test('computeGreatCircleKm and computeGeodesicArcs accurately calculate spherical spans', () => {
