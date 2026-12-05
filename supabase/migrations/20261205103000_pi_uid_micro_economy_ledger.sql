@@ -306,6 +306,16 @@ begin
     fpo_redeemable_earnings = public.user_wallets.fpo_redeemable_earnings + excluded.fpo_redeemable_earnings,
     updated_at = now();
 
+  -- Keep a creator-side ledger row as well as the renter debit receipt.
+  insert into public.pi_economy_ledger(
+    pi_uid, counterparty_pi_uid, action_type, listing_id, idempotency_key,
+    fpo_redeemable_delta, metadata
+  ) values (
+    v_creator_pi_uid, p_renter_pi_uid, 'marketplace_rental_earning',
+    p_listing_id, gen_random_uuid(), v_creator_earnings_fpo,
+    jsonb_build_object('renter_idempotency_key', p_idempotency_key, 'price_pfos', v_price_pfos)
+  );
+
   update public.treasury_buckets
   set operations_compute_gas_fpo = operations_compute_gas_fpo + v_bucket_each_fpo,
       permanently_locked_liquidity_fpo = permanently_locked_liquidity_fpo + v_bucket_each_fpo,
