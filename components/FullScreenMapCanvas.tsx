@@ -205,7 +205,7 @@ export default function FullScreenMapCanvas({
   const [selectedAfricanCountry, setSelectedAfricanCountry] = useState<string | null>(null);
   const [zoomMult, setZoomMult] = useState(1);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  const [mapLibreEnabled, setMapLibreEnabled] = useState(false);
+  const [mapLibreEnabled, setMapLibreEnabled] = useState(true);
   const [satelliteImageryEnabled, setSatelliteImageryEnabled] = useState(false);
   const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
