@@ -19,7 +19,7 @@ alter table public.creator_asset_audit
   add constraint creator_asset_audit_event_type_check
   check (event_type in (
     'ownership_attested','permission_granted','permission_revoked',
-    'ownership_withdrawn','ownership_transferred'
+    'ownership_withdrawn','ownership_transferred','ownership_disputed'
   )),
   add constraint creator_asset_audit_scope_check
   check (scope is null or scope in (
@@ -161,7 +161,7 @@ begin
 
   insert into public.creator_asset_audit(owner_pi_uid,asset_id,event_type,details)
   values (
-    old.owner_pi_uid,v_asset.id,'ownership_withdrawn',
+    old.owner_pi_uid,v_asset.id,'ownership_disputed',
     jsonb_build_object('reason','snapshot_changed','previous_fingerprint_sha256',v_asset.fingerprint_sha256)
   );
 
