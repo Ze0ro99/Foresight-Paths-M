@@ -1,16 +1,16 @@
 # Pi Mainnet Payment Release Gates
 
-This is a safety and engineering checklist, not a claim that the payment system is live.
+This is a safety and engineering checklist, not a claim that the payment system is live. U2A is a Pioneer-to-app payment: the Pioneer authorizes the payment in Pi Browser from their own wallet; the app's approved Incoming Multisig receiving wallet is the destination. The developer app receiving wallet is separate from the Pioneer’s mined balance.
 
 ## Required protocol flow
 
 1. Frontend obtains Pi identity from official SDK. Add `payments` scope only for an approved payment screen.
-2. Create a U2A payment through the SDK with a server-defined plan and payment identifier metadata.
+2. Create a U2A payment through the SDK with a server-defined Pi-denominated plan and payment identifier metadata; no fiat conversion or external exchange-rate assumption belongs in the app.
 3. Send the SDK payment ID to the backend over same-origin HTTPS.
 4. Backend verifies authenticated Pioneer session and calls official Pi Platform API approval endpoint using server-only API key.
 5. SDK completes user wallet confirmation/submission.
 6. Backend calls Pi Platform API completion endpoint with the payment ID and transaction ID.
-7. Backend reads the payment back from Pi Platform API and validates the final state.
+7. Backend reads the payment back from Pi Platform API and validates the final state, including user UID, network, memo, plan metadata, amount, and exact `to_address` match with the approved app Incoming Multisig receiving address.
 8. Backend inserts payment/txid into a durable ledger under unique constraints and grants entitlement transactionally.
 9. Return receipt and entitlement state only after ledger success; otherwise return a recoverable pending state and reconcile without asking user to pay twice.
 
