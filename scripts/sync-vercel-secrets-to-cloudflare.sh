@@ -4,6 +4,7 @@ umask 077
 
 : "${RUNNER_TEMP:?RUNNER_TEMP is required}"
 : "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
+: "${GITHUB_ENV:?GITHUB_ENV is required to pass verified values to later build steps}"
 
 required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
 optional=(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED)
@@ -12,13 +13,22 @@ missing=()
 for name in "${required[@]}"; do
   value="${!name:-}"
   if [[ -z "${value}" ]]; then
+    fallback_name="GH_FALLBACK_${name}"
+    value="${!fallback_name:-}"
+    if [[ -n "${value}" ]]; then
+      printf -v "${name}" "%s" "${value}"
+      export "${name}"
+      echo "::notice::${name}: using the configured Actions fallback (value hidden)."
+    fi
+  fi
+  if [[ -z "${value}" ]]; then
     missing+=("${name}")
   fi
 done
 
 if (( ${#missing[@]} > 0 )); then
-  printf '::error::Missing GitHub Actions repository secrets required for Cloudflare Mainnet runtime: %s\n' "${missing[*]}"
-  echo "::notice::Add each value under Settings → Secrets and variables → Actions. Do not paste secrets into chat or commit them."
+  printf '::error::Missing runtime values after Vercel Production env run and Actions fallback: %s\n' "${missing[*]}"
+  echo "::notice::Keep values in Vercel Production where possible. Add only a missing fallback under Settings → Secrets and variables → Actions; never paste secrets into chat or commit them."
   exit 1
 fi
 
@@ -64,9 +74,25 @@ for name in "${required[@]}" "${optional[@]}"; do
     if [[ "${is_optional}" == "true" ]]; then
       continue
     fi
-    echo "::error::Required runtime secret ${name} is empty."
+    echo "::error::Required runtime value ${name} is empty after Vercel Production env run and fallback resolution."
     exit 1
   fi
+
+  if [[ "${value}" == *$'\n'* || "${value}" == *$'\r'* ]]; then
+    echo "::error::Runtime variable ${name} must be a single-line value."
+    exit 1
+  fi
+
+  printf '::add-mask::%s\n' "${value}"
+  delimiter="ghadelimiter_$(openssl rand -hex 16)"
+  while [[ "${value}" == *"${delimiter}"* ]]; do
+    delimiter="ghadelimiter_$(openssl rand -hex 16)"
+  done
+  {
+    printf '%s<<%s\n' "${name}" "${delimiter}"
+    printf '%s\n' "${value}"
+    printf '%s\n' "${delimiter}"
+  } >> "${GITHUB_ENV}"
 
   temp_file="${secrets_file}.tmp"
   jq --arg key "${name}" --arg value "${value}" '. + {($key): $value}' \
@@ -75,9 +101,6 @@ for name in "${required[@]}" "${optional[@]}"; do
   unset value
 done
 
-for name in "${required[@]}"; do
-  jq -e --arg key "${name}" 'has($key)' "${secrets_file}" >/dev/null
-done
-
+chmod 600 "${GITHUB_ENV}"
 echo "::notice::All required Mainnet runtime secrets were validated; values remain hidden."
 echo "file=${secrets_file}" >> "${GITHUB_OUTPUT}"
