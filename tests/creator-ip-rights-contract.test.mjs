@@ -95,7 +95,7 @@ test('creator UI exposes five locales, requires an ownership attestation, and ke
   assert.match(panel, /copy\.revoke/);
   assert.match(panel, /registryAvailable/);
   assert.match(panel, /disabled=\{!token \|\| !registryAvailable/);
-  assert.match(panel, /No platform or third-party use is activated in this release|لا يتم تفعيل أي استخدام للمنصة أو للغير/);
+  assert.match(panel, /Permanent sale transfers the saved-agent record inside this application|إذن البيع الدائم ينقل سجل الوكيل داخل التطبيق فقط/);
   assert.match(panel, /copy\.withdrawWarning/);
   assert.match(panel, /permanent_transfer/);
   assert.match(panel, /eventOwnershipTransferred/);
