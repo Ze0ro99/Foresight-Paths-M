@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
   url.searchParams.set('catalog_status', 'eq.available_draft');
   url.searchParams.set('order', 'estimated_compute_units.asc,ordinal.asc');
   url.searchParams.set('limit', String(limit));
+  url.searchParams.set('offset', String(offset));
   if (kind) url.searchParams.set('catalog_kind', 'eq.' + kind);
   if (query) url.searchParams.set('title', 'ilike.*' + query.replace(/[,*()]/g, ' ') + '*');
 
@@ -33,7 +34,6 @@ export async function GET(request: NextRequest) {
         apikey: key,
         Accept: 'application/json',
         Prefer: 'count=exact',
-        Range: String(offset) + '-' + String(offset + limit - 1),
       },
       cache: 'no-store',
       signal: AbortSignal.timeout(7000),
