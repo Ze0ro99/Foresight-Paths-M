@@ -8,7 +8,7 @@ The catalogue contains 30,000 blueprints: 10,000 AI-agent blueprints, 10,000 sma
 
 The proposed reward design credits internal PFOs in proportion to independently attested work:
 - 1 PFO point per independently verified compute unit.
-- A `task_progress` receipt may represent a partial amount of work; each uniquely identified work segment earns only the units independently attested for that segment. A later completion receipt must identify a non-overlapping segment, so the same work cannot be rewarded twice.
+- A `task_progress` receipt may represent a partial amount of work; each uniquely identified work segment earns only the units independently attested for that segment. A later completion receipt must identify a non-overlapping segment, so the same work cannot be rewarded twice. A partial receipt can never set the completed-task flag.
 - Per device limits remain 50 receipts and 1,000 compute units per calendar day.
 - Heartbeats are not rewardable.
 - A free three-month subscription entitlement is granted after 100 independently verified completed tasks.
