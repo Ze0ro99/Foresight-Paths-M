@@ -718,7 +718,6 @@ async function marketplacePublish(admin: any, uid: string, username: string | nu
     const code = String(error?.message || "");
     if (code.includes("AGENT_NOT_OWNED_OR_NOT_MARKETPLACE_ELIGIBLE")) return json({ ok: false, error: "This agent is not eligible for marketplace publication." }, 409);
     if (code.includes("UNSUPPORTED_") || code.includes("INVALID_CAPABILITY")) return json({ ok: false, error: "The capability list includes an unsupported permission." }, 400);
-    if (code.includes("SELLER_PRICE_EXCEEDS_15_PERCENT_CAP")) return json({ ok: false, error: "Seller price may not exceed 15% above the current algorithmic reference price." }, 409);
     if (code.includes("INVALID_MARKETPLACE_PRICING")) return json({ ok: false, error: "The pricing configuration is invalid." }, 400);
     return json({ ok: false, error: "The listing could not be published. Verify that the fair PFO pricing migration is deployed." }, 503);
   }
