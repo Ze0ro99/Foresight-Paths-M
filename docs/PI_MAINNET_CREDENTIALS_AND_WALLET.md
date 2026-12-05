@@ -17,15 +17,11 @@ Do not rotate this value simply to copy it somewhere. Changing it invalidates ex
 
 ### Only when the optional Cloudflare backup is enabled
 
-The Cloudflare backup Worker must use the same session encryption key as Vercel if it is expected to read the same app session cookies. If the existing Vercel value cannot be retrieved, create a new random value on a trusted local machine:
+The backup is deployed on its own `workers.dev` hostname, separate from the Vercel production hostname. The Pi app and OAuth cookies are set without a `Domain` attribute, making them host-only: the browser does not send Vercel cookies to the Cloudflare hostname. Each hostname therefore has its own encrypted session-cookie boundary.
 
-```bash
-openssl rand -base64 48
-```
+The Cloudflare bootstrap workflow generates a separate cryptographically random `PI_APP_SESSION_SECRET` on the first deployment and uploads it as an encrypted Worker secret. It does not copy, display, or rotate the existing Vercel secret, and it does not require a GitHub Actions secret with that name. For later versions the secret is intentionally omitted from the upload; Wrangler preserves Worker secrets not included in the secrets file. Users visiting the backup hostname will authenticate there independently.
 
-Then set that exact newly generated value as a Sensitive Production variable in Vercel named `PI_APP_SESSION_SECRET`, and as a repository Actions secret with the same name in GitHub. Never paste it into this repository or into a chat. Deploy Vercel after the rotation and expect existing sessions to require a fresh Pi login.
-
-Cloudflare is an optional backup, not the primary production host. Leave `CLOUDFLARE_BACKUP_DEPLOY_ENABLED` unset or `false` unless all required Cloudflare credentials and runtime secrets are provisioned. A manual workflow dispatch is also skipped while this opt-in variable is not `true`.
+This separation applies only while the backup remains on its distinct `workers.dev` hostname. A future migration that serves the same hostname/cookies from Cloudflare would need a deliberate session-key migration plan and owner approval; do not point the Pi Developer Portal to Cloudflare as part of this backup deployment.
 
 ## 2. `PINETWORK_API_KEY`
 
