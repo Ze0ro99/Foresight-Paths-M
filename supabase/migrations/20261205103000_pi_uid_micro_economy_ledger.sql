@@ -20,10 +20,10 @@ create table if not exists public.user_wallets (
 
 create table if not exists public.treasury_buckets (
   id boolean primary key default true check (id),
-  operations_compute_gas_pfo numeric(38,10) not null default 0 check (operations_compute_gas_pfo >= 0),
-  permanently_locked_liquidity_pfo numeric(38,10) not null default 0 check (permanently_locked_liquidity_pfo >= 0),
-  community_rewards_pfo numeric(38,10) not null default 0 check (community_rewards_pfo >= 0),
-  research_development_pfo numeric(38,10) not null default 0 check (research_development_pfo >= 0),
+  operations_compute_gas_fpo numeric(38,10) not null default 0 check (operations_compute_gas_fpo >= 0),
+  permanently_locked_liquidity_fpo numeric(38,10) not null default 0 check (permanently_locked_liquidity_fpo >= 0),
+  community_rewards_fpo numeric(38,10) not null default 0 check (community_rewards_fpo >= 0),
+  research_development_fpo numeric(38,10) not null default 0 check (research_development_fpo >= 0),
   total_pfos_burned bigint not null default 0 check (total_pfos_burned >= 0),
   total_fpo_burned numeric(30,8) not null default 0 check (total_fpo_burned = 0),
   fpo_burn_bps integer not null default 0 check (fpo_burn_bps = 0),
@@ -193,10 +193,10 @@ begin
   -- at 10,000 PFO per FPO; divide every utility fee into exact 25% buckets.
   v_bucket := p_cost_pfos::numeric * 250000;
   update public.treasury_buckets
-  set operations_compute_gas_pfo = operations_compute_gas_pfo + v_bucket,
-      permanently_locked_liquidity_pfo = permanently_locked_liquidity_pfo + v_bucket,
-      community_rewards_pfo = community_rewards_pfo + v_bucket,
-      research_development_pfo = research_development_pfo + v_bucket,
+  set operations_compute_gas_fpo = operations_compute_gas_fpo + v_bucket,
+      permanently_locked_liquidity_fpo = permanently_locked_liquidity_fpo + v_bucket,
+      community_rewards_fpo = community_rewards_fpo + v_bucket,
+      research_development_fpo = research_development_fpo + v_bucket,
       total_pfos_burned = total_pfos_burned + p_cost_pfos,
       updated_at = now()
   where id = true;
@@ -307,10 +307,10 @@ begin
     updated_at = now();
 
   update public.treasury_buckets
-  set operations_compute_gas_pfo = operations_compute_gas_pfo + v_bucket_each_fpo,
-      permanently_locked_liquidity_pfo = permanently_locked_liquidity_pfo + v_bucket_each_fpo,
-      community_rewards_pfo = community_rewards_pfo + v_bucket_each_fpo,
-      research_development_pfo = research_development_pfo + v_bucket_each_fpo,
+  set operations_compute_gas_fpo = operations_compute_gas_fpo + v_bucket_each_fpo,
+      permanently_locked_liquidity_fpo = permanently_locked_liquidity_fpo + v_bucket_each_fpo,
+      community_rewards_fpo = community_rewards_fpo + v_bucket_each_fpo,
+      research_development_fpo = research_development_fpo + v_bucket_each_fpo,
       total_pfos_burned = total_pfos_burned + v_price_pfos,
       updated_at = now()
   where id = true;
@@ -460,3 +460,57 @@ grant execute on function public.process_utility_action(text,text,bigint,uuid) t
 grant execute on function public.process_marketplace_rental(text,uuid,uuid) to service_role;
 grant execute on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) to service_role;
 grant execute on function public.get_pi_economy_wallet_summary(text) to service_role;
+
+
+-- Atomic publication wrapper: preserves the legacy zero-stroop compatibility
+-- column but exposes and activates only the independent PFO price record.
+create or replace function public.publish_agent_marketplace_pfo_listing(
+  p_owner_pi_uid text,
+  p_agent_id uuid,
+  p_public_title text,
+  p_public_summary text,
+  p_category text,
+  p_capability_manifest jsonb,
+  p_billing_period text,
+  p_license_code text,
+  p_creator_label text,
+  p_price_pfos bigint,
+  p_creator_share_bps integer default 7000
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_listing_id uuid;
+begin
+  if p_price_pfos is null or p_price_pfos <= 0
+     or p_creator_share_bps is null or p_creator_share_bps not between 0 and 10000 then
+    raise exception 'INVALID_PFO_PRICING';
+  end if;
+
+  v_listing_id := public.publish_agent_marketplace_listing(
+    p_owner_pi_uid, p_agent_id, p_public_title, p_public_summary, p_category,
+    p_capability_manifest, 0, p_billing_period, p_license_code, p_creator_label
+  );
+
+  perform public.set_agent_marketplace_pfo_price(
+    p_owner_pi_uid, v_listing_id, p_price_pfos, p_creator_share_bps
+  );
+
+  return v_listing_id;
+end
+$function$;
+
+
+
+grant select, insert, update, delete on public.user_wallets, public.treasury_buckets,
+  public.pi_economy_ledger, public.agent_marketplace_pfo_pricing,
+  public.pi_economy_reward_approvals to service_role;
+grant usage, select on sequence public.pi_economy_ledger_id_seq to service_role;
+revoke all on function public.publish_agent_marketplace_pfo_listing(
+  text,uuid,text,text,text,jsonb,text,text,text,bigint,integer
+) from public, anon, authenticated;
+grant execute on function public.publish_agent_marketplace_pfo_listing(
+  text,uuid,text,text,text,jsonb,text,text,text,bigint,integer
+) to service_role;
