@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
 import { isProtectedPathname } from '@/lib/supabase/protected-paths.mjs';
+import { resolveSupabaseConnectOrigin } from '@/lib/supabase/trusted-origin.mjs';
 
 function applySecurityHeaders(
   response: NextResponse,
@@ -25,6 +26,9 @@ function copyCookies(source: NextResponse, target: NextResponse) {
 
 export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
+  const supabaseConnectOrigin = resolveSupabaseConnectOrigin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL,
+  );
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -35,7 +39,7 @@ export async function middleware(request: NextRequest) {
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "font-src 'self' data: https://tiles.openfreemap.org",
-    "connect-src 'self' https://socialchain.app https://api.minepi.com https://zbnhrfndkonltgvwsiev.supabase.co https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov",
+    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov`,
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     'upgrade-insecure-requests',
   ].join('; ');

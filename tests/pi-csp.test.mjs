@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('Pi browser CSP uses a request nonce and explicit Mainnet origins', async () => {
+test('Pi Browser CSP uses a request nonce and environment-specific trusted origins', async () => {
   const middleware = await readFile(new URL('../middleware.ts', import.meta.url), 'utf8');
   const nextConfig = await readFile(new URL('../next.config.ts', import.meta.url), 'utf8');
-  const scriptSrc = middleware.match(/`script-src[^\`]+`/)?.[0] ?? '';
-  const connectSrc = middleware.match(/"connect-src[^"]+"/)?.[0] ?? '';
+  const scriptSrc = middleware.match(/\x60script-src[^\x60]+\x60/)?.[0] ?? '';
+  const connectSrc = middleware.match(/\x60connect-src[^\x60]+\x60/)?.[0] ?? '';
   const frameAncestors = middleware.match(/"frame-ancestors[^"]+"/)?.[0] ?? '';
 
   assert.match(middleware, /crypto\.randomUUID\(\)/);
@@ -16,8 +16,9 @@ test('Pi browser CSP uses a request nonce and explicit Mainnet origins', async (
   assert.match(connectSrc, /'self'/);
   assert.match(connectSrc, /https:\/\/socialchain\.app/);
   assert.match(connectSrc, /https:\/\/api\.minepi\.com/);
-  assert.match(connectSrc, /https:\/\/zbnhrfndkonltgvwsiev\.supabase\.co/);
-  assert.doesNotMatch(connectSrc, /mlrbbnjoczpfmbgewgrm/);
+  assert.match(connectSrc, /\$\{supabaseConnectOrigin\}/);
+  assert.match(middleware, /resolveSupabaseConnectOrigin\(\s*process\.env\.NEXT_PUBLIC_SUPABASE_URL \?\? process\.env\.SUPABASE_URL/);
+  assert.doesNotMatch(connectSrc, /supabase\.co/);
   assert.doesNotMatch(connectSrc, /\*/);
   assert.doesNotMatch(connectSrc, /backend\.appstudio/);
   assert.match(frameAncestors, /https:\/\/\*\.pinet\.com/);
@@ -26,4 +27,5 @@ test('Pi browser CSP uses a request nonce and explicit Mainnet origins', async (
   assert.doesNotMatch(frameAncestors, /(^|\s)\*(\s|;|$)/);
   assert.match(middleware, /pi-app-validation\.txt/);
   assert.match(middleware, /validation-key\.txt/);
+  assert.match(nextConfig, /reactStrictMode: true/);
 });

@@ -33,6 +33,7 @@ const TEXT_FIELD_LIMITS: Record<string, Record<string, number>> = {
   scenario_snapshots: { title: 240, narrative: 900, horizon: 80, evidence_class: 40 },
   source_registry: { source_key: 80, display_name: 120, source_type: 60, coverage_note: 500 },
   agent_templates: { template_key: 80, name: 120, description: 700, category: 80, capability_level: 40, safety_notes: 700 },
+  agent_catalog_templates: { catalog_key: 100, catalog_kind: 40, category: 80, title: 200, description: 700, compute_tier: 40, pricing_status: 40 },
 };
 
 function sanitizePublicRows(table: string, rows: unknown[]) {
@@ -77,6 +78,15 @@ const DATASETS = {
     order: 'source_type.asc',
     filters: () => ({ enabled: 'eq.true' }),
   },
+  get_agent_catalog_drafts: {
+    table: 'agent_catalog_templates',
+    select: 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,testnet_enabled,mainnet_enabled',
+    order: 'catalog_kind.asc,ordinal.asc',
+    filters: (args: { catalogKind?: string }) => ({
+      catalog_status: 'eq.available_draft',
+      ...(args.catalogKind ? { catalog_kind: 'eq.' + args.catalogKind } : {}),
+    }),
+  },
   get_read_only_agent_templates: {
     table: 'agent_templates',
     select: 'template_key,name,description,category,capability_level,mainnet_enabled,safety_notes',
@@ -107,6 +117,7 @@ async function readPublicDataset(
   order: string,
   limit: number,
   filters: Record<string, string>,
+  offset = 0,
 ) {
   const config = getPublicSupabaseConfig();
   if (!config) throw new Error('public_data_unavailable');
@@ -115,6 +126,7 @@ async function readPublicDataset(
   url.searchParams.set('select', select);
   url.searchParams.set('order', order);
   url.searchParams.set('limit', String(limit));
+  if (offset > 0) url.searchParams.set('offset', String(offset));
   for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
 
   const response = await fetch(url, {
@@ -288,7 +300,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const datasetArgs = normalized.value as { limit: number; category?: string; evidenceClass?: string };
+      const datasetArgs = normalized.value as { limit: number; offset?: number; category?: string; evidenceClass?: string; catalogKind?: string };
       const filters = dataset.filters(datasetArgs as never) as Record<string, string>;
       const rows = await readPublicDataset(
         dataset.table,
@@ -296,11 +308,15 @@ export async function POST(request: NextRequest) {
         dataset.order,
         datasetArgs.limit,
         filters,
+        datasetArgs.offset ?? 0,
       );
+      const offset = datasetArgs.offset ?? 0;
       return toolResult(body.id as string | number | null, {
         records: sanitizePublicRows(dataset.table, rows),
         count: rows.length,
         limit: datasetArgs.limit,
+        offset,
+        nextOffset: rows.length === datasetArgs.limit && offset + rows.length < 30000 ? offset + rows.length : null,
         source: 'Supabase public read-only dataset',
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
       }, responseProtocol);

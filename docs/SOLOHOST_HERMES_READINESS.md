@@ -13,6 +13,7 @@ Status: **Hermes SoloHost package updated with a read-only Foresight MCP connect
 - The package has a local Docker Model Runner mode, a native Gemini provider mode, and a custom HTTPS OpenAI-compatible provider mode.
 - The SoloHost form does not request Pi Mainnet API credentials, Pi wallet seeds, signing keys, or Supabase elevated keys.
 - The package connects to the hosted app only through `https://foresight-paths-mainnet.vercel.app/api/mcp`, a public read-only MCP endpoint. It has no direct Supabase connection and receives no elevated keys.
+- The MCP allowlist includes `get_agent_catalog_drafts`, which reads only public `available_draft` metadata from the 30,000-item catalogue, returns at most 30 items per call, and accepts only the three fixed blueprint-family filters. It cannot save private drafts or execute anything.
 
 ## Hermes image and provider references
 

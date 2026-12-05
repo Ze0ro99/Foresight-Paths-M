@@ -111,6 +111,7 @@ services:
                     "get_source_status",
                     "get_scenario_forecasts",
                     "get_read_only_agent_templates",
+                    "get_agent_catalog_drafts",
                     "get_pi_mainnet_fee_quote",
                 ],
             },

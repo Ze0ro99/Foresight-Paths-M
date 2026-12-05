@@ -10,7 +10,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 - A local Docker Model Runner option with no cloud API key.
 - A native Google Gemini provider option using the Gemini API key entered in the SoloHost form.
 - A custom HTTPS OpenAI-compatible provider option.
-- A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, and agent-template data.
+- A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, approved agent templates, and the 30,000-item draft blueprint catalogue.
 - A local `foresight-agent-builder` skill for creating agent specifications, contract drafts, and subscription previews in `/workspace`.
 
 ## Install
@@ -31,7 +31,7 @@ The dashboard authentication secret is generated on first start and stored in th
 
 ## Foresight MCP connection
 
-Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the seven read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
+Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the allowlisted read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. The `get_agent_catalog_drafts` tool exposes at most 30 public blueprints per request across the three catalog families. All entries remain drafts; Testnet and Mainnet execution flags stay disabled. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
 
 The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
 

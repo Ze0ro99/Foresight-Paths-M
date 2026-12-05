@@ -15,9 +15,10 @@ import {
 test('Foresight MCP publishes only explicitly read-only tools', () => {
   assert.equal(FORESIGHT_MCP_PROTOCOL_VERSION, '2025-11-25');
   assert.equal(FORESIGHT_MCP_SERVER_INFO.name, 'foresight-paths-mainnet');
+  assert.equal(FORESIGHT_MCP_SERVER_INFO.version, '2.0.0');
   assert.deepEqual(
     FORESIGHT_MCP_TOOLS.map((tool) => tool.name),
-    ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_scenario_forecasts', 'get_source_status', 'get_pi_mainnet_fee_quote', 'get_read_only_agent_templates'],
+    ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_scenario_forecasts', 'get_source_status', 'get_pi_mainnet_fee_quote', 'get_agent_catalog_drafts', 'get_read_only_agent_templates'],
   );
   for (const tool of FORESIGHT_MCP_TOOLS) {
     assert.equal(tool.annotations.readOnlyHint, true);
@@ -36,6 +37,33 @@ test('MCP argument normalization clamps limits and validates enumerated filters'
   assert.equal(normalizeForesightMcpArguments('get_active_hazards', { table: 'users' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('get_risk_assessments', { evidenceClass: 'private' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('unknown_tool', {}).ok, false);
+  assert.deepEqual(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    limit: 99,
+    catalogKind: 'smart_contract',
+  }), {
+    ok: true,
+    value: { limit: 30, offset: 0, catalogKind: 'smart_contract' },
+  });
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    catalogKind: 'untrusted_table',
+  }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    table: 'users',
+  }).ok, false);
+  assert.deepEqual(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    catalogKind: 'ai_agent',
+    offset: 29999,
+    limit: 30,
+  }), {
+    ok: true,
+    value: { limit: 30, offset: 29999, catalogKind: 'ai_agent' },
+  });
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    offset: 30000,
+  }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    offset: -1,
+  }).ok, false);
   assert.deepEqual(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '0.25', periods: 12 }), {
     ok: true,
     value: { amountPi: '0.25', periods: 12 },
@@ -77,4 +105,17 @@ test('public MCP never exposes demo risk assessments or scenario snapshots', asy
   assert.match(route, /get_risk_assessments/);
   assert.match(route, /get_scenario_forecasts/);
   assert.equal(route.split("is_demo: 'eq.false'").length - 1, 2);
+});
+
+test('MCP catalog is a bounded, paginated public-draft-only dataset', async () => {
+  const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  const catalog = route.slice(route.indexOf('get_agent_catalog_drafts:'), route.indexOf('get_read_only_agent_templates:'));
+  assert.match(catalog, /table: 'agent_catalog_templates'/);
+  assert.match(catalog, /catalog_status: 'eq.available_draft'/);
+  assert.match(catalog, /catalog_kind/);
+  assert.match(catalog, /order: 'catalog_kind\.asc,ordinal\.asc'/);
+  assert.match(catalog, /testnet_enabled,mainnet_enabled/);
+  assert.match(route, /if \(offset > 0\) url\.searchParams\.set\('offset', String\(offset\)\)/);
+  assert.match(route, /nextOffset: rows\.length === datasetArgs\.limit/);
+  assert.doesNotMatch(catalog, /generated_spec|contract_source|prompt_blueprint/);
 });
