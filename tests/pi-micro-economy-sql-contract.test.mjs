@@ -68,6 +68,7 @@ test('PFO listing price and creator share are preserved for every listing versio
   assert.match(migration, /create table if not exists public\.agent_marketplace_pfo_pricing_history/i);
   assert.match(migration, /primary key \(listing_id, listing_version\)/i);
   assert.match(migration, /insert into public\.agent_marketplace_pfo_pricing_history/i);
-  assert.match(migration, /p_price_pfos <= 9007199254740991/i);
+  assert.match(migration, /p_price_pfos > 9007199254740991/i);
+  assert.match(migration, /p_cost_pfos > 9007199254740991/i);
   assert.match(migration, /p_creator_share_bps not between 0 and 10000/i);
 });
