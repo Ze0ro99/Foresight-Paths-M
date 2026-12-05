@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, Workflow } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
@@ -126,38 +127,79 @@ function isValidSteps(value: unknown): value is PathStep[] {
   );
 }
 
+const DRAFT_EVENT = 'foresight-path-draft-change';
+const DRAFT_CACHE = new Map<string, string>();
+const DRAFT_SUBSCRIBERS = new Map<string, Set<() => void>>();
+
+function getDraftSnapshot(key: string): string | null {
+  try {
+    if (typeof window !== 'undefined') {
+      const value = window.localStorage.getItem(key);
+      if (value !== null) {
+        DRAFT_CACHE.set(key, value);
+        return value;
+      }
+    }
+  } catch {
+    // Use the in-memory draft cache when browser storage is blocked.
+  }
+  return DRAFT_CACHE.get(key) ?? null;
+}
+
+function subscribeToDraft(key: string, listener: () => void): () => void {
+  const listeners = DRAFT_SUBSCRIBERS.get(key) ?? new Set<() => void>();
+  listeners.add(listener);
+  DRAFT_SUBSCRIBERS.set(key, listeners);
+
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === key || event.key === null) listener();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) DRAFT_SUBSCRIBERS.delete(key);
+    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+  };
+}
+
+function saveDraft(key: string, steps: PathStep[]): void {
+  const serialized = JSON.stringify(steps);
+  DRAFT_CACHE.set(key, serialized);
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(key, serialized);
+  } catch {
+    // Keep the in-memory draft available if browser storage is disabled or full.
+  }
+  DRAFT_SUBSCRIBERS.get(key)?.forEach((listener) => listener());
+}
+
+function getServerDraftSnapshot(): null {
+  return null;
+}
+
 export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale];
   const storageKey = STORAGE_PREFIX + locale;
-  const [steps, setSteps] = useState<PathStep[]>(() => makeDefaultSteps(locale));
-  const [hydratedLocale, setHydratedLocale] = useState<AppLocale | null>(null);
-
-  useEffect(() => {
-    let loaded = false;
+  const subscribe = useCallback((listener: () => void) => subscribeToDraft(storageKey, listener), [storageKey]);
+  const getSnapshot = useCallback(() => getDraftSnapshot(storageKey), [storageKey]);
+  const serialized = useSyncExternalStore(subscribe, getSnapshot, getServerDraftSnapshot);
+  const steps = useMemo<PathStep[]>(() => {
+    if (!serialized) return makeDefaultSteps(locale);
     try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (isValidSteps(parsed)) {
-          setSteps(parsed);
-          loaded = true;
-        }
-      }
+      const parsed: unknown = JSON.parse(serialized);
+      return isValidSteps(parsed) ? parsed : makeDefaultSteps(locale);
     } catch {
-      // Corrupt or unavailable local storage falls back to a fresh draft.
+      return makeDefaultSteps(locale);
     }
-    if (!loaded) setSteps(makeDefaultSteps(locale));
-    setHydratedLocale(locale);
-  }, [locale, storageKey]);
+  }, [serialized, locale]);
 
-  useEffect(() => {
-    if (hydratedLocale !== locale) return;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(steps));
-    } catch {
-      // The editor remains usable when browser storage is disabled or full.
-    }
-  }, [hydratedLocale, steps, storageKey, locale]);
+  const setSteps: Dispatch<SetStateAction<PathStep[]>> = useCallback((action) => {
+    const next = typeof action === 'function'
+      ? (action as (current: PathStep[]) => PathStep[])(steps)
+      : action;
+    if (isValidSteps(next)) saveDraft(storageKey, next);
+  }, [steps, storageKey]);
 
   function updateStep(id: string, patch: Partial<Pick<PathStep, 'title' | 'detail'>>) {
     setSteps((current) => current.map((step) => step.id === id ? { ...step, ...patch } : step));
@@ -226,7 +268,7 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
         ))}
       </div>
 
-      <p className="mt-2 text-[10px] text-slate-500">{copy.maxNodes} {hydratedLocale === locale ? copy.saved : ''}</p>
+      <p className="mt-2 text-[10px] text-slate-500">{copy.maxNodes} {serialized !== null ? copy.saved : ''}</p>
 
       {steps.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">{copy.empty}</p>
