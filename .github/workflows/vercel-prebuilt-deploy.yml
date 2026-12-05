@@ -248,6 +248,9 @@ jobs:
           if (pi.identityReady !== true || pi.status !== 'configured') {
             throw new Error('Staged candidate Pi identity readiness is incomplete.');
           }
+          if (readiness.features?.piSession?.configured !== true) {
+            throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
+          }
           if (readiness.features?.monthlySubscription?.ledgerReady !== true) {
             throw new Error('Staged candidate monthly subscription ledger is not reachable.');
           }
@@ -259,7 +262,7 @@ jobs:
               readiness.features?.microEconomy?.piPaymentsEnabled !== false) {
             throw new Error('Staged candidate micro-economy safety gates are not enforced.');
           }
-          console.log('Staged candidate core health, Pi identity, subscription ledger, creator registry, and economy safety checks passed.');
+          console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, and economy safety checks passed.');
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
