@@ -41,7 +41,7 @@ test('first visit detects a supported browser language after hydration, with Eng
 });
 
 test('device language detection does not persist over an explicit saved preference', () => {
-  const initialization = source.match(/export function initializeLocaleFromDevice\(\): AppLocale \{[\\s\\S]*?\\n\}/)?.[0] ?? '';
+  const initialization = source.match(/export function initializeLocaleFromDevice\\(\\): AppLocale \\{[\\s\\S]*?\\n\\}/)?.[0] ?? '';
   assert.ok(initialization.length > 0, 'device initializer exists');
   assert.match(initialization, /localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
   assert.doesNotMatch(initialization, /localStorage\.setItem/);
