@@ -54,30 +54,21 @@ Optional Cloudflare backup secrets (needed only after explicitly enabling the Wo
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
 
-The Vercel CLI authenticates and downloads project settings, but it intentionally replaces Vercel Sensitive environment-variable values with `[SENSITIVE]` placeholders. Therefore those downloaded files cannot be used to transfer Vercel secrets to Cloudflare. Cloudflare backup is optional and currently disabled by default through `CLOUDFLARE_BACKUP_DEPLOY_ENABLED`. It is not needed for Vercel production and must not be enabled until these runtime values are separately provisioned as GitHub Actions secrets:
-- `PI_APP_SESSION_SECRET`
-- `PI_APP_VALIDATION_KEY`
-- `SUPABASE_SECRET_KEY`
-- `GEMINI_API_KEY`
+The Vercel CLI redacts Sensitive values in environment-file pulls, so those files are not used to copy them into Cloudflare. The optional Cloudflare backup instead runs the secret-packaging helper through `vercel env run --environment=production`, which passes supported runtime values directly to the protected process. Only missing supported values require their existing GitHub Actions fallback (for example, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and optional `PINETWORK_API_KEY`).
 
-Optional until checkout is approved:
-- `PINETWORK_API_KEY`
-
-The Vercel Production project already has a Sensitive `PI_APP_SESSION_SECRET` value. Its value is deliberately masked. The production feature-readiness response confirms it is present and at least 32 characters, so it does not need to be retrieved or rotated for Vercel. Only an intentionally enabled Cloudflare backup needs a separately provisioned matching GitHub secret; rotating it invalidates existing encrypted app sessions.
-
-Set the Actions variable `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true` only after the above secrets are present and the separate Worker has passed its first deployment smoke test.
+The Vercel `PI_APP_SESSION_SECRET` is a separate server-side cookie-encryption key for the Vercel hostname. The backup Worker has a different `workers.dev` hostname, and both Pi cookies are host-only (no `Domain` attribute); therefore the backup does not need to decrypt Vercel cookies. Its first bootstrap generates a different random `PI_APP_SESSION_SECRET` directly in the protected runner and stores it only as a Cloudflare Worker secret. Later uploads omit that key and Wrangler preserves the previously configured Worker secret. No `PI_APP_SESSION_SECRET` GitHub Action secret or Vercel rotation is required for this separate-host backup.
 
 GitHub Actions variables (not secret):
 - `PI_APP_WALLET_ADDRESS`: verified public app wallet address.
 - `PI_MAINNET_PAYMENTS_ENABLED`: set to `false` until all Mainnet payment gates are satisfied.
 
-The Vercel environment and GitHub Actions secrets are separate stores; having a secret in Vercel does not make it available to GitHub Actions or Cloudflare.
+Do not use the backup deployment to change the Pi Developer Portal Production URL. A same-hostname failover would require a separate, owner-approved cookie/session-key migration.
 
 ### First Cloudflare deployment
 
 Cloudflare does not allow `wrangler versions upload` as the first deployment of a new Worker. The first deployment must create the Worker using `wrangler deploy`. This bootstrap is intended for an unregistered backup host; keep the Pi Developer Portal pointed at its current validated production URL until the Cloudflare Worker passes the route checks and is verified in Pi Browser.
 
-After the first successful bootstrap, set the repository Actions variable `CLOUDFLARE_WORKER_BOOTSTRAPPED=true`. All later deployments use the isolated version workflow below.
+After the first successful bootstrap, the workflow detects the existing Worker through the Cloudflare API. All later deployments use the isolated version upload and promotion path; the Worker session secret is preserved because it is not included in subsequent secrets files.
 
 ### Every subsequent Cloudflare update
 
