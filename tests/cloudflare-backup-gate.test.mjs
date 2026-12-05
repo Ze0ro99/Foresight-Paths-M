@@ -56,3 +56,10 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
   assert.match(workflow, /Portal stays on the currently approved Vercel URL/);
   assert.match(workflow, /Smoke-test stable Cloudflare Worker after bootstrap or promotion/);
 });
+
+test('an unconfigured receiving wallet is optional only while Mainnet payments are disabled', () => {
+  assert.match(secretSync, /payments_enabled="\\$\\{PI_MAINNET_PAYMENTS_ENABLED:-false\\}"/);
+  assert.match(secretSync, /false\\|""\\)[\\s\\S]*unset PI_APP_WALLET_ADDRESS/);
+  assert.match(secretSync, /true\\)[\\s\\S]*requires PINETWORK_API_KEY/);
+  assert.match(secretSync, /true\\)[\\s\\S]*requires a valid PI_APP_WALLET_ADDRESS/);
+});
