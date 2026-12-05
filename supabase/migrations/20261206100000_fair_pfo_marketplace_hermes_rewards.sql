@@ -178,13 +178,20 @@ begin
       updated_at = now()
   where listing_id = p_listing_id;
 
-  insert into public.agent_marketplace_price_history(
-    listing_id, listing_version, pricing_mode, reference_price_pfos, charged_price_pfos,
-    workload_units, unique_renters_30d, seller_markup_bps
-  ) values (
-    p_listing_id, v_listing.current_version, v_pricing.pricing_mode,
-    v_reference::bigint, v_final::bigint, v_effort, v_demand, v_markup
-  );
+  if v_pricing.last_priced_at is null
+     or v_pricing.price_pfos is distinct from v_final::bigint
+     or v_pricing.algorithmic_reference_pfos is distinct from v_reference::bigint
+     or v_pricing.workload_units is distinct from v_effort
+     or v_pricing.unique_renters_30d is distinct from v_demand
+     or v_pricing.seller_markup_bps is distinct from v_markup then
+    insert into public.agent_marketplace_price_history(
+      listing_id, listing_version, pricing_mode, reference_price_pfos, charged_price_pfos,
+      workload_units, unique_renters_30d, seller_markup_bps
+    ) values (
+      p_listing_id, v_listing.current_version, v_pricing.pricing_mode,
+      v_reference::bigint, v_final::bigint, v_effort, v_demand, v_markup
+    );
+  end if;
 
   return jsonb_build_object(
     'ok', true, 'listing_id', p_listing_id, 'pricing_mode', v_pricing.pricing_mode,
