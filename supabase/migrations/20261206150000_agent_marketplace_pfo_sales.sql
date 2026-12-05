@@ -52,8 +52,7 @@ begin
     alter table public.agent_marketplace_pfo_pricing
       add constraint agent_marketplace_sale_price_check
       check (
-        (sale_enabled=false and sale_price_pfos is null)
-        or (sale_enabled=true and sale_price_pfos between 1 and 9007199254740991)
+        sale_price_pfos is null or sale_price_pfos between 1 and 9007199254740991
       );
   end if;
   if not exists (select 1 from pg_constraint where conname='agent_marketplace_sale_reference_check') then
@@ -363,7 +362,7 @@ begin
   set sale_enabled=p_sale_enabled,
       sale_pricing_mode=p_sale_pricing_mode,
       sale_seller_price_pfos=p_sale_seller_price_pfos,
-      sale_price_pfos=null,
+      sale_price_pfos=case when p_sale_enabled then sale_reference_price_pfos else null end,
       updated_at=now()
   where listing_id=p_listing_id and enabled=true;
   if not found then raise exception 'PFO_PRICING_NOT_AVAILABLE'; end if;
@@ -389,10 +388,10 @@ create or replace function public.publish_agent_marketplace_listing_with_pricing
   p_creator_label text,
   p_pricing_mode text,
   p_seller_price_pfos bigint,
-  p_creator_share_bps integer default 7000,
-  p_sale_enabled boolean default false,
-  p_sale_pricing_mode text default 'algorithmic',
-  p_sale_seller_price_pfos bigint default null
+  p_creator_share_bps integer,
+  p_sale_enabled boolean,
+  p_sale_pricing_mode text,
+  p_sale_seller_price_pfos bigint
 ) returns uuid
 language plpgsql
 security definer
@@ -443,6 +442,7 @@ declare
   v_public_title text;
   v_public_summary text;
   v_category text;
+  v_capability_level text;
   v_capability_manifest jsonb;
   v_billing_period text;
   v_license_code text;
@@ -488,10 +488,10 @@ begin
 
   select l.owner_pi_uid,p.sale_price_pfos,p.creator_share_bps,l.agent_id,
          own.id,own.fingerprint_sha256,l.current_version,l.public_title,
-         l.public_summary,l.category,l.capability_manifest,l.billing_period,l.license_code,l.creator_label
+         l.public_summary,l.category,l.capability_level,l.capability_manifest,l.billing_period,l.license_code,l.creator_label
   into v_seller_pi_uid,v_price_pfos,v_creator_share_bps,v_agent_id,
        v_asset_id,v_fingerprint,v_listing_version,v_public_title,
-       v_public_summary,v_category,v_capability_manifest,v_billing_period,v_license_code,v_creator_label
+       v_public_summary,v_category,v_capability_level,v_capability_manifest,v_billing_period,v_license_code,v_creator_label
   from public.agent_marketplace_listings l
   join public.agent_marketplace_pfo_pricing p
     on p.listing_id=l.id and p.enabled=true and p.sale_enabled=true
@@ -595,7 +595,7 @@ begin
     p_listing_id,v_new_listing_version,
     jsonb_build_object(
       'public_title',v_public_title,'public_summary',v_public_summary,'category',v_category,
-      'capability_level','prototype','capability_manifest',v_capability_manifest,
+      'capability_level',v_capability_level,'capability_manifest',v_capability_manifest,
       'creator_label',btrim(p_buyer_label),'ownership_transfer_sale_id',v_sale_id
     ),0,'PI',v_billing_period,v_license_code
   );
