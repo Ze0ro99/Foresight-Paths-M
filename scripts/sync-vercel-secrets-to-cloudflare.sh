@@ -10,7 +10,7 @@ required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI
 optional=(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED)
 
 missing=()
-for name in "${required[@]}"; do
+for name in "${required[@]}" "${optional[@]}"; do
   value="${!name:-}"
   if [[ -z "${value}" ]]; then
     fallback_name="GH_FALLBACK_${name}"
@@ -22,10 +22,18 @@ for name in "${required[@]}"; do
     fi
   fi
   if [[ -z "${value}" ]]; then
-    missing+=("${name}")
+    is_required=false
+    for required_name in "${required[@]}"; do
+      if [[ "${name}" == "${required_name}" ]]; then
+        is_required=true
+        break
+      fi
+    done
+    if [[ "${is_required}" == "true" ]]; then
+      missing+=("${name}")
+    fi
   fi
 done
-
 if (( ${#missing[@]} > 0 )); then
   printf '::error::Missing runtime values after Vercel Production env run and Actions fallback: %s\n' "${missing[*]}"
   echo "::notice::Keep values in Vercel Production where possible. Add only a missing fallback under Settings → Secrets and variables → Actions; never paste secrets into chat or commit them."
