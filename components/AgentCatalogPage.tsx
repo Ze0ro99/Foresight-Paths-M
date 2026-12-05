@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 
@@ -19,32 +19,42 @@ export default function AgentCatalogPage() {
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<CatalogItem[]>([]);
-  const [offset, setOffset] = useState(0);
+  const offsetRef = useRef(0);
+  const [searchQuery, setSearchQuery] = useState('');
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  async function load(reset = false) {
+  const load = useCallback(async (reset = false) => {
     setLoading(true); setError('');
-    const nextOffset = reset ? 0 : offset;
+    const nextOffset = reset ? 0 : offsetRef.current;
     try {
       const params = new URLSearchParams({ limit: '24', offset: String(nextOffset) });
       if (kind !== 'all') params.set('kind', kind);
-      if (query.trim()) params.set('q', query.trim());
+      if (searchQuery) params.set('q', searchQuery);
       const response = await fetch('/api/agent-catalog?' + params, { cache: 'no-store' });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Catalogue unavailable');
-      setItems(reset ? data.items : [...items, ...data.items]);
+      setItems(current => reset ? data.items : [...current, ...data.items]);
       setTotal(data.total);
-      setOffset(nextOffset + data.items.length);
+      offsetRef.current = nextOffset + data.items.length;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Catalogue unavailable');
     } finally { setLoading(false); }
-  }
+  }, [kind, searchQuery]);
 
-  useEffect(() => { queueMicrotask(() => { void load(true); }); }, [kind]);
+  useEffect(() => { void load(true); }, [load]);
+
+  function handleSearch() {
+    const nextQuery = query.trim();
+    if (nextQuery === searchQuery) {
+      void load(true);
+    } else {
+      setSearchQuery(nextQuery);
+    }
+  }
 
   async function saveDraft(item: CatalogItem) {
     setWorkingId(item.id); setError(''); setNotice('');
@@ -85,7 +95,7 @@ export default function AgentCatalogPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#11111b] p-4 sm:flex-row">
         <label className="flex-1 space-y-1 text-xs text-slate-400">
           Search blueprint
-          <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') void load(true); }} placeholder="Search monitoring, risk, governance…" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" />
+          <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') handleSearch(); }} placeholder="Search monitoring, risk, governance…" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" />
         </label>
         <label className="space-y-1 text-xs text-slate-400">
           Blueprint type
@@ -93,7 +103,7 @@ export default function AgentCatalogPage() {
             {Object.entries(KIND_LABELS).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <button onClick={() => void load(true)} disabled={loading} className="self-end rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? 'Loading…' : 'Search'}</button>
+        <button onClick={handleSearch} disabled={loading} className="self-end rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? 'Loading…' : 'Search'}</button>
       </div>
       {notice && <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
