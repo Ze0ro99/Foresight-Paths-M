@@ -6,7 +6,8 @@ const workflow = await readFile(new URL('../.github/workflows/vercel-prebuilt-de
 const vercelConfig = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 test('prebuilt production deploy validates exact Mainnet SHA and fetches parent for path gating', () => {
-  assert.match(workflow, /git fetch --no-tags --depth=2 origin refs\/heads\/main/);
+  assert.match(workflow, /TARGET_REF="main"/);
+  assert.match(workflow, /git fetch --no-tags --depth=2 origin "refs\/heads\/\$\{TARGET_REF\}"/);
   assert.match(workflow, /ACTUAL_SHA=.*TARGET_SHA/s);
   assert.match(workflow, /git diff --name-only "\$\{TARGET_SHA\}\^" "\$\{TARGET_SHA\}"/);
 });
