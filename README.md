@@ -16,7 +16,7 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production v2.0.7 is deployed at main commit `07ddfce9372690b39699dde3a22a7d910215c576df0d188549553c98cb8a514d`, with successful Mainnet CI, Vercel Production smoke tests/promotion, Cloudflare backup Worker promotion, Supabase Hermes migration and `agent-workbench` Edge Function v8. PR #80 prepares v2.0.8 and adds permanent sale of eligible user-owned saved-agent records using PFOs; it is **not yet merged or deployed**.
+> **Release status — 6 December 2026:** Production v2.0.7 is deployed at main commit `07ddfce9372690b39699dde3a22a7d910215c576df0d188549553c98cb8a514d`, with successful Mainnet CI, Vercel Production smoke tests/promotion, Cloudflare backup Worker promotion, Supabase Hermes migration and `agent-workbench` Edge Function v8. PR #79 prepares v2.0.8 and adds permanent sale of eligible user-owned saved-agent records using PFOs; it is **not yet merged or deployed**.
 >
 > Permanent sale requires an explicit Creator Rights `permanent_transfer` consent, auto-caps seller pricing at +15% of the current reference, blocks active rentals, burns buyer PFOs and internally credits the seller. It transfers the saved-agent app record only, not copyright or source code. Any edit to the attested agent snapshot revokes permissions and pauses sale until re-attestation. Smart-contract sale/rental remains unavailable because the catalogue contains draft templates, not owner-verified deployed assets.
 >
