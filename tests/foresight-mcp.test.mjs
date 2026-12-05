@@ -17,7 +17,7 @@ test('Foresight MCP publishes only explicitly read-only tools', () => {
   assert.equal(FORESIGHT_MCP_SERVER_INFO.name, 'foresight-paths-mainnet');
   assert.deepEqual(
     FORESIGHT_MCP_TOOLS.map((tool) => tool.name),
-    ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_scenario_forecasts', 'get_source_status', 'get_pi_mainnet_fee_quote', 'get_read_only_agent_templates'],
+    ['get_global_news', 'get_active_hazards', 'get_risk_assessments', 'get_scenario_forecasts', 'get_source_status', 'get_pi_mainnet_fee_quote', 'get_agent_catalog_drafts', 'get_read_only_agent_templates'],
   );
   for (const tool of FORESIGHT_MCP_TOOLS) {
     assert.equal(tool.annotations.readOnlyHint, true);
@@ -36,6 +36,19 @@ test('MCP argument normalization clamps limits and validates enumerated filters'
   assert.equal(normalizeForesightMcpArguments('get_active_hazards', { table: 'users' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('get_risk_assessments', { evidenceClass: 'private' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('unknown_tool', {}).ok, false);
+  assert.deepEqual(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    limit: 99,
+    catalogKind: 'smart_contract',
+  }), {
+    ok: true,
+    value: { limit: 30, catalogKind: 'smart_contract' },
+  });
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    catalogKind: 'untrusted_table',
+  }).ok, false);
+  assert.equal(normalizeForesightMcpArguments('get_agent_catalog_drafts', {
+    table: 'users',
+  }).ok, false);
   assert.deepEqual(normalizeForesightMcpArguments('get_pi_mainnet_fee_quote', { amountPi: '0.25', periods: 12 }), {
     ok: true,
     value: { amountPi: '0.25', periods: 12 },
