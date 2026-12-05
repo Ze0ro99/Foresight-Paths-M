@@ -4,11 +4,10 @@ import { readFile } from 'node:fs/promises';
 
 const workflow = await readFile(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 
-test('Cloudflare backup is attempted only after successful Mainnet CI or an explicit manual dispatch', () => {
-  assert.match(
-    workflow,
-    /github\.event_name == 'workflow_dispatch' \|\| \(github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'\)/,
-  );
+test('Cloudflare backup runs for workflow events, then explicitly gates on successful Mainnet CI', () => {
+  assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'workflow_run'/);
+  assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?UPSTREAM_CONCLUSION/);
+  assert.match(workflow, /steps\.upstream\.outputs\.ready == 'true'/);
   assert.doesNotMatch(workflow, /CLOUDFLARE_BACKUP_DEPLOY_ENABLED/);
 });
 
