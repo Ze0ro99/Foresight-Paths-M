@@ -23,7 +23,7 @@ Audit date: 2026-12-05 (UTC). This is a factual checkpoint, not a declaration th
 - [ ] Mainnet U2A payment flags remain disabled; no real Pi payment has been created or settled.
 - [ ] A2U payouts remain disabled. A separate app Outgoing Wallet and confirmation of Mainnet A2U eligibility are required; do not use the Pioneer personal wallet as a substitute.
 - [ ] Subscription checkout, internal balances, FPO/PFO transfers, wallet signing, x402 settlement, and redemption remain disabled or simulation-only.
-- [ ] The repository's `202612050001_pi_micro_economy_ledger.sql` migration is not in the 16-entry applied Supabase history. Do not apply it until funding, idempotency, authorization, replay, reconciliation, and refund controls are reviewed.
+- [ ] The proposed `20261205103000_pi_uid_micro_economy_ledger.sql` migration is not applied to production. It uses Pi UID identities, idempotent rental/utility RPCs, service-role-only award grants, and read-only rental entitlements; do not apply until a disposable Supabase project validates the DDL/RPCs and the payment/top-up/reconciliation policy is approved.
 - [ ] MapLibre pan/zoom, markers, popups, tile-provider loading, satellite layer, fallback, mobile layout, and Arabic RTL need a real browser/Pi Browser visual test.
 - [ ] News and global-signal source coverage remains partial; rate-limited source persistence must stay visible as a coverage limitation.
 
