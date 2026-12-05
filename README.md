@@ -16,13 +16,8 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production v2.0.8 is deployed at main commit `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3`. Mainnet CI run #721 passed and the Vercel Production deployment for that exact SHA is `READY`; the canonical `foresight-paths-mainnet.vercel.app` project-domain record is verified. PR #79 (permanent PFO sale of eligible saved-agent records) and PR #80 (Hermes heartbeat/reward safeguards and PFO product-economy documentation) are merged. PR #81 adds restricted trigger-function grants and covering foreign-key indexes; its exact-head validation and database application are still pending. The optional Cloudflare backup is separate from the canonical Vercel production host.
->
-> Permanent sale requires an explicit Creator Rights `permanent_transfer` consent, auto-caps seller pricing at +15% of the current reference, blocks active rentals, burns buyer PFOs and internally credits the seller. It transfers the saved-agent app record only, not copyright or source code. Any edit to the attested agent snapshot revokes permissions and pauses sale until re-attestation. Smart-contract sale/rental remains unavailable because the catalogue contains draft templates, not owner-verified deployed assets.
->
-> Hermes rewards remain disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. The proposed rate remains 1 PFO per independently verified compute unit, with 50 receipts/1,000 units per device/day and a free three-month entitlement after 100 distinct verified completed tasks. Partial work earns only for unique attested segments.
->
-> Pi Mainnet payments remain fail-closed pending approved U2A configuration and a real Pi Browser verification. PFOs are internal points; creator PFO credits are accounting only. No FPO mint or withdrawal is enabled.
+> **Release status — 6 December 2026:** Production v2.0.8 is deployed on Mainnet commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`. Mainnet CI, Vercel build, staged readiness, pre-promotion route smoke tests, promotion and post-promotion checks all passed for the exact commit; the canonical `foresight-paths-mainnet.vercel.app` returned HTTP 200 on all tested routes. PRs #79, #80 and #81 are merged. The two PR #81 Supabase hardening migrations are applied and verified. The Cloudflare backup Worker candidate has been built, uploaded, smoke-tested and promoted; its stable-host smoke test is finishing separately from the Vercel production release.
+> Pi Mainnet payments remain fail-closed pending approved U2A configuration and a real Pi Browser transaction verification. PFOs are internal application utility units; creator PFO credits are internal accounting only. Future PiDEX tokenization and revenue-funded redemption are not currently enabled or guaranteed.
 
 ## Product
 
@@ -202,9 +197,10 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [x] Fee and subscription quote calculations remain non-binding and fail closed.
 - [x] GitHub Actions Mainnet CI run #249 passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Edge Functions, and production build on application-code commit `cb9b5ca3a456fe37bbed4e5e085c095ff46f2d50aed78c7e393e8d5622f190d0` (historical baseline).
 - [x] GitHub Actions Mainnet CI run #721 passed on PR #80 merge commit `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3`.
-- [x] Vercel Production deployment for `a2d5afc9a7fb7d8079f74122f5cc80098ffb84502c68c2dea352a079efee13c3` reached `READY`; canonical project-domain record is verified.
-- [ ] PR #81 exact-head CI, production promotion and its two database migrations must complete before closing the security/performance hardening work.
-- [ ] Optional Cloudflare Workers backup build for the separate `foresight-paths-m` integration must be diagnosed and its backup-host smoke tests passed before treating that secondary host as healthy.
+- [x] PR #81 exact-head Mainnet CI passed; PR #81 was merged as `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`.
+- [x] Vercel Production staged build, readiness, route smoke tests, promotion and post-promotion canonical-domain smoke tests passed for commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`.
+- [x] Supabase Mainnet trigger-function ACL and marketplace foreign-key index migrations applied; anon/authenticated direct execute is denied while trigger hooks remain enabled.
+- [ ] Optional Cloudflare backup Worker stable-host smoke test must complete; a separate external `foresight-paths-m` Workers Builds integration check is still failing and requires Cloudflare-side diagnosis.
 - [ ] Pi Browser sign-in and validation-key URL verified against the registered Mainnet app.
 - [ ] PiNet domain and metadata verified.
 - [ ] SoloHost hosted validator and disposable Pi Desktop install completed.
