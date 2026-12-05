@@ -27,7 +27,8 @@ test('runtime credentials are injected from Vercel and the backup hostname owns 
   assert.ok(workflow.includes('npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh'));
   assert.ok(workflow.indexOf('Detect whether the backup Worker already exists') < workflow.indexOf('Inspect existing Worker session secret (names only)'));
   assert.ok(workflow.indexOf('Inspect existing Worker session secret (names only)') < workflow.indexOf('Package Mainnet secrets directly from Vercel Production'));
-  assert.ok(workflow.includes('CLOUDFLARE_SESSION_SECRET_EXISTS: ' + '  assert.ok(workflow.includes('CLOUDFLARE_WORKER_EXISTS: ' + '$' + '{{ steps.worker_state.outputs.exists }}'));
+  assert.ok(workflow.includes('CLOUDFLARE_SESSION_SECRET_EXISTS:'));
+  assert.ok(workflow.includes('steps.session_secret_state.outputs.exists'));
   for (const name of ['PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
     assert.ok(workflow.includes('secrets.' + name), 'Missing optional GitHub Actions fallback binding for ' + name);
     assert.ok(workflow.includes('GH_FALLBACK_' + name), 'Missing fallback environment mapping for ' + name);
