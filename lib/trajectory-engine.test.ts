@@ -111,7 +111,24 @@ test('computeGreatCircleKm and computeGeodesicArcs accurately calculate spherica
   for (const arc of arcs) {
     assert.ok(arc.distanceKm > 0);
     assert.ok(arc.piPropagationIndex >= 0);
+    assert.ok(Number.isFinite(arc.propagationSpeedKmPerHour));
+    assert.ok(arc.propagationSpeedKmPerHour > 0);
   }
+
+  // Antipodal points exercise the floating-point clamp at the Haversine boundary.
+  const antipodalDistance = computeGreatCircleKm(0, 0, 0, 180);
+  assert.ok(antipodalDistance > 20015 && antipodalDistance < 20016);
+  assert.throws(() => computeGreatCircleKm(91, 0, 0, 0), RangeError);
+  assert.throws(() => computeGreatCircleKm(0, Number.NaN, 0, 0), RangeError);
+
+  const parent = { ...SEED_EVENTS[0], id: 'geometry-parent', elapsedMinutes: 10 };
+  const child = {
+    ...SEED_EVENTS[1],
+    id: 'geometry-child',
+    parentEventId: parent.id,
+    elapsedMinutes: 9,
+  };
+  assert.deepEqual(computeGeodesicArcs([parent, child], null), []);
 });
 
 test('computePlatformImpactMatrix aggregates all 5 platform layers cleanly', () => {
