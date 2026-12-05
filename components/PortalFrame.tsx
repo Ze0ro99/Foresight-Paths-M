@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -29,31 +29,45 @@ export default function PortalFrame({
   const ar = locale === 'ar';
   const chrome = PORTAL_CHROME[locale];
   const guideUi = PORTAL_GUIDE_UI[locale];
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [manuallyOpenedGuide, setManuallyOpenedGuide] = useState(false);
+  const [dismissedInSession, setDismissedInSession] = useState(false);
   const guideStorageKey = `foresight-paths.portal-guide.v1.${encodeURIComponent(portalId)}.completed`;
+  const subscribeToGuideState = useCallback((onStoreChange: () => void) => {
+    window.addEventListener('storage', onStoreChange);
+    window.addEventListener('foresight-paths:portal-guide-storage', onStoreChange);
+    return () => {
+      window.removeEventListener('storage', onStoreChange);
+      window.removeEventListener('foresight-paths:portal-guide-storage', onStoreChange);
+    };
+  }, []);
+  const getGuideCompletedSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(guideStorageKey) === 'true';
+    } catch {
+      return false;
+    }
+  }, [guideStorageKey]);
+  const isGuideCompleted = useSyncExternalStore(
+    subscribeToGuideState,
+    getGuideCompletedSnapshot,
+    () => null
+  );
+  const guideOpen = manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession);
 
   useEffect(() => {
     document.documentElement.dir = ar ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [ar, locale]);
 
-  useEffect(() => {
-    let completed = false;
-    try {
-      completed = window.localStorage.getItem(guideStorageKey) === 'true';
-    } catch {
-      // When browser storage is unavailable, show the guide for this visit only.
-    }
-    setGuideOpen(!completed);
-  }, [guideStorageKey]);
-
   const closeGuide = useCallback(() => {
     try {
       window.localStorage.setItem(guideStorageKey, 'true');
+      window.dispatchEvent(new Event('foresight-paths:portal-guide-storage'));
     } catch {
-      // The guide still closes for this visit if browser storage is unavailable.
+      // The guide still closes for the current mounted portal if storage is unavailable.
     }
-    setGuideOpen(false);
+    setDismissedInSession(true);
+    setManuallyOpenedGuide(false);
   }, [guideStorageKey]);
 
   return (
@@ -117,7 +131,7 @@ export default function PortalFrame({
             </div>
             <button
               type="button"
-              onClick={() => setGuideOpen(true)}
+              onClick={() => setManuallyOpenedGuide(true)}
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.07] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
             >
               <CircleHelp className="h-4 w-4" aria-hidden="true" />
