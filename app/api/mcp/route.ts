@@ -81,7 +81,7 @@ const DATASETS = {
   get_agent_catalog_drafts: {
     table: 'agent_catalog_templates',
     select: 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,testnet_enabled,mainnet_enabled',
-    order: 'ordinal.asc',
+    order: 'catalog_kind.asc,ordinal.asc',
     filters: (args: { catalogKind?: string }) => ({
       catalog_status: 'eq.available_draft',
       ...(args.catalogKind ? { catalog_kind: 'eq.' + args.catalogKind } : {}),
@@ -316,7 +316,7 @@ export async function POST(request: NextRequest) {
         count: rows.length,
         limit: datasetArgs.limit,
         offset,
-        nextOffset: rows.length === datasetArgs.limit ? offset + rows.length : null,
+        nextOffset: rows.length === datasetArgs.limit && offset + rows.length < 30000 ? offset + rows.length : null,
         source: 'Supabase public read-only dataset',
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
       }, responseProtocol);
