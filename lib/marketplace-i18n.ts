@@ -82,7 +82,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     economyUnavailable:'Le registre économique n’est pas encore déployé; la location PFO est indisponible.',
 
     rentalConfirm:'Cette opération brûle {amount} PFOs. Le créateur reçoit {share}% en crédit comptable PFO interne; aucun jeton on-chain n’est émis et aucun Pi n’est transféré. Continuer ?',
-    walletBalance:'Solde PFO', ,
+    walletBalance:'Solde PFO',
     noWithdrawals:'Les crédits comptables PFO restent internes; émission on-chain et retrait désactivés.',
     priceFpo:'Prix du vendeur (PFOs)', creatorShare:'Part du créateur (%)',
     noPfoPrice:'Le créateur n’a pas défini de prix PFO pour cette offre.',
