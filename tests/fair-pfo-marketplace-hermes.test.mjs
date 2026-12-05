@@ -13,7 +13,7 @@ test('marketplace defaults are conservative and seller markup is capped at 15%',
   assert.match(sql, /pricing_mode in \('algorithmic','seller'\)/);
   assert.match(sql, /v_final := v_reference;/);
   assert.match(sql, /v_cap := ceil\(v_reference \* \(10000 \+ v_policy\.seller_markup_cap_bps\) \/ 10000\)/);
-  assert.match(sql, /SELLER_PRICE_EXCEEDS_15_PERCENT_CAP/);
+  assert.match(sql, /v_final := least\(v_pricing\.seller_price_pfos::numeric, v_cap\)/);
 });
 
 test('reference price rises with trailing demand and workload, with bounded inputs', async () => {
