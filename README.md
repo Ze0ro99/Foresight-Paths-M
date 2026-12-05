@@ -16,7 +16,7 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production is on v2.0.5 at commit `5e390cba05f25c13a40777634fbc91d82fe58f51b25ab8290f0a88fa2fb6bb74`; CI, Vercel production deployment, and the Cloudflare backup Worker deployment passed. Version v2.0.6 is being prepared in [PR #75](https://github.com/Ze0ro99/Foresight-Paths-M/pull/75) to connect independently verified Hermes three-month entitlements to the same Premium access gates as a completed Pi monthly pass.
+> **Release status — 6 December 2026:** Production is on v2.0.5 at commit `5e390cba05f25c13a40777634fbc91d82fe58f51b25ab8290f0a88fa2fb6bb74`; CI, Vercel production deployment, and the Cloudflare backup Worker deployment passed. Version v2.0.6 is being prepared in [PR #75](https://github.com/Ze0ro99/Foresight-Paths-M/pull/76) to connect independently verified Hermes three-month entitlements to the same Premium access gates as a completed Pi monthly pass.
 >
 > Hermes rewards remain disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. Its provisional policy is 1 PFO per independently verified compute unit, daily limits of 50 receipts/1,000 units, and a free three-month entitlement after 100 verified completed tasks. Agent marketplace pricing is live for eligible agent rentals only; agent sale/ownership transfer and smart-contract sale/rental are not available. The current workload measure is a normalized data-processing proxy, not hardware CPU/GPU or energy use.
 >
