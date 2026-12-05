@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -29,12 +29,32 @@ export default function PortalFrame({
   const ar = locale === 'ar';
   const chrome = PORTAL_CHROME[locale];
   const guideUi = PORTAL_GUIDE_UI[locale];
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideStorageKey = `foresight-paths.portal-guide.v1.${encodeURIComponent(portalId)}.completed`;
 
   useEffect(() => {
     document.documentElement.dir = ar ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [ar, locale]);
+
+  useEffect(() => {
+    let completed = false;
+    try {
+      completed = window.localStorage.getItem(guideStorageKey) === 'true';
+    } catch {
+      // When browser storage is unavailable, show the guide for this visit only.
+    }
+    setGuideOpen(!completed);
+  }, [guideStorageKey]);
+
+  const closeGuide = useCallback(() => {
+    try {
+      window.localStorage.setItem(guideStorageKey, 'true');
+    } catch {
+      // The guide still closes for this visit if browser storage is unavailable.
+    }
+    setGuideOpen(false);
+  }, [guideStorageKey]);
 
   return (
     <div
@@ -109,7 +129,7 @@ export default function PortalFrame({
         <div className="min-w-0">{children}</div>
       </main>
 
-      <PortalGuideModal portalId={portalId} locale={locale} open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <PortalGuideModal portalId={portalId} locale={locale} open={guideOpen} onClose={closeGuide} />
 
       <footer className="border-t border-white/10 bg-[#090A12] px-4 py-5 text-xs text-white/50">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
