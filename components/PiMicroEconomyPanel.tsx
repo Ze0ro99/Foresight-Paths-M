@@ -14,7 +14,6 @@ const COPY: Record<AppLocale, {
   previewOnly: string;
   utilityTitle: string;
   utilityCost: string;
-  exactPi: string;
   treasury: string;
   ops: string;
   liquidity: string;
@@ -33,12 +32,11 @@ const COPY: Record<AppLocale, {
   noPayment: string;
 }> = {
   en: {
-    title: 'Pi micro-economy preview',
-    intro: 'Explore the proposed integer-unit accounting model for utility actions and creator rentals.',
+    title: 'Internal micro-economy preview',
+    intro: 'Explore the internal whole-unit accounting model for utility actions and creator-rental scenarios.',
     previewOnly: 'Simulation only · no live balances, tokens, payments, transfers, signing, or redemption',
     utilityTitle: 'Utility action quote',
     utilityCost: 'Action cost (PFOs)',
-    exactPi: 'Exact Pi-equivalent display',
     treasury: 'Illustrative 25% treasury allocation',
     ops: 'Operations subsidy',
     liquidity: 'Locked liquidity',
@@ -53,16 +51,15 @@ const COPY: Record<AppLocale, {
     platformFee: 'Platform fee (FPO)',
     burnedFpo: 'FPO burned',
     noQuote: 'Enter valid non-negative whole numbers to calculate the preview.',
-    integerHint: 'Whole numbers only. These are internal model units, not Pi or an issued token.',
+    integerHint: 'Whole numbers only. PFOs and FPOs are internal accounting units; no Pi equivalence or exchange rate is defined.',
     noPayment: 'This panel does not call Pi.createPayment or change any wallet balance.',
   },
   ar: {
-    title: 'معاينة الاقتصاد الجزئي في Pi',
-    intro: 'استكشف نموذج المحاسبة المقترح بوحدات صحيحة للإجراءات الخدمية وتأجير إبداعات المبدعين.',
+    title: 'معاينة الاقتصاد الداخلي المصغر',
+    intro: 'استكشف نموذج المحاسبة الداخلي بوحدات صحيحة للإجراءات الخدمية وتأجير إبداعات المبدعين.',
     previewOnly: 'محاكاة فقط · لا أرصدة فعلية أو رموز أو مدفوعات أو تحويلات أو توقيع أو استرداد',
     utilityTitle: 'عرض تكلفة إجراء خدمي',
     utilityCost: 'تكلفة الإجراء (PFOs)',
-    exactPi: 'المكافئ الدقيق بوحدة Pi',
     treasury: 'توزيع افتراضي بنسبة 25% على الخزائن',
     ops: 'دعم التشغيل',
     liquidity: 'السيولة المقفلة',
@@ -77,16 +74,15 @@ const COPY: Record<AppLocale, {
     platformFee: 'رسوم المنصة (FPO)',
     burnedFpo: 'FPO المحروق',
     noQuote: 'أدخل أعداداً صحيحة غير سالبة وصالحة لحساب المعاينة.',
-    integerHint: 'أعداد صحيحة فقط. هذه وحدات داخلية للنموذج وليست Pi أو رمزاً صادراً.',
+    integerHint: 'أعداد صحيحة فقط. وحدات PFO وFPO محاسبية داخلية؛ لا يوجد لها مكافئ معتمد بوحدة Pi أو سعر صرف.',
     noPayment: 'هذه اللوحة لا تستدعي Pi.createPayment ولا تغيّر أي رصيد في المحفظة.',
   },
   fr: {
-    title: 'Aperçu de la micro-économie Pi',
+    title: 'Aperçu de la micro-économie interne',
     intro: 'Explorez le modèle comptable proposé en unités entières pour les actions utilitaires et les locations de créateurs.',
     previewOnly: 'Simulation uniquement · aucun solde, jeton, paiement, transfert, signature ou échange réel',
     utilityTitle: 'Devis d’action utilitaire',
     utilityCost: 'Coût de l’action (PFOs)',
-    exactPi: 'Équivalent Pi exact affiché',
     treasury: 'Répartition indicative de 25 % par trésorerie',
     ops: 'Subvention opérationnelle',
     liquidity: 'Liquidité verrouillée',
@@ -101,16 +97,15 @@ const COPY: Record<AppLocale, {
     platformFee: 'Frais de plateforme (FPO)',
     burnedFpo: 'FPO brûlé',
     noQuote: 'Saisissez des entiers non négatifs valides pour calculer l’aperçu.',
-    integerHint: 'Entiers uniquement. Ce sont des unités internes du modèle, pas du Pi ni un jeton émis.',
+    integerHint: 'Entiers uniquement. Les PFO et FPO sont des unités comptables internes, sans équivalence Pi ni taux de change.',
     noPayment: 'Ce panneau n’appelle pas Pi.createPayment et ne modifie aucun solde de portefeuille.',
   },
   id: {
-    title: 'Pratinjau ekonomi mikro Pi',
+    title: 'Pratinjau ekonomi mikro internal',
     intro: 'Jelajahi model akuntansi unit bilangan bulat yang diusulkan untuk tindakan utilitas dan penyewaan kreator.',
     previewOnly: 'Hanya simulasi · tidak ada saldo, token, pembayaran, transfer, penandatanganan, atau penukaran langsung',
     utilityTitle: 'Kutipan tindakan utilitas',
     utilityCost: 'Biaya tindakan (PFOs)',
-    exactPi: 'Tampilan ekuivalen Pi yang tepat',
     treasury: 'Alokasi kas ilustratif sebesar 25%',
     ops: 'Subsidi operasional',
     liquidity: 'Likuiditas terkunci',
@@ -125,16 +120,15 @@ const COPY: Record<AppLocale, {
     platformFee: 'Biaya platform (FPO)',
     burnedFpo: 'FPO dibakar',
     noQuote: 'Masukkan bilangan bulat non-negatif yang valid untuk menghitung pratinjau.',
-    integerHint: 'Hanya bilangan bulat. Ini adalah unit model internal, bukan Pi atau token yang diterbitkan.',
+    integerHint: 'Bilangan bulat saja. PFO dan FPO adalah unit akuntansi internal tanpa nilai ekuivalen Pi atau kurs.',
     noPayment: 'Panel ini tidak memanggil Pi.createPayment dan tidak mengubah saldo dompet.',
   },
   vi: {
-    title: 'Bản xem trước kinh tế vi mô Pi',
+    title: 'Bản xem trước kinh tế vi mô nội bộ',
     intro: 'Khám phá mô hình kế toán đơn vị nguyên được đề xuất cho các hành động tiện ích và cho thuê của nhà sáng tạo.',
     previewOnly: 'Chỉ mô phỏng · không có số dư, token, thanh toán, chuyển khoản, ký hoặc quy đổi trực tiếp',
     utilityTitle: 'Báo giá hành động tiện ích',
     utilityCost: 'Chi phí hành động (PFOs)',
-    exactPi: 'Giá trị Pi tương đương chính xác',
     treasury: 'Phân bổ minh họa 25% cho mỗi quỹ',
     ops: 'Trợ cấp vận hành',
     liquidity: 'Thanh khoản khóa',
@@ -149,7 +143,7 @@ const COPY: Record<AppLocale, {
     platformFee: 'Phí nền tảng (FPO)',
     burnedFpo: 'FPO đã đốt',
     noQuote: 'Nhập số nguyên không âm hợp lệ để tính bản xem trước.',
-    integerHint: 'Chỉ số nguyên. Đây là đơn vị mô hình nội bộ, không phải Pi hoặc token đã phát hành.',
+    integerHint: 'Chỉ dùng số nguyên. PFO và FPO là đơn vị kế toán nội bộ, không có quy đổi sang Pi hoặc tỷ giá.',
     noPayment: 'Bảng này không gọi Pi.createPayment và không thay đổi số dư ví.',
   },
 };
@@ -235,12 +229,6 @@ export default function PiMicroEconomyPanel({ locale }: { locale: AppLocale }) {
 
           {actionQuote ? (
             <>
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] p-3">
-                <span className="text-sm text-slate-300">{copy.exactPi}</span>
-                <span className="font-mono text-sm font-semibold text-cyan-200">
-                  {formatIntegerUnits(actionQuote.costPfos, 8)} Pi
-                </span>
-              </div>
               <h4 className="mt-4 text-sm font-semibold text-slate-200">{copy.treasury}</h4>
               <dl className="mt-2 space-y-2">
                 {treasuryRows.map((row) => (
