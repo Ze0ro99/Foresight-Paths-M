@@ -249,17 +249,28 @@ export function computeGreatCircleKm(
   lat2: number,
   lng2: number
 ): number {
+  const coordinates = [lat1, lng1, lat2, lng2];
+  if (
+    !coordinates.every(Number.isFinite) ||
+    lat1 < -90 || lat1 > 90 || lat2 < -90 || lat2 > 90 ||
+    lng1 < -180 || lng1 > 180 || lng2 < -180 || lng2 > 180
+  ) {
+    throw new RangeError('Great-circle coordinates must be finite WGS84 latitude/longitude values.');
+  }
+
   const toRad = (deg: number) => (deg * PI_CONST) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
-  const a =
+  const haversine =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
       Math.cos(toRad(lat2)) *
       Math.sin(dLng / 2) *
       Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(EARTH_RADIUS_KM * c);
+  // Floating-point roundoff can push antipodal values infinitesimally outside [0, 1].
+  const a = Math.min(1, Math.max(0, haversine));
+  const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Number((EARTH_RADIUS_KM * centralAngle).toFixed(3));
 }
 
 /**
@@ -269,20 +280,34 @@ export function computeGeodesicArcs(
   events: LiveEvent[],
   selectedEventId: string | null
 ): GeodesicArc[] {
+  // Build one index for O(1) parent lookups instead of scanning all events per arc.
+  const eventsById = new Map(events.map((event) => [event.id, event]));
   const arcs: GeodesicArc[] = [];
+
   for (const ev of events) {
     if (!ev.parentEventId) continue;
-    const parent = events.find((p) => p.id === ev.parentEventId);
+    const parent = eventsById.get(ev.parentEventId);
     if (!parent) continue;
-    const distanceKm = computeGreatCircleKm(
-      parent.coordinates.lat,
-      parent.coordinates.lng,
-      ev.coordinates.lat,
-      ev.coordinates.lng
-    );
-    const dt = Math.max(1, ev.elapsedMinutes - parent.elapsedMinutes);
+
+    const elapsedMinutes = ev.elapsedMinutes - parent.elapsedMinutes;
+    // A spatial propagation rate is undefined when the child is not later than its parent.
+    if (!Number.isFinite(elapsedMinutes) || elapsedMinutes <= 0) continue;
+
+    let distanceKm: number;
+    try {
+      distanceKm = computeGreatCircleKm(
+        parent.coordinates.lat,
+        parent.coordinates.lng,
+        ev.coordinates.lat,
+        ev.coordinates.lng
+      );
+    } catch {
+      // Ignore malformed coordinates rather than allowing one bad record to break the map.
+      continue;
+    }
+
     const piPropagationIndex = Number(
-      ((distanceKm / dt) * (PI_CONST / 100)).toFixed(2)
+      ((distanceKm / elapsedMinutes) * (PI_CONST / 100)).toFixed(2)
     );
     arcs.push({
       id: `arc-${parent.id}-${ev.id}`,
@@ -291,6 +316,7 @@ export function computeGeodesicArcs(
       fromCoords: parent.coordinates,
       toCoords: ev.coordinates,
       distanceKm,
+      propagationSpeedKmPerHour: Number((distanceKm * 60 / elapsedMinutes).toFixed(3)),
       piPropagationIndex,
       highlighted:
         ev.id === selectedEventId || parent.id === selectedEventId,
