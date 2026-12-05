@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+test('Pi reality guide does not imply market-oracle pricing or fiat conversion', async () => {
+  const source = await readFile(new URL('../lib/i18n-data.ts', import.meta.url), 'utf8');
+  const start = source.indexOf('export const PI_REALITY_VS_MYTH_I18N');
+  const end = source.indexOf('export const CONSPIRACY_MAPS_I18N', start);
+  assert.ok(start >= 0 && end > start, 'Pi reality guide block must be found');
+
+  const section = source.slice(start, end);
+  assert.doesNotMatch(
+    section,
+    /PiRC-203|PiRC-254|PI\/USD|\bUSDT\b|0\.67|median oracle|spread circuit breaker|سعر الصرف|أوراكل السوق/i,
+  );
+  assert.match(section, /بوحدتها الأصلية/);
+  assert.match(section, /native units/);
+  assert.match(section, /unité native/);
+  assert.match(section, /satuan aslinya/);
+  assert.match(section, /đơn vị gốc/);
+});
+
+test('Mainnet monthly pass documentation matches the deployed ledger state', async () => {
+  const source = await readFile(new URL('../docs/PI_MAINNET_MONTHLY_PASS_RELEASE.md', import.meta.url), 'utf8');
+  assert.match(source, /migration .* applied successfully/i);
+  assert.match(source, /pi_subscription_ledger_ready/);
+  assert.match(source, /PI_APP_SESSION_SECRET.*already working in Vercel runtime/s);
+  assert.match(source, /Incoming Multisig receiving address has not yet been configured/i);
+  assert.match(source, /Mainnet payments stay disabled/i);
+  assert.doesNotMatch(source, /migration has \*\*not\*\* been confirmed as applied/i);
+});
+
+test('native recurring Pi Subscriptions remain distinct from the one-time U2A pass', async () => {
+  const source = await readFile(new URL('../docs/PI_SUBSCRIPTIONS_MAINNET_INTEGRATION.md', import.meta.url), 'utf8');
+  assert.match(source, /native recurring Pi Subscription-contract billing on Mainnet/i);
+  assert.match(source, /app-defined, one-time U2A 30-day pass/i);
+  assert.match(source, /manual renewal/i);
+  assert.match(source, /Mainnet payment\/approval\/ledger flags remain off/i);
+});
