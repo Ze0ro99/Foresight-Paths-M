@@ -317,23 +317,25 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     if (permission.error) return json({ ok: false, error: "Creator rental permission could not be checked." }, 503);
     if (!permission.data) return json({ ok: false, error: "The creator has revoked third-party rental permission." }, 403);
 
-    const [agentResult, templateResult] = await Promise.all([
-      admin.from("user_agents")
-        .select("id,template_key,status")
-        .eq("id", entitlement.agent_id)
-        .eq("owner_pi_uid", entitlement.creator_pi_uid)
-        .maybeSingle(),
-      admin.from("agent_templates")
-        .select("template_key,mainnet_enabled,capability_level,requires_external_credentials")
-        .eq("template_key", (await admin.from("user_agents").select("template_key")
-          .eq("id", entitlement.agent_id).eq("owner_pi_uid", entitlement.creator_pi_uid).maybeSingle()).data?.template_key ?? "")
-        .maybeSingle(),
-    ]);
-    if (agentResult.error || templateResult.error) {
+    const agentResult = await admin.from("user_agents")
+      .select("id,template_key,status")
+      .eq("id", entitlement.agent_id)
+      .eq("owner_pi_uid", entitlement.creator_pi_uid)
+      .maybeSingle();
+    if (agentResult.error) {
+      return json({ ok: false, error: "The rented agent could not be verified." }, 503);
+    }
+    if (!agentResult.data || agentResult.data.status !== "active") {
+      return json({ ok: false, error: "This rented agent is unavailable or paused." }, 403);
+    }
+    const templateResult = await admin.from("agent_templates")
+      .select("template_key,mainnet_enabled,capability_level,requires_external_credentials")
+      .eq("template_key", agentResult.data.template_key)
+      .maybeSingle();
+    if (templateResult.error) {
       return json({ ok: false, error: "The rented agent template could not be verified." }, 503);
     }
-    if (!agentResult.data || agentResult.data.status !== "active" ||
-        !templateResult.data || !isMainnetReadOnlyAgentTemplate(templateResult.data)) {
+    if (!templateResult.data || !isMainnetReadOnlyAgentTemplate(templateResult.data)) {
       return json({ ok: false, error: "This rental is not eligible for the read-only Mainnet workbench." }, 403);
     }
 
