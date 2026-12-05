@@ -9,6 +9,7 @@ import {
 
 const root = new URL('../', import.meta.url);
 const migration = readFileSync(new URL('supabase/migrations/202612040002_creator_ip_rights_registry.sql', root), 'utf8');
+const saleMigration = readFileSync(new URL('supabase/migrations/20261206150000_agent_marketplace_pfo_sales.sql', root), 'utf8');
 const edge = readFileSync(new URL('supabase/functions/agent-workbench/index.ts', root), 'utf8');
 const panel = readFileSync(new URL('components/CreatorRightsPanel.tsx', root), 'utf8');
 const marketplacePanel = readFileSync(new URL('components/AgentMarketplacePanel.tsx', root), 'utf8');
@@ -25,6 +26,7 @@ test('creator permission scopes are explicit and reject arbitrary execution perm
   assert.equal(isCreatorAssetPermissionScope('ai_training'), true);
   assert.equal(isCreatorAssetPermissionScope('third_party_rental'), true);
   assert.equal(isCreatorAssetPermissionScope('commercial_derivative'), true);
+  assert.equal(isCreatorAssetPermissionScope('permanent_transfer'), true);
   assert.equal(isCreatorAssetPermissionScope('execute_shell'), false);
   assert.equal(isCreatorAssetPermissionScope('wallet_transfer'), false);
   assert.equal(isCreatorAssetPermissionScope(null), false);
@@ -69,6 +71,7 @@ test('ownership RPC verifies that the active saved agent belongs to the authenti
 
 test('permission RPC restricts scopes, enforces asset ownership, and writes grant/revoke audit events', () => {
   assert.match(migration, /'platform_improvement','ai_training','third_party_rental','commercial_derivative'/i);
+  assert.match(saleMigration, /'commercial_derivative','permanent_transfer'/i);
   assert.match(migration, /where a\.id = p_asset_id and a\.owner_pi_uid = p_owner_pi_uid/i);
   assert.match(migration, /'permission_granted' else 'permission_revoked'/i);
   assert.match(migration, /if p_granted and v_asset_status <> 'declared' then/i);
@@ -94,6 +97,8 @@ test('creator UI exposes five locales, requires an ownership attestation, and ke
   assert.match(panel, /disabled=\{!token \|\| !registryAvailable/);
   assert.match(panel, /No platform or third-party use is activated in this release|لا يتم تفعيل أي استخدام للمنصة أو للغير/);
   assert.match(panel, /copy\.withdrawWarning/);
+  assert.match(panel, /permanent_transfer/);
+  assert.match(panel, /eventOwnershipTransferred/);
   assert.match(panel, /copy\.confirmWithdraw/);
   assert.match(panel, /asset\.activity\.slice\(0, 8\)/);
 });
@@ -122,4 +127,65 @@ test('owner-facing activity history is capped and the withdrawal action remains 
   assert.match(edge, /\.in\("asset_id", assetIds\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)\.limit\(200\)/);
   assert.match(edge, /p_owner_pi_uid: uid,[\s\S]*?p_asset_id: assetId/);
   assert.match(marketplacePanel, /call\(token, 'creator_asset_withdraw', \{ assetId \}\)/);
+});
+
+
+test('permanent-transfer permission is explicit, revocable, and disables an enabled sale immediately', () => {
+  assert.match(saleMigration, /creator_asset_permissions_scope_check/);
+  assert.match(saleMigration, /'commercial_derivative','permanent_transfer'/);
+  assert.match(saleMigration, /disable_agent_sale_on_transfer_consent_revocation/);
+  assert.match(saleMigration, /old\.scope = 'permanent_transfer' and old\.status = 'granted' and new\.status = 'revoked'/);
+  assert.match(saleMigration, /sale_enabled = false/);
+  assert.match(saleMigration, /PERMANENT_TRANSFER_CONSENT_REQUIRED/);
+});
+
+test('marketplace sale transfers only an owned saved-agent record after all active rentals end', () => {
+  assert.match(saleMigration, /create table if not exists public\.agent_marketplace_sales/);
+  assert.match(saleMigration, /seller_pi_uid text not null/);
+  assert.match(saleMigration, /buyer_pi_uid text not null/);
+  assert.match(saleMigration, /agent_id uuid not null references public\.user_agents/);
+  assert.match(saleMigration, /where e\.listing_id=p_listing_id and e\.status='active'/);
+  assert.match(saleMigration, /ACTIVE_RENTALS_BLOCK_SALE/);
+  assert.match(saleMigration, /where id=v_agent_id and owner_pi_uid=v_seller_pi_uid/);
+  assert.match(saleMigration, /set owner_pi_uid=p_buyer_pi_uid/);
+  assert.match(saleMigration, /ownership_transferred/);
+  assert.match(saleMigration, /permanent_transfer/);
+});
+
+test('permanent PFO sale burns buyer points, accrues seller value as PFO accounting, and is idempotent', () => {
+  assert.match(saleMigration, /'marketplace_sale'/);
+  assert.match(saleMigration, /pfos_balance=pfos_balance-v_price_pfos/);
+  assert.match(saleMigration, /pfo_accrued_earnings=public\.user_wallets\.pfo_accrued_earnings\+excluded\.pfo_accrued_earnings/);
+  assert.match(saleMigration, /'marketplace_sale_earning'/);
+  assert.match(saleMigration, /total_pfos_burned=total_pfos_burned\+v_price_pfos/);
+  assert.match(saleMigration, /pfo_points_burned/);
+  assert.match(saleMigration, /IDEMPOTENCY_KEY_REUSED/);
+  assert.match(saleMigration, /for update of l,p,a,own/);
+  assert.match(saleMigration, /on conflict \(pi_uid,idempotency_key\) do nothing/);
+  assert.match(saleMigration, /not an on-chain/i);
+});
+
+test('seller-selected PFO sale price is auto-capped at 15 percent and demand uses 30-day activity', () => {
+  assert.match(saleMigration, /seller_markup_cap_bps/);
+  assert.match(saleMigration, /v_cap:=ceil\(v_reference\*\(10000\+v_policy\.seller_markup_cap_bps\)\/10000\)/);
+  assert.match(saleMigration, /v_final:=least\(v_pricing\.sale_seller_price_pfos::numeric,v_cap\)/);
+  assert.match(saleMigration, /e\.created_at>=now\(\)-interval '30 days'/);
+  assert.match(saleMigration, /s\.created_at>=now\(\)-interval '30 days'/);
+  assert.match(saleMigration, /agent_marketplace_sale_price_history/);
+});
+
+test('sale is authenticated through Pi identity, shown as a separate listing option, and remains distinct from rental', async () => {
+  const edge = await readFile(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const ui = await readFile(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
+  const rights = await readFile(new URL('../components/CreatorRightsPanel.tsx', import.meta.url), 'utf8');
+  assert.match(edge, /case "marketplace_buy_pfos":[\s\S]*?marketplaceBuyPfos\(admin, user\.uid, user\.username, body\)/);
+  assert.match(edge, /p_buyer_pi_uid: uid/);
+  assert.match(edge, /p_sale_enabled: saleEnabled/);
+  assert.match(edge, /PERMANENT_TRANSFER_CONSENT_REQUIRED/);
+  assert.match(ui, /marketplace_buy_pfos/);
+  assert.match(ui, /purchaseWithPfos/);
+  assert.match(ui, /saleEnabled/);
+  assert.match(ui, /salePricePfos/);
+  assert.match(ui, /saleConsentRequired/);
+  assert.match(rights, /permanent_transfer/);
 });
