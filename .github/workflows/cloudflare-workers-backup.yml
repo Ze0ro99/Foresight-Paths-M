@@ -117,7 +117,7 @@ jobs:
         if: steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Install pinned Cloudflare tools, Vercel CLI and dotenv parser
+      - name: Install pinned Cloudflare tools and Vercel CLI
         if: steps.credentials.outputs.ready == 'true'
         run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 vercel@latest
 
@@ -130,37 +130,6 @@ jobs:
           npx vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
           npx vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
           test -s .vercel/.env.production.local
-
-      - name: Package Mainnet secrets directly from Vercel Production (no duplicate required)
-        id: package_secrets
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          # GitHub values are optional fallbacks; Vercel Production injection is preferred.
-          GH_FALLBACK_PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
-          GH_FALLBACK_PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
-          GH_FALLBACK_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          GH_FALLBACK_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GH_FALLBACK_PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
-          GH_FALLBACK_PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}
-          GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
-        run: |
-          set -euo pipefail
-          # Vercel Production secrets are write-only in env pull. env run passes
-          # them only to this process; the helper masks and stages only the
-          # specific values Wrangler needs for the isolated backup Worker.
-          npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh
-
-      - name: Export non-secret Wrangler vars for Next.js build
-        if: steps.credentials.outputs.ready == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
-            while IFS=$'\t' read -r key value; do
-              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
-            done
 
       - name: Detect whether the backup Worker already exists
         id: worker_state
@@ -191,6 +160,37 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Package Mainnet secrets directly from Vercel Production (no duplicate required)
+        id: package_secrets
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          CLOUDFLARE_WORKER_EXISTS: ${{ steps.worker_state.outputs.exists }}
+          # GitHub values are optional fallbacks; Vercel Production injection is preferred.
+          GH_FALLBACK_PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          GH_FALLBACK_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GH_FALLBACK_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_FALLBACK_PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+          GH_FALLBACK_PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}
+          GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
+        run: |
+          set -euo pipefail
+          # Vercel Production secrets are write-only in env pull. env run passes
+          # supported values only to this process. The backup Worker owns a
+          # separate host-only session key generated once at bootstrap.
+          npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh
+
+      - name: Export non-secret Wrangler vars for Next.js build
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
+            while IFS=$'\t' read -r key value; do
+              printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            done
 
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
