@@ -6,7 +6,7 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
 
 - Uses the Cloudflare-supported OpenNext adapter to preserve Next.js server rendering and Route Handlers; this is not a static export.
 - GitHub Actions attempts the isolated backup after the exact Mainnet CI workflow succeeds, or after an owner manually dispatches the backup workflow.
-- The deploy job validates Cloudflare, Vercel, and runtime secrets before any Cloudflare API write. Missing or invalid credentials fail closed; Vercel remains the production host.
+- The deploy job validates Cloudflare and Vercel credentials before any Cloudflare API write. Runtime credentials are injected directly from Vercel Production where supported; missing values fail closed unless a configured GitHub Actions fallback exists.
 - Wrangler deploys with `--keep-vars` so dashboard-managed non-secret runtime variables are not overwritten by the deployment; encrypted Worker secrets are retained by normal Wrangler deployments. Vercel environment variables are not automatically copied to Cloudflare.
 - Vercel remains the primary production host. Do not point the registered Pi app domain at this backup until Pi Browser identity and every critical API route have been tested end-to-end on the backup origin.
 - Cloudflare free Workers limits, adapter compatibility, app bundle size, and external API behavior must be validated before treating this as a production failover. A successful build/deploy is not by itself proof of feature parity.
@@ -19,9 +19,10 @@ This is an optional secondary runtime for the Mainnet Next.js application. It do
    - `CLOUDFLARE_ACCOUNT_ID`
    - `CLOUDFLARE_API_TOKEN` — account-scoped deployment token
    - `VERCEL_TOKEN` — token scoped to the Mainnet Vercel team/project
-4. Keep application runtime secrets in the Vercel Mainnet project's **Production** environment. The workflow runs the secret-packaging script through `vercel env run --environment=production`, so Vercel passes the values directly to the protected runner process instead of exporting them in `.vercel/.env.production.local`. The helper masks values in GitHub logs and packages only the runtime keys Wrangler needs into a temporary file that is removed during cleanup.
-5. GitHub Actions secrets named `PI_APP_SESSION_SECRET`, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and optional `PINETWORK_API_KEY` are supported only as fallbacks. They are not required when Vercel Production environment injection supplies those values. Configure only a missing fallback if the workflow explicitly reports one; never paste a value into chat or commit it.
-6. After the infrastructure credentials and Vercel Production variables are available, the workflow attempts the backup automatically after successful Mainnet CI. A manual dispatch remains available for retries. Wrangler uploads encrypted secrets with the Worker deployment; a manual pre-entry in the Cloudflare dashboard is not required.
+4. Keep application runtime credentials in the Vercel Mainnet project's **Production** environment. The workflow uses `vercel env run --environment=production` to pass supported values directly to a protected runner process without writing their plaintext values to `.vercel/.env.production.local`. The helper masks them in GitHub logs and packages only the runtime keys needed by Wrangler into a temporary file that is removed during cleanup.
+5. The Cloudflare backup runs on a separate `workers.dev` hostname. Pi app and OAuth cookies are host-only (no `Domain` attribute), so browsers do not send Vercel cookies to the backup hostname. On the first deployment, the workflow generates a separate cryptographically random `PI_APP_SESSION_SECRET` and uploads it only as a Cloudflare Worker secret. On later versions the secret is omitted from the new secrets file; Wrangler preserves secrets that are not included in the upload. This means backup-host users sign in separately, while the existing Vercel session key is neither copied nor rotated.
+6. GitHub Actions secrets `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, and optional `PINETWORK_API_KEY` are fallbacks only when direct Vercel injection does not provide a value. `PI_APP_SESSION_SECRET` is not required as a GitHub fallback. Never paste secret values into chat or commit them.
+7. After infrastructure credentials and required Vercel Production variables are available, the workflow attempts the backup after successful Mainnet CI. The first deployment bootstraps the Worker; later deployments upload a candidate, smoke-test it, promote that exact version, and smoke-test the stable hostname.
 
 ## Runtime configuration to migrate securely
 
@@ -31,8 +32,8 @@ Required/expected names from the Mainnet app include:
 - `PI_MAINNET_APP_ENABLED`
 - `PI_SANDBOX_MODE` = `false`
 - `NEXT_PUBLIC_PI_SANDBOX_MODE` = `false`
-- `PI_APP_SESSION_SECRET` (Vercel Production Secret; minimum 32 characters; GitHub Actions fallback supported)
-- `PI_APP_VALIDATION_KEY` (Vercel Production Secret; single line; GitHub Actions fallback supported)
+- `PI_APP_SESSION_SECRET` (generated once for the isolated Cloudflare hostname at first bootstrap; kept as a Worker secret and preserved on later versions)
+- `PI_APP_VALIDATION_KEY` (injected from Vercel Production where available; GitHub Actions fallback supported; single line)
 - `PINETWORK_API_KEY` (optional Vercel Production Secret, with GitHub Actions fallback)
 - `SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_URL`
