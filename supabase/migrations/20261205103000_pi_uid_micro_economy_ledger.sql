@@ -105,12 +105,25 @@ create table if not exists public.pi_economy_reward_approvals (
   unique (pi_uid, idempotency_key)
 );
 
+
+create table if not exists public.pi_economy_pfo_grants (
+  award_reference text primary key check (length(btrim(award_reference)) between 8 and 160),
+  pi_uid text not null references public.user_wallets(pi_uid),
+  amount_pfos bigint not null check (amount_pfos > 0 and amount_pfos <= 9007199254740991),
+  reward_kind text not null check (reward_kind in ('contest_prize','community_reward','approved_bounty','onboarding','completed_task','manual_correction')),
+  approved_by text not null check (length(btrim(approved_by)) between 3 and 160),
+  idempotency_key uuid not null,
+  created_at timestamptz not null default now(),
+  unique (pi_uid, idempotency_key)
+);
+
 alter table public.user_wallets enable row level security;
 alter table public.treasury_buckets enable row level security;
 alter table public.pi_economy_ledger enable row level security;
 alter table public.agent_marketplace_pfo_pricing enable row level security;
 alter table public.agent_marketplace_rental_entitlements enable row level security;
 alter table public.pi_economy_reward_approvals enable row level security;
+alter table public.pi_economy_pfo_grants enable row level security;
 
 -- The app authenticates with the Pi Platform API and uses Pi UID, not Supabase auth.uid().
 -- No client-side wallet/treasury/ledger reads or writes: the Edge Function verifies Pi
@@ -121,6 +134,7 @@ revoke all on public.pi_economy_ledger from public, anon, authenticated;
 revoke all on public.agent_marketplace_pfo_pricing from public, anon, authenticated;
 revoke all on public.agent_marketplace_rental_entitlements from public, anon, authenticated;
 revoke all on public.pi_economy_reward_approvals from public, anon, authenticated;
+revoke all on public.pi_economy_pfo_grants from public, anon, authenticated;
 
 create or replace function public.set_agent_marketplace_pfo_price(
   p_owner_pi_uid text,
@@ -550,6 +564,94 @@ begin
 end
 $function$;
 
+create or replace function public.grant_approved_pfos_reward(
+  p_pi_uid text,
+  p_amount_pfos bigint,
+  p_reward_kind text,
+  p_award_reference text,
+  p_approved_by text,
+  p_idempotency_key uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_inserted_reference text;
+  v_existing public.pi_economy_pfo_grants%rowtype;
+  v_new_balance bigint;
+begin
+  if p_pi_uid is null or length(btrim(p_pi_uid)) not between 3 and 160
+     or p_amount_pfos is null or p_amount_pfos <= 0 or p_amount_pfos > 9007199254740991
+     or p_reward_kind not in ('contest_prize','community_reward','approved_bounty','onboarding','completed_task','manual_correction')
+     or p_award_reference is null or length(btrim(p_award_reference)) not between 8 and 160
+     or p_approved_by is null or length(btrim(p_approved_by)) not between 3 and 160
+     or p_idempotency_key is null then
+    raise exception 'INVALID_APPROVED_PFO_GRANT';
+  end if;
+
+  insert into public.user_wallets(pi_uid) values (p_pi_uid)
+  on conflict (pi_uid) do nothing;
+
+  insert into public.pi_economy_pfo_grants(
+    award_reference, pi_uid, amount_pfos, reward_kind, approved_by, idempotency_key
+  ) values (
+    p_award_reference, p_pi_uid, p_amount_pfos, p_reward_kind, p_approved_by, p_idempotency_key
+  )
+  on conflict do nothing
+  returning award_reference into v_inserted_reference;
+
+  if v_inserted_reference is null then
+    select * into v_existing
+    from public.pi_economy_pfo_grants
+    where (pi_uid = p_pi_uid and idempotency_key = p_idempotency_key)
+       or award_reference = p_award_reference
+    limit 1;
+    if not found or v_existing.pi_uid is distinct from p_pi_uid
+       or v_existing.amount_pfos is distinct from p_amount_pfos
+       or v_existing.reward_kind is distinct from p_reward_kind
+       or v_existing.award_reference is distinct from p_award_reference then
+      raise exception 'PFO_AWARD_REFERENCE_ALREADY_USED';
+    end if;
+    return jsonb_build_object(
+      'ok', true,
+      'idempotent', true,
+      'pi_uid', p_pi_uid,
+      'granted_pfos', v_existing.amount_pfos::text
+    );
+  end if;
+
+  update public.user_wallets
+  set pfos_balance = pfos_balance + p_amount_pfos,
+      updated_at = now()
+  where pi_uid = p_pi_uid
+    and pfos_balance <= 9007199254740991 - p_amount_pfos
+  returning pfos_balance into v_new_balance;
+  if not found then raise exception 'PFO_BALANCE_LIMIT_EXCEEDED'; end if;
+
+  insert into public.pi_economy_ledger(
+    pi_uid, action_type, idempotency_key, pfos_delta, metadata
+  ) values (
+    p_pi_uid, 'approved_pfos_reward', p_idempotency_key, p_amount_pfos,
+    jsonb_build_object(
+      'award_reference', p_award_reference,
+      'reward_kind', p_reward_kind,
+      'approved_by', p_approved_by
+    )
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'idempotent', false,
+    'pi_uid', p_pi_uid,
+    'granted_pfos', p_amount_pfos::text,
+    'pfos_balance', v_new_balance::text,
+    'fpo_minting_enabled', false,
+    'withdrawal_enabled', false
+  );
+end
+$function$;
+
 create or replace function public.get_pi_economy_wallet_summary(
   p_pi_uid text
 ) returns jsonb
@@ -595,11 +697,13 @@ revoke all on function public.process_marketplace_rental(text,uuid,uuid) from pu
 revoke all on function public.claim_agent_marketplace_rental_run(text,uuid) from public, anon, authenticated;
 grant execute on function public.claim_agent_marketplace_rental_run(text,uuid) to service_role;
 revoke all on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) from public, anon, authenticated;
+revoke all on function public.grant_approved_pfos_reward(text,bigint,text,text,text,uuid) from public, anon, authenticated;
 revoke all on function public.get_pi_economy_wallet_summary(text) from public, anon, authenticated;
 grant execute on function public.set_agent_marketplace_pfo_price(text,uuid,bigint,integer) to service_role;
 grant execute on function public.process_utility_action(text,text,bigint,uuid) to service_role;
 grant execute on function public.process_marketplace_rental(text,uuid,uuid) to service_role;
 grant execute on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) to service_role;
+grant execute on function public.grant_approved_pfos_reward(text,bigint,text,text,text,uuid) to service_role;
 grant execute on function public.get_pi_economy_wallet_summary(text) to service_role;
 
 
@@ -647,7 +751,8 @@ $function$;
 
 grant select, insert, update, delete on public.user_wallets, public.treasury_buckets,
   public.pi_economy_ledger, public.agent_marketplace_pfo_pricing,
-  public.agent_marketplace_rental_entitlements, public.pi_economy_reward_approvals to service_role;
+  public.agent_marketplace_rental_entitlements, public.pi_economy_reward_approvals,
+  public.pi_economy_pfo_grants to service_role;
 grant usage, select on sequence public.pi_economy_ledger_id_seq to service_role;
 revoke all on function public.publish_agent_marketplace_pfo_listing(
   text,uuid,text,text,text,jsonb,text,text,text,bigint,integer
