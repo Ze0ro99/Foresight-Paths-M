@@ -87,3 +87,19 @@ test('the user interface exposes both price modes and only displays independent 
   assert.match(cloud, /independent attestor/i);
   assert.match(cloud, /Disabled pending approval/);
 });
+
+
+test('each Hermes award writes a positive, idempotent PFO delta to the economy ledger before balance credit', async () => {
+  const sql = await read('supabase/migrations/20261206130000_hermes_compute_reward_economy_ledger.sql');
+  const insert = sql.indexOf('insert into public.pi_economy_ledger');
+  const wallet = sql.indexOf('update public.user_wallets', insert);
+  assert.ok(insert >= 0 && wallet > insert, 'ledger row must be inserted before the wallet balance is credited');
+  assert.match(sql, /'hermes_compute_reward'/);
+  assert.match(sql, /idempotency_key, pfos_delta, metadata/);
+  assert.match(sql, /p_receipt_id,/);
+  assert.match(sql, /v_award,/);
+  assert.match(sql, /on conflict \(pi_uid, idempotency_key\) do nothing/);
+  assert.match(sql, /HERMES_ECONOMY_LEDGER_KEY_CONFLICT/);
+  assert.match(sql, /'attestation_provider', v_attestation\.provider_id/);
+  assert.match(sql, /'attestation_digest', v_attestation\.attestation_digest/);
+});
