@@ -36,6 +36,7 @@ import {
   getThreatCopy,
 } from './i18n';
 import { FORECAST_I18N } from './i18n-data';
+import { computeAstronomicalTimeContext } from './astronomy.mjs';
 
 export const PI_CONST = Math.PI; // 3.141592653589793
 export const EARTH_RADIUS_KM = 6371;
@@ -326,65 +327,7 @@ export function computeGeodesicArcs(
   return arcs;
 }
 
-/**
- * Approximate solar/lunar context from a complete UTC/offset timestamp.
- * Time-of-day labels (e.g. "08:14:02 UTC") are deliberately rejected because
- * they do not identify a calendar date. This context is descriptive only and
- * never contributes to scenario probabilities or causal claims.
- */
-export function computeAstronomicalTimeContext(
-  timestamp: string
-): AstronomicalTimeContext | null {
-  if (
-    typeof timestamp !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp)
-  ) return null;
-
-  const epochMs = Date.parse(timestamp);
-  if (!Number.isFinite(epochMs)) return null;
-
-  const referenceTimestampUtc = new Date(epochMs).toISOString();
-  const julianDayUtc = epochMs / 86_400_000 + 2_440_587.5;
-  const centuries = (julianDayUtc - 2_451_545) / 36_525;
-  const toRadians = (degrees: number) => (degrees * PI_CONST) / 180;
-  const normalizeDegrees = (degrees: number) => ((degrees % 360) + 360) % 360;
-
-  // NOAA-style low-precision apparent solar ecliptic longitude.
-  const meanSolarLongitude = normalizeDegrees(
-    280.46646 + centuries * (36_000.76983 + 0.0003032 * centuries)
-  );
-  const meanSolarAnomaly = normalizeDegrees(
-    357.52911 + centuries * (35_999.05029 - 0.0001537 * centuries)
-  );
-  const solarAnomalyRad = toRadians(meanSolarAnomaly);
-  const equationOfCenter =
-    Math.sin(solarAnomalyRad) * (1.914602 - centuries * (0.004817 + 0.000014 * centuries)) +
-    Math.sin(2 * solarAnomalyRad) * (0.019993 - 0.000101 * centuries) +
-    Math.sin(3 * solarAnomalyRad) * 0.000289;
-  const omega = toRadians(125.04 - 1934.136 * centuries);
-  const solarApparentLongitudeDeg = normalizeDegrees(
-    meanSolarLongitude + equationOfCenter - 0.00569 - 0.00478 * Math.sin(omega)
-  );
-
-  // Mean synodic phase referenced to the 2000-01-06 new moon epoch.
-  // It is suitable for broad phase/illumination context, not eclipse prediction.
-  const synodicMonthDays = 29.530588853;
-  const phaseDays = (julianDayUtc - 2_451_550.25972) % synodicMonthDays;
-  const lunarAgeDays = (phaseDays + synodicMonthDays) % synodicMonthDays;
-  const lunarPhaseFraction = lunarAgeDays / synodicMonthDays;
-  const lunarIlluminationPct =
-    ((1 - Math.cos(2 * PI_CONST * lunarPhaseFraction)) / 2) * 100;
-
-  return {
-    referenceTimestampUtc,
-    julianDayUtc: Number(julianDayUtc.toFixed(5)),
-    solarApparentLongitudeDeg: Number(solarApparentLongitudeDeg.toFixed(3)),
-    lunarPhaseFraction: Number(lunarPhaseFraction.toFixed(4)),
-    lunarAgeDays: Number(lunarAgeDays.toFixed(3)),
-    lunarIlluminationPct: Number(lunarIlluminationPct.toFixed(2)),
-    interpretation: 'timing_context_only_not_causal_evidence',
-  };
-}
+export { computeAstronomicalTimeContext };
 
 /**
  * Aggregates live propagation pressure across the 5 platform layers.
