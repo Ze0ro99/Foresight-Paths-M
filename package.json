@@ -23,7 +23,9 @@
     "postcss": "8.5.34",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
@@ -45,5 +47,6 @@
     "postcss": "8.5.34",
     "postcss-selector-parser": "6.1.5",
     "tar": "8.0.2"
-  }
+  },
+  "description": "Pi-first risk and intelligence platform with optional Supabase email account access."
 }

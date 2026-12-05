@@ -2,7 +2,7 @@ name: Refresh dependency lockfile
 
 on:
   push:
-    branches: [feat/mainnet-independent-foundation, fix/mainnet-feature-readiness-smoke-gates]
+    branches: [feat/mainnet-independent-foundation, fix/mainnet-feature-readiness-smoke-gates, feat/supabase-auth-current-mainnet]
     paths:
       - package.json
 
