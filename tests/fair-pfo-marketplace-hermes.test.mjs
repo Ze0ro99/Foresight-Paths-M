@@ -112,6 +112,8 @@ test('Hermes partial task progress earns only unique attested segments and never
     sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
   const settle = sql.slice(sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
   assert.match(record, /p_event_type not in \('heartbeat','task_progress','task_completed'\)/);
+  assert.match(sql, /drop constraint if exists hermes_runtime_receipts_event_type_check/);
+  assert.match(sql, /event_type in \\('heartbeat','task_progress','task_completed'\\)/);
   assert.match(record, /p_event_type in \('task_progress','task_completed'\) and p_compute_units = 0/);
   assert.match(sql, /hermes_work_segment_reference_unique/);
   assert.match(sql, /hermes_completed_task_reference_unique/);
