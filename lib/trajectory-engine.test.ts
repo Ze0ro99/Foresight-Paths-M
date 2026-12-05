@@ -33,27 +33,28 @@ test('computeScenarioProbabilities always normalizes to 100 and reflects OSINT r
 
   const lowRelEvent = buildDeterministicEventAnalysis(
     {
-      title: 'شائعة مجهولة المصدر',
-      summary: 'ادعاء غير موثق بتوقف جميع الشبكات العالمية.',
+      title: 'رصد أداء شبكي قابل للتحقق',
+      summary: 'ملاحظة تشغيلية قابلة للمقارنة مع بيانات مستقلة، مع بقاء المصدر متوسط الموثوقية.',
       sector: 'media',
-      track: 'semiotics',
-      threatMechanism: 'narrative_swarm',
+      track: 'osint',
+      threatMechanism: 'infrastructure_failure',
       platformLayer: 'social_swarm',
       city: 'نيويورك',
       lat: 40.7128,
       lng: -74.006,
-      sourceName: 'حساب مجهول',
-      reliabilityGrade: 'D4',
-      spofNode: 'منصة تواصل',
+      sourceName: 'مرصد شبكي إقليمي',
+      reliabilityGrade: 'B2',
+      epistemicTier: 'plausible',
+      spofNode: 'منصة رصد',
       parentEventId: null,
-      marketImpactBps: 100,
-      latencySpikeMs: 0,
-      disinfoVelocity: 95,
+      marketImpactBps: 35,
+      latencySpikeMs: 40,
+      disinfoVelocity: 20,
     },
     1,
     5
   );
-  const highRelEvent = { ...lowRelEvent, reliabilityGrade: 'A1' as const };
+  const highRelEvent = { ...lowRelEvent, reliabilityGrade: 'A1' as const, epistemicTier: 'plausible' as const };
 
   const lowProbs = computeScenarioProbabilities([lowRelEvent]);
   const highProbs = computeScenarioProbabilities([highRelEvent]);
