@@ -161,10 +161,9 @@ begin
   else
     if v_pricing.seller_price_pfos is null then raise exception 'SELLER_PRICE_REQUIRED'; end if;
     v_cap := ceil(v_reference * (10000 + v_policy.seller_markup_cap_bps) / 10000);
-    if v_pricing.seller_price_pfos > v_cap then
-      raise exception 'SELLER_PRICE_EXCEEDS_15_PERCENT_CAP';
-    end if;
-    v_final := v_pricing.seller_price_pfos;
+    -- Keep the seller's requested amount, but cap the effective price whenever
+    -- the reference moves. A stale manual price must never disable the listing.
+    v_final := least(v_pricing.seller_price_pfos::numeric, v_cap);
     v_markup := greatest(0, least(1500, floor((v_final - v_reference) * 10000 / v_reference)::integer));
   end if;
 
