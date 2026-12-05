@@ -2,6 +2,9 @@
 
 ## [2.0.6] — 2026-12-06 (unreleased)
 
+### Added
+- Hermes accepts independently attested `task_progress` receipts and awards PFOs only for new, unique work segments. Partial receipts do not count toward the 100 completed-task subscription threshold.
+
 ### Fixed
 - Every attested Hermes PFO award now writes an idempotent positive PFO delta to the shared economy ledger before crediting the wallet; the receipt UUID ties the audit record to its external attestation.
 
