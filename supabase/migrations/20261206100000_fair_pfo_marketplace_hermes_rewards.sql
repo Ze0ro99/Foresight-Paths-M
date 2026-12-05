@@ -211,7 +211,7 @@ declare
 begin
   if p_owner_pi_uid is null or length(btrim(p_owner_pi_uid)) not between 3 and 160
      or p_listing_id is null
-     or p_pricing_mode not in ('algorithmic','seller')
+     or p_pricing_mode is null or p_pricing_mode not in ('algorithmic','seller')
      or (p_pricing_mode = 'seller' and (p_seller_price_pfos is null or p_seller_price_pfos not between 1 and 9007199254740991))
      or (p_pricing_mode = 'algorithmic' and p_seller_price_pfos is not null)
      or p_creator_share_bps is null or p_creator_share_bps not between 0 and 10000 then
@@ -336,7 +336,7 @@ begin
     );
   end if;
 
-  perform public.refresh_agent_marketplace_reference_price(p_listing_id);
+  v_price_snapshot := public.refresh_agent_marketplace_reference_price(p_listing_id);
 
   select l.owner_pi_uid, p.price_pfos, p.creator_share_bps, l.agent_id,
          l.current_version, l.billing_period, l.license_code
@@ -435,8 +435,6 @@ begin
         'expires_at', v_expires_at
       )
   where id = v_ledger_id;
-
-  v_price_snapshot := public.refresh_agent_marketplace_reference_price(p_listing_id);
 
   return jsonb_build_object(
     'ok', true, 'idempotent', false, 'listing_id', p_listing_id,
@@ -589,13 +587,17 @@ begin
       and a.verification_status = 'verified'
       and a.task_verified = true;
 
+    update public.hermes_subscription_entitlements
+    set status = 'expired'
+    where owner_pi_uid = v_receipt.owner_pi_uid and status = 'active' and expires_at <= now();
+
     if v_verified_tasks >= v_policy.minimum_tasks_for_three_months
        and not exists (
          select 1 from public.hermes_subscription_entitlements e
          where e.owner_pi_uid = v_receipt.owner_pi_uid and e.status = 'active' and e.expires_at > now()
        ) then
       v_entitlement_id := gen_random_uuid();
-      v_expires_at := now() + interval '3 months';
+      v_expires_at := now() + make_interval(months => v_policy.subscription_months);
       insert into public.hermes_subscription_entitlements(
         id, owner_pi_uid, source, starts_at, expires_at, status
       ) values (
