@@ -233,12 +233,14 @@ jobs:
           validation="$(check_route "/validation-key.txt")"
           test -s "$validation"
           pi="$(check_route "/api/pi/verify")"
+          feature_readiness="$(check_route "/api/pi/feature-readiness")"
 
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const base = process.env.RUNNER_TEMP + '/';
           const health = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_health', 'utf8'));
           const pi = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_verify', 'utf8'));
+          const readiness = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_feature_readiness', 'utf8'));
           if (health.status !== 'operational_with_restricted_features' ||
               health.services?.application !== 'ok') {
             throw new Error('Staged candidate health is not operational.');
@@ -246,7 +248,18 @@ jobs:
           if (pi.identityReady !== true || pi.status !== 'configured') {
             throw new Error('Staged candidate Pi identity readiness is incomplete.');
           }
-          console.log('Staged candidate core health and Pi identity checks passed.');
+          if (readiness.features?.monthlySubscription?.ledgerReady !== true) {
+            throw new Error('Staged candidate monthly subscription ledger is not reachable.');
+          }
+          if (readiness.features?.creatorRights?.registryReady !== true) {
+            throw new Error('Staged candidate creator-rights registry is not reachable.');
+          }
+          if (readiness.features?.microEconomy?.mode !== 'simulation_only' ||
+              readiness.features?.microEconomy?.liveBalancesEnabled !== false ||
+              readiness.features?.microEconomy?.piPaymentsEnabled !== false) {
+            throw new Error('Staged candidate micro-economy safety gates are not enforced.');
+          }
+          console.log('Staged candidate core health, Pi identity, subscription ledger, creator registry, and economy safety checks passed.');
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
@@ -267,7 +280,7 @@ jobs:
           set -euo pipefail
           base="https://foresight-paths-mainnet.vercel.app"
           failed=false
-          for path in / /privacy /api/health /api/news /api/intelligence/overview /api/global-sense /validation-key.txt /api/pi/verify; do
+          for path in / /privacy /api/health /api/news /api/intelligence/overview /api/global-sense /validation-key.txt /api/pi/verify /api/pi/feature-readiness; do
             code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
               --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
               -w '%{http_code}' "${base}${path}")" || code="000"
