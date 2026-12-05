@@ -102,6 +102,7 @@ jobs:
 
           # Payment destination is optional while payment gates are closed; placeholders are never packaged.
           export RUNNER_TEMP="$fixture_root/wallet-disabled"
+          mkdir -p "$RUNNER_TEMP"
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export PI_APP_WALLET_ADDRESS="[SENSITIVE]"
@@ -112,6 +113,7 @@ jobs:
 
           # The same invalid destination must be rejected as soon as payments are enabled.
           export RUNNER_TEMP="$fixture_root/wallet-enabled"
+          mkdir -p "$RUNNER_TEMP"
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
           export PI_MAINNET_PAYMENTS_ENABLED="true"
