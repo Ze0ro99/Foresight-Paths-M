@@ -152,6 +152,16 @@ test('marketplace sale transfers only an owned saved-agent record after all acti
   assert.match(saleMigration, /permanent_transfer/);
 });
 
+test('editing an attested agent snapshot marks ownership disputed and invalidates all consents', () => {
+  assert.match(saleMigration, /create or replace function public\.invalidate_creator_asset_on_agent_snapshot_change/);
+  assert.match(saleMigration, /after update of template_key,name,mission on public\.user_agents/);
+  assert.match(saleMigration, /set status='disputed'/);
+  assert.match(saleMigration, /ownership_disputed/);
+  assert.match(saleMigration, /permission_revoked/);
+  assert.match(saleMigration, /disable_agent_sale_on_transfer_consent_revocation/);
+  assert.match(saleMigration, /reason','snapshot_changed'/);
+});
+
 test('permanent PFO sale burns buyer points, accrues seller value as PFO accounting, and is idempotent', () => {
   assert.match(saleMigration, /'marketplace_sale'/);
   assert.match(saleMigration, /pfos_balance=pfos_balance-v_price_pfos/);
