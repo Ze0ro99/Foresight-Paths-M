@@ -55,12 +55,14 @@ test('PFO accounting credits are separate from legacy FPO and not withdrawable',
 
 test('Hermes policy proposes proportional PFOs but remains disabled until trusted attestation and approval', async () => {
   const sql = await read('supabase/migrations/20261206100000_fair_pfo_marketplace_hermes_rewards.sql');
+  const base = await read('supabase/migrations/20261205120000_agent_catalog_hermes_rewards.sql');
   const edge = await read('supabase/functions/agent-workbench/index.ts');
+  assert.match(base, /program_enabled boolean not null default false/);
+  assert.match(base, /max_receipts_per_device_daily integer not null default 50/);
+  assert.match(base, /max_compute_units_per_device_daily integer not null default 1000/);
   assert.match(sql, /pfo_per_compute_unit = coalesce\(pfo_per_compute_unit, 1\)/);
   assert.match(sql, /minimum_tasks_for_three_months = coalesce\(minimum_tasks_for_three_months, 100\)/);
-  assert.match(sql, /max_receipts_per_device_daily integer not null default 50/);
-  assert.match(sql, /max_compute_units_per_device_daily integer not null default 1000/);
-  assert.match(sql, /program_enabled=false/);
+  assert.match(sql, /and program_enabled = false and approved_by is null/);
   assert.match(sql, /and program_enabled = false and approved_by is null/);
   assert.match(sql, /create table if not exists public\.hermes_runtime_attestations/);
   assert.match(sql, /verification_status text not null check \(verification_status in \('verified','rejected'\)\)/);
