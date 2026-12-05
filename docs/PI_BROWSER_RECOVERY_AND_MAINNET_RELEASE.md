@@ -57,3 +57,14 @@ A payment release requires all of the following before enabling any feature flag
 ## Current state
 
 Code/configuration readiness is not a live payment approval. Keep financial flags off and do not describe subscriptions as active until the full Mainnet workflow and ledger are proven.
+
+
+## Follow-up — 2026-12-05
+
+The historical Git clone issue described above is no longer the production release path. The repository now uses the SHA-256-safe Vercel prebuilt pipeline: CI validates the exact Mainnet commit, Vercel builds and stages a production artifact, route/feature readiness checks run against the candidate, and only the exact passing candidate is promoted to the canonical alias. The last verified release is `v1.0.1` from `d30d90c...`; PR #49 is merged as `760eec6...` and awaits its Main-branch CI and staged deployment.
+
+The application now has a server-only `PI_APP_SESSION_SECRET` runtime readiness check. Vercel masks Sensitive values by design; never copy the secret to the browser, source files, or chat. The new candidate gate stops promotion if the value is missing or shorter than 32 characters.
+
+The Developer/App receiving wallet must be the approved Incoming Multisig wallet connected to this registered app. This U2A receiving destination is distinct from the Pioneer wallet that funds the payment. The app backend verifies that the Pi payment record's `to_address` matches the configured public receiving address before completing and granting an entitlement.
+
+PR #49 also removes fiat exchange assumptions from risk scoring and generated artifacts, and makes the vector map the default. Those frontend changes are considered live only after the exact merged commit is deployed and manually checked in Pi Browser.
