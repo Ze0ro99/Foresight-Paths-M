@@ -64,6 +64,16 @@ create table if not exists public.agent_marketplace_pfo_pricing (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create table if not exists public.agent_marketplace_pfo_pricing_history (
+  listing_id uuid not null references public.agent_marketplace_listings(id) on delete cascade,
+  listing_version integer not null check (listing_version >= 1),
+  price_pfos bigint not null check (price_pfos > 0 and price_pfos <= 9007199254740991),
+  creator_share_bps integer not null check (creator_share_bps between 0 and 10000),
+  recorded_at timestamptz not null default now(),
+  primary key (listing_id, listing_version)
+);
+create index if not exists agent_marketplace_pfo_price_history_recorded_idx
+  on public.agent_marketplace_pfo_pricing_history(recorded_at desc);
 
 
 create table if not exists public.agent_marketplace_rental_entitlements (
@@ -121,6 +131,7 @@ alter table public.user_wallets enable row level security;
 alter table public.treasury_buckets enable row level security;
 alter table public.pi_economy_ledger enable row level security;
 alter table public.agent_marketplace_pfo_pricing enable row level security;
+alter table public.agent_marketplace_pfo_pricing_history enable row level security;
 alter table public.agent_marketplace_rental_entitlements enable row level security;
 alter table public.pi_economy_reward_approvals enable row level security;
 alter table public.pi_economy_pfo_grants enable row level security;
@@ -132,6 +143,7 @@ revoke all on public.user_wallets from public, anon, authenticated;
 revoke all on public.treasury_buckets from public, anon, authenticated;
 revoke all on public.pi_economy_ledger from public, anon, authenticated;
 revoke all on public.agent_marketplace_pfo_pricing from public, anon, authenticated;
+revoke all on public.agent_marketplace_pfo_pricing_history from public, anon, authenticated;
 revoke all on public.agent_marketplace_rental_entitlements from public, anon, authenticated;
 revoke all on public.pi_economy_reward_approvals from public, anon, authenticated;
 revoke all on public.pi_economy_pfo_grants from public, anon, authenticated;
@@ -171,6 +183,17 @@ begin
     creator_share_bps = excluded.creator_share_bps,
     enabled = true,
     updated_at = now();
+
+  insert into public.agent_marketplace_pfo_pricing_history(
+    listing_id, listing_version, price_pfos, creator_share_bps
+  )
+  select l.id, l.current_version, p_price_pfos, p_creator_share_bps
+  from public.agent_marketplace_listings as l
+  where l.id = p_listing_id
+  on conflict (listing_id, listing_version) do update set
+    price_pfos = excluded.price_pfos,
+    creator_share_bps = excluded.creator_share_bps,
+    recorded_at = now();
 
   return jsonb_build_object(
     'ok', true,
@@ -751,7 +774,7 @@ $function$;
 
 grant select, insert, update, delete on public.user_wallets, public.treasury_buckets,
   public.pi_economy_ledger, public.agent_marketplace_pfo_pricing,
-  public.agent_marketplace_rental_entitlements, public.pi_economy_reward_approvals,
+  public.agent_marketplace_pfo_pricing_history, public.agent_marketplace_rental_entitlements, public.pi_economy_reward_approvals,
   public.pi_economy_pfo_grants to service_role;
 grant usage, select on sequence public.pi_economy_ledger_id_seq to service_role;
 revoke all on function public.publish_agent_marketplace_pfo_listing(
