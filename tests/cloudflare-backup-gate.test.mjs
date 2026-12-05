@@ -33,6 +33,6 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
   assert.match(workflow, /foresight-paths-mainnet-backup\.kamelkadah910\.workers\.dev/);
   assert.match(workflow, /Smoke-test isolated Worker candidate before production promotion/);
   assert.match(workflow, /Promote the exact smoke-tested Worker version to production/);
-  assert.match(workflow, /The Pi Developer Portal stays on the currently approved Vercel URL/);
+  assert.match(workflow, /Portal stays on the currently approved Vercel URL/);
   assert.match(workflow, /Smoke-test stable Cloudflare Worker after bootstrap or promotion/);
 });
