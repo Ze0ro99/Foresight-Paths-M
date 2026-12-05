@@ -21,8 +21,10 @@ type Listing = {
 };
 type OwnListing = Listing & { agentId: string; agentName: string; templateKey: string | null };
 type RentalReceipt = {
-  listing_id?: string; charged_pfos?: string; creator_fpo_earnings?: string;
+  listing_id?: string; entitlement_id?: string; billing_period?: string;
+  expires_at?: string | null; charged_pfos?: string; creator_fpo_earnings?: string;
   platform_fee_fpo?: string; treasury_bucket_each_fpo?: string; idempotent?: boolean;
+  title?: string; runs_remaining?: number | null;
 };
 type Proposal = { id: string; kind: 'agent' | 'smart_contract' | 'subscription'; title: string; summary: string; risk_label: string; status: string; created_at: string; votesFor: number; votesAgainst: number; myVote: 'for' | 'against' | null };
 type AgentRunResult = { run: { id: string; run_status: string; execution_mode: string; created_at: string }; result: { status?: string; summary?: string; findings?: Array<{ title?: string; summary?: string; description?: string }>; riskScore?: number | null; forecast?: unknown } };
@@ -72,6 +74,8 @@ const COPY: Record<string, [string, string]> = {
   catalogue: ['سوق المبدعين', 'Creator catalogue'],
   mine: ['إبداعاتي', 'My creations'],
   rentPfos: ['استئجار باستخدام PFOs', 'Rent with PFOs'],
+  runRented: ['تشغيل الوكيل المستأجر', 'Run rented agent'],
+  rentalConfirm: ['سيتم استهلاك {amount} PFOs نهائياً. يحصل المنشئ على {share}% كمستحق FPO محاسبي، دون تحويل Pi. هل تتابع؟', 'This permanently consumes {amount} PFOs. The creator receives {share}% as an FPO accounting claim; no Pi is transferred. Continue?'],
   loading: ['جارٍ التحميل...', 'Loading...'],
   refresh: ['تحديث', 'Refresh'],
   name: ['اسم الوكيل', 'Agent name'],
@@ -133,7 +137,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [wallet, setWallet] = useState<{ pfos_balance: string; fpo_redeemable_earnings: string; approved_prizes_rewards: string; claimable_mainnet_fpo: string; fpo_minting_enabled: boolean; withdrawal_enabled: boolean } | null>(null);
   const [economyAvailable, setEconomyAvailable] = useState<boolean | null>(null);
   const [period, setPeriod] = useState('per_run');
-    const [license, setLicense] = useState('rental_access_only');
+  const [license, setLicense] = useState('rental_access_only');
   const [rentalReceipts, setRentalReceipts] = useState<RentalReceipt[]>([]);
   const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -374,9 +378,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       return;
     }
     const creatorPercent = listing.creatorShareBps === null ? 70 : listing.creatorShareBps / 100;
-    const confirmed = window.confirm(
-      `This permanently consumes ${listing.pricePfos} PFOs (${listing.priceFpo ?? formatPfosAsFpo(listing.pricePfos)} FPO). The creator receives ${creatorPercent}% as an FPO accounting claim; no Pi is transferred. Continue?`
-    );
+    const confirmText = t('rentalConfirm', locale)
+      .replace('{amount}', listing.pricePfos)
+      .replace('{share}', String(creatorPercent));
+    const confirmed = window.confirm(confirmText);
     if (!confirmed) return;
     setBusy('rent:' + listing.id); setError(''); setNotice('');
     try {
@@ -384,12 +389,30 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         listingId: listing.id, idempotencyKey: crypto.randomUUID(),
       });
       if (result.settlement) {
-        setRentalReceipts((current) => [result.settlement, ...current].slice(0, 10));
+        setRentalReceipts((current) => [{ ...result.settlement, title: listing.title }, ...current].slice(0, 10));
       }
       await refresh(token);
       setNotice('PFO rental settlement recorded. FPO creator earnings are accounting claims only; withdrawals and minting remain disabled.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'PFO rental failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+
+  async function runRentedAgent(receipt: RentalReceipt) {
+    if (!token || !receipt.listing_id) return;
+    setBusy('run-rental:' + receipt.listing_id);
+    setError('');
+    setNotice('');
+    setRunResult(null);
+    try {
+      const result = await call(token, 'run_agent', { listingId: receipt.listing_id, locale });
+      setRunResult(result as AgentRunResult);
+      setNotice('Rented agent completed a read-only simulation using your active rental entitlement.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The rented agent could not be run.');
     } finally {
       setBusy('');
     }
@@ -535,7 +558,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           </div>
 
           <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><p className="flex items-center gap-2 text-xs font-semibold text-amber-100"><Shield className="h-4 w-4" />{t('noPayment', locale)}</p></div>
-          {rentalReceipts.map((item, index) => <div key={item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p>Rental settlement · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_fpo_earnings || '—'} FPO · Platform fee: {item.platform_fee_fpo || '—'} FPO</p><p className="mt-1 text-amber-200/80">No FPO minting or withdrawal has occurred.</p></div>)}
+          {rentalReceipts.map((item, index) => <div key={item.entitlement_id || item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p className="font-semibold text-white">{item.title || 'Rented agent'} · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_fpo_earnings || '—'} FPO · Platform fee: {item.platform_fee_fpo || '—'} FPO</p><p className="mt-1 text-slate-400">{item.billing_period || 'rental'}{item.expires_at ? ' · until ' + new Date(item.expires_at).toLocaleString(locale) : ''}</p><p className="mt-1 text-amber-200/80">No FPO minting or withdrawal has occurred.</p><button type="button" onClick={() => void runRentedAgent(item)} disabled={!token || !item.listing_id || Boolean(busy)} className="mt-2 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'run-rental:' + item.listing_id ? t('loading', locale) : t('runRented', locale)}</button></div>)}
         </div>
       </div>
     </section>
