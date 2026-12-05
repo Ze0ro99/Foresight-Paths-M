@@ -57,3 +57,12 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
   assert.match(workflow, /Portal stays on the currently approved Vercel URL/);
   assert.match(workflow, /Smoke-test stable Cloudflare Worker after bootstrap or promotion/);
 });
+
+test('existing Worker session secrets are detected by name and only created when absent', () => {
+  assert.match(workflow, /wrangler secret list --name foresight-paths-mainnet-backup --format json/);
+  assert.match(workflow, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
+  assert.match(secretSync, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
+  assert.match(secretSync, /Existing Worker had no session secret/);
+  assert.match(secretSync, /Preserving the existing Cloudflare Worker session secret/);
+});
+
