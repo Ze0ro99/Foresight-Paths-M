@@ -3,7 +3,7 @@ name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)
 on:
   push:
     branches:
-      - feat/portal-guides-and-observatory-analytics-20261205
+      - '**'
   workflow_run:
     workflows:
       - Foresight Paths Mainnet CI (bounded GDELT budget)
@@ -29,7 +29,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && github.ref_name == 'feat/portal-guides-and-observatory-analytics-20261205' && format('foresight-mainnet-preview-{0}', github.sha) || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.sha) || 'foresight-mainnet-production-deploy' }}
+  group: ${{ github.event_name == 'push' && github.ref_name != 'main' && format('foresight-mainnet-preview-{0}', github.sha) || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.sha) || 'foresight-mainnet-production-deploy' }}
   cancel-in-progress: false
 
 jobs:
@@ -57,7 +57,7 @@ jobs:
             TARGET_SHA="${WORKFLOW_RUN_SHA}"
             TARGET_REF="main"
             DEPLOYMENT_TARGET="production"
-          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_NAME}" == "feat/portal-guides-and-observatory-analytics-20261205" ]]; then
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_NAME}" != "main" ]]; then
             DEPLOYMENT_TARGET="preview"
             TARGET_SHA="${GITHUB_SHA}"
             TARGET_REF="${GITHUB_REF_NAME}"
