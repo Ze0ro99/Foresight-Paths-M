@@ -71,7 +71,7 @@ if (( ${#missing[@]} > 0 )); then
   exit 1
 fi
 
-if [[ "${worker_exists}" == "false" && ${#PI_APP_SESSION_SECRET} -lt 32 ]]; then
+if [[ "${session_secret_exists}" == "false" && ${#PI_APP_SESSION_SECRET} -lt 32 ]]; then
   echo "::error::Generated Cloudflare Worker session secret is shorter than 32 characters."
   exit 1
 fi
