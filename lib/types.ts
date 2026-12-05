@@ -204,6 +204,8 @@ export interface GeodesicArc {
   fromCoords: GeoCoordinates;
   toCoords: GeoCoordinates;
   distanceKm: number;
+  /** Observed great-circle distance divided by elapsed time; not proof of causal transmission. */
+  propagationSpeedKmPerHour: number;
   piPropagationIndex: number;
   highlighted: boolean;
 }
