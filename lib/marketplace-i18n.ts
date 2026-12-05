@@ -123,7 +123,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     economyUnavailable:'Buku besar ekonomi belum diterapkan; penyewaan PFO belum tersedia.',
 
     rentalConfirm:'Tindakan ini membakar {amount} PFOs. Kreator menerima {share}% sebagai kredit akuntansi PFO internal; tidak ada token on-chain yang dicetak dan tidak ada Pi yang ditransfer. Lanjutkan?',
-    walletBalance:'Saldo PFO', ,
+    walletBalance:'Saldo PFO',
     noWithdrawals:'Kredit akuntansi PFO hanya internal; pencetakan on-chain dan penarikan dinonaktifkan.',
     priceFpo:'Harga penjual (PFOs)', creatorShare:'Bagian kreator (%)',
     noPfoPrice:'Kreator belum menetapkan harga PFO untuk listing ini.',
@@ -164,7 +164,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     economyUnavailable:'Sổ cái kinh tế chưa được triển khai; chưa thể thuê bằng PFO.',
 
     rentalConfirm:'Thao tác này đốt {amount} PFOs. Nhà sáng tạo nhận {share}% dưới dạng khoản ghi nhận PFO nội bộ; không có token on-chain nào được phát hành và không có Pi nào được chuyển. Tiếp tục?',
-    walletBalance:'Số dư PFO', ,
+    walletBalance:'Số dư PFO',
     noWithdrawals:'Khoản ghi nhận PFO chỉ dùng nội bộ; phát hành on-chain và rút tiền đang tắt.',
     priceFpo:'Giá của người bán (PFOs)', creatorShare:'Tỷ lệ của nhà sáng tạo (%)',
     noPfoPrice:'Nhà sáng tạo chưa đặt giá PFO cho danh sách này.',
