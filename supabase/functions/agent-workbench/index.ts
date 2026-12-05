@@ -253,20 +253,131 @@ async function refreshCisaKev(admin: any) {
 }
 
 async function runAgent(admin: any, uid: string, body: Record<string, unknown>) {
-  const agentId = cleanText(body.agentId, 64);
-  if (!isUuid(agentId)) return json({ ok: false, error: "Choose a valid saved agent." }, 400);
+  const requestedAgentId = cleanText(body.agentId, 64);
+  const requestedListingId = cleanText(body.listingId, 64);
+  const isRentalRun = requestedListingId.length > 0;
 
-  const { data: agent, error: agentError } = await admin.from("user_agents")
-    .select("id,template_key,name,mission,status")
-    .eq("id", agentId)
-    .eq("owner_pi_uid", uid)
-    .maybeSingle();
-  if (agentError) return json({ ok: false, error: "The selected agent could not be loaded." }, 503);
-  if (!agent || agent.status !== "active") return json({ ok: false, error: "This agent is unavailable or paused." }, 404);
+  if (isRentalRun ? !isUuid(requestedListingId) : !isUuid(requestedAgentId)) {
+    return json({ ok: false, error: isRentalRun ? "Choose a valid marketplace rental." : "Choose a valid saved agent." }, 400);
+  }
+
+  let agent: any = null;
+  let displayName = "";
+  let rentalEntitlementId: string | null = null;
+
+  if (isRentalRun) {
+    const { data: entitlements, error: entitlementError } = await admin.from("agent_marketplace_rental_entitlements")
+      .select("id,agent_id,creator_pi_uid,listing_version,billing_period,expires_at,runs_remaining")
+      .eq("listing_id", requestedListingId)
+      .eq("renter_pi_uid", uid)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (entitlementError) return json({ ok: false, error: "Rental entitlements are unavailable. Verify that the PFO economy migration is deployed." }, 503);
+
+    const now = Date.now();
+    const entitlement = (entitlements || []).find((item: any) =>
+      (!item.expires_at || Date.parse(item.expires_at) > now) &&
+      (item.runs_remaining === null || Number(item.runs_remaining) > 0)
+    );
+    if (!entitlement) return json({ ok: false, error: "No active rental entitlement exists for this listing." }, 403);
+
+    const [listingResult, creatorAssetResult] = await Promise.all([
+      admin.from("agent_marketplace_listings")
+        .select("id,agent_id,owner_pi_uid,public_title,listing_status")
+        .eq("id", requestedListingId)
+        .maybeSingle(),
+      admin.from("creator_asset_ownership")
+        .select("id,status")
+        .eq("agent_id", entitlement.agent_id)
+        .eq("owner_pi_uid", entitlement.creator_pi_uid)
+        .maybeSingle(),
+    ]);
+    if (listingResult.error || creatorAssetResult.error) {
+      return json({ ok: false, error: "The rental or creator permission could not be verified." }, 503);
+    }
+    const listing = listingResult.data;
+    const creatorAsset = creatorAssetResult.data;
+    if (!listing || listing.listing_status !== "published" ||
+        listing.agent_id !== entitlement.agent_id ||
+        listing.owner_pi_uid !== entitlement.creator_pi_uid) {
+      return json({ ok: false, error: "The rented listing is no longer available." }, 404);
+    }
+    if (!creatorAsset || creatorAsset.status !== "declared") {
+      return json({ ok: false, error: "The creator has withdrawn this asset from third-party rental." }, 403);
+    }
+
+    const permission = await admin.from("creator_asset_permissions")
+      .select("status")
+      .eq("asset_id", creatorAsset.id)
+      .eq("owner_pi_uid", entitlement.creator_pi_uid)
+      .eq("scope", "third_party_rental")
+      .eq("status", "granted")
+      .maybeSingle();
+    if (permission.error) return json({ ok: false, error: "Creator rental permission could not be checked." }, 503);
+    if (!permission.data) return json({ ok: false, error: "The creator has revoked third-party rental permission." }, 403);
+
+    const [agentResult, templateResult] = await Promise.all([
+      admin.from("user_agents")
+        .select("id,template_key,status")
+        .eq("id", entitlement.agent_id)
+        .eq("owner_pi_uid", entitlement.creator_pi_uid)
+        .maybeSingle(),
+      admin.from("agent_templates")
+        .select("template_key,mainnet_enabled,capability_level,requires_external_credentials")
+        .eq("template_key", (await admin.from("user_agents").select("template_key")
+          .eq("id", entitlement.agent_id).eq("owner_pi_uid", entitlement.creator_pi_uid).maybeSingle()).data?.template_key ?? "")
+        .maybeSingle(),
+    ]);
+    if (agentResult.error || templateResult.error) {
+      return json({ ok: false, error: "The rented agent template could not be verified." }, 503);
+    }
+    if (!agentResult.data || agentResult.data.status !== "active" ||
+        !templateResult.data || !isMainnetReadOnlyAgentTemplate(templateResult.data)) {
+      return json({ ok: false, error: "This rental is not eligible for the read-only Mainnet workbench." }, 403);
+    }
+
+    agent = agentResult.data;
+    displayName = String(listing.public_title || "Rented read-only agent");
+    rentalEntitlementId = entitlement.id;
+  } else {
+    const { data, error } = await admin.from("user_agents")
+      .select("id,template_key,name,mission,status")
+      .eq("id", requestedAgentId)
+      .eq("owner_pi_uid", uid)
+      .maybeSingle();
+    if (error) return json({ ok: false, error: "The selected agent could not be loaded." }, 503);
+    if (!data || data.status !== "active") return json({ ok: false, error: "This agent is unavailable or paused." }, 404);
+
+    const { data: template, error: templateError } = await admin.from("agent_templates")
+      .select("template_key,mainnet_enabled,capability_level,requires_external_credentials")
+      .eq("template_key", data.template_key)
+      .maybeSingle();
+    if (templateError) return json({ ok: false, error: "The agent template could not be verified." }, 503);
+    if (!template || !isMainnetReadOnlyAgentTemplate(template)) {
+      return json({ ok: false, error: "This template is not eligible for the read-only Mainnet workbench." }, 403);
+    }
+    agent = data;
+    displayName = String(data.name || "Saved agent");
+  }
 
   const slot = await admin.rpc("claim_agent_run_slot", { p_owner_pi_uid: uid });
   if (slot.error) return json({ ok: false, error: "The run safety limiter is unavailable; no run was started." }, 503);
   if (slot.data !== true) return json({ ok: false, error: "Run limit reached. Please wait before starting another simulation." }, 429);
+
+  if (rentalEntitlementId) {
+    const claim = await admin.rpc("claim_agent_marketplace_rental_run", {
+      p_renter_pi_uid: uid,
+      p_entitlement_id: rentalEntitlementId,
+    });
+    if (claim.error || claim.data?.ok !== true) {
+      const code = String(claim.error?.message || "");
+      if (code.includes("RENTAL_ENTITLEMENT_NOT_ACTIVE")) {
+        return json({ ok: false, error: "This rental has expired or its included run was already consumed." }, 403);
+      }
+      return json({ ok: false, error: "The rented run could not be claimed. No agent analysis was started." }, 503);
+    }
+  }
 
   const [sourcesResult, newsResult, hazardsResult, risksResult, scenariosResult] = await Promise.all([
     admin.from("source_registry").select("source_key,display_name,source_type,enabled,last_success_at,coverage_note").eq("enabled", true),
@@ -280,7 +391,6 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
   const cisaKev = agent.template_key === "cyber-threat-watch" ? await refreshCisaKev(admin) : null;
   const sourceRows = (sourcesResult.data || []).filter((item: any) => item.source_key !== "cisa-kev");
   if (cisaKev?.source?.enabled === true) sourceRows.push(cisaKev.source);
-  const telemetry = null;
   const requestedLocale = cleanText(body.locale, 8);
   const summary = buildAgentRunSummary(agent.template_key, {
     sources: sourceRows,
@@ -310,9 +420,14 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
   }).select("id,run_status,execution_mode,created_at").single();
   if (runError || !run) return json({ ok: false, error: "The analysis completed but could not be saved to the run history." }, 503);
 
-  return json({ ok: true, agent: { id: agent.id, name: agent.name }, run, result: summary });
+  return json({
+    ok: true,
+    agent: { id: agent.id, name: displayName },
+    rental: rentalEntitlementId ? { entitlementId: rentalEntitlementId, listingId: requestedListingId, runClaimed: true } : null,
+    run,
+    result: summary,
+  });
 }
-
 async function createProposal(admin: any, uid: string, body: Record<string, unknown>) {
   const title = cleanText(body.title, 120);
   const summary = cleanText(body.summary, 2000);
@@ -521,6 +636,7 @@ async function marketplaceRentPreview(admin: any, uid: string, body: Record<stri
   if (error || !data) {
     const code = String(error?.message || "");
     if (code.includes("CREATOR_CANNOT_RENT_OWN_LISTING")) return json({ ok: false, error: "Creators cannot rent their own listings." }, 409);
+    if (code.includes("CREATOR_HAS_NOT_ENABLED_THIRD_PARTY_RENTAL")) return json({ ok: false, error: "The creator must explicitly enable third-party rental in Creator Rights before this listing can be rented." }, 403);
     if (code.includes("IDEMPOTENCY_KEY_REUSED")) return json({ ok: false, error: "This request identifier was already used for a different listing." }, 409);
     if (code.includes("LISTING_NOT_AVAILABLE")) return json({ ok: false, error: "This listing is no longer available." }, 404);
     return json({ ok: false, error: "The rental preview could not be created." }, 503);
