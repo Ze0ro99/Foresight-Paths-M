@@ -45,6 +45,8 @@ const COPY: Record<AppLocale, {
   eventPermissionGranted: string;
   eventPermissionRevoked: string;
   eventOwnershipWithdrawn: string;
+  eventOwnershipTransferred: string;
+  eventOwnershipDisputed: string;
   reasonSnapshotChanged: string;
   reasonOwnerRequested: string;
   reasonOwnershipWithdrawn: string;
@@ -70,6 +72,7 @@ const COPY: Record<AppLocale, {
       ai_training: 'Allow this work to be used for AI model training',
       third_party_rental: 'Allow third-party rental access under a separate reviewed licence',
       commercial_derivative: 'Allow commercial adaptations or derivative works',
+      permanent_transfer: 'Allow this saved agent to be permanently sold to another Pi Pioneer inside Foresight Paths. This transfers the app record, not copyright or source code.',
     },
     grant: 'Grant permission',
     revoke: 'Revoke permission',
@@ -78,7 +81,7 @@ const COPY: Record<AppLocale, {
     pending: 'Saving…',
     success: 'Permission record updated.',
     error: 'The rights record could not be updated.',
-    disclaimer: 'These are explicit, revocable consent records only. They do not transfer copyright or source code, publish private missions, trigger AI training, enable rentals, or authorize payments. No platform or third-party use is activated in this release. A fingerprint and owner declaration are not independent legal proof of authorship.',
+    disclaimer: 'These are explicit, revocable consent records only. Permanent sale transfers the saved-agent record inside this application; it does not transfer copyright or source code. Other permissions remain separate. No Pi payment, on-chain transfer, or FPO mint is implied. A fingerprint and owner declaration are not independent legal proof of authorship.',
     registryUnavailable: 'Ownership controls are currently unavailable; check the private registry migration and backend connectivity. The existing marketplace remains available.',
     activity: 'Ownership activity',
     noActivity: 'No activity has been recorded.',
@@ -86,6 +89,8 @@ const COPY: Record<AppLocale, {
     eventPermissionGranted: 'Permission granted',
     eventPermissionRevoked: 'Permission revoked',
     eventOwnershipWithdrawn: 'Ownership declaration withdrawn',
+    eventOwnershipTransferred: 'Saved-agent ownership transferred',
+    eventOwnershipDisputed: 'Ownership paused because the saved-agent snapshot changed',
     reasonSnapshotChanged: 'Previous permissions were revoked because the saved agent changed.',
     reasonOwnerRequested: 'Requested by the owner.',
     reasonOwnershipWithdrawn: 'Permissions revoked with ownership withdrawal.',
@@ -111,6 +116,7 @@ const COPY: Record<AppLocale, {
       ai_training: 'السماح باستخدام هذا العمل في تدريب نماذج الذكاء الاصطناعي',
       third_party_rental: 'السماح بتأجير الوصول للغير وفق ترخيص مستقل خاضع للمراجعة',
       commercial_derivative: 'السماح بإنتاج تعديلات أو أعمال مشتقة لأغراض تجارية',
+      permanent_transfer: 'السماح ببيع سجل هذا الوكيل نهائياً إلى رائد آخر داخل Foresight Paths. ينقل ذلك سجل التطبيق، وليس حقوق النشر أو الشيفرة المصدرية.',
     },
     grant: 'منح الإذن',
     revoke: 'سحب الإذن',
@@ -119,7 +125,7 @@ const COPY: Record<AppLocale, {
     pending: 'جارٍ الحفظ…',
     success: 'تم تحديث سجل الإذن.',
     error: 'تعذّر تحديث سجل الحقوق.',
-    disclaimer: 'هذه سجلات موافقة صريحة قابلة للسحب فقط. لا تنقل حقوق النشر أو الشيفرة، ولا تنشر المهام الخاصة، ولا تبدأ تدريباً للذكاء الاصطناعي أو تأجيراً أو دفعاً. لا يتم تفعيل أي استخدام للمنصة أو للغير في هذا الإصدار. البصمة وإقرار المالك لا يشكلان إثباتاً قانونياً مستقلاً للتأليف.',
+    disclaimer: 'هذه سجلات موافقة صريحة قابلة للسحب. إذن البيع الدائم ينقل سجل الوكيل داخل التطبيق فقط، ولا ينقل حقوق النشر أو الشيفرة المصدرية. تبقى الأذونات الأخرى منفصلة. لا يعني ذلك وجود تحويل Pi أو نقل على السلسلة أو سك FPO. البصمة وإقرار المالك لا يشكلان إثباتاً قانونياً مستقلاً للتأليف.',
     registryUnavailable: 'أدوات توثيق الملكية غير متاحة حاليًا؛ تحقّق من ترحيل سجل الحقوق واتصال الخدمة الخلفية. يظل سوق المبدعين الحالي متاحًا.',
     activity: 'سجل نشاط الملكية',
     noActivity: 'لا يوجد نشاط مسجل بعد.',
@@ -127,6 +133,8 @@ const COPY: Record<AppLocale, {
     eventPermissionGranted: 'تم منح إذن',
     eventPermissionRevoked: 'تم سحب إذن',
     eventOwnershipWithdrawn: 'تم سحب إقرار الملكية',
+    eventOwnershipTransferred: 'تم نقل ملكية سجل الوكيل المحفوظ',
+    eventOwnershipDisputed: 'تم تعليق الملكية لأن بيانات الوكيل المحفوظ تغيّرت',
     reasonSnapshotChanged: 'سُحبت الأذونات السابقة لأن بيانات الوكيل المحفوظ تغيّرت.',
     reasonOwnerRequested: 'بناءً على طلب المالك.',
     reasonOwnershipWithdrawn: 'سُحبت الأذونات مع سحب إقرار الملكية.',
@@ -152,6 +160,7 @@ const COPY: Record<AppLocale, {
       ai_training: 'Autoriser l’utilisation de ce travail pour entraîner des modèles IA',
       third_party_rental: 'Autoriser une location par des tiers sous une licence distincte examinée',
       commercial_derivative: 'Autoriser des adaptations ou œuvres dérivées commerciales',
+      permanent_transfer: 'Autoriser la vente définitive de cet agent enregistré à un autre Pioneer dans Foresight Paths. Cela transfère la fiche de l’application, pas les droits d’auteur ni le code source.',
     },
     grant: 'Accorder',
     revoke: 'Révoquer',
@@ -168,6 +177,8 @@ const COPY: Record<AppLocale, {
     eventPermissionGranted: 'Autorisation accordée',
     eventPermissionRevoked: 'Autorisation révoquée',
     eventOwnershipWithdrawn: 'Déclaration de propriété retirée',
+    eventOwnershipTransferred: 'Propriété de l’agent enregistré transférée',
+    eventOwnershipDisputed: 'Propriété suspendue car l’empreinte de l’agent a changé',
     reasonSnapshotChanged: 'Les autorisations précédentes ont été révoquées car l’agent enregistré a changé.',
     reasonOwnerRequested: 'À la demande du propriétaire.',
     reasonOwnershipWithdrawn: 'Autorisations révoquées avec le retrait de la déclaration.',
@@ -193,6 +204,7 @@ const COPY: Record<AppLocale, {
       ai_training: 'Izinkan karya ini digunakan untuk pelatihan model AI',
       third_party_rental: 'Izinkan akses sewa pihak ketiga berdasarkan lisensi terpisah yang ditinjau',
       commercial_derivative: 'Izinkan adaptasi komersial atau karya turunan',
+      permanent_transfer: 'Izinkan agen tersimpan ini dijual permanen kepada Pioneer lain di Foresight Paths. Yang dialihkan adalah catatan aplikasi, bukan hak cipta atau kode sumber.',
     },
     grant: 'Berikan izin',
     revoke: 'Cabut izin',
@@ -209,6 +221,8 @@ const COPY: Record<AppLocale, {
     eventPermissionGranted: 'Izin diberikan',
     eventPermissionRevoked: 'Izin dicabut',
     eventOwnershipWithdrawn: 'Pernyataan kepemilikan ditarik',
+    eventOwnershipTransferred: 'Kepemilikan agen tersimpan dialihkan',
+    eventOwnershipDisputed: 'Kepemilikan ditangguhkan karena snapshot agen berubah',
     reasonSnapshotChanged: 'Izin sebelumnya dicabut karena agen tersimpan telah berubah.',
     reasonOwnerRequested: 'Diminta oleh pemilik.',
     reasonOwnershipWithdrawn: 'Izin dicabut bersamaan dengan penarikan kepemilikan.',
@@ -234,6 +248,7 @@ const COPY: Record<AppLocale, {
       ai_training: 'Cho phép sử dụng tác phẩm này để huấn luyện mô hình AI',
       third_party_rental: 'Cho phép bên thứ ba thuê quyền truy cập theo giấy phép riêng đã được xem xét',
       commercial_derivative: 'Cho phép tạo bản điều chỉnh hoặc tác phẩm phái sinh thương mại',
+      permanent_transfer: 'Cho phép bán vĩnh viễn tác nhân đã lưu này cho Pioneer khác trong Foresight Paths. Việc này chuyển hồ sơ ứng dụng, không chuyển bản quyền hoặc mã nguồn.',
     },
     grant: 'Cấp quyền',
     revoke: 'Thu hồi quyền',
@@ -250,6 +265,8 @@ const COPY: Record<AppLocale, {
     eventPermissionGranted: 'Đã cấp quyền',
     eventPermissionRevoked: 'Đã thu hồi quyền',
     eventOwnershipWithdrawn: 'Đã rút tuyên bố sở hữu',
+    eventOwnershipTransferred: 'Đã chuyển quyền sở hữu tác nhân đã lưu',
+    eventOwnershipDisputed: 'Quyền sở hữu bị tạm dừng vì dấu vân tay tác nhân đã thay đổi',
     reasonSnapshotChanged: 'Các quyền trước đó đã bị thu hồi vì tác nhân đã lưu thay đổi.',
     reasonOwnerRequested: 'Theo yêu cầu của chủ sở hữu.',
     reasonOwnershipWithdrawn: 'Các quyền bị thu hồi cùng với việc rút tuyên bố sở hữu.',
@@ -266,6 +283,7 @@ const SCOPES: CreatorAssetPermissionScope[] = [
   'ai_training',
   'third_party_rental',
   'commercial_derivative',
+  'permanent_transfer',
 ];
 
 export default function CreatorRightsPanel({ locale, token, agents, assets, registryAvailable, registryChecked, busy, onRegister, onWithdraw, onPermissionChange }: Props) {
@@ -309,8 +327,12 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
       permission_granted: copy.eventPermissionGranted,
       permission_revoked: copy.eventPermissionRevoked,
       ownership_withdrawn: copy.eventOwnershipWithdrawn,
+      ownership_transferred: copy.eventOwnershipTransferred,
+      ownership_disputed: copy.eventOwnershipDisputed,
     };
     if (event.eventType === 'ownership_withdrawn') return copy.eventOwnershipWithdrawn;
+    if (event.eventType === 'ownership_transferred') return copy.eventOwnershipTransferred;
+    if (event.eventType === 'ownership_disputed') return copy.eventOwnershipDisputed;
     if (event.reason === 'snapshot_changed') return copy.reasonSnapshotChanged;
     if (event.reason === 'owner_requested') return copy.reasonOwnerRequested;
     if (event.reason === 'ownership_withdrawn') return copy.reasonOwnershipWithdrawn;

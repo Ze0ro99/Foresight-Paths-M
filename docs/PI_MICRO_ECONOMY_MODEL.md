@@ -54,6 +54,34 @@ PFO point balances are burned on marketplace use. Creator earnings are added to 
 - A rental is not allowed for the creator's own listing. It requires a published PFO price and current third-party rental permission.
 - The entitlement records the listing version and purchase price. The run endpoint re-checks creator permission, listing version, and read-only runtime eligibility.
 
+## Permanent sale of an eligible saved agent
+
+A permanent sale is separate from rental and is intentionally limited to an existing, user-owned, eligible saved-agent record. It does not sell a generated template, a smart-contract draft, copyright, or private source code.
+
+The seller must:
+1. Have an active saved agent that is eligible for the read-only marketplace.
+2. Register its current saved-agent snapshot in Creator Rights.
+3. Explicitly grant the separate `permanent_transfer` permission.
+4. Enable the permanent-sale option and select algorithmic pricing or a seller-entered price.
+
+The permanent-sale price has its own reference and price history. It reuses the bounded workload/demand reference and the same 15% maximum seller markup as rental pricing. If the reference rises or falls, the effective manual amount is clamped to the current 115% cap; stale seller input cannot take a listing offline.
+
+A sale is one database transaction:
+- Lock the listing, agent, ownership record, and pricing record.
+- Re-evaluate the current sale price.
+- Verify that the seller still owns the saved agent and has an active `permanent_transfer` consent.
+- Block the sale while any per-run, weekly, or monthly rental entitlement remains active.
+- Burn the buyer's PFO points and credit the seller's separate internal PFO accounting balance using the configured creator-share percentage.
+- Write the sale receipt and PFO ledger entries with the buyer idempotency key.
+- Transfer the saved-agent `owner_pi_uid`, ownership declaration, and listing to the buyer; increment the listing version.
+- Revoke and remove the seller's previous purpose-specific permissions. The buyer must separately register/confirm the transferred saved-agent record and grant any new rental or sale permissions.
+
+If the saved agent's template, name, or mission changes after its ownership snapshot is attested, a database trigger changes the ownership record to `disputed`, revokes all current permissions, and disables the sale listing. The owner can re-register the changed snapshot from Creator Rights, then must explicitly grant new permissions before sale or rental can resume.
+
+The transfer concerns the saved-agent application record only. It is not proof of legal authorship, a copyright or source-code assignment, a Pi payment, or an on-chain asset transfer. PFOs are burned from the buyer's internal balance; the seller's value is credited as an internal PFO accounting claim. PFO top-up, transfer between accounts, on-chain minting, and withdrawal remain unavailable.
+
+Smart-contract listings are deliberately excluded. The current contract catalogue consists of draft templates rather than owner-verified deployed contract assets, so no smart-contract permanent-sale or rental is enabled.
+
 ## Current limits
 
 - PFO top-up is not implemented in this release. Users cannot buy or transfer PFOs through the Pi checkout yet.

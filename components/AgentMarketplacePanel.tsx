@@ -17,6 +17,8 @@ type Listing = {
   id: string; title: string; summary: string; category: string; capabilities: Record<string, unknown>;
   pricePfos: string | null; referencePricePfos: string | null; pricingMode: 'algorithmic' | 'seller' | null;
   sellerMarkupBps: number | null; creatorShareBps: number | null;
+  saleEnabled: boolean; salePricePfos: string | null; saleReferencePricePfos: string | null;
+  salePricingMode: 'algorithmic' | 'seller' | null; saleMarkupBps: number | null;
   billingPeriod: 'per_run' | 'weekly' | 'monthly'; license: string;
   creatorLabel: string; version: number; capabilityLevel: string; status: string; updatedAt: string;
 };
@@ -138,6 +140,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('100');
   const [pricingMode, setPricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
+  const [saleEnabled, setSaleEnabled] = useState(false);
+  const [salePricingMode, setSalePricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
+  const [salePrice, setSalePrice] = useState('100');
   const [creatorSharePercent, setCreatorSharePercent] = useState('70');
   const [wallet, setWallet] = useState<{ pfos_balance: string; pfo_accrued_earnings: string; fpo_redeemable_earnings: string; approved_prizes_rewards: string; claimable_mainnet_fpo: string; fpo_minting_enabled: boolean; withdrawal_enabled: boolean } | null>(null);
   const [economyAvailable, setEconomyAvailable] = useState<boolean | null>(null);
@@ -280,8 +285,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     event.preventDefault();
     if (!token || !agentId) return;
     const pricePfos = pricingMode === 'seller' ? parsePfos(price) : null;
+    const salePricePfos = saleEnabled && salePricingMode === 'seller' ? parsePfos(salePrice) : null;
     const creatorShare = /^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) ? Number(creatorSharePercent) : NaN;
-    if ((pricingMode === 'seller' && pricePfos === null) || !Number.isInteger(creatorShare) || creatorShare < 0 || creatorShare > 100) {
+    if ((pricingMode === 'seller' && pricePfos === null) || (saleEnabled && salePricingMode === 'seller' && salePricePfos === null) || !Number.isInteger(creatorShare) || creatorShare < 0 || creatorShare > 100) {
       setError(t('emptyPrice', locale)); return;
     }
     if (!economyAvailable) {
@@ -295,6 +301,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       await call(token, 'marketplace_publish', {
         agentId, title: publicTitle, summary: publicSummary, category,
         pricingMode, pricePfos, creatorSharePercent: creatorShare,
+        saleEnabled, salePricingMode, salePricePfos,
         billingPeriod: period, license, capabilityManifest: manifest,
       });
       await refresh(token);
@@ -411,6 +418,32 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   }
 
 
+  async function purchaseWithPfos(listing: Listing) {
+    if (!token || !economyAvailable || !wallet || !listing.saleEnabled || !listing.salePricePfos) return;
+    const balance = BigInt(wallet.pfos_balance || '0');
+    const pricePfos = BigInt(listing.salePricePfos);
+    if (balance < pricePfos) {
+      setError('Insufficient PFO balance. PFO top-up is not enabled yet.');
+      return;
+    }
+    const confirmText = t('saleConfirm', locale).replace('{amount}', listing.salePricePfos);
+    if (!window.confirm(confirmText)) return;
+    setBusy('buy:' + listing.id); setError(''); setNotice('');
+    try {
+      await call(token, 'marketplace_buy_pfos', {
+        listingId: listing.id,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      await refresh(token);
+      setNotice(t('saleNotice', locale));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'PFO purchase failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+
   async function runRentedAgent(receipt: RentalReceipt) {
     if (!token || !receipt.listing_id) return;
     setBusy('run-rental:' + receipt.listing_id);
@@ -507,8 +540,16 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div><FieldLabel>{t('period', locale)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{t('perRun', locale)}</option><option value="weekly">{t('weeklyPreview', locale)}</option><option value="monthly">{t('monthlyPreview', locale)}</option></select></div>
                 <div><FieldLabel>{t('license', locale)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="rental_access_only">{t('rentalLicense', locale)}</option><option value="personal_use_rental">{t('personalLicense', locale)}</option><option value="commercial_use_rental">{t('commercialLicense', locale)}</option></select></div>
               </div>
+              <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.025] p-3">
+                <label className="flex items-center gap-2 text-xs text-amber-100"><input type="checkbox" checked={saleEnabled} onChange={(event) => setSaleEnabled(event.target.checked)} disabled={!token || Boolean(busy)} />{t('saleEnabled', locale)}</label>
+                <p className="mt-1 text-[10px] leading-4 text-slate-400">{t('saleConsentRequired', locale)}</p>
+                {saleEnabled && <div className="mt-2 grid grid-cols-1 gap-2">
+                  <div><FieldLabel>{t('salePricingMode', locale)}</FieldLabel><select value={salePricingMode} onChange={(event) => setSalePricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
+                  {salePricingMode === 'seller' && <div><FieldLabel>{t('salePrice', locale)}</FieldLabel><input inputMode="numeric" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يُخفّض السعر تلقائياً إذا تجاوز 115% من المرجع.' : 'The effective price is automatically capped at 115% of the current system reference.'}</p></div>}
+                </div>}
+              </div>
               <p className="text-[10px] leading-4 text-white/40">{t('marketNote', locale)}</p>
-              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || (pricingMode === 'seller' && parsePfos(price) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
+              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
             </form>
           </div>
         </div>
@@ -520,8 +561,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             <div className="space-y-3">
               {listings.map((item) => <article key={item.id} className="rounded-lg border border-white/10 bg-slate-950/80 p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h4 className="font-semibold text-white">{item.title}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p></div><span className="rounded-full border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100">{item.capabilityLevel}</span></div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300"><span><Wallet className="mr-1 inline h-3 w-3" />{item.pricePfos ? item.pricePfos + ' PFOs · ' + (item.pricingMode === 'algorithmic' ? t('algorithmicPricing', locale) : t('sellerPricing', locale)) + ' · ' + t('referencePrice', locale) + ': ' + (item.referencePricePfos || '—') : t('noPfoPrice', locale)}</span><span><BadgeCheck className="mr-1 inline h-3 w-3" />{item.creatorLabel}</span><span>Creator {item.creatorShareBps === null ? '—' : (item.creatorShareBps / 100) + '%'}</span><span>{t('version', locale)} {item.version}</span><span>{t(item.billingPeriod === 'per_run' ? 'perRun' : item.billingPeriod === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale)}</span></div>
-                <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="mt-3 rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300"><span><Wallet className="mr-1 inline h-3 w-3" />{item.pricePfos ? item.pricePfos + ' PFOs · ' + (item.pricingMode === 'algorithmic' ? t('algorithmicPricing', locale) : t('sellerPricing', locale)) + ' · ' + t('referencePrice', locale) + ': ' + (item.referencePricePfos || '—') : t('noPfoPrice', locale)}</span>{item.saleEnabled && item.salePricePfos && <span className="text-amber-100">{t('buyPfos', locale)}: {item.salePricePfos} PFOs</span>}<span><BadgeCheck className="mr-1 inline h-3 w-3" />{item.creatorLabel}</span><span>Creator {item.creatorShareBps === null ? '—' : (item.creatorShareBps / 100) + '%'}</span><span>{t('version', locale)} {item.version}</span><span>{t(item.billingPeriod === 'per_run' ? 'perRun' : item.billingPeriod === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale)}</span></div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
+                  {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
+                </div>
               </article>)}
               {listings.length === 0 && <p className="text-xs text-slate-500">{t('noListings', locale)}</p>}
             </div>
