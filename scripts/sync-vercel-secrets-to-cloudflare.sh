@@ -81,9 +81,16 @@ if [[ "${PI_MAINNET_PAYMENTS_ENABLED:-false}" == "true" ]]; then
   fi
 fi
 
-if [[ -n "${PI_APP_WALLET_ADDRESS:-}" && ! "${PI_APP_WALLET_ADDRESS}" =~ ^G[A-Z2-7]{55}$ ]]; then
-  echo "::error::PI_APP_WALLET_ADDRESS is not a valid Pi app wallet address."
-  exit 1
+if [[ "${PI_MAINNET_PAYMENTS_ENABLED:-false}" == "true" ]]; then
+  if [[ ! "${PI_APP_WALLET_ADDRESS:-}" =~ ^G[A-Z2-7]{55}$ ]]; then
+    echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires a valid PI_APP_WALLET_ADDRESS."
+    exit 1
+  fi
+elif [[ -n "${PI_APP_WALLET_ADDRESS:-}" && ! "${PI_APP_WALLET_ADDRESS}" =~ ^G[A-Z2-7]{55}$ ]]; then
+  # A wallet address is a public payment destination, not an app-readiness
+  # requirement while payments are explicitly disabled. Never ship placeholders.
+  unset PI_APP_WALLET_ADDRESS
+  echo "::notice::Ignoring invalid optional PI_APP_WALLET_ADDRESS because Mainnet payments are disabled."
 fi
 
 secrets_file="${RUNNER_TEMP}/foresight-paths-runtime-secrets.json"
