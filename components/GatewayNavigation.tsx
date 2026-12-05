@@ -11,6 +11,7 @@ import {
   Store,
   Calculator,
   Activity,
+  ChartColumn,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -72,6 +73,12 @@ const GATEWAYS: Gateway[] = [
     icon: Activity,
     label: { en: 'Service status', ar: 'حالة الخدمات', fr: 'État des services', id: 'Status layanan', vi: 'Trạng thái dịch vụ' },
   },
+  {
+    id: 'observatory-analytics',
+    href: '/#observatory-analytics',
+    icon: ChartColumn,
+    label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' },
+  },
 ];
 
 export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
@@ -89,7 +96,9 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
           const active =
             href === '/'
               ? pathname === '/'
-              : pathname === href || pathname.startsWith(href + '/');
+              : href.startsWith('/#')
+                ? false
+                : pathname === href || pathname.startsWith(href + '/');
 
           return (
             <Link

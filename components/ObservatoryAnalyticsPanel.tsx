@@ -1,0 +1,303 @@
+'use client';
+
+import type {
+  AppLocale,
+  GlobalSensedSignal,
+  HypothesisRanking,
+  MathTrajectoryMetrics,
+  PlatformImpactSummary,
+  ScenarioProbabilities,
+} from '@/lib/types';
+import { getScenarioCopy } from '@/lib/i18n';
+
+interface ObservatoryAnalyticsPanelProps {
+  locale: AppLocale;
+  eventCount: number;
+  globalSignals: GlobalSensedSignal[];
+  forecastCount: number;
+  probabilities: ScenarioProbabilities;
+  metrics: MathTrajectoryMetrics;
+  hypotheses: HypothesisRanking[];
+  platformImpact: PlatformImpactSummary[];
+  lastSenseUtc: string | null;
+  coverageNote: string | null;
+  sourceCounts: { usgsCount?: number; eonetCount?: number; osintCount?: number } | null;
+}
+
+const COPY: Record<AppLocale, {
+  eyebrow: string; title: string; subtitle: string; inputs: string;
+  records: string; recordsNote: string; signals: string; signalsNote: string;
+  branches: string; branchesNote: string; distribution: string; distributionNote: string;
+  model: string; risk: string; riskNote: string; phase: string; phaseNote: string;
+  entropy: string; entropyNote: string; resonance: string; resonanceNote: string;
+  platform: string; platformNote: string; ach: string; achNote: string;
+  rank: string; hypothesis: string; supports: string; falsifies: string; score: string;
+  formulas: string; sourceMix: string; refreshed: string; notFetched: string;
+  coverage: string; noCoverage: string; eventsCount: string; signalsCount: string; forecastsCount: string;
+}> = {
+  en: {
+    eyebrow: 'OBSERVATORY / ANALYTICS', title: 'Indicators and analysis', subtitle: 'A transparent view of the current workspace inputs, external source returns, and model-derived indicators.',
+    inputs: 'Current workspace inputs', records: 'Analysis records', recordsNote: 'May include demonstration records or items added in this session.',
+    signals: 'External source signals', signalsNote: 'Returned by connected feeds; availability and coverage vary by source.',
+    branches: 'Scenario branches', branchesNote: 'Generated analytical branches, not verified predictions.',
+    distribution: 'Scenario distribution', distributionNote: 'Normalized model allocation, not calibrated real-world event probabilities.',
+    model: 'Model-derived indicators', risk: 'Next-cascade heuristic', riskNote: 'Internal score derived from the current inputs; not a measured incident likelihood.',
+    phase: 'Pi-phase harmonic', phaseNote: 'Exploratory mathematical output; not a Pi Network measurement or blockchain metric.',
+    entropy: 'Model entropy (base π)', entropyNote: 'Internal dispersion measure used by this model, not a calibrated confidence score.',
+    resonance: 'Cross-map resonance', resonanceNote: 'Constructed from marker weights; not proof of a real-world causal correlation.',
+    platform: 'Platform impact matrix', platformNote: 'Weighted analytical pressure from workspace records, not live infrastructure telemetry.',
+    ach: 'Competing hypotheses (ACH)', achNote: 'The ordering reflects current support and falsification inputs. A low falsification score is not proof that a hypothesis is true.',
+    rank: 'Rank', hypothesis: 'Hypothesis', supports: 'Supports', falsifies: 'Falsifies', score: 'Falsification score',
+    formulas: 'Show formulas and interpretations', sourceMix: 'External source mix', refreshed: 'Last source refresh (UTC)', notFetched: 'No successful source refresh recorded in this session.',
+    coverage: 'Coverage note', noCoverage: 'No additional coverage note was returned.',
+    eventsCount: 'records', signalsCount: 'signals', forecastsCount: 'branches',
+  },
+  ar: {
+    eyebrow: 'المرصد / التحليلات', title: 'المؤشرات والتحليلات', subtitle: 'عرض شفاف لمدخلات مساحة العمل الحالية وإشارات المصادر الخارجية والمؤشرات التي ينتجها النموذج.',
+    inputs: 'مدخلات مساحة العمل الحالية', records: 'سجلات التحليل', recordsNote: 'قد تتضمن سجلات تجريبية أو عناصر أضيفت خلال الجلسة.',
+    signals: 'إشارات المصادر الخارجية', signalsNote: 'بيانات أعادتها المصادر المتصلة؛ يختلف التوافر ومستوى التغطية حسب المصدر.',
+    branches: 'فروع السيناريوهات', branchesNote: 'مسارات تحليلية مولّدة وليست تنبؤات مؤكدة.',
+    distribution: 'توزيع السيناريوهات', distributionNote: 'توزيع نموذجي مُطبّع، وليس احتمالات معايرة لوقوع أحداث في العالم الحقيقي.',
+    model: 'مؤشرات مشتقة من النموذج', risk: 'مؤشر التصاعد المتسلسل', riskNote: 'درجة داخلية مشتقة من المدخلات الحالية وليست احتمالاً مقاساً لوقوع حادث.',
+    phase: 'التوافق الطوري مع π', phaseNote: 'ناتج رياضي استكشافي؛ ليس قياساً لشبكة Pi أو مؤشراً على سلسلة الكتل.',
+    entropy: 'إنتروبيا النموذج (أساس π)', entropyNote: 'مقياس داخلي للتشتت يستخدمه النموذج، وليس درجة ثقة معايرة.',
+    resonance: 'الرنين بين الخرائط', resonanceNote: 'مؤشر مركب من أوزان العلامات؛ لا يثبت وجود ارتباط سببي في الواقع.',
+    platform: 'مصفوفة تأثير المنصات', platformNote: 'ضغط تحليلي موزون من سجلات مساحة العمل، وليس بيانات قياس مباشرة للبنية التحتية.',
+    ach: 'الفرضيات المتنافسة (ACH)', achNote: 'يعكس الترتيب أدلة الدعم والتفنيد الحالية. انخفاض درجة التفنيد لا يثبت صحة الفرضية.',
+    rank: 'الترتيب', hypothesis: 'الفرضية', supports: 'أدلة داعمة', falsifies: 'أدلة مفنّدة', score: 'درجة التفنيد',
+    formulas: 'عرض المعادلات والتفسيرات', sourceMix: 'توزيع المصادر الخارجية', refreshed: 'آخر تحديث للمصادر (UTC)', notFetched: 'لا يوجد تحديث ناجح مسجل للمصادر في هذه الجلسة.',
+    coverage: 'ملاحظة التغطية', noCoverage: 'لم تُرجع المصادر ملاحظة إضافية عن التغطية.',
+    eventsCount: 'سجلات', signalsCount: 'إشارات', forecastsCount: 'فروع',
+  },
+  fr: {
+    eyebrow: 'OBSERVATOIRE / ANALYSES', title: 'Indicateurs et analyses', subtitle: 'Vue transparente des entrées de l’espace de travail, des sources externes et des indicateurs produits par le modèle.',
+    inputs: 'Entrées actuelles', records: 'Dossiers d’analyse', recordsNote: 'Peuvent inclure des exemples ou des éléments ajoutés pendant cette session.',
+    signals: 'Signaux de sources externes', signalsNote: 'Résultats des flux connectés; disponibilité et couverture variables.',
+    branches: 'Branches de scénario', branchesNote: 'Branches analytiques générées, pas des prédictions vérifiées.',
+    distribution: 'Distribution des scénarios', distributionNote: 'Répartition normalisée du modèle, pas des probabilités réelles calibrées.',
+    model: 'Indicateurs dérivés du modèle', risk: 'Heuristique de cascade', riskNote: 'Score interne issu des entrées actuelles, pas une probabilité mesurée d’incident.',
+    phase: 'Harmonique de phase π', phaseNote: 'Résultat mathématique exploratoire, pas une mesure du réseau Pi ni de la blockchain.',
+    entropy: 'Entropie du modèle (base π)', entropyNote: 'Mesure interne de dispersion, pas un score de confiance calibré.',
+    resonance: 'Résonance inter-cartes', resonanceNote: 'Construite à partir de poids de marqueurs; ne prouve pas une causalité réelle.',
+    platform: 'Matrice d’impact des plateformes', platformNote: 'Pression analytique pondérée par les dossiers, pas une télémétrie d’infrastructure en direct.',
+    ach: 'Hypothèses concurrentes (ACH)', achNote: 'Le classement reflète les éléments actuels. Un faible score de réfutation ne prouve pas qu’une hypothèse est vraie.',
+    rank: 'Rang', hypothesis: 'Hypothèse', supports: 'Appuie', falsifies: 'Réfute', score: 'Score de réfutation',
+    formulas: 'Afficher les formules et interprétations', sourceMix: 'Répartition des sources externes', refreshed: 'Dernière actualisation des sources (UTC)', notFetched: 'Aucune actualisation réussie enregistrée pour cette session.',
+    coverage: 'Note de couverture', noCoverage: 'Aucune note de couverture supplémentaire.',
+    eventsCount: 'dossiers', signalsCount: 'signaux', forecastsCount: 'branches',
+  },
+  id: {
+    eyebrow: 'OBSERVATORIUM / ANALITIK', title: 'Indikator dan analisis', subtitle: 'Tampilan transparan atas input ruang kerja, hasil sumber eksternal, dan indikator yang dihasilkan model.',
+    inputs: 'Input ruang kerja saat ini', records: 'Catatan analisis', recordsNote: 'Dapat mencakup data contoh atau item yang ditambahkan selama sesi ini.',
+    signals: 'Sinyal sumber eksternal', signalsNote: 'Hasil dari feed yang terhubung; ketersediaan dan cakupan berbeda menurut sumber.',
+    branches: 'Cabang skenario', branchesNote: 'Cabang analitis yang dihasilkan, bukan prediksi terverifikasi.',
+    distribution: 'Distribusi skenario', distributionNote: 'Alokasi model yang dinormalisasi, bukan probabilitas kejadian dunia nyata yang terkalibrasi.',
+    model: 'Indikator turunan model', risk: 'Heuristik eskalasi berantai', riskNote: 'Skor internal dari input saat ini, bukan kemungkinan insiden yang diukur.',
+    phase: 'Harmonik fase π', phaseNote: 'Hasil matematis eksploratif; bukan pengukuran Pi Network atau metrik blockchain.',
+    entropy: 'Entropi model (basis π)', entropyNote: 'Ukuran sebaran internal, bukan skor keyakinan terkalibrasi.',
+    resonance: 'Resonansi lintas peta', resonanceNote: 'Dibentuk dari bobot penanda; bukan bukti korelasi sebab-akibat nyata.',
+    platform: 'Matriks dampak platform', platformNote: 'Tekanan analitis berbobot dari catatan ruang kerja, bukan telemetri infrastruktur langsung.',
+    ach: 'Hipotesis bersaing (ACH)', achNote: 'Urutan mencerminkan bukti dukungan dan falsifikasi saat ini. Skor falsifikasi rendah bukan bukti bahwa hipotesis benar.',
+    rank: 'Peringkat', hypothesis: 'Hipotesis', supports: 'Mendukung', falsifies: 'Menyanggah', score: 'Skor falsifikasi',
+    formulas: 'Tampilkan rumus dan interpretasi', sourceMix: 'Komposisi sumber eksternal', refreshed: 'Pembaruan sumber terakhir (UTC)', notFetched: 'Belum ada pembaruan sumber yang berhasil tercatat pada sesi ini.',
+    coverage: 'Catatan cakupan', noCoverage: 'Tidak ada catatan cakupan tambahan.',
+    eventsCount: 'catatan', signalsCount: 'sinyal', forecastsCount: 'cabang',
+  },
+  vi: {
+    eyebrow: 'ĐÀI QUAN SÁT / PHÂN TÍCH', title: 'Chỉ số và phân tích', subtitle: 'Hiển thị minh bạch dữ liệu đầu vào hiện tại, kết quả nguồn bên ngoài và chỉ số do mô hình tạo ra.',
+    inputs: 'Dữ liệu đầu vào hiện tại', records: 'Hồ sơ phân tích', recordsNote: 'Có thể bao gồm dữ liệu minh họa hoặc mục được thêm trong phiên này.',
+    signals: 'Tín hiệu từ nguồn bên ngoài', signalsNote: 'Kết quả từ nguồn đã kết nối; mức khả dụng và phạm vi có thể khác nhau.',
+    branches: 'Nhánh kịch bản', branchesNote: 'Nhánh phân tích được tạo ra, không phải dự đoán đã xác minh.',
+    distribution: 'Phân bổ kịch bản', distributionNote: 'Phân bổ chuẩn hóa của mô hình, không phải xác suất sự kiện thực tế đã hiệu chỉnh.',
+    model: 'Chỉ số do mô hình tạo ra', risk: 'Chỉ số heuristic về chuỗi leo thang', riskNote: 'Điểm nội bộ từ dữ liệu đầu vào hiện tại, không phải xác suất sự cố được đo lường.',
+    phase: 'Hài hòa pha π', phaseNote: 'Kết quả toán học mang tính khám phá; không phải phép đo Pi Network hay chỉ số blockchain.',
+    entropy: 'Entropy mô hình (cơ số π)', entropyNote: 'Thước đo phân tán nội bộ, không phải điểm tin cậy đã hiệu chỉnh.',
+    resonance: 'Cộng hưởng liên bản đồ', resonanceNote: 'Được xây dựng từ trọng số dấu hiệu; không chứng minh quan hệ nhân quả ngoài thực tế.',
+    platform: 'Ma trận tác động nền tảng', platformNote: 'Áp lực phân tích có trọng số từ hồ sơ hiện tại, không phải telemetry hạ tầng trực tiếp.',
+    ach: 'Các giả thuyết cạnh tranh (ACH)', achNote: 'Thứ hạng phản ánh bằng chứng hỗ trợ và bác bỏ hiện tại. Điểm bác bỏ thấp không chứng minh giả thuyết đúng.',
+    rank: 'Hạng', hypothesis: 'Giả thuyết', supports: 'Ủng hộ', falsifies: 'Bác bỏ', score: 'Điểm bác bỏ',
+    formulas: 'Hiển thị công thức và diễn giải', sourceMix: 'Cơ cấu nguồn bên ngoài', refreshed: 'Lần làm mới nguồn gần nhất (UTC)', notFetched: 'Chưa ghi nhận lần làm mới nguồn thành công trong phiên này.',
+    coverage: 'Ghi chú phạm vi', noCoverage: 'Không có ghi chú phạm vi bổ sung.',
+    eventsCount: 'hồ sơ', signalsCount: 'tín hiệu', forecastsCount: 'nhánh',
+  },
+};
+
+function numberText(value: number, locale: AppLocale, digits = 0): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+}
+
+export default function ObservatoryAnalyticsPanel({
+  locale, eventCount, globalSignals, forecastCount, probabilities, metrics,
+  hypotheses, platformImpact, lastSenseUtc, coverageNote, sourceCounts,
+}: ObservatoryAnalyticsPanelProps) {
+  const copy = COPY[locale] ?? COPY.en;
+  const counts = {
+    usgs: sourceCounts?.usgsCount ?? globalSignals.filter((signal) => signal.source === 'USGS_Seismic').length,
+    eonet: sourceCounts?.eonetCount ?? globalSignals.filter((signal) => signal.source === 'NASA_EONET').length,
+    osint: sourceCounts?.osintCount ?? globalSignals.filter((signal) => signal.source === 'OSINT_Relay').length,
+  };
+  const scenarios = [
+    { id: 'adaptation' as const, value: probabilities.adaptation, name: getScenarioCopy('adaptation', locale).title },
+    { id: 'fragmentation' as const, value: probabilities.fragmentation, name: getScenarioCopy('fragmentation', locale).title },
+    { id: 'fragility' as const, value: probabilities.fragility, name: getScenarioCopy('fragility', locale).title },
+  ];
+  const modelCards = [
+    { label: copy.risk, value: numberText(metrics.nextCascadeRiskPct, locale) + '%', note: copy.riskNote },
+    { label: copy.phase, value: numberText(metrics.piPhaseHarmonic, locale, 3), note: copy.phaseNote },
+    { label: copy.entropy, value: numberText(metrics.entropyBasePi, locale, 3), note: copy.entropyNote },
+    { label: copy.resonance, value: numberText(metrics.crossMapResonance, locale, 3), note: copy.resonanceNote },
+  ];
+  const refreshedText = lastSenseUtc
+    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(lastSenseUtc))
+    : copy.notFetched;
+
+  return (
+    <section id="observatory-analytics" dir={locale === 'ar' ? 'rtl' : 'ltr'} className="scroll-mt-28 border-t border-white/10 bg-[#090D17] px-3 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-[1600px] space-y-7">
+        <header>
+          <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-cyan-200/75">{copy.eyebrow}</p>
+          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{copy.title}</h2>
+          <p className="mt-2 max-w-4xl text-sm leading-7 text-slate-300">{copy.subtitle}</p>
+        </header>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { label: copy.records, value: eventCount, unit: copy.eventsCount, note: copy.recordsNote },
+            { label: copy.signals, value: globalSignals.length, unit: copy.signalsCount, note: copy.signalsNote },
+            { label: copy.branches, value: forecastCount, unit: copy.forecastsCount, note: copy.branchesNote },
+          ].map((item) => (
+            <article key={item.label} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
+              <p className="text-xs font-semibold text-slate-300">{item.label}</p>
+              <p className="mt-2 flex items-baseline gap-2 text-2xl font-bold tabular-nums text-white">
+                {numberText(item.value, locale)} <span className="text-xs font-medium text-slate-400">{item.unit}</span>
+              </p>
+              <p className="mt-2 text-xs leading-5 text-slate-400">{item.note}</p>
+            </article>
+          ))}
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-white">{copy.distribution}</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{copy.distributionNote}</p>
+            <div className="mt-5 space-y-4">
+              {scenarios.map((scenario) => (
+                <div key={scenario.id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-slate-200">{scenario.name}</span>
+                    <span className="font-bold tabular-nums text-white">{numberText(scenario.value, locale)}%</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-cyan-300" style={{ width: Math.max(0, Math.min(100, scenario.value)) + '%' }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-white">{copy.model}</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {modelCards.map((item) => (
+                <article key={item.label} className="rounded-lg border border-violet-300/15 bg-violet-300/[0.035] p-3">
+                  <p className="text-xs font-semibold text-violet-100">{item.label}</p>
+                  <p className="mt-2 text-2xl font-bold tabular-nums text-white">{item.value}</p>
+                  <p className="mt-2 text-[11px] leading-5 text-slate-400">{item.note}</p>
+                </article>
+              ))}
+            </div>
+            <details className="mt-4 rounded-lg border border-white/10 bg-black/20 p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-cyan-100">{copy.formulas}</summary>
+              <div className="mt-3 space-y-3">
+                {metrics.equationSteps.map((equation) => (
+                  <div key={equation.id} className="border-t border-white/10 pt-3 first:border-0 first:pt-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <strong className="text-xs text-white">{equation.name}</strong>
+                      <span className="text-xs font-bold tabular-nums text-cyan-100">{numberText(equation.computedValue, locale, 3)} {equation.unit}</span>
+                    </div>
+                    <code className="mt-2 block overflow-x-auto rounded bg-black/30 p-2 text-[11px] text-slate-200">{equation.formula}</code>
+                    <p className="mt-2 text-xs leading-5 text-slate-400">{equation.interpretation}</p>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-2">
+          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-white">{copy.platform}</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{copy.platformNote}</p>
+            <div className="mt-4 space-y-4">
+              {platformImpact.map((layer) => (
+                <div key={layer.id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="min-w-0 font-semibold text-slate-200">{layer.label}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-white">{numberText(layer.pressurePct, locale)}%</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-violet-300" style={{ width: Math.max(0, Math.min(100, layer.pressurePct)) + '%' }} />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">{numberText(layer.eventCount, locale)} {copy.records.toLocaleLowerCase(locale)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-white">{copy.ach}</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{copy.achNote}</p>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse text-start text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-slate-400">
+                    <th className="px-2 py-2 text-start font-semibold">{copy.rank}</th>
+                    <th className="px-2 py-2 text-start font-semibold">{copy.hypothesis}</th>
+                    <th className="px-2 py-2 text-end font-semibold">{copy.supports}</th>
+                    <th className="px-2 py-2 text-end font-semibold">{copy.falsifies}</th>
+                    <th className="px-2 py-2 text-end font-semibold">{copy.score}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hypotheses.map((hypothesis) => (
+                    <tr key={hypothesis.id} className="border-b border-white/5 text-slate-200 last:border-0">
+                      <td className="px-2 py-2 font-bold tabular-nums">{numberText(hypothesis.rank, locale)}</td>
+                      <td className="max-w-[240px] px-2 py-2">
+                        <span className="font-semibold text-white">{hypothesis.label}</span>
+                        <span className="mt-1 block text-[10px] leading-4 text-slate-500">{hypothesis.description}</span>
+                      </td>
+                      <td className="px-2 py-2 text-end tabular-nums">{numberText(hypothesis.supportCount, locale)}</td>
+                      <td className="px-2 py-2 text-end tabular-nums">{numberText(hypothesis.falsifyCount, locale)}</td>
+                      <td className="px-2 py-2 text-end tabular-nums">{numberText(hypothesis.falsificationScore, locale, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section className="rounded-xl border border-white/10 bg-black/20 p-4 sm:p-5">
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+            <div>
+              <h3 className="text-sm font-bold text-white">{copy.sourceMix}</h3>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">USGS <strong className="ms-1 tabular-nums text-white">{numberText(counts.usgs, locale)}</strong></span>
+                <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">NASA EONET <strong className="ms-1 tabular-nums text-white">{numberText(counts.eonet, locale)}</strong></span>
+                <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">OSINT <strong className="ms-1 tabular-nums text-white">{numberText(counts.osint, locale)}</strong></span>
+              </div>
+            </div>
+            <div className="text-xs leading-6 text-slate-300 md:text-end">
+              <p className="font-semibold text-white">{copy.refreshed}</p>
+              <p className="mt-1 tabular-nums">{refreshedText}</p>
+            </div>
+          </div>
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <p className="text-xs font-semibold text-slate-300">{copy.coverage}</p>
+            <p className="mt-1 text-xs leading-6 text-slate-400">{coverageNote || copy.noCoverage}</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  );
+}

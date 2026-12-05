@@ -74,6 +74,8 @@ export default function PortalRoutePage() {
   if (!portal) {
     return (
       <PortalFrame
+        key={portalId}
+        portalId={portalId}
         locale={locale}
         title={ar ? 'البوابة غير موجودة' : 'Portal not found'}
         description={ar ? 'المسار المطلوب غير معروف.' : 'The requested portal path is not recognized.'}
@@ -86,7 +88,7 @@ export default function PortalRoutePage() {
   const copy = portal[locale as AppLocale];
 
   return (
-    <PortalFrame locale={locale} title={copy.title} description={copy.description}>
+    <PortalFrame key={portalId} portalId={portalId} locale={locale} title={copy.title} description={copy.description}>
       {content}
     </PortalFrame>
   );
