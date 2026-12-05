@@ -60,7 +60,6 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
   assert.match(workflow, /Portal stays on the currently approved Vercel URL/);
   assert.match(workflow, /Smoke-test stable Cloudflare Worker after bootstrap or promotion/);
 });
- + '{{ steps.session_secret_state.outputs.exists }}'));
   assert.ok(workflow.includes('npx wrangler secret list --name foresight-paths-mainnet-backup'));
   assert.ok(workflow.includes('CLOUDFLARE_WORKER_EXISTS: ' + '$' + '{{ steps.worker_state.outputs.exists }}'));
   for (const name of ['PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
