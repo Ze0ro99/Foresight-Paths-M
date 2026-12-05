@@ -662,6 +662,49 @@ async function microEconomyWallet(admin: any, uid: string) {
   return json({ ok: true, wallet: data });
 }
 
+async function marketplaceMyRentals(admin: any, uid: string) {
+  const { data: rows, error } = await admin.from("agent_marketplace_rental_entitlements")
+    .select("id,listing_id,agent_id,listing_version,billing_period,license_code,runs_remaining,price_pfos,expires_at,created_at")
+    .eq("renter_pi_uid", uid)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return json({ ok: false, error: "Your active PFO rentals could not be loaded." }, 503);
+
+  const now = Date.now();
+  const active = (rows || []).filter((row: any) =>
+    (!row.expires_at || Date.parse(row.expires_at) > now) &&
+    (row.runs_remaining === null || Number(row.runs_remaining) > 0)
+  );
+  const listingIds = [...new Set(active.map((row: any) => row.listing_id))];
+  const listingsResult = listingIds.length
+    ? await admin.from("agent_marketplace_listings")
+        .select("id,public_title,listing_status")
+        .in("id", listingIds)
+    : { data: [], error: null };
+  if (listingsResult.error) return json({ ok: false, error: "Rental listing details could not be loaded." }, 503);
+  const listingById = new Map<string, any>((listingsResult.data || []).map((row: any) => [row.id, row]));
+
+  return json({
+    ok: true,
+    rentals: active.filter((row: any) => listingById.get(row.listing_id)?.listing_status === "published")
+      .map((row: any) => ({
+        id: row.id,
+        entitlement_id: row.id,
+        listing_id: row.listing_id,
+        agent_id: row.agent_id,
+        title: listingById.get(row.listing_id)?.public_title || "Rented read-only agent",
+        billing_period: row.billing_period,
+        license: row.license_code,
+        runs_remaining: row.runs_remaining,
+        charged_pfos: String(row.price_pfos),
+        expires_at: row.expires_at,
+        listing_version: row.listing_version,
+        created_at: row.created_at,
+      })),
+  });
+}
+
 async function marketplaceRentPfos(admin: any, uid: string, body: Record<string, unknown>) {
   const listingId = cleanText(body.listingId, 64);
   const idempotencyKey = cleanText(body.idempotencyKey, 64);
@@ -898,6 +941,8 @@ Deno.serve(async (request: Request) => {
         return await microEconomyWallet(admin, user.uid);
       case "marketplace_rent_pfos":
         return await marketplaceRentPfos(admin, user.uid, body);
+      case "marketplace_my_rentals":
+        return await marketplaceMyRentals(admin, user.uid);
       case "creator_assets_list":
         return await listCreatorAssets(admin, user.uid);
       case "creator_asset_register":
