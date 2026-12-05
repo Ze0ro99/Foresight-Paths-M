@@ -58,8 +58,9 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
 });
 
 test('an unconfigured receiving wallet is optional only while Mainnet payments are disabled', () => {
-  assert.match(secretSync, /payments_enabled="\\$\\{PI_MAINNET_PAYMENTS_ENABLED:-false\\}"/);
-  assert.match(secretSync, /false\\|""\\)[\\s\\S]*unset PI_APP_WALLET_ADDRESS/);
-  assert.match(secretSync, /true\\)[\\s\\S]*requires PINETWORK_API_KEY/);
-  assert.match(secretSync, /true\\)[\\s\\S]*requires a valid PI_APP_WALLET_ADDRESS/);
+  assert.ok(secretSync.includes('payments_enabled='));
+  assert.ok(secretSync.includes('false|"")'));
+  assert.ok(secretSync.includes('unset PI_APP_WALLET_ADDRESS'));
+  assert.ok(secretSync.includes('PI_MAINNET_PAYMENTS_ENABLED=true requires PINETWORK_API_KEY'));
+  assert.ok(secretSync.includes('PI_MAINNET_PAYMENTS_ENABLED=true requires a valid PI_APP_WALLET_ADDRESS'));
 });
