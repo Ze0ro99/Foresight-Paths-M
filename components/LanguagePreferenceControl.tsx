@@ -6,6 +6,7 @@ import { Languages } from 'lucide-react';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
+  initializeLocaleFromDevice,
   LOCALE_OPTIONS,
   setStoredLocale,
   subscribeToLocale,
@@ -28,6 +29,10 @@ export default function LanguagePreferenceControl() {
     getServerLocaleSnapshot,
   );
   const isArabic = locale === 'ar';
+
+  useEffect(() => {
+    initializeLocaleFromDevice();
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
