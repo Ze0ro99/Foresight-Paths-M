@@ -41,6 +41,7 @@ import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
 import GatewayNavigation from './GatewayNavigation';
+import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -702,6 +703,20 @@ export default function ResearchWorkspace() {
           hasMoreSeedEvents={remainingSeedEvents.length > 0}
         />
       </main>
+
+      <ObservatoryAnalyticsPanel
+        locale={locale}
+        eventCount={localizedEvents.length}
+        globalSignals={globalSignals}
+        forecastCount={forecasts.length}
+        probabilities={probabilities}
+        metrics={mathMetrics}
+        hypotheses={achRankings}
+        platformImpact={platformMatrix}
+        lastSenseUtc={lastSenseUtc}
+        coverageNote={senseCoverageNote}
+        sourceCounts={senseSourceCounts}
+      />
 
       {apiError && (
         <div

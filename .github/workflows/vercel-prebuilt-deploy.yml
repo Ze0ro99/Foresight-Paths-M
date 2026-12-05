@@ -1,6 +1,9 @@
 name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)
 
 on:
+  push:
+    branches:
+      - feat/portal-guides-and-observatory-analytics-20261205
   workflow_run:
     workflows:
       - Foresight Paths Mainnet CI (bounded GDELT budget)
@@ -9,6 +12,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deployment_target:
+        description: "Create a safe branch Preview, or re-run the protected Mainnet Production release"
+        type: choice
+        required: true
+        default: production
+        options:
+          - production
+          - preview
   schedule:
     - cron: '45 23 * * *'
 
@@ -17,12 +29,12 @@ permissions:
   actions: read
 
 concurrency:
-  group: foresight-mainnet-production-deploy
+  group: ${{ github.event_name == 'push' && github.ref_name == 'feat/portal-guides-and-observatory-analytics-20261205' && format('foresight-mainnet-preview-{0}', github.sha) || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.sha) || 'foresight-mainnet-production-deploy' }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -36,13 +48,68 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          REQUESTED_TARGET: ${{ inputs.deployment_target || 'production' }}
         run: |
           set -euo pipefail
+          DEPLOYMENT_TARGET="${REQUESTED_TARGET}"
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
             test -n "${WORKFLOW_RUN_SHA}"
             TARGET_SHA="${WORKFLOW_RUN_SHA}"
-          else
+            TARGET_REF="main"
+            DEPLOYMENT_TARGET="production"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_NAME}" == "feat/portal-guides-and-observatory-analytics-20261205" ]]; then
+            DEPLOYMENT_TARGET="preview"
             TARGET_SHA="${GITHUB_SHA}"
+            TARGET_REF="${GITHUB_REF_NAME}"
+            SUCCESSFUL_CI=0
+            for attempt in $(seq 1 30); do
+              RESPONSE="$(curl --fail --silent --show-error \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TARGET_SHA}&event=pull_request&per_page=100")"
+              SUCCESSFUL_CI="$(jq --arg sha "${TARGET_SHA}" \
+                '[.workflow_runs[] | select(.head_sha == $sha and .event == "pull_request" and .conclusion == "success")] | length' \
+                <<< "${RESPONSE}")"
+              if [[ "${SUCCESSFUL_CI}" -gt 0 ]]; then
+                break
+              fi
+              echo "::notice::Waiting for successful pull-request CI on exact preview commit ${TARGET_SHA} (attempt ${attempt}/30)."
+              sleep 10
+            done
+            if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
+              echo "::error::Preview deployment blocked: pull-request CI for exact commit ${TARGET_SHA} did not complete successfully."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 1
+            fi
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DEPLOYMENT_TARGET}" == "preview" ]]; then
+            if [[ "${GITHUB_REF_TYPE}" != "branch" ]]; then
+              echo "::error::Preview deployment requires a branch ref."
+              exit 1
+            fi
+            TARGET_SHA="${GITHUB_SHA}"
+            TARGET_REF="${GITHUB_REF_NAME}"
+            RESPONSE="$(curl --fail --silent --show-error \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TARGET_SHA}&event=pull_request&per_page=100")"
+            SUCCESSFUL_CI="$(jq --arg sha "${TARGET_SHA}" \
+              '[.workflow_runs[] | select(.head_sha == $sha and .event == "pull_request" and .conclusion == "success")] | length' \
+              <<< "${RESPONSE}")"
+            if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
+              echo "::error::Preview deployment blocked: this exact branch commit has no successful pull-request CI run."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          else
+            DEPLOYMENT_TARGET="production"
+            if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${GITHUB_REF_NAME}" != "main" ]]; then
+              echo "::error::Production dispatch is allowed only from main. Select Preview for branch testing."
+              exit 1
+            fi
+            TARGET_SHA="${GITHUB_SHA}"
+            TARGET_REF="main"
             RESPONSE="$(curl --fail --silent --show-error \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
@@ -52,7 +119,7 @@ jobs:
               '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "main" and .conclusion == "success")] | length' \
               <<< "${RESPONSE}")"
             if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
-              echo "::notice::Skipping scheduled/manual deployment: this exact Mainnet commit has no successful push CI run."
+              echo "::notice::Skipping Production deployment: this exact Mainnet commit has no successful push CI run."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
             fi
@@ -62,28 +129,37 @@ jobs:
             exit 1
           fi
           echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "ref=${TARGET_REF}" >> "${GITHUB_OUTPUT}"
+          echo "environment=${DEPLOYMENT_TARGET}" >> "${GITHUB_OUTPUT}"
           echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
-      - name: Checkout exact SHA-256 Mainnet source
+      - name: Checkout exact SHA-256 source
         id: source
         if: steps.target.outputs.eligible == 'true'
         shell: bash
         env:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
+          TARGET_REF: ${{ steps.target.outputs.ref }}
+          DEPLOYMENT_TARGET: ${{ steps.target.outputs.environment }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=2 origin refs/heads/main
+          git fetch --no-tags --depth=2 origin "refs/heads/${TARGET_REF}"
           ACTUAL_SHA="$(git rev-parse FETCH_HEAD)"
           if [[ "${ACTUAL_SHA}" != "${TARGET_SHA}" ]]; then
-            echo "::notice::Skipping stale deployment. main=${ACTUAL_SHA}; validated CI commit=${TARGET_SHA}."
+            echo "::notice::Skipping stale deployment. ${TARGET_REF}=${ACTUAL_SHA}; requested commit=${TARGET_SHA}."
             echo "deploy=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
           git checkout --detach FETCH_HEAD
+          if [[ "${DEPLOYMENT_TARGET}" == "preview" ]]; then
+            echo "deploy=true" >> "${GITHUB_OUTPUT}"
+            echo "Preview source verified: ${TARGET_REF}@${TARGET_SHA}"
+            exit 0
+          fi
           if [[ "${GITHUB_EVENT_NAME}" == "schedule" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            echo "::notice::Scheduled/manual retry is enabled only for the latest exact Mainnet commit after CI validation."
+            echo "::notice::Production retry is enabled only for the latest exact Mainnet commit after successful push CI validation."
             echo "deploy=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
@@ -115,7 +191,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${VERCEL_TOKEN}" ]]; then
-            echo "::error::Production deployment blocked: VERCEL_TOKEN is missing from GitHub Actions Secrets."
+            echo "::error::Vercel deployment blocked: VERCEL_TOKEN is missing from GitHub Actions Secrets."
             exit 1
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
@@ -130,45 +206,59 @@ jobs:
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         run: npm install --global vercel@latest
 
-      - name: Authenticate and pull Mainnet Production settings
+      - name: Authenticate and pull the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_ENVIRONMENT: ${{ steps.target.outputs.environment }}
         run: |
           set -euo pipefail
           vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
-          vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+          vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}" --token="${VERCEL_TOKEN}"
 
-      - name: Build prebuilt Production output
+      - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel build --prod --token="${VERCEL_TOKEN}"
+          DEPLOYMENT_ENVIRONMENT: ${{ steps.target.outputs.environment }}
+        run: |
+          set -euo pipefail
+          if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+            vercel build --prod --token="${VERCEL_TOKEN}"
+          else
+            vercel build --token="${VERCEL_TOKEN}"
+          fi
 
-      - name: Upload a staged Production deployment without assigning live domains
+      - name: Upload staged Production or Preview deployment
         id: stage
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           TARGET_SHA: ${{ steps.target.outputs.sha }}
+          DEPLOYMENT_ENVIRONMENT: ${{ steps.target.outputs.environment }}
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/vercel-stage.log"
-          vercel deploy --prebuilt --prod --skip-domain --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+            vercel deploy --prebuilt --prod --skip-domain --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          else
+            vercel deploy --prebuilt --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          fi
           DEPLOYMENT_URL="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' "${log}" | tail -n 1)"
           if [[ -z "${DEPLOYMENT_URL}" ]]; then
-            echo "::error::Vercel did not return a staged deployment URL. Production alias was not changed."
+            echo "::error::Vercel did not return a deployment URL."
             exit 1
           fi
           echo "url=${DEPLOYMENT_URL}" >> "${GITHUB_OUTPUT}"
-          echo "Staged candidate for commit ${TARGET_SHA}: ${DEPLOYMENT_URL}"
+          echo "${DEPLOYMENT_ENVIRONMENT} candidate for commit ${TARGET_SHA}: ${DEPLOYMENT_URL}"
 
       - name: Wait until the staged deployment is READY
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
           ready=false
@@ -183,7 +273,16 @@ jobs:
               exit 1
             fi
             state="$(jq -r '.readyState // .state // empty' "$RUNNER_TEMP/deployment-inspect.json")"
+            actual_sha="$(jq -r '.meta.githubCommitSha // empty' "$RUNNER_TEMP/deployment-inspect.json")"
             if [[ "${state}" == "READY" ]]; then
+              if [[ -n "${actual_sha}" && "${actual_sha}" != "${TARGET_SHA}" ]]; then
+                echo "::error::Vercel deployment commit metadata does not match requested SHA."
+                exit 1
+              fi
+              if [[ -z "${actual_sha}" ]]; then
+                echo "::error::Vercel deployment has no Git commit SHA metadata; exact-source preview validation cannot be confirmed."
+                exit 1
+              fi
               ready=true
               break
             fi
@@ -199,7 +298,7 @@ jobs:
           fi
 
       - name: Smoke-test staged Production deployment before promotion
-        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
@@ -266,7 +365,7 @@ jobs:
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
-        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
@@ -275,7 +374,7 @@ jobs:
           vercel promote "${DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
 
       - name: Verify stable production domain after promotion and roll back if unhealthy
-        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -305,7 +404,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f .vercel/.env.production.local .vercel/.env*.local \
+          rm -f .vercel/.env.production.local .vercel/.env.preview.local .vercel/.env*.local \
             "$RUNNER_TEMP/vercel-stage.log" \
             "$RUNNER_TEMP/deployment-inspect.json" \
             "$RUNNER_TEMP/candidate-response-"* \

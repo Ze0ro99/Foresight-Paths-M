@@ -6,7 +6,8 @@ const workflow = await readFile(new URL('../.github/workflows/vercel-prebuilt-de
 const vercelConfig = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 test('prebuilt production deploy validates exact Mainnet SHA and fetches parent for path gating', () => {
-  assert.match(workflow, /git fetch --no-tags --depth=2 origin refs\/heads\/main/);
+  assert.match(workflow, /TARGET_REF="main"/);
+  assert.match(workflow, /git fetch --no-tags --depth=2 origin "refs\/heads\/\$\{TARGET_REF\}"/);
   assert.match(workflow, /ACTUAL_SHA=.*TARGET_SHA/s);
   assert.match(workflow, /git diff --name-only "\$\{TARGET_SHA\}\^" "\$\{TARGET_SHA\}"/);
 });
@@ -28,4 +29,24 @@ test('manual and scheduled retries force deployment only after exact successful 
 test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remains configured', () => {
   assert.equal(vercelConfig.git?.deploymentEnabled, false);
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
+});
+
+test('feature branch pushes trigger a Preview only after exact pull-request CI succeeds', () => {
+  assert.ok(workflow.includes('feat/portal-guides-and-observatory-analytics-20261205'));
+  assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
+  assert.match(workflow, /Waiting for successful pull-request CI on exact preview commit/);
+  assert.match(workflow, /pull-request CI for exact commit/);
+  assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
+});
+
+test('manual Preview deploy validates the exact pull-request CI SHA and uses preview environment only', () => {
+  assert.match(workflow, /deployment_target:/);
+  assert.match(workflow, /event=pull_request/);
+  assert.match(workflow, /this exact branch commit has no successful pull-request CI run/);
+  assert.ok(workflow.includes('vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}"'));
+  assert.ok(workflow.includes('vercel build --prod --token="${VERCEL_TOKEN}"'));
+  assert.ok(workflow.includes('vercel build --token="${VERCEL_TOKEN}"'));
+  assert.match(workflow, /vercel deploy --prebuilt --token/);
+  assert.match(workflow, /steps\.target\.outputs\.environment == 'production'/);
+  assert.match(workflow, /Vercel deployment has no Git commit SHA metadata/);
 });
