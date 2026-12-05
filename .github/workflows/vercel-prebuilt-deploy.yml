@@ -78,9 +78,9 @@ jobs:
               sleep 10
             done
             if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
-              echo "::error::Preview deployment blocked: pull-request CI for exact commit ${TARGET_SHA} did not complete successfully."
+              echo "::notice::Skipping Preview deployment: no successful pull-request CI run exists for this exact branch commit after the validation window. Production deployment remains unaffected."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
-              exit 1
+              exit 0
             fi
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DEPLOYMENT_TARGET}" == "preview" ]]; then
             if [[ "${GITHUB_REF_TYPE}" != "branch" ]]; then
