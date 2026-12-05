@@ -46,6 +46,7 @@ const COPY: Record<AppLocale, {
   eventPermissionRevoked: string;
   eventOwnershipWithdrawn: string;
   eventOwnershipTransferred: string;
+  eventOwnershipDisputed: string;
   reasonSnapshotChanged: string;
   reasonOwnerRequested: string;
   reasonOwnershipWithdrawn: string;
@@ -89,6 +90,7 @@ const COPY: Record<AppLocale, {
     eventPermissionRevoked: 'Permission revoked',
     eventOwnershipWithdrawn: 'Ownership declaration withdrawn',
     eventOwnershipTransferred: 'Saved-agent ownership transferred',
+    eventOwnershipDisputed: 'Ownership paused because the saved-agent snapshot changed',
     reasonSnapshotChanged: 'Previous permissions were revoked because the saved agent changed.',
     reasonOwnerRequested: 'Requested by the owner.',
     reasonOwnershipWithdrawn: 'Permissions revoked with ownership withdrawal.',
@@ -132,6 +134,7 @@ const COPY: Record<AppLocale, {
     eventPermissionRevoked: 'تم سحب إذن',
     eventOwnershipWithdrawn: 'تم سحب إقرار الملكية',
     eventOwnershipTransferred: 'تم نقل ملكية سجل الوكيل المحفوظ',
+    eventOwnershipDisputed: 'تم تعليق الملكية لأن بيانات الوكيل المحفوظ تغيّرت',
     reasonSnapshotChanged: 'سُحبت الأذونات السابقة لأن بيانات الوكيل المحفوظ تغيّرت.',
     reasonOwnerRequested: 'بناءً على طلب المالك.',
     reasonOwnershipWithdrawn: 'سُحبت الأذونات مع سحب إقرار الملكية.',
@@ -175,6 +178,7 @@ const COPY: Record<AppLocale, {
     eventPermissionRevoked: 'Autorisation révoquée',
     eventOwnershipWithdrawn: 'Déclaration de propriété retirée',
     eventOwnershipTransferred: 'Propriété de l’agent enregistré transférée',
+    eventOwnershipDisputed: 'Propriété suspendue car l’empreinte de l’agent a changé',
     reasonSnapshotChanged: 'Les autorisations précédentes ont été révoquées car l’agent enregistré a changé.',
     reasonOwnerRequested: 'À la demande du propriétaire.',
     reasonOwnershipWithdrawn: 'Autorisations révoquées avec le retrait de la déclaration.',
@@ -218,6 +222,7 @@ const COPY: Record<AppLocale, {
     eventPermissionRevoked: 'Izin dicabut',
     eventOwnershipWithdrawn: 'Pernyataan kepemilikan ditarik',
     eventOwnershipTransferred: 'Kepemilikan agen tersimpan dialihkan',
+    eventOwnershipDisputed: 'Kepemilikan ditangguhkan karena snapshot agen berubah',
     reasonSnapshotChanged: 'Izin sebelumnya dicabut karena agen tersimpan telah berubah.',
     reasonOwnerRequested: 'Diminta oleh pemilik.',
     reasonOwnershipWithdrawn: 'Izin dicabut bersamaan dengan penarikan kepemilikan.',
@@ -261,6 +266,7 @@ const COPY: Record<AppLocale, {
     eventPermissionRevoked: 'Đã thu hồi quyền',
     eventOwnershipWithdrawn: 'Đã rút tuyên bố sở hữu',
     eventOwnershipTransferred: 'Đã chuyển quyền sở hữu tác nhân đã lưu',
+    eventOwnershipDisputed: 'Quyền sở hữu bị tạm dừng vì dấu vân tay tác nhân đã thay đổi',
     reasonSnapshotChanged: 'Các quyền trước đó đã bị thu hồi vì tác nhân đã lưu thay đổi.',
     reasonOwnerRequested: 'Theo yêu cầu của chủ sở hữu.',
     reasonOwnershipWithdrawn: 'Các quyền bị thu hồi cùng với việc rút tuyên bố sở hữu.',
@@ -322,9 +328,11 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
       permission_revoked: copy.eventPermissionRevoked,
       ownership_withdrawn: copy.eventOwnershipWithdrawn,
       ownership_transferred: copy.eventOwnershipTransferred,
+      ownership_disputed: copy.eventOwnershipDisputed,
     };
     if (event.eventType === 'ownership_withdrawn') return copy.eventOwnershipWithdrawn;
     if (event.eventType === 'ownership_transferred') return copy.eventOwnershipTransferred;
+    if (event.eventType === 'ownership_disputed') return copy.eventOwnershipDisputed;
     if (event.reason === 'snapshot_changed') return copy.reasonSnapshotChanged;
     if (event.reason === 'owner_requested') return copy.reasonOwnerRequested;
     if (event.reason === 'ownership_withdrawn') return copy.reasonOwnershipWithdrawn;
