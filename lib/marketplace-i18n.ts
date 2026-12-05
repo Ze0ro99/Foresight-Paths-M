@@ -58,7 +58,9 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     protected:'Le code privé et la mission ne sont pas exposés dans le catalogue.', version:'Version',
     notReady:'Ce modèle est prévu ou nécessite des connecteurs externes ; il ne peut pas être publié.',
     success:'La demande a été enregistrée comme aperçu non payé.', emptyPrice:'Saisissez un montant entier positif en PFOs.',
-    marketNote:'Le prix algorithmique suit la charge de données mesurée et la demande sur 30 jours. Le vendeur peut baisser le prix ou ajouter au maximum 15 % au prix de référence. Les crédits PFO restent internes.'
+    marketNote:'Le prix algorithmique suit la charge de données mesurée et la demande sur 30 jours. Le vendeur peut baisser le prix ou ajouter au maximum 15 % au prix de référence. Les crédits PFO restent internes.',
+    algorithmicPricing:'Prix algorithmique', sellerPricing:'Prix du vendeur (max. +15 %)', referencePrice:'Référence système',
+    pfoAccrued:'Crédits comptables PFO accumulés',
     noPlatformFee:'Aucun frais de publication de la plateforme ; le créateur fixe le prix en Pi.',
     piBrowserRequired:'Ouvrez la plateforme dans Pi Browser pour utiliser le marché.', verifying:'Vérification…',
     saving:'Enregistrement…', testing:'Test en cours…', publishing:'Publication…',
