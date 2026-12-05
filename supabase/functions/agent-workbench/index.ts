@@ -623,7 +623,12 @@ async function marketplaceBrowse(admin: any) {
     .order("updated_at", { ascending: false }).limit(100);
   if (error) return json({ ok: false, error: "The creator catalogue is temporarily unavailable." }, 503);
   const rows = data || [];
-  const refreshed = await Promise.all(rows.map((row: any) =>
+  const initialPricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
+  if (!initialPricing.available) {
+    return json({ ok: false, error: "PFO pricing is temporarily unavailable." }, 503);
+  }
+  const pricedRows = rows.filter((row: any) => initialPricing.rows.get(row.id)?.enabled === true);
+  const refreshed = await Promise.all(pricedRows.map((row: any) =>
     admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: row.id })
   ));
   if (refreshed.some((item: any) => item.error)) {
@@ -646,8 +651,14 @@ async function marketplaceMyListings(admin: any, uid: string) {
   if (error) return json({ ok: false, error: "Your creator listings could not be loaded." }, 503);
   const rows = data || [];
   const listingIds = rows.map((row: any) => row.id);
-  const publishedRows = rows.filter((row: any) => row.listing_status === "published");
-  const refreshed = await Promise.all(publishedRows.map((row: any) =>
+  const initialPricing = await getPfoPricing(admin, listingIds);
+  if (!initialPricing.available) {
+    return json({ ok: false, error: "Your PFO pricing is temporarily unavailable." }, 503);
+  }
+  const publishedPricedRows = rows.filter((row: any) =>
+    row.listing_status === "published" && initialPricing.rows.get(row.id)?.enabled === true
+  );
+  const refreshed = await Promise.all(publishedPricedRows.map((row: any) =>
     admin.rpc("refresh_agent_marketplace_reference_price", { p_listing_id: row.id })
   ));
   if (refreshed.some((item: any) => item.error)) {
