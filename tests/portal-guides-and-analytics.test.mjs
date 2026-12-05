@@ -35,6 +35,11 @@ test('every independently routed portal has service and usage guidance in all su
   assert.match(modal, /Escape/);
   assert.match(frame, /PortalGuideModal/);
   assert.match(frame, /setGuideOpen\(true\)/);
+  assert.match(frame, /foresight-paths\.portal-guide\.v1\.\$\{encodeURIComponent\(portalId\)\}\.completed/);
+  assert.match(frame, /localStorage\.getItem\(guideStorageKey\) === 'true'/);
+  assert.match(frame, /localStorage\.setItem\(guideStorageKey, 'true'\)/);
+  assert.match(frame, /setGuideOpen\(!completed\)/);
+  assert.doesNotMatch(frame, /const \[guideOpen, setGuideOpen\] = useState\(true\)/);
   assert.match(route, /key=\{portalId\}/);
 });
 
