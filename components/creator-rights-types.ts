@@ -2,7 +2,8 @@ export type CreatorAssetPermissionScope =
   | 'platform_improvement'
   | 'ai_training'
   | 'third_party_rental'
-  | 'commercial_derivative';
+  | 'commercial_derivative'
+  | 'permanent_transfer';
 
 export type CreatorPermission = {
   scope: CreatorAssetPermissionScope;
@@ -14,7 +15,7 @@ export type CreatorPermission = {
 
 export type CreatorAuditEvent = {
   id: string;
-  eventType: 'ownership_attested' | 'permission_granted' | 'permission_revoked' | 'ownership_withdrawn';
+  eventType: 'ownership_attested' | 'permission_granted' | 'permission_revoked' | 'ownership_withdrawn' | 'ownership_transferred';
   scope: CreatorAssetPermissionScope | null;
   reason: 'snapshot_changed' | 'owner_requested' | 'ownership_withdrawn' | null;
   createdAt: string;
