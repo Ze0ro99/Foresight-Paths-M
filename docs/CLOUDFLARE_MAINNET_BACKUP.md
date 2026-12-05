@@ -43,6 +43,8 @@ Required/expected names from the Mainnet app include:
 - `GEMINI_MODEL`
 - `NEXT_PUBLIC_SITE_URL` — use the Cloudflare backup hostname for backup-only checks, but do not change Pi Developer Portal production URLs as part of this setup.
 
+The app receiving wallet is not a prerequisite for this read-only/identity backup while Mainnet payments are disabled. If a stale or placeholder `PI_APP_WALLET_ADDRESS` is present, the packaging script omits it rather than copying an invalid value. If `PI_MAINNET_PAYMENTS_ENABLED=true` is ever requested, the workflow fails closed unless both the Pi Server API key and an exact, owner-approved Incoming Multisig receiving address are valid.
+
 Do not copy Testnet credentials or activate payments, wallet signing, subscriptions, entitlements, A2U transfers, or x402 settlement. Those features remain disabled.
 
 ## Validation before failover
