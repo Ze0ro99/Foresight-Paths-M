@@ -117,6 +117,7 @@ test('Hermes partial task progress earns only unique attested segments and never
   assert.match(sql, /hermes_completed_task_reference_unique/);
   assert.match(settle, /v_receipt\.event_type in \('task_progress','task_completed'\)/);
   assert.match(settle, /work_segment_reference is null/);
+  assert.match(settle, /PARTIAL_TASK_CANNOT_COUNT_AS_COMPLETED/);
   assert.match(settle, /count\(distinct a\.task_reference\)/);
   assert.match(settle, /r\.event_type = 'task_completed'/);
   assert.doesNotMatch(settle, /r\.event_type in \('task_progress','task_completed'\)\s+and a\.task_verified/);
