@@ -333,7 +333,7 @@ begin
     return jsonb_build_object(
       'ok', true, 'idempotent', true, 'listing_id', p_listing_id,
       'charged_pfos', (-v_existing.pfos_delta)::text,
-      'creator_pfo_earnings', v_existing.pfo_accrued_delta::text,
+      'creator_pfo_earnings', v_existing.metadata ->> 'creator_pfo_earnings',
       'platform_fee_pfo', v_existing.metadata ->> 'platform_fee_pfo',
       'entitlement_id', v_existing.metadata ->> 'entitlement_id',
       'billing_period', v_existing.metadata ->> 'billing_period',
@@ -423,7 +423,7 @@ begin
   update public.pi_economy_ledger
   set counterparty_pi_uid = v_creator_pi_uid,
       pfos_delta = -v_price_pfos,
-      pfo_accrued_delta = v_creator_earnings_pfo,
+      pfo_accrued_delta = 0,
       treasury_delta = jsonb_build_object(
         'operations_compute_gas_pfo', v_bucket_each_pfo::text,
         'permanently_locked_liquidity_pfo', v_bucket_each_pfo::text,
