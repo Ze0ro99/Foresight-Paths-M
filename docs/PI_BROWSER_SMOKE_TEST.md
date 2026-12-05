@@ -29,3 +29,8 @@ Use only the exact production domain or a verified READY preview. Do not test pa
 - [ ] Failed ledger activation is recoverable/reconciled without charging again.
 - [ ] Mainnet identity/network/destination/memo/metadata/amount checks all enforced.
 - [ ] Never expose server Pi API key, wallet secret, session token, or Supabase service key.
+
+
+## Current production automated status — 2026-12-05
+
+The last verified deployed release was `v1.0.1` on commit `d30d90c...`. Automated smoke tests returned HTTP 200 for the public homepage, privacy page, health, news, intelligence overview, global-sense, validation key, Pi verify, and feature-readiness routes. These HTTP checks do not prove Pi Browser UI, session persistence, camera/location permissions, or real payment behavior. Repeat this checklist against the newly staged/promoted commit after PR #49's Main CI and deployment complete.
