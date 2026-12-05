@@ -87,3 +87,40 @@ test('the user interface exposes both price modes and only displays independent 
   assert.match(cloud, /independent attestor/i);
   assert.match(cloud, /Disabled pending approval/);
 });
+
+
+test('each Hermes award writes a positive, idempotent PFO delta to the economy ledger before balance credit', async () => {
+  const sql = await read('supabase/migrations/20261206130000_hermes_compute_reward_economy_ledger.sql');
+  const insert = sql.indexOf('insert into public.pi_economy_ledger');
+  const wallet = sql.indexOf('update public.user_wallets', insert);
+  assert.ok(insert >= 0 && wallet > insert, 'ledger row must be inserted before the wallet balance is credited');
+  assert.match(sql, /'hermes_compute_reward'/);
+  assert.match(sql, /idempotency_key, pfos_delta, metadata/);
+  assert.match(sql, /p_receipt_id,/);
+  assert.match(sql, /v_award,/);
+  assert.match(sql, /on conflict \(pi_uid, idempotency_key\) do nothing/);
+  assert.match(sql, /HERMES_ECONOMY_LEDGER_KEY_CONFLICT/);
+  assert.match(sql, /'attestation_provider', v_attestation\.provider_id/);
+  assert.match(sql, /'attestation_digest', v_attestation\.attestation_digest/);
+});
+
+
+test('Hermes partial task progress earns only unique attested segments and never counts as a completed task', async () => {
+  const sql = await read('supabase/migrations/20261206130000_hermes_compute_reward_economy_ledger.sql');
+  const edge = await read('supabase/functions/agent-workbench/index.ts');
+  const record = sql.slice(sql.indexOf('create or replace function public.record_hermes_runtime_receipt'),
+    sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
+  const settle = sql.slice(sql.indexOf('create or replace function public.settle_hermes_attested_receipt'));
+  assert.match(record, /p_event_type not in \('heartbeat','task_progress','task_completed'\)/);
+  assert.match(record, /p_event_type in \('task_progress','task_completed'\) and p_compute_units = 0/);
+  assert.match(sql, /hermes_work_segment_reference_unique/);
+  assert.match(sql, /hermes_completed_task_reference_unique/);
+  assert.match(settle, /v_receipt\.event_type in \('task_progress','task_completed'\)/);
+  assert.match(settle, /work_segment_reference is null/);
+  assert.match(settle, /PARTIAL_TASK_CANNOT_COUNT_AS_COMPLETED/);
+  assert.match(settle, /count\(distinct a\.task_reference\)/);
+  assert.match(settle, /r\.event_type = 'task_completed'/);
+  assert.doesNotMatch(settle, /r\.event_type in \('task_progress','task_completed'\)\s+and a\.task_verified/);
+  assert.match(edge, /verifiedTaskReferences/);
+  assert.match(edge, /const taskCount = verifiedTaskReferences\.size/);
+});

@@ -8,12 +8,12 @@ The catalogue contains 30,000 blueprints: 10,000 AI-agent blueprints, 10,000 sma
 
 The proposed reward design credits internal PFOs in proportion to independently attested work:
 - 1 PFO point per independently verified compute unit.
-- A receipt may represent a partial amount of work; only the externally attested units are rewarded.
+- A `task_progress` receipt may represent a partial amount of work; each uniquely identified work segment earns only the units independently attested for that segment. A later completion receipt must identify a non-overlapping segment, so the same work cannot be rewarded twice.
 - Per device limits remain 50 receipts and 1,000 compute units per calendar day.
 - Heartbeats are not rewardable.
 - A free three-month subscription entitlement is granted after 100 independently verified completed tasks.
-- Only tasks flagged as completed by a trusted external attestor count toward the subscription threshold.
-- Awards and entitlements are idempotent and are created in the same database transaction as their ledger update.
+- Only unique task references flagged as completed by a trusted external attestor count toward the subscription threshold. Multiple progress receipts for one task do not increase the completed-task count.
+- Every award writes a positive `pfos_delta` row to `pi_economy_ledger` using the immutable receipt UUID as its idempotency key, before the wallet balance is credited. The Hermes reward row, economy ledger row, wallet balance, and any subscription entitlement settle in one database transaction.
 
 These are conservative initial defaults in the disabled policy row, not a declaration that Hermes rewards are live. The policy remains `program_enabled=false`, with no approver or approval timestamp. The Edge Function exposes authenticated progress status but does not itself attest actual hardware work.
 
@@ -23,6 +23,8 @@ A registered device's Ed25519 signature and payload digest prove the origin/inte
 - No PFO award is issued from a device signature alone.
 - The settlement RPC requires a separate verified record in `hermes_runtime_attestations`.
 - The attestation must not claim more compute units than the receipt.
+- Every rewarded progress/completion receipt must carry a unique provider work-segment reference and a task reference. A database uniqueness index prevents one provider work segment from being awarded twice.
+- The 100-task threshold counts distinct, externally verified completed task references, not the number of receipts.
 - The provider integration, its trust root, anti-replay checks, attestation digest binding, and operational monitoring must be reviewed before approving the policy.
 - Until a trusted provider is connected and verified in production, receipt state stays pending and PFO awarded remains zero.
 

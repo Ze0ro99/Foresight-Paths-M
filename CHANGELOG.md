@@ -1,6 +1,11 @@
 # Changelog
 
-## [2.0.5] — 2026-12-06 (unreleased)
+## [2.0.6] — 2026-12-06 (unreleased)
+
+### Fixed
+- Every attested Hermes PFO award now writes an idempotent positive PFO delta to the shared economy ledger before crediting the wallet; the receipt UUID ties the audit record to its external attestation.
+
+## [2.0.5] — 2026-12-06
 
 ### Added
 - Proportional Hermes rewards in PFOs based on independent compute attestation, with partial-work credit and a three-month subscription after 100 verified completed tasks. The programme remains disabled until an attestation provider and owner approval are in place.
