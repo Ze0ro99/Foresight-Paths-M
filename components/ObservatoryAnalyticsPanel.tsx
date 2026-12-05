@@ -41,7 +41,13 @@ const COPY: Record<AppLocale, {
     signals: 'External source signals', signalsNote: 'Returned by connected feeds; availability and coverage vary by source.',
     branches: 'Scenario branches', branchesNote: 'Generated analytical branches, not verified predictions.',
     distribution: 'Scenario distribution', distributionNote: 'Normalized model allocation, not calibrated real-world event probabilities.',
-    model: 'Model-derived indicators', risk: 'Next-cascade heuristic', riskNote: 'Internal score derived from the current inputs; not a measured incident likelihood.',
+    model: 'Model-derived indicators',
+    resilience: 'Model resilience score', resilienceNote: 'A bounded heuristic derived from scenario balance, source-grade weighting and weighted impact inputs; not a measured resilience rating.',
+    disinfo: 'Disinformation input peak', disinfoNote: 'The maximum disinformation-velocity value entered among current records; it is not measured platform-wide activity.',
+    impact: 'Weighted impact input (bps)', impactNote: 'The weighted sum of market-impact inputs stored in workspace records; not a live market measurement.',
+    narrative: 'Narrative-map coupling', narrativeNote: 'A constructed indicator based on symbolic map-marker weights; it is not an observed network statistic or causal proof.',
+    economic: 'Economic-marker vector', economicNote: 'A constructed index using artifact marker weights and model inputs; it is not a published economic indicator.',
+    span: 'Modeled geodesic span', spanNote: 'The sum of calculated geodesic links between current workspace events; not a measured path of real-world propagation.', risk: 'Next-cascade heuristic', riskNote: 'Internal score derived from the current inputs; not a measured incident likelihood.',
     phase: 'Pi-phase harmonic', phaseNote: 'Exploratory mathematical output; not a Pi Network measurement or blockchain metric.',
     entropy: 'Model entropy (base π)', entropyNote: 'Internal dispersion measure used by this model, not a calibrated confidence score.',
     resonance: 'Cross-map resonance', resonanceNote: 'Constructed from marker weights; not proof of a real-world causal correlation.',
@@ -58,7 +64,13 @@ const COPY: Record<AppLocale, {
     signals: 'إشارات المصادر الخارجية', signalsNote: 'بيانات أعادتها المصادر المتصلة؛ يختلف التوافر ومستوى التغطية حسب المصدر.',
     branches: 'فروع السيناريوهات', branchesNote: 'مسارات تحليلية مولّدة وليست تنبؤات مؤكدة.',
     distribution: 'توزيع السيناريوهات', distributionNote: 'توزيع نموذجي مُطبّع، وليس احتمالات معايرة لوقوع أحداث في العالم الحقيقي.',
-    model: 'مؤشرات مشتقة من النموذج', risk: 'مؤشر التصاعد المتسلسل', riskNote: 'درجة داخلية مشتقة من المدخلات الحالية وليست احتمالاً مقاساً لوقوع حادث.',
+    model: 'مؤشرات مشتقة من النموذج',
+    resilience: 'مؤشر المرونة النموذجي', resilienceNote: 'درجة استدلالية محدودة مشتقة من توازن السيناريوهات وأوزان موثوقية السجلات ومدخلات الأثر؛ وليست قياساً فعلياً للمرونة.',
+    disinfo: 'ذروة مدخلات ضغط التضليل', disinfoNote: 'أعلى قيمة لسرعة التضليل أُدخلت ضمن السجلات الحالية؛ وليست قياساً شاملاً لنشاط المنصات.',
+    impact: 'مدخل الأثر الموزون (نقطة أساس)', impactNote: 'مجموع موزون لمدخلات الأثر المسجلة في مساحة العمل؛ وليس قياساً مباشراً للسوق.',
+    narrative: 'اقتران خريطة السرديات', narrativeNote: 'مؤشر مركب من أوزان علامات رمزية على الخرائط؛ ولا يمثل إحصاءً مرصوداً لشبكة أو دليلاً سببياً.',
+    economic: 'متجه العلامات الاقتصادية', economicNote: 'مؤشر مركب من أوزان علامات المواد المرجعية ومدخلات النموذج؛ وليس مؤشراً اقتصادياً منشوراً.',
+    span: 'الامتداد الجيوديسي النموذجي', spanNote: 'مجموع المسافات الجيوديسية المحسوبة بين أحداث مساحة العمل الحالية؛ وليس مسار انتشار حقيقياً مقاساً.', risk: 'مؤشر التصاعد المتسلسل', riskNote: 'درجة داخلية مشتقة من المدخلات الحالية وليست احتمالاً مقاساً لوقوع حادث.',
     phase: 'التوافق الطوري مع π', phaseNote: 'ناتج رياضي استكشافي؛ ليس قياساً لشبكة Pi أو مؤشراً على سلسلة الكتل.',
     entropy: 'إنتروبيا النموذج (أساس π)', entropyNote: 'مقياس داخلي للتشتت يستخدمه النموذج، وليس درجة ثقة معايرة.',
     resonance: 'الرنين بين الخرائط', resonanceNote: 'مؤشر مركب من أوزان العلامات؛ لا يثبت وجود ارتباط سببي في الواقع.',
@@ -75,7 +87,13 @@ const COPY: Record<AppLocale, {
     signals: 'Signaux de sources externes', signalsNote: 'Résultats des flux connectés; disponibilité et couverture variables.',
     branches: 'Branches de scénario', branchesNote: 'Branches analytiques générées, pas des prédictions vérifiées.',
     distribution: 'Distribution des scénarios', distributionNote: 'Répartition normalisée du modèle, pas des probabilités réelles calibrées.',
-    model: 'Indicateurs dérivés du modèle', risk: 'Heuristique de cascade', riskNote: 'Score interne issu des entrées actuelles, pas une probabilité mesurée d’incident.',
+    model: 'Indicateurs dérivés du modèle',
+    resilience: 'Score de résilience du modèle', resilienceNote: 'Heuristique bornée dérivée de l’équilibre des scénarios, des pondérations de fiabilité et des entrées d’impact; ce n’est pas une mesure observée.',
+    disinfo: 'Pic des entrées de désinformation', disinfoNote: 'Valeur maximale de vitesse de désinformation saisie dans les dossiers; ce n’est pas une mesure de l’activité globale des plateformes.',
+    impact: 'Entrée d’impact pondérée (pb)', impactNote: 'Somme pondérée des entrées d’impact enregistrées; ce n’est pas une mesure de marché en direct.',
+    narrative: 'Couplage de la carte narrative', narrativeNote: 'Indicateur construit à partir de poids de marqueurs symboliques; il ne constitue ni une statistique de réseau observée ni une preuve causale.',
+    economic: 'Vecteur de marqueurs économiques', economicNote: 'Indice construit à partir des poids des marqueurs et des entrées du modèle; ce n’est pas un indicateur économique publié.',
+    span: 'Portée géodésique modélisée', spanNote: 'Somme des distances géodésiques calculées entre les événements actuels; ce n’est pas une propagation réelle mesurée.', risk: 'Heuristique de cascade', riskNote: 'Score interne issu des entrées actuelles, pas une probabilité mesurée d’incident.',
     phase: 'Harmonique de phase π', phaseNote: 'Résultat mathématique exploratoire, pas une mesure du réseau Pi ni de la blockchain.',
     entropy: 'Entropie du modèle (base π)', entropyNote: 'Mesure interne de dispersion, pas un score de confiance calibré.',
     resonance: 'Résonance inter-cartes', resonanceNote: 'Construite à partir de poids de marqueurs; ne prouve pas une causalité réelle.',
@@ -92,7 +110,13 @@ const COPY: Record<AppLocale, {
     signals: 'Sinyal sumber eksternal', signalsNote: 'Hasil dari feed yang terhubung; ketersediaan dan cakupan berbeda menurut sumber.',
     branches: 'Cabang skenario', branchesNote: 'Cabang analitis yang dihasilkan, bukan prediksi terverifikasi.',
     distribution: 'Distribusi skenario', distributionNote: 'Alokasi model yang dinormalisasi, bukan probabilitas kejadian dunia nyata yang terkalibrasi.',
-    model: 'Indikator turunan model', risk: 'Heuristik eskalasi berantai', riskNote: 'Skor internal dari input saat ini, bukan kemungkinan insiden yang diukur.',
+    model: 'Indikator turunan model',
+    resilience: 'Skor ketahanan model', resilienceNote: 'Heuristik terbatas dari keseimbangan skenario, bobot tingkat sumber, dan input dampak; bukan pengukuran ketahanan nyata.',
+    disinfo: 'Puncak input disinformasi', disinfoNote: 'Nilai kecepatan disinformasi tertinggi yang dimasukkan pada catatan saat ini; bukan pengukuran aktivitas seluruh platform.',
+    impact: 'Input dampak berbobot (bps)', impactNote: 'Jumlah berbobot dari input dampak dalam catatan ruang kerja; bukan pengukuran pasar langsung.',
+    narrative: 'Kopling peta naratif', narrativeNote: 'Indikator konstruksi dari bobot penanda peta simbolis; bukan statistik jaringan teramati atau bukti kausal.',
+    economic: 'Vektor penanda ekonomi', economicNote: 'Indeks konstruksi dari bobot penanda artefak dan input model; bukan indikator ekonomi yang diterbitkan.',
+    span: 'Rentang geodesik model', spanNote: 'Jumlah jarak geodesik yang dihitung antara peristiwa ruang kerja saat ini; bukan lintasan propagasi nyata yang diukur.', risk: 'Heuristik eskalasi berantai', riskNote: 'Skor internal dari input saat ini, bukan kemungkinan insiden yang diukur.',
     phase: 'Harmonik fase π', phaseNote: 'Hasil matematis eksploratif; bukan pengukuran Pi Network atau metrik blockchain.',
     entropy: 'Entropi model (basis π)', entropyNote: 'Ukuran sebaran internal, bukan skor keyakinan terkalibrasi.',
     resonance: 'Resonansi lintas peta', resonanceNote: 'Dibentuk dari bobot penanda; bukan bukti korelasi sebab-akibat nyata.',
@@ -109,7 +133,13 @@ const COPY: Record<AppLocale, {
     signals: 'Tín hiệu từ nguồn bên ngoài', signalsNote: 'Kết quả từ nguồn đã kết nối; mức khả dụng và phạm vi có thể khác nhau.',
     branches: 'Nhánh kịch bản', branchesNote: 'Nhánh phân tích được tạo ra, không phải dự đoán đã xác minh.',
     distribution: 'Phân bổ kịch bản', distributionNote: 'Phân bổ chuẩn hóa của mô hình, không phải xác suất sự kiện thực tế đã hiệu chỉnh.',
-    model: 'Chỉ số do mô hình tạo ra', risk: 'Chỉ số heuristic về chuỗi leo thang', riskNote: 'Điểm nội bộ từ dữ liệu đầu vào hiện tại, không phải xác suất sự cố được đo lường.',
+    model: 'Chỉ số do mô hình tạo ra',
+    resilience: 'Điểm khả năng chống chịu của mô hình', resilienceNote: 'Chỉ số heuristic có giới hạn từ cân bằng kịch bản, trọng số độ tin cậy nguồn và dữ liệu tác động; không phải phép đo thực tế.',
+    disinfo: 'Đỉnh dữ liệu đầu vào tin giả', disinfoNote: 'Giá trị tốc độ tin giả cao nhất được nhập trong hồ sơ hiện tại; không phải phép đo hoạt động trên toàn nền tảng.',
+    impact: 'Dữ liệu tác động có trọng số (bps)', impactNote: 'Tổng có trọng số của dữ liệu tác động trong hồ sơ; không phải phép đo thị trường trực tiếp.',
+    narrative: 'Liên kết bản đồ tường thuật', narrativeNote: 'Chỉ số được tạo từ trọng số dấu hiệu bản đồ biểu tượng; không phải thống kê mạng được quan sát hay bằng chứng nhân quả.',
+    economic: 'Vector dấu hiệu kinh tế', economicNote: 'Chỉ số được tạo từ trọng số dấu hiệu hiện vật và dữ liệu mô hình; không phải chỉ báo kinh tế được công bố.',
+    span: 'Phạm vi trắc địa mô hình', spanNote: 'Tổng khoảng cách trắc địa tính toán giữa các sự kiện hiện tại; không phải đường lan truyền thực tế được đo lường.', risk: 'Chỉ số heuristic về chuỗi leo thang', riskNote: 'Điểm nội bộ từ dữ liệu đầu vào hiện tại, không phải xác suất sự cố được đo lường.',
     phase: 'Hài hòa pha π', phaseNote: 'Kết quả toán học mang tính khám phá; không phải phép đo Pi Network hay chỉ số blockchain.',
     entropy: 'Entropy mô hình (cơ số π)', entropyNote: 'Thước đo phân tán nội bộ, không phải điểm tin cậy đã hiệu chỉnh.',
     resonance: 'Cộng hưởng liên bản đồ', resonanceNote: 'Được xây dựng từ trọng số dấu hiệu; không chứng minh quan hệ nhân quả ngoài thực tế.',
@@ -143,9 +173,15 @@ export default function ObservatoryAnalyticsPanel({
   ];
   const modelCards = [
     { label: copy.risk, value: numberText(metrics.nextCascadeRiskPct, locale) + '%', note: copy.riskNote },
+    { label: copy.resilience, value: numberText(probabilities.resilienceIndex, locale), note: copy.resilienceNote },
+    { label: copy.disinfo, value: numberText(probabilities.disinfoPressure, locale), note: copy.disinfoNote },
+    { label: copy.impact, value: numberText(probabilities.contagionRiskBps, locale), note: copy.impactNote },
     { label: copy.phase, value: numberText(metrics.piPhaseHarmonic, locale, 3), note: copy.phaseNote },
     { label: copy.entropy, value: numberText(metrics.entropyBasePi, locale, 3), note: copy.entropyNote },
     { label: copy.resonance, value: numberText(metrics.crossMapResonance, locale, 3), note: copy.resonanceNote },
+    { label: copy.narrative, value: numberText(metrics.qanonClusterCoupling, locale, 3), note: copy.narrativeNote },
+    { label: copy.economic, value: numberText(metrics.economistVectorIndex, locale, 3), note: copy.economicNote },
+    { label: copy.span, value: numberText(metrics.totalGeodesicSpanKm, locale) + ' km', note: copy.spanNote },
   ];
   const refreshedText = lastSenseUtc
     ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(lastSenseUtc))
@@ -197,7 +233,7 @@ export default function ObservatoryAnalyticsPanel({
 
           <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.model}</h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {modelCards.map((item) => (
                 <article key={item.label} className="rounded-lg border border-violet-300/15 bg-violet-300/[0.035] p-3">
                   <p className="text-xs font-semibold text-violet-100">{item.label}</p>

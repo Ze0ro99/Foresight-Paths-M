@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BookOpen, CheckCircle2, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_GUIDE_COPY, PORTAL_GUIDE_UI } from '@/lib/portal-guide-i18n';
@@ -15,18 +15,53 @@ interface PortalGuideModalProps {
 export default function PortalGuideModal({ portalId, locale, open, onClose }: PortalGuideModalProps) {
   const guide = PORTAL_GUIDE_COPY[portalId]?.[locale] ?? PORTAL_GUIDE_COPY[portalId]?.en;
   const ui = PORTAL_GUIDE_UI[locale] ?? PORTAL_GUIDE_UI.en;
+  const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     document.body.style.overflow = 'hidden';
+
+    const focusableSelector = 'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(
+      dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [],
+    ).filter((element) => element.offsetParent !== null);
+
+    getFocusable()[0]?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const items = getFocusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus();
     };
   }, [open, onClose]);
 
@@ -39,6 +74,8 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
         aria-modal="true"
         aria-labelledby="portal-guide-title"
         aria-describedby="portal-guide-intro"
+        ref={dialogRef}
+        tabIndex={-1}
         dir={locale === 'ar' ? 'rtl' : 'ltr'}
         className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-cyan-300/25 bg-[#0B1020] shadow-[0_24px_100px_rgba(0,0,0,0.65)]"
       >
@@ -88,7 +125,7 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
         </div>
 
         <div className="flex justify-end border-t border-white/10 bg-[#080D19] px-5 py-4 sm:px-7">
-          <button type="button" onClick={onClose} autoFocus className="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-300 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+          <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-300 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
             {ui.dismiss}
           </button>
         </div>

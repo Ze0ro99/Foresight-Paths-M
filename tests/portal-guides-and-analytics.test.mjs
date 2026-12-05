@@ -29,6 +29,8 @@ test('every independently routed portal has service and usage guidance in all su
     assert.match(guide, new RegExp('^\\s*' + locale + ': \\{', 'm'));
   }
   assert.match(modal, /role="dialog"/);
+  assert.match(modal, /getFocusable/);
+  assert.match(modal, /event\.key !== 'Tab'/);
   assert.match(modal, /aria-modal="true"/);
   assert.match(modal, /Escape/);
   assert.match(frame, /PortalGuideModal/);
@@ -37,7 +39,7 @@ test('every independently routed portal has service and usage guidance in all su
 });
 
 test('the observatory exposes existing model metrics with explicit non-live interpretation', () => {
-  for (const phrase of ['Next-cascade heuristic', 'not a measured incident likelihood', 'not a Pi Network measurement', 'not live infrastructure telemetry', 'not proof that a hypothesis is true']) {
+  for (const phrase of ['Next-cascade heuristic', 'Model resilience score', 'Disinformation input peak', 'Weighted impact input (bps)', 'Narrative-map coupling', 'Economic-marker vector', 'Modeled geodesic span', 'not a measured incident likelihood', 'not a Pi Network measurement', 'not live infrastructure telemetry', 'not proof that a hypothesis is true']) {
     assert.ok(analytics.includes(phrase), 'Missing metric interpretation: ' + phrase);
   }
   assert.match(analytics, /equationSteps\.map/);
