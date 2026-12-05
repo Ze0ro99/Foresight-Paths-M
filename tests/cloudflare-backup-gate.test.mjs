@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const workflow = await readFile(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 const secretSync = await readFile(new URL('../scripts/sync-vercel-secrets-to-cloudflare.sh', import.meta.url), 'utf8');
+const piAuthRoute = await readFile(new URL('../app/api/pi/auth/route.ts', import.meta.url), 'utf8');
+const piOAuthRoute = await readFile(new URL('../app/api/pi/oauth-auth/route.ts', import.meta.url), 'utf8');
 
 test('Cloudflare backup runs for workflow events, then explicitly gates on successful Mainnet CI', () => {
   assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'workflow_run'/);
@@ -14,25 +16,37 @@ test('Cloudflare backup runs for workflow events, then explicitly gates on succe
 
 test('Cloudflare deployment validates provider credentials before any deployment step', () => {
   for (const name of ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN']) {
-    assert.ok(workflow.includes(`secrets.${name}`), `Missing GitHub Actions secret binding for ${name}`);
+    assert.ok(workflow.includes('secrets.' + name), 'Missing GitHub Actions secret binding for ' + name);
   }
   assert.match(workflow, /Check Cloudflare and Vercel credentials[\s\S]*?Required GitHub Actions secret/);
   assert.ok(workflow.indexOf('Check Cloudflare and Vercel credentials') < workflow.indexOf('Download exact Mainnet source archive'));
   assert.ok(workflow.indexOf('Check Cloudflare and Vercel credentials') < workflow.indexOf('Bootstrap the first Cloudflare Worker deployment'));
 });
 
-test('runtime secrets are injected directly from Vercel Production with optional protected fallbacks', () => {
+test('runtime credentials are injected from Vercel and the backup hostname owns a separate persistent session key', () => {
   assert.ok(workflow.includes('npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh'));
-  for (const name of ['PI_APP_SESSION_SECRET', 'PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
-    assert.ok(workflow.includes(`secrets.${name}`), `Missing optional GitHub Actions fallback binding for ${name}`);
-    assert.ok(workflow.includes(`GH_FALLBACK_${name}`), `Missing fallback environment mapping for ${name}`);
+  assert.ok(workflow.indexOf('Detect whether the backup Worker already exists') < workflow.indexOf('Package Mainnet secrets directly from Vercel Production'));
+  assert.ok(workflow.includes('CLOUDFLARE_WORKER_EXISTS: ' + '$' + '{{ steps.worker_state.outputs.exists }}'));
+  for (const name of ['PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
+    assert.ok(workflow.includes('secrets.' + name), 'Missing optional GitHub Actions fallback binding for ' + name);
+    assert.ok(workflow.includes('GH_FALLBACK_' + name), 'Missing fallback environment mapping for ' + name);
   }
-  assert.match(secretSync, /PI_APP_SESSION_SECRET} -lt 32/);
-  assert.match(secretSync, /PI_APP_VALIDATION_KEY/);
+  assert.doesNotMatch(workflow, /GH_FALLBACK_PI_APP_SESSION_SECRET/);
+  assert.match(secretSync, /openssl rand -hex 48/);
+  assert.match(secretSync, /unset PI_APP_SESSION_SECRET/);
   assert.match(secretSync, /::add-mask::/);
   assert.match(secretSync, /GITHUB_ENV/);
   assert.match(secretSync, /Vercel Production env run and Actions fallback/);
   assert.doesNotMatch(workflow, /Vercel CLI intentionally redacts sensitive Production values/);
+});
+
+test('Pi app and OAuth session cookies are host-only, so the workers.dev backup keeps an independent key', () => {
+  const appCookieOptions = piAuthRoute.match(/response\.cookies\.set\(PI_APP_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
+  const oauthCookieOptions = piOAuthRoute.match(/response\.cookies\.set\(PI_OAUTH_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
+  assert.ok(appCookieOptions.length > 0, 'Pi app session cookie options exist');
+  assert.ok(oauthCookieOptions.length > 0, 'Pi OAuth session cookie options exist');
+  assert.doesNotMatch(appCookieOptions, /domain\s*:/);
+  assert.doesNotMatch(oauthCookieOptions, /domain\s*:/);
 });
 
 test('Cloudflare backup stays on an isolated hostname and is promoted only after candidate checks', () => {

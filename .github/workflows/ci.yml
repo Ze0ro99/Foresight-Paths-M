@@ -65,24 +65,41 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export RUNNER_TEMP="$RUNNER_TEMP/secret-sync-fixture"
-          mkdir -p "$RUNNER_TEMP"
+          fixture_root="$RUNNER_TEMP/secret-sync-fixture"
+          mkdir -p "$fixture_root/bootstrap" "$fixture_root/existing"
+
+          # First deployment: generate a unique backup-host session key without a Vercel/GitHub copy.
+          export RUNNER_TEMP="$fixture_root/bootstrap"
           export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
           export GITHUB_ENV="$RUNNER_TEMP/github-env"
-          export PI_APP_SESSION_SECRET="fixture-session-secret-0123456789abcdef0123456789abcdef"
+          export CLOUDFLARE_WORKER_EXISTS="false"
+          unset PI_APP_SESSION_SECRET || true
           export PI_APP_VALIDATION_KEY="fixture-validation-key"
           export SUPABASE_SECRET_KEY="fixture-supabase-secret"
           export GEMINI_API_KEY="fixture-gemini-api-key"
           export GH_FALLBACK_PINETWORK_API_KEY="fixture-pi-network-api-key"
           export GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED="false"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
-          secrets_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
-          test -s "$secrets_file"
-          jq -e '.PI_APP_SESSION_SECRET and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY and .PINETWORK_API_KEY and .PI_MAINNET_PAYMENTS_ENABLED == "false"' "$secrets_file" >/dev/null
-          for name in PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY; do
-            grep -q "^${name}<<ghadelimiter_" "$GITHUB_ENV"
-          done
-          rm -rf "$RUNNER_TEMP"
+          bootstrap_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
+          test -s "$bootstrap_file"
+          jq -e '(.PI_APP_SESSION_SECRET | length >= 32) and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY and .PINETWORK_API_KEY and .PI_MAINNET_PAYMENTS_ENABLED == "false"' "$bootstrap_file" >/dev/null
+          grep -q "^PI_APP_SESSION_SECRET<<ghadelimiter_" "$GITHUB_ENV"
+
+          # Later versions: ignore any Vercel session key and preserve the existing Worker secret.
+          export RUNNER_TEMP="$fixture_root/existing"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/github-output"
+          export GITHUB_ENV="$RUNNER_TEMP/github-env"
+          export CLOUDFLARE_WORKER_EXISTS="true"
+          export PI_APP_SESSION_SECRET="fixture-vercel-session-key-that-must-not-be-copied"
+          bash scripts/sync-vercel-secrets-to-cloudflare.sh
+          existing_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
+          test -s "$existing_file"
+          jq -e 'has("PI_APP_SESSION_SECRET") | not' "$existing_file" >/dev/null
+          if grep -q "^PI_APP_SESSION_SECRET<<" "$GITHUB_ENV"; then
+            echo "Existing Worker session key must not be replaced."
+            exit 1
+          fi
+          rm -rf "$fixture_root"
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:

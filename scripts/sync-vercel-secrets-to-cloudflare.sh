@@ -6,7 +6,27 @@ umask 077
 : "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
 : "${GITHUB_ENV:?GITHUB_ENV is required to pass verified values to later build steps}"
 
-required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
+worker_exists="${CLOUDFLARE_WORKER_EXISTS:-}"
+if [[ "${worker_exists}" != "true" && "${worker_exists}" != "false" ]]; then
+  echo "::error::CLOUDFLARE_WORKER_EXISTS must be set from the authenticated Worker discovery step."
+  exit 1
+fi
+
+if [[ "${worker_exists}" == "false" ]]; then
+  # The backup Worker uses its own hostname and host-only cookies. It does not
+  # share browser cookies with the Vercel origin, so it gets a separate key.
+  PI_APP_SESSION_SECRET="$(openssl rand -hex 48)"
+  export PI_APP_SESSION_SECRET
+  printf '::add-mask::%s\n' "${PI_APP_SESSION_SECRET}"
+  required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
+  echo "::notice::Generated a unique session-encryption secret for the isolated backup Worker; value hidden."
+else
+  # Never replace the Cloudflare hostname's existing key with Vercel's key.
+  # Wrangler preserves secrets omitted from --secrets-file on later versions.
+  unset PI_APP_SESSION_SECRET || true
+  required=(PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
+  echo "::notice::Preserving the existing Cloudflare Worker session secret across this version update."
+fi
 optional=(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED)
 
 missing=()
@@ -40,8 +60,8 @@ if (( ${#missing[@]} > 0 )); then
   exit 1
 fi
 
-if [[ ${#PI_APP_SESSION_SECRET} -lt 32 ]]; then
-  echo "::error::PI_APP_SESSION_SECRET must contain at least 32 characters."
+if [[ "${worker_exists}" == "false" && ${#PI_APP_SESSION_SECRET} -lt 32 ]]; then
+  echo "::error::Generated Cloudflare Worker session secret is shorter than 32 characters."
   exit 1
 fi
 
@@ -110,5 +130,5 @@ for name in "${required[@]}" "${optional[@]}"; do
 done
 
 chmod 600 "${GITHUB_ENV}"
-echo "::notice::All required Mainnet runtime secrets were validated; values remain hidden."
+echo "::notice::Cloudflare runtime secrets were validated; the Worker-specific session key was generated or preserved, and all values remain hidden."
 echo "file=${secrets_file}" >> "${GITHUB_OUTPUT}"
