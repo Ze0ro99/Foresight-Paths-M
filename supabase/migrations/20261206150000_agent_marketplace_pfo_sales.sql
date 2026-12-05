@@ -1,6 +1,7 @@
 -- Permanent PFO sale and ownership-transfer workflow for eligible user-owned agents.
 -- This transfers the internal saved-agent record, not legal copyright, private source code,
--- a Stellar account, or a deployed smart-contract asset. The buyer accepts through Pi auth.
+-- a Stellar account, or a deployed smart-contract asset. This is not an on-chain transfer
+-- and does not move Pi. The buyer accepts through Pi-authenticated application access.
 -- Smart-contract templates are deliberately excluded.
 
 alter table public.creator_asset_permissions
