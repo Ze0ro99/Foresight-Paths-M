@@ -37,3 +37,11 @@ test('native recurring Pi Subscriptions remain distinct from the one-time U2A pa
   assert.match(source, /manual renewal/i);
   assert.match(source, /Mainnet payment\/approval\/ledger flags remain off/i);
 });
+
+
+test('Arabic web-exploit guidance does not claim an unavailable PiRC circuit breaker', async () => {
+  const source = await readFile(new URL('../lib/i18n-data.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /PiRC-254/);
+  assert.match(source, /رفض استدعاءات MCP غير الموثقة أو غير المصرح بها/);
+  assert.match(source, /تطبيق تحديد المعدل وتسجيل إشارات الشذوذ/);
+});
