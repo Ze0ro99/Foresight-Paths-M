@@ -7,25 +7,30 @@ umask 077
 : "${GITHUB_ENV:?GITHUB_ENV is required to pass verified values to later build steps}"
 
 worker_exists="${CLOUDFLARE_WORKER_EXISTS:-}"
+session_secret_exists="${CLOUDFLARE_SESSION_SECRET_EXISTS:-}"
 if [[ "${worker_exists}" != "true" && "${worker_exists}" != "false" ]]; then
   echo "::error::CLOUDFLARE_WORKER_EXISTS must be set from the authenticated Worker discovery step."
   exit 1
 fi
+if [[ "${session_secret_exists}" != "true" && "${session_secret_exists}" != "false" ]]; then
+  echo "::error::CLOUDFLARE_SESSION_SECRET_EXISTS must be set from the Wrangler secret-name inventory step."
+  exit 1
+fi
 
-if [[ "${worker_exists}" == "false" ]]; then
-  # The backup Worker uses its own hostname and host-only cookies. It does not
-  # share browser cookies with the Vercel origin, so it gets a separate key.
+if [[ "${session_secret_exists}" == "false" ]]; then
+  # The backup Worker uses its own hostname and host-only cookies. If its
+  # session key is absent, generate one for this candidate version only.
   PI_APP_SESSION_SECRET="$(openssl rand -hex 48)"
   export PI_APP_SESSION_SECRET
   printf '::add-mask::%s\n' "${PI_APP_SESSION_SECRET}"
   required=(PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
-  echo "::notice::Generated a unique session-encryption secret for the isolated backup Worker; value hidden."
+  echo "::notice::Generated a unique session-encryption secret for the isolated Cloudflare hostname; value hidden."
 else
   # Never replace the Cloudflare hostname's existing key with Vercel's key.
   # Wrangler preserves secrets omitted from --secrets-file on later versions.
   unset PI_APP_SESSION_SECRET || true
   required=(PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY)
-  echo "::notice::Preserving the existing Cloudflare Worker session secret across this version update."
+  echo "::notice::Preserving the existing Cloudflare Worker session secret; its value was not read."
 fi
 optional=(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED)
 
