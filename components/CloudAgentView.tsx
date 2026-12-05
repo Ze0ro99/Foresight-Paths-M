@@ -96,6 +96,24 @@ type SubscriptionPreview = {
   entitlement_granted: false;
   created_at: string;
 };
+type HermesRewardsStatus = {
+  policy: {
+    enabled: boolean;
+    pfoPerVerifiedComputeUnit: string | null;
+    dailyReceiptLimitPerDevice: number;
+    dailyComputeUnitLimitPerDevice: number;
+    verifiedTasksForThreeMonths: number | null;
+    subscriptionMonths: number;
+    externalAttestationRequired: boolean;
+  };
+  progress: {
+    receipts: number;
+    verifiedCompletedTasks: number;
+    pfoAwarded: string;
+    remainingTasksForSubscription: number | null;
+    activeSubscription: { startsAt: string; expiresAt: string } | null;
+  };
+};
 
 const PLAN_OPTIONS = [
   { key: 'continuous_watch', ar: 'مراقبة مستمرة', en: 'Continuous monitoring' },
@@ -141,6 +159,7 @@ export default function CloudAgentView({
   const [recentRuns, setRecentRuns] = useState<RunRecord[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [subscriptionPreviews, setSubscriptionPreviews] = useState<SubscriptionPreview[]>([]);
+  const [hermesRewards, setHermesRewards] = useState<HermesRewardsStatus | null>(null);
   const [latestResult, setLatestResult] = useState<RunResult | null>(null);
 
   const [templateKey, setTemplateKey] = useState('cyber-threat-watch');
@@ -257,6 +276,15 @@ export default function CloudAgentView({
     if (!selectedAgentId && data.agents?.[0]) setSelectedAgentId(data.agents[0].id);
   };
 
+  const refreshHermesRewards = async (token: string) => {
+    try {
+      const status = await callWorkbench(token, 'hermes_rewards_status');
+      setHermesRewards(status as HermesRewardsStatus);
+    } catch {
+      setHermesRewards(null);
+    }
+  };
+
   const signIn = async () => {
     setError(null);
     setNotice(null);
@@ -270,7 +298,10 @@ export default function CloudAgentView({
       if (!auth?.accessToken) throw new Error(ar ? 'لم يُرجع Pi رمز جلسة صالحًا.' : 'Pi did not return a valid session token.');
       setAccessToken(auth.accessToken);
       setUsername(auth.user?.username || null);
-      const snapshot = await callWorkbench(auth.accessToken, 'bootstrap');
+      const [snapshot] = await Promise.all([
+        callWorkbench(auth.accessToken, 'bootstrap'),
+        refreshHermesRewards(auth.accessToken),
+      ]);
       applySnapshot(snapshot);
       setNotice(ar ? 'تم التحقق من هويتك وفتح مساحة العمل.' : 'Your Pi identity was verified and your workbench is ready.');
     } catch (reason) {
@@ -287,7 +318,10 @@ export default function CloudAgentView({
     setBusy('refresh');
     setError(null);
     try {
-      const snapshot = await callWorkbench(accessToken, 'bootstrap');
+      const [snapshot] = await Promise.all([
+        callWorkbench(accessToken, 'bootstrap'),
+        refreshHermesRewards(accessToken),
+      ]);
       applySnapshot(snapshot);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : (ar ? 'تعذر تحديث البيانات.' : 'Could not refresh the workbench.'));
@@ -443,6 +477,66 @@ export default function CloudAgentView({
         {!accessToken && <p className="mt-3 text-xs text-slate-400">{copy.signInFirst}</p>}
         {error && <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-rose-400/20 bg-rose-950/30 p-3 text-xs text-rose-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}</div>}
         {notice && <div role="status" className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-950/20 p-3 text-xs text-emerald-200"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{notice}</div>}
+      </section>
+
+      <section className="rounded-xl border border-cyan-300/20 bg-[#10111b] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-white">{ar ? 'مكافآت Hermes بالحوسبة الموثقة' : 'Hermes verified-compute rewards'}</h3>
+            <p className="mt-1 text-[11px] leading-5 text-slate-400">
+              {ar
+                ? 'تُحتسب النقاط تدريجياً بحسب وحدات الحوسبة التي يثبتها مدقق مستقل. توقيع الجهاز وحده لا يكفي لصرف المكافآت.'
+                : 'Points accrue proportionally to compute units confirmed by an independent attestor. A device signature alone is not sufficient.'}
+            </p>
+          </div>
+          {accessToken && hermesRewards && (
+            <span className={'rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (hermesRewards.policy.enabled ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-200')}>
+              {hermesRewards.policy.enabled ? (ar ? 'مفعّل' : 'Enabled') : (ar ? 'متوقف بانتظار الاعتماد' : 'Disabled pending approval')}
+            </span>
+          )}
+        </div>
+        {!accessToken ? (
+          <p className="mt-3 text-xs text-slate-500">{ar ? 'سجّل الدخول بهوية Pi لعرض تقدم Hermes.' : 'Sign in with Pi to view your Hermes progress.'}</p>
+        ) : !hermesRewards ? (
+          <p className="mt-3 text-xs text-amber-200/80">{ar ? 'بيانات مكافآت Hermes غير متاحة حالياً؛ لم يتم منح أي نقاط من هذه اللوحة.' : 'Hermes reward status is unavailable; this panel has not awarded any points.'}</p>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <p className="text-[10px] text-slate-400">{ar ? 'إيصالات مسجلة' : 'Receipts recorded'}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.receipts}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <p className="text-[10px] text-slate-400">{ar ? 'مهام مكتملة ومثبتة' : 'Verified completed tasks'}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.verifiedCompletedTasks}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <p className="text-[10px] text-slate-400">{ar ? 'نقاط PFOs المكتسبة' : 'PFOs awarded'}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.pfoAwarded}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <p className="text-[10px] text-slate-400">{ar ? 'مكافأة الاشتراك' : 'Subscription reward'}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.activeSubscription ? (ar ? 'نشط' : 'Active') : '—'}</p>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3 text-[11px] leading-5 text-slate-300">
+              <p>{ar ? 'المعدل المقترح:' : 'Proposed rate:'} <strong className="text-white">{hermesRewards.policy.pfoPerVerifiedComputeUnit ?? '—'} PFOs</strong> {ar ? 'لكل وحدة حوسبة موثقة' : 'per independently verified compute unit'}</p>
+              <p>{ar ? 'الحد اليومي لكل جهاز:' : 'Per-device daily caps:'} <strong className="text-white">{hermesRewards.policy.dailyReceiptLimitPerDevice}</strong> {ar ? 'إيصالاً و' : 'receipts and'} <strong className="text-white">{hermesRewards.policy.dailyComputeUnitLimitPerDevice}</strong> {ar ? 'وحدة حوسبة' : 'compute units'}</p>
+              <p>{ar ? 'الاشتراك المجاني:' : 'Free subscription:'} <strong className="text-white">{hermesRewards.policy.verifiedTasksForThreeMonths ?? '—'}</strong> {ar ? 'مهمة موثقة للحصول على' : 'verified tasks for'} <strong className="text-white">{hermesRewards.policy.subscriptionMonths}</strong> {ar ? 'أشهر' : 'months'}</p>
+              {hermesRewards.progress.remainingTasksForSubscription !== null && (
+                <p>{ar ? 'المتبقي للاشتراك:' : 'Tasks remaining:'} <strong className="text-white">{hermesRewards.progress.remainingTasksForSubscription}</strong></p>
+              )}
+              {hermesRewards.progress.activeSubscription && (
+                <p className="mt-1 text-emerald-200">{ar ? 'ينتهي الاشتراك في:' : 'Subscription expires:'} {formatDate(hermesRewards.progress.activeSubscription.expiresAt, ar)}</p>
+              )}
+              <p className="mt-2 text-amber-200/80">
+                {ar
+                  ? 'لا يتم احتساب المهام الجزئية إلا بقدر وحدات الحوسبة التي يعتمدها مصدر إثبات مستقل. لا توجد حالياً مكافآت مصروفة أو جهاز مُسجل.'
+                  : 'Partial work is credited only for compute units confirmed by an independent attestor. No rewards have been issued and no device is currently registered.'}
+              </p>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
