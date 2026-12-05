@@ -52,7 +52,8 @@ begin
     alter table public.agent_marketplace_pfo_pricing
       add constraint agent_marketplace_sale_price_check
       check (
-        sale_price_pfos is null or sale_price_pfos between 1 and 9007199254740991
+        (sale_enabled=false and sale_price_pfos is null)
+        or (sale_enabled=true and sale_price_pfos between 1 and 9007199254740991)
       );
   end if;
   if not exists (select 1 from pg_constraint where conname='agent_marketplace_sale_reference_check') then
@@ -109,6 +110,69 @@ alter table public.agent_marketplace_sale_price_history enable row level securit
 alter table public.agent_marketplace_sales enable row level security;
 revoke all on public.agent_marketplace_sale_price_history,public.agent_marketplace_sales from public,anon,authenticated;
 grant select,insert,update,delete on public.agent_marketplace_sale_price_history,public.agent_marketplace_sales to service_role;
+
+-- Any change to a registered agent's identity/mission snapshot invalidates
+-- its rights attestation and revokes all purposes, including permanent sale/rental.
+create or replace function public.invalidate_creator_asset_on_agent_snapshot_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_asset public.creator_asset_ownership%rowtype;
+  v_permission record;
+begin
+  if old.template_key is not distinct from new.template_key
+     and old.name is not distinct from new.name
+     and old.mission is not distinct from new.mission then
+    return new;
+  end if;
+
+  select * into v_asset
+  from public.creator_asset_ownership
+  where agent_id=old.id and owner_pi_uid=old.owner_pi_uid
+  for update;
+
+  if not found or v_asset.status <> 'declared' then
+    return new;
+  end if;
+
+  update public.creator_asset_ownership
+  set status='disputed',updated_at=now()
+  where id=v_asset.id and owner_pi_uid=old.owner_pi_uid;
+
+  for v_permission in
+    select scope
+    from public.creator_asset_permissions
+    where asset_id=v_asset.id and owner_pi_uid=old.owner_pi_uid and status='granted'
+    for update
+  loop
+    update public.creator_asset_permissions
+    set status='revoked',revoked_at=now(),updated_at=now()
+    where asset_id=v_asset.id and owner_pi_uid=old.owner_pi_uid and scope=v_permission.scope;
+
+    insert into public.creator_asset_audit(owner_pi_uid,asset_id,event_type,scope,consent_version,details)
+    values (
+      old.owner_pi_uid,v_asset.id,'permission_revoked',v_permission.scope,1,
+      jsonb_build_object('reason','snapshot_changed','previous_fingerprint_sha256',v_asset.fingerprint_sha256)
+    );
+  end loop;
+
+  insert into public.creator_asset_audit(owner_pi_uid,asset_id,event_type,details)
+  values (
+    old.owner_pi_uid,v_asset.id,'ownership_withdrawn',
+    jsonb_build_object('reason','snapshot_changed','previous_fingerprint_sha256',v_asset.fingerprint_sha256)
+  );
+
+  return new;
+end
+$function$;
+
+drop trigger if exists creator_asset_snapshot_changed on public.user_agents;
+create trigger creator_asset_snapshot_changed
+after update of template_key,name,mission on public.user_agents
+for each row execute function public.invalidate_creator_asset_on_agent_snapshot_change();
 
 -- Disabling or changing a creator's permanent-transfer consent immediately removes
 -- the sale listing from the public purchase flow.
