@@ -16,11 +16,11 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy (deployment required)</a>
 </p>
 
-> **Release status — 6 December 2026:** Production is on v2.0.5 at commit `5e390cba05f25c13a40777634fbc91d82fe58f51b25ab8290f0a88fa2fb6bb74`; CI, Vercel production deployment, and the Cloudflare backup Worker deployment passed. Version v2.0.6 is being prepared in [PR #75](https://github.com/Ze0ro99/Foresight-Paths-M/pull/76) to connect independently verified Hermes three-month entitlements to the same Premium access gates as a completed Pi monthly pass.
+> **Release status — 6 December 2026:** Production is currently v2.0.5 at commit `5e390cba05f25c13a40777634fbc91d82fe58f51b25ab8290f0a88fa2fb6bb74`; the Mainnet CI, Vercel production promotion/smoke tests, Cloudflare backup Worker, and Supabase v2.0.5 database migration passed. PR #76 is merged on `main` and prepares v2.0.6, connecting verified Hermes-earned three-month entitlements to the Premium access checks. Follow-up PR #77 adds independently attested partial task-progress PFO rewards, unique non-overlapping work segments, distinct completed-task counting, and shared economy-ledger audit records; it is **not yet merged or deployed**.
 >
-> Hermes rewards remain disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. Its provisional policy is 1 PFO per independently verified compute unit, daily limits of 50 receipts/1,000 units, and a free three-month entitlement after 100 verified completed tasks. Agent marketplace pricing is live for eligible agent rentals only; agent sale/ownership transfer and smart-contract sale/rental are not available. The current workload measure is a normalized data-processing proxy, not hardware CPU/GPU or energy use.
+> Hermes remains disabled until a trusted external runtime attestation provider is integrated and owner approval is recorded. Its provisional policy is 1 PFO per independently verified compute unit, daily limits of 50 receipts/1,000 units, and a free three-month entitlement after 100 distinct verified completed tasks. Partial task progress earns PFOs only for new attested work segments and does not count toward the completed-task threshold. Agent marketplace pricing is live for eligible agent rentals only; smart-contract sale/rental is not available because the catalogue contains draft templates, not owner-verified deployed contract assets.
 >
-> Pi Mainnet payments remain fail-closed pending a real Pi Browser U2A verification. PFOs are internal points; creator PFO credits are accounting only. No FPO mint or withdrawal is enabled.
+> Pi Mainnet payments remain fail-closed pending approved U2A configuration and a real Pi Browser verification. PFOs are internal points; creator PFO credits are accounting only. No FPO mint or withdrawal is enabled.
 
 ## Product
 
