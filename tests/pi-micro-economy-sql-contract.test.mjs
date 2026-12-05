@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync(new URL('../supabase/migrations/20261205103000_pi_uid_micro_economy_ledger.sql', import.meta.url), 'utf8');
+
+test('wallet ledger is keyed to verified Pi UID, not Supabase auth UUID', () => {
+  assert.match(migration, /pi_uid text primary key/i);
+  assert.doesNotMatch(migration, /references\s+auth\.users/i);
+  assert.match(migration, /unique\s*\(pi_uid,\s*idempotency_key\)/i);
+});
+
+test('PFO balance and creator FPO earnings are separate, and FPO burn is fixed to zero', () => {
+  assert.match(migration, /pfos_balance bigint/i);
+  assert.match(migration, /fpo_redeemable_earnings numeric\(30,8\)/i);
+  assert.match(migration, /approved_prizes_rewards numeric\(30,8\)/i);
+  assert.match(migration, /total_fpo_burned numeric\(30,8\) not null default 0 check \(total_fpo_burned = 0\)/i);
+  assert.match(migration, /fpo_burn_bps integer not null default 0 check \(fpo_burn_bps = 0\)/i);
+});
+
+test('rental pricing is read from the published listing, never caller supplied', () => {
+  const rental = migration.split('create or replace function public.process_marketplace_rental')[1];
+  assert.ok(rental);
+  const functionBody = rental.split('create or replace function public.approve_pi_fpo_reward')[0];
+  assert.match(functionBody, /join public\.agent_marketplace_pfo_pricing/i);
+  assert.match(functionBody, /l\.owner_pi_uid/i);
+  assert.match(functionBody, /p\.price_pfos/i);
+  assert.match(functionBody, /p\.creator_share_bps/i);
+  assert.doesNotMatch(functionBody.slice(0, functionBody.indexOf(') returns jsonb')), /p_creator_pi_uid|p_price_pfos|p_creator_share_bps/i);
+});
+
+test('all financial RPCs are service-role only and use a safe definer search path', () => {
+  const functionCount = (migration.match(/security definer\s+set search_path = ''/gi) || []).length;
+  assert.ok(functionCount >= 5);
+  assert.match(migration, /grant execute on function public\.process_utility_action\(text,text,bigint,uuid\) to service_role/i);
+  assert.match(migration, /grant execute on function public\.process_marketplace_rental\(text,uuid,uuid\) to service_role/i);
+  assert.match(migration, /revoke all on public\.user_wallets from public, anon, authenticated/i);
+  assert.match(migration, /alter table public\.user_wallets enable row level security/i);
+});
+
+test('utility action and rental operations are idempotent', () => {
+  assert.match(migration, /on conflict \(pi_uid, idempotency_key\) do nothing/i);
+  assert.match(migration, /IDEMPOTENCY_KEY_REUSED/i);
+});
