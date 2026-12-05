@@ -80,7 +80,7 @@ test('the user interface exposes both price modes and only displays independent 
   const cloud = await read('components/CloudAgentView.tsx');
   assert.match(market, /pricingMode, pricePfos, creatorSharePercent/);
   assert.match(market, /Algorithmic price|algorithmicPricing/);
-  assert.match(market, /Must be at or below 115%/);
+  assert.match(market, /Effective price is auto-capped at 115%/);
   assert.match(market, /pfo_accrued_earnings/);
   assert.doesNotMatch(market, /formatPfosAsFpo|creator_fpo_earnings|claimableFpo/);
   assert.match(cloud, /hermes_rewards_status/);
