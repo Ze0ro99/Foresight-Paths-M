@@ -27,7 +27,7 @@ interface ObservatoryAnalyticsPanelProps {
 const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; inputs: string;
   records: string; recordsNote: string; signals: string; signalsNote: string;
-  branches: string; branchesNote: string; distribution: string; distributionNote: string;
+  branches: string; branchesNote: string; distribution: string; distributionNote: string; evidenceNote: string;
   model: string;
   resilience: string; resilienceNote: string;
   disinfo: string; disinfoNote: string;
@@ -47,7 +47,7 @@ const COPY: Record<AppLocale, {
     inputs: 'Current workspace inputs', records: 'Analysis records', recordsNote: 'May include demonstration records or items added in this session.',
     signals: 'External source signals', signalsNote: 'Returned by connected feeds; availability and coverage vary by source.',
     branches: 'Scenario branches', branchesNote: 'Generated analytical branches, not verified predictions.',
-    distribution: 'Scenario distribution', distributionNote: 'Normalized model allocation, not calibrated real-world event probabilities.',
+    distribution: 'Scenario model weights', distributionNote: 'Normalized model allocation, not calibrated real-world event probabilities.', evidenceNote: 'Included evidence: {included}; excluded non-empirical or unclassified records: {excluded}. Weights are heuristic and uncalibrated.',
     model: 'Model-derived indicators',
     resilience: 'Model resilience score', resilienceNote: 'A bounded heuristic derived from scenario balance, source-grade weighting and weighted impact inputs; not a measured resilience rating.',
     disinfo: 'Disinformation input peak', disinfoNote: 'The maximum disinformation-velocity value entered among current records; it is not measured platform-wide activity.',
@@ -70,7 +70,7 @@ const COPY: Record<AppLocale, {
     inputs: 'مدخلات مساحة العمل الحالية', records: 'سجلات التحليل', recordsNote: 'قد تتضمن سجلات تجريبية أو عناصر أضيفت خلال الجلسة.',
     signals: 'إشارات المصادر الخارجية', signalsNote: 'بيانات أعادتها المصادر المتصلة؛ يختلف التوافر ومستوى التغطية حسب المصدر.',
     branches: 'فروع السيناريوهات', branchesNote: 'مسارات تحليلية مولّدة وليست تنبؤات مؤكدة.',
-    distribution: 'توزيع السيناريوهات', distributionNote: 'توزيع نموذجي مُطبّع، وليس احتمالات معايرة لوقوع أحداث في العالم الحقيقي.',
+    distribution: 'أوزان السيناريوهات النموذجية', distributionNote: 'توزيع نموذجي مُطبّع، وليس احتمالات معايرة لوقوع أحداث في العالم الحقيقي.', evidenceNote: 'الأدلة الداخلة في الحساب: {included}؛ السجلات غير التجريبية أو غير المصنفة المستبعدة: {excluded}. الأوزان استدلالية وغير معايرة.',
     model: 'مؤشرات مشتقة من النموذج',
     resilience: 'مؤشر المرونة النموذجي', resilienceNote: 'درجة استدلالية محدودة مشتقة من توازن السيناريوهات وأوزان موثوقية السجلات ومدخلات الأثر؛ وليست قياساً فعلياً للمرونة.',
     disinfo: 'ذروة مدخلات ضغط التضليل', disinfoNote: 'أعلى قيمة لسرعة التضليل أُدخلت ضمن السجلات الحالية؛ وليست قياساً شاملاً لنشاط المنصات.',
@@ -93,7 +93,7 @@ const COPY: Record<AppLocale, {
     inputs: 'Entrées actuelles', records: 'Dossiers d’analyse', recordsNote: 'Peuvent inclure des exemples ou des éléments ajoutés pendant cette session.',
     signals: 'Signaux de sources externes', signalsNote: 'Résultats des flux connectés; disponibilité et couverture variables.',
     branches: 'Branches de scénario', branchesNote: 'Branches analytiques générées, pas des prédictions vérifiées.',
-    distribution: 'Distribution des scénarios', distributionNote: 'Répartition normalisée du modèle, pas des probabilités réelles calibrées.',
+    distribution: 'Pondérations du modèle de scénario', distributionNote: 'Répartition normalisée du modèle, pas des probabilités réelles calibrées.', evidenceNote: 'Éléments inclus : {included} ; éléments non empiriques ou non classés exclus : {excluded}. Pondérations heuristiques non calibrées.',
     model: 'Indicateurs dérivés du modèle',
     resilience: 'Score de résilience du modèle', resilienceNote: 'Heuristique bornée dérivée de l’équilibre des scénarios, des pondérations de fiabilité et des entrées d’impact; ce n’est pas une mesure observée.',
     disinfo: 'Pic des entrées de désinformation', disinfoNote: 'Valeur maximale de vitesse de désinformation saisie dans les dossiers; ce n’est pas une mesure de l’activité globale des plateformes.',
@@ -116,7 +116,7 @@ const COPY: Record<AppLocale, {
     inputs: 'Input ruang kerja saat ini', records: 'Catatan analisis', recordsNote: 'Dapat mencakup data contoh atau item yang ditambahkan selama sesi ini.',
     signals: 'Sinyal sumber eksternal', signalsNote: 'Hasil dari feed yang terhubung; ketersediaan dan cakupan berbeda menurut sumber.',
     branches: 'Cabang skenario', branchesNote: 'Cabang analitis yang dihasilkan, bukan prediksi terverifikasi.',
-    distribution: 'Distribusi skenario', distributionNote: 'Alokasi model yang dinormalisasi, bukan probabilitas kejadian dunia nyata yang terkalibrasi.',
+    distribution: 'Bobot model skenario', distributionNote: 'Alokasi model yang dinormalisasi, bukan probabilitas kejadian dunia nyata yang terkalibrasi.', evidenceNote: 'Bukti yang disertakan: {included}; catatan non-empiris atau tidak terklasifikasi yang dikecualikan: {excluded}. Bobot bersifat heuristik dan tidak terkalibrasi.',
     model: 'Indikator turunan model',
     resilience: 'Skor ketahanan model', resilienceNote: 'Heuristik terbatas dari keseimbangan skenario, bobot tingkat sumber, dan input dampak; bukan pengukuran ketahanan nyata.',
     disinfo: 'Puncak input disinformasi', disinfoNote: 'Nilai kecepatan disinformasi tertinggi yang dimasukkan pada catatan saat ini; bukan pengukuran aktivitas seluruh platform.',
@@ -139,7 +139,7 @@ const COPY: Record<AppLocale, {
     inputs: 'Dữ liệu đầu vào hiện tại', records: 'Hồ sơ phân tích', recordsNote: 'Có thể bao gồm dữ liệu minh họa hoặc mục được thêm trong phiên này.',
     signals: 'Tín hiệu từ nguồn bên ngoài', signalsNote: 'Kết quả từ nguồn đã kết nối; mức khả dụng và phạm vi có thể khác nhau.',
     branches: 'Nhánh kịch bản', branchesNote: 'Nhánh phân tích được tạo ra, không phải dự đoán đã xác minh.',
-    distribution: 'Phân bổ kịch bản', distributionNote: 'Phân bổ chuẩn hóa của mô hình, không phải xác suất sự kiện thực tế đã hiệu chỉnh.',
+    distribution: 'Trọng số mô hình kịch bản', distributionNote: 'Phân bổ chuẩn hóa của mô hình, không phải xác suất sự kiện thực tế đã hiệu chỉnh.', evidenceNote: 'Bằng chứng được tính: {included}; hồ sơ phi thực nghiệm hoặc chưa phân loại bị loại: {excluded}. Trọng số chỉ mang tính heuristic, chưa được hiệu chuẩn.',
     model: 'Chỉ số do mô hình tạo ra',
     resilience: 'Điểm khả năng chống chịu của mô hình', resilienceNote: 'Chỉ số heuristic có giới hạn từ cân bằng kịch bản, trọng số độ tin cậy nguồn và dữ liệu tác động; không phải phép đo thực tế.',
     disinfo: 'Đỉnh dữ liệu đầu vào tin giả', disinfoNote: 'Giá trị tốc độ tin giả cao nhất được nhập trong hồ sơ hiện tại; không phải phép đo hoạt động trên toàn nền tảng.',
@@ -223,6 +223,9 @@ export default function ObservatoryAnalyticsPanel({
           <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.distribution}</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">{copy.distributionNote}</p>
+            <p className="mt-2 text-[11px] leading-5 text-amber-200/80">{copy.evidenceNote
+              .replace('{included}', numberText(probabilities.evidenceBackedEventCount ?? 0, locale))
+              .replace('{excluded}', numberText(probabilities.excludedNonEmpiricalEventCount ?? 0, locale))}</p>
             <div className="mt-5 space-y-4">
               {scenarios.map((scenario) => (
                 <div key={scenario.id}>
