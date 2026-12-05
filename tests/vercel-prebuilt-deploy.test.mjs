@@ -31,13 +31,14 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
 });
 
-test('every non-main branch push can stage a Preview only after exact pull-request CI succeeds', () => {
+test('non-main branch pushes stage Preview only with exact pull-request CI and skip cleanly without it', () => {
   assert.ok(workflow.includes("      - '**'"));
   assert.ok(workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.match(workflow, /GITHUB_EVENT_NAME.*push.*GITHUB_REF_NAME.*!=.*main/s);
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
   assert.match(workflow, /Waiting for successful pull-request CI on exact preview commit/);
-  assert.match(workflow, /pull-request CI for exact commit/);
+  assert.match(workflow, /Skipping Preview deployment: no successful pull-request CI run exists for this exact branch commit after the validation window/);
+  assert.match(workflow, /Skipping Preview deployment:[^\n]*\n\s+echo "eligible=false" >> "\$\{GITHUB_OUTPUT\}"\n\s+exit 0/);
   assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
 });
 
