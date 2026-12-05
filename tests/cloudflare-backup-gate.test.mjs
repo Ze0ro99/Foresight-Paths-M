@@ -22,7 +22,7 @@ test('Cloudflare deployment validates provider credentials before any deployment
 });
 
 test('runtime secrets are injected directly from Vercel Production with optional protected fallbacks', () => {
-  assert.match(workflow, /vercel env run --environment=production -- bash scripts\/sync-vercel-secrets-to-cloudflare\.sh/);
+  assert.ok(workflow.includes('npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh'));
   for (const name of ['PI_APP_SESSION_SECRET', 'PI_APP_VALIDATION_KEY', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY']) {
     assert.ok(workflow.includes(`secrets.${name}`), `Missing optional GitHub Actions fallback binding for ${name}`);
     assert.ok(workflow.includes(`GH_FALLBACK_${name}`), `Missing fallback environment mapping for ${name}`);
