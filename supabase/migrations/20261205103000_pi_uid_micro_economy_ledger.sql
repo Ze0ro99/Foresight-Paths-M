@@ -65,6 +65,35 @@ create table if not exists public.agent_marketplace_pfo_pricing (
   updated_at timestamptz not null default now()
 );
 
+
+create table if not exists public.agent_marketplace_rental_entitlements (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid not null references public.agent_marketplace_listings(id) on delete restrict,
+  agent_id uuid not null references public.user_agents(id) on delete restrict,
+  creator_pi_uid text not null references public.user_wallets(pi_uid),
+  renter_pi_uid text not null references public.user_wallets(pi_uid),
+  listing_version integer not null check (listing_version >= 1),
+  billing_period text not null check (billing_period in ('per_run','weekly','monthly')),
+  license_code text not null check (license_code in ('rental_access_only','personal_use_rental','commercial_use_rental')),
+  status text not null default 'active' check (status in ('active','consumed','revoked','expired')),
+  runs_remaining integer,
+  price_pfos bigint not null check (price_pfos > 0),
+  idempotency_key uuid not null,
+  starts_at timestamptz not null default now(),
+  expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (renter_pi_uid, idempotency_key),
+  check (
+    (billing_period = 'per_run' and runs_remaining between 0 and 1 and expires_at is null)
+    or (billing_period in ('weekly','monthly') and runs_remaining is null and expires_at is not null)
+  )
+);
+create index if not exists agent_marketplace_rental_entitlements_renter_active_idx
+  on public.agent_marketplace_rental_entitlements(renter_pi_uid, status, expires_at);
+create index if not exists agent_marketplace_rental_entitlements_listing_idx
+  on public.agent_marketplace_rental_entitlements(listing_id, created_at desc);
+
 create table if not exists public.pi_economy_reward_approvals (
   approval_reference text primary key check (length(btrim(approval_reference)) between 8 and 160),
   pi_uid text not null references public.user_wallets(pi_uid),
@@ -80,6 +109,7 @@ alter table public.user_wallets enable row level security;
 alter table public.treasury_buckets enable row level security;
 alter table public.pi_economy_ledger enable row level security;
 alter table public.agent_marketplace_pfo_pricing enable row level security;
+alter table public.agent_marketplace_rental_entitlements enable row level security;
 alter table public.pi_economy_reward_approvals enable row level security;
 
 -- The app authenticates with the Pi Platform API and uses Pi UID, not Supabase auth.uid().
@@ -89,6 +119,7 @@ revoke all on public.user_wallets from public, anon, authenticated;
 revoke all on public.treasury_buckets from public, anon, authenticated;
 revoke all on public.pi_economy_ledger from public, anon, authenticated;
 revoke all on public.agent_marketplace_pfo_pricing from public, anon, authenticated;
+revoke all on public.agent_marketplace_rental_entitlements from public, anon, authenticated;
 revoke all on public.pi_economy_reward_approvals from public, anon, authenticated;
 
 create or replace function public.set_agent_marketplace_pfo_price(
@@ -240,6 +271,13 @@ declare
   v_platform_fee_fpo numeric(30,8);
   v_bucket_each_fpo numeric(38,10);
   v_current_balance bigint;
+  v_agent_id uuid;
+  v_listing_version integer;
+  v_billing_period text;
+  v_license_code text;
+  v_entitlement_id uuid;
+  v_expires_at timestamptz;
+  v_runs_remaining integer;
 begin
   if p_renter_pi_uid is null or length(btrim(p_renter_pi_uid)) not between 3 and 160
      or p_listing_id is null or p_idempotency_key is null then
@@ -267,16 +305,21 @@ begin
     return jsonb_build_object(
       'ok', true, 'idempotent', true,
       'listing_id', p_listing_id,
-      'charged_pfos', -v_existing.pfos_delta,
+      'charged_pfos', (-v_existing.pfos_delta)::text,
       'creator_fpo_earnings', v_existing.fpo_redeemable_delta::text,
       'platform_fee_fpo', v_existing.metadata ->> 'platform_fee_fpo',
-      'fpo_burned', 0,
+      'entitlement_id', v_existing.metadata ->> 'entitlement_id',
+      'billing_period', v_existing.metadata ->> 'billing_period',
+      'expires_at', v_existing.metadata ->> 'expires_at',
+      'fpo_burned', '0',
       'treasury', v_existing.treasury_delta
     );
   end if;
 
-  select l.owner_pi_uid, p.price_pfos, p.creator_share_bps
-  into v_creator_pi_uid, v_price_pfos, v_creator_share_bps
+  select l.owner_pi_uid, p.price_pfos, p.creator_share_bps, l.agent_id,
+         l.current_version, l.billing_period, l.license_code
+  into v_creator_pi_uid, v_price_pfos, v_creator_share_bps, v_agent_id,
+       v_listing_version, v_billing_period, v_license_code
   from public.agent_marketplace_listings as l
   join public.agent_marketplace_pfo_pricing as p on p.listing_id = l.id
   where l.id = p_listing_id
@@ -289,9 +332,35 @@ begin
   end if;
   if v_creator_pi_uid = p_renter_pi_uid then raise exception 'CREATOR_CANNOT_RENT_OWN_LISTING'; end if;
 
+  if not exists (
+    select 1
+    from public.creator_asset_ownership as own
+    join public.creator_asset_permissions as permission
+      on permission.asset_id = own.id
+     and permission.owner_pi_uid = own.owner_pi_uid
+    where own.agent_id = v_agent_id
+      and own.owner_pi_uid = v_creator_pi_uid
+      and own.status = 'declared'
+      and permission.scope = 'third_party_rental'
+      and permission.status = 'granted'
+  ) then
+    raise exception 'CREATOR_HAS_NOT_ENABLED_THIRD_PARTY_RENTAL';
+  end if;
+
   v_creator_earnings_fpo := round(v_price_pfos::numeric * v_creator_share_bps / 100000000, 8);
   v_platform_fee_fpo := round(v_price_pfos::numeric * (10000 - v_creator_share_bps) / 100000000, 8);
   v_bucket_each_fpo := round(v_platform_fee_fpo / 4, 10);
+
+  if v_billing_period = 'per_run' then
+    v_runs_remaining := 1;
+    v_expires_at := null;
+  elsif v_billing_period = 'weekly' then
+    v_runs_remaining := null;
+    v_expires_at := now() + interval '7 days';
+  else
+    v_runs_remaining := null;
+    v_expires_at := now() + interval '30 days';
+  end if;
 
   update public.user_wallets
   set pfos_balance = pfos_balance - v_price_pfos,
@@ -299,6 +368,17 @@ begin
   where pi_uid = p_renter_pi_uid and pfos_balance >= v_price_pfos
   returning pfos_balance into v_current_balance;
   if not found then raise exception 'INSUFFICIENT_PFOS'; end if;
+
+  v_entitlement_id := gen_random_uuid();
+  insert into public.agent_marketplace_rental_entitlements(
+    id, listing_id, agent_id, creator_pi_uid, renter_pi_uid, listing_version,
+    billing_period, license_code, status, runs_remaining, price_pfos,
+    idempotency_key, starts_at, expires_at
+  ) values (
+    v_entitlement_id, p_listing_id, v_agent_id, v_creator_pi_uid, p_renter_pi_uid,
+    v_listing_version, v_billing_period, v_license_code, 'active',
+    v_runs_remaining, v_price_pfos, p_idempotency_key, now(), v_expires_at
+  );
 
   insert into public.user_wallets(pi_uid, fpo_redeemable_earnings)
   values (v_creator_pi_uid, v_creator_earnings_fpo)
@@ -330,17 +410,20 @@ begin
       pfos_delta = -v_price_pfos,
       fpo_redeemable_delta = v_creator_earnings_fpo,
       treasury_delta = jsonb_build_object(
-        'operations_compute_gas_fpo', v_bucket_each_fpo,
-        'permanently_locked_liquidity_fpo', v_bucket_each_fpo,
-        'community_rewards_fpo', v_bucket_each_fpo,
-        'research_development_fpo', v_bucket_each_fpo
+        'operations_compute_gas_fpo', v_bucket_each_fpo::text,
+        'permanently_locked_liquidity_fpo', v_bucket_each_fpo::text,
+        'community_rewards_fpo', v_bucket_each_fpo::text,
+        'research_development_fpo', v_bucket_each_fpo::text
       ),
       metadata = jsonb_build_object(
-        'price_pfos', v_price_pfos,
+        'price_pfos', v_price_pfos::text,
         'creator_share_bps', v_creator_share_bps,
         'creator_fpo_earnings', v_creator_earnings_fpo::text,
         'platform_fee_fpo', v_platform_fee_fpo::text,
-        'fpo_burn_bps', 0
+        'fpo_burn_bps', 0,
+        'entitlement_id', v_entitlement_id,
+        'billing_period', v_billing_period,
+        'expires_at', v_expires_at
       )
   where id = v_ledger_id;
 
@@ -348,12 +431,58 @@ begin
     'ok', true, 'idempotent', false,
     'listing_id', p_listing_id,
     'charged_pfos', v_price_pfos::text,
-    'creator_fpo_earnings', v_creator_earnings_fpo,
-    'platform_fee_fpo', v_platform_fee_fpo,
-    'fpo_burned', 0,
-    'pfos_burned', v_price_pfos,
+    'creator_fpo_earnings', v_creator_earnings_fpo::text,
+    'platform_fee_fpo', v_platform_fee_fpo::text,
+    'entitlement_id', v_entitlement_id,
+    'billing_period', v_billing_period,
+    'expires_at', v_expires_at,
+    'runs_remaining', v_runs_remaining,
+    'fpo_burned', '0',
+    'pfos_burned', v_price_pfos::text,
     'treasury_bucket_each_fpo', v_bucket_each_fpo::text,
     'pfos_balance', v_current_balance::text
+  );
+end
+$function$;
+
+create or replace function public.claim_agent_marketplace_rental_run(
+  p_renter_pi_uid text,
+  p_entitlement_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_entitlement public.agent_marketplace_rental_entitlements%rowtype;
+begin
+  if p_renter_pi_uid is null or length(btrim(p_renter_pi_uid)) not between 3 and 160
+     or p_entitlement_id is null then
+    raise exception 'INVALID_RENTAL_ENTITLEMENT';
+  end if;
+
+  update public.agent_marketplace_rental_entitlements
+  set runs_remaining = case when runs_remaining is null then null else runs_remaining - 1 end,
+      status = case when runs_remaining = 1 then 'consumed' else 'active' end,
+      updated_at = now()
+  where id = p_entitlement_id
+    and renter_pi_uid = p_renter_pi_uid
+    and status = 'active'
+    and starts_at <= now()
+    and (expires_at is null or expires_at > now())
+    and (runs_remaining is null or runs_remaining > 0)
+  returning * into v_entitlement;
+
+  if not found then raise exception 'RENTAL_ENTITLEMENT_NOT_ACTIVE'; end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'entitlement_id', v_entitlement.id,
+    'listing_id', v_entitlement.listing_id,
+    'agent_id', v_entitlement.agent_id,
+    'billing_period', v_entitlement.billing_period,
+    'runs_remaining', v_entitlement.runs_remaining,
+    'expires_at', v_entitlement.expires_at
   );
 end
 $function$;
@@ -463,6 +592,8 @@ $function$;
 revoke all on function public.set_agent_marketplace_pfo_price(text,uuid,bigint,integer) from public, anon, authenticated;
 revoke all on function public.process_utility_action(text,text,bigint,uuid) from public, anon, authenticated;
 revoke all on function public.process_marketplace_rental(text,uuid,uuid) from public, anon, authenticated;
+revoke all on function public.claim_agent_marketplace_rental_run(text,uuid) from public, anon, authenticated;
+grant execute on function public.claim_agent_marketplace_rental_run(text,uuid) to service_role;
 revoke all on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) from public, anon, authenticated;
 revoke all on function public.get_pi_economy_wallet_summary(text) from public, anon, authenticated;
 grant execute on function public.set_agent_marketplace_pfo_price(text,uuid,bigint,integer) to service_role;
@@ -516,7 +647,7 @@ $function$;
 
 grant select, insert, update, delete on public.user_wallets, public.treasury_buckets,
   public.pi_economy_ledger, public.agent_marketplace_pfo_pricing,
-  public.pi_economy_reward_approvals to service_role;
+  public.agent_marketplace_rental_entitlements, public.pi_economy_reward_approvals to service_role;
 grant usage, select on sequence public.pi_economy_ledger_id_seq to service_role;
 revoke all on function public.publish_agent_marketplace_pfo_listing(
   text,uuid,text,text,text,jsonb,text,text,text,bigint,integer
