@@ -1,6 +1,21 @@
 -- Audit every Hermes PFO award in the shared economy ledger.
 -- No reward policy is enabled or changed by this migration.
 
+-- Permit bounded partial-work receipts in the existing Hermes receipt table.
+-- Heartbeats remain zero-unit and non-rewardable.
+alter table public.hermes_runtime_receipts
+  drop constraint if exists hermes_runtime_receipts_event_type_check,
+  drop constraint if exists hermes_runtime_receipts_check;
+
+alter table public.hermes_runtime_receipts
+  add constraint hermes_runtime_receipts_event_type_check
+    check (event_type in ('heartbeat','task_progress','task_completed')),
+  add constraint hermes_runtime_receipts_check
+    check (
+      (event_type = 'heartbeat' and compute_units = 0)
+      or (event_type in ('task_progress','task_completed') and compute_units between 1 and 100)
+    );
+
 -- Allow partial task-work receipts. Only independently verified, unique work
 -- segments can be rewarded; only unique completed task references count for
 -- the three-month subscription threshold.
