@@ -28,7 +28,14 @@ const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; inputs: string;
   records: string; recordsNote: string; signals: string; signalsNote: string;
   branches: string; branchesNote: string; distribution: string; distributionNote: string;
-  model: string; risk: string; riskNote: string; phase: string; phaseNote: string;
+  model: string;
+  resilience: string; resilienceNote: string;
+  disinfo: string; disinfoNote: string;
+  impact: string; impactNote: string;
+  narrative: string; narrativeNote: string;
+  economic: string; economicNote: string;
+  span: string; spanNote: string;
+  risk: string; riskNote: string; phase: string; phaseNote: string;
   entropy: string; entropyNote: string; resonance: string; resonanceNote: string;
   platform: string; platformNote: string; ach: string; achNote: string;
   rank: string; hypothesis: string; supports: string; falsifies: string; score: string;
