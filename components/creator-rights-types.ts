@@ -15,7 +15,7 @@ export type CreatorPermission = {
 
 export type CreatorAuditEvent = {
   id: string;
-  eventType: 'ownership_attested' | 'permission_granted' | 'permission_revoked' | 'ownership_withdrawn' | 'ownership_transferred';
+  eventType: 'ownership_attested' | 'permission_granted' | 'permission_revoked' | 'ownership_withdrawn' | 'ownership_transferred' | 'ownership_disputed';
   scope: CreatorAssetPermissionScope | null;
   reason: 'snapshot_changed' | 'owner_requested' | 'ownership_withdrawn' | null;
   createdAt: string;
