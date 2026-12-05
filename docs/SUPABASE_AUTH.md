@@ -32,7 +32,7 @@ The runtime reads only those public values for Auth. `SUPABASE_SECRET_KEY` is in
 
 ## Required Supabase Dashboard configuration
 
-The connected Supabase project did not grant this session permission to inspect or change Auth settings. A project owner must verify the following in the Supabase Dashboard before enabling the login flow:
+The connected Supabase database and Edge Function access are available, but the current deployment connector does not expose the Supabase Auth provider, URL allow-list, or SMTP configuration. A project owner must verify the following in the Supabase Dashboard and complete an actual email-link test before relying on the email login flow:
 
 1. Open **Authentication → URL Configuration**.
 2. Set the Site URL to `https://foresight-paths-mainnet.vercel.app`.
@@ -58,4 +58,4 @@ npm run build
 
 Test in a Vercel Preview deployment and in Pi Browser before merging. Confirm that the public homepage and Pi SDK flow remain usable without login, that `/account` redirects when signed out, that a valid email link returns to `/account`, and that logout clears the local session.
 
-This change does not run a database migration, enable any Pi payment flag, deploy to Production, or promote a Vercel alias.
+This change does not run a database migration, enable any Pi payment flag, or replace Pi Browser authentication. Pi sign-in remains separate and the public Pi Browser workspace stays available without email login. This change should not be considered a verified email-login release until the owner confirms Email/Magic Link, Site URL, redirect allow-list, trusted SMTP sender, and a real same-browser sign-in/logout test.
