@@ -160,6 +160,12 @@ export interface ScenarioProbabilities {
   resilienceIndex: number;
   disinfoPressure: number;
   contagionRiskBps: number;
+  /** Count of documented/plausible events contributing to normalized heuristic weights. */
+  evidenceBackedEventCount?: number;
+  /** Count of disputed/speculative/symbolic or unclassified events excluded from the weights. */
+  excludedNonEmpiricalEventCount?: number;
+  /** Always false: the current weights are not statistically calibrated probabilities. */
+  isCalibrated?: false;
 }
 
 export interface MathEquationStep {
