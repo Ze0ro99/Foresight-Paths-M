@@ -187,3 +187,20 @@ Do not enable financial features during hackathon preparation simply to make a c
 7. Finish PiNet testing and assemble authentic Pi Next submission evidence.
 
 **No application registration, domain replacement, wallet connection, payment activation, Pi review submission, or production-domain change was performed by this audit.**
+
+
+## Follow-up — 2026-12-05 (current release state)
+
+This section supersedes the deployment-status observations above where they refer to the earlier 2026-12-03 snapshot. The original audit remains intact as a historical record.
+
+- **Current production release before the latest merge:** GitHub Release `v1.0.1`, deployed at `https://foresight-paths-mainnet.vercel.app` from commit `d30d90c524dbc3f0d7939570d4d7ad18024d8dd3b33c528b8c1c592dc6d51efc`.
+- **Latest merged commit:** `760eec6e7d749ee61fe9ea684bf6f14a0cc8bcb21901b847fb6cfc75f8c30569` (PR #49). Main-branch CI and the SHA-256-safe staged Production deployment must finish before that commit is considered released. Do not infer a new Release from the merge alone.
+- **Deployment mechanism:** the production pipeline uses a SHA-256 Git repository and Vercel prebuilt artifacts. The earlier direct Git clone failure is no longer the production deployment path.
+- **Pi backend:** Supabase project `zbnhrfndkonltgvwsiev` has the monthly entitlement and creator-rights migrations applied; `agent-workbench` is deployed at Edge Function version 5. The new feature-readiness endpoint checks ledger reachability without exposing data.
+- **Pi app session:** Vercel has a Sensitive `PI_APP_SESSION_SECRET` entry. The value is intentionally masked. PR #49 adds a boolean runtime check requiring at least 32 characters before a staged candidate can be promoted. The actual runtime result must be read from `/api/pi/feature-readiness` after the new deployment; the masked environment metadata alone is not proof of runtime usability.
+- **Fiat pricing:** PR #49 removes fiat/USDT exchange assumptions and monetary conversion from the risk model, risk UI, and generated artifacts. This applies to production only after PR #49's main-branch deployment is completed.
+- **Map:** PR #49 makes the existing MapLibre/OpenFreeMap vector map the default, retaining the classic map as fallback. Verify the released frontend before marking this as live.
+- **Pi U2A wallet:** the Pioneer authorizes from their own Pi wallet in Pi Browser; the approved app Incoming Multisig receiving wallet is the destination. These are distinct. The Production `PI_APP_WALLET_ADDRESS` entry is still empty and the payment flags remain off pending the exact approved receiving address and live Mainnet test.
+- **Cloudflare:** the Cloudflare Worker build is an optional, separate backup. Its job is now explicitly opt-in through `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true`; a missing Cloudflare secret must not be interpreted as a Vercel production outage.
+
+This follow-up distinguishes merged code, deployed code, and app-owner approvals. Automated route checks do not substitute for a manual Pi Browser authentication or real U2A payment test.
