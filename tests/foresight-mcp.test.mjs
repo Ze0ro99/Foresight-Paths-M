@@ -112,6 +112,7 @@ test('MCP catalog is a bounded, paginated public-draft-only dataset', async () =
   assert.match(catalog, /table: 'agent_catalog_templates'/);
   assert.match(catalog, /catalog_status: 'eq.available_draft'/);
   assert.match(catalog, /catalog_kind/);
+  assert.match(catalog, /order: 'catalog_kind\.asc,ordinal\.asc'/);
   assert.match(catalog, /testnet_enabled,mainnet_enabled/);
   assert.match(route, /if \(offset > 0\) url\.searchParams\.set\('offset', String\(offset\)\)/);
   assert.match(route, /nextOffset: rows\.length === datasetArgs\.limit/);
