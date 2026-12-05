@@ -467,6 +467,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     summary.forecast = null;
   }
 
+  const resultForStorage: Record<string, unknown> = { ...summary };
   if (!queryUnavailable) {
     const workloadSignals = (sourcesResult.data || []).length
       + (newsResult.data || []).length
@@ -475,7 +476,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
       + (scenariosResult.data || []).length
       + (cisaKev?.vulnerabilities?.length || 0);
     // Normalized data-workload proxy for pricing; this is not a hardware CPU measurement.
-    summary.marketplace_effort_units = Math.max(1, Math.min(100, 1 + Math.floor(workloadSignals / 20)));
+    resultForStorage.marketplace_effort_units = Math.max(1, Math.min(100, 1 + Math.floor(workloadSignals / 20)));
   }
 
   const { data: run, error: runError } = await admin.from("agent_runs").insert({
@@ -483,7 +484,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     agent_id: agent.id,
     run_status: summary.status,
     execution_mode: "simulation",
-    result: summary,
+    result: resultForStorage,
   }).select("id,run_status,execution_mode,created_at").single();
   if (runError || !run) return json({ ok: false, error: "The analysis completed but could not be saved to the run history." }, 503);
 
@@ -492,7 +493,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     agent: { id: agent.id, name: displayName },
     rental: rentalEntitlementId ? { entitlementId: rentalEntitlementId, listingId: requestedListingId, runClaimed: true } : null,
     run,
-    result: summary,
+    result: resultForStorage,
   });
 }
 async function createProposal(admin: any, uid: string, body: Record<string, unknown>) {
