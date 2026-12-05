@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
-import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops } from "./marketplace.mjs";
+import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, formatPfosAsFpo, parseCreatorShareBps } from "./marketplace.mjs";
 import { hashCreatorAgentFingerprint, isCreatorAssetPermissionScope } from "./creator-rights.mjs";
 
 const CORS_HEADERS = {
@@ -407,38 +407,67 @@ async function createSubscriptionPreview(admin: any, uid: string, body: Record<s
 }
 
 
-const MARKETPLACE_PUBLIC_COLUMNS = "id,public_title,public_summary,category,capability_manifest,price_stroops,currency,billing_period,license_code,creator_label,current_version,capability_level,listing_status,updated_at";
+const MARKETPLACE_PUBLIC_COLUMNS = "id,public_title,public_summary,category,capability_manifest,billing_period,license_code,creator_label,current_version,capability_level,listing_status,updated_at";
+
+async function getPfoPricing(admin: any, listingIds: string[]) {
+  if (!listingIds.length) return { rows: new Map<string, any>(), available: true };
+  const { data, error } = await admin.from("agent_marketplace_pfo_pricing")
+    .select("listing_id,price_pfos,creator_share_bps,enabled")
+    .in("listing_id", listingIds);
+  if (error) return { rows: new Map<string, any>(), available: false };
+  return {
+    rows: new Map<string, any>((data || []).map((row: any) => [row.listing_id, row])),
+    available: true,
+  };
+}
+
+function presentPfoPrice(row: any, pricing: Map<string, any>) {
+  const price = pricing.get(row.id);
+  if (!price || price.enabled !== true) return { pricePfos: null, priceFpo: null, creatorShareBps: null };
+  const pricePfos = String(price.price_pfos);
+  return {
+    pricePfos,
+    priceFpo: formatPfosAsFpo(pricePfos),
+    creatorShareBps: Number(price.creator_share_bps),
+  };
+}
 
 async function marketplaceBrowse(admin: any) {
   const { data, error } = await admin.from("agent_marketplace_listings")
     .select(MARKETPLACE_PUBLIC_COLUMNS).eq("listing_status", "published")
     .order("updated_at", { ascending: false }).limit(100);
   if (error) return json({ ok: false, error: "The creator catalogue is temporarily unavailable." }, 503);
-  return json({ ok: true, listings: (data || []).map((row: any) => ({
+  const rows = data || [];
+  const pricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
+  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
     id: row.id, title: row.public_title, summary: row.public_summary, category: row.category,
-    capabilities: row.capability_manifest, priceStroops: String(row.price_stroops), currency: "PI",
+    capabilities: row.capability_manifest, ...presentPfoPrice(row, pricing.rows),
     billingPeriod: row.billing_period, license: row.license_code, creatorLabel: row.creator_label,
     version: row.current_version, capabilityLevel: row.capability_level, status: row.listing_status,
     updatedAt: row.updated_at,
-  })), notice: "Published capability metadata only. Private missions, source code, credentials, and executable definitions are not exposed." });
+  })), notice: "PFO internal utility pricing only. Creator earnings accrue as FPO accounting claims; this does not represent Pi or on-chain settlement." });
 }
 
 async function marketplaceMyListings(admin: any, uid: string) {
   const { data, error } = await admin.from("agent_marketplace_listings")
-    .select("id,agent_id,public_title,public_summary,category,price_stroops,billing_period,license_code,creator_label,current_version,capability_level,listing_status,updated_at")
+    .select("id,agent_id,public_title,public_summary,category,billing_period,license_code,creator_label,current_version,capability_level,listing_status,updated_at")
     .eq("owner_pi_uid", uid).order("updated_at", { ascending: false }).limit(50);
   if (error) return json({ ok: false, error: "Your creator listings could not be loaded." }, 503);
   const rows = data || [];
   const ids = rows.map((row: any) => row.agent_id);
-  const agents = ids.length
-    ? await admin.from("user_agents").select("id,name,template_key").eq("owner_pi_uid", uid).in("id", ids)
-    : { data: [], error: null };
+  const listingIds = rows.map((row: any) => row.id);
+  const [agents, pricing] = await Promise.all([
+    ids.length
+      ? admin.from("user_agents").select("id,name,template_key").eq("owner_pi_uid", uid).in("id", ids)
+      : { data: [], error: null },
+    getPfoPricing(admin, listingIds),
+  ]);
   if (agents.error) return json({ ok: false, error: "Your owned agents could not be loaded." }, 503);
   const byId = new Map<string, any>((agents.data || []).map((agent: any) => [agent.id, agent]));
-  return json({ ok: true, listings: rows.map((row: any) => ({
+  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
     id: row.id, agentId: row.agent_id, agentName: byId.get(row.agent_id)?.name || "Saved agent",
     templateKey: byId.get(row.agent_id)?.template_key || null, title: row.public_title, summary: row.public_summary,
-    category: row.category, priceStroops: String(row.price_stroops), billingPeriod: row.billing_period,
+    category: row.category, ...presentPfoPrice(row, pricing.rows), billingPeriod: row.billing_period,
     license: row.license_code, creatorLabel: row.creator_label, version: row.current_version,
     capabilityLevel: row.capability_level, status: row.listing_status, updatedAt: row.updated_at,
   })) });
@@ -449,14 +478,16 @@ async function marketplacePublish(admin: any, uid: string, username: string | nu
   const title = cleanText(body.title, 80);
   const summary = cleanText(body.summary, 600);
   const category = cleanText(body.category, 40);
-  const priceStroops = parseStroops(body.priceStroops);
+  const pricePfos = parsePfos(body.pricePfos);
+  const creatorShareBps = parseCreatorShareBps(body.creatorSharePercent === undefined ? 70 : body.creatorSharePercent);
   const billingPeriod = cleanText(body.billingPeriod, 20);
   const license = cleanText(body.license, 40);
   const manifest = normalizeMarketplaceCapabilityManifest(body.capabilityManifest);
   if (!isUuid(agentId)) return json({ ok: false, error: "Choose one of your saved agents." }, 400);
   if (title.length < 3 || summary.length < 20) return json({ ok: false, error: "Add a public title and a description of at least 20 characters." }, 400);
   if (!MARKETPLACE_CATEGORIES.includes(category as any)) return json({ ok: false, error: "Choose a supported marketplace category." }, 400);
-  if (priceStroops === null) return json({ ok: false, error: "Enter a valid Pi price with at most seven decimal places." }, 400);
+  if (pricePfos === null) return json({ ok: false, error: "Enter a positive integer PFO price." }, 400);
+  if (creatorShareBps === null) return json({ ok: false, error: "Creator share must be a whole percentage from 0 to 100." }, 400);
   if (!MARKETPLACE_BILLING_PERIODS.includes(billingPeriod as any)) return json({ ok: false, error: "Choose a supported rental period." }, 400);
   if (!MARKETPLACE_LICENSES.includes(license as any)) return json({ ok: false, error: "Choose a supported rental licence." }, 400);
   if (!manifest) return json({ ok: false, error: "The capability definition is invalid or requests unsupported execution." }, 400);
@@ -464,19 +495,20 @@ async function marketplacePublish(admin: any, uid: string, username: string | nu
     .select("id,status").eq("id", agentId).eq("owner_pi_uid", uid).maybeSingle();
   if (ownershipError) return json({ ok: false, error: "Agent ownership could not be verified." }, 503);
   if (!owned || owned.status !== "active") return json({ ok: false, error: "This agent is not owned by this Pioneer or is inactive." }, 403);
-  const { data, error } = await admin.rpc("publish_agent_marketplace_listing", {
+  const { data, error } = await admin.rpc("publish_agent_marketplace_pfo_listing", {
     p_owner_pi_uid: uid, p_agent_id: agentId, p_public_title: title, p_public_summary: summary,
-    p_category: category, p_capability_manifest: manifest, p_price_stroops: priceStroops,
-    p_billing_period: billingPeriod, p_license_code: license,
-    p_creator_label: cleanText(username, 60) || "Pi Pioneer",
+    p_category: category, p_capability_manifest: manifest, p_billing_period: billingPeriod,
+    p_license_code: license, p_creator_label: cleanText(username, 60) || "Pi Pioneer",
+    p_price_pfos: pricePfos, p_creator_share_bps: creatorShareBps,
   });
   if (error || !data) {
     const code = String(error?.message || "");
-    if (code.includes("AGENT_NOT_OWNED_OR_NOT_MARKETPLACE_ELIGIBLE")) return json({ ok: false, error: "This template is not yet eligible for marketplace publication." }, 409);
+    if (code.includes("AGENT_NOT_OWNED_OR_NOT_MARKETPLACE_ELIGIBLE")) return json({ ok: false, error: "This agent is not eligible for marketplace publication." }, 409);
     if (code.includes("UNSUPPORTED_") || code.includes("INVALID_CAPABILITY")) return json({ ok: false, error: "The capability list includes an unsupported permission." }, 400);
-    return json({ ok: false, error: "The listing could not be published. Check that it is a reviewed prototype or demo." }, 503);
+    if (code.includes("INVALID_PFO_PRICING")) return json({ ok: false, error: "The PFO price or creator share is invalid." }, 400);
+    return json({ ok: false, error: "The listing could not be published. Verify that the Pi UID economy migration is applied." }, 503);
   }
-  return json({ ok: true, listingId: data, notice: "Published capability metadata only. No payment or rental entitlement was created." });
+  return json({ ok: true, listingId: data, pricePfos, creatorShareBps, notice: "Published with internal PFO utility pricing. No Pi payment or FPO withdrawal was created." });
 }
 
 async function marketplaceRentPreview(admin: any, uid: string, body: Record<string, unknown>) {
@@ -504,6 +536,37 @@ async function marketplaceRentPreview(admin: any, uid: string, body: Record<stri
   }, notice: "Preview only. No wallet prompt, payment, source transfer, or entitlement was started." });
 }
 
+
+
+async function microEconomyWallet(admin: any, uid: string) {
+  const { data, error } = await admin.rpc("get_pi_economy_wallet_summary", { p_pi_uid: uid });
+  if (error || !data) return json({ ok: false, error: "The Pi UID micro-economy ledger is not deployed yet." }, 503);
+  return json({ ok: true, wallet: data });
+}
+
+async function marketplaceRentPfos(admin: any, uid: string, body: Record<string, unknown>) {
+  const listingId = cleanText(body.listingId, 64);
+  const idempotencyKey = cleanText(body.idempotencyKey, 64);
+  if (!isUuid(listingId) || !isUuid(idempotencyKey)) {
+    return json({ ok: false, error: "A valid listing and rental request identity are required." }, 400);
+  }
+  const { data, error } = await admin.rpc("process_marketplace_rental", {
+    p_renter_pi_uid: uid,
+    p_listing_id: listingId,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error || !data) {
+    const code = String(error?.message || "");
+    if (code.includes("INSUFFICIENT_PFOS")) return json({ ok: false, error: "Your PFO balance is insufficient for this rental." }, 409);
+    if (code.includes("CREATOR_CANNOT_RENT_OWN_LISTING")) return json({ ok: false, error: "Creators cannot rent their own listings." }, 409);
+    if (code.includes("IDEMPOTENCY_KEY_REUSED")) return json({ ok: false, error: "This rental request key was already used." }, 409);
+    if (code.includes("LISTING_NOT_AVAILABLE")) return json({ ok: false, error: "This listing has no active PFO rental price." }, 404);
+    return json({ ok: false, error: "PFO rental settlement is unavailable. No Pi payment was attempted." }, 503);
+  }
+  const wallet = await admin.rpc("get_pi_economy_wallet_summary", { p_pi_uid: uid });
+  return json({ ok: true, settlement: data, wallet: wallet.data ?? null,
+    notice: "PFOs were consumed internally. Creator earnings are FPO accounting claims only; no Pi transfer or FPO mint occurred." });
+}
 
 async function listCreatorAssets(admin: any, uid: string) {
   const { data: rows, error } = await admin.from("creator_asset_ownership")
@@ -713,6 +776,10 @@ Deno.serve(async (request: Request) => {
         return await marketplacePublish(admin, user.uid, user.username, body);
       case "marketplace_rent_preview":
         return await marketplaceRentPreview(admin, user.uid, body);
+      case "micro_economy_wallet":
+        return await microEconomyWallet(admin, user.uid);
+      case "marketplace_rent_pfos":
+        return await marketplaceRentPfos(admin, user.uid, body);
       case "creator_assets_list":
         return await listCreatorAssets(admin, user.uid);
       case "creator_asset_register":
