@@ -87,7 +87,7 @@ create table if not exists public.agent_marketplace_rental_entitlements (
   license_code text not null check (license_code in ('rental_access_only','personal_use_rental','commercial_use_rental')),
   status text not null default 'active' check (status in ('active','consumed','revoked','expired')),
   runs_remaining integer,
-  price_pfos bigint not null check (price_pfos > 0),
+  price_pfos bigint not null check (price_pfos > 0 and price_pfos <= 9007199254740991),
   idempotency_key uuid not null,
   starts_at timestamptz not null default now(),
   expires_at timestamptz,
@@ -162,7 +162,7 @@ declare
   v_owner text;
 begin
   if p_owner_pi_uid is null or length(btrim(p_owner_pi_uid)) not between 3 and 160
-     or p_listing_id is null or p_price_pfos is null or p_price_pfos <= 0
+     or p_listing_id is null or p_price_pfos is null or p_price_pfos <= 0 or p_price_pfos > 9007199254740991
      or p_creator_share_bps is null or p_creator_share_bps not between 0 and 10000 then
     raise exception 'INVALID_PFO_PRICING';
   end if;
@@ -221,7 +221,7 @@ declare
   v_bucket numeric(38,10);
 begin
   if p_pi_uid is null or length(btrim(p_pi_uid)) not between 3 and 160
-     or p_idempotency_key is null or p_cost_pfos is null or p_cost_pfos <= 0
+     or p_idempotency_key is null or p_cost_pfos is null or p_cost_pfos <= 0 or p_cost_pfos > 9007199254740991
      or p_action_type not in ('agent_create','contract_draft','analysis_run','subscription_preview','agent_compute','storage_compute') then
     raise exception 'INVALID_UTILITY_ACTION';
   end if;
@@ -230,7 +230,7 @@ begin
   on conflict (pi_uid) do nothing;
 
   insert into public.pi_economy_ledger(pi_uid, action_type, idempotency_key, metadata)
-  values (p_pi_uid, p_action_type, p_idempotency_key, jsonb_build_object('cost_pfos', p_cost_pfos))
+  values (p_pi_uid, p_action_type, p_idempotency_key, jsonb_build_object('cost_pfos', p_cost_pfos::text))
   on conflict (pi_uid, idempotency_key) do nothing
   returning id into v_ledger_id;
 
@@ -272,10 +272,10 @@ begin
   update public.pi_economy_ledger
   set pfos_delta = -p_cost_pfos,
       treasury_delta = jsonb_build_object(
-        'operations_compute_gas_fpo', v_bucket,
-        'permanently_locked_liquidity_fpo', v_bucket,
-        'community_rewards_fpo', v_bucket,
-        'research_development_fpo', v_bucket
+        'operations_compute_gas_fpo', v_bucket::text,
+        'permanently_locked_liquidity_fpo', v_bucket::text,
+        'community_rewards_fpo', v_bucket::text,
+        'research_development_fpo', v_bucket::text
       )
   where id = v_ledger_id;
 
