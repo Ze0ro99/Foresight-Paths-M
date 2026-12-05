@@ -1,53 +1,69 @@
-# Mainnet release checklist — live verification 2026-12-03
+# Mainnet release checklist — 2026-12-05
 
-This checklist separates verified production behavior from code-level configuration and owner-side approvals. A successful HTTP response does not by itself prove every upstream service or external account is ready.
+This is the current release record. It separates merged code, deployed production behavior, Pi Browser manual tests, and owner-side wallet approvals.
 
-## Public application and production deployment
+## GitHub and Production deployment
 
-- [x] The public production domain `https://foresight-paths-mainnet.vercel.app` responds with HTTP 200.
-- [x] Vercel Production deployment `dpl_9h2gNfFtJqVuwAWZgfS4ckr8SuYB` is `READY` for exact `main` SHA `bf41ef9ff77bd74c6aa6c20f3095a4621bb6b15885b85b0bdf093dc5a76a7489`.
-- [x] The canonical production alias is attached to that deployment.
-- [x] `GET /api/health` returns HTTP 200 and accurately reports restricted feature status.
-- [x] `GET /api/pi/verify`, `GET /api/news`, `GET /api/global-sense`, and `GET /api/intelligence/overview` respond successfully.
-- [x] `GET /validation-key.txt` responds with HTTP 200. The returned value has not been compared against the Pi Developer Portal value.
-- [x] `GET /api/mcp` returns 405 with `Allow: POST, OPTIONS`, which is consistent with this Streamable HTTP endpoint. A protocol-level POST handshake has not been independently tested.
-- [ ] A READY Vercel Preview for the exact open PR #29 head SHA `7634dac96cc59f35b751ff2f9d52bea84cf46607dadbc5e22d961d5e880f2ee4` is still required by that PR's stated merge gate.
-- [ ] Vercel's GitHub status checks currently report a build-rate-limit failure even though the SHA-256-safe prebuilt Production workflow completed successfully. The Vercel project API also reports `live: false`; the owner should reconcile this metadata in the Vercel dashboard despite the READY production target and working alias.
+- [x] PR #48 merged: Supabase feature-readiness smoke gates and server-side ledger checks.
+- [x] PR #49 merged: currency-free risk outputs, vector map default, Pi session readiness, and optional Cloudflare backup gate.
+- [x] GitHub CI passed for PR #49 head `a6bd24a4552c0bf49a6772b7204adcb4147adccce00dab4f9a26018301334547`.
+- [x] Last verified production release is GitHub Release `v1.0.1`, deployment `dpl_6kEa8LR3H1zM8HoWcLUTR7JyEvXK`, commit `d30d90c524dbc3f0d7939570d4d7ad18024d8dd3b33c528b8c1c592dc6d51efc`.
+- [x] Main-branch CI and SHA-256-safe staged Production deployment completed for merge commit `760eec6e7d749ee61fe9ea684bf6f14a0cc8bcb21901b847fb6cfc75f8c30569`.
+- [ ] GitHub Release `v1.0.2` publishes after this PR's exact package-version commit is deployed and smoke-tested. The previous release `v1.0.1` remains the latest tag until then.
+- [x] Canonical Production alias verified against deployment `dpl_7GyiR1TyR9TrJW5dPkeqPL9Sjmu5`.
+- [x] `/api/pi/feature-readiness` confirms `piSession.configured=true` and `minimumLengthSatisfied=true`.
 
-## Pi Network identity
+## Application experience
 
-- [x] The code loads the official Pi SDK v2 with `sandbox: false`.
-- [x] The frontend requests only the `username` scope.
-- [x] The backend verifies the Pioneer access token with Pi's `GET /v2/me` endpoint and does not trust browser-supplied UID/username fields.
-- [x] The server issues an encrypted, Secure, HttpOnly, SameSite=None session cookie after successful verification.
-- [x] Production environment metadata contains records for the Mainnet app enablement, validation key, and session secret. Secret values are intentionally not read or exposed in this audit.
-- [ ] Confirm the separate Pi Developer Portal app is registered as **Pi Network (Mainnet)** and that its exact production domain matches the canonical Vercel domain.
-- [ ] Compare the deployed `/validation-key.txt` response with the value shown in the Pi Developer Portal.
-- [ ] Complete a real Pi Browser sign-in and verify the resulting session end to end.
+- [x] Public home remains accessible without Supabase email login.
+- [x] Automated production smoke test previously returned HTTP 200 for the home page, privacy page, health, news, intelligence overview, global-sense, validation key, Pi verify, and feature-readiness routes.
+- [ ] Manual Pi Browser checks: initial load, Pi SDK, username authentication, logout, viewport behavior, and language persistence.
+- [ ] Manual map checks: vector tiles, clustering, filters, marker details, zoom/navigation controls, imagery toggle, and classic-map fallback.
+- [x] Main commit `760eec6` deploys the currency-free risk form and generated exports; production home HTML scan found no USD/USDT/PI-to-fiat output.
+- [ ] Visually confirm the risk view and generated exports inside Pi Browser.
 
-## Supabase and live data
+## Pi session secret
 
-- [x] `GET /api/intelligence/overview` reports the isolated `foresight-paths-mainnet` data backend as connected and returns the configured source registry.
-- [x] `GET /api/news` returns a cached response with explicit partial-coverage metadata. Source availability varies; the endpoint must not be represented as exhaustive or guaranteed real-time coverage.
-- [x] `GET /api/global-sense` returned USGS and NASA EONET records and reported successful persistence of 8 USGS and 6 NASA EONET records at the time of the check.
-- [ ] The Supabase administrative/control-plane connection is not currently authorized in this session: project listing returned no projects and project/schema/migration/function/advisor reads were denied. Production public-data routes are responding, but this does **not** replace a current RLS, migration-drift, Edge Function, or security-advisor audit.
-- [ ] Re-run Supabase security, performance, health, migration, and Edge Function checks after restoring project-level Supabase access.
+- [x] The Production Vercel project has a Sensitive `PI_APP_SESSION_SECRET` environment-variable entry. The value is masked and must not be copied into code, browser storage, or chat.
+- [x] PR #49 adds a non-disclosing runtime readiness boolean and a pre-promotion gate requiring a value of at least 32 characters.
+- [x] Verify `features.piSession.configured === true` and `minimumLengthSatisfied === true` on the promoted Production deployment.
+- [ ] If the check fails, set a new random 48-byte Base64 secret in Vercel Production and redeploy. Rotating the secret invalidates existing encrypted app sessions; users must sign in again.
+- [ ] Only if Cloudflare backup is intentionally enabled, set the same value in GitHub Actions Secrets as `PI_APP_SESSION_SECRET`; the optional Cloudflare backup is not required for Vercel Production.
 
-## AI and advanced features
+## Supabase
 
-- [ ] Run a successful authenticated Gemini analysis request and verify provider response, quotas, timeout, and error handling. A Vercel environment-variable record alone is not proof that the secret is valid.
-- [ ] Pi-authenticated private workbench writes must be verified with a real Pi Browser session.
-- [ ] SoloHost/Hermes integration remains package/configuration readiness only until the official validator and the target runtime have been exercised.
+- [x] `mainnet_pi_monthly_entitlements` migration applied.
+- [x] `creator_ip_rights_registry` migration applied.
+- [x] `agent-workbench` Edge Function active at version 5.
+- [x] Readiness endpoint checks the subscription ledger and creator-rights registry without returning private records.
+- [ ] Perform the live Pi Browser identity and server-session test on the exact production build.
 
-## Financial safety boundary
+## Pi Mainnet U2A payments and the developer app wallet
 
-- [x] Pi payments remain disabled.
-- [x] A2U payouts remain disabled.
-- [x] Wallet signing and transfers remain disabled.
-- [x] Subscription billing and paid entitlements remain disabled.
-- [x] x402 settlement remains disabled.
-- [ ] No financial release flag may be enabled until the required Pi Mainnet approvals, isolated payment/entitlement ledger, reconciliation, refund/recovery, idempotency/replay protection, security review, and end-to-end tests are complete.
+The receiving address is the approved Incoming Multisig wallet connected to this registered Pi Mainnet app. It is **not** the Pioneer user's mined balance or a wallet address guessed from a personal account. A Pioneer pays from their own Pi wallet through Pi Browser; U2A sends the payment to the app's approved receiving wallet. The backend must verify the payment's `to_address` and completed transaction before granting an entitlement.
+
+- [ ] Connect the app wallet in the Pi Developer Portal and complete the Incoming Multisig approval/connection for this app.
+- [ ] Set `PI_APP_WALLET_ADDRESS` to the exact public receiving address displayed for this app after approval; verify it matches the Pi payment record `to_address`.
+- [ ] Verify the Server API Key against the registered Mainnet app.
+- [ ] Verify payment-intent and entitlement-ledger flags only after confirming the exact production RPC/data path.
+- [ ] Perform a real, low-value Pi Browser Mainnet U2A approval → Pioneer authorization → server completion → Pi read-back → entitlement grant test.
+- [ ] Test duplicate callbacks, interrupted payments, canceled payments, wrong destination, wrong UID, wrong amount, retry/reconciliation, and ledger failures.
+- [ ] Only after all prior checks pass, approve and enable the Mainnet U2A payment flags.
+- [ ] Keep A2U payouts, developer signing, transfers, and x402 settlement disabled unless separately approved and implemented.
+
+## Subscription and micro-economy
+
+- [x] Monthly entitlement schema is deployed.
+- [x] Checkout UI is gated by the payment-readiness response.
+- [ ] Automatic recurring billing is not available; describe the product as a 30-day one-time U2A pass only.
+- [ ] FPO/PFO balances, transfers, and token settlement remain simulation-only; do not expose live-balance claims.
+
+## Optional Cloudflare backup
+
+- [x] Backup deployment is now explicitly opt-in using `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true`.
+- [ ] Only enable after Cloudflare credentials and the exact runtime secrets are provisioned in GitHub Actions.
+- [ ] Verify the Worker separately; its failure does not change the status of Vercel Production.
 
 ## Release decision
 
-The public observatory and read-only data surfaces are reachable. This is a **restricted operational release**, not a fully approved Pi Mainnet financial launch. Keep financial operations disabled and do not describe Pi Browser authentication, Gemini analysis, Supabase administrative security review, or exact-head PR Preview as complete until the unchecked gates above are verified.
+Do not label the new main commit as released until the SHA-256-safe prebuilt Production workflow promotes it, verifies the canonical domain, and the release workflow publishes the matching tag. Keep financial flags closed until the approved Incoming Multisig address and the complete live U2A flow are verified.
