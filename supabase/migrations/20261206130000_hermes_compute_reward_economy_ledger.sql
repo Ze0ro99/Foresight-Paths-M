@@ -63,6 +63,9 @@ begin
      and (v_attestation.task_reference is null or v_attestation.work_segment_reference is null) then
     raise exception 'HERMES_WORK_SEGMENT_REFERENCE_REQUIRED';
   end if;
+  if v_receipt.event_type = 'task_progress' and v_attestation.task_verified then
+    raise exception 'PARTIAL_TASK_CANNOT_COUNT_AS_COMPLETED';
+  end if;
   if v_receipt.event_type = 'heartbeat' or v_attestation.verified_compute_units < 1 then
     raise exception 'NO_REWARDABLE_COMPUTE';
   end if;
