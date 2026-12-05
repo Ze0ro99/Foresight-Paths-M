@@ -119,7 +119,7 @@ jobs:
 
       - name: Install pinned Cloudflare tools, Vercel CLI and dotenv parser
         if: steps.credentials.outputs.ready == 'true'
-        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 vercel@latest dotenv@16.4.5
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 vercel@latest
 
       - name: Authenticate to Vercel and pull Mainnet Production environment
         if: steps.credentials.outputs.ready == 'true'
@@ -131,80 +131,26 @@ jobs:
           npx vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
           test -s .vercel/.env.production.local
 
-      - name: Export only required Vercel Production secrets to the protected runner environment
-        id: runtime_secrets
+      - name: Package Mainnet secrets directly from Vercel Production (no duplicate required)
+        id: package_secrets
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
-          # GitHub Actions secrets are the only safe fallback for values Vercel CLI redacts as [SENSITIVE].
-          PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
-          PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # GitHub values are optional fallbacks; Vercel Production injection is preferred.
+          GH_FALLBACK_PI_APP_SESSION_SECRET: ${{ secrets.PI_APP_SESSION_SECRET }}
+          GH_FALLBACK_PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
+          GH_FALLBACK_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GH_FALLBACK_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_FALLBACK_PINETWORK_API_KEY: ${{ secrets.PINETWORK_API_KEY }}
+          GH_FALLBACK_PI_APP_WALLET_ADDRESS: ${{ vars.PI_APP_WALLET_ADDRESS }}
+          GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED: ${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}
         run: |
           set -euo pipefail
-          node --input-type=commonjs <<'NODE'
-          const fs = require('node:fs');
-          const crypto = require('node:crypto');
-          const dotenv = require('dotenv');
-          const path = '.vercel/.env.production.local';
-          const parsed = dotenv.parse(fs.readFileSync(path));
-          const required = [
-            'PI_APP_SESSION_SECRET',
-            'PI_APP_VALIDATION_KEY',
-            'SUPABASE_SECRET_KEY',
-            'GEMINI_API_KEY',
-          ];
-          const optional = ['PINETWORK_API_KEY'];
-
-          // Prefer explicitly configured GitHub Actions secrets. Vercel CLI
-          // redacts sensitive environment values as [SENSITIVE] in env pulls.
-          for (const key of required) {
-            const fromActions = process.env[key];
-            if (typeof fromActions === 'string' && fromActions.trim() !== '') {
-              parsed[key] = fromActions;
-            }
-          }
-
-          const missing = required.filter((key) => typeof parsed[key] !== 'string' || parsed[key].trim() === '');
-          const redacted = required.filter((key) => parsed[key] === '[SENSITIVE]');
-          if (redacted.length) {
-            throw new Error('Vercel CLI intentionally redacts sensitive Production values and cannot provide them to Cloudflare. Configure these four runtime secrets in GitHub Actions Secrets for a separate Cloudflare deployment: ' + redacted.join(', '));
-          }
-          if (missing.length) {
-            throw new Error('Vercel Production is missing required runtime variables: ' + missing.join(', '));
-          }
-          if (parsed.PI_APP_SESSION_SECRET.length < 32) {
-            throw new Error('PI_APP_SESSION_SECRET from Vercel Production must be at least 32 characters.');
-          }
-          if (/[\r\n]/.test(parsed.PI_APP_VALIDATION_KEY)) {
-            throw new Error('PI_APP_VALIDATION_KEY from Vercel Production must be a single-line value.');
-          }
-          const keys = [...required, ...optional];
-          const lines = [];
-          for (const key of keys) {
-            const value = parsed[key];
-            if (typeof value !== 'string' || value.length === 0) continue;
-            let delimiter;
-            do { delimiter = 'ghadelimiter_' + crypto.randomUUID(); }
-            while (value.includes(delimiter));
-            lines.push(key + '<<' + delimiter, value, delimiter);
-            console.log(key + ': imported from Vercel Production (value hidden)');
-          }
-          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\n') + '\n', { mode: 0o600 });
-          NODE
-
-          # Non-secret runtime release gates remain off unless explicitly set as Actions variables.
-          {
-            printf 'PI_APP_WALLET_ADDRESS=%s\n' "${{ vars.PI_APP_WALLET_ADDRESS }}"
-            printf 'PI_MAINNET_PAYMENTS_ENABLED=%s\n' "${{ vars.PI_MAINNET_PAYMENTS_ENABLED }}"
-          } >> "$GITHUB_ENV"
-
-      - name: Prepare protected Mainnet runtime secrets for Wrangler
-        if: steps.credentials.outputs.ready == 'true'
-        id: package_secrets
-        shell: bash
-        run: bash scripts/sync-vercel-secrets-to-cloudflare.sh
+          # Vercel Production secrets are write-only in env pull. env run passes
+          # them only to this process; the helper masks and stages only the
+          # specific values Wrangler needs for the isolated backup Worker.
+          npx vercel env run --environment=production -- bash scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Export non-secret Wrangler vars for Next.js build
         if: steps.credentials.outputs.ready == 'true'
