@@ -22,6 +22,7 @@ mcp_servers:
         - get_source_status
         - get_scenario_forecasts
         - get_read_only_agent_templates
+        - get_agent_catalog_drafts
 ```
 
 ## Exposed read-only tools
@@ -32,6 +33,9 @@ mcp_servers:
 - `get_scenario_forecasts` — published scenario snapshots with horizon, impact, and evidence labels
 - `get_source_status` — enabled source registry and refresh status
 - `get_read_only_agent_templates` — approved Mainnet read-only agent templates
+- `get_agent_catalog_drafts` — browse the public 30,000-item blueprint catalogue, filtered by family and limited to 30 records per call
+
+The `get_agent_catalog_drafts` tool reads only `public.agent_catalog_templates` rows whose status is `available_draft`. Its query uses a fixed table/column allowlist, accepts only the three catalog-family filters (`smart_contract_agent`, `smart_contract`, `ai_agent`), and caps each response at 30 items. The public view exposes draft metadata and use cases only; no owner workspace, device registration, runtime receipt, price approval, signing or reward ledger is exposed. Both network execution flags are false for every generated blueprint.
 
 The endpoint reads only through the Supabase publishable key and public RLS-protected tables. At the time this integration was prepared, the public `scenario_snapshots` and `risk_assessments` tables contained no published rows, so their tools may return empty results until the app saves reviewed forecasts. It also applies a best-effort per-instance limit of 60 tool calls per minute per client IP, caps each query at 30 records, truncates long text fields, and times out Supabase requests. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
 
