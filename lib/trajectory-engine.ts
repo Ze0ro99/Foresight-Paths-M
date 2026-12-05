@@ -345,8 +345,11 @@ export function computePlatformImpactMatrix(
 }
 
 /**
- * Computes normalized scenario probabilities (sum === 100) from active events,
- * weighting each event's delta by its OSINT Source Reliability Grade (A1..D4).
+ * Computes normalized heuristic scenario weights (sum === 100).
+ * Only documented/plausible events contribute. Disputed, speculative,
+ * symbolic, and missing epistemic classifications are excluded, even when
+ * their source reliability grade is high. These weights are not calibrated
+ * real-world probabilities.
  */
 export function computeScenarioProbabilities(
   events: LiveEvent[]
@@ -357,8 +360,16 @@ export function computeScenarioProbabilities(
   let totalMarketBps = 0;
   let maxDisinfo = 0;
   let verifiedCount = 0;
+  let evidenceBackedEventCount = 0;
+  let excludedNonEmpiricalEventCount = 0;
 
   for (const ev of events) {
+    if (ev.epistemicTier !== 'documented' && ev.epistemicTier !== 'plausible') {
+      excludedNonEmpiricalEventCount += 1;
+      continue;
+    }
+
+    evidenceBackedEventCount += 1;
     const reliabilityWeight = RELIABILITY_WEIGHTS[ev.reliabilityGrade];
     rawAdapt += ev.scenarioDelta.adaptation * reliabilityWeight;
     rawFragm += ev.scenarioDelta.fragmentation * reliabilityWeight;
@@ -390,7 +401,7 @@ export function computeScenarioProbabilities(
   }
 
   const resilienceBase =
-    events.length === 0
+    evidenceBackedEventCount === 0
       ? 68
       : Math.round(
           Math.max(
@@ -399,7 +410,7 @@ export function computeScenarioProbabilities(
               94,
               52 +
                 (adaptation - fragility) * 0.45 +
-                (verifiedCount / Math.max(1, events.length)) * 18 -
+                (verifiedCount / Math.max(1, evidenceBackedEventCount)) * 18 -
                 totalMarketBps * 0.08
             )
           )
@@ -413,6 +424,9 @@ export function computeScenarioProbabilities(
     resilienceIndex: resilienceBase,
     disinfoPressure: Math.min(100, Math.round(maxDisinfo)),
     contagionRiskBps: Math.round(totalMarketBps),
+    evidenceBackedEventCount,
+    excludedNonEmpiricalEventCount,
+    isCalibrated: false,
   };
 }
 
