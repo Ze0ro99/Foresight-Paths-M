@@ -161,6 +161,27 @@ jobs:
               ;;
           esac
 
+      - name: Discover existing Worker secret names without reading values
+        id: worker_session_secret
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          secret_names="$RUNNER_TEMP/cloudflare-worker-secret-names.json"
+          npx wrangler secret list --name foresight-paths-mainnet-backup --format json > "$secret_names"
+          jq -e 'type == "array" and all(.[]; (.name | type) == "string")' "$secret_names" >/dev/null
+          if jq -e 'any(.[]; .name == "PI_APP_SESSION_SECRET")' "$secret_names" >/dev/null; then
+            echo "session_secret_exists=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare reports an existing Worker session secret; its value remains unread and untouched."
+          else
+            echo "session_secret_exists=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare reports no Worker session secret; the packaging step will create an isolated one."
+          fi
+          rm -f "$secret_names"
+
       - name: Package Mainnet secrets directly from Vercel Production (no duplicate required)
         id: package_secrets
         if: steps.credentials.outputs.ready == 'true'
@@ -168,6 +189,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           CLOUDFLARE_WORKER_EXISTS: ${{ steps.worker_state.outputs.exists }}
+          CLOUDFLARE_SESSION_SECRET_EXISTS: ${{ steps.worker_session_secret.outputs.session_secret_exists }}
           # GitHub values are optional fallbacks; Vercel Production injection is preferred.
           GH_FALLBACK_PI_APP_VALIDATION_KEY: ${{ secrets.PI_APP_VALIDATION_KEY }}
           GH_FALLBACK_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -302,4 +324,5 @@ jobs:
             "$RUNNER_TEMP/foresight-paths-runtime-secrets.json.tmp" \
             "$RUNNER_TEMP/wrangler-upload-output.jsonl" \
             "$RUNNER_TEMP/cloudflare-worker-check.json" \
+            "$RUNNER_TEMP/cloudflare-worker-secret-names.json" \
             "$RUNNER_TEMP/mainnet-source.tar.gz"
