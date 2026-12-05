@@ -3,6 +3,7 @@ const PERMISSION_SCOPES = new Set([
   'ai_training',
   'third_party_rental',
   'commercial_derivative',
+  'permanent_transfer',
 ]);
 
 export function isCreatorAssetPermissionScope(value) {
