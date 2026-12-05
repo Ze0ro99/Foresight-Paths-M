@@ -430,7 +430,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     if (!window.confirm(confirmText)) return;
     setBusy('buy:' + listing.id); setError(''); setNotice('');
     try {
-      const result = await call(token, 'marketplace_buy_pfos', {
+      await call(token, 'marketplace_buy_pfos', {
         listingId: listing.id,
         idempotencyKey: crypto.randomUUID(),
       });
