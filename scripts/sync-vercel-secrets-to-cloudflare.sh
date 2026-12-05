@@ -70,21 +70,31 @@ if [[ "${PI_APP_VALIDATION_KEY}" == *$'\n'* || "${PI_APP_VALIDATION_KEY}" == *$'
   exit 1
 fi
 
-if [[ "${PI_MAINNET_PAYMENTS_ENABLED:-false}" == "true" ]]; then
-  if [[ -z "${PINETWORK_API_KEY:-}" ]]; then
-    echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires PINETWORK_API_KEY in GitHub Actions Secrets."
+payments_enabled="${PI_MAINNET_PAYMENTS_ENABLED:-false}"
+case "${payments_enabled}" in
+  true)
+    if [[ -z "${PINETWORK_API_KEY:-}" ]]; then
+      echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires PINETWORK_API_KEY in GitHub Actions Secrets."
+      exit 1
+    fi
+    if [[ ! "${PI_APP_WALLET_ADDRESS:-}" =~ ^G[A-Z2-7]{55}$ ]]; then
+      echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires a valid PI_APP_WALLET_ADDRESS in GitHub Actions Variables."
+      exit 1
+    fi
+    ;;
+  false|"")
+    # A receiving wallet is not needed for an identity/read-only backup while
+    # every payment gate is closed. Never upload a placeholder or stale value.
+    if [[ -n "${PI_APP_WALLET_ADDRESS:-}" && ! "${PI_APP_WALLET_ADDRESS}" =~ ^G[A-Z2-7]{55}$ ]]; then
+      echo "::notice::Ignoring PI_APP_WALLET_ADDRESS because Mainnet payments are disabled and no valid approved receiving address is configured."
+      unset PI_APP_WALLET_ADDRESS || true
+    fi
+    ;;
+  *)
+    echo "::error::PI_MAINNET_PAYMENTS_ENABLED must be either true or false."
     exit 1
-  fi
-  if [[ ! "${PI_APP_WALLET_ADDRESS:-}" =~ ^G[A-Z2-7]{55}$ ]]; then
-    echo "::error::PI_MAINNET_PAYMENTS_ENABLED=true requires a valid PI_APP_WALLET_ADDRESS in GitHub Actions Variables."
-    exit 1
-  fi
-fi
-
-if [[ -n "${PI_APP_WALLET_ADDRESS:-}" && ! "${PI_APP_WALLET_ADDRESS}" =~ ^G[A-Z2-7]{55}$ ]]; then
-  echo "::error::PI_APP_WALLET_ADDRESS is not a valid Pi app wallet address."
-  exit 1
-fi
+    ;;
+esac
 
 secrets_file="${RUNNER_TEMP}/foresight-paths-runtime-secrets.json"
 printf '{}\n' > "${secrets_file}"
