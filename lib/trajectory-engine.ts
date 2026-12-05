@@ -1,6 +1,7 @@
 import {
   ACHEvidenceMap,
   AppLocale,
+  AstronomicalTimeContext,
   EventDraftInput,
   FilmSceneBeat,
   ForecastBranch,
@@ -35,6 +36,7 @@ import {
   getThreatCopy,
 } from './i18n';
 import { FORECAST_I18N } from './i18n-data';
+import { computeAstronomicalTimeContext } from './astronomy.mjs';
 
 export const PI_CONST = Math.PI; // 3.141592653589793
 export const EARTH_RADIUS_KM = 6371;
@@ -249,17 +251,28 @@ export function computeGreatCircleKm(
   lat2: number,
   lng2: number
 ): number {
+  const coordinates = [lat1, lng1, lat2, lng2];
+  if (
+    !coordinates.every(Number.isFinite) ||
+    lat1 < -90 || lat1 > 90 || lat2 < -90 || lat2 > 90 ||
+    lng1 < -180 || lng1 > 180 || lng2 < -180 || lng2 > 180
+  ) {
+    throw new RangeError('Great-circle coordinates must be finite WGS84 latitude/longitude values.');
+  }
+
   const toRad = (deg: number) => (deg * PI_CONST) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
-  const a =
+  const haversine =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
       Math.cos(toRad(lat2)) *
       Math.sin(dLng / 2) *
       Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(EARTH_RADIUS_KM * c);
+  // Floating-point roundoff can push antipodal values infinitesimally outside [0, 1].
+  const a = Math.min(1, Math.max(0, haversine));
+  const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Number((EARTH_RADIUS_KM * centralAngle).toFixed(3));
 }
 
 /**
@@ -269,20 +282,34 @@ export function computeGeodesicArcs(
   events: LiveEvent[],
   selectedEventId: string | null
 ): GeodesicArc[] {
+  // Build one index for O(1) parent lookups instead of scanning all events per arc.
+  const eventsById = new Map(events.map((event) => [event.id, event]));
   const arcs: GeodesicArc[] = [];
+
   for (const ev of events) {
     if (!ev.parentEventId) continue;
-    const parent = events.find((p) => p.id === ev.parentEventId);
+    const parent = eventsById.get(ev.parentEventId);
     if (!parent) continue;
-    const distanceKm = computeGreatCircleKm(
-      parent.coordinates.lat,
-      parent.coordinates.lng,
-      ev.coordinates.lat,
-      ev.coordinates.lng
-    );
-    const dt = Math.max(1, ev.elapsedMinutes - parent.elapsedMinutes);
+
+    const elapsedMinutes = ev.elapsedMinutes - parent.elapsedMinutes;
+    // A spatial propagation rate is undefined when the child is not later than its parent.
+    if (!Number.isFinite(elapsedMinutes) || elapsedMinutes <= 0) continue;
+
+    let distanceKm: number;
+    try {
+      distanceKm = computeGreatCircleKm(
+        parent.coordinates.lat,
+        parent.coordinates.lng,
+        ev.coordinates.lat,
+        ev.coordinates.lng
+      );
+    } catch {
+      // Ignore malformed coordinates rather than allowing one bad record to break the map.
+      continue;
+    }
+
     const piPropagationIndex = Number(
-      ((distanceKm / dt) * (PI_CONST / 100)).toFixed(2)
+      ((distanceKm / elapsedMinutes) * (PI_CONST / 100)).toFixed(2)
     );
     arcs.push({
       id: `arc-${parent.id}-${ev.id}`,
@@ -291,6 +318,7 @@ export function computeGeodesicArcs(
       fromCoords: parent.coordinates,
       toCoords: ev.coordinates,
       distanceKm,
+      propagationSpeedKmPerHour: Number((distanceKm * 60 / elapsedMinutes).toFixed(3)),
       piPropagationIndex,
       highlighted:
         ev.id === selectedEventId || parent.id === selectedEventId,
@@ -298,6 +326,8 @@ export function computeGeodesicArcs(
   }
   return arcs;
 }
+
+export { computeAstronomicalTimeContext };
 
 /**
  * Aggregates live propagation pressure across the 5 platform layers.
@@ -446,6 +476,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: string;
     riskName: string;
     riskInterp: string;
+    astronomyName: string;
+    astronomyInterp: string;
   }
 > = {
   ar: {
@@ -458,6 +490,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'يربط كثافة عقد التشعب في خريطة QAnon بمؤشرات المجلة (ΠΣV، الطاقة، والذكاء الاصطناعي).',
     riskName: 'موجة التصعيد والمدى الكروي (Rnext)',
     riskInterp: 'مؤشر الإنذار المركب لانتقال الأزمة عبر الإحداثيات الجغرافية والمنصات في النافذة القادمة.',
+    astronomyName: 'السياق الشمسي والقمري (UTC)',
+    astronomyInterp: 'وصف فلكي تقريبي لتوقيت الرصد فقط؛ لا يضيف وزنًا سببيًا ولا يغيّر درجات السيناريو.',
   },
   en: {
     phaseName: 'Pi Harmonic Phase Equation (Φπ)',
@@ -469,6 +503,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Pairs Q-Map branching node weights against Economist 2027 vectors (ΠΣV, energy, AI).',
     riskName: 'Cascade Escalation & Geodesic Span (Rnext)',
     riskInterp: 'Composite early-warning index for cross-border shock propagation in the next window.',
+    astronomyName: 'Solar & Lunar Timing Context (UTC)',
+    astronomyInterp: 'Approximate astronomical timing context only; it adds no causal weight and does not change scenario scores.',
   },
   fr: {
     phaseName: 'Équation de Phase Harmonique (Φπ)',
@@ -480,6 +516,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Relie la densité des nœuds QAnon aux vecteurs de la couverture 2027 (ΠΣV, énergie, IA).',
     riskName: 'Indice d’Escalade & Portée Géodésique (Rnext)',
     riskInterp: 'Indicateur avancé de propagation des chocs à travers les coordonnées et plateformes.',
+    astronomyName: 'Contexte solaire et lunaire (UTC)',
+    astronomyInterp: 'Contexte astronomique approximatif uniquement ; aucun poids causal ni effet sur les scores de scénario.',
   },
   id: {
     phaseName: 'Persamaan Fase Harmonik (Φπ)',
@@ -491,6 +529,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Menghubungkan simpul percabangan QAnon dengan vektor sampul 2027 (ΠΣV, energi, AI).',
     riskName: 'Gelombang Eskalasi & Bentang Geodesik (Rnext)',
     riskInterp: 'Indeks peringatan dini gabungan bagi penjalaran krisis lintas koordinat berikutnya.',
+    astronomyName: 'Konteks Waktu Matahari & Bulan (UTC)',
+    astronomyInterp: 'Konteks astronomi perkiraan saja; tidak memberi bobot kausal dan tidak mengubah skor skenario.',
   },
   vi: {
     phaseName: 'Phương Trình Pha Điều Hòa (Φπ)',
@@ -502,6 +542,8 @@ const EQ_LOCALE_TEXT: Record<
     crossInterp: 'Kết nối mật độ nút phân nhánh QAnon với các véc-tơ bìa 2027 (ΠΣV, năng lượng, AI).',
     riskName: 'Chỉ Số Leo Thang & Phạm Vi Trắc Địa (Rnext)',
     riskInterp: 'Cảnh báo sớm tổng hợp về khả năng lan truyền khủng hoảng qua các tọa độ tiếp theo.',
+    astronomyName: 'Ngữ cảnh thời gian Mặt Trời & Mặt Trăng (UTC)',
+    astronomyInterp: 'Chỉ là ngữ cảnh thiên văn gần đúng; không có trọng số nhân quả và không thay đổi điểm kịch bản.',
   },
 };
 
@@ -575,6 +617,15 @@ export function computePiTrajectoryMetrics(
     )
   );
 
+  // Only strict full timestamps are accepted; synthetic time-of-day labels are ignored.
+  const astronomicalContext = events.reduce<AstronomicalTimeContext | null>((latest, event) => {
+    const context = computeAstronomicalTimeContext(event.timestamp);
+    if (!context) return latest;
+    return !latest || Date.parse(context.referenceTimestampUtc) > Date.parse(latest.referenceTimestampUtc)
+      ? context
+      : latest;
+  }, null);
+
   const eqText = EQ_LOCALE_TEXT[locale];
 
   return {
@@ -586,6 +637,7 @@ export function computePiTrajectoryMetrics(
     economistVectorIndex,
     nextCascadeRiskPct,
     totalGeodesicSpanKm,
+    astronomicalContext,
     equationSteps: [
       {
         id: 'eq-phase',
@@ -619,6 +671,14 @@ export function computePiTrajectoryMetrics(
         unit: '%',
         interpretation: eqText.riskInterp,
       },
+      ...(astronomicalContext ? [{
+        id: 'eq-astronomical-time',
+        name: eqText.astronomyName,
+        formula: `JD=${astronomicalContext.julianDayUtc} · λ☉=${astronomicalContext.solarApparentLongitudeDeg}° · Moon age=${astronomicalContext.lunarAgeDays}d`,
+        computedValue: astronomicalContext.lunarIlluminationPct,
+        unit: '% lunar illumination',
+        interpretation: `${eqText.astronomyInterp} ${astronomicalContext.referenceTimestampUtc}`,
+      }] : []),
     ],
   };
 }

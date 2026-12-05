@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -29,12 +29,47 @@ export default function PortalFrame({
   const ar = locale === 'ar';
   const chrome = PORTAL_CHROME[locale];
   const guideUi = PORTAL_GUIDE_UI[locale];
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [manuallyOpenedGuide, setManuallyOpenedGuide] = useState(false);
+  const [dismissedInSession, setDismissedInSession] = useState(false);
+  const guideStorageKey = `foresight-paths.portal-guide.v1.${encodeURIComponent(portalId)}.completed`;
+  const subscribeToGuideState = useCallback((onStoreChange: () => void) => {
+    window.addEventListener('storage', onStoreChange);
+    window.addEventListener('foresight-paths:portal-guide-storage', onStoreChange);
+    return () => {
+      window.removeEventListener('storage', onStoreChange);
+      window.removeEventListener('foresight-paths:portal-guide-storage', onStoreChange);
+    };
+  }, []);
+  const getGuideCompletedSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(guideStorageKey) === 'true';
+    } catch {
+      return false;
+    }
+  }, [guideStorageKey]);
+  const getGuideServerSnapshot = useCallback(() => null, []);
+  const isGuideCompleted = useSyncExternalStore(
+    subscribeToGuideState,
+    getGuideCompletedSnapshot,
+    getGuideServerSnapshot
+  );
+  const guideOpen = manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession);
 
   useEffect(() => {
     document.documentElement.dir = ar ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [ar, locale]);
+
+  const closeGuide = useCallback(() => {
+    try {
+      window.localStorage.setItem(guideStorageKey, 'true');
+      window.dispatchEvent(new Event('foresight-paths:portal-guide-storage'));
+    } catch {
+      // The guide still closes for the current mounted portal if storage is unavailable.
+    }
+    setDismissedInSession(true);
+    setManuallyOpenedGuide(false);
+  }, [guideStorageKey]);
 
   return (
     <div
@@ -97,7 +132,7 @@ export default function PortalFrame({
             </div>
             <button
               type="button"
-              onClick={() => setGuideOpen(true)}
+              onClick={() => setManuallyOpenedGuide(true)}
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.07] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
             >
               <CircleHelp className="h-4 w-4" aria-hidden="true" />
@@ -109,7 +144,7 @@ export default function PortalFrame({
         <div className="min-w-0">{children}</div>
       </main>
 
-      <PortalGuideModal portalId={portalId} locale={locale} open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <PortalGuideModal portalId={portalId} locale={locale} open={guideOpen} onClose={closeGuide} />
 
       <footer className="border-t border-white/10 bg-[#090A12] px-4 py-5 text-xs text-white/50">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">

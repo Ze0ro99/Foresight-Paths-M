@@ -7,6 +7,7 @@ import {
   buildTrajectoryGraph,
   computeGeodesicArcs,
   computeGreatCircleKm,
+  computeAstronomicalTimeContext,
   computePiTrajectoryMetrics,
   computePlatformImpactMatrix,
   computeScenarioProbabilities,
@@ -93,6 +94,41 @@ test('computePiTrajectoryMetrics uses Pi (3.14159...) and produces valid bounded
   }
 });
 
+test('astronomical context is derived only from full timestamps and never inferred from time-only labels', () => {
+  const newMoon = computeAstronomicalTimeContext('2000-01-06T18:14:00Z');
+  assert.ok(newMoon);
+  assert.ok(newMoon.lunarIlluminationPct < 1);
+  assert.ok(newMoon.lunarAgeDays < 0.01);
+  assert.equal(newMoon.interpretation, 'timing_context_only_not_causal_evidence');
+
+  const fullMoon = computeAstronomicalTimeContext('2000-01-21T04:40:00Z');
+  assert.ok(fullMoon);
+  assert.ok(fullMoon.lunarIlluminationPct > 99);
+
+  const equinox = computeAstronomicalTimeContext('2024-03-20T03:06:00Z');
+  assert.ok(equinox);
+  assert.ok(equinox.solarApparentLongitudeDeg < 2 || equinox.solarApparentLongitudeDeg > 358);
+
+  assert.equal(computeAstronomicalTimeContext('08:14:02 UTC'), null);
+  assert.equal(computeAstronomicalTimeContext('not-a-date'), null);
+
+  const baseline = computePiTrajectoryMetrics(
+    SEED_EVENTS.slice(0, 1),
+    SEMIOTIC_MARKERS,
+    computeScenarioProbabilities(SEED_EVENTS.slice(0, 1))
+  );
+  assert.equal(baseline.astronomicalContext, null);
+
+  const datedEvent = { ...SEED_EVENTS[0], timestamp: '2024-03-20T03:06:00Z' };
+  const datedMetrics = computePiTrajectoryMetrics(
+    [datedEvent],
+    SEMIOTIC_MARKERS,
+    computeScenarioProbabilities([datedEvent])
+  );
+  assert.ok(datedMetrics.astronomicalContext);
+  assert.ok(datedMetrics.equationSteps.some((step) => step.id === 'eq-astronomical-time'));
+});
+
 test('computeGreatCircleKm and computeGeodesicArcs accurately calculate spherical spans', () => {
   assert.equal(computeGreatCircleKm(50.1109, 8.6821, 50.1109, 8.6821), 0);
 
@@ -111,7 +147,24 @@ test('computeGreatCircleKm and computeGeodesicArcs accurately calculate spherica
   for (const arc of arcs) {
     assert.ok(arc.distanceKm > 0);
     assert.ok(arc.piPropagationIndex >= 0);
+    assert.ok(Number.isFinite(arc.propagationSpeedKmPerHour));
+    assert.ok(arc.propagationSpeedKmPerHour > 0);
   }
+
+  // Antipodal points exercise the floating-point clamp at the Haversine boundary.
+  const antipodalDistance = computeGreatCircleKm(0, 0, 0, 180);
+  assert.ok(antipodalDistance > 20015 && antipodalDistance < 20016);
+  assert.throws(() => computeGreatCircleKm(91, 0, 0, 0), RangeError);
+  assert.throws(() => computeGreatCircleKm(0, Number.NaN, 0, 0), RangeError);
+
+  const parent = { ...SEED_EVENTS[0], id: 'geometry-parent', elapsedMinutes: 10 };
+  const child = {
+    ...SEED_EVENTS[1],
+    id: 'geometry-child',
+    parentEventId: parent.id,
+    elapsedMinutes: 9,
+  };
+  assert.deepEqual(computeGeodesicArcs([parent, child], null), []);
 });
 
 test('computePlatformImpactMatrix aggregates all 5 platform layers cleanly', () => {
