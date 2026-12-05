@@ -678,31 +678,50 @@ async function marketplaceMyRentals(admin: any, uid: string) {
     (row.runs_remaining === null || Number(row.runs_remaining) > 0)
   );
   const listingIds = [...new Set(active.map((row: any) => row.listing_id))];
-  const listingsResult = listingIds.length
-    ? await admin.from("agent_marketplace_listings")
-        .select("id,public_title,listing_status")
-        .in("id", listingIds)
-    : { data: [], error: null };
-  if (listingsResult.error) return json({ ok: false, error: "Rental listing details could not be loaded." }, 503);
+  const [listingsResult, ledgerResult] = await Promise.all([
+    listingIds.length
+      ? admin.from("agent_marketplace_listings")
+          .select("id,public_title,listing_status")
+          .in("id", listingIds)
+      : { data: [], error: null },
+    listingIds.length
+      ? admin.from("pi_economy_ledger")
+          .select("listing_id,metadata")
+          .eq("pi_uid", uid)
+          .eq("action_type", "marketplace_rental")
+          .in("listing_id", listingIds)
+      : { data: [], error: null },
+  ]);
+  if (listingsResult.error || ledgerResult.error) return json({ ok: false, error: "Rental listing or settlement details could not be loaded." }, 503);
   const listingById = new Map<string, any>((listingsResult.data || []).map((row: any) => [row.id, row]));
+  const settlementByEntitlement = new Map<string, any>(
+    (ledgerResult.data || [])
+      .filter((row: any) => typeof row.metadata?.entitlement_id === "string")
+      .map((row: any) => [row.metadata.entitlement_id, row.metadata])
+  );
 
   return json({
     ok: true,
     rentals: active.filter((row: any) => listingById.get(row.listing_id)?.listing_status === "published")
-      .map((row: any) => ({
-        id: row.id,
-        entitlement_id: row.id,
-        listing_id: row.listing_id,
-        agent_id: row.agent_id,
-        title: listingById.get(row.listing_id)?.public_title || "Rented read-only agent",
-        billing_period: row.billing_period,
-        license: row.license_code,
-        runs_remaining: row.runs_remaining,
-        charged_pfos: String(row.price_pfos),
-        expires_at: row.expires_at,
-        listing_version: row.listing_version,
-        created_at: row.created_at,
-      })),
+      .map((row: any) => {
+        const settlement = settlementByEntitlement.get(row.id) || {};
+        return {
+          id: row.id,
+          entitlement_id: row.id,
+          listing_id: row.listing_id,
+          agent_id: row.agent_id,
+          title: listingById.get(row.listing_id)?.public_title || "Rented read-only agent",
+          billing_period: row.billing_period,
+          license: row.license_code,
+          runs_remaining: row.runs_remaining,
+          charged_pfos: String(row.price_pfos),
+          creator_fpo_earnings: settlement.creator_fpo_earnings || null,
+          platform_fee_fpo: settlement.platform_fee_fpo || null,
+          expires_at: row.expires_at,
+          listing_version: row.listing_version,
+          created_at: row.created_at,
+        };
+      }),
   });
 }
 
