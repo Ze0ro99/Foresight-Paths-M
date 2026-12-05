@@ -130,7 +130,7 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale];
   const storageKey = STORAGE_PREFIX + locale;
   const [steps, setSteps] = useState<PathStep[]>(() => makeDefaultSteps(locale));
-  const [hydrated, setHydrated] = useState(false);
+  const [hydratedLocale, setHydratedLocale] = useState<AppLocale | null>(null);
 
   useEffect(() => {
     let loaded = false;
@@ -147,17 +147,17 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
       // Corrupt or unavailable local storage falls back to a fresh draft.
     }
     if (!loaded) setSteps(makeDefaultSteps(locale));
-    setHydrated(true);
+    setHydratedLocale(locale);
   }, [locale, storageKey]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (hydratedLocale !== locale) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(steps));
     } catch {
       // The editor remains usable when browser storage is disabled or full.
     }
-  }, [hydrated, steps, storageKey]);
+  }, [hydratedLocale, steps, storageKey, locale]);
 
   function updateStep(id: string, patch: Partial<Pick<PathStep, 'title' | 'detail'>>) {
     setSteps((current) => current.map((step) => step.id === id ? { ...step, ...patch } : step));
@@ -226,7 +226,7 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
         ))}
       </div>
 
-      <p className="mt-2 text-[10px] text-slate-500">{copy.maxNodes} {hydrated ? copy.saved : ''}</p>
+      <p className="mt-2 text-[10px] text-slate-500">{copy.maxNodes} {hydratedLocale === locale ? copy.saved : ''}</p>
 
       {steps.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">{copy.empty}</p>
