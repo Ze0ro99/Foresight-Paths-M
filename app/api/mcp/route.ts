@@ -33,6 +33,7 @@ const TEXT_FIELD_LIMITS: Record<string, Record<string, number>> = {
   scenario_snapshots: { title: 240, narrative: 900, horizon: 80, evidence_class: 40 },
   source_registry: { source_key: 80, display_name: 120, source_type: 60, coverage_note: 500 },
   agent_templates: { template_key: 80, name: 120, description: 700, category: 80, capability_level: 40, safety_notes: 700 },
+  agent_catalog_templates: { catalog_key: 100, catalog_kind: 40, category: 80, title: 200, description: 700, compute_tier: 40, pricing_status: 40 },
 };
 
 function sanitizePublicRows(table: string, rows: unknown[]) {
@@ -76,6 +77,15 @@ const DATASETS = {
     select: 'source_key,display_name,source_type,enabled,last_success_at,coverage_note',
     order: 'source_type.asc',
     filters: () => ({ enabled: 'eq.true' }),
+  },
+  get_agent_catalog_drafts: {
+    table: 'agent_catalog_templates',
+    select: 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,testnet_enabled,mainnet_enabled',
+    order: 'ordinal.asc',
+    filters: (args: { catalogKind?: string }) => ({
+      catalog_status: 'eq.available_draft',
+      ...(args.catalogKind ? { catalog_kind: 'eq.' + args.catalogKind } : {}),
+    }),
   },
   get_read_only_agent_templates: {
     table: 'agent_templates',
@@ -288,7 +298,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const datasetArgs = normalized.value as { limit: number; category?: string; evidenceClass?: string };
+      const datasetArgs = normalized.value as { limit: number; category?: string; evidenceClass?: string; catalogKind?: string };
       const filters = dataset.filters(datasetArgs as never) as Record<string, string>;
       const rows = await readPublicDataset(
         dataset.table,
