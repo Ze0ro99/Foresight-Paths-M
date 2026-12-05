@@ -35,5 +35,5 @@ test('active rental entitlements can be restored after the Pioneer signs in agai
   assert.match(edge, /async function marketplaceMyRentals/);
   assert.match(edge, /marketplace_my_rentals/);
   assert.match(edge, /agent_marketplace_rental_entitlements/);
-  assert.match(edge, /creator_fpo_earnings/);
+  assert.match(edge, /creator_pfo_earnings/);
 });
