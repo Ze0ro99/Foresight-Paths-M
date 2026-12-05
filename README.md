@@ -115,6 +115,11 @@ It is **not** a hosted cloud-agent runtime and is not connected to the Vercel ap
 
 See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
+
+## PFO utility economy and Hermes runtime
+
+See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, future PiDEX/tokenization commitments, revenue-funded future withdrawal design, and the heartbeat/task-reward boundary. **PFOs are internal application units, not Pi cryptocurrency.** Purchase and redemption paths must not be advertised as live until their payment, ledger, and release gates are verified.
+
 ## Stack
 
 - Next.js 15, React 19, TypeScript
