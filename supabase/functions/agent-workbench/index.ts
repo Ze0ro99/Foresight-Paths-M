@@ -284,7 +284,7 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
 
     const [listingResult, creatorAssetResult] = await Promise.all([
       admin.from("agent_marketplace_listings")
-        .select("id,agent_id,owner_pi_uid,public_title,listing_status")
+        .select("id,agent_id,owner_pi_uid,public_title,listing_status,current_version")
         .eq("id", requestedListingId)
         .maybeSingle(),
       admin.from("creator_asset_ownership")
@@ -300,7 +300,8 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
     const creatorAsset = creatorAssetResult.data;
     if (!listing || listing.listing_status !== "published" ||
         listing.agent_id !== entitlement.agent_id ||
-        listing.owner_pi_uid !== entitlement.creator_pi_uid) {
+        listing.owner_pi_uid !== entitlement.creator_pi_uid ||
+        Number(listing.current_version) !== Number(entitlement.listing_version)) {
       return json({ ok: false, error: "The rented listing is no longer available." }, 404);
     }
     if (!creatorAsset || creatorAsset.status !== "declared") {
