@@ -25,7 +25,7 @@ Do not assume a missing record means an event did not happen. State when a datas
 ## Browse the 30,000-item draft catalogue
 
 Use `get_agent_catalog_drafts` to discover the three public blueprint families:
-`smart_contract_agent`, `smart_contract`, and `ai_agent`. Request no more than 30 records per call and use the `catalogKind` filter when the user selects a family.
+`smart_contract_agent`, `smart_contract`, and `ai_agent`. Request no more than 30 records per call, use the `catalogKind` filter when the user selects a family, and advance using the returned `nextOffset` until it is `null`.
 
 Every result is a blueprint only. `testnet_enabled` and `mainnet_enabled` are false; `pricing_status` is not an approved price. Translate the selected blueprint into a local specification under `/workspace/foresight-agents/<slug>/`. Do not call it a registered agent, runnable contract, entitlement, or purchased item. Do not try to write to the public catalogue.
 
