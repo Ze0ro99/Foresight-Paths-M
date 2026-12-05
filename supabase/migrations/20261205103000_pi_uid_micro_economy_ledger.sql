@@ -1,0 +1,462 @@
+-- Pi UID-native micro-economy ledger.
+-- PFO is internal utility credit; creator earnings/rewards are FPO-denominated claims.
+-- No Pi payments, FPO minting, withdrawals, transfers, or wallet signing are enabled.
+-- Monetary units:
+--   1 Pi = 10,000,000 Stroops
+--   1 Pi = 10,000 FPO
+--   1 FPO = 10,000 PFO
+--   1 Pi = 100,000,000 PFO
+--   FPO_BURN_BPS = 0
+
+create table if not exists public.user_wallets (
+  pi_uid text primary key check (length(btrim(pi_uid)) between 3 and 160),
+  pfos_balance bigint not null default 0 check (pfos_balance >= 0),
+  fpo_redeemable_earnings numeric(30,8) not null default 0 check (fpo_redeemable_earnings >= 0),
+  approved_prizes_rewards numeric(30,8) not null default 0 check (approved_prizes_rewards >= 0),
+  fpo_locked numeric(30,8) not null default 0 check (fpo_locked >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.treasury_buckets (
+  id boolean primary key default true check (id),
+  operations_compute_gas_pfo numeric(38,10) not null default 0 check (operations_compute_gas_pfo >= 0),
+  permanently_locked_liquidity_pfo numeric(38,10) not null default 0 check (permanently_locked_liquidity_pfo >= 0),
+  community_rewards_pfo numeric(38,10) not null default 0 check (community_rewards_pfo >= 0),
+  research_development_pfo numeric(38,10) not null default 0 check (research_development_pfo >= 0),
+  total_pfos_burned bigint not null default 0 check (total_pfos_burned >= 0),
+  total_fpo_burned numeric(30,8) not null default 0 check (total_fpo_burned = 0),
+  fpo_burn_bps integer not null default 0 check (fpo_burn_bps = 0),
+  updated_at timestamptz not null default now()
+);
+insert into public.treasury_buckets(id) values (true) on conflict (id) do nothing;
+
+create table if not exists public.pi_economy_ledger (
+  id bigint generated always as identity primary key,
+  pi_uid text not null references public.user_wallets(pi_uid),
+  counterparty_pi_uid text references public.user_wallets(pi_uid),
+  action_type text not null check (length(action_type) between 1 and 80),
+  listing_id uuid,
+  idempotency_key uuid not null,
+  pfos_delta bigint not null default 0,
+  fpo_redeemable_delta numeric(30,8) not null default 0,
+  approved_rewards_delta numeric(30,8) not null default 0,
+  treasury_delta jsonb not null default '{}'::jsonb,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  constraint pi_economy_ledger_pi_uid_idempotency_unique unique (pi_uid, idempotency_key)
+);
+
+create index if not exists pi_economy_ledger_pi_uid_created_idx
+  on public.pi_economy_ledger(pi_uid, created_at desc);
+create index if not exists pi_economy_ledger_counterparty_created_idx
+  on public.pi_economy_ledger(counterparty_pi_uid, created_at desc)
+  where counterparty_pi_uid is not null;
+create index if not exists pi_economy_ledger_listing_created_idx
+  on public.pi_economy_ledger(listing_id, created_at desc)
+  where listing_id is not null;
+
+create table if not exists public.agent_marketplace_pfo_pricing (
+  listing_id uuid primary key references public.agent_marketplace_listings(id) on delete cascade,
+  price_pfos bigint not null check (price_pfos > 0),
+  creator_share_bps integer not null default 7000 check (creator_share_bps between 0 and 10000),
+  enabled boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.pi_economy_reward_approvals (
+  approval_reference text primary key check (length(btrim(approval_reference)) between 8 and 160),
+  pi_uid text not null references public.user_wallets(pi_uid),
+  amount_fpo numeric(30,8) not null check (amount_fpo > 0),
+  reward_kind text not null check (reward_kind in ('contest_prize','community_reward','approved_bounty','manual_correction')),
+  approved_by text not null check (length(btrim(approved_by)) between 3 and 160),
+  idempotency_key uuid not null,
+  created_at timestamptz not null default now(),
+  unique (pi_uid, idempotency_key)
+);
+
+alter table public.user_wallets enable row level security;
+alter table public.treasury_buckets enable row level security;
+alter table public.pi_economy_ledger enable row level security;
+alter table public.agent_marketplace_pfo_pricing enable row level security;
+alter table public.pi_economy_reward_approvals enable row level security;
+
+-- The app authenticates with the Pi Platform API and uses Pi UID, not Supabase auth.uid().
+-- No client-side wallet/treasury/ledger reads or writes: the Edge Function verifies Pi
+-- identity first, then reads only the matching Pi UID using its server-only service role.
+revoke all on public.user_wallets from public, anon, authenticated;
+revoke all on public.treasury_buckets from public, anon, authenticated;
+revoke all on public.pi_economy_ledger from public, anon, authenticated;
+revoke all on public.agent_marketplace_pfo_pricing from public, anon, authenticated;
+revoke all on public.pi_economy_reward_approvals from public, anon, authenticated;
+
+create or replace function public.set_agent_marketplace_pfo_price(
+  p_owner_pi_uid text,
+  p_listing_id uuid,
+  p_price_pfos bigint,
+  p_creator_share_bps integer default 7000
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_owner text;
+begin
+  if p_owner_pi_uid is null or length(btrim(p_owner_pi_uid)) not between 3 and 160
+     or p_listing_id is null or p_price_pfos is null or p_price_pfos <= 0
+     or p_creator_share_bps is null or p_creator_share_bps not between 0 and 10000 then
+    raise exception 'INVALID_PFO_PRICING';
+  end if;
+
+  select l.owner_pi_uid into v_owner
+  from public.agent_marketplace_listings as l
+  where l.id = p_listing_id and l.listing_status = 'published'
+  for update;
+
+  if v_owner is null or v_owner is distinct from p_owner_pi_uid then
+    raise exception 'LISTING_NOT_OWNED_OR_NOT_PUBLISHED';
+  end if;
+
+  insert into public.agent_marketplace_pfo_pricing(listing_id, price_pfos, creator_share_bps, enabled)
+  values (p_listing_id, p_price_pfos, p_creator_share_bps, true)
+  on conflict (listing_id) do update set
+    price_pfos = excluded.price_pfos,
+    creator_share_bps = excluded.creator_share_bps,
+    enabled = true,
+    updated_at = now();
+
+  return jsonb_build_object(
+    'ok', true,
+    'listing_id', p_listing_id,
+    'price_pfos', p_price_pfos,
+    'creator_share_bps', p_creator_share_bps,
+    'fpo_burn_bps', 0
+  );
+end
+$function$;
+
+create or replace function public.process_utility_action(
+  p_pi_uid text,
+  p_action_type text,
+  p_cost_pfos bigint,
+  p_idempotency_key uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_ledger_id bigint;
+  v_existing public.pi_economy_ledger%rowtype;
+  v_bucket numeric(38,10);
+begin
+  if p_pi_uid is null or length(btrim(p_pi_uid)) not between 3 and 160
+     or p_idempotency_key is null or p_cost_pfos is null or p_cost_pfos <= 0
+     or p_action_type not in ('agent_create','contract_draft','analysis_run','subscription_preview','agent_compute','storage_compute') then
+    raise exception 'INVALID_UTILITY_ACTION';
+  end if;
+
+  insert into public.user_wallets(pi_uid) values (p_pi_uid)
+  on conflict (pi_uid) do nothing;
+
+  insert into public.pi_economy_ledger(pi_uid, action_type, idempotency_key, metadata)
+  values (p_pi_uid, p_action_type, p_idempotency_key, jsonb_build_object('cost_pfos', p_cost_pfos))
+  on conflict (pi_uid, idempotency_key) do nothing
+  returning id into v_ledger_id;
+
+  if v_ledger_id is null then
+    select * into v_existing
+    from public.pi_economy_ledger
+    where pi_uid = p_pi_uid and idempotency_key = p_idempotency_key;
+    if not found or v_existing.action_type is distinct from p_action_type
+       or v_existing.metadata ->> 'cost_pfos' is distinct from p_cost_pfos::text then
+      raise exception 'IDEMPOTENCY_KEY_REUSED';
+    end if;
+    return jsonb_build_object(
+      'ok', true, 'idempotent', true,
+      'charged_pfos', -v_existing.pfos_delta,
+      'pfos_balance_delta', v_existing.pfos_delta,
+      'fpo_burned', 0,
+      'treasury', v_existing.treasury_delta
+    );
+  end if;
+
+  update public.user_wallets
+  set pfos_balance = pfos_balance - p_cost_pfos,
+      updated_at = now()
+  where pi_uid = p_pi_uid and pfos_balance >= p_cost_pfos;
+  if not found then raise exception 'INSUFFICIENT_PFOS'; end if;
+
+  -- PFOs are internal integer credits. Convert their value to FPO-equivalent
+  -- at 10,000 PFO per FPO; divide every utility fee into exact 25% buckets.
+  v_bucket := p_cost_pfos::numeric * 250000;
+  update public.treasury_buckets
+  set operations_compute_gas_pfo = operations_compute_gas_pfo + v_bucket,
+      permanently_locked_liquidity_pfo = permanently_locked_liquidity_pfo + v_bucket,
+      community_rewards_pfo = community_rewards_pfo + v_bucket,
+      research_development_pfo = research_development_pfo + v_bucket,
+      total_pfos_burned = total_pfos_burned + p_cost_pfos,
+      updated_at = now()
+  where id = true;
+
+  update public.pi_economy_ledger
+  set pfos_delta = -p_cost_pfos,
+      treasury_delta = jsonb_build_object(
+        'operations_compute_gas_fpo', v_bucket,
+        'permanently_locked_liquidity_fpo', v_bucket,
+        'community_rewards_fpo', v_bucket,
+        'research_development_fpo', v_bucket
+      )
+  where id = v_ledger_id;
+
+  return jsonb_build_object(
+    'ok', true, 'idempotent', false,
+    'charged_pfos', p_cost_pfos,
+    'pfos_balance_delta', -p_cost_pfos,
+    'fpo_burned', 0,
+    'treasury_bucket_each_fpo', v_bucket
+  );
+end
+$function$;
+
+create or replace function public.process_marketplace_rental(
+  p_renter_pi_uid text,
+  p_listing_id uuid,
+  p_idempotency_key uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_ledger_id bigint;
+  v_existing public.pi_economy_ledger%rowtype;
+  v_creator_pi_uid text;
+  v_price_pfos bigint;
+  v_creator_share_bps integer;
+  v_creator_earnings_fpo numeric(30,8);
+  v_platform_fee_fpo numeric(30,8);
+  v_bucket_each_fpo numeric(38,10);
+  v_current_balance bigint;
+begin
+  if p_renter_pi_uid is null or length(btrim(p_renter_pi_uid)) not between 3 and 160
+     or p_listing_id is null or p_idempotency_key is null then
+    raise exception 'INVALID_RENTAL_INPUT';
+  end if;
+
+  insert into public.user_wallets(pi_uid) values (p_renter_pi_uid)
+  on conflict (pi_uid) do nothing;
+
+  -- Reserve a unique request key first. Any later failure rolls this row back
+  -- with the transaction, so retries cannot charge twice.
+  insert into public.pi_economy_ledger(pi_uid, action_type, listing_id, idempotency_key, metadata)
+  values (p_renter_pi_uid, 'marketplace_rental', p_listing_id, p_idempotency_key, '{}'::jsonb)
+  on conflict (pi_uid, idempotency_key) do nothing
+  returning id into v_ledger_id;
+
+  if v_ledger_id is null then
+    select * into v_existing
+    from public.pi_economy_ledger
+    where pi_uid = p_renter_pi_uid and idempotency_key = p_idempotency_key;
+    if not found or v_existing.action_type is distinct from 'marketplace_rental'
+       or v_existing.listing_id is distinct from p_listing_id then
+      raise exception 'IDEMPOTENCY_KEY_REUSED';
+    end if;
+    return jsonb_build_object(
+      'ok', true, 'idempotent', true,
+      'listing_id', p_listing_id,
+      'charged_pfos', -v_existing.pfos_delta,
+      'creator_fpo_earnings', v_existing.fpo_redeemable_delta,
+      'platform_fee_fpo', v_existing.metadata ->> 'platform_fee_fpo',
+      'fpo_burned', 0,
+      'treasury', v_existing.treasury_delta
+    );
+  end if;
+
+  select l.owner_pi_uid, p.price_pfos, p.creator_share_bps
+  into v_creator_pi_uid, v_price_pfos, v_creator_share_bps
+  from public.agent_marketplace_listings as l
+  join public.agent_marketplace_pfo_pricing as p on p.listing_id = l.id
+  where l.id = p_listing_id
+    and l.listing_status = 'published'
+    and p.enabled = true
+  for update of l, p;
+
+  if v_creator_pi_uid is null or v_price_pfos is null then
+    raise exception 'LISTING_NOT_AVAILABLE_FOR_PFO_RENTAL';
+  end if;
+  if v_creator_pi_uid = p_renter_pi_uid then raise exception 'CREATOR_CANNOT_RENT_OWN_LISTING'; end if;
+
+  v_creator_earnings_fpo := round(v_price_pfos::numeric * v_creator_share_bps / 100000000, 8);
+  v_platform_fee_fpo := round(v_price_pfos::numeric * (10000 - v_creator_share_bps) / 100000000, 8);
+  v_bucket_each_fpo := round(v_platform_fee_fpo / 4, 10);
+
+  update public.user_wallets
+  set pfos_balance = pfos_balance - v_price_pfos,
+      updated_at = now()
+  where pi_uid = p_renter_pi_uid and pfos_balance >= v_price_pfos
+  returning pfos_balance into v_current_balance;
+  if not found then raise exception 'INSUFFICIENT_PFOS'; end if;
+
+  insert into public.user_wallets(pi_uid, fpo_redeemable_earnings)
+  values (v_creator_pi_uid, v_creator_earnings_fpo)
+  on conflict (pi_uid) do update set
+    fpo_redeemable_earnings = public.user_wallets.fpo_redeemable_earnings + excluded.fpo_redeemable_earnings,
+    updated_at = now();
+
+  update public.treasury_buckets
+  set operations_compute_gas_pfo = operations_compute_gas_pfo + v_bucket_each_fpo,
+      permanently_locked_liquidity_pfo = permanently_locked_liquidity_pfo + v_bucket_each_fpo,
+      community_rewards_pfo = community_rewards_pfo + v_bucket_each_fpo,
+      research_development_pfo = research_development_pfo + v_bucket_each_fpo,
+      total_pfos_burned = total_pfos_burned + v_price_pfos,
+      updated_at = now()
+  where id = true;
+
+  update public.pi_economy_ledger
+  set counterparty_pi_uid = v_creator_pi_uid,
+      pfos_delta = -v_price_pfos,
+      fpo_redeemable_delta = v_creator_earnings_fpo,
+      treasury_delta = jsonb_build_object(
+        'operations_compute_gas_fpo', v_bucket_each_fpo,
+        'permanently_locked_liquidity_fpo', v_bucket_each_fpo,
+        'community_rewards_fpo', v_bucket_each_fpo,
+        'research_development_fpo', v_bucket_each_fpo
+      ),
+      metadata = jsonb_build_object(
+        'price_pfos', v_price_pfos,
+        'creator_share_bps', v_creator_share_bps,
+        'creator_fpo_earnings', v_creator_earnings_fpo,
+        'platform_fee_fpo', v_platform_fee_fpo,
+        'fpo_burn_bps', 0
+      )
+  where id = v_ledger_id;
+
+  return jsonb_build_object(
+    'ok', true, 'idempotent', false,
+    'listing_id', p_listing_id,
+    'charged_pfos', v_price_pfos,
+    'creator_fpo_earnings', v_creator_earnings_fpo,
+    'platform_fee_fpo', v_platform_fee_fpo,
+    'fpo_burned', 0,
+    'pfos_burned', v_price_pfos,
+    'treasury_bucket_each_fpo', v_bucket_each_fpo,
+    'pfos_balance', v_current_balance
+  );
+end
+$function$;
+
+create or replace function public.approve_pi_fpo_reward(
+  p_pi_uid text,
+  p_amount_fpo numeric,
+  p_reward_kind text,
+  p_approval_reference text,
+  p_approved_by text,
+  p_idempotency_key uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_ledger_id bigint;
+  v_existing public.pi_economy_ledger%rowtype;
+begin
+  if p_pi_uid is null or length(btrim(p_pi_uid)) not between 3 and 160
+     or p_amount_fpo is null or p_amount_fpo <= 0 or p_amount_fpo <> round(p_amount_fpo,8)
+     or p_reward_kind not in ('contest_prize','community_reward','approved_bounty','manual_correction')
+     or p_approval_reference is null or length(btrim(p_approval_reference)) not between 8 and 160
+     or p_approved_by is null or length(btrim(p_approved_by)) not between 3 and 160
+     or p_idempotency_key is null then
+    raise exception 'INVALID_APPROVED_REWARD';
+  end if;
+
+  insert into public.user_wallets(pi_uid) values (p_pi_uid)
+  on conflict (pi_uid) do nothing;
+
+  insert into public.pi_economy_reward_approvals(
+    approval_reference, pi_uid, amount_fpo, reward_kind, approved_by, idempotency_key
+  ) values (
+    p_approval_reference, p_pi_uid, p_amount_fpo, p_reward_kind, p_approved_by, p_idempotency_key
+  )
+  on conflict do nothing;
+
+  if not found then
+    select * into v_existing
+    from public.pi_economy_ledger
+    where pi_uid = p_pi_uid and idempotency_key = p_idempotency_key;
+    if found and v_existing.action_type = 'approved_prize_reward'
+       and v_existing.approved_rewards_delta = p_amount_fpo
+       and v_existing.metadata ->> 'approval_reference' = p_approval_reference then
+      return jsonb_build_object('ok', true, 'idempotent', true, 'approved_reward_fpo', p_amount_fpo);
+    end if;
+    raise exception 'REWARD_APPROVAL_REFERENCE_ALREADY_USED';
+  end if;
+
+  insert into public.pi_economy_ledger(
+    pi_uid, action_type, idempotency_key, approved_rewards_delta, metadata
+  ) values (
+    p_pi_uid, 'approved_prize_reward', p_idempotency_key, p_amount_fpo,
+    jsonb_build_object('approval_reference', p_approval_reference, 'reward_kind', p_reward_kind, 'approved_by', p_approved_by)
+  );
+
+  update public.user_wallets
+  set approved_prizes_rewards = approved_prizes_rewards + p_amount_fpo,
+      updated_at = now()
+  where pi_uid = p_pi_uid;
+
+  return jsonb_build_object('ok', true, 'idempotent', false, 'approved_reward_fpo', p_amount_fpo);
+end
+$function$;
+
+create or replace function public.get_pi_economy_wallet_summary(
+  p_pi_uid text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_wallet public.user_wallets%rowtype;
+begin
+  if p_pi_uid is null or length(btrim(p_pi_uid)) not between 3 and 160 then
+    raise exception 'INVALID_PI_UID';
+  end if;
+
+  select * into v_wallet from public.user_wallets where pi_uid = p_pi_uid;
+  if not found then
+    return jsonb_build_object(
+      'pi_uid', p_pi_uid, 'pfos_balance', 0,
+      'fpo_redeemable_earnings', 0, 'approved_prizes_rewards', 0,
+      'fpo_locked', 0, 'claimable_mainnet_fpo', 0,
+      'fpo_burn_bps', 0, 'fpo_minting_enabled', false,
+      'withdrawal_enabled', false
+    );
+  end if;
+
+  return jsonb_build_object(
+    'pi_uid', p_pi_uid,
+    'pfos_balance', v_wallet.pfos_balance,
+    'fpo_redeemable_earnings', v_wallet.fpo_redeemable_earnings,
+    'approved_prizes_rewards', v_wallet.approved_prizes_rewards,
+    'fpo_locked', v_wallet.fpo_locked,
+    'claimable_mainnet_fpo', v_wallet.fpo_redeemable_earnings + v_wallet.approved_prizes_rewards,
+    'fpo_burn_bps', 0,
+    'fpo_minting_enabled', false,
+    'withdrawal_enabled', false
+  );
+end
+$function$;
+
+revoke all on function public.set_agent_marketplace_pfo_price(text,uuid,bigint,integer) from public, anon, authenticated;
+revoke all on function public.process_utility_action(text,text,bigint,uuid) from public, anon, authenticated;
+revoke all on function public.process_marketplace_rental(text,uuid,uuid) from public, anon, authenticated;
+revoke all on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) from public, anon, authenticated;
+revoke all on function public.get_pi_economy_wallet_summary(text) from public, anon, authenticated;
+grant execute on function public.set_agent_marketplace_pfo_price(text,uuid,bigint,integer) to service_role;
+grant execute on function public.process_utility_action(text,text,bigint,uuid) to service_role;
+grant execute on function public.process_marketplace_rental(text,uuid,uuid) to service_role;
+grant execute on function public.approve_pi_fpo_reward(text,numeric,text,text,text,uuid) to service_role;
+grant execute on function public.get_pi_economy_wallet_summary(text) to service_role;
