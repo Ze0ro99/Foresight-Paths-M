@@ -73,10 +73,12 @@ jobs:
           export PI_APP_VALIDATION_KEY="fixture-validation-key"
           export SUPABASE_SECRET_KEY="fixture-supabase-secret"
           export GEMINI_API_KEY="fixture-gemini-api-key"
+          export GH_FALLBACK_PINETWORK_API_KEY="fixture-pi-network-api-key"
+          export GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED="false"
           bash scripts/sync-vercel-secrets-to-cloudflare.sh
           secrets_file="$(sed -n 's/^file=//p' "$GITHUB_OUTPUT")"
           test -s "$secrets_file"
-          jq -e '.PI_APP_SESSION_SECRET and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY' "$secrets_file" >/dev/null
+          jq -e '.PI_APP_SESSION_SECRET and .PI_APP_VALIDATION_KEY and .SUPABASE_SECRET_KEY and .GEMINI_API_KEY and .PINETWORK_API_KEY and .PI_MAINNET_PAYMENTS_ENABLED == "false"' "$secrets_file" >/dev/null
           for name in PI_APP_SESSION_SECRET PI_APP_VALIDATION_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY; do
             grep -q "^${name}<<ghadelimiter_" "$GITHUB_ENV"
           done
