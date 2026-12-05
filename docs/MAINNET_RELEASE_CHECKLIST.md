@@ -66,4 +66,4 @@ The receiving address is the approved Incoming Multisig wallet connected to this
 
 ## Release decision
 
-Do not label the new main commit as released until the SHA-256-safe prebuilt Production workflow promotes it, verifies the canonical domain, and the release workflow publishes the matching tag. Keep financial flags closed until the approved Incoming Multisig address and the complete live U2A flow are verified.
+The currently merged main commit `760eec6` is deployed on the canonical Production domain. Do not label version `1.0.2` as released until the version-bump PR is merged, its exact commit is promoted by the SHA-256-safe prebuilt workflow, the canonical domain passes smoke tests, and the release workflow publishes `v1.0.2`. Keep financial flags closed until the approved Incoming Multisig address and complete live U2A flow are verified.
