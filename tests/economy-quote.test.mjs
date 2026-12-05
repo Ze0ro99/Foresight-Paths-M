@@ -31,7 +31,7 @@ test('micro action quote allocates internal PFOs without producing a Pi-equivale
 
 test('micro-economy UI labels internal units and never renders a Pi or exchange-rate equivalent', () => {
   assert.match(panel, /internal accounting units/i);
-  assert.doesNotMatch(panel, /exactPi|Pi-equivalent display|formatIntegerUnits\\(actionQuote\\.costPfos,\\s*8\\).*Pi/i);
+  assert.doesNotMatch(panel, /exactPi|Pi-equivalent display|formatIntegerUnits\(actionQuote\.costPfos,\s*8\).*Pi/i);
 });
 
 test('rental settlement burns PFOs internally, grants only creator rental entitlement, and never burns FPO', () => {
@@ -47,7 +47,7 @@ test('rental settlement burns PFOs internally, grants only creator rental entitl
 test('rental ledger keeps listing IDs separate from idempotency keys', () => {
   assert.match(migration, /listing_id text/i);
   assert.match(migration, /p_idempotency_key text/i);
-  assert.match(migration, /on conflict \\(reference_id\\)/i);
+  assert.match(migration, /on conflict \(reference_id\)/i);
   assert.match(migration, /'idempotent',true/i);
   assert.match(migration, /Idempotency key is already used for a different rental request/i);
 });
