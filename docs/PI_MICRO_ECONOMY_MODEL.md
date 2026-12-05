@@ -54,3 +54,30 @@ This migration is a proposed production schema and is not applied to the live Su
 There is no end-user PFO top-up path in this change. Any future purchase/grant adapter must be tied to a verified and completed Pi transaction or an independently approved reward, then audited separately. The FPO token contract, issuer, asset code, total supply, trustlines, mint authority, treasury custody, and legal controls must be reviewed before enabling FPO claims or withdrawals.
 
 Real Pi U2A checkout, A2U withdrawals, automatic renewals, wallet signing, AMM settlement, and x402 are not enabled by this model. Real Pi payments must remain behind their existing independent approval gates and pass a full Pi Browser end-to-end test first.
+
+
+## Versioned marketplace pricing and runtime access
+
+PFO pricing is kept separate from the legacy Pi/Stroops compatibility column. Each publication writes a version-specific record to agent_marketplace_pfo_pricing_history, and the rental entitlement records the listing version and price that were purchased. Existing PI/Stroops listings are not automatically converted; a creator must republish with an explicit FPO/PFO price.
+
+A rental is accepted only when:
+- The creator has a declared ownership record for the agent.
+- The creator explicitly grants the third_party_rental permission.
+- The listing is published and the PFO price is enabled.
+- The renter has enough PFO balance.
+- The listing is not the renter's own listing.
+
+PFO settlement and entitlement creation occur in the same Postgres transaction. A per_run entitlement permits one run. weekly and monthly entitlements remain valid for 7 and 30 days. The run endpoint rechecks the creator's current permission, verifies the same listing version and an explicitly Mainnet-enabled read-only prototype/demo template, and atomically consumes a per_run entitlement before writing a simulation run. Revoking creator permission or publishing a new listing version stops the old entitlement from running; that does not automatically refund PFOs.
+
+Active entitlement receipts are reloaded after sign-in. The runtime does not expose the creator's private mission or source definition to the renter. Only the published capability metadata and a bounded read-only analysis are exposed.
+
+## Approved internal PFO awards
+
+The service-only grant_approved_pfos_reward RPC can credit internal PFO awards against a unique approval reference, approver identity, reward category, and idempotency key. It is not exposed to the browser and does not issue FPO. The PFO purchase path through completed Pi U2A payments has deliberately not been connected while real payment approval and Pi Browser end-to-end testing remain pending.
+
+## Remaining integration gates
+
+- process_utility_action is present as an atomic/idempotent ledger RPC, but agent creation, contract drafting, and analysis actions do not yet charge it. The platform owner must approve a PFO cost schedule/compute-unit price model before wiring those charges; this branch does not invent per-action fees.
+- No public PFO top-up API exists. Credits can only come from a separately approved service-side internal award until the Pi U2A purchase flow is enabled.
+- No FPO token minting, issuer, trustline, transfer or withdrawal operation is enabled.
+- The SQL migration is proposed for review and has not been applied to production Supabase.
