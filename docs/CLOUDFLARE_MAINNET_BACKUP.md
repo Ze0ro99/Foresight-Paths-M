@@ -32,7 +32,7 @@ Required/expected names from the Mainnet app include:
 - `PI_MAINNET_APP_ENABLED`
 - `PI_SANDBOX_MODE` = `false`
 - `NEXT_PUBLIC_PI_SANDBOX_MODE` = `false`
-- `PI_APP_SESSION_SECRET` (generated once for the isolated Cloudflare hostname at first bootstrap; kept as a Worker secret and preserved on later versions)
+- `PI_APP_SESSION_SECRET` (generated only when the Worker secret-name inventory shows it is missing; otherwise the existing Cloudflare secret is preserved)
 - `PI_APP_VALIDATION_KEY` (injected from Vercel Production where available; GitHub Actions fallback supported; single line)
 - `PINETWORK_API_KEY` (optional Vercel Production Secret, with GitHub Actions fallback)
 - `SUPABASE_URL`
