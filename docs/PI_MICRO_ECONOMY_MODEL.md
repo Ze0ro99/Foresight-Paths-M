@@ -76,7 +76,7 @@ A sale is one database transaction:
 - Transfer the saved-agent `owner_pi_uid`, ownership declaration, and listing to the buyer; increment the listing version.
 - Revoke and remove the seller's previous purpose-specific permissions. The buyer must separately register/confirm the transferred saved-agent record and grant any new rental or sale permissions.
 
-If the saved agent's template, name, or mission changes after its ownership snapshot is attested, a database trigger changes the ownership record to `disputed`, revokes all current permissions, and disables the sale listing. The owner must register the changed snapshot and explicitly grant new permissions before sale or rental can resume.
+If the saved agent's template, name, or mission changes after its ownership snapshot is attested, a database trigger changes the ownership record to `disputed`, revokes all current permissions, and disables the sale listing. The owner can re-register the changed snapshot from Creator Rights, then must explicitly grant new permissions before sale or rental can resume.
 
 The transfer concerns the saved-agent application record only. It is not proof of legal authorship, a copyright or source-code assignment, a Pi payment, or an on-chain asset transfer. PFOs are burned from the buyer's internal balance; the seller's value is credited as an internal PFO accounting claim. PFO top-up, transfer between accounts, on-chain minting, and withdrawal remain unavailable.
 
