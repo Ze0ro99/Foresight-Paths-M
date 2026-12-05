@@ -24,7 +24,7 @@ The public observatory, basic public news/global-signal data and passive URL ins
 
 Apply `supabase/migrations/202612040001_mainnet_pi_monthly_entitlements.sql` to the dedicated Mainnet Supabase project. It creates private payment and entitlement records, enables RLS, denies anon/authenticated table access, and exposes only service-role RPCs. The grant RPC is idempotent by payment ID and txid, locks per Pi UID, and extends an existing unexpired entitlement by 30 days.
 
-The migration has **not** been confirmed as applied by the connected Supabase session. Reauthorize the Supabase project or apply this exact migration in the Supabase SQL Editor, then verify the `pi_subscription_ledger_ready` RPC. Do not enable checkout until this succeeds.
+The migration `202612040001_mainnet_pi_monthly_entitlements` was applied successfully to the Mainnet project `zbnhrfndkonltgvwsiev`. The `pi_subscription_ledger_ready()` RPC and the production `/api/pi/feature-readiness` endpoint confirm that the entitlement ledger is reachable. The separate creator-rights migration is also applied. This is schema readiness only: it does not imply that payment flags are enabled or that a real transaction has completed.
 
 ## Payment release requirements
 
@@ -47,12 +47,14 @@ Never test with real Mainnet funds without an explicit owner-approved test and a
 
 ## GitHub Actions and Cloudflare
 
-Required GitHub Actions secrets:
-- `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN`
+Required GitHub Actions secrets for the primary Vercel production workflow:
 - `VERCEL_TOKEN`
 
-The Vercel CLI authenticates and downloads project settings, but it intentionally replaces Vercel Sensitive environment-variable values with `[SENSITIVE]` placeholders. Therefore those downloaded files cannot be used to transfer Vercel secrets to Cloudflare. Cloudflare backup remains disabled by default and must not be enabled until these runtime values are separately provisioned as GitHub Actions secrets:
+Optional Cloudflare backup secrets (needed only after explicitly enabling the Worker backup):
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`
+
+The Vercel CLI authenticates and downloads project settings, but it intentionally replaces Vercel Sensitive environment-variable values with `[SENSITIVE]` placeholders. Therefore those downloaded files cannot be used to transfer Vercel secrets to Cloudflare. Cloudflare backup is optional and currently disabled by default through `CLOUDFLARE_BACKUP_DEPLOY_ENABLED`. It is not needed for Vercel production and must not be enabled until these runtime values are separately provisioned as GitHub Actions secrets:
 - `PI_APP_SESSION_SECRET`
 - `PI_APP_VALIDATION_KEY`
 - `SUPABASE_SECRET_KEY`
@@ -60,6 +62,8 @@ The Vercel CLI authenticates and downloads project settings, but it intentionall
 
 Optional until checkout is approved:
 - `PINETWORK_API_KEY`
+
+The Vercel Production project already has a Sensitive `PI_APP_SESSION_SECRET` value. Its value is deliberately masked. The production feature-readiness response confirms it is present and at least 32 characters, so it does not need to be retrieved or rotated for Vercel. Only an intentionally enabled Cloudflare backup needs a separately provisioned matching GitHub secret; rotating it invalidates existing encrypted app sessions.
 
 Set the Actions variable `CLOUDFLARE_BACKUP_DEPLOY_ENABLED=true` only after the above secrets are present and the separate Worker has passed its first deployment smoke test.
 
@@ -88,13 +92,7 @@ Cloudflare versions separate upload from production traffic assignment; a failed
 
 ## Pi Browser production URL
 
-Pi Browser routes the app through the exact Production URL configured in the Pi Developer Portal. After the stable Cloudflare Worker is live and all route checks pass:
-
-1. Open the Mainnet app in the Pi Developer Portal.
-2. Change its Production URL to the verified Cloudflare Worker URL.
-3. Verify that `https://<worker-host>/validation-key.txt` still serves the exact portal validation key, then re-run domain verification if requested.
-4. Test the app in Pi Browser: home load, sign-in, privacy page, public data, app URL inspection, and the payment flow only after payment gates are enabled.
-5. Keep Vercel deployed as a fallback until Cloudflare and Pi Browser have passed the same checks.
+Pi Browser routes the app through the exact Production URL configured in the Pi Developer Portal. Do not change the Pi Developer Portal Production URL to Cloudflare as part of the current release. Vercel remains the canonical production host. A future Cloudflare backup migration requires an explicit owner decision, successful Worker deployment, exact validation-key and route checks, Pi Browser verification, and a separately approved Developer Portal URL change.
 
 The ChatGPT-connected session cannot edit the Pi Developer Portal; this final URL and domain verification must be performed by the app owner.
 
@@ -105,3 +103,12 @@ The ChatGPT-connected session cannot edit the Pi Developer Portal; this final UR
 - A health response marked configured is not proof of real Pi authentication or a successful payment.
 - A successful payment approval is not settlement.
 - No premium entitlement is active until the payment is completed by Pi and the database grant RPC succeeds.
+
+
+## Verified Production status — 2026-12-05
+
+- Canonical Vercel deployment: `dpl_7GyiR1TyR9TrJW5dPkeqPL9Sjmu5` (commit `760eec6...`), and the release-preparation pipeline subsequently published `v1.0.2` after deploying the versioned commit.
+- `/api/pi/feature-readiness` reports `piSession.configured=true`, `monthlySubscription.ledgerReady=true`, and `creatorRights.registryReady=true`.
+- `PI_APP_SESSION_SECRET` is already working in Vercel runtime. It is an application-cookie encryption secret, not a Pi wallet seed or Server API Key.
+- The app's approved Incoming Multisig receiving address has not yet been configured in `PI_APP_WALLET_ADDRESS`; Mainnet payments stay disabled until the Developer Portal address is supplied/verified and an end-to-end U2A payment test succeeds.
+- This pass is one-time U2A, manual renewal, 0.0001 Pi/30 days; it is not recurring billing and does not invoke the native Testnet subscription contract.
