@@ -82,3 +82,28 @@ export const MARKETPLACE_BILLING_PERIODS = Object.freeze(['per_run','weekly','mo
 export const MARKETPLACE_LICENSES = Object.freeze([
   'rental_access_only','personal_use_rental','commercial_use_rental',
 ]);
+
+export function parsePfos(value) {
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,18})$/.test(value)) return null;
+  try {
+    const amount = BigInt(value);
+    return amount > 0n && amount <= MAX_INT64 ? amount.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function formatPfosAsFpo(value) {
+  const parsed = parsePfos(value);
+  if (parsed === null) return null;
+  const amount = BigInt(parsed);
+  const whole = amount / 10000n;
+  const remainder = amount % 10000n;
+  if (remainder === 0n) return whole.toString();
+  return whole.toString() + '.' + remainder.toString().padStart(4, '0').replace(/0+$/, '');
+}
+
+export function parseCreatorShareBps(value) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) return null;
+  return value * 100;
+}
