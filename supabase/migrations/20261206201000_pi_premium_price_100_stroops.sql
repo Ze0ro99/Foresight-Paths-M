@@ -183,3 +183,26 @@ $function$;
 
 revoke all on function public.grant_pi_monthly_subscription(text,text,text,text,bigint,text) from public, anon, authenticated;
 grant execute on function public.grant_pi_monthly_subscription(text,text,text,text,bigint,text) to service_role;
+
+
+create or replace function public.pi_subscription_ledger_ready()
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $function$
+  select
+    pg_catalog.to_regclass('public.pi_subscription_entitlements') is not null
+    and pg_catalog.to_regclass('public.pi_subscription_payments') is not null
+    and pg_catalog.to_regclass('public.pi_subscription_payment_intents') is not null
+    and exists (
+      select 1 from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+        and p.proname = 'record_pi_subscription_payment_intent'
+        and pg_catalog.pg_get_function_identity_arguments(p.oid) =
+          'p_pi_uid text, p_payment_id text, p_status text, p_txid text, p_wallet_address text, p_metadata jsonb, p_amount_stroops bigint'
+    );
+$function$;
+revoke all on function public.pi_subscription_ledger_ready() from public, anon, authenticated;
+grant execute on function public.pi_subscription_ledger_ready() to service_role;
