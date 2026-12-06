@@ -65,19 +65,22 @@ Do not replace this with a wrapper SDK or trust browser-supplied UID/username as
 
 - Production Mainnet must continue using `sandbox: false`.
 - Use the separate Testnet application and its own URL/credentials for Sandbox/Staging tests. Do not make the Mainnet app a Testnet app.
-- Do not add the payments scope, call `Pi.createPayment`, enable A2U, sign wallet transactions, transfer funds, activate paid entitlements, or enable x402 settlement as part of identity onboarding.
-- The current Mainnet release is identity-only and payment flags remain disabled.
-- Never paste an app-wallet seed/passphrase/private signing key into ChatGPT, a coding-agent prompt, GitHub, a config file, or browser variables.
-- Complete App Wallet Keypair creation and Connect App Wallet only within the official Pi Developer Portal. Incoming Multisig is a separate approval step before a future U2A payment release.
+- Keep ordinary Pi sign-in username-only. The separate Premium checkout requests `username` + `payments` only after the Pioneer explicitly chooses to pay; never request payment scope during passive navigation.
+- The Production app has a configured/enabled U2A flow for one 0.0001 Pi / 30-day Premium pass (manual renewal), with server approval, completion/read-back and idempotent private payment/entitlement ledgers. The first real Pioneer Pi Browser transaction remains unverified.
+- A2U payout, outgoing wallet, signing, transfers, PFO top-up, PFO marketplace settlement and x402 settlement remain disabled. Do not confuse the Incoming Wallet with an Outgoing Wallet.
+- Never paste an app-wallet seed/passphrase/private signing key into ChatGPT, a coding-agent prompt, GitHub, a config file, or browser variables. Complete custody and wallet-key operations only within the official Pi Developer Portal.
 
 ## Release status and prerequisites
 
-At the time of this configuration:
+Verified on 2026-12-06:
 
-- GitHub Actions passed the latest reviewed branch commit before adding this MCP setup.
-- Vercel had no READY deployment for the current branch head because Git source cloning failed before application build; the free-tier daily deployment limit had also been reached.
-- Therefore, Pi domain ownership verification and live `/validation-key.txt` verification cannot yet be completed against a successful live deployment.
-- After Vercel provides a READY deployment for the exact CI-passed commit, use that stable HTTPS production origin in the existing Mainnet app and finish the official domain verification checklist.
+- Latest merged code is PR #85 at commit `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`.
+- Mainnet CI passed 377 tests, 0 failures; dependency audit, lint, TypeScript, Deno Edge Function checks and Next.js production build passed. The official SoloHost validator was skipped.
+- Vercel Production deployment for the exact commit is READY; staged smoke tests, promotion and canonical-domain post-promotion smoke tests passed.
+- Cloudflare backup Worker was independently built, candidate-tested, promoted and smoke-tested on the exact source SHA. Vercel remains the canonical Pi Developer Portal origin.
+- Public Production readiness confirms U2A checkout configuration/ledger ready; it explicitly does not claim the first live Pi Browser transaction was verified.
+- Agent profile and catalogue JSON import/export are deployed; agent profiles are read-only eligible templates, smart-contract/agent catalogue bundles are draft references only.
+- See [Mainnet Production Evidence](MAINNET_PRODUCTION_EVIDENCE_2026-12-06.md) for the exact commit, deployment, endpoint checks and remaining owner-side transaction test.
 
 ## Official Pi sources
 
