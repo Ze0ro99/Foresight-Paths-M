@@ -49,7 +49,7 @@ test('rejects values that cannot be represented as whole stroops', () => {
 test('price migration allows the new 100 stroops and preserves historical 1,000 stroop records', () => {
   const migration = readFileSync(new URL('../supabase/migrations/20261206201000_pi_premium_price_100_stroops.sql', import.meta.url), 'utf8');
   assert.match(migration, /check \(amount_stroops in \(100, 1000\)\)/);
-  assert.match(migration, /p_amount_stroops not in \(100, 1000\\)/);
+  assert.match(migration, /p_amount_stroops not in \(100, 1000\)/);
   assert.match(migration, /p_amount_stroops bigint/);
   assert.match(migration, /grant execute on function public\.record_pi_subscription_payment_intent[\s\S]*to service_role/i);
 });
