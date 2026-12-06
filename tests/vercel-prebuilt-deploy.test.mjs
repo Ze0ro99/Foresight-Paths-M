@@ -32,19 +32,19 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
 });
 
 test('automatic branch pushes do not create Vercel Previews; Preview requires explicit dispatch', () => {
-  assert.match(workflow, /push:\\s+branches:\\s+- main/);
-  assert.doesNotMatch(workflow, /branches:\\s+- '\*\*'/);
-  assert.doesNotMatch(workflow, /github\.event_name == 'push' && github\.ref_name != 'main'/);
-  assert.match(workflow, /github\.event_name == 'workflow_dispatch' && inputs\.deployment_target == 'preview'/);
-  assert.match(workflow, /this exact branch commit has no successful pull-request CI run/);
-  assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
+  assert.ok(workflow.includes("push:\\n  branches:\\n    - main"));
+  assert.ok(!workflow.includes("      - '**'"));
+  assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
+  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
+  assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
+  assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
 });
 
 test('manual branch Previews coalesce by branch ref and cancel superseded Preview jobs only', () => {
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
-  assert.match(workflow, /cancel-in-progress: \\$\\{\\{ github\.event_name == 'workflow_dispatch' && inputs\.deployment_target == 'preview' \\}\\}/);
-  assert.match(workflow, /foresight-mainnet-production-deploy/);
-  assert.doesNotMatch(workflow, /foresight-mainnet-preview-\{0\}', github\.sha/);
+  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' }}"));
+  assert.ok(workflow.includes("'foresight-mainnet-production-deploy'"));
+  assert.ok(!workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
 });
 
 test('manual Preview deploy validates the exact pull-request CI SHA and uses preview environment only', () => {
