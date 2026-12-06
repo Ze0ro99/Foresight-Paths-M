@@ -34,10 +34,13 @@ test('analysis history allow-list stores bounded report fields and omits raw coo
   });
 
   assert.equal(result.title.length, 240);
-  assert.match(result.summary, /credential redacted/);
-  assert.match(result.summary, /email redacted/);
-  assert.match(result.summary, /coordinates redacted/);
-  assert.doesNotMatch(result.summary, /sk-0123456789|owner@example\.test|31\.9500|35\.9100/);
+  assert.ok(result.summary.includes('credential redacted'));
+  assert.ok(result.summary.includes('email redacted'));
+  assert.ok(result.summary.includes('coordinates redacted'));
+  assert.equal(result.summary.includes('sk-0123456789'), false);
+  assert.equal(result.summary.includes('owner@example.test'), false);
+  assert.equal(result.summary.includes('31.9500'), false);
+  assert.equal(result.summary.includes('35.9100'), false);
   assert.equal(result.coordinates.city, 'Amman');
   assert.equal(result.coordinates.regionCode, 'JO');
   assert.equal('lat' in result.coordinates, false);
