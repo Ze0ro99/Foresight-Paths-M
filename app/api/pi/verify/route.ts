@@ -18,11 +18,10 @@ function noStore(body: unknown, status = 200) {
 
 export async function GET() {
   const readiness = getPiGatewayReadiness();
-  const [subscriptionLedgerReady, paymentEvidence] = await Promise.all([
-    isPiSubscriptionLedgerReady().catch(() => false),
-    getCompletedMainnetPaymentEvidence(),
-  ]);
-  const paymentsEnabled = readiness.paymentsEnabled && subscriptionLedgerReady;
+  const paymentsEnabled = readiness.paymentsEnabled && await isPiSubscriptionLedgerReady();
+  const paymentEvidence = paymentsEnabled
+    ? await getCompletedMainnetPaymentEvidence()
+    : { checked: false, verified: false, completedAt: null };
   return noStore({
     service: 'Pi identity',
     network: 'Pi Network',
