@@ -152,7 +152,10 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Validate SoloHost Hermes package with the official validator
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/hermes-readonly-mcp'
+        if: |
+          (github.event_name == 'pull_request' &&
+           github.event.pull_request.head.repo.full_name == github.repository) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
           curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
           python3 /tmp/validate_solohost.py solohost/hermes
