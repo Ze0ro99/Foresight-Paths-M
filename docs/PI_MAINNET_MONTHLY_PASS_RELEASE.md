@@ -4,8 +4,9 @@
 
 - The Production Incoming Wallet is owner-reported connected and verified in the Pi Developer Portal; Vercel Production has the public receiving address and server API key configured.
 - Mainnet U2A and entitlement flags are enabled for the one-time Premium pass; the payment-intent ledger and Supabase readiness RPC are applied and verified.
-- The public readiness endpoint reports `checkoutEnabled=true`, no missing configuration and `livePiBrowserTransactionVerified=false`.
-- The first live Pioneer Pi Browser transaction is still required. This is the only remaining step to verify the end-to-end handshake and first entitlement grant.
+- A completed Mainnet U2A subscription purchase and its matching active 30-day entitlement are recorded in the production Supabase ledger on 2026-12-06. The entitlement expiry recorded by the database is 2027-01-05 02:08:16 UTC. Payment IDs, transaction IDs and Pioneer UIDs are intentionally excluded from this document.
+- This proves the payment-completion and entitlement-grant path for one purchase. It does not by itself verify public Discover listing, every Pi Browser device/session, every paid API, or external service availability.
+- Pi Developer Portal listing / production URL ownership remains an owner-side check. Confirm the exact production URL in the portal and open that listing in Pi Browser for the final delivery check.
 - PFO top-up/credits, marketplace PFO settlement and A2U payouts are separate and remain disabled; Premium U2A does not credit PFO.
 
 ## Product contract
@@ -32,18 +33,22 @@ The public observatory, basic public news/global-signal data and passive URL ins
 
 Apply `supabase/migrations/202612040001_mainnet_pi_monthly_entitlements.sql` to the dedicated Mainnet Supabase project. It creates private payment and entitlement records, enables RLS, denies anon/authenticated table access, and exposes only service-role RPCs. The grant RPC is idempotent by payment ID and txid, locks per Pi UID, and extends an existing unexpired entitlement by 30 days.
 
-The monthly entitlement and payment-intent migrations are applied to Mainnet project `zbnhrfndkonltgvwsiev`. The payment-intent table has RLS enabled; anon/authenticated cannot execute its service-role RPC; `pi_subscription_ledger_ready()` reports true. Production `/api/pi/feature-readiness` reports U2A checkout enabled and no missing configuration. This is still not evidence that a Pioneer has completed the first real Pi Browser transaction.
+The monthly entitlement and payment-intent migrations are applied to Mainnet project `zbnhrfndkonltgvwsiev`; the URL-inspection quota migration is applied there as well. The payment-intent and entitlement tables have RLS enabled; anon/authenticated cannot execute their service-role RPCs; `pi_subscription_ledger_ready()` reports true. The private `consume_url_inspection_slot()` quota RPC was added on 2026-12-06, and its allow/deny window behavior and role grants were tested.
 
-## Production transaction verification still required
+## Production evidence and remaining delivery checks
 
-The checkout flags and ledger are already enabled for the 0.0001 Pi / 30-day manual-renewal pass. Keep the following end-to-end user-side verification outstanding; do not describe a real payment as tested until the Pioneer completes it in Pi Browser:
+One completed Mainnet purchase and one matching active entitlement are present in the production database. The payment and grant were recorded at 2026-12-06 02:08 UTC; the active entitlement expires at 2027-01-05 02:08:16 UTC. This is evidence of one successful server-verified purchase and grant, not proof that all application features or Pi Browser distribution have passed end-to-end testing.
 
-1. The owner confirms the exact Mainnet app's Incoming Wallet is connected and verified in the Developer Portal; Production readiness confirms the exact receiving address is present.
-2. The Pi Server API key exists as `PI_API_KEY` or `PINETWORK_API_KEY` in server-only secrets.
-3. `PI_APP_WALLET_ADDRESS` is the verified app wallet public address (never a seed or passphrase).
-4. The Mainnet Supabase migration is applied and its readiness RPC succeeds.
-5. Run one small owner-controlled purchase from the canonical Pi Browser Production domain and record the actual payment ID/txid privately for audit.
-6. Confirm the returned Pi PaymentDTO shows the final completed/verified state and matching transaction ID, Pioneer UID and exact app wallet recipient; confirm exactly one 30-day entitlement is granted.
+Remaining owner-side delivery checks:
+
+1. Confirm the exact Mainnet app and Production URL in the Pi Developer Portal; this connected session cannot inspect or change that portal.
+2. Open the exact published listing in Pi Browser on a Pioneer device and verify the expected production domain loads.
+3. Sign in again after any change to the production session secret, then verify Premium status and expiry from the home dialog.
+4. Exercise the URL analyzer with a reachable public HTTPS application URL. The missing quota RPC has now been created and tested on Mainnet; confirm the route can authenticate with the Vercel production server key.
+5. Verify the Gemini roadmap, event analysis and agent workbench separately. They are gated APIs and need their respective upstream credentials and a live user session.
+6. Do not run another real Mainnet purchase just to repeat the test. The existing completed payment and entitlement are sufficient evidence for the first successful grant.
+
+Never include payment IDs, transaction IDs, Pi UIDs, secret values or wallet signing material in public logs or documentation.
 
 Required server settings:
 - U2A Production flags are already true for the Premium plan. Do not turn on PFO top-up, A2U, transfers or native recurring subscription flags as part of this test.

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, SlidersHorizontal, Globe2, Languages, CircleHelp } from 'lucide-react';
+import { Plus, SlidersHorizontal, Globe2, Languages, CircleHelp, Crown } from 'lucide-react';
 import { AppLocale, ScenarioId, ScenarioProbabilities } from '@/lib/types';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { LOCALE_OPTIONS, UI_COPY, getScenarioCopy } from '@/lib/i18n';
@@ -16,6 +16,7 @@ interface TopNavProps {
   onToggleProMode: () => void;
   onOpenAddEvent: () => void;
   onOpenOnboarding: () => void;
+  onOpenSubscription: () => void;
   exportSnapshot: Record<string, unknown>;
 }
 
@@ -28,6 +29,7 @@ export default function TopNav({
   onToggleProMode,
   onOpenAddEvent,
   onOpenOnboarding,
+  onOpenSubscription,
   exportSnapshot,
 }: TopNavProps) {
   const dominantId: ScenarioId = probabilities.dominant;
@@ -82,6 +84,17 @@ export default function TopNav({
               ))}
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenSubscription}
+            aria-label={locale === 'ar' ? 'فتح الاشتراك المميز' : 'Open Premium membership'}
+            title={locale === 'ar' ? 'الاشتراك المميز' : 'Premium membership'}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-violet-300/30 bg-violet-300/[0.08] px-2 py-1.5 text-[11px] font-semibold text-violet-100 transition hover:border-violet-200/60 hover:bg-violet-300/[0.14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{locale === 'ar' ? 'الاشتراك' : 'Premium'}</span>
+          </button>
 
           <button type="button" onClick={onOpenOnboarding} title={locale === 'ar' ? 'جولة تعريفية' : locale === 'fr' ? 'Visite guidée' : locale === 'id' ? 'Tur panduan' : locale === 'vi' ? 'Hướng dẫn' : 'Product tour'} aria-label={locale === 'ar' ? 'إعادة الجولة التعريفية' : locale === 'fr' ? 'Relancer la visite guidée' : locale === 'id' ? 'Buka tur panduan' : locale === 'vi' ? 'Mở lại hướng dẫn' : 'Replay product tour'} className="inline-flex items-center gap-1 rounded-md border border-cyan-300/20 bg-cyan-300/[0.06] px-2 py-1.5 text-[11px] font-semibold text-cyan-100 hover:border-cyan-200/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"><CircleHelp className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">{locale === 'ar' ? 'الجولة' : locale === 'fr' ? 'Visite' : locale === 'id' ? 'Tur' : locale === 'vi' ? 'Hướng dẫn' : 'Tour'}</span></button>
           <DataExportMenu locale={locale} snapshot={exportSnapshot} />

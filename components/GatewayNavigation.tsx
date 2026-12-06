@@ -33,9 +33,21 @@ const GATEWAYS: Gateway[] = [
   },
   {
     id: 'global-news',
-    href: '/portals/global-news',
+    href: '/#global-news',
     icon: Newspaper,
     label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' },
+  },
+  {
+    id: 'observatory-analytics',
+    href: '/#observatory-analytics',
+    icon: ChartColumn,
+    label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' },
+  },
+  {
+    id: 'link-analyzer',
+    href: '/#link-analyzer',
+    icon: ScanSearch,
+    label: { en: 'App & link analyzer', ar: 'محلل التطبيقات والروابط', fr: 'Analyseur d’apps et liens', id: 'Analisis aplikasi & tautan', vi: 'Phân tích ứng dụng và liên kết' },
   },
   {
     id: 'cyber-defense',
@@ -44,16 +56,10 @@ const GATEWAYS: Gateway[] = [
     label: { en: 'Cyber defense', ar: 'الدفاع السيبراني', fr: 'Défense cyber', id: 'Pertahanan siber', vi: 'Phòng thủ mạng' },
   },
   {
-    id: 'link-analyzer',
-    href: '/portals/link-analyzer',
-    icon: ScanSearch,
-    label: { en: 'App & link analyzer', ar: 'محلل التطبيقات والروابط', fr: 'Analyseur d’apps et liens', id: 'Analisis aplikasi & tautan', vi: 'Phân tích ứng dụng và liên kết' },
-  },
-  {
     id: 'agent-marketplace',
     href: '/portals/agent-marketplace',
     icon: Store,
-    label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân AI' },
+    label: { en: 'Agents & PFO economy', ar: 'سوق الوكلاء واقتصاد PFO', fr: 'Agents et économie PFO', id: 'Agen & ekonomi PFO', vi: 'Tác nhân và kinh tế PFO' },
   },
   {
     id: 'agent-contract-studio',
@@ -62,22 +68,10 @@ const GATEWAYS: Gateway[] = [
     label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' },
   },
   {
-    id: 'subscription-quote-preview',
-    href: '/portals/subscription-quote-preview',
-    icon: Calculator,
-    label: { en: 'Premium membership', ar: 'العضوية المميزة', fr: 'Adhésion Premium', id: 'Keanggotaan premium', vi: 'Thành viên cao cấp' },
-  },
-  {
     id: 'service-status',
     href: '/portals/service-status',
     icon: Activity,
     label: { en: 'Service status', ar: 'حالة الخدمات', fr: 'État des services', id: 'Status layanan', vi: 'Trạng thái dịch vụ' },
-  },
-  {
-    id: 'observatory-analytics',
-    href: '/#observatory-analytics',
-    icon: ChartColumn,
-    label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' },
   },
 ];
 

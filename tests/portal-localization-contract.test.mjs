@@ -6,6 +6,8 @@ const locales = ['en', 'ar', 'fr', 'id', 'vi'];
 const files = {
   chrome: await readFile(new URL('../lib/portal-i18n.ts', import.meta.url), 'utf8'),
   nav: await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8'),
+  topNav: await readFile(new URL('../components/TopNav.tsx', import.meta.url), 'utf8'),
+  workspace: await readFile(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8'),
   frame: await readFile(new URL('../components/PortalFrame.tsx', import.meta.url), 'utf8'),
   route: await readFile(new URL('../app/portals/[portal]/page.tsx', import.meta.url), 'utf8'),
   status: await readFile(new URL('../components/ServiceStatusPanel.tsx', import.meta.url), 'utf8'),
@@ -28,13 +30,21 @@ test('all public portals, including service status, are reachable from gateway n
     'link-analyzer',
     'agent-marketplace',
     'agent-contract-studio',
-    'subscription-quote-preview',
     'service-status',
   ]) {
-    assert.ok(files.nav.includes('/portals/' + portal), 'Missing navigation entry: ' + portal);
+    const navigationTarget =
+      files.nav.includes('/portals/' + portal) ||
+      (portal === 'global-news' && files.nav.includes('/#global-news')) ||
+      (portal === 'link-analyzer' && files.nav.includes('/#link-analyzer')) ||
+      false;
+    assert.ok(navigationTarget, 'Missing navigation entry: ' + portal);
     assert.ok(files.chrome.includes("'" + portal + "'"), 'Missing localized page copy: ' + portal);
     assert.ok(files.route.includes("case '" + portal + "'"), 'Missing portal renderer: ' + portal);
   }
+  assert.match(files.topNav, /onOpenSubscription/);
+  assert.match(files.topNav, /Open Premium membership/);
+  assert.match(files.workspace, /id="premium-membership"/);
+  assert.match(files.workspace, /role="dialog"/);
 });
 
 test('service status reads the public health contract without exposing credentials', () => {

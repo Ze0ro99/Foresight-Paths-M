@@ -42,6 +42,10 @@ import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
 import GatewayNavigation from './GatewayNavigation';
 import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
+import LiveNewsPanel from './LiveNewsPanel';
+import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
+import ServiceStatusPanel from './ServiceStatusPanel';
+import LinkScannerPanel from './LinkScannerPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -55,6 +59,7 @@ export default function ResearchWorkspace() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const onboardingCompleted = useSyncExternalStore(
     () => () => {},
     () => { try { return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'; } catch { return true; } },
@@ -87,6 +92,15 @@ export default function ResearchWorkspace() {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    if (!isSubscriptionOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSubscriptionOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubscriptionOpen]);
 
   const handleSenseNow = async () => {
     setIsSensingNow(true);
@@ -623,6 +637,7 @@ export default function ResearchWorkspace() {
         }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
+        onOpenSubscription={() => setIsSubscriptionOpen(true)}
         exportSnapshot={{
           events: localizedEvents,
           globalSignals,
@@ -641,6 +656,32 @@ export default function ResearchWorkspace() {
         }}
       />
       <GatewayNavigation locale={locale} />
+
+      <section
+        id="premium-membership"
+        dir={locale === 'ar' ? 'rtl' : 'ltr'}
+        className="mx-4 mt-3 rounded-xl border border-violet-300/20 bg-violet-300/[0.045] px-4 py-3 md:mx-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-violet-100">
+              {locale === 'ar' ? 'عضوية Foresight Paths Premium' : 'Foresight Paths Premium'}
+            </h2>
+            <p className="mt-1 text-xs text-slate-300">
+              {locale === 'ar'
+                ? '0.0001 Pi لمدة 30 يوماً · التجديد يدوي · تحقق من حالة اشتراكك هنا'
+                : '0.0001 Pi for 30 days · manual renewal · check your membership here'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsSubscriptionOpen(true)}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            {locale === 'ar' ? 'إدارة الاشتراك' : 'Manage membership'}
+          </button>
+        </div>
+      </section>
 
       {isProMode && (
         <section
@@ -704,6 +745,10 @@ export default function ResearchWorkspace() {
         />
       </main>
 
+      <LiveNewsPanel locale={locale} />
+
+      <LinkScannerPanel locale={locale} />
+
       <ObservatoryAnalyticsPanel
         locale={locale}
         eventCount={localizedEvents.length}
@@ -717,6 +762,10 @@ export default function ResearchWorkspace() {
         coverageNote={senseCoverageNote}
         sourceCounts={senseSourceCounts}
       />
+
+      <section id="service-health" className="mx-4 my-4 md:mx-6">
+        <ServiceStatusPanel locale={locale} />
+      </section>
 
       {apiError && (
         <div
@@ -739,6 +788,37 @@ export default function ResearchWorkspace() {
       )}
 
 
+
+      {isSubscriptionOpen && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:p-6">
+          <div className="mx-auto flex min-h-full max-w-3xl items-start justify-center py-3 sm:py-8">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="home-premium-dialog-title"
+              dir={locale === 'ar' ? 'rtl' : 'ltr'}
+              className="w-full overflow-hidden rounded-2xl border border-violet-300/25 bg-[#090D17] shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                <h2 id="home-premium-dialog-title" className="text-sm font-bold text-violet-100">
+                  {locale === 'ar' ? 'الاشتراك والميزات المميزة' : 'Premium membership and features'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsSubscriptionOpen(false)}
+                  aria-label={locale === 'ar' ? 'إغلاق نافذة الاشتراك' : 'Close membership dialog'}
+                  className="rounded-lg border border-white/10 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="max-h-[calc(100vh-7rem)] overflow-y-auto p-1 sm:p-2">
+                <PiMonthlySubscriptionPanel locale={locale} />
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
 
       {/* Instant Full Scenario Slide-Over on Clicking ANY News, Forecast, Global Signal, or Encrypted Map Node */}
       <ScenarioDetailDrawer
