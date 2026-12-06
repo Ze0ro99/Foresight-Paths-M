@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { AlertCircle, BadgeCheck, Bot, CheckCircle2, LockKeyhole, Plus, RefreshCw, Shield, ShoppingBag, Sparkles, Store, Tag, Wallet } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { AlertCircle, BadgeCheck, Bot, CheckCircle2, Download, FileUp, LockKeyhole, Plus, RefreshCw, Shield, ShoppingBag, Sparkles, Store, Tag, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { parsePfos } from '@/lib/pi-micro-economy.mjs';
+import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/lib/agent-bundle.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
@@ -154,6 +155,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [proposalKind, setProposalKind] = useState<Proposal['kind']>('agent');
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalSummary, setProposalSummary] = useState('');
+  const agentBundleInputRef = useRef<HTMLInputElement>(null);
 
   const eligibleTemplates = useMemo(
     () => templates.filter((item) => item.mainnet_enabled === true && ['prototype', 'demo'].includes(item.capability_level) && !item.requires_external_credentials && Boolean(MANIFESTS[item.template_key])),
@@ -324,6 +326,85 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setError(reason instanceof Error ? reason.message : 'Agent test failed.');
     } finally {
       setBusy('');
+    }
+  }
+
+  async function downloadAgentBundle() {
+    const selected = eligibleAgents.find((item) => item.id === agentId);
+    if (!selected) {
+      setError(locale === 'ar' ? 'اختر وكيلاً معتمداً لتصديره.' : 'Select an approved agent to export.');
+      return;
+    }
+    try {
+      const bundle = createAgentBundle(selected);
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      const safeName = selected.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent';
+      anchor.href = url;
+      anchor.download = `foresight-agent-${safeName}.json`;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setError('');
+      setNotice(locale === 'ar'
+        ? 'تم تصدير حزمة الوكيل. الملف يتضمن مهمته؛ شاركه فقط مع من تثق به.'
+        : 'Agent bundle exported. It includes the private mission; share it only with people you trust.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Agent export failed.');
+    }
+  }
+
+  async function importAgentBundle(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!token) {
+      setError(locale === 'ar' ? 'سجّل الدخول باستخدام Pi قبل استيراد الوكيل.' : 'Sign in with Pi before importing an agent.');
+      input.value = '';
+      return;
+    }
+    if (file.size > MAX_AGENT_BUNDLE_BYTES) {
+      setError(locale === 'ar' ? 'يجب ألا يتجاوز ملف الوكيل 64 كيلوبايت.' : 'Agent bundles must be 64 KB or smaller.');
+      input.value = '';
+      return;
+    }
+
+    setBusy('import');
+    setError('');
+    setNotice('');
+    try {
+      const profile = parseAgentBundle(await file.text());
+      const approved = eligibleTemplates.some((item) =>
+        item.template_key === profile.templateKey &&
+        item.mainnet_enabled === true &&
+        ['prototype', 'demo'].includes(item.capability_level) &&
+        item.requires_external_credentials === false
+      );
+      if (!approved) {
+        throw new Error(locale === 'ar'
+          ? 'هذا القالب غير معتمد حالياً للتشغيل الآمن في مساحة العمل.'
+          : 'This template is not currently approved for the safe workbench.');
+      }
+      const result = await call(token, 'create_agent', {
+        templateKey: profile.templateKey,
+        name: profile.name,
+        mission: profile.mission,
+        locale,
+      });
+      setAgentId(result.agent.id);
+      await refresh(token);
+      setAgentId(result.agent.id);
+      setNotice(locale === 'ar'
+        ? 'تم استيراد الوكيل إلى مساحة العمل الخاصة. سيعمل ضمن القالب المعتمد ومحاكاة القراءة فقط.'
+        : 'Agent imported into your private workspace. It runs only through its approved template and read-only simulation.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Agent import failed.');
+    } finally {
+      setBusy('');
+      input.value = '';
     }
   }
 
@@ -501,6 +582,27 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <p className="text-[11px] leading-5 text-slate-400">{t('protected', locale)}</p>
               <button type="submit" disabled={!token || Boolean(busy) || !eligibleTemplates.some((item) => item.template_key === templateKey)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40"><Plus className="h-4 w-4" />{busy === 'create' ? (t('saving', locale)) : t('create', locale)}</button>
             </form>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <input
+                ref={agentBundleInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                aria-label={locale === 'ar' ? 'استيراد حزمة وكيل JSON' : 'Import agent JSON bundle'}
+                onChange={(event) => void importAgentBundle(event)}
+              />
+              <button type="button" onClick={() => agentBundleInputRef.current?.click()} disabled={!token || Boolean(busy)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-300/25 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">
+                <FileUp className="h-3.5 w-3.5" />{busy === 'import' ? (locale === 'ar' ? 'جارٍ الاستيراد…' : 'Importing…') : (locale === 'ar' ? 'استيراد JSON' : 'Import JSON')}
+              </button>
+              <button type="button" onClick={() => void downloadAgentBundle()} disabled={!token || !eligibleAgents.some((item) => item.id === agentId) || Boolean(busy)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-violet-300/25 px-3 py-2 text-[11px] font-semibold text-violet-100 disabled:opacity-40">
+                <Download className="h-3.5 w-3.5" />{locale === 'ar' ? 'تصدير الوكيل المحدد' : 'Export selected'}
+              </button>
+            </div>
+            <p className="mt-2 text-[10px] leading-4 text-slate-400">
+              {locale === 'ar'
+                ? 'حزم JSON تنقل القالب المعتمد والاسم والمهمة فقط. لا تتضمن مفاتيح أو شيفرة قابلة للتنفيذ؛ والاستيراد يرفض القوالب غير المعتمدة. تتضمن الحزمة نص المهمة الخاصة.'
+                : 'JSON bundles contain only an approved template key, name and mission. No keys or executable code are included; imports reject unapproved templates. The bundle includes the private mission text.'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
