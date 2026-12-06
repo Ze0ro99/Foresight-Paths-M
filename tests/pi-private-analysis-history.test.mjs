@@ -66,8 +66,8 @@ test('analysis history uses only the verified session UID after entitlement chec
   assert.match(migration, /grant usage on schema private to service_role/i);
   assert.match(migration, /grant select, insert on table private\.pi_user_analysis_history to service_role/i);
   assert.match(migration, /interval '30 days'/i);
-  assert.match(migration, /create or replace function public\\.prune_pi_user_analysis_history/i);
-  assert.match(migration, /cron\\.schedule/);
+  assert.match(migration, /create or replace function public\.prune_pi_user_analysis_history/i);
+  assert.match(migration, /cron\.schedule/);
   assert.match(migration, /prune-pi-user-analysis-history/);
   assert.match(migration, /revoke all on function public\.record_pi_user_analysis_history[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.record_pi_user_analysis_history[\s\S]*to service_role/i);
