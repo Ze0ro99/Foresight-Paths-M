@@ -1,17 +1,17 @@
 # Pi Mainnet Production Setup — verified state
 
-Audit date: 2026-12-06 (UTC). This document records the configuration and deployment state; it does not claim a completed live Pi Browser transaction.
+Audit date: 2026-12-06 (UTC). This document records the verified Mainnet deployment and server-side payment evidence. It does not claim that this chat authenticated a user in Pi Browser or verified the current visitor's session.
 
 ## Production target
 
 - Repository: `Ze0ro99/Foresight-Paths-M`, default branch `main`.
 - Vercel project: `foresight-paths-mainnet`.
 - Canonical Pi Developer Portal Production URL: https://foresight-paths-mainnet.vercel.app
-- Current deployed source: `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`.
-- Vercel deployment `dpl_AH3mfNhNPjpcYGHczBkPXNKaFZq4` is READY for that exact source SHA.
-- Mainnet CI passed 377/377 tests, dependency audit, ESLint, TypeScript, Supabase Edge Function/Deno checks and Next.js production build. The official SoloHost validator was skipped.
-- Vercel staged smoke tests, promotion and post-promotion canonical-domain smoke tests passed.
-- Cloudflare backup Worker was separately built, candidate-tested, promoted and stable-host smoke-tested on the same source SHA. Vercel remains the canonical Pi Developer Portal URL.
+- Current deployed source: `7a3cc847339541facdd3e1deae336eaeac24ac2eb354d15d40e67f6b51422beb` (security fix: Premium entitlement enforcement in the public agent-workbench Edge Function).
+- Vercel deployment `dpl_HSr5eCF2SnkmTrsvRPaUF7tsRZ1q` is READY for that exact source SHA; canonical Production alias is promoted.
+- Mainnet CI run `47652577665` passed dependency audit, lint, unit tests, TypeScript, Deno/Supabase Edge checks and Next.js production build. The optional SoloHost validator was skipped.
+- Vercel workflow run `47652743081` passed staged build, staged smoke tests, promotion and canonical-domain post-promotion verification.
+- Supabase `agent-workbench` is ACTIVE at version 10 with a server-side Pi/Hermes entitlement gate before all action dispatch. Vercel remains the canonical Pi Developer Portal URL.
 
 ## Pi identity and session
 
@@ -37,11 +37,13 @@ Vercel Production readiness confirms the exact public receiving address and serv
 - The server validates the Pi-authenticated UID, U2A direction, Mainnet, fixed plan amount, memo, metadata and exact recipient before approving the payment through the Pi Platform API.
 - After Pioneer signing, the server completes the payment, reads it back, verifies final transaction status/txid and records the payment intent before the idempotent entitlement grant.
 - Private payment-intent and entitlement ledgers are applied to Supabase Mainnet. RLS is enabled; anon/authenticated cannot execute the private payment-intent RPC; service role is authorized.
-- Production `GET /api/pi/feature-readiness` returns HTTP 200 with `checkoutEnabled=true`, no missing requirements and `livePiBrowserTransactionVerified=false`.
-- Production `GET /api/health` returns HTTP 200 and correctly classifies payment configuration as configured but not transaction-verified.
+- Production `GET /api/pi/feature-readiness` returns HTTP 200 with `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, and `completedMainnetPaymentRecorded=true`.
+- Supabase contains two completed Mainnet U2A payment records with txids and two active/unexpired 30-day entitlements. The latest active expiry is `2027-01-05 08:39:48.855089+00`; personal and transaction identifiers remain private.
+- The payment record is created only after the server completes the Pi Platform payment, reads it back and verifies the final transaction, txid, UID, Mainnet U2A direction, amount and destination.
+- Production `GET /api/health` now distinguishes a recorded Mainnet U2A payment from configuration-only readiness; A2U, signing, transfers and x402 remain disabled.
 - Production `GET /api/pi/subscriptions/status` without a Pioneer session returns the expected HTTP 401 signed-out response and reports payments readiness.
 
-**Remaining owner-side check:** make one small, owner-approved Premium purchase inside Pi Browser and verify the wallet prompt, Pioneer signing, Platform API approval/completion/read-back and exactly one 30-day entitlement. No real transaction was submitted during this audit.
+**Remaining owner-side check:** open the current canonical app in Pi Browser, verify Pi sign-in and checkout UI on the actual device, and confirm the owner’s own entitlement without paying again. This chat did not authenticate as a Pioneer in Pi Browser.
 
 ### Not enabled
 
