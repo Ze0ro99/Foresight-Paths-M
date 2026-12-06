@@ -2,26 +2,27 @@
 
 ## Release commit and CI
 
-- Merged source commit: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927`.
+- Merged source commit: `f33f58b58fcc99aa9c044e667f37138fac0d8a55cfbaf3d02db472a4e2a5d937`.
 - PR #91 reconciled Mainnet financial release gates and preserved existing payment/entitlement records.
 - PR #92 closed a direct-call authorization gap by enforcing paid Pi or verified Hermes entitlement inside the public Supabase Edge Function before any action dispatch.
 - PR #93 aligned the public health endpoint and localized service-status labels with verified Mainnet U2A evidence.
-- Mainnet CI run `47653755215`: success. 405 unit tests, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and Next.js production build passed. The optional SoloHost package validator was skipped.
+- PR #94 limited normal Pi sign-in to identity scope and requests payment scope only on explicit checkout/renewal; it also clarified the public readiness evidence note and all five membership locales.
+- Mainnet CI run `47654985924`: success. 405 unit tests, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and Next.js production build passed. The optional SoloHost package validator was skipped.
 - Supabase `agent-workbench` is ACTIVE at version 10 with a server-side entitlement gate before action dispatch.
 
 ## Vercel Production
 
-- Deployment: `dpl_3NyFaY9WFNR2Xb84PxyeyHYgjoSE`, state READY, target Production.
-- Exact source SHA: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927`.
-- Unique URL: https://foresight-paths-mainnet-ey89hhhh6-ze0ro99s-projects.vercel.app
+- Deployment: `dpl_3bKGAqZ8wG5WTUEm33X6JfiPJzBD`, state READY, target Production.
+- Exact source SHA: `f33f58b58fcc99aa9c044e667f37138fac0d8a55cfbaf3d02db472a4e2a5d937`.
+- Unique URL: https://foresight-paths-mainnet-d21du4a8t-ze0ro99s-projects.vercel.app
 - Canonical URL: https://foresight-paths-mainnet.vercel.app
-- Workflow run `47653930667` passed exact-head build, staged smoke tests, promotion and canonical-domain post-promotion verification.
+- Workflow run `47655138394` passed exact-head build, staged smoke tests, promotion and canonical-domain post-promotion verification.
 - Published GitHub release remains `v2.0.9`; this merged hotfix is deployed from the later Mainnet commit. It was not misrepresented as a new release tag.
 
 ## Canonical route checks after promotion
 
 - `GET /api/health`: HTTP 200, payments `mainnet_u2a_payment_recorded`, subscriptions `manual_monthly_pass_with_completed_record`; A2U, signing, transfers and x402 remain disabled.
-- `GET /api/pi/feature-readiness`: HTTP 200; `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`. Its current generic note still conflates historical server settlement evidence with a current visitor session; PR #94 corrects the note and narrows the claim.
+- `GET /api/pi/feature-readiness`: HTTP 200; `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`. The note explicitly states that the flag derives from a private Pi Platform completion/read-back record and does not prove the current visitor's Pi Browser session or identity.
 - `GET /api/agent-catalog?kind=ai_agent&limit=2`: HTTP 200, total 10,000 AI-agent drafts; returned items have `mainnet_enabled=false`; execution mode `draft_only`.
 - `GET /api/news`: HTTP 200, 41 BBC RSS articles at the latest post-promotion check; the feed reported partial coverage and GDELT timeout, so the fallback source was used.
 - `GET /api/pi/subscriptions/status` without Pi session: HTTP 401 `signed_out`, expected; plan `0.0001 Pi` for 30 days.
@@ -52,6 +53,6 @@
 
 ## Backup and device validation
 
-- Cloudflare backup workflow `47653930637` built, candidate-tested, promoted and stable-host smoke-tested the same source SHA. The Worker is a separate origin and is not the canonical Pi Developer Portal URL.
+- Cloudflare backup workflow `47655138384` built, candidate-tested, promoted and stable-host smoke-tested the same source SHA. The Worker is a separate origin and is not the canonical Pi Developer Portal URL.
 - A web HTTP 200 does not prove Pi Browser usability on the user's device. The owner should verify current Pi sign-in, checkout UI and their own entitlement in Pi Browser without making another payment.
 - App listing approval, Portal URL verification, genuine screenshots/demo and Pi Next submission remain owner-side Portal tasks.

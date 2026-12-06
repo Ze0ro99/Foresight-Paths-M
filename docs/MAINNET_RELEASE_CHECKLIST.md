@@ -1,17 +1,18 @@
 # Mainnet Release Checklist — 2026-12-06 verified state
 
-This is the current Mainnet release snapshot after PRs #91–#93. It distinguishes server-verified payment evidence from a present user's Pi Browser session and marks each gated financial capability separately.
+This is the current Mainnet release snapshot after PRs #91–#94. It distinguishes server-verified payment evidence from a present user's Pi Browser session and marks each gated financial capability separately.
 
 ## Exact deployed source
 
 - [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
 - [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app
-- [x] Current Production source SHA: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927`.
-- [x] Vercel Production deployment: `dpl_3NyFaY9WFNR2Xb84PxyeyHYgjoSE`, state READY.
-- [x] Mainnet CI run `47653755215`: 405 tests passed, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and production build passed; optional SoloHost validator skipped.
-- [x] Vercel workflow `47653930667`: candidate build, candidate smoke tests, promotion and canonical-domain smoke tests passed.
-- [x] Cloudflare backup workflow `47653930637`: exact-source Worker build, candidate smoke test, promotion and stable-host smoke test passed. It is a separate backup origin, not the canonical Pi Developer Portal URL.
+- [x] Current Production source SHA: `f33f58b58fcc99aa9c044e667f37138fac0d8a55cfbaf3d02db472a4e2a5d937`.
+- [x] Vercel Production deployment: `dpl_3bKGAqZ8wG5WTUEm33X6JfiPJzBD`, state READY.
+- [x] Mainnet CI run `47654985924`: 405 tests passed, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and production build passed; optional SoloHost validator skipped.
+- [x] Vercel workflow `47655138394`: candidate build, candidate smoke tests, promotion and canonical-domain smoke tests passed.
+- [x] Cloudflare backup workflow `47655138384`: exact-source Worker build, candidate smoke test, promotion and stable-host smoke test passed. It is a separate backup origin, not the canonical Pi Developer Portal URL.
 - [x] GitHub Release `v2.0.9` is published. The deployed hotfix source is later than that release tag; no newer release tag is claimed.
+- [x] Normal Pi identity sign-in requests only `username`; `payments` scope is requested only after the Pioneer explicitly chooses checkout or manual renewal.
 - [ ] Owner verifies the canonical domain opens from the registered Mainnet Pi Developer Portal listing on the actual Pi Browser device.
 
 ## Production Pi U2A — one product enabled
@@ -56,6 +57,7 @@ This is the current Mainnet release snapshot after PRs #91–#93. It distinguish
 - PR #91: https://github.com/Ze0ro99/Foresight-Paths-M/pull/91
 - PR #92: https://github.com/Ze0ro99/Foresight-Paths-M/pull/92
 - PR #93: https://github.com/Ze0ro99/Foresight-Paths-M/pull/93
+- PR #94: https://github.com/Ze0ro99/Foresight-Paths-M/pull/94
 - Latest Vercel deployment: https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/3NyFaY9WFNR2Xb84PxyeyHYgjoSE
 - Pi payment readiness: https://foresight-paths-mainnet.vercel.app/api/pi/feature-readiness
 - Agent / contract catalogue: https://foresight-paths-mainnet.vercel.app/agents/catalog
