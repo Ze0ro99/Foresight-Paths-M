@@ -35,6 +35,12 @@ test('live news is rendered on the home route rather than only behind a portal',
   assert.match(gateway, /href: '\/#global-news'/);
 });
 
+test('the passive application URL analyzer is available on the home page', () => {
+  assert.match(workspace, /<LinkScannerPanel locale=\{locale\} \/>/);
+  assert.match(gateway, /href: '\\/#link-analyzer'/);
+  assert.match(scanner, /fetch\('\/api\/links\/analyze'/);
+});
+
 test('live operational service status is visible on the home page', () => {
   assert.match(workspace, /<ServiceStatusPanel locale=\{locale\} \/>/);
   assert.match(workspace, /id="service-health"/);
