@@ -5,6 +5,7 @@ import {
   PI_MONTHLY_PASS,
   amountToStroops,
   getPiPaymentConfiguration,
+  getCompletedMainnetPaymentEvidence,
   validateMonthlyPayment,
 } from '../lib/pi-mainnet-payments.mjs';
 
@@ -78,4 +79,61 @@ test('approval and completion callbacks persist a private payment intent before 
   assert.match(migration, /revoke all on public\.pi_subscription_payment_intents from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.record_pi_subscription_payment_intent[\s\S]*to service_role/i);
   assert.match(migration, /txid text unique/i);
+});
+
+
+const evidenceEnv = {
+  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_SECRET_KEY: 'sb_secret_test_key',
+};
+
+test('public readiness can verify a completed payment without reading private identifiers', async () => {
+  let requestedUrl = '';
+  const evidence = await getCompletedMainnetPaymentEvidence(evidenceEnv, async (url, options) => {
+    requestedUrl = String(url);
+    assert.equal(options.method, 'GET');
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.headers.apikey, evidenceEnv.SUPABASE_SECRET_KEY);
+    return new Response(JSON.stringify([
+      { completed_at: '2026-12-06T02:08:16.000Z' },
+    ]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
+  assert.equal(evidence.checked, true);
+  assert.equal(evidence.verified, true);
+  assert.equal(evidence.completedAt, '2026-12-06T02:08:16.000Z');
+  assert.match(requestedUrl, /select=completed_at/);
+  assert.doesNotMatch(requestedUrl, /owner_pi_uid|payment_id|txid/);
+  assert.deepEqual(Object.keys(evidence).sort(), ['checked', 'completedAt', 'verified']);
+});
+
+test('payment evidence fails closed when no elevated server credential exists', async () => {
+  let called = false;
+  const evidence = await getCompletedMainnetPaymentEvidence({
+    SUPABASE_URL: 'https://example-project.supabase.co',
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  }, async () => {
+    called = true;
+    throw new Error('must not call');
+  });
+  assert.equal(called, false);
+  assert.deepEqual(evidence, { checked: false, verified: false, completedAt: null });
+});
+
+test('payment evidence fails closed for an unavailable or empty ledger', async () => {
+  const unavailable = await getCompletedMainnetPaymentEvidence(evidenceEnv, async () =>
+    new Response('{}', { status: 503 }),
+  );
+  const empty = await getCompletedMainnetPaymentEvidence(evidenceEnv, async () =>
+    new Response('[]', { status: 200 }),
+  );
+  const malformed = await getCompletedMainnetPaymentEvidence(evidenceEnv, async () =>
+    new Response(JSON.stringify([{ completed_at: 'not-a-date' }]), { status: 200 }),
+  );
+  assert.equal(unavailable.verified, false);
+  assert.equal(empty.verified, false);
+  assert.equal(malformed.verified, false);
 });
