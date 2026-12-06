@@ -35,6 +35,7 @@ test('all public portals, including service status, are reachable from gateway n
     const navigationTarget =
       files.nav.includes('/portals/' + portal) ||
       (portal === 'global-news' && files.nav.includes('/#global-news')) ||
+      (portal === 'link-analyzer' && files.nav.includes('/#link-analyzer')) ||
       false;
     assert.ok(navigationTarget, 'Missing navigation entry: ' + portal);
     assert.ok(files.chrome.includes("'" + portal + "'"), 'Missing localized page copy: ' + portal);
