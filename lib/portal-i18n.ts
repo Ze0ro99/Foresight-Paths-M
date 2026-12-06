@@ -127,7 +127,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     model: 'AI model',
     summaryOperational: 'Core application is responding; some optional capabilities remain restricted.',
     summarySetup: 'Some required identity or platform setup is incomplete.',
-    note: 'A configured status is not proof of upstream availability or a successful Pi Browser end-to-end test. Financial operations remain disabled unless explicitly shown as ready.',
+    note: 'A recorded Mainnet U2A status means the private server ledger contains a Pi Platform-completed and read-back-verified payment; it does not prove the current visitor session. Only the one-time 30-day U2A pass is enabled. A2U, wallet signing/transfers, PFO settlement and x402 remain disabled.',
     serviceNames: {
       application: 'Application', piIdentity: 'Pi identity', dataBackend: 'Data backend', aiAnalysis: 'AI analysis',
       aiModel: 'AI model', newsAndGlobalSignals: 'News and global signals', agents: 'Research agents',
@@ -138,6 +138,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       ok: 'Operational', configured_not_runtime_verified: 'Configured · not live-tested', setup_required: 'Setup required',
       unavailable: 'Unavailable', source_availability_varies: 'Source availability varies', preview_only: 'Preview only',
       draft_only: 'Draft only', disabled: 'Disabled', manual_monthly_purchase_ready_for_verification: 'Manual purchase · verification pending',
+      mainnet_u2a_payment_recorded: 'Mainnet U2A payment recorded', manual_monthly_pass_with_completed_record: 'Manual 30-day pass · payment recorded',
     },
   },
   ar: {
@@ -151,7 +152,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     model: 'نموذج الذكاء الاصطناعي',
     summaryOperational: 'التطبيق الأساسي يستجيب؛ بعض الإمكانات الاختيارية ما زالت مقيدة.',
     summarySetup: 'بعض إعدادات الهوية أو المنصة المطلوبة لم تكتمل.',
-    note: 'حالة «مهيأ» لا تثبت توافر الخدمات الخارجية أو نجاح اختبار كامل داخل Pi Browser. تظل العمليات المالية معطلة ما لم تظهر جاهزيتها صراحةً.',
+    note: 'ظهور سجل U2A على Mainnet يعني أن سجل الخادم الخاص يحتوي دفعة أكملتها Pi Platform وأعاد الخادم قراءتها والتحقق منها؛ لكنه لا يثبت جلسة الزائر الحالي. المنتج المفعّل هو دفعة U2A واحدة لمدة 30 يوماً. تظل A2U وتوقيعات وتحويلات المحافظ وتسوية PFO وx402 معطلة.',
     serviceNames: {
       application: 'التطبيق', piIdentity: 'هوية Pi', dataBackend: 'خلفية البيانات', aiAnalysis: 'تحليل الذكاء الاصطناعي',
       aiModel: 'نموذج الذكاء الاصطناعي', newsAndGlobalSignals: 'الأخبار والإشارات العالمية', agents: 'وكلاء البحث',
@@ -162,6 +163,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       ok: 'يعمل', configured_not_runtime_verified: 'مهيأ · لم يُختبر حياً', setup_required: 'يلزم الإعداد',
       unavailable: 'غير متاح', source_availability_varies: 'توافر المصادر متفاوت', preview_only: 'معاينة فقط',
       draft_only: 'مسودة فقط', disabled: 'معطل', manual_monthly_purchase_ready_for_verification: 'شراء يدوي · بانتظار التحقق',
+      mainnet_u2a_payment_recorded: 'سُجلت دفعة U2A على Mainnet', manual_monthly_pass_with_completed_record: 'تصريح 30 يوماً · دفعة مسجلة',
     },
   },
   fr: {
@@ -175,7 +177,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     model: 'Modèle IA',
     summaryOperational: 'L’application principale répond ; certaines fonctions facultatives restent limitées.',
     summarySetup: 'Une partie de la configuration de l’identité ou de la plateforme est incomplète.',
-    note: 'Un état configuré ne garantit ni la disponibilité des services externes ni la réussite d’un test complet dans Pi Browser. Les opérations financières restent désactivées sauf indication explicite contraire.',
+    note: 'Un statut U2A Mainnet enregistré signifie que le registre privé contient un paiement achevé par Pi Platform et relu/vérifié par le serveur ; cela ne prouve pas la session du visiteur actuel. Seul le pass U2A ponctuel de 30 jours est activé. A2U, signatures/transferts de portefeuille, règlement PFO et x402 restent désactivés.',
     serviceNames: {
       application: 'Application', piIdentity: 'Identité Pi', dataBackend: 'Backend de données', aiAnalysis: 'Analyse IA',
       aiModel: 'Modèle IA', newsAndGlobalSignals: 'Actualités et signaux mondiaux', agents: 'Agents de recherche',
@@ -186,6 +188,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       ok: 'Opérationnel', configured_not_runtime_verified: 'Configuré · non testé en direct', setup_required: 'Configuration requise',
       unavailable: 'Indisponible', source_availability_varies: 'Disponibilité des sources variable', preview_only: 'Aperçu uniquement',
       draft_only: 'Brouillon uniquement', disabled: 'Désactivé', manual_monthly_purchase_ready_for_verification: 'Achat manuel · vérification en attente',
+      mainnet_u2a_payment_recorded: 'Paiement U2A Mainnet enregistré', manual_monthly_pass_with_completed_record: 'Pass manuel 30 jours · paiement enregistré',
     },
   },
   id: {
@@ -199,7 +202,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     model: 'Model AI',
     summaryOperational: 'Aplikasi inti merespons; beberapa kemampuan opsional masih dibatasi.',
     summarySetup: 'Sebagian konfigurasi identitas atau platform yang diperlukan belum selesai.',
-    note: 'Status terkonfigurasi bukan bukti bahwa layanan upstream tersedia atau pengujian end-to-end di Pi Browser berhasil. Operasi keuangan tetap dinonaktifkan kecuali dinyatakan siap secara eksplisit.',
+    note: 'Status U2A Mainnet tercatat berarti ledger privat server menyimpan pembayaran yang telah diselesaikan Pi Platform dan dibaca ulang/diverifikasi oleh server; ini tidak membuktikan sesi pengunjung saat ini. Hanya pass U2A satu kali selama 30 hari yang aktif. A2U, tanda tangan/transfer dompet, penyelesaian PFO dan x402 tetap dinonaktifkan.',
     serviceNames: {
       application: 'Aplikasi', piIdentity: 'Identitas Pi', dataBackend: 'Backend data', aiAnalysis: 'Analisis AI',
       aiModel: 'Model AI', newsAndGlobalSignals: 'Berita dan sinyal global', agents: 'Agen riset',
@@ -210,6 +213,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       ok: 'Beroperasi', configured_not_runtime_verified: 'Dikonfigurasi · belum diuji langsung', setup_required: 'Perlu konfigurasi',
       unavailable: 'Tidak tersedia', source_availability_varies: 'Ketersediaan sumber bervariasi', preview_only: 'Pratinjau saja',
       draft_only: 'Draf saja', disabled: 'Dinonaktifkan', manual_monthly_purchase_ready_for_verification: 'Pembelian manual · menunggu verifikasi',
+      mainnet_u2a_payment_recorded: 'Pembayaran U2A Mainnet tercatat', manual_monthly_pass_with_completed_record: 'Pass manual 30 hari · pembayaran tercatat',
     },
   },
   vi: {
@@ -223,7 +227,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     model: 'Mô hình AI',
     summaryOperational: 'Ứng dụng lõi đang phản hồi; một số tính năng tùy chọn vẫn bị giới hạn.',
     summarySetup: 'Một số cấu hình danh tính hoặc nền tảng bắt buộc chưa hoàn tất.',
-    note: 'Trạng thái đã cấu hình không chứng minh dịch vụ bên ngoài đang khả dụng hoặc kiểm thử toàn trình trong Pi Browser đã thành công. Hoạt động tài chính vẫn bị tắt trừ khi được xác nhận sẵn sàng rõ ràng.',
+    note: 'Trạng thái U2A Mainnet đã ghi nhận nghĩa là sổ riêng của máy chủ có khoản thanh toán đã được Pi Platform hoàn tất và máy chủ đọc lại/xác minh; điều này không chứng minh phiên của khách truy cập hiện tại. Chỉ gói U2A một lần trong 30 ngày được bật. A2U, ký/chuyển ví, thanh toán PFO và x402 vẫn bị tắt.',
     serviceNames: {
       application: 'Ứng dụng', piIdentity: 'Danh tính Pi', dataBackend: 'Backend dữ liệu', aiAnalysis: 'Phân tích AI',
       aiModel: 'Mô hình AI', newsAndGlobalSignals: 'Tin tức và tín hiệu toàn cầu', agents: 'Tác nhân nghiên cứu',
@@ -234,6 +238,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       ok: 'Đang hoạt động', configured_not_runtime_verified: 'Đã cấu hình · chưa kiểm thử trực tiếp', setup_required: 'Cần thiết lập',
       unavailable: 'Không khả dụng', source_availability_varies: 'Nguồn có mức khả dụng khác nhau', preview_only: 'Chỉ xem trước',
       draft_only: 'Chỉ bản nháp', disabled: 'Đã tắt', manual_monthly_purchase_ready_for_verification: 'Mua thủ công · chờ xác minh',
+      mainnet_u2a_payment_recorded: 'Đã ghi nhận thanh toán U2A Mainnet', manual_monthly_pass_with_completed_record: 'Gói thủ công 30 ngày · đã ghi nhận thanh toán',
     },
   },
 };
