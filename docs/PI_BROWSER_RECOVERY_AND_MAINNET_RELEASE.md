@@ -2,7 +2,7 @@
 
 ## Goal
 
-Recover the public Foresight Paths Mainnet/Pi Browser experience without introducing an authentication wall or enabling financial operations before their release gates are complete.
+Keep the public Foresight Paths Mainnet/Pi Browser experience healthy while treating each financial feature as a separate release: the one-time Premium U2A checkout is configured; PFO top-ups and A2U payouts remain disabled.
 
 ## Non-regression boundaries
 
@@ -10,7 +10,7 @@ Recover the public Foresight Paths Mainnet/Pi Browser experience without introdu
 - The official Pi SDK remains loaded from `https://sdk.minepi.com/pi-sdk.js`.
 - Existing Pi App Studio sign-in remains username-scope only. Do not request `payments` scope until a payment UI and server workflow have passed a Pi Browser test.
 - Existing public APIs and export functions must not be moved behind Supabase login.
-- Do not set payment, subscription, A2U, signing, transfer, or x402 flags as part of a build/deploy fix.
+- Do not change payment or wallet flags as part of a build/deploy fix. The Premium U2A flags are already enabled following the owner-confirmed Incoming Wallet connection; PFO top-ups, A2U, signing, transfers and x402 settlement remain disabled.
 - Do not change the canonical production domain or promote an untested candidate.
 
 ## Vercel build failure observed
@@ -40,7 +40,7 @@ A desktop Chrome smoke test is useful but does not substitute for Pi Browser tes
 
 ## Mainnet payments
 
-A payment release requires all of the following before enabling any feature flag:
+The Production app now has the following configured U2A path; a first real user-side transaction is still required to prove settlement:
 
 - Pi Developer Portal confirms Mainnet app and exact domain.
 - Owner completes App Wallet connection in the official portal and Incoming Multisig approval.
