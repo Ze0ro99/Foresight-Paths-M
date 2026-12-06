@@ -30,9 +30,9 @@ A registered device's Ed25519 signature and payload digest prove the origin/inte
 
 The policy values (1 PFO/unit, daily caps 50/1,000, and 100 completed tasks for three months) can be reviewed and amended by the project owner. Enabling the programme requires an explicit approval identity and timestamp; the migration intentionally does not enable it.
 
-## PFO and FPO distinction
+## Reward symbol clarification
 
-Hermes distributes PFO points only. PFOs are internal application utility points and are not Pi or a Stellar token. Hermes never awards FPO. No FPO mint, transfer, or withdrawal is implemented by this programme. Completing 100 verified tasks grants an application subscription entitlement for three months; it does not issue Pi or FPO.
+Hermes' proposed internal reward unit is **PFOs** (PFO point / PFO points). PFOs are application utility points, not Pi cryptocurrency, a Stellar token, a cash balance, or a guaranteed redeemable asset. The programme does not award a separate FPO symbol/token and does not implement Pi or token minting, transfers, or withdrawals. Completing 100 independently verified tasks may grant an application subscription entitlement for three months only after the reward programme is approved and enabled; it does not issue Pi or guarantee monetary value.
 
 ## User progress view
 
