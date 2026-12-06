@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import Link from 'next/link';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
+import { createCatalogBundle, parseCatalogBundle } from '@/lib/catalog-bundle.mjs';
 
 type CatalogItem = {
   id: string; catalog_key: string; catalog_kind: string; ordinal: number; category: string;
@@ -26,6 +28,7 @@ export default function AgentCatalogPage() {
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const catalogBundleInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (reset = false) => {
     setLoading(true); setError('');
@@ -56,32 +59,83 @@ export default function AgentCatalogPage() {
     }
   }
 
+  async function installCatalogDraft(catalogTemplateId: string, catalogKey: string, catalogKind: string, instanceName: string) {
+    if (!window.Pi) throw new Error('Open this catalogue in Pi Browser and sign in to install a private draft.');
+    await initializePiSdk();
+    const auth = await window.Pi.authenticate(['username'], () => {});
+    if (!auth?.accessToken) throw new Error('Pi authentication did not return a session token.');
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+    if (!base || !key) throw new Error('The secure workbench endpoint is not configured.');
+    const response = await fetch(base.replace(/\/$/, '') + '/functions/v1/agent-workbench', {
+      method: 'POST',
+      headers: { apikey: key, Authorization: 'Bearer ' + auth.accessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'catalog_install_draft',
+        catalogTemplateId,
+        catalogKey,
+        catalogKind,
+        requestId: window.crypto.randomUUID(),
+        instanceName: instanceName.slice(0, 80),
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || 'Draft could not be saved.');
+    return data;
+  }
+
   async function saveDraft(item: CatalogItem) {
     setWorkingId(item.id); setError(''); setNotice('');
     try {
-      if (!window.Pi) throw new Error('Open this catalogue in Pi Browser and sign in to save a private draft.');
-      await initializePiSdk();
-      const auth = await window.Pi.authenticate(['username'], () => {});
-      if (!auth?.accessToken) throw new Error('Pi authentication did not return a session token.');
-      const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
-      if (!base || !key) throw new Error('The secure workbench endpoint is not configured.');
-      const response = await fetch(base.replace(/\/$/, '') + '/functions/v1/agent-workbench', {
-        method: 'POST',
-        headers: { apikey: key, Authorization: 'Bearer ' + auth.accessToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'catalog_install_draft',
-          catalogTemplateId: item.id,
-          requestId: window.crypto.randomUUID(),
-          instanceName: item.title.slice(0, 80),
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Draft could not be saved.');
+      await installCatalogDraft(item.id, item.catalog_key, item.catalog_kind, item.title);
       setNotice('Saved to your Pi UID private workspace. It is a draft only; no PFO or Pi was charged, and no agent/contract ran.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Draft save failed');
     } finally { setWorkingId(null); }
+  }
+
+  function exportBundle(item: CatalogItem) {
+    try {
+      const bundle = createCatalogBundle(item);
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      const safeName = item.catalog_key.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+      anchor.href = url;
+      anchor.download = `foresight-blueprint-${safeName}.json`;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setError('');
+      setNotice('Draft-only blueprint reference exported. It does not contain executable source code.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Blueprint export failed');
+    }
+  }
+
+  async function importBundle(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setWorkingId('import'); setError(''); setNotice('');
+    try {
+      if (file.size > 64 * 1024) throw new Error('Catalogue bundles must be 64 KB or smaller.');
+      const bundle = parseCatalogBundle(await file.text());
+      await installCatalogDraft(
+        bundle.catalogTemplateId,
+        bundle.catalogKey,
+        bundle.catalogKind,
+        bundle.title,
+      );
+      setNotice('Blueprint reference imported into your Pi UID private workspace as a draft. The server verified the catalogue ID, key and kind; no contract or agent was executed or deployed.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Blueprint import failed');
+    } finally {
+      setWorkingId(null);
+      input.value = '';
+    }
   }
 
   return (
@@ -92,6 +146,14 @@ export default function AgentCatalogPage() {
         <h1 className="text-3xl font-semibold sm:text-4xl">Agent & Contract Catalogue</h1>
         <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. Save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
       </header>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11111b] p-3">
+        <div>
+          <p className="text-xs font-semibold text-white">Import a Foresight blueprint reference</p>
+          <p className="mt-1 text-[10px] text-slate-400">Only catalog references from this Mainnet catalogue are accepted. Imported content remains a draft.</p>
+        </div>
+        <input ref={catalogBundleInputRef} type="file" accept=".json,application/json" className="sr-only" aria-label="Import blueprint JSON" onChange={(event) => void importBundle(event)} />
+        <button type="button" onClick={() => catalogBundleInputRef.current?.click()} disabled={workingId !== null} className="rounded-lg border border-violet-400/40 px-4 py-2 text-xs font-semibold text-violet-200 disabled:opacity-40">{workingId === 'import' ? 'Importing…' : 'Import JSON reference'}</button>
+      </div>
       <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#11111b] p-4 sm:flex-row">
         <label className="flex-1 space-y-1 text-xs text-slate-400">
           Search blueprint
@@ -122,9 +184,14 @@ export default function AgentCatalogPage() {
             <div className="mt-auto space-y-2">
               <p className="text-xs text-amber-300">Price awaiting owner approval · draft only</p>
               <p className="text-[10px] text-slate-500">Testnet disabled · Mainnet disabled</p>
-              <button onClick={() => void saveDraft(item)} disabled={workingId !== null} className="w-full rounded-lg border border-violet-400/40 px-3 py-2 text-sm font-semibold text-violet-200 hover:bg-violet-950/30 disabled:opacity-40">
-                {workingId === item.id ? 'Saving draft…' : 'Save private draft with Pi'}
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => void saveDraft(item)} disabled={workingId !== null} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-950/30 disabled:opacity-40">
+                  {workingId === item.id ? 'Saving…' : 'Save draft with Pi'}
+                </button>
+                <button onClick={() => exportBundle(item)} disabled={workingId !== null} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5 disabled:opacity-40">
+                  Export JSON reference
+                </button>
+              </div>
             </div>
           </article>
         ))}

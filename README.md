@@ -16,8 +16,8 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Release status — 6 December 2026:** Production is now deployed on Mainnet commit `2006a359f7dc79436d38108e55c33afd18e893b768a3dfee05bd17c337e37b11` after Mainnet CI passed, Vercel staged build reached READY, staged route smoke tests passed, promotion completed, and post-promotion canonical-domain smoke checks passed. PRs #79–#83 are merged. The PR #81 Supabase security migrations are applied and verified. The Cloudflare backup Worker for commit `53faf710…` is already deployed and smoke-tested; a new backup Worker candidate for `2006a359…` is building and has not yet been promoted. Vercel and Cloudflare backup origins remain separate.
-> The Mainnet app contains the Pi SDK U2A payment flow for a one-time 30-day Premium pass, including server approval, completion/read-back, and idempotent entitlement delivery. The owner reports the Production Incoming Wallet is connected and verified in the Pi Developer Portal; checkout remains gated by the exact public receiving address and Pi Server API key in Vercel Production, owner-approved release flags, and a real Pi Browser Mainnet transaction. Native recurring subscriptions, A2U withdrawals, PFO top-ups, PFO transfers, and token redemption are separate capabilities and are not enabled. PFOs are internal utility units; future PiDEX tokenization and revenue-funded redemption are not currently enabled or guaranteed.
+> **Release status — 6 December 2026:** Production is deployed on Mainnet commit `8bb0226cfb1a09f9ad34160615fcb487502a2c0d717cd8f711956a4485a88d18` (Vercel deployment READY). Mainnet CI and the Vercel production-deploy workflow passed on that exact commit; the production readiness and health endpoints returned HTTP 200. PRs #79–#84 are merged, and the PR #84 private payment-intent migration is applied and verified in Supabase Mainnet.
+> Production U2A checkout is enabled for one app-defined Premium pass: **0.0001 Pi for 30 days, manual renewal**. The SDK callbacks, Platform API approval/completion/read-back and idempotent payment/entitlement ledgers are implemented. The owner reports the Incoming Wallet is connected and verified in Pi Developer Portal. The live readiness endpoint confirms checkout configuration and ledger readiness; a real Pioneer Pi Browser transaction is still required to verify the first settlement end-to-end. This does not enable native recurring billing, A2U payouts, PFO top-ups, marketplace PFO payments or PFO token redemption. PFO remains an internal utility unit, not Pi.
 
 ## Product
 
@@ -30,7 +30,7 @@ The product is organised around:
 - **CISA KEV:** a cached feed of known exploited vulnerabilities for cyber-risk awareness.
 - **Evidence analysis:** evidence matrices and scenario workspaces that distinguish reported facts, corroboration, uncertainty, and model-generated analysis.
 - **URL / project inspection:** passive inspection of public URLs, security and quality findings, remediation guidance, and structured feature or product-roadmap ideas. It does not execute code on the target site.
-- **Agent & Contract Studio:** reviewed agent templates can be installed/imported into a Pioneer-owned saved agent profile and run as bounded read-only analysis/simulation through the workbench. Smart-contract and arbitrary-code outputs remain draft/export artifacts; no Mainnet contract deployment, signing, or arbitrary imported script execution is enabled.
+- **Agent & Contract Studio:** five reviewed templates are eligible for bounded read-only Mainnet simulations. User-owned profiles can be imported/exported as safe versioned JSON bundles. The 30,000-entry agent/contract catalog currently contains draft-only references; smart-contract bundles import as private draft references and do not compile, sign, deploy, or execute a contract.
 - **Transparent fee previews:** integer-stroop platform fees capped below the supplied amount, plus separate Horizon-based Pi Mainnet network-fee estimates. Protocol fees cannot be capped by the app; uneconomic amounts are flagged. Quotes do not initiate a Pi payment.
 
 The application is designed to show users product information relevant to their role. Internal credentials, service configuration, operational controls, private user records, and platform-only economics are not intended for ordinary or subscribed-user interfaces. Advanced Mode is a presentation preference, not an authorization boundary; illustrative scenario paths are labelled, and server-side authorization and row-level security remain mandatory.
@@ -90,13 +90,13 @@ See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release
 
 ## Payments, fees, and subscriptions
 
-**U2A payment code is implemented for the one-time 30-day Premium pass; live checkout remains configuration- and real-transaction-gated.**
+**U2A checkout is enabled in Production for one 30-day Premium pass at 0.0001 Pi (manual renewal).** Production readiness returns `checkoutEnabled=true`; the first real Pi Browser Mainnet payment remains the end-to-end verification gate. Other paid products (PFO top-ups, rentals and permanent agent sales) are not yet settled through Pi.
 
 The current platform fee is `PLATFORM_FEE_BPS=0`. Fee quote arithmetic uses integer stroops and leaves at least one stroop for the recipient. The fee quote endpoints remain preview-only and cannot approve, sign, submit, settle, or reconcile a payment. Pi network fees are protocol-controlled and are not the same as the Observatory's optional platform service fee.
 
 Monthly plans may be displayed as non-binding previews, but automatic recurring Mainnet subscriptions and paid entitlements must not be advertised or activated while the official Pi subscription contract is Testnet-only / awaiting the official Mainnet replacement.
 
-The owner reports that the Mainnet Incoming Wallet is now connected and verified in the Pi Developer Portal Production app, with KYC verified and a 10,000 Pi U2A cap shown. The current code implements the Pi SDK callbacks and backend Platform API approval/completion/read-back for the fixed one-time 30-day Premium pass, with UID, direction, Mainnet, exact amount in stroops, memo, metadata, recipient, transaction verification, and idempotent entitlement checks. This Portal confirmation is owner-provided; no real transaction was submitted from this chat. Before checkout is live, the exact public app receiving address and server API key must be present in Vercel Production, all release flags and ledger checks must pass, and the owner must complete one small real Pi Browser U2A transaction. The public readiness endpoint reports these non-secret gates without returning any key.
+The owner reports the Production Incoming Wallet is connected and verified, KYC verified, with a 10,000 Pi U2A cap in the Portal. Vercel Production reports the public receiving address and Pi Server API key configured; the release flags and Supabase payment/entitlement ledgers are ready. The backend validates the verified Pi UID, U2A direction, Mainnet network, fixed amount in stroops, memo, metadata and exact recipient before approval; after the Pioneer signs, it calls completion, reads the payment back and only then grants the 30-day entitlement idempotently. No real transaction was submitted from this audit; one real Pi Browser purchase is still the final handshake check.
 
 **Mainnet portal wallet step:** The owner reports that the app's Production/Mainnet Incoming Wallet is now connected and verified. Only its public receiving address may be copied to Vercel Production as PI_APP_WALLET_ADDRESS; never send the seed, passphrase, or private signing key in chat, source control, browser variables, or prompts. This wallet connection is separate from Pioneer Pi login and does not itself prove a successful payment handshake. The exact destination must match the Pi Platform API payment record.
 
@@ -113,7 +113,9 @@ See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
 ## PFO utility economy and Hermes runtime
 
-See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, future PiDEX/tokenization commitments, revenue-funded future withdrawal design, and the heartbeat/task-reward boundary. **PFOs are internal application units, not Pi cryptocurrency.** Purchase and redemption paths must not be advertised as live until their payment, ledger, and release gates are verified.
+See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, the separate 30-day Premium U2A checkout, future PiDEX/tokenization commitments, Horizon read-only fee/ledger observation, Hermes heartbeats and task attestation. **PFOs are internal application units, not Pi cryptocurrency.** PFO top-ups, live marketplace settlement and withdrawals remain disabled.
+
+See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits.
 
 ## Stack
 
@@ -208,10 +210,11 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [ ] Cloud-agent bridge and execution security review completed.
 - [ ] Official Mainnet recurring subscription contract available and integrated.
 - [x] Pi SDK U2A approval/completion callback integration and server-side read-back for the one-time 30-day Premium pass.
-- [ ] Exact Mainnet app receiving address and server API key verified in Vercel Production; non-secret readiness shows checkout enabled.
-- [ ] Real Pi Browser Mainnet U2A payment, completion read-back, duplicate callback recovery and entitlement grant verified.
-- [ ] PFO top-up rate and server-priced purchase ledger approved before adding Pi checkout for PFOs.
+- [x] Mainnet U2A Production configuration, receiving address presence, server API key presence, approval flag, payment intent ledger and entitlement ledger verified by the public readiness endpoint.
+- [ ] First real Pi Browser Mainnet U2A purchase, completion read-back and single entitlement grant verified.
+- [ ] Owner-approved Pi-to-PFO conversion rate, PFO purchase ledger and refund/reconciliation policy before enabling PFO top-ups.
 - [ ] Native Mainnet recurring subscription contract and A2U Outgoing Wallet/payout eligibility confirmed before those features are implemented.
+- [x] Agent and catalogue JSON bundle schemas, client validation and server-side template allowlists implemented; imports remain read-only or draft-only.
 - [ ] Real deployment screenshots and demo video completed for Pi Next.
 
 ## Repository documents
