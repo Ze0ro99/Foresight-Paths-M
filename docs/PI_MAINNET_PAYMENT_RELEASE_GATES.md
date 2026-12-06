@@ -1,6 +1,6 @@
 # Pi Mainnet Payment Release Gates
 
-This is a safety and engineering checklist, not a claim that payments or payouts are live.
+This is a safety and engineering checklist. The one-time Mainnet U2A Premium pass is enabled and has server-recorded completed payments; A2U payouts and other wallet/marketplace financial operations are not enabled.
 
 ## Wallet roles: keep the three accounts separate
 
@@ -44,8 +44,9 @@ A2U is a separate server-initiated flow. It must use the app's approved Outgoing
 
 - The owner reports the Production/Mainnet Incoming Wallet is connected and verified in the Pi Developer Portal. Vercel Production has the exact public receiving address and server-only Pi API key configured; private values remain masked.
 - `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, and `PI_ENTITLEMENT_LEDGER_ENABLED=true` are enabled/ready for the single one-off Premium U2A plan.
-- `GET /api/pi/feature-readiness` returned HTTP 200 with `checkoutEnabled=true`, ledger reachable, and no missing requirements. `GET /api/health` returned HTTP 200 and labels payment configuration as configured but not transaction-verified.
-- The Premium offer is one U2A payment of **0.0001 Pi for 30 days**, manually renewed. It is not a native recurring Pi Subscription contract. The first real Pioneer Pi Browser payment remains unverified; configuration readiness is not proof of settlement.
+- `GET /api/pi/feature-readiness` returned HTTP 200 with `checkoutEnabled=true`, ledger reachable, and no missing requirements; the completed-payment evidence flag is true.
+- Supabase Mainnet contains two completed U2A payment records, each with a txid and the exact `monthly-30d` / 1,000-stroop plan, and two active entitlements. Private UIDs, payment IDs and txids are not disclosed.
+- The Premium offer is one U2A payment of **0.0001 Pi for 30 days**, manually renewed. It is not a native recurring Pi Subscription contract. Evidence is based on server-side Pi Platform completion/read-back and ledger records, not the current visitor's Pi Browser session.
 - PFO top-ups, PFO marketplace settlement, A2U payouts, signing, transfers, and x402 settlement remain disabled or simulation-only.
 
 ## Owner-side release steps
@@ -53,8 +54,8 @@ A2U is a separate server-initiated flow. It must use the app's approved Outgoing
 1. Keep the Pi Developer Portal Production app and canonical URL unchanged; the owner confirms the Incoming Wallet is now connected and verified.
 2. Keep the exact public receiving address and server-only Pi API key configured only in Vercel Production. Never put wallet seeds or signing material in browser variables, GitHub, logs, chat, or client bundles.
 3. The U2A Production flags and private payment/entitlement ledger have already been verified ready. Do not disable/re-enable them as a substitute for a real transaction test.
-4. In Pi Browser, complete one small owner-approved Premium U2A payment and verify Pioneer signing, server approval/completion, Platform API read-back and exactly-one 30-day entitlement.
-5. Then test cancellation/rejection, incomplete transaction, duplicate callback replay, delayed completion and ledger outage recovery using safe fixtures or controlled test records.
+4. In Pi Browser, verify the current canonical app's sign-in and checkout UI and confirm the owner's own entitlement. Do not create another payment when two completed Mainnet records already exist.
+5. Test cancellation/rejection, incomplete transaction, duplicate callback replay, delayed completion and ledger outage recovery using safe fixtures or controlled test records.
 6. Treat A2U separately. It remains disabled until Pi confirms this exact Mainnet app is selected, the app Outgoing Wallet is approved, and separate payout/custody controls pass review.
 
 
