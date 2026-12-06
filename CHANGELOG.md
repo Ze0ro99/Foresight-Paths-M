@@ -1,6 +1,22 @@
 # Changelog
 
-## [2.0.9] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+## [2.0.10] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+
+### Added
+- Read-only Pi Mainnet Horizon `/fee_stats` estimate in the Premium checkout panel, localized in English, Arabic, French, Indonesian and Vietnamese. The estimate is displayed separately and is never added to the fixed 0.0001 Pi one-time pass or passed as a Pi SDK fee override.
+- SHA-256-safe, exact-head CI-gated Vercel Preview deployment for the contribution branch, with Production deployment staged and smoke-tested before promotion.
+
+### Fixed
+- Pi verification status now distinguishes a prior Pi Platform-completed payment that was read back from Mainnet from the identity/session of the current visitor. An existing payment record no longer causes the endpoint to claim that a first live transaction is still unverified.
+
+### Operations and limits
+- Exact Mainnet CI for the deployed application commit `e06702b79b7c748d42566b3065daadc4ad0ce3a87ba82a0b7142ff2ed4f0cb61` passed 413 tests with 0 failures, dependency audit, ESLint, TypeScript, Deno, Supabase Edge checks and Next.js production build.
+- Vercel Production deployment `dpl_6WNSQUxBYmd72kPCK6k6pAaC3q18` was promoted only after all staged route smoke tests returned HTTP 200; the canonical production domain passed post-promotion checks.
+- Cloudflare backup Worker version `5eb91aa5-e634-464f-8909-98bc8e48b55c` was candidate-tested, promoted to 100% and passed stable-host smoke tests. Vercel remains the primary Pi Developer Portal origin.
+- Production currently supports the one-time U2A Premium pass for 30 days with manual renewal. The network-fee value is an estimate; Pi Wallet remains authoritative for the final signing cost.
+- A2U payouts, wallet signing/transfers, native recurring billing, x402 settlement, live marketplace settlement and PFO conversion remain disabled. Agent templates remain draft-only and the micro-economy remains simulation-only.
+
+## [2.0.9] — 2026-12-06 (released)
 
 ### Added
 - Pi Mainnet U2A checkout for a one-time Premium pass: 0.0001 Pi for 30 days, manually renewed. Approval, completion/read-back, private payment-intent ledger, and idempotent entitlement delivery are configured in Production.
