@@ -8,6 +8,7 @@ const workspace = read('../components/ResearchWorkspace.tsx');
 const gateway = read('../components/GatewayNavigation.tsx');
 const scanner = read('../components/LinkScannerPanel.tsx');
 const map = read('../components/MapLibreCanvas.tsx');
+const status = read('../components/ServiceStatusPanel.tsx');
 
 test('Premium membership is reachable from the main navigation and rendered in a home dialog', () => {
   assert.match(topNav, /onOpenSubscription/);
@@ -21,6 +22,12 @@ test('Premium membership is reachable from the main navigation and rendered in a
 test('live news is rendered on the home route rather than only behind a portal', () => {
   assert.match(workspace, /<LiveNewsPanel locale=\{locale\} \/>/);
   assert.match(gateway, /href: '\/#global-news'/);
+});
+
+test('live operational service status is visible on the home page', () => {
+  assert.match(workspace, /<ServiceStatusPanel locale=\{locale\} \/>/);
+  assert.match(workspace, /id="service-health"/);
+  assert.match(status, /fetch\('\/api\/health'/);
 });
 
 test('URL scanner preserves actionable API errors instead of replacing them with a generic failure', () => {
