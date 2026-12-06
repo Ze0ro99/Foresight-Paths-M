@@ -22,7 +22,8 @@ Foresight Paths keeps the app-defined service price, the optional platform servi
 - Read from the public Pi Mainnet Horizon `/fee_stats` endpoint.
 - Cached for 30 seconds and bounded by a 5-second request timeout.
 - Uses the p95 charged fee when available; falls back to p50, then the current ledger base fee.
-- Uses integer stroops and BigInt arithmetic; no floating-point calculation is used for fee values.\n- The requested reference fee is 0.00001 Pi (100 stroops). It is a target/reference, not an app-imposed charge. The published U2A `Pi.createPayment` data shape exposes `amount`, `memo`, and `metadata`, with no documented network-fee override. When Horizon reports 100 stroops, the live quote displays 0.00001 Pi; the actual fee is determined by Pi Network and shown by Pi Wallet at signing, so the app cannot guarantee or force that exact network fee.
+- Uses integer stroops and BigInt arithmetic; no floating-point calculation is used for fee values.
+- The requested reference fee is 0.00001 Pi (100 stroops). It is a target/reference, not an app-imposed charge. The published U2A `Pi.createPayment` data shape exposes `amount`, `memo`, and `metadata`, with no documented network-fee override. When Horizon reports 100 stroops, the live quote displays 0.00001 Pi; the actual fee is determined by Pi Network and shown by Pi Wallet at signing, so the app cannot guarantee or force that exact network fee.
 - Assumes one network operation per illustrative payment. It is a Horizon estimate, not a fee override or a guarantee of the final wallet cost.
 - Does not include Soroban resource fees, storage rent, or contract-specific execution costs; those require live transaction simulation.
 - The checkout panel displays this estimate separately from the fixed Premium price. The Pi Wallet remains authoritative for the transaction cost presented at signing.
