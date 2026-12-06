@@ -11,7 +11,7 @@
 
 ## Entitlement enforcement implemented in this branch
 
-The server-side entitlement lookup uses the private Supabase server credential and checks the exact plan, active status and future expiry. Client-side flags cannot unlock paid APIs. While PI_MAINNET_PAYMENTS_ENABLED is false, the existing production access model remains unchanged; paid enforcement activates only after the owner deliberately enables the Mainnet payment rollout. Once enabled, ledger outages fail closed for paid routes.
+The server-side entitlement lookup uses the private Supabase server credential and checks the exact plan, active status and future expiry. Client-side flags cannot unlock paid APIs. Production U2A checkout is now enabled for this one-off plan. A completed and verified Pi payment is required before a 30-day entitlement is granted; a pending or approved-only callback must never grant access. Once enabled, ledger outages fail closed for paid routes.
 
 Current paid route gates:
 - `POST /api/analyze-event`: advanced event analysis.
@@ -24,21 +24,21 @@ The public observatory, basic public news/global-signal data and passive URL ins
 
 Apply `supabase/migrations/202612040001_mainnet_pi_monthly_entitlements.sql` to the dedicated Mainnet Supabase project. It creates private payment and entitlement records, enables RLS, denies anon/authenticated table access, and exposes only service-role RPCs. The grant RPC is idempotent by payment ID and txid, locks per Pi UID, and extends an existing unexpired entitlement by 30 days.
 
-The migration `202612040001_mainnet_pi_monthly_entitlements` was applied successfully to the Mainnet project `zbnhrfndkonltgvwsiev`. The `pi_subscription_ledger_ready()` RPC and the production `/api/pi/feature-readiness` endpoint confirm that the entitlement ledger is reachable. The separate creator-rights migration is also applied. This is schema readiness only: it does not imply that payment flags are enabled or that a real transaction has completed.
+The monthly entitlement and payment-intent migrations are applied to Mainnet project `zbnhrfndkonltgvwsiev`. The payment-intent table has RLS enabled; anon/authenticated cannot execute its service-role RPC; `pi_subscription_ledger_ready()` reports true. Production `/api/pi/feature-readiness` reports U2A checkout enabled and no missing configuration. This is still not evidence that a Pioneer has completed the first real Pi Browser transaction.
 
-## Payment release requirements
+## Production transaction verification still required
 
-Keep `PI_MAINNET_PAYMENTS_ENABLED=false` until every item below is completed:
+The checkout flags and ledger are already enabled for the 0.0001 Pi / 30-day manual-renewal pass. Keep the following end-to-end user-side verification outstanding; do not describe a real payment as tested until the Pioneer completes it in Pi Browser:
 
-1. The Mainnet Pi Developer Portal app has its App Wallet connected and the Incoming Multisig Wallet approval completed.
+1. The owner confirms the exact Mainnet app's Incoming Wallet is connected and verified in the Developer Portal; Production readiness confirms the exact receiving address is present.
 2. The Pi Server API key exists as `PI_API_KEY` or `PINETWORK_API_KEY` in server-only secrets.
 3. `PI_APP_WALLET_ADDRESS` is the verified app wallet public address (never a seed or passphrase).
 4. The Mainnet Supabase migration is applied and its readiness RPC succeeds.
-5. The Pi Browser production app domain passes domain validation and a live test purchase is completed using an owner-controlled test account.
-6. The returned Pi PaymentDTO confirms `developer_completed`, `transaction_verified`, verified transaction txid, matching UID and exact app-wallet recipient.
+5. Run one small owner-controlled purchase from the canonical Pi Browser Production domain and record the actual payment ID/txid privately for audit.
+6. Confirm the returned Pi PaymentDTO shows the final completed/verified state and matching transaction ID, Pioneer UID and exact app wallet recipient; confirm exactly one 30-day entitlement is granted.
 
 Required server settings:
-- `PI_MAINNET_PAYMENTS_ENABLED=true` only after the above gates.
+- U2A Production flags are already true for the Premium plan. Do not turn on PFO top-up, A2U, transfers or native recurring subscription flags as part of this test.
 - `PI_APP_WALLET_ADDRESS=<verified public G... address>`.
 - `PI_API_KEY` or `PINETWORK_API_KEY` (server secret).
 - Existing `PI_NETWORK=Pi Network`, Sandbox false, encrypted session secret and validation key.
@@ -60,7 +60,7 @@ The Vercel `PI_APP_SESSION_SECRET` is a separate server-side cookie-encryption k
 
 GitHub Actions variables (not secret):
 - `PI_APP_WALLET_ADDRESS`: verified public app wallet address.
-- `PI_MAINNET_PAYMENTS_ENABLED`: set to `false` until all Mainnet payment gates are satisfied.
+- `PI_MAINNET_PAYMENTS_ENABLED`: currently `true` for the one-time 30-day Premium pass only; PFO top-ups and additional paid products remain disabled.
 
 Do not use the backup deployment to change the Pi Developer Portal Production URL. A same-hostname failover would require a separate, owner-approved cookie/session-key migration.
 
