@@ -41,10 +41,22 @@ test('membership recheck verifies the Pi session and refreshes the entitlement w
   assert.match(authBlock, /return \{ accessToken, recoveredIncomplete: Boolean\(incompletePayment\) \}/);
 });
 
-test('a recovered incomplete payment is reconciled before any new checkout can start', () => {
+test('the server rechecks entitlement and checkout readiness before a new wallet payment', () => {
+  const purchaseStart = panel.indexOf('async function buyMonthlyPass()');
+  const checkoutStart = panel.indexOf('window.Pi!.createPayment', purchaseStart);
+  assert.ok(purchaseStart >= 0 && checkoutStart > purchaseStart);
+
+  const guardBlock = panel.slice(purchaseStart, checkoutStart);
+  assert.match(guardBlock, /const current = await refresh\(\)/);
+  assert.match(guardBlock, /current\?\.authenticated !== true \|\| current\.status === 'ledger_unavailable'/);
+  assert.match(guardBlock, /current\.paymentsReady !== true/);
+  assert.match(guardBlock, /current\.active === true && \(recoveredIncomplete \|\| !renewalRequested\)/);
+  assert.match(guardBlock, /setMessage\(copy\.active\);[\s\S]*?return;/);
+});
+
+test('refresh returns the freshly fetched entitlement to checkout guards', () => {
   assert.match(
     panel,
-    /if \(recoveredIncomplete\) \{[\s\S]*?const updated = await refresh\(\);[\s\S]*?if \(updated\?\.active === true\) \{[\s\S]*?return;/
+    /const payload = await response\.json\(\)\.catch\(\(\) => \(\{\}\)\) as PaymentEntitlement;[\s\S]*?return payload;/
   );
-  assert.match(panel, /const payload = await response\.json\(\)\.catch\(\(\) => \(\{\}\)\) as PaymentEntitlement;[\s\S]*?return payload;/);
 });
