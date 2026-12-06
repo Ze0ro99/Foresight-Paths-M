@@ -56,7 +56,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const [refreshing, setRefreshing] = useState(true);
   const [networkFeeQuote, setNetworkFeeQuote] = useState<NetworkFeeQuote>({ status: 'loading' });
 
-  const refreshNetworkFeeQuote = useCallback(async () => {
+  const loadNetworkFeeQuote = useCallback(async (): Promise<NetworkFeeQuote> => {
     try {
       const response = await fetch('/api/fees/quote', {
         method: 'POST',
@@ -82,27 +82,30 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         typeof estimatePi !== 'string' ||
         !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(estimatePi)
       ) {
-        setNetworkFeeQuote({ status: 'unavailable' });
-        return;
+        return { status: 'unavailable' };
       }
-      setNetworkFeeQuote({
+      return {
         status: 'available',
         estimatePi,
         lastLedger: typeof payload.networkFee.lastLedger === 'string'
           ? payload.networkFee.lastLedger
           : null,
-      });
+      };
     } catch {
-      setNetworkFeeQuote({ status: 'unavailable' });
+      return { status: 'unavailable' };
     }
   }, []);
 
   useEffect(() => {
-    void refreshNetworkFeeQuote();
-  }, [refreshNetworkFeeQuote]);
+    let cancelled = false;
+    void loadNetworkFeeQuote().then((quote) => {
+      if (!cancelled) setNetworkFeeQuote(quote);
+    });
+    return () => { cancelled = true; };
+  }, [loadNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
-    void refreshNetworkFeeQuote();
+    void loadNetworkFeeQuote().then(setNetworkFeeQuote);
     setRefreshing(true);
     try {
       const response = await fetch('/api/pi/subscriptions/status', {
@@ -120,7 +123,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     } finally {
       setRefreshing(false);
     }
-  }, [copy.connectionUnavailable, copy.statusUnavailable, refreshNetworkFeeQuote]);
+  }, [copy.connectionUnavailable, copy.statusUnavailable, loadNetworkFeeQuote]);
 
   useEffect(() => {
     let cancelled = false;
