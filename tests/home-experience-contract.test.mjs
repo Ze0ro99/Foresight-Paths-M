@@ -20,6 +20,16 @@ test('Premium membership is reachable from the main navigation and rendered in a
   assert.doesNotMatch(gateway, /subscription-quote-preview|premium-membership/);
 });
 
+test('premium readiness reports completed server-verified payment evidence', () => {
+  const readiness = read('../app/api/pi/feature-readiness/route.ts');
+  const payments = read('../lib/pi-mainnet-payments.mjs');
+  assert.match(readiness, /getCompletedMainnetPaymentEvidence/);
+  assert.match(readiness, /livePiBrowserTransactionVerified: paymentEvidence\.verified/);
+  assert.match(readiness, /firstCompletedPaymentAtUtc: paymentEvidence\.completedAt/);
+  assert.match(payments, /select=completed_at/);
+  assert.match(payments, /getSupabaseServerHeaders\(key\)/);
+});
+
 test('live news is rendered on the home route rather than only behind a portal', () => {
   assert.match(workspace, /<LiveNewsPanel locale=\{locale\} \/>/);
   assert.match(gateway, /href: '\/#global-news'/);
