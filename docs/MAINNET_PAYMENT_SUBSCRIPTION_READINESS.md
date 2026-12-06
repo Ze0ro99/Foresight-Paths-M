@@ -27,19 +27,21 @@ Routes:
 
 The client callback flow is not a receipt on its own. A real Pi Browser Mainnet payment remains the final end-to-end proof.
 
+The current plan is fixed at **0.0001 Pi (1,000 stroops) for 30 days**, with manual renewal. This price is an app-defined price, not a Pi Network fee or a native recurring subscription. Do not silently change it or treat it as a price for other services.
+
 ## Current product boundary
 
 - **Premium:** one-time U2A 30-day pass with manual renewal; no automatic recurring charge.
 - **Agent workbench / paid features:** currently protected by the verified Premium entitlement. Only services expressly listed in the server entitlement policy are unlocked.
 - **Agent marketplace rental:** listing prices are PFO-denominated internal utility prices; they are not automatically converted to Pi and must not be charged through Pi until a disclosed, server-fixed Pi price/order model is implemented.
-- **PFO top-up:** requires a published, fixed server-side Pi-to-PFO rate, order ledger, reconciliation, refund policy, and purchase UI. Do not infer a rate from market value or create credits from client claims.
-- **Native Pi recurring subscriptions:** not integrated; use the official Mainnet subscription contract only after Pi publishes and enables it.
+- **PFO top-up:** not enabled. The 0.0001 Pi Premium payment does not credit PFOs. PFO top-up still requires an owner-approved, published Pi-to-PFO rate, separate purchase intent/ledger, server-side crediting on verified completion, duplicate prevention, reconciliation, refund/cancellation policy, UI and testing. Do not infer a rate from Pi price or the 10,000 Pi cap.
+- **Native Pi recurring subscriptions:** not integrated. This app plan is a one-off U2A payment with 30 days of access and manual renewal. Pi’s November 2026 ecosystem announcement described on-chain subscription contracts as Testnet capability; do not call this app-defined pass a native recurring subscription.
 - **A2U payout / withdrawal:** separate capability. It requires a verified app Outgoing Wallet, Mainnet eligibility, custody/signing controls, limits, idempotency, payout audit and owner approval. The incoming U2A wallet does not authorize payouts.
-- **PFO withdrawal/tokenization:** future PiDEX/AMM/launchpad listing plus verified treasury/earnings model; not a Pi U2A payment callback and not currently enabled.
+- **PFO withdrawal/tokenization:** future PiDEX/AMM/launchpad listing plus verified treasury/earnings model; not a Pi U2A payment callback and not currently enabled. Pi Network announced a target of Q1 2027 for Mainnet Launchpad, DEX and AMM; this is a future announced timeline, not evidence those services are available today: https://minepi.com/blog/ecosystem-summit-begins/.
 
 ## Required production configuration
 
-The following are server-only or public app config values and must be confirmed on Vercel Production:
+The following settings were checked against Vercel Production on 2026-12-06. Readiness exposes only non-secret presence/state; secret values are not printed:
 - PI_NETWORK=Pi Network
 - PI_MAINNET_APP_ENABLED=true
 - PI_SANDBOX_MODE=false and NEXT_PUBLIC_PI_SANDBOX_MODE=false
@@ -50,7 +52,15 @@ The following are server-only or public app config values and must be confirmed 
 - PI_MAINNET_PAYMENTS_ENABLED=true (only after the exact app address, server key, ledger and owner-authorized test are verified)
 - PI_APP_SESSION_SECRET remains server-only and must not be exposed or rotated for this change.
 
-The connected wallet is a new owner-side confirmation, not a reason to turn flags on with an unknown address or missing API key. Environment values must be checked by presence/readiness, never printed to logs or chat.
+The owner-provided Portal confirmation and live Production readiness agree: the public receiving address, server API key, approval flag, payment-intent flag, entitlement flag and Mainnet checkout flag are present/enabled; Supabase reports the ledger ready. Never print key values, session secrets, signing material or seed phrases. The user reports a 10,000 Pi U2A cap in the Portal; that is a Portal limit, not a target transaction amount.
+
+## Production verification snapshot — 2026-12-06
+
+- `GET /api/pi/feature-readiness`: HTTP 200; U2A integration, server key, receiving address, portal approval, intent ledger, entitlement ledger, feature flag and database reachability all true; `checkoutEnabled=true`; no missing requirements.
+- `GET /api/health`: HTTP 200; payments reported `configured_not_runtime_verified`, subscriptions reported `manual_monthly_purchase_ready_for_verification`; A2U, signing and transfers remain disabled.
+- `GET /api/pi/subscriptions/status` without a Pi session: HTTP 401 `signed_out`, as expected; `paymentsReady=true`, plan `0.0001 Pi` / 30 days.
+- Vercel runtime error query for the last 24 hours: no runtime error clusters returned. The Hobby plan did not retain 24 hours of raw logs, so raw logs were checked over the supported recent 30-minute window; no warnings/errors were returned there.
+- These checks prove deployment/configuration/ledger readiness—not that a Pioneer has successfully signed and settled a Pi payment.
 
 ## Release and test gates
 
@@ -60,13 +70,16 @@ The connected wallet is a new owner-side confirmation, not a reason to turn flag
 - [x] Payment is read from Pi Platform API before approval and after completion; client callbacks are not trusted for settlement.
 - [x] Server verifies fixed amount in stroops, app metadata, UID, direction, Mainnet, recipient and final transaction verification.
 - [x] Supabase subscription/payment ledger is private and grants access only through server-side RPC.
-- [ ] Confirm the exact Portal receiving address in Vercel Production PI_APP_WALLET_ADDRESS (no value has been provided in this chat).
-- [ ] Confirm server API key exists in Vercel Production and readiness reports payments configured without revealing the key.
-- [ ] Recheck all payment feature flags and Supabase ledger readiness on Production.
-- [ ] Owner runs a small real Mainnet Pi Browser U2A purchase and verifies Pi approval, user signing, completion API read-back, transaction verification and exactly-one entitlement.
-- [ ] Confirm canceled, rejected, stale, duplicate callback, incomplete payment, API timeout and retry/reconciliation scenarios.
-- [ ] After test evidence, owner authorizes enabling the live checkout flags.
-- [ ] Test subscription status and premium service gating in Pi Browser after payment.
+- [x] Exact Production receiving address is configured; readiness reports it present without disclosing the address.
+- [x] Pi Server API key is configured in Production; readiness reports presence without disclosing the key.
+- [x] Mainnet checkout, wallet approval, payment-intent ledger, entitlement ledger and schema-readiness flags are enabled/ready in Production.
+- [x] Production GET /api/pi/feature-readiness returned HTTP 200, checkoutEnabled=true, missingRequirements=[], and livePiBrowserTransactionVerified=false.
+- [x] Production GET /api/health returned HTTP 200 and classified payments as configured_not_runtime_verified.
+- [x] Production GET /api/pi/subscriptions/status returned the expected signed-out HTTP 401 when no Pioneer session was supplied; it reported paymentsReady=true and the configured 0.0001 Pi / 30-day plan.
+- [ ] Owner completes one small real Mainnet U2A Premium purchase in Pi Browser and verifies wallet prompt, server approval, tx submission, Platform API completion/read-back and exactly-one 30-day entitlement.
+- [ ] Exercise cancellation, rejection, stale/incomplete payment, duplicate callback, API timeout and reconciliation against real test records or safe controlled fixtures.
+- [x] Owner-authorized Production checkout flags are enabled; do not toggle them off/on just to repeat the setup.
+- [ ] Confirm the Pioneer sees the active entitlement and Premium features after the first successful purchase.
 
 ## Official Pi docs
 
