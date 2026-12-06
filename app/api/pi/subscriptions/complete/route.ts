@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import {
-  amountToStroops,
   getPiPaymentConfiguration,
   grantMonthlySubscription,
   PiPaymentError,
@@ -79,7 +78,6 @@ export async function POST(request: NextRequest) {
       txid,
       walletAddress: config.walletAddress,
       metadata: payment.metadata,
-      amountStroops: Number(amountToStroops(payment.amount)),
     });
 
     const entitlement = await grantMonthlySubscription({
@@ -87,7 +85,6 @@ export async function POST(request: NextRequest) {
       paymentId,
       txid,
       network: payment.network,
-      amountStroops: Number(amountToStroops(payment.amount)),
     });
 
     return reply({ ok: true, paymentCompleted: true, paymentIntent, entitlement });
