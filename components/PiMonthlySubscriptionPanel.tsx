@@ -20,9 +20,16 @@ type PaymentEntitlement = {
   features?: string[];
 };
 
+type NetworkFeeQuote = {
+  status: 'loading' | 'available' | 'unavailable';
+  estimatePi?: string;
+  lastLedger?: string | null;
+};
+
 type Props = { locale: AppLocale };
 
-const PLAN_AMOUNT = 0.0001;
+const PLAN_AMOUNT_PI = '0.0001';
+const PLAN_AMOUNT = Number(PLAN_AMOUNT_PI);
 const PLAN_MEMO = 'Foresight Paths Premium — 30 days';
 const PLAN_METADATA = {
   app: 'foresight-paths-mainnet',
@@ -47,8 +54,56 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(true);
+  const [networkFeeQuote, setNetworkFeeQuote] = useState<NetworkFeeQuote>({ status: 'loading' });
+
+  const refreshNetworkFeeQuote = useCallback(async () => {
+    setNetworkFeeQuote({ status: 'loading' });
+    try {
+      const response = await fetch('/api/fees/quote', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amountPi: PLAN_AMOUNT_PI }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      const payload = await response.json().catch(() => null) as {
+        ok?: boolean;
+        networkFee?: {
+          status?: string;
+          estimatePi?: string | null;
+          lastLedger?: string | null;
+        };
+      } | null;
+      const estimatePi = payload?.networkFee?.estimatePi;
+      if (
+        !response.ok ||
+        payload?.ok !== true ||
+        payload.networkFee?.status !== 'available' ||
+        typeof estimatePi !== 'string' ||
+        !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(estimatePi)
+      ) {
+        setNetworkFeeQuote({ status: 'unavailable' });
+        return;
+      }
+      setNetworkFeeQuote({
+        status: 'available',
+        estimatePi,
+        lastLedger: typeof payload.networkFee.lastLedger === 'string'
+          ? payload.networkFee.lastLedger
+          : null,
+      });
+    } catch {
+      setNetworkFeeQuote({ status: 'unavailable' });
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshNetworkFeeQuote();
+  }, [refreshNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
+    void refreshNetworkFeeQuote();
     setRefreshing(true);
     try {
       const response = await fetch('/api/pi/subscriptions/status', {
@@ -66,7 +121,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     } finally {
       setRefreshing(false);
     }
-  }, [copy.connectionUnavailable, copy.statusUnavailable]);
+  }, [copy.connectionUnavailable, copy.statusUnavailable, refreshNetworkFeeQuote]);
 
   useEffect(() => {
     let cancelled = false;
@@ -281,6 +336,23 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         )}
         {state?.paymentsReady !== true && (
           <p role="status" className="mt-2 text-xs text-amber-200">{copy.readinessClosed}</p>
+        )}
+      </div>
+
+      <div className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs font-semibold text-cyan-100">{copy.networkFeeLabel}</p>
+          <p className="text-sm font-semibold tabular-nums text-white">
+            {networkFeeQuote.status === 'loading'
+              ? copy.networkFeeLoading
+              : networkFeeQuote.status === 'available'
+                ? networkFeeQuote.estimatePi + ' Pi'
+                : copy.networkFeeUnavailable}
+          </p>
+        </div>
+        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{copy.networkFeeNote}</p>
+        {networkFeeQuote.status === 'available' && networkFeeQuote.lastLedger && (
+          <p className="mt-1 text-[10px] text-slate-500">Horizon ledger: {networkFeeQuote.lastLedger}</p>
         )}
       </div>
 
