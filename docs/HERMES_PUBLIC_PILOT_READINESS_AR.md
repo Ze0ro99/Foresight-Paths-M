@@ -4,7 +4,7 @@
 
 **Status: controlled community validation; not yet approved for public SoloHost Discover distribution.**
 
-The repository's Mainnet CI run [#863](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47691526098) and the documentation PR CI [#865](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700336524) passed their application checks. The authoritative SoloHost validator had previously passed in [CI #338](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47000647641) for the earlier package revision at commit `da184a9205cdb6cb88643890a1b2a310dbb35dde47be911ad6e7b0dfc9ec90d5`. The current install form is byte-for-byte identical to that validated revision, but the current Compose file has one later change: it adds the read-only `get_agent_catalog_drafts` MCP tool. Therefore, the #338 result does not certify the exact current Compose file. The exact current package still needs a fresh authoritative validator result and a clean Pi Desktop/SoloHost install, login, restart, persistence, and uninstall test.
+The repository's Mainnet CI run [#863](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47691526098) and the documentation PR CI [#865](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700336524) passed their application checks. An earlier package revision passed the authoritative SoloHost validator in [CI #338](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47000647641). The exact current package revision then passed the same authoritative validator in [CI #868](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700815120), including the current Compose allowlist entry `get_agent_catalog_drafts` and the unchanged install form. Thus the current package files have an authoritative **Result: OK**. The package has not yet completed a clean Pi Desktop/SoloHost install, login, model call, MCP read, restart, persistence, and uninstall test.
 
 Do not publish this package as generally available or mark it as validator-approved until the exact files below receive **Result: OK** from SoloHost's authoritative validator and the device lifecycle checks pass.
 
@@ -51,7 +51,7 @@ Do not expose the local dashboard port to the public internet or place it behind
 |---|---|
 | Hermes local package files | Present in the repository; static checks passed |
 | Upstream Hermes image version | Versioned stable release tag v0.23.6 |
-| Official SoloHost hosted validator | Earlier Compose revision passed CI #338; exact current Compose revision requires a fresh authoritative validation because it adds `get_agent_catalog_drafts` |
+| Official SoloHost hosted validator | **Pass** — exact current package files validated in [CI #868](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700815120) |
 | Real Pi Desktop install/lifecycle test | Not yet verified |
 | Foresight MCP | Configured as public read-only; real user-device connection test remains a release gate |
 | Hosted cloud-agent execution | Disabled; `POST /api/cloud-agent/run` returns HTTP 503 `not_ready` |
