@@ -25,6 +25,7 @@ test('all financial capabilities remain disabled even when Mainnet identity is r
   const result = getPiGatewayReadiness({
     ...mainnet,
     PI_API_KEY: 'server-key',
+    PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55),
     PI_PAYMENTS_ENABLED: 'true',
     PI_PAYMENT_INTENT_LEDGER_READY: 'true',
     PI_MAINNET_PAYMENTS_APPROVED: 'true',
@@ -36,6 +37,8 @@ test('all financial capabilities remain disabled even when Mainnet identity is r
   assert.equal(result.releaseFlagsEnabled, false);
   assert.equal(result.paymentFlagEnabled, false);
   assert.equal(result.paymentIntentLedgerReady, false);
+  assert.equal(result.piApiKeyConfigured, true);
+  assert.equal(result.piAppWalletAddressConfigured, true);
 });
 
 test('payment readiness requires explicit payment enablement, Pi approval and both ledger feature gates', () => {

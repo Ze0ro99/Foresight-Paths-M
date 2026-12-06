@@ -17,7 +17,7 @@
 </p>
 
 > **Release status — 6 December 2026:** Production v2.0.8 is deployed on Mainnet commit `53faf710990048443113dd9528e54584cecf66effaec18c813d29c6a9578a7ce`. Mainnet CI, Vercel build, staged readiness, pre-promotion route smoke tests, promotion and post-promotion checks all passed for the exact commit; the canonical `foresight-paths-mainnet.vercel.app` returned HTTP 200 on all tested routes. PRs #79, #80 and #81 are merged. The two PR #81 Supabase hardening migrations are applied and verified. The Cloudflare backup Worker was built, uploaded, smoke-tested, promoted at 100%, and passed stable-host smoke tests on `foresight-paths-mainnet-backup.kamelkadah910.workers.dev`. It remains a separate backup origin and does not replace the canonical Vercel/Pi app domain.
-> Pi Mainnet payments remain fail-closed pending approved U2A configuration and a real Pi Browser transaction verification. PFOs are internal application utility units; creator PFO credits are internal accounting only. Future PiDEX tokenization and revenue-funded redemption are not currently enabled or guaranteed.
+> The Mainnet app contains the Pi SDK U2A payment flow for a one-time 30-day Premium pass, including server approval, completion/read-back, and idempotent entitlement delivery. Checkout remains gated by the exact Production receiving address, Pi Server API key, owner-approved release flags, and a real Pi Browser Mainnet transaction. Native recurring subscriptions, A2U withdrawals, PFO top-ups, PFO transfers, and token redemption are separate capabilities and are not enabled. PFOs are internal utility units; future PiDEX tokenization and revenue-funded redemption are not currently enabled or guaranteed.
 
 ## Product
 
@@ -90,15 +90,15 @@ See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release
 
 ## Payments, fees, and subscriptions
 
-**No financial operation is enabled in this release.**
+**U2A payment code is implemented for the one-time 30-day Premium pass; live checkout remains configuration- and real-transaction-gated.**
 
-The current platform fee is `PLATFORM_FEE_BPS=0`. Fee quote arithmetic uses integer stroops and leaves at least one stroop for the recipient. The fee quote endpoints are preview-only and cannot approve, sign, submit, settle, or reconcile a payment. Pi network fees are protocol-controlled and are not the same as the Observatory's optional platform service fee.
+The current platform fee is `PLATFORM_FEE_BPS=0`. Fee quote arithmetic uses integer stroops and leaves at least one stroop for the recipient. The fee quote endpoints remain preview-only and cannot approve, sign, submit, settle, or reconcile a payment. Pi network fees are protocol-controlled and are not the same as the Observatory's optional platform service fee.
 
 Monthly plans may be displayed as non-binding previews, but automatic recurring Mainnet subscriptions and paid entitlements must not be advertised or activated while the official Pi subscription contract is Testnet-only / awaiting the official Mainnet replacement.
 
-Before any one-time U2A payment can be implemented, the owner must complete the official Mainnet app-wallet and Incoming Multisig approval process in Pi Developer Portal. The app must then implement durable order/payment records, server approval/completion, idempotency, recovery, cancellation/refund handling, payment read-back, and entitlement delivery, followed by end-to-end testing and independent security review.
+The owner reports that the Mainnet Incoming Wallet is now connected and verified in the Pi Developer Portal Production app, with KYC verified and a 10,000 Pi U2A cap shown. The current code implements the Pi SDK callbacks and backend Platform API approval/completion/read-back for the fixed one-time 30-day Premium pass, with UID, direction, Mainnet, exact amount in stroops, memo, metadata, recipient, transaction verification, and idempotent entitlement checks. This Portal confirmation is owner-provided; no real transaction was submitted from this chat. Before checkout is live, the exact public app receiving address and server API key must be present in Vercel Production, all release flags and ledger checks must pass, and the owner must complete one small real Pi Browser U2A transaction. The public readiness endpoint reports these non-secret gates without returning any key.
 
-**Mainnet portal wallet step:** Pi's Mainnet launch checklist asks the app owner to generate an App Wallet Keypair and complete the Connect App Wallet step in the official Developer Portal. Do this there; never send the seed, passphrase, or private signing key in chat, source control, browser variables, or prompts. This is separate from Pi login. Incoming Multisig application/approval is required when implementing U2A payments. The current app does not use the wallet keypair in its identity-only code path and all payment actions remain disabled.
+**Mainnet portal wallet step:** The owner reports that the app's Production/Mainnet Incoming Wallet is now connected and verified. Only its public receiving address may be copied to Vercel Production as PI_APP_WALLET_ADDRESS; never send the seed, passphrase, or private signing key in chat, source control, browser variables, or prompts. This wallet connection is separate from Pioneer Pi login and does not itself prove a successful payment handshake. The exact destination must match the Pi Platform API payment record.
 
 See [Mainnet payment and subscription readiness](docs/MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md).
 
@@ -207,7 +207,11 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [ ] SoloHost hosted validator and disposable Pi Desktop install completed.
 - [ ] Cloud-agent bridge and execution security review completed.
 - [ ] Official Mainnet recurring subscription contract available and integrated.
-- [ ] Payment flow, wallet approvals, ledger, idempotency, refunds and entitlements independently reviewed.
+- [x] Pi SDK U2A approval/completion callback integration and server-side read-back for the one-time 30-day Premium pass.
+- [ ] Exact Mainnet app receiving address and server API key verified in Vercel Production; non-secret readiness shows checkout enabled.
+- [ ] Real Pi Browser Mainnet U2A payment, completion read-back, duplicate callback recovery and entitlement grant verified.
+- [ ] PFO top-up rate and server-priced purchase ledger approved before adding Pi checkout for PFOs.
+- [ ] Native Mainnet recurring subscription contract and A2U Outgoing Wallet/payout eligibility confirmed before those features are implemented.
 - [ ] Real deployment screenshots and demo video completed for Pi Next.
 
 ## Repository documents

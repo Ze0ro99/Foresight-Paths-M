@@ -22,6 +22,19 @@ export async function GET() {
 
   const checkoutEnabled = pi.paymentsEnabled && subscriptionLedgerReady;
   const identityConfigured = pi.mainnetIdentityReady;
+  const paymentReadiness = {
+    integrationImplemented: true,
+    serverApiKeyConfigured: pi.piApiKeyConfigured,
+    receivingWalletAddressConfigured: pi.piAppWalletAddressConfigured,
+    portalApprovalFlag: pi.mainnetPaymentsApproved,
+    paymentIntentLedgerFlag: pi.paymentIntentLedgerFlagReady,
+    entitlementLedgerFlag: pi.entitlementLedgerEnabled,
+    featureFlagEnabled: pi.paymentFlagEnabled,
+    ledgerSchemaReachable: subscriptionLedgerReady,
+    checkoutEnabled,
+    missingRequirements: pi.paymentRequirements,
+    livePiBrowserTransactionVerified: false,
+  };
 
   return NextResponse.json({
     status: identityConfigured ? 'operational_with_restricted_features' : 'setup_incomplete',
@@ -35,10 +48,13 @@ export async function GET() {
         configured: piSessionConfigured,
         minimumLengthSatisfied: piSessionConfigured,
       },
+      piU2aPayments: paymentReadiness,
       monthlySubscription: {
         ledgerReady: subscriptionLedgerReady,
         checkoutEnabled,
         mode: checkoutEnabled ? 'gated_mainnet_checkout' : 'preview_only',
+        billing: 'one_time_30_day_pass_manual_renewal',
+        nativeRecurringSubscription: false,
       },
       creatorRights: {
         registryReady: creatorRightsRegistryReady,
