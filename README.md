@@ -110,6 +110,8 @@ It is **not** a hosted cloud-agent runtime and is not connected to the Vercel ap
 
 See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
+See [Hermes local compute pilot readiness (Arabic)](docs/HERMES_PUBLIC_PILOT_READINESS_AR.md) before publishing the package.
+
 
 ## PFO utility economy and Hermes runtime
 
