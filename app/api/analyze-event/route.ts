@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
-import { getGeminiModel } from '@/lib/gemini-config.mjs';
+import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
 import { buildAiAnalysisQuality } from '@/lib/ai-analysis-quality.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
@@ -271,8 +271,7 @@ ${mathContext || '{}'}
 Separate the supplied input from your own inferences and uncertainties. Do not claim any client-provided source, timestamp, metric, or location was independently verified. Do not invent sources or citations. Return the full structured JSON analysis written strictly in ${targetLanguage}.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const generation = await generateGeminiContentWithFallback(ai, {
       contents: targetPrompt,
       config: {
         systemInstruction,
@@ -429,6 +428,11 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
         },
       },
     });
+    const response = generation.response;
+    const servedModel = generation.model;
+    if (generation.fallbackUsed) {
+      console.warn('Gemini fallback model used', { requestedModel: model, servedModel });
+    }
 
     const rawText = response.text;
     if (!rawText) {
@@ -444,7 +448,7 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
     }
     const analysis = parsed as Record<string, unknown>;
     const analysisQuality = buildAiAnalysisQuality(analysis.evidenceAssessment, {
-      model,
+      model: servedModel,
       generatedAtUtc: new Date().toISOString(),
       source: body.event
         ? {
@@ -456,7 +460,7 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
     return NextResponse.json({ analysis, analysisQuality });
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';
-    console.error('Gemini analysis request failed', { model, errorName });
+    console.error('Gemini analysis request failed', { model, errorName, httpStatus: getGeminiErrorStatus(err) });
     return NextResponse.json(
       {
         status: 'upstream_error',
