@@ -37,7 +37,7 @@ test('live news is rendered on the home route rather than only behind a portal',
 
 test('the passive application URL analyzer is available on the home page', () => {
   assert.match(workspace, /<LinkScannerPanel locale=\{locale\} \/>/);
-  assert.match(gateway, /href: '\\/#link-analyzer'/);
+  assert.ok(gateway.includes("href: '/#link-analyzer'"));
   assert.match(scanner, /fetch\('\/api\/links\/analyze'/);
 });
 
