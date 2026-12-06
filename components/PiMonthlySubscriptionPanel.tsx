@@ -114,7 +114,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     await refresh();
   }
 
-  async function authenticatePiSession(): Promise<{ accessToken: string; recoveredIncomplete: boolean }> {
+  async function authenticatePiSession(includePaymentsScope = false): Promise<{ accessToken: string; recoveredIncomplete: boolean }> {
     if (!window.Pi) throw new Error(copy.openPiBrowser);
     await initializePiSdk();
 
@@ -122,7 +122,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     let resolveAccessToken: (value: string) => void = () => {};
     const accessTokenReady = new Promise<string>((resolve) => { resolveAccessToken = resolve; });
     let incompletePaymentTask: Promise<void> = Promise.resolve();
-    const auth = await window.Pi.authenticate(['username', 'payments'], (payment: unknown) => {
+    const auth = await window.Pi.authenticate(includePaymentsScope ? ['username', 'payments'] : ['username'], (payment: unknown) => {
       incompletePayment = payment as PaymentRecord;
       incompletePaymentTask = accessTokenReady.then((token) =>
         completeInterruptedPayment(incompletePayment as PaymentRecord, token)
@@ -151,7 +151,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     setError('');
     setMessage('');
     try {
-      await authenticatePiSession();
+      await authenticatePiSession(false);
       const current = await refresh();
       if (current?.active === true) {
         setMessage(copy.active);
@@ -174,7 +174,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     setMessage('');
     try {
       const renewalRequested = active;
-      const { accessToken: authToken, recoveredIncomplete } = await authenticatePiSession();
+      const { accessToken: authToken, recoveredIncomplete } = await authenticatePiSession(true);
       const current = await refresh();
       if (current?.authenticated !== true || current.status === 'ledger_unavailable') {
         throw new Error(copy.statusUnavailable);
