@@ -49,14 +49,14 @@ test('rejects values that cannot be represented as whole stroops', () => {
 
 test('checkout charges the subscription price and keeps the network-fee quote outside Pi.createPayment', () => {
   const panel = readFileSync(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
-  assert.match(panel, /const PLAN_AMOUNT_PI = '0\\.0001'/);
+  assert.match(panel, /const PLAN_AMOUNT_PI = '0\.0001'/);
   const paymentStart = panel.indexOf('window.Pi!.createPayment({');
   const callbackStart = panel.indexOf('}, {', paymentStart);
   assert.ok(paymentStart >= 0 && callbackStart > paymentStart);
   const paymentData = panel.slice(paymentStart, callbackStart);
-  assert.match(paymentData, /amount:\\s*PLAN_AMOUNT/);
+  assert.match(paymentData, /amount:\s*PLAN_AMOUNT/);
   assert.doesNotMatch(paymentData, /fee|networkFee/i);
-  assert.match(panel, /networkFeeQuote\\.estimatePi/);
+  assert.match(panel, /networkFeeQuote\.estimatePi/);
 });
 
 test('requires an explicit Mainnet approval, both ledger gates, server key, and app wallet', () => {
