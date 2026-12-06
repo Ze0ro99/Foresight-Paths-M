@@ -4,9 +4,9 @@ Foresight Paths keeps the app-defined service price, the optional platform servi
 
 ## Current Mainnet product boundary
 
-- Production supports one server-verified Pioneer-to-App (U2A) Premium pass: **0.0001 Pi for 30 days**, paid once and renewed manually.
+- Production supports one server-verified Pioneer-to-App (U2A) Premium pass: **0.00001 Pi for 30 days**, paid once and renewed manually.
 - This is an app-defined one-time payment, not a native recurring Pi Subscription contract.
-- The fixed product amount is sent through the Pi SDK. The app does not add a Horizon estimate to that amount or pass an undocumented network-fee override to `Pi.createPayment`.
+- The fixed product amount is 100 stroops (0.00001 Pi) and is sent through the Pi SDK. Existing completed 1,000-stroop (0.0001 Pi) subscriptions and legacy payment recovery are preserved; this price change applies to new checkouts. The app does not add a Horizon estimate to that amount or pass an undocumented network-fee override to `Pi.createPayment`.
 - Pi U2A approval and completion are performed through the Pi Platform API and a private, idempotent Supabase ledger. An entitlement is granted only after the server reads back and verifies the completed Mainnet payment.
 - A2U payouts, app wallet transfers/signing, automatic recurring contract billing, x402 settlement, PFO top-ups/conversion and marketplace settlement are separate capabilities and remain disabled until their own release gates pass.
 
