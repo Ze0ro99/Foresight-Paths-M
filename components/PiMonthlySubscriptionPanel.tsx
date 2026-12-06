@@ -57,7 +57,6 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const [networkFeeQuote, setNetworkFeeQuote] = useState<NetworkFeeQuote>({ status: 'loading' });
 
   const refreshNetworkFeeQuote = useCallback(async () => {
-    setNetworkFeeQuote({ status: 'loading' });
     try {
       const response = await fetch('/api/fees/quote', {
         method: 'POST',
