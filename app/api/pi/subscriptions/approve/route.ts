@@ -7,6 +7,7 @@ import {
   PiPaymentError,
   piPlatformRequest,
   readPiPayment,
+  recordPiSubscriptionPaymentIntent,
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -51,7 +52,14 @@ export async function POST(request: NextRequest) {
       return reply({ ok: false, error: 'This payment is already completed. Refresh your subscription status instead of approving it again.' }, 409);
     }
     if (payment.status?.developer_approved === true) {
-      return reply({ ok: true, approved: true, paymentId, idempotent: true });
+      const intent = await recordPiSubscriptionPaymentIntent({
+        uid: identity.user.uid,
+        paymentId,
+        status: 'approved',
+        walletAddress: config.walletAddress,
+        metadata: payment.metadata,
+      });
+      return reply({ ok: true, approved: true, paymentId, idempotent: true, intent });
     }
 
     const approved = await piPlatformRequest(
@@ -61,7 +69,14 @@ export async function POST(request: NextRequest) {
     if (approved.status?.developer_approved !== true) {
       throw new PiPaymentError('Pi did not confirm server-side payment approval.', 502);
     }
-    return reply({ ok: true, approved: true, paymentId });
+    const intent = await recordPiSubscriptionPaymentIntent({
+      uid: identity.user.uid,
+      paymentId,
+      status: 'approved',
+      walletAddress: config.walletAddress,
+      metadata: payment.metadata,
+    });
+    return reply({ ok: true, approved: true, paymentId, intent });
   } catch (error) {
     const status = error instanceof PiPaymentError
       ? error.status
