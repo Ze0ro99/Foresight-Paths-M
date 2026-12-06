@@ -28,7 +28,7 @@ type NetworkFeeQuote = {
 
 type Props = { locale: AppLocale };
 
-const PLAN_AMOUNT_PI = '0.00001';
+const PLAN_AMOUNT_PI = '0.0001';
 const PLAN_AMOUNT = Number(PLAN_AMOUNT_PI);
 const PLAN_MEMO = 'Foresight Paths Premium — 30 days';
 const PLAN_METADATA = {
