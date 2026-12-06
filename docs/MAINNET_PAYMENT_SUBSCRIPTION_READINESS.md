@@ -66,6 +66,28 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 - The failed probe tested the GitHub Actions secret, not the current Vercel Production secret. Therefore this run does **not** establish that the existing Production AI key is failing. The public health route still labels AI as configured but not runtime-verified. No Production error/warning logs were returned for the queried 45-minute window; absence of logs is not a live AI success test.
 - The Production readiness response reports the micro-economy as `simulation_only`: live PFO balances, transfers and Pi payments are not enabled. Hermes rewards remain disabled and unapproved. The PFO wallet reconciliation RPC is read-only and currently reports balanced wallet/ledger aggregates.
 
+## Release and test gates
+
+- [x] Pi SDK v2 is loaded and initialized with sandbox:false for the Mainnet app.
+- [x] Checkout requests the payments scope only when a user chooses to pay.
+- [x] Server-side approve and complete callbacks exist and use Authorization: Key <Server API Key>.
+- [x] Payment is read from Pi Platform API before approval and after completion; client callbacks are not trusted for settlement.
+- [x] Server verifies fixed amount in stroops, app metadata, UID, direction, Mainnet, recipient and final transaction verification.
+- [x] Supabase subscription/payment ledger is private and grants access only through server-side RPC.
+- [x] Exact Production receiving address is configured; readiness reports it present without disclosing the address.
+- [x] Pi Server API key is configured in Production; readiness reports presence without disclosing the key.
+- [x] Mainnet checkout, wallet approval, payment-intent ledger, entitlement ledger and schema-readiness flags are enabled/ready in Production.
+- [x] Live Production GET /api/pi/feature-readiness returned HTTP 200 with checkoutEnabled=true, missingRequirements=[], and server-recorded Mainnet payment evidence.
+- [x] Supabase records four completed Mainnet U2A payments and four active unexpired 30-day entitlements; all four active entitlements are linked to a completed payment for the same owner.
+- [x] Production GET /api/health reports the recorded U2A settlement separately from still-disabled A2U, signing, wallet transfers and x402.
+- [x] Production GET /api/pi/subscriptions/status returned the expected signed-out HTTP 401 when no Pioneer session was supplied; it reported paymentsReady=true and the configured 0.0001 Pi / 30-day plan.
+- [x] Four completed Mainnet U2A payments have server-side completion/read-back records and corresponding active 30-day entitlements, confirmed by read-only owner/payment matching.
+- [ ] Owner manually confirms the current production checkout UI, Pi Browser prompt and their own user-specific Premium access on their device; do not make another payment merely for testing.
+- [ ] Exercise cancellation, rejection, stale/incomplete payment, duplicate callback, API timeout and reconciliation against safe controlled fixtures.
+- [x] Owner-authorized Production checkout flags are enabled; do not toggle them off/on just to repeat the setup.
+- [ ] Confirm the Pioneer sees the active entitlement and Premium features in their own Pi Browser session; server-side aggregate evidence does not replace this device check.
+- [ ] Restore a valid Gemini API key/project Prepay state or supply a Free Tier key from a distinct unbilled project, then rerun Vercel Production workflow #684 and require the staged smoke test before promotion.
+
 ## Official Pi docs
 
 - SDK reference: https://developers.minepi.com/docs/api-reference/SdkReference
