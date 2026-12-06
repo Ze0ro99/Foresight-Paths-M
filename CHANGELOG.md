@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.11] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+
+### Improved
+- Updated the default Gemini fallback from `gemini-3.1-flash-lite` to the current stable `gemini-3.5-flash-lite` model, preserving the primary `gemini-3.8-flash` model and bounded single retry behavior.
+- Added/updated regression assertions so fallback configuration and retry routing stay aligned with the current model IDs.
+
+### Safety
+- This is a server-side model configuration improvement only. No API keys, billing settings, user records, Pi payment flows or Mainnet settlement gates are changed.
+- A live Gemini API call still requires a configured server-side key and runtime verification; CI cannot prove the external provider credential or quota is valid.
+
 ## [2.0.10] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
 
 ### Added
