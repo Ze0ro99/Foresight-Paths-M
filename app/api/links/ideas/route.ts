@@ -3,7 +3,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
-import { getGeminiModel } from '@/lib/gemini-config.mjs';
+import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
@@ -142,8 +142,7 @@ export async function POST(request: NextRequest) {
   ].join('\n');
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const generation = await generateGeminiContentWithFallback(ai, {
       contents: 'Create a concise product improvement roadmap from this untrusted passive scan summary:\n' + JSON.stringify(scanSummary),
       config: {
         systemInstruction,
@@ -186,7 +185,12 @@ export async function POST(request: NextRequest) {
           required: ['executiveSummary', 'priorityFixes', 'productIdeas', 'architectureNotes', 'caveats'],
         },
       },
-    });
+    })
+    const response = generation.response;
+    const servedModel = generation.model;
+    if (generation.fallbackUsed) {
+      console.warn('Gemini fallback model used', { requestedModel: model, servedModel });
+    };
     if (!response.text) return reply({ ok: false, error: 'Gemini returned an empty recommendation.' }, 502);
     const parsedResult = JSON.parse(response.text) as Record<string, unknown>;
     const priorityFixes = Array.isArray(parsedResult.priorityFixes) ? parsedResult.priorityFixes.slice(0, 6).map((item) => {
@@ -211,7 +215,7 @@ export async function POST(request: NextRequest) {
     }).filter((item) => item.name) : [];
     return reply({
       ok: true,
-      model,
+      model: servedModel,
       suggestions: {
         executiveSummary: safeText(parsedResult.executiveSummary, 800),
         priorityFixes,
@@ -223,7 +227,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error('Gemini project roadmap failed', { model, errorName });
+    console.error('Gemini project roadmap failed', { model, errorName, httpStatus: getGeminiErrorStatus(error) });
     return reply({ ok: false, error: 'Gemini could not generate the project roadmap. Check the model configuration and available API quota.' }, 502);
   }
 }
