@@ -19,5 +19,5 @@ test('Gemini event analysis is origin-checked and rate-limited before calling Ge
   assert.match(route, /foresight-paths:event-analysis:v1:/);
   assert.match(route, /const RATE_LIMIT = 5/);
   assert.match(route, /const RATE_WINDOW_SECONDS = 60/);
-  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('ai.models.generateContent'));
+  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('generateGeminiContentWithFallback'));
 });
