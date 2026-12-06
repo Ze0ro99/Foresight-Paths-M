@@ -246,6 +246,21 @@ jobs:
           vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
           vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}" --token="${VERCEL_TOKEN}"
 
+      - name: Verify Gemini Production API key and model availability
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          env_file='.vercel/.env.production.local'
+          if [[ ! -s "$env_file" ]]; then
+            echo "::error::Gemini Production verification blocked: Vercel did not provide the pulled Production environment file."
+            exit 1
+          fi
+          if ! grep -qE '^GEMINI_API_KEY=.+$' "$env_file"; then
+            echo "::error::Gemini Production verification blocked: GEMINI_API_KEY is missing or empty."
+            exit 1
+          fi
+          node --env-file="$env_file" scripts/gemini-production-smoke.mjs
       - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:

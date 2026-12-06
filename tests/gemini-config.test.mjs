@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getGeminiSmokeFailureCode, runGeminiSmoke } from '../lib/gemini-smoke.mjs';
 import {
   DEFAULT_GEMINI_FALLBACK_MODEL,
   DEFAULT_GEMINI_MODEL,
@@ -120,4 +121,71 @@ test('normalizes numeric Gemini API status codes for safe observability', () => 
   assert.equal(getGeminiErrorStatus({ message: 'unknown' }), null);
   assert.equal(isRetryableGeminiError({ code: 'RESOURCE_EXHAUSTED' }), true);
   assert.equal(isRetryableGeminiError({ status: 'UNAVAILABLE' }), true);
+});
+
+
+test('Gemini production smoke probe uses a bounded prompt and returns only non-secret model metadata', async () => {
+  let receivedKey = '';
+  const requests = [];
+  const result = await runGeminiSmoke({
+    apiKey: ' test-key ',
+    env: { GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite' },
+    createClient(key) {
+      receivedKey = key;
+      return { models: { async generateContent(request) {
+        requests.push(request);
+        return { text: 'OK' };
+      } } };
+    },
+  });
+
+  assert.equal(receivedKey, 'test-key');
+  assert.deepEqual(requests, [{
+    model: 'gemini-3.8-flash',
+    contents: 'Reply with exactly OK.',
+    config: { maxOutputTokens: 4, temperature: 0 },
+  }]);
+  assert.deepEqual(result, { model: 'gemini-3.8-flash', fallbackUsed: false });
+  assert.equal(JSON.stringify(result).includes('test-key'), false);
+});
+
+test('Gemini production smoke probe retries a transient provider failure using the fallback model', async () => {
+  const models = [];
+  const result = await runGeminiSmoke({
+    apiKey: 'test-key',
+    env: {},
+    createClient() {
+      return { models: { async generateContent(request) {
+        models.push(request.model);
+        if (models.length === 1) {
+          const error = new Error('temporarily unavailable');
+          error.status = 503;
+          throw error;
+        }
+        return { text: 'OK' };
+      } } };
+    },
+  });
+
+  assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  assert.deepEqual(result, { model: 'gemini-3.5-flash-lite', fallbackUsed: true });
+});
+
+test('Gemini production smoke probe fails closed for missing credentials or empty model output', async () => {
+  let called = false;
+  await assert.rejects(
+    runGeminiSmoke({ apiKey: '', createClient() { called = true; return {}; } }),
+    /GEMINI_API_KEY_MISSING/,
+  );
+  assert.equal(called, false);
+
+  await assert.rejects(
+    runGeminiSmoke({
+      apiKey: 'test-key',
+      createClient() { return { models: { async generateContent() { return { text: '  ' }; } } }; },
+    }),
+    /GEMINI_EMPTY_RESPONSE/,
+  );
+  assert.equal(getGeminiSmokeFailureCode({ code: 'GEMINI_API_KEY_MISSING' }), 'GEMINI_API_KEY_MISSING');
+  assert.equal(getGeminiSmokeFailureCode({ status: 403, message: 'do not log this message' }), 'HTTP_403');
 });
