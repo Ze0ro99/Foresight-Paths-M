@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
+import { getPiVerificationNote } from '@/lib/pi-verification-status.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
-import { isPiSubscriptionLedgerReady } from '@/lib/pi-mainnet-payments.mjs';
+import {
+  getCompletedMainnetPaymentEvidence,
+  isPiSubscriptionLedgerReady,
+} from '@/lib/pi-mainnet-payments.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +18,11 @@ function noStore(body: unknown, status = 200) {
 
 export async function GET() {
   const readiness = getPiGatewayReadiness();
-  const paymentsEnabled = readiness.paymentsEnabled && await isPiSubscriptionLedgerReady();
+  const [subscriptionLedgerReady, paymentEvidence] = await Promise.all([
+    isPiSubscriptionLedgerReady().catch(() => false),
+    getCompletedMainnetPaymentEvidence(),
+  ]);
+  const paymentsEnabled = readiness.paymentsEnabled && subscriptionLedgerReady;
   return noStore({
     service: 'Pi identity',
     network: 'Pi Network',
@@ -25,9 +33,11 @@ export async function GET() {
     signingEnabled: false,
     transfersEnabled: false,
     x402SettlementEnabled: false,
-    note: paymentsEnabled
-      ? 'Mainnet one-time monthly U2A checkout is configured but still requires a successful live Pi Browser transaction test. Automatic recurring billing remains unavailable.'
-      : 'Identity verification is available; Mainnet payment checkout remains disabled until the App Wallet, Incoming Multisig, server key, wallet address, and subscription ledger are configured.',
+    note: getPiVerificationNote({
+      paymentsEnabled,
+      paymentEvidenceChecked: paymentEvidence.checked,
+      paymentEvidenceVerified: paymentEvidence.verified,
+    }),
   });
 }
 
