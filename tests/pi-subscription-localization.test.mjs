@@ -16,7 +16,7 @@ test('membership controls and release-gate messaging have all supported locale r
 });
 
 test('payment flow still uses Pi SDK callbacks, server verification, and retry-safe error handling', () => {
-  assert.match(panel, /window\.Pi\.authenticate\(\['username', 'payments'\]/);
+  assert.match(panel, /window\.Pi\.authenticate\(includePaymentsScope \? \['username', 'payments'\] : \['username'\]/);
   assert.match(panel, /onReadyForServerApproval/);
   assert.match(panel, /onReadyForServerCompletion/);
   assert.match(panel, /\/api\/pi\/subscriptions\/approve/);
