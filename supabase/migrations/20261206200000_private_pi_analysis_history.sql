@@ -126,3 +126,48 @@ comment on function public.record_pi_user_analysis_history(text, text, text, tex
   'Records sanitized model output for an already Pi-authenticated, active-entitlement user. Caller must derive owner UID from the verified server session.';
 comment on function public.list_pi_user_analysis_history(text, integer) is
   'Lists non-expired Pro analysis history for a Pi UID supplied only by a verified server-side session.';
+
+-- Expired private history must be physically removed, not merely hidden from reads.
+create or replace function public.prune_pi_user_analysis_history()
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_deleted bigint := 0;
+begin
+  delete from private.pi_user_analysis_history
+  where expires_at <= now();
+
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end
+$function$;
+
+revoke all on function public.prune_pi_user_analysis_history() from public, anon, authenticated;
+grant execute on function public.prune_pi_user_analysis_history() to service_role;
+
+-- Schedule a small daily retention sweep when pg_cron is available.
+-- The migration remains safe in projects where pg_cron is not installed.
+do $schedule$
+declare
+  v_job_id bigint;
+begin
+  if to_regclass('cron.job') is not null
+     and to_regprocedure('cron.schedule(text, text, text)') is not null then
+    for v_job_id in execute
+      'select jobid from cron.job where jobname = $1'
+      using 'prune-pi-user-analysis-history'
+    loop
+      execute 'select cron.unschedule($1)' using v_job_id;
+    end loop;
+
+    execute 'select cron.schedule($1, $2, $3)'
+      using
+        'prune-pi-user-analysis-history',
+        '17 3 * * *',
+        'select public.prune_pi_user_analysis_history();';
+  end if;
+end
+$schedule$;
