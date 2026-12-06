@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.13] — 2026-12-06
+
+### Added
+- Added private, Pi-UID-owned Pro analysis history with a server-verified Pi session and active-entitlement gate.
+- Added a localized history panel for English, Arabic, French, Indonesian and Vietnamese.
+- Added bounded allow-list storage, credential/email/precise-location redaction, no-store API responses, and 30-day retention with scheduled cleanup.
+
+### Security
+- History lives in the non-exposed Supabase private schema; RLS is enabled and only service_role can access the history RPCs.
+- Existing public/demo history tables, Pi payments, subscriptions, entitlements, wallets, marketplace records and PFO accounting remain unchanged.
+- Snapshot persistence is best-effort and cannot block a successful AI analysis.
+
 ## [2.0.12] — 2026-12-06
 
 ### Added
