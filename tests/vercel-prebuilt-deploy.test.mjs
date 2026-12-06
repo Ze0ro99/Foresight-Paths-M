@@ -31,15 +31,20 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
 });
 
-test('non-main branch pushes stage Preview only with exact pull-request CI and skip cleanly without it', () => {
-  assert.ok(workflow.includes("      - '**'"));
-  assert.ok(workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
-  assert.match(workflow, /GITHUB_EVENT_NAME.*push.*GITHUB_REF_NAME.*!=.*main/s);
-  assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
-  assert.match(workflow, /Waiting for successful pull-request CI on exact preview commit/);
-  assert.match(workflow, /Skipping Preview deployment: no successful pull-request CI run exists for this exact branch commit after the validation window/);
-  assert.match(workflow, /Skipping Preview deployment:[^\n]*\n\s+echo "eligible=false" >> "\$\{GITHUB_OUTPUT\}"\n\s+exit 0/);
-  assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
+test('automatic branch pushes do not create Vercel Previews; Preview requires explicit dispatch', () => {
+  assert.match(workflow, /^  push:\s+branches:\s+- main/m);
+  assert.ok(!workflow.includes("      - '**'"));
+  assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
+  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
+  assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
+  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ inputs.deployment_target || 'production' }}"));
+});
+
+test('manual branch Previews coalesce by branch ref and cancel superseded Preview jobs only', () => {
+  assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
+  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' }}"));
+  assert.ok(workflow.includes("'foresight-mainnet-production-deploy'"));
+  assert.ok(!workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
 });
 
 test('manual Preview deploy validates the exact pull-request CI SHA and uses preview environment only', () => {

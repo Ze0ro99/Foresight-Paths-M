@@ -3,7 +3,7 @@ name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)
 on:
   push:
     branches:
-      - '**'
+      - main
   workflow_run:
     workflows:
       - Foresight Paths Mainnet CI (bounded GDELT budget)
@@ -29,8 +29,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && github.ref_name != 'main' && format('foresight-mainnet-preview-{0}', github.sha) || github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.sha) || 'foresight-mainnet-production-deploy' }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' && format('foresight-mainnet-preview-{0}', github.ref_name) || 'foresight-mainnet-production-deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' }}
 
 jobs:
   deploy:
@@ -57,31 +57,6 @@ jobs:
             TARGET_SHA="${WORKFLOW_RUN_SHA}"
             TARGET_REF="main"
             DEPLOYMENT_TARGET="production"
-          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_NAME}" != "main" ]]; then
-            DEPLOYMENT_TARGET="preview"
-            TARGET_SHA="${GITHUB_SHA}"
-            TARGET_REF="${GITHUB_REF_NAME}"
-            SUCCESSFUL_CI=0
-            for attempt in $(seq 1 30); do
-              RESPONSE="$(curl --fail --silent --show-error \
-                -H "Accept: application/vnd.github+json" \
-                -H "Authorization: Bearer ${GH_TOKEN}" \
-                -H "X-GitHub-Api-Version: 2022-11-28" \
-                "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TARGET_SHA}&event=pull_request&per_page=100")"
-              SUCCESSFUL_CI="$(jq --arg sha "${TARGET_SHA}" \
-                '[.workflow_runs[] | select(.head_sha == $sha and .event == "pull_request" and .conclusion == "success")] | length' \
-                <<< "${RESPONSE}")"
-              if [[ "${SUCCESSFUL_CI}" -gt 0 ]]; then
-                break
-              fi
-              echo "::notice::Waiting for successful pull-request CI on exact preview commit ${TARGET_SHA} (attempt ${attempt}/30)."
-              sleep 10
-            done
-            if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
-              echo "::notice::Skipping Preview deployment: no successful pull-request CI run exists for this exact branch commit after the validation window. Production deployment remains unaffected."
-              echo "eligible=false" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DEPLOYMENT_TARGET}" == "preview" ]]; then
             if [[ "${GITHUB_REF_TYPE}" != "branch" ]]; then
               echo "::error::Preview deployment requires a branch ref."
