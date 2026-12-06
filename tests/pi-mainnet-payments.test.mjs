@@ -72,7 +72,7 @@ test('approval and completion callbacks persist a private payment intent before 
   assert.match(approve, /status: 'approved'/);
   assert.match(complete, /recordPiSubscriptionPaymentIntent/);
   assert.match(complete, /status: 'completed'/);
-  assert.ok(complete.indexOf('recordPiSubscriptionPaymentIntent') < complete.indexOf('grantMonthlySubscription'));
+  assert.ok(complete.indexOf('const paymentIntent = await recordPiSubscriptionPaymentIntent') < complete.indexOf('const entitlement = await grantMonthlySubscription'));
   assert.match(migration, /create table if not exists public\.pi_subscription_payment_intents/i);
   assert.match(migration, /alter table public\.pi_subscription_payment_intents enable row level security/i);
   assert.match(migration, /revoke all on public\.pi_subscription_payment_intents from public, anon, authenticated/i);
