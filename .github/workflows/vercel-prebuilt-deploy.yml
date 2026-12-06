@@ -198,6 +198,11 @@ jobs:
           while IFS= read -r path; do
             [[ -z "${path}" ]] && continue
             case "${path}" in
+              .github/workflows/vercel-prebuilt-deploy.yml)
+                # Changes to the Mainnet promotion/credential gate must be exercised
+                # through the same staged Production deploy path after CI passes.
+                NEEDS_DEPLOY=true
+                ;;
               *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts|vercel.json)
                 ;;
               *)
