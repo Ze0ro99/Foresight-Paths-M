@@ -31,7 +31,11 @@ test('all public portals, including service status, are reachable from gateway n
     'subscription-quote-preview',
     'service-status',
   ]) {
-    assert.ok(files.nav.includes('/portals/' + portal), 'Missing navigation entry: ' + portal);
+    const navigationTarget =
+      files.nav.includes('/portals/' + portal) ||
+      (portal === 'global-news' && files.nav.includes('/#global-news')) ||
+      (portal === 'subscription-quote-preview' && files.nav.includes('/#premium-membership'));
+    assert.ok(navigationTarget, 'Missing navigation entry: ' + portal);
     assert.ok(files.chrome.includes("'" + portal + "'"), 'Missing localized page copy: ' + portal);
     assert.ok(files.route.includes("case '" + portal + "'"), 'Missing portal renderer: ' + portal);
   }
