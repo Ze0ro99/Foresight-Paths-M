@@ -60,3 +60,20 @@ test('refuses to build a compatibility report from an invalid version', () => {
   assert.throws(() => buildPiProtocolCompatibility(0), TypeError);
   assert.throws(() => buildPiProtocolCompatibility(30.5), TypeError);
 });
+
+test('service status panel renders the live Pi protocol signal without coupling health availability', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const component = await readFile(new URL('../components/ServiceStatusPanel.tsx', import.meta.url), 'utf8');
+  const translations = await readFile(new URL('../lib/portal-i18n.ts', import.meta.url), 'utf8');
+
+  assert.match(component, /fetch\('\/api\/pi\/network-readiness'/);
+  assert.match(component, /Promise\.allSettled/);
+  assert.match(component, /pi-protocol-status-heading/);
+  assert.match(component, /protocolCopy\.version/);
+  assert.match(component, /protocolCopy\.ledger/);
+  assert.match(component, /protocolCopy\.note/);
+  assert.match(translations, /export const PI_PROTOCOL_COPY/);
+  for (const locale of ['en:', 'ar:', 'fr:', 'id:', 'vi:']) {
+    assert.ok(translations.includes(locale), `Missing protocol copy locale: ${locale}`);
+  }
+});
