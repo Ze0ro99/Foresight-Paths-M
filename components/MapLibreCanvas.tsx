@@ -208,6 +208,7 @@ export default function MapLibreCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMapLike | null>(null);
   const onSelectItemRef = useRef(onSelectItem);
+  const onUseClassicRef = useRef(onUseClassic);
   const localeRef = useRef(locale);
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
   const linesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
@@ -369,6 +370,7 @@ export default function MapLibreCanvas({
 
   useEffect(() => {
     onSelectItemRef.current = onSelectItem;
+    onUseClassicRef.current = onUseClassic;
     localeRef.current = locale;
     pointsRef.current = points;
     linesRef.current = lines;
@@ -396,6 +398,14 @@ export default function MapLibreCanvas({
           attributionControl: { compact: true },
         });
         mapRef.current = map;
+        map.on('error', () => {
+          if (hasLoadedRef.current) {
+            setTileWarning(true);
+          } else {
+            setStatus('error');
+            onUseClassicRef.current();
+          }
+        });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
         map.addControl(new runtime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
@@ -583,16 +593,14 @@ export default function MapLibreCanvas({
           map.on('mouseleave', 'fp-map-points', () => {
             if (containerRef.current) containerRef.current.style.cursor = '';
           });
-          map.on('error', () => {
-            if (hasLoadedRef.current) setTileWarning(true);
-            else setStatus('error');
-          });
-
           setStatus('ready');
         });
       })
       .catch(() => {
-        if (!disposed) setStatus('error');
+        if (!disposed) {
+          setStatus('error');
+          onUseClassicRef.current();
+        }
       });
 
     return () => {
