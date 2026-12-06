@@ -2,33 +2,35 @@
 
 ## Release commit and CI
 
-- Merged source commit: `7a3cc847339541facdd3e1deae336eaeac24ac2eb354d15d40e67f6b51422beb`.
+- Merged source commit: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927`.
 - PR #91 reconciled Mainnet financial release gates and preserved existing payment/entitlement records.
 - PR #92 closed a direct-call authorization gap by enforcing paid Pi or verified Hermes entitlement inside the public Supabase Edge Function before any action dispatch.
-- Mainnet CI run `47652577665`: success. Dependency audit, lint, unit tests, TypeScript, Deno/Supabase Edge checks and Next.js production build passed. The optional SoloHost package validator was skipped.
-- Supabase `agent-workbench` is ACTIVE at version 10 with the new server-side entitlement gate.
+- PR #93 aligned the public health endpoint and localized service-status labels with verified Mainnet U2A evidence.
+- Mainnet CI run `47653755215`: success. 405 unit tests, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and Next.js production build passed. The optional SoloHost package validator was skipped.
+- Supabase `agent-workbench` is ACTIVE at version 10 with a server-side entitlement gate before action dispatch.
 
 ## Vercel Production
 
-- Deployment: `dpl_HSr5eCF2SnkmTrsvRPaUF7tsRZ1q`, state READY, target Production.
-- Exact source SHA: `7a3cc847339541facdd3e1deae336eaeac24ac2eb354d15d40e67f6b51422beb`.
-- Unique URL: https://foresight-paths-mainnet-c3xhweq8v-ze0ro99s-projects.vercel.app
+- Deployment: `dpl_3NyFaY9WFNR2Xb84PxyeyHYgjoSE`, state READY, target Production.
+- Exact source SHA: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927`.
+- Unique URL: https://foresight-paths-mainnet-ey89hhhh6-ze0ro99s-projects.vercel.app
 - Canonical URL: https://foresight-paths-mainnet.vercel.app
-- Workflow run `47652743081` passed exact-head build, staged smoke tests, promotion and canonical-domain post-promotion verification.
+- Workflow run `47653930667` passed exact-head build, staged smoke tests, promotion and canonical-domain post-promotion verification.
+- Published GitHub release remains `v2.0.9`; this merged hotfix is deployed from the later Mainnet commit. It was not misrepresented as a new release tag.
 
-## Canonical route checks
+## Canonical route checks after promotion
 
-- `GET /api/health`: HTTP 200; core application responds. PR #93 updates this endpoint to distinguish verified U2A payment evidence from configuration-only readiness.
-- `GET /api/pi/feature-readiness`: HTTP 200; `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`.
+- `GET /api/health`: HTTP 200, payments `mainnet_u2a_payment_recorded`, subscriptions `manual_monthly_pass_with_completed_record`; A2U, signing, transfers and x402 remain disabled.
+- `GET /api/pi/feature-readiness`: HTTP 200; `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`. Its current generic note still conflates historical server settlement evidence with a current visitor session; PR #94 corrects the note and narrows the claim.
 - `GET /api/agent-catalog?kind=ai_agent&limit=2`: HTTP 200, total 10,000 AI-agent drafts; returned items have `mainnet_enabled=false`; execution mode `draft_only`.
-- `GET /api/news`: HTTP 200, 50 cached GDELT articles in the latest check; source coverage remains partial.
-- `GET /api/pi/subscriptions/status` without Pi session: HTTP 401 `signed_out`, expected; the plan is `0.0001 Pi` for 30 days.
+- `GET /api/news`: HTTP 200, 41 BBC RSS articles at the latest post-promotion check; the feed reported partial coverage and GDELT timeout, so the fallback source was used.
+- `GET /api/pi/subscriptions/status` without Pi session: HTTP 401 `signed_out`, expected; plan `0.0001 Pi` for 30 days.
 
 ## Mainnet U2A payment and entitlement evidence
 
 - Supabase aggregate read on 2026-12-06: two rows in `pi_subscription_payments`; both have `completed_at`, a transaction ID, network `Pi Network`, plan `monthly-30d`, amount `1000` stroops.
 - Two rows in `pi_subscription_entitlements` are active and unexpired; no inactive/expired entitlements were present. Latest active expiry: `2027-01-05 08:39:48.855089+00`.
-- The completion endpoint verifies Pioneer identity via Pi Platform API, U2A direction, Mainnet, fixed amount, memo, metadata and exact incoming wallet; then completes payment, reads it back, requires verified final status and exact txid, and only then records payment and grants the idempotent entitlement.
+- The completion endpoint verifies Pioneer identity via Pi Platform API, U2A direction, Mainnet, fixed amount, memo, metadata and exact incoming wallet; then completes the payment, reads it back, requires verified final status and exact txid, and only then records payment and grants an idempotent entitlement.
 - The private ledger contains UIDs, payment IDs and txids. None are disclosed here.
 - The readiness flag derives from a completed row in the private payment ledger. This is server-recorded Mainnet settlement evidence, not proof of the current visitor's Pi Browser session or user-specific access.
 - The product is one-time U2A Premium: 0.0001 Pi / 30 days, manual renewal. It is not native recurring billing. Do not prompt another payment just to validate an existing record.
@@ -50,7 +52,6 @@
 
 ## Backup and device validation
 
-- Cloudflare backup workflow `47652743083` is tracked separately from Vercel Production and is not the canonical Pi Developer Portal URL.
+- Cloudflare backup workflow `47653930637` built, candidate-tested, promoted and stable-host smoke-tested the same source SHA. The Worker is a separate origin and is not the canonical Pi Developer Portal URL.
 - A web HTTP 200 does not prove Pi Browser usability on the user's device. The owner should verify current Pi sign-in, checkout UI and their own entitlement in Pi Browser without making another payment.
 - App listing approval, Portal URL verification, genuine screenshots/demo and Pi Next submission remain owner-side Portal tasks.
-
