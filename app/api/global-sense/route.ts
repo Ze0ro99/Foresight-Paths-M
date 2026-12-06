@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { enrichGlobalSignal } from '@/lib/world-monitor-engine';
+import { fetchBoundedJson } from '@/lib/global-sense-fetch.mjs';
 import { GlobalSensedSignal } from '@/lib/types';
 import {
   normalizeUsgsFeatures,
@@ -50,6 +51,10 @@ async function persistHazards(
   }
 }
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 10;
+
 export async function GET() {
   const signals: GlobalSensedSignal[] = [];
   let usgsCount = 0;
@@ -57,83 +62,78 @@ export async function GET() {
   let usgsAvailable = false;
   let eonetAvailable = false;
 
-  // USGS authoritative earthquake feed (M4.5+, past 24 hours).
-  try {
-    const usgsRes = await fetch(
+  // Fetch independent sources concurrently. A timeout from one provider must not
+  // reject or hold the other source's result.
+  const [usgsResult, eonetResult] = await Promise.all([
+    fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
-      {
-        signal: AbortSignal.timeout(4500),
-        next: { revalidate: 60 },
-      }
+      { timeoutMs: 2500, maxResponseBytes: 1_000_000 },
+    ),
+    fetchBoundedJson(
+      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
+      { timeoutMs: 2500, maxResponseBytes: 1_000_000 },
+    ),
+  ]);
+
+  // USGS authoritative earthquake feed (M4.5+, past 24 hours).
+  if (usgsResult.ok && usgsResult.data && typeof usgsResult.data === 'object'
+    && Array.isArray((usgsResult.data as { features?: unknown }).features)) {
+    usgsAvailable = true;
+    const features = normalizeUsgsFeatures(
+      (usgsResult.data as { features: unknown[] }).features,
+      Date.now(),
+      8,
     );
-    if (usgsRes.ok) {
-      const geo = await usgsRes.json() as { features?: unknown };
-      if (geo && typeof geo === 'object' && Array.isArray(geo.features)) {
-        usgsAvailable = true;
-        const features = normalizeUsgsFeatures(geo.features, Date.now(), 8);
-        for (const feature of features) {
-          const mag = Number(feature.magnitude.toFixed(1));
-          signals.push(
-            enrichGlobalSignal({
-              id: `usgs-${feature.id}`,
-              source: 'USGS_Seismic',
-              category: 'seismic',
-              title: feature.title || `M ${mag} Earthquake`,
-              locationName: feature.place,
-              lat: feature.lat,
-              lng: feature.lng,
-              magnitudeOrSeverity: mag,
-              severityLabel: `M${mag}`,
-              publishedAtIso: feature.observedAt,
-              url: feature.url,
-            })
-          );
-        }
-        usgsCount = features.length;
-      }
+    for (const feature of features) {
+      const mag = Number(feature.magnitude.toFixed(1));
+      signals.push(
+        enrichGlobalSignal({
+          id: `usgs-${feature.id}`,
+          source: 'USGS_Seismic',
+          category: 'seismic',
+          title: feature.title || `M ${mag} Earthquake`,
+          locationName: feature.place,
+          lat: feature.lat,
+          lng: feature.lng,
+          magnitudeOrSeverity: mag,
+          severityLabel: `M${mag}`,
+          publishedAtIso: feature.observedAt,
+          url: feature.url,
+        }),
+      );
     }
-  } catch {
-    // Keep the endpoint available when USGS is temporarily unreachable.
+    usgsCount = features.length;
   }
 
-  // NASA EONET open natural-hazard events.
-  try {
-    const eonetRes = await fetch(
-      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
-      {
-        signal: AbortSignal.timeout(4500),
-        next: { revalidate: 120 },
-      }
+  // NASA EONET open natural-hazard events. Failure is isolated from USGS.
+  if (eonetResult.ok && eonetResult.data && typeof eonetResult.data === 'object'
+    && Array.isArray((eonetResult.data as { events?: unknown }).events)) {
+    eonetAvailable = true;
+    const events = normalizeEonetEvents(
+      (eonetResult.data as { events: unknown[] }).events,
+      Date.now(),
+      6,
     );
-    if (eonetRes.ok) {
-      const data = await eonetRes.json() as { events?: unknown };
-      if (data && typeof data === 'object' && Array.isArray(data.events)) {
-        eonetAvailable = true;
-        const events = normalizeEonetEvents(data.events, Date.now(), 6);
-        for (const event of events) {
-          signals.push(
-            enrichGlobalSignal({
-              id: `eonet-${event.id}`,
-              source: 'NASA_EONET',
-              category: 'natural_hazard',
-              title: event.title,
-              // EONET geometry is not necessarily a named city or exact incident location.
-              locationName: `${event.categoryTitle} event geometry`,
-              lat: event.lat,
-              lng: event.lng,
-              // EONET does not provide a comparable severity score here; do not invent one.
-              magnitudeOrSeverity: 0,
-              severityLabel: 'Unrated (NASA EONET)',
-              publishedAtIso: event.observedAt,
-              url: event.url,
-            })
-          );
-        }
-        eonetCount = events.length;
-      }
+    for (const event of events) {
+      signals.push(
+        enrichGlobalSignal({
+          id: `eonet-${event.id}`,
+          source: 'NASA_EONET',
+          category: 'natural_hazard',
+          title: event.title,
+          // EONET geometry is not necessarily a named city or exact incident location.
+          locationName: `${event.categoryTitle} event geometry`,
+          lat: event.lat,
+          lng: event.lng,
+          // EONET does not provide a comparable severity score here; do not invent one.
+          magnitudeOrSeverity: 0,
+          severityLabel: 'Unrated (NASA EONET)',
+          publishedAtIso: event.observedAt,
+          url: event.url,
+        }),
+      );
     }
-  } catch {
-    // Keep the endpoint available when NASA EONET is temporarily unreachable.
+    eonetCount = events.length;
   }
 
   signals.sort((a, b) => a.ageHours - b.ageHours);
@@ -169,5 +169,5 @@ export async function GET() {
       osintCount: 0,
     },
     signals,
-  }, { status: status === 'unavailable' ? 503 : 200 });
+  }, { status: status === 'unavailable' ? 503 : 200, headers: { 'Cache-Control': 'no-store' } });
 }
