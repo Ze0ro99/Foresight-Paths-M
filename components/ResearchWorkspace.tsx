@@ -44,6 +44,7 @@ import GatewayNavigation from './GatewayNavigation';
 import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
+import ServiceStatusPanel from './ServiceStatusPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -758,6 +759,10 @@ export default function ResearchWorkspace() {
         coverageNote={senseCoverageNote}
         sourceCounts={senseSourceCounts}
       />
+
+      <section id="service-health" className="mx-4 my-4 md:mx-6">
+        <ServiceStatusPanel locale={locale} />
+      </section>
 
       {apiError && (
         <div
