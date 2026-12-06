@@ -16,7 +16,8 @@ test('Premium membership is reachable from the main navigation and rendered in a
   assert.match(workspace, /onOpenSubscription=\{\(\) => setIsSubscriptionOpen\(true\)\}/);
   assert.match(workspace, /role="dialog"/);
   assert.match(workspace, /<PiMonthlySubscriptionPanel locale=\{locale\} \/>/);
-  assert.match(gateway, /href: '\/#premium-membership'/);
+  assert.match(workspace, /id="premium-membership"/);
+  assert.doesNotMatch(gateway, /subscription-quote-preview|premium-membership/);
 });
 
 test('live news is rendered on the home route rather than only behind a portal', () => {
