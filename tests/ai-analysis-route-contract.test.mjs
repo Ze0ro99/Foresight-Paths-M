@@ -36,8 +36,8 @@ test('server owns analysis time, model, source-verification status, and citation
   assert.match(route, /sourceName: body\.event\.sourceName/);
   assert.match(route, /timestamp: body\.event\.timestamp/);
   assert.match(route, /buildAiAnalysisQuality\(analysis\.evidenceAssessment/);
-  assert.match(route, /return NextResponse\\.json\\(\\{\\s*analysis,\\s*analysisQuality,\\s*history:/);
-  assert.match(route, /saved: history\\.saved/);
+  assert.match(route, /return NextResponse\.json\(\{\s*analysis,\s*analysisQuality,\s*history:/);
+  assert.match(route, /saved: history\.saved/);
 });
 
 test('quality is persisted on the LiveEvent and visibly labeled in the inspector', async () => {
