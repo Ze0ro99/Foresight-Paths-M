@@ -45,6 +45,7 @@ import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
 import ServiceStatusPanel from './ServiceStatusPanel';
+import AnalysisHistoryPanel from './AnalysisHistoryPanel';
 import LinkScannerPanel from './LinkScannerPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
@@ -512,6 +513,7 @@ export default function ResearchWorkspace() {
         setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
         return;
       }
+      if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
       const enriched = mergeAiAnalysisIntoEvent(baseEvent, payload.analysis, probabilities, payload.analysisQuality);
       setEvents((prev) => [...prev, enriched]);
       setSelectedItem({ kind: 'event', id: enriched.id });
@@ -545,6 +547,7 @@ export default function ResearchWorkspace() {
         setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
         return;
       }
+      if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
       const enriched = mergeAiAnalysisIntoEvent(target, payload.analysis, probabilities, payload.analysisQuality);
       setEvents((prev) =>
         prev.map((ev) => (ev.id === target.id ? enriched : ev))
@@ -577,6 +580,7 @@ export default function ResearchWorkspace() {
         setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
         return;
       }
+      if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
 
       const nextSequence = events.length + 1;
       const lastEvent = localizedEvents[localizedEvents.length - 1];
@@ -766,6 +770,8 @@ export default function ResearchWorkspace() {
       <section id="service-health" className="mx-4 my-4 md:mx-6">
         <ServiceStatusPanel locale={locale} />
       </section>
+
+      <AnalysisHistoryPanel locale={locale} />
 
       {apiError && (
         <div
