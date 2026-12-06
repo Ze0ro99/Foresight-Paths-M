@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   PI_MONTHLY_PASS,
   amountToStroops,
@@ -60,4 +61,21 @@ test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
   assert.equal(validateMonthlyPayment({ ...validPayment, to_address: 'G' + 'B'.repeat(55) }, 'pi-user-123', validPayment.to_address).ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, to_address: undefined }, 'pi-user-123', validPayment.to_address).ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, status: { ...validPayment.status, cancelled: true } }, 'pi-user-123', validPayment.to_address).ok, false);
+});
+
+test('approval and completion callbacks persist a private payment intent before any entitlement grant', () => {
+  const approve = readFileSync(new URL('../app/api/pi/subscriptions/approve/route.ts', import.meta.url), 'utf8');
+  const complete = readFileSync(new URL('../app/api/pi/subscriptions/complete/route.ts', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../supabase/migrations/20261206190000_pi_subscription_payment_intents.sql', import.meta.url), 'utf8');
+
+  assert.match(approve, /recordPiSubscriptionPaymentIntent/);
+  assert.match(approve, /status: 'approved'/);
+  assert.match(complete, /recordPiSubscriptionPaymentIntent/);
+  assert.match(complete, /status: 'completed'/);
+  assert.ok(complete.indexOf('recordPiSubscriptionPaymentIntent') < complete.indexOf('grantMonthlySubscription'));
+  assert.match(migration, /create table if not exists public\.pi_subscription_payment_intents/i);
+  assert.match(migration, /alter table public\.pi_subscription_payment_intents enable row level security/i);
+  assert.match(migration, /revoke all on public\.pi_subscription_payment_intents from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.record_pi_subscription_payment_intent[\s\S]*to service_role/i);
+  assert.match(migration, /txid text unique/i);
 });
