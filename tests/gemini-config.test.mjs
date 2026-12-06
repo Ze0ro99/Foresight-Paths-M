@@ -13,10 +13,10 @@ import {
 
 test('uses the stable Flash model and the documented free-tier Flash Lite fallback by default', () => {
   assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash');
-  assert.equal(DEFAULT_GEMINI_FALLBACK_MODEL, 'gemini-3.1-flash-lite');
+  assert.equal(DEFAULT_GEMINI_FALLBACK_MODEL, 'gemini-3.5-flash-lite');
   assert.equal(getGeminiModel({}), 'gemini-3.8-flash');
-  assert.equal(getGeminiFallbackModel({}), 'gemini-3.1-flash-lite');
-  assert.deepEqual(getGeminiModelCandidates({}), ['gemini-3.8-flash', 'gemini-3.1-flash-lite']);
+  assert.equal(getGeminiFallbackModel({}), 'gemini-3.5-flash-lite');
+  assert.deepEqual(getGeminiModelCandidates({}), ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
 });
 
 test('allows valid server-side primary and fallback model overrides', () => {
@@ -24,16 +24,16 @@ test('allows valid server-side primary and fallback model overrides', () => {
   assert.equal(getGeminiModel({ GEMINI_MODEL: '  gemini-3.8-flash  ' }), 'gemini-3.8-flash');
   assert.equal(getGeminiFallbackModel({
     GEMINI_MODEL: 'gemini-3.8-flash',
-    GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite',
-  }), 'gemini-3.1-flash-lite');
+    GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+  }), 'gemini-3.5-flash-lite');
 });
 
 test('rejects malformed or blank model overrides and avoids duplicate primary/fallback IDs', () => {
   assert.equal(getGeminiModel({ GEMINI_MODEL: '' }), DEFAULT_GEMINI_MODEL);
   assert.equal(getGeminiModel({ GEMINI_MODEL: 'not-a-model' }), DEFAULT_GEMINI_MODEL);
   assert.equal(getGeminiModel({ GEMINI_MODEL: 'gemini; drop table' }), DEFAULT_GEMINI_MODEL);
-  assert.deepEqual(getGeminiModelCandidates({ GEMINI_MODEL: 'gemini-3.1-flash-lite' }), [
-    'gemini-3.1-flash-lite',
+  assert.deepEqual(getGeminiModelCandidates({ GEMINI_MODEL: 'gemini-3.5-flash-lite' }), [
+    'gemini-3.5-flash-lite',
     'gemini-3.8-flash',
   ]);
 });
@@ -55,8 +55,8 @@ test('retries quota and availability failures once using the free-tier fallback'
   };
 
   const result = await generateGeminiContentWithFallback(ai, { contents: 'test' });
-  assert.deepEqual(calls, ['gemini-3.8-flash', 'gemini-3.1-flash-lite']);
-  assert.equal(result.model, 'gemini-3.1-flash-lite');
+  assert.deepEqual(calls, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  assert.equal(result.model, 'gemini-3.5-flash-lite');
   assert.equal(result.fallbackUsed, true);
   assert.equal(result.response.text, '{"ok":true}');
 });
