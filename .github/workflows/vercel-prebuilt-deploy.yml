@@ -271,20 +271,25 @@ jobs:
           vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
           vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}" --token="${VERCEL_TOKEN}"
 
-      - name: Install locked application dependencies for Gemini smoke check
-        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
-        run: npm ci --no-audit --no-fund
-
-      - name: Verify Gemini Production API key and model availability
+      - name: Verify Gemini Production configuration without reading Secrets
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          # Vercel env pull redacts sensitive values. Run the probe inside env run
-          # so the real Production secret is injected only into this process.
-          vercel env run --environment=production -- node scripts/gemini-production-smoke.mjs
+          # Vercel Production Secrets are intentionally not readable by CI.
+          # Verify variable names only; never attempt to pull or print secret values.
+          ENV_LIST="$(vercel env ls production --token="${VERCEL_TOKEN}")"
+          if ! grep -q 'GEMINI_API_KEY' <<< "${ENV_LIST}"; then
+            echo "::error::Gemini Production config gate failed: GEMINI_API_KEY is not configured."
+            exit 1
+          fi
+          if ! grep -q 'GEMINI_MODEL' <<< "${ENV_LIST}"; then
+            echo "::error::Gemini Production config gate failed: GEMINI_MODEL is not configured."
+            exit 1
+          fi
+          echo "Gemini Production config gate passed: secret name and model setting exist; secret value was not accessed."
       - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
