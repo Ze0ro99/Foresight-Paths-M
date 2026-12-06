@@ -27,7 +27,7 @@ test('Mainnet monthly pass documentation matches the deployed ledger state', asy
   assert.match(source, /Production Incoming Wallet is owner-reported connected and verified/i);
   assert.match(source, /Vercel Production has the public receiving address and server API key configured/i);
   assert.match(source, /Mainnet U2A and entitlement flags are enabled/i);
-  assert.match(source, /A completed Mainnet U2A subscription purchase and its matching active 30-day entitlement are recorded/i);
+  assert.match(source, /Two completed Mainnet U2A payment records and two matching active 30-day entitlements are recorded/i);
   assert.match(source, /does not by itself verify public Discover listing/i);
   assert.match(source, /Do not run another real Mainnet purchase just to repeat the test/i);
   assert.doesNotMatch(source, /PI_APP_WALLET_ADDRESS.*remains unset/i);
