@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
+import { persistPiAnalysisHistory } from '@/lib/pi-private-analysis-history.mjs';
 import {
   AppLocale,
   LiveEvent,
@@ -457,7 +458,22 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
           }
         : null,
     });
-    return NextResponse.json({ analysis, analysisQuality });
+    const history = await persistPiAnalysisHistory({
+      uid: session.uid,
+      mode,
+      model: servedModel,
+      rawBody,
+      analysis,
+    });
+    return NextResponse.json({
+      analysis,
+      analysisQuality,
+      history: {
+        saved: history.saved,
+        generatedAt: history.generatedAt ?? null,
+        expiresAt: history.expiresAt ?? null,
+      },
+    });
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';
     console.error('Gemini analysis request failed', { model, errorName, httpStatus: getGeminiErrorStatus(err) });
