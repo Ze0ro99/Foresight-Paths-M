@@ -242,3 +242,59 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
 };
+
+export const PI_PROTOCOL_COPY: Record<AppLocale, {
+  heading: string;
+  loading: string;
+  unavailable: string;
+  version: (value: number) => string;
+  ledger: (value: string) => string;
+  baseFee: (value: string) => string;
+  note: string;
+}> = {
+  en: {
+    heading: 'Pi Mainnet live protocol',
+    loading: 'Reading the latest Pi Mainnet ledger…',
+    unavailable: 'The live Pi Mainnet protocol could not be read.',
+    version: (value) => `Protocol v${value} reported by Pi Horizon`,
+    ledger: (value) => `Latest ledger #${value}`,
+    baseFee: (value) => `Ledger base fee: ${value} stroops`,
+    note: 'Read-only network evidence. A protocol version does not by itself enable Soroban deployment, wallet signing, A2U transfers, or x402 settlement in this application.',
+  },
+  ar: {
+    heading: 'بروتوكول Pi Mainnet المباشر',
+    loading: 'جارٍ قراءة أحدث سجل من Pi Mainnet…',
+    unavailable: 'تعذرت قراءة بروتوكول Pi Mainnet المباشر.',
+    version: (value) => `البروتوكول v${value} بحسب Pi Horizon`,
+    ledger: (value) => `أحدث سجل Ledger رقم ${value}`,
+    baseFee: (value) => `رسم الأساس في السجل: ${value} stroops`,
+    note: 'هذه بيانات شبكة للقراءة فقط. رقم البروتوكول وحده لا يفعّل نشر Soroban أو توقيع المحافظ أو تحويلات A2U أو تسوية x402 داخل التطبيق.',
+  },
+  fr: {
+    heading: 'Protocole Pi Mainnet en direct',
+    loading: 'Lecture du dernier ledger Pi Mainnet…',
+    unavailable: 'Le protocole Pi Mainnet en direct est indisponible.',
+    version: (value) => `Protocole v${value} indiqué par Pi Horizon`,
+    ledger: (value) => `Dernier ledger n° ${value}`,
+    baseFee: (value) => `Frais de base du ledger : ${value} stroops`,
+    note: 'Signal réseau en lecture seule. Le numéro de protocole seul n’active pas le déploiement Soroban, la signature du portefeuille, les transferts A2U ou le règlement x402 dans cette application.',
+  },
+  id: {
+    heading: 'Protokol Pi Mainnet langsung',
+    loading: 'Membaca ledger Pi Mainnet terbaru…',
+    unavailable: 'Protokol Pi Mainnet langsung tidak dapat dibaca.',
+    version: (value) => `Protokol v${value} dilaporkan oleh Pi Horizon`,
+    ledger: (value) => `Ledger terbaru #${value}`,
+    baseFee: (value) => `Biaya dasar ledger: ${value} stroops`,
+    note: 'Sinyal jaringan hanya-baca. Nomor protokol saja tidak mengaktifkan deployment Soroban, penandatanganan dompet, transfer A2U, atau penyelesaian x402 di aplikasi ini.',
+  },
+  vi: {
+    heading: 'Giao thức Pi Mainnet trực tiếp',
+    loading: 'Đang đọc ledger Pi Mainnet mới nhất…',
+    unavailable: 'Không thể đọc giao thức Pi Mainnet trực tiếp.',
+    version: (value) => `Giao thức v${value} do Pi Horizon báo cáo`,
+    ledger: (value) => `Ledger mới nhất #${value}`,
+    baseFee: (value) => `Phí cơ bản của ledger: ${value} stroops`,
+    note: 'Đây là tín hiệu mạng chỉ đọc. Chỉ số giao thức không tự bật triển khai Soroban, ký ví, chuyển A2U hoặc thanh toán x402 trong ứng dụng này.',
+  },
+};
