@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
+import { buildDeterministicProjectRoadmap } from '@/lib/link-ideas-fallback.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
@@ -127,7 +128,17 @@ export async function POST(request: NextRequest) {
       : [],
   };
 
-  const language = 'English';
+  const requestedLocale = safeText(object(parsed.value).locale, 8).toLowerCase();
+  const locale = (['en', 'ar', 'fr', 'id', 'vi'].includes(requestedLocale)
+    ? requestedLocale
+    : 'en') as 'en' | 'ar' | 'fr' | 'id' | 'vi';
+  const language = {
+    en: 'English',
+    ar: 'Arabic',
+    fr: 'French',
+    id: 'Indonesian',
+    vi: 'Vietnamese',
+  }[locale];
   const model = getGeminiModel();
   const ai = new GoogleGenAI({ apiKey });
   const systemInstruction = [
@@ -227,7 +238,19 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error('Gemini project roadmap failed', { model, errorName, httpStatus: getGeminiErrorStatus(error) });
-    return reply({ ok: false, error: 'Gemini could not generate the project roadmap. Check the model configuration and available API quota.' }, 502);
+    const httpStatus = getGeminiErrorStatus(error);
+    const suggestions = buildDeterministicProjectRoadmap(scanSummary, locale);
+    console.error('Gemini project roadmap failed; deterministic fallback returned', {
+      model,
+      errorName,
+      httpStatus,
+    });
+    return reply({
+      ok: true,
+      model: 'deterministic-fallback',
+      mode: 'deterministic_fallback',
+      suggestions,
+      note: suggestions.caveats[0],
+    });
   }
 }
