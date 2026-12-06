@@ -168,10 +168,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
         body: JSON.stringify({ url: url.trim() }),
       });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload.ok !== true) {
         const retryAfter = response.headers.get('retry-after');
-        setMessage(copy.inspectFailed + (retryAfter ? copy.retryAfter + retryAfter + ' seconds.' : ''));
+        const serverError = typeof payload.error === 'string' ? payload.error.trim().slice(0, 240) : '';
+        setMessage(serverError || copy.inspectFailed + (retryAfter ? copy.retryAfter + retryAfter + ' seconds.' : ''));
         return;
       }
       setReport(payload.report as InspectionReport);
@@ -204,11 +205,14 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
           },
         }),
       });
-      const payload = await response.json();
-      if (!response.ok || payload.ok !== true) throw new Error(copy.roadmapFailed);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok !== true) {
+        const serverError = typeof payload.error === 'string' ? payload.error.trim().slice(0, 240) : '';
+        throw new Error(serverError || copy.roadmapFailed);
+      }
       setRoadmap(payload.suggestions as AiRoadmap);
-    } catch {
-      setIdeasError(copy.roadmapFailed);
+    } catch (cause) {
+      setIdeasError(cause instanceof Error ? cause.message : copy.roadmapFailed);
     } finally {
       setIdeasBusy(false);
     }
