@@ -23,6 +23,7 @@ export async function GET() {
   const checkoutEnabled = pi.paymentsEnabled && subscriptionLedgerReady;
   const identityConfigured = pi.mainnetIdentityReady;
   const paymentReadiness = {
+    diagnosticsSchemaVersion: 1,
     integrationImplemented: true,
     serverApiKeyConfigured: pi.piApiKeyConfigured,
     receivingWalletAddressConfigured: pi.piAppWalletAddressConfigured,
