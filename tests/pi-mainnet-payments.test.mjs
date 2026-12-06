@@ -12,7 +12,7 @@ import {
 const validPayment = {
   identifier: 'payment-12345678',
   user_uid: 'pi-user-123',
-  amount: 0.0001,
+  amount: 0.00001,
   memo: PI_MONTHLY_PASS.memo,
   metadata: { ...PI_MONTHLY_PASS.metadata },
   to_address: 'G' + 'A'.repeat(55),
@@ -31,9 +31,13 @@ const approvedPaymentEnv = {
   PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55),
 };
 
-test('0.0001 Pi is exactly 1,000 stroops', () => {
-  assert.equal(amountToStroops(0.0001), 1000n);
-  assert.equal(PI_MONTHLY_PASS.amountStroops, 1000n);
+test('0.00001 Pi is exactly 100 stroops for the new Premium plan', () => {
+  assert.equal(amountToStroops(0.00001), 100n);
+  assert.equal(PI_MONTHLY_PASS.amountStroops, 100n);
+});
+
+test('legacy 0.0001 Pi payment amount remains accepted for interrupted-payment recovery', () => {
+  assert.equal(validateMonthlyPayment({ ...validPayment, amount: 0.0001 }, 'pi-user-123', validPayment.to_address).ok, true);
 });
 
 test('rejects values that cannot be represented as whole stroops', () => {
