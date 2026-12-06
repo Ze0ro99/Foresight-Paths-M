@@ -199,6 +199,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     const sessionPayload = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
     if (!sessionResponse.ok || sessionPayload.authenticated !== true) throw new Error(copy.sessionUnavailable);
 
+    window.dispatchEvent(new Event('foresight:analysis-history-updated'));
     if (incompletePayment) await incompletePaymentTask;
     return { accessToken, recoveredIncomplete: Boolean(incompletePayment) };
   }
