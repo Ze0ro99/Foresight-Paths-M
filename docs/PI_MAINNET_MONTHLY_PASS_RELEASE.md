@@ -33,7 +33,7 @@ The public observatory, basic public news/global-signal data and passive URL ins
 
 Apply `supabase/migrations/202612040001_mainnet_pi_monthly_entitlements.sql` to the dedicated Mainnet Supabase project. It creates private payment and entitlement records, enables RLS, denies anon/authenticated table access, and exposes only service-role RPCs. The grant RPC is idempotent by payment ID and txid, locks per Pi UID, and extends an existing unexpired entitlement by 30 days.
 
-The monthly entitlement, payment-intent and URL-inspection quota migrations are applied to Mainnet project `zbnhrfndkonltgvwsiev`. The payment-intent and entitlement tables have RLS enabled; anon/authenticated cannot execute their service-role RPCs; `pi_subscription_ledger_ready()` reports true. The private `consume_url_inspection_slot()` quota RPC was added on 2026-12-06, and its allow/deny window behavior and role grants were tested.
+The monthly entitlement and payment-intent migrations are applied to Mainnet project `zbnhrfndkonltgvwsiev`; the URL-inspection quota migration is applied there as well. The payment-intent and entitlement tables have RLS enabled; anon/authenticated cannot execute their service-role RPCs; `pi_subscription_ledger_ready()` reports true. The private `consume_url_inspection_slot()` quota RPC was added on 2026-12-06, and its allow/deny window behavior and role grants were tested.
 
 ## Production evidence and remaining delivery checks
 
