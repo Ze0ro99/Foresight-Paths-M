@@ -26,6 +26,7 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
     sessionUnavailable: string; approvalPending: string; paymentConfirmed: string;
     paymentCancelled: string; paymentFailed: string; completionFailed: string;
     networkFeeLabel: string; networkFeeLoading: string; networkFeeUnavailable: string; networkFeeNote: string;
+    networkFeeTotalLabel: string; networkFeeWarning: string;
   };
 }> = {
   en: {
@@ -84,7 +85,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeLabel: 'Estimated Mainnet network fee (Horizon, per operation)',
       networkFeeLoading: 'Loading live fee estimate…',
       networkFeeUnavailable: 'Current fee estimate unavailable',
-      networkFeeNote: 'Estimate only; it is not added to the 0.0001 Pi pass. Pi Wallet shows the applicable transaction cost before you confirm.'
+      networkFeeNote: 'The network fee is separate from and in addition to the 0.0001 Pi subscription. This Horizon estimate can change; Pi Wallet shows the final fee before you confirm.',
+      networkFeeTotalLabel: 'Estimated wallet total (subscription + network fee)',
+      networkFeeWarning: 'The estimated network fee is at least as high as the 0.0001 Pi subscription price. Review the combined total and confirm only in Pi Wallet.'
     },
   },
   ar: {
@@ -143,7 +146,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeLabel: 'تقدير رسوم شبكة Mainnet (Horizon، لكل عملية)',
       networkFeeLoading: 'جارٍ جلب تقدير الرسوم المباشر…',
       networkFeeUnavailable: 'التقدير الحالي للرسوم غير متاح',
-      networkFeeNote: 'هذا تقدير فقط ولا يُضاف إلى سعر الاشتراك 0.0001 Pi. تعرض محفظة Pi تكلفة المعاملة المطبقة قبل التأكيد.'
+      networkFeeNote: 'رسوم الشبكة منفصلة عن اشتراك 0.0001 Pi وتُضاف إليه وتُخصم من محفظة Pi. تقدير Horizon قد يتغير، وتعرض المحفظة الرسوم النهائية قبل التأكيد.',
+      networkFeeTotalLabel: 'الإجمالي المتوقع من المحفظة (الاشتراك + رسوم الشبكة)',
+      networkFeeWarning: 'تقدير رسم الشبكة يساوي سعر الاشتراك 0.0001 Pi أو يتجاوزه. راجع الإجمالي قبل تأكيد الدفع داخل محفظة Pi.'
     },
   },
   fr: {
@@ -202,7 +207,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeLabel: 'Estimation des frais Mainnet (Horizon, par opération)',
       networkFeeLoading: 'Chargement de l’estimation en direct…',
       networkFeeUnavailable: 'Estimation actuelle indisponible',
-      networkFeeNote: 'Estimation uniquement ; elle ne s’ajoute pas au pass de 0,0001 Pi. Pi Wallet affiche le coût applicable avant confirmation.'
+      networkFeeNote: 'Les frais réseau sont distincts de l’abonnement de 0,0001 Pi et s’y ajoutent. Cette estimation Horizon peut changer ; Pi Wallet affiche les frais définitifs avant confirmation.',
+      networkFeeTotalLabel: 'Total estimé du portefeuille (abonnement + frais réseau)',
+      networkFeeWarning: 'Les frais réseau estimés sont au moins égaux au prix de l’abonnement de 0,0001 Pi. Vérifiez le total avant de confirmer dans Pi Wallet.'
     },
   },
   id: {
@@ -261,7 +268,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeLabel: 'Perkiraan biaya jaringan Mainnet (Horizon, per operasi)',
       networkFeeLoading: 'Memuat perkiraan biaya langsung…',
       networkFeeUnavailable: 'Perkiraan biaya terbaru tidak tersedia',
-      networkFeeNote: 'Hanya perkiraan; biaya ini tidak ditambahkan ke paket 0.0001 Pi. Pi Wallet menampilkan biaya transaksi yang berlaku sebelum Anda mengonfirmasi.'
+      networkFeeNote: 'Biaya jaringan terpisah dan ditambahkan ke langganan 0.0001 Pi. Perkiraan Horizon dapat berubah; Pi Wallet menampilkan biaya akhir sebelum Anda mengonfirmasi.',
+      networkFeeTotalLabel: 'Perkiraan total dari dompet (langganan + biaya jaringan)',
+      networkFeeWarning: 'Perkiraan biaya jaringan setidaknya sama dengan harga langganan 0.0001 Pi. Periksa total sebelum mengonfirmasi di Pi Wallet.'
     },
   },
   vi: {
@@ -320,7 +329,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeLabel: 'Ước tính phí mạng Mainnet (Horizon, mỗi thao tác)',
       networkFeeLoading: 'Đang tải ước tính phí trực tiếp…',
       networkFeeUnavailable: 'Không có ước tính phí hiện tại',
-      networkFeeNote: 'Chỉ là ước tính; khoản phí này không được cộng vào gói 0,0001 Pi. Pi Wallet sẽ hiển thị chi phí giao dịch áp dụng trước khi bạn xác nhận.'
+      networkFeeNote: 'Phí mạng tách biệt và được cộng thêm vào gói đăng ký 0,0001 Pi. Ước tính Horizon có thể thay đổi; Pi Wallet hiển thị phí cuối cùng trước khi bạn xác nhận.',
+      networkFeeTotalLabel: 'Tổng dự kiến từ ví (gói đăng ký + phí mạng)',
+      networkFeeWarning: 'Phí mạng ước tính ít nhất bằng giá gói đăng ký 0,0001 Pi. Hãy kiểm tra tổng tiền trước khi xác nhận trong Pi Wallet.'
     },
   },
 };
