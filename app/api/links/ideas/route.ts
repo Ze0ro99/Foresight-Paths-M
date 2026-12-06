@@ -185,12 +185,12 @@ export async function POST(request: NextRequest) {
           required: ['executiveSummary', 'priorityFixes', 'productIdeas', 'architectureNotes', 'caveats'],
         },
       },
-    })
+    });
     const response = generation.response;
     const servedModel = generation.model;
     if (generation.fallbackUsed) {
       console.warn('Gemini fallback model used', { requestedModel: model, servedModel });
-    };
+    }
     if (!response.text) return reply({ ok: false, error: 'Gemini returned an empty recommendation.' }, 502);
     const parsedResult = JSON.parse(response.text) as Record<string, unknown>;
     const priorityFixes = Array.isArray(parsedResult.priorityFixes) ? parsedResult.priorityFixes.slice(0, 6).map((item) => {
