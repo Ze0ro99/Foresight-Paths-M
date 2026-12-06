@@ -86,11 +86,11 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     vi: { title: 'Studio tác nhân và hợp đồng', description: 'Xây dựng kịch bản rủi ro và bản nháp MCP, Soroban, Hermes, SoloHost có thể kiểm tra. Nội dung tạo ra là bản nháp cần con người rà soát, không phải hợp đồng tự động triển khai.' },
   },
   'subscription-quote-preview': {
-    en: { title: 'Premium membership', description: 'Review the proposed 30-day membership and its current readiness. This page is a preview; Pi is not charged and access is not granted while Mainnet payment release gates remain closed.' },
-    ar: { title: 'العضوية المميزة', description: 'راجع عرض العضوية المقترح لمدة 30 يوماً وحالة الجاهزية الحالية. هذه الصفحة للمعاينة؛ لا يتم خصم Pi ولا منح الوصول ما دامت بوابات إطلاق الدفع على Mainnet مغلقة.' },
-    fr: { title: 'Adhésion Premium', description: 'Consultez l’offre d’adhésion proposée pour 30 jours et son état de préparation. Cette page est une prévisualisation : aucun Pi n’est débité et aucun accès n’est accordé tant que les contrôles Mainnet sont fermés.' },
-    id: { title: 'Keanggotaan premium', description: 'Tinjau usulan keanggotaan 30 hari dan status kesiapannya. Halaman ini hanya pratinjau; Pi tidak dipotong dan akses tidak diberikan selama gerbang pembayaran Mainnet masih ditutup.' },
-    vi: { title: 'Thành viên cao cấp', description: 'Xem gói thành viên 30 ngày dự kiến và trạng thái sẵn sàng. Đây là trang xem trước; không trừ Pi và không cấp quyền truy cập khi các điều kiện phát hành thanh toán Mainnet chưa hoàn tất.' },
+    en: { title: 'Premium membership', description: 'One-time Pi Mainnet payment: 0.0001 Pi for 30 days, with manual renewal. Access is activated only after Pi Platform completion and server-side payment verification.' },
+    ar: { title: 'العضوية المميزة', description: 'دفعة واحدة على Pi Mainnet بقيمة 0.0001 Pi لمدة 30 يوماً مع تجديد يدوي. لا يُفعّل الوصول إلا بعد إكمال Pi Platform والتحقق من الدفع على الخادم.' },
+    fr: { title: 'Adhésion Premium', description: 'Paiement unique sur Pi Mainnet : 0,0001 Pi pour 30 jours, avec renouvellement manuel. L’accès est activé uniquement après l’achèvement par Pi Platform et la vérification du paiement côté serveur.' },
+    id: { title: 'Keanggotaan premium', description: 'Pembayaran satu kali di Pi Mainnet: 0.0001 Pi untuk 30 hari, dengan perpanjangan manual. Akses diaktifkan hanya setelah Pi Platform menyelesaikan pembayaran dan server memverifikasinya.' },
+    vi: { title: 'Thành viên cao cấp', description: 'Thanh toán một lần trên Pi Mainnet: 0,0001 Pi trong 30 ngày, gia hạn thủ công. Quyền truy cập chỉ được kích hoạt sau khi Pi Platform hoàn tất và máy chủ xác minh thanh toán.' },
   },
   'service-status': {
     en: { title: 'Service status', description: 'A transparent view of application, data, AI, Pi identity, and financial-feature readiness. Configuration is not the same as a successful live end-to-end test.' },
