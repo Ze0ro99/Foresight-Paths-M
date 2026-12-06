@@ -45,6 +45,7 @@ import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
 import ServiceStatusPanel from './ServiceStatusPanel';
+import LinkScannerPanel from './LinkScannerPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -745,6 +746,8 @@ export default function ResearchWorkspace() {
       </main>
 
       <LiveNewsPanel locale={locale} />
+
+      <LinkScannerPanel locale={locale} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}
