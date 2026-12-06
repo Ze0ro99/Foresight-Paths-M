@@ -145,13 +145,33 @@ jobs:
               -H "Authorization: Bearer ${GH_TOKEN}" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
               "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${TARGET_SHA}&per_page=100")"
-            SUCCESSFUL_CI="$(jq --arg sha "${TARGET_SHA}" \
-              '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "main" and .conclusion == "success")] | length' \
-              <<< "${RESPONSE}")"
-            if [[ "${SUCCESSFUL_CI}" -lt 1 ]]; then
-              echo "::notice::Skipping Production deployment: this exact Mainnet commit has no successful push CI run."
-              echo "eligible=false" >> "${GITHUB_OUTPUT}"
-              exit 0
+            CI_READY=false
+            for attempt in $(seq 1 60); do
+              RESPONSE="$(curl --fail --silent --show-error \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${TARGET_SHA}&per_page=100")"
+              CI_STATUS="$(jq -r --arg sha "${TARGET_SHA}" \
+                '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "main")] | sort_by(.created_at) | last | .status // empty' \
+                <<< "${RESPONSE}")"
+              CI_CONCLUSION="$(jq -r --arg sha "${TARGET_SHA}" \
+                '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "main")] | sort_by(.created_at) | last | .conclusion // empty' \
+                <<< "${RESPONSE}")"
+              if [[ "${CI_STATUS}" == "completed" ]]; then
+                if [[ "${CI_CONCLUSION}" == "success" ]]; then
+                  CI_READY=true
+                  break
+                fi
+                echo "::error::Production deploy blocked: exact Mainnet CI completed with conclusion '${CI_CONCLUSION}'."
+                exit 1
+              fi
+              echo "Waiting for exact Mainnet CI (attempt ${attempt}/60; status=${CI_STATUS:-queued})."
+              sleep 15
+            done
+            if [[ "${CI_READY}" != "true" ]]; then
+              echo "::error::Production deploy blocked: exact Mainnet CI did not finish successfully within 15 minutes."
+              exit 1
             fi
           fi
           if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
