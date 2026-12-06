@@ -57,6 +57,11 @@ test('checkout charges the subscription price and keeps the network-fee quote ou
   assert.match(paymentData, /amount:\s*PLAN_AMOUNT/);
   assert.doesNotMatch(paymentData, /fee|networkFee/i);
   assert.match(panel, /networkFeeQuote\.estimatePi/);
+  assert.match(panel, /networkFeeQuote\.totalUserOutlayPi/);
+  assert.match(panel, /networkFeeQuote\.paymentViable === false/);
+  const copy = readFileSync(new URL('../lib/portal-widget-i18n.ts', import.meta.url), 'utf8');
+  assert.match(copy, /networkFeeTotalLabel/);
+  assert.match(copy, /networkFeeWarning/);
 });
 
 test('requires an explicit Mainnet approval, both ledger gates, server key, and app wallet', () => {
