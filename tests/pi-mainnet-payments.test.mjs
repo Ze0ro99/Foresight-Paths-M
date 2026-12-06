@@ -46,12 +46,16 @@ test('rejects values that cannot be represented as whole stroops', () => {
   assert.equal(amountToStroops(-0.0001), null);
 });
 
-test('price migration allows the new 100 stroops and preserves historical 1,000 stroop records', () => {
-  const migration = readFileSync(new URL('../supabase/migrations/20261206201000_pi_premium_price_100_stroops.sql', import.meta.url), 'utf8');
-  assert.match(migration, /check \(amount_stroops in \(100, 1000\)\)/);
-  assert.match(migration, /p_amount_stroops not in \(100, 1000\)/);
-  assert.match(migration, /p_amount_stroops bigint/);
-  assert.match(migration, /grant execute on function public\.record_pi_subscription_payment_intent[\s\S]*to service_role/i);
+test('checkout charges the subscription price and keeps the network-fee quote outside Pi.createPayment', () => {
+  const panel = readFileSync(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /const PLAN_AMOUNT_PI = '0\\.0001'/);
+  const paymentStart = panel.indexOf('window.Pi!.createPayment({');
+  const callbackStart = panel.indexOf('}, {', paymentStart);
+  assert.ok(paymentStart >= 0 && callbackStart > paymentStart);
+  const paymentData = panel.slice(paymentStart, callbackStart);
+  assert.match(paymentData, /amount:\\s*PLAN_AMOUNT/);
+  assert.doesNotMatch(paymentData, /fee|networkFee/i);
+  assert.match(panel, /networkFeeQuote\\.estimatePi/);
 });
 
 test('requires an explicit Mainnet approval, both ledger gates, server key, and app wallet', () => {
