@@ -1,5 +1,13 @@
 # Mainnet 30-Day Pass and Safe Release Plan
 
+## Current Production status — 2026-12-06
+
+- The Production Incoming Wallet is owner-reported connected and verified in the Pi Developer Portal; Vercel Production has the public receiving address and server API key configured.
+- Mainnet U2A and entitlement flags are enabled for the one-time Premium pass; the payment-intent ledger and Supabase readiness RPC are applied and verified.
+- The public readiness endpoint reports `checkoutEnabled=true`, no missing configuration and `livePiBrowserTransactionVerified=false`.
+- The first live Pioneer Pi Browser transaction is still required. This is the only remaining step to verify the end-to-end handshake and first entitlement grant.
+- PFO top-up/credits, marketplace PFO settlement and A2U payouts are separate and remain disabled; Premium U2A does not credit PFO.
+
 ## Product contract
 
 - Product: Foresight Paths Premium, plan key `monthly-30d`.
@@ -96,7 +104,7 @@ The ChatGPT-connected session cannot edit the Pi Developer Portal; this final UR
 - No premium entitlement is active until the payment is completed by Pi and the database grant RPC succeeds.
 
 
-## Verified Production status — 2026-12-05
+## Historical baseline — 2026-12-05 (superseded by the 2026-12-06 Production evidence above)
 
 - Canonical Vercel deployment: `dpl_7GyiR1TyR9TrJW5dPkeqPL9Sjmu5` (commit `760eec6...`), and the release-preparation pipeline subsequently published `v1.0.2` after deploying the versioned commit.
 - `/api/pi/feature-readiness` reports `piSession.configured=true`, `monthlySubscription.ledgerReady=true`, and `creatorRights.registryReady=true`.
