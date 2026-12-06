@@ -119,45 +119,55 @@ const DATE_LOCALE: Record<AppLocale, string> = {
   vi: 'vi-VN'
 };
 
+async function fetchPrivateHistory(): Promise<{
+  state: Exclude<PanelState, 'loading'>;
+  snapshots: Snapshot[];
+}> {
+  try {
+    const response = await fetch('/api/pi/analysis-history?limit=20', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (response.status === 401) return { state: 'signed_out', snapshots: [] };
+    if (response.status === 402) return { state: 'subscription_required', snapshots: [] };
+    const payload = await response.json().catch(() => null) as ApiResponse | null;
+    if (!response.ok || payload?.ok !== true || !Array.isArray(payload.snapshots)) {
+      throw new Error('PRIVATE_HISTORY_UNAVAILABLE');
+    }
+    return { state: 'ready', snapshots: payload.snapshots };
+  } catch {
+    return { state: 'unavailable', snapshots: [] };
+  }
+}
+
 export default function AnalysisHistoryPanel({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale];
   const [state, setState] = useState<PanelState>('loading');
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
 
-  const refresh = useCallback(async (showLoading = true) => {
-    if (showLoading) setState('loading');
-    try {
-      const response = await fetch('/api/pi/analysis-history?limit=20', {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' }
-      });
-      if (response.status === 401) {
-        setSnapshots([]);
-        setState('signed_out');
-        return;
-      }
-      if (response.status === 402) {
-        setSnapshots([]);
-        setState('subscription_required');
-        return;
-      }
-      const payload = await response.json().catch(() => null) as ApiResponse | null;
-      if (!response.ok || payload?.ok !== true || !Array.isArray(payload.snapshots)) {
-        throw new Error('PRIVATE_HISTORY_UNAVAILABLE');
-      }
-      setSnapshots(payload.snapshots);
-      setState('ready');
-    } catch {
-      setState('unavailable');
-    }
+  const refresh = useCallback(async () => {
+    setState('loading');
+    const result = await fetchPrivateHistory();
+    setSnapshots(result.snapshots);
+    setState(result.state);
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    const loadInitialHistory = async () => {
+      const result = await fetchPrivateHistory();
+      if (cancelled) return;
+      setSnapshots(result.snapshots);
+      setState(result.state);
+    };
     const onHistoryUpdated = () => { void refresh(); };
-    void refresh(false);
+    void loadInitialHistory();
     window.addEventListener('foresight:analysis-history-updated', onHistoryUpdated);
-    return () => window.removeEventListener('foresight:analysis-history-updated', onHistoryUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('foresight:analysis-history-updated', onHistoryUpdated);
+    };
   }, [refresh]);
 
   const statusText = state === 'loading' ? copy.loading
