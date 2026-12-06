@@ -115,7 +115,7 @@ See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
 See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, the separate 30-day Premium U2A checkout, future PiDEX/tokenization commitments, Horizon read-only fee/ledger observation, Hermes heartbeats and task attestation. **PFOs are internal application units, not Pi cryptocurrency.** PFO top-ups, live marketplace settlement and withdrawals remain disabled.
 
-See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits.
+See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits. The exact deployment and endpoint evidence is captured in [Mainnet Production Evidence — 6 December 2026](docs/MAINNET_PRODUCTION_EVIDENCE_2026-12-06.md).
 
 ## Stack
 
