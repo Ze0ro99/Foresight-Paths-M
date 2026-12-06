@@ -4,9 +4,11 @@
 
 **Status: controlled community validation; not yet approved for public SoloHost Discover distribution.**
 
-The repository's Mainnet CI run [#863](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47691526098) passed lint, unit tests, TypeScript, Supabase Edge Function checks, dependency audit, and the Next.js production build. The static SoloHost package checks also passed. However, the authoritative SoloHost validator step was skipped in CI, and the package has not yet completed a clean Pi Desktop/SoloHost install, login, restart, persistence, and uninstall test.
+The full CI run [#864](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700220065) for PR #117 completed successfully, including lint, unit tests, dependency audit, TypeScript, Supabase Edge Function checks, the Next.js production build, and the **authoritative SoloHost hosted validator**. The validator step actually executed and succeeded; it was no longer skipped by the old branch-name condition. The same validator step also succeeded in the subsequent latest-main CI attempt before that attempt was cancelled during the production build.
 
-Do not publish this package as generally available or mark it as validator-approved until the exact files below receive **Result: OK** from SoloHost's authoritative validator and the device lifecycle checks pass.
+The remaining release gate is a clean Pi Desktop/SoloHost lifecycle test: install, open the embedded dashboard, authenticate, run the selected provider, verify Foresight's read-only MCP tools, restart and confirm persistent workspace data, then uninstall and reinstall. A successful hosted package validator checks the package contract; it does not prove that the image is pullable on every device or that the real Pi Desktop UI works.
+
+The package may now be submitted for a **small, controlled installation-validation pilot** after the publisher confirms that the exact published package uses these validated files and a public image. Do not describe it as generally available or as a public Discover listing until the lifecycle test and SoloHost listing are confirmed.
 
 The canonical Foresight web app remains on Vercel Production at [foresight-paths-mainnet.vercel.app](https://foresight-paths-mainnet.vercel.app). The production deployment is READY, but the most recent deployment currently records application commit `652eaa0a9467bff03522e45c31ca9ec2d0731e1cc7dc25b0d2a79d11a592eb96`; PR #116 is documentation-only and does not require a new application deployment.
 
@@ -90,7 +92,11 @@ That Compose describes a separate Next.js/Supabase web-app container, not the He
 
 Before that separate app is published as a SoloHost package, verify its image can be pulled anonymously, pin a versioned tag or digest, include exactly one `pi.ui.primary: "true"` service label, and use a loopback port mapping. SoloHost pulls a pre-built public image; it does not build the image for the publisher. See the [official SoloHost package contract](https://github.com/pi-node/solohost/blob/main/SOLOHOST.md).
 
-For the current Foresight source tree, the client key variable is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the user-provided form names it `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Confirm the actual image's environment contract before changing that name. The user-provided Compose also hardcodes both host and container port 8080, so the `APP_PORT` form field currently does not change the published port.
+For the current Foresight source tree, the browser and server Supabase clients read `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; they do not read `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The application metadata reads `NEXT_PUBLIC_SITE_URL`, not `NEXT_PUBLIC_APP_URL`. No `APP_PORT` reference was found in the inspected source; the supplied Compose hardcodes host/container port 8080, so that form field does not change the published port.
+
+There is an additional Next.js packaging constraint: `NEXT_PUBLIC_*` values referenced by browser code are inlined into the JavaScript bundle at `next build` time. Adding or changing them only in the install-time `.env` file does not update an already-built browser bundle. The image must be built with the correct public Mainnet URL, publishable key, and site URL, or the application must be refactored to fetch public configuration from a runtime endpoint. These are public client values, not service-role credentials.
+
+The supplied Compose is also missing the `pi.ui.primary: "true"` label required for Pi Desktop to identify and embed the UI service. It uses mutable `:latest`; use a pinned versioned tag after confirming the image exists and can be pulled anonymously. Keep the single published port loopback-bound and prefer a distinctive host port rather than a common one.
 
 ## Current operational notes
 
@@ -98,7 +104,7 @@ The 6 December 2026 Vercel runtime-error review found intermittent NASA EONET co
 
 ## Public communication rules
 
-A community post may invite **local installation validation and usability feedback** after the package has passed SoloHost's validator. Until then, describe it as a package-validation call, not a public Discover release.
+A community post may now invite a **small group to validate local installation and usability**, because the authoritative package validator has passed. State plainly that the Pi Desktop lifecycle test and public SoloHost listing are still pending. Do not describe it as a public Discover release until both are confirmed.
 
 Never claim:
 - a 24/7 distributed compute network is online;
