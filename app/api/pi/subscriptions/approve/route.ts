@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import {
+  amountToStroops,
   getPiPaymentConfiguration,
   isPiSubscriptionLedgerReady,
   PiPaymentError,
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
         status: 'approved',
         walletAddress: config.walletAddress,
         metadata: payment.metadata,
+        amountStroops: Number(amountToStroops(payment.amount)),
       });
       return reply({ ok: true, approved: true, paymentId, idempotent: true, intent });
     }
@@ -75,6 +77,7 @@ export async function POST(request: NextRequest) {
       status: 'approved',
       walletAddress: config.walletAddress,
       metadata: payment.metadata,
+      amountStroops: Number(amountToStroops(payment.amount)),
     });
     return reply({ ok: true, approved: true, paymentId, intent });
   } catch (error) {
