@@ -37,7 +37,7 @@ test('automatic branch pushes do not create Vercel Previews; Preview requires ex
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
   assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
-  assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
+  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ inputs.deployment_target || 'production' }}"));
 });
 
 test('manual branch Previews coalesce by branch ref and cancel superseded Preview jobs only', () => {
