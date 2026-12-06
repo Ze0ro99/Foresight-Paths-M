@@ -173,13 +173,18 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     setError('');
     setMessage('');
     try {
+      const renewalRequested = active;
       const { accessToken: authToken, recoveredIncomplete } = await authenticatePiSession();
-      if (recoveredIncomplete) {
-        const updated = await refresh();
-        if (updated?.active === true) {
-          setMessage(copy.active);
-          return;
-        }
+      const current = await refresh();
+      if (current?.authenticated !== true || current.status === 'ledger_unavailable') {
+        throw new Error(copy.statusUnavailable);
+      }
+      if (current.paymentsReady !== true) {
+        throw new Error(copy.readinessClosed);
+      }
+      if (current.active === true && (recoveredIncomplete || !renewalRequested)) {
+        setMessage(copy.active);
+        return;
       }
 
       await new Promise<void>((resolve, reject) => {
