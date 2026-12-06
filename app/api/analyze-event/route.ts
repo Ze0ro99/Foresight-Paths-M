@@ -427,12 +427,12 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
           ],
         },
       },
-    })
+    });
     const response = generation.response;
     const servedModel = generation.model;
     if (generation.fallbackUsed) {
       console.warn('Gemini fallback model used', { requestedModel: model, servedModel });
-    };
+    }
 
     const rawText = response.text;
     if (!rawText) {
