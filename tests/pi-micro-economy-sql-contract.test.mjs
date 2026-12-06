@@ -72,3 +72,21 @@ test('PFO listing price and creator share are preserved for every listing versio
   assert.match(migration, /p_cost_pfos > 9007199254740991/i);
   assert.match(migration, /p_creator_share_bps not between 0 and 10000/i);
 });
+
+
+test('wallet reconciliation RPC is aggregate-only, read-only, and server-role restricted', async () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261207000100_pi_economy_reconciliation_audit.sql', import.meta.url), 'utf8');
+  const fn = sql.slice(
+    sql.indexOf('create or replace function public.audit_pi_economy_wallet_reconciliation'),
+    sql.indexOf('comment on function public.audit_pi_economy_wallet_reconciliation')
+  );
+  assert.match(fn, /language sql\s+stable\s+security invoker/i);
+  assert.match(fn, /set search_path = ''/i);
+  assert.match(fn, /full outer join ledger_totals/i);
+  assert.match(fn, /sum\(pfos_delta\)/i);
+  assert.match(fn, /sum\(pfo_accrued_delta\)/i);
+  assert.match(fn, /'balanced'/i);
+  assert.match(sql, /revoke all on function public\.audit_pi_economy_wallet_reconciliation\(\) from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\.audit_pi_economy_wallet_reconciliation\(\) to service_role/i);
+  assert.doesNotMatch(sql, /\b(insert|update|delete)\s+into\b/i);
+});
