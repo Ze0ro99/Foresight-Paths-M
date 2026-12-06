@@ -15,7 +15,7 @@
 3. Set the application URL to `https://foresight-paths-mainnet.vercel.app` and complete the portal's URL ownership / verification steps if requested.
 4. Open the URL inside Pi Browser and test authentication / SDK interactions on the actual device. The SDK script being present is not proof that `Pi.init`, authentication, or payment flows work end-to-end.
 5. Confirm app listing / review status in the Developer Portal. Do not describe the app as listed or verified until the portal confirms it.
-6. Production U2A checkout is configured for one one-time Premium pass (0.0001 Pi / 30 days, manual renewal). The Incoming Wallet, server API key, Mainnet flags and Supabase payment/entitlement ledger have passed non-secret readiness checks. In Pi Browser, complete one small owner-approved real transaction and confirm approval, Pioneer signing, completion/read-back and exactly-one entitlement before claiming the end-to-end payment flow has been transaction-tested.
+6. Production U2A checkout is enabled for one one-time Premium pass (0.0001 Pi / 30 days, manual renewal). The backend has two completed Mainnet U2A payment records and two active entitlements; these records are written only after server-side Pi Platform completion/read-back verification. Do not request another payment for testing. The owner still needs to confirm current sign-in, checkout UI and their own entitlement in Pi Browser on the actual device.
 
 ## PFO reward boundary
 
@@ -27,11 +27,11 @@
 
 ## Current Production evidence — 2026-12-06
 
-- `GET /api/health`: HTTP 200, operational with restricted features; payments are configured but not transaction-verified; A2U, signing and transfers remain disabled.
-- `GET /api/pi/feature-readiness`: HTTP 200, `checkoutEnabled=true`, `ledgerSchemaReachable=true`, `missingRequirements=[]`, `livePiBrowserTransactionVerified=false`.
+- `GET /api/health`: HTTP 200, operational with restricted features; reports a server-recorded Mainnet U2A payment while A2U, signing, transfers and x402 remain disabled.
+- `GET /api/pi/feature-readiness`: HTTP 200, `checkoutEnabled=true`, `ledgerSchemaReachable=true`, `missingRequirements=[]`, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`.
 - The exact app Incoming Wallet is owner-reported as connected and verified in the Production Developer Portal. Do not confuse it with an Outgoing Wallet or Pioneer personal wallet.
 - Premium U2A has server-side approval, completion/read-back and idempotent payment-intent and entitlement records. It is a one-off 30-day pass with manual renewal, not a native recurring subscription.
-- The first real Pi Browser Mainnet purchase remains the user-side validation gate. No app operator should claim it was completed based only on HTTP readiness tests.
+- At least two completed Mainnet U2A payments and matching active entitlements are present in the private server ledger, following Pi Platform completion/read-back verification. This proves recorded backend settlement evidence, not the current visitor's Pi Browser session or user-specific access. The owner must verify their own sign-in and entitlement on the actual device; do not pay again just to test.
 
 ## Release validation
 
