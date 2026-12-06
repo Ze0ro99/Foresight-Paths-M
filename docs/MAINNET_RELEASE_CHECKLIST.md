@@ -1,34 +1,61 @@
-# Mainnet Release Checklist — verified baseline
+# Mainnet Release Checklist — 2026-12-06 verified state
 
-Audit date: 2026-12-05 (UTC). This is a factual checkpoint, not a declaration that all Mainnet features are live.
+This document supersedes the older 2026-12-05 historical checklist. It records the state observed after PR #85 was merged and deployed.
 
-## Verified on the pre-change production commit
+## Exact deployed source
 
-- [x] Mainnet repository is `Ze0ro99/Foresight-Paths-M`; Vercel project is `foresight-paths-mainnet`.
-- [x] Production deployment `dpl_2oE7VST9WPDCbxxVAMv2SZhpgJbM` reached `READY` for commit `af1530f7302ce127dfa7dbddb57fbeef8be4924c816387372476a79a2a9908c4`.
-- [x] Canonical domain `https://foresight-paths-mainnet.vercel.app` is attached to the production deployment.
-- [x] GitHub Actions Mainnet CI run `#569` (`47472579565`) passed.
-- [x] Vercel runtime error query for the preceding 24 hours returned no errors.
-- [x] Home page, seven portal routes, and the health, news, intelligence, global-sense, Pi identity, and feature-readiness endpoints returned HTTP 200.
-- [x] Anonymous Pi auth and subscription-status endpoints correctly returned signed-out HTTP 401 responses.
-- [x] Pi session secret exists in Vercel Production and meets the readiness length check; the value remains masked and unchanged.
-- [x] Public base tables in Supabase Mainnet have RLS enabled; security and health advisors returned no issues.
-- [x] Visible server-rendered home and portal text contained no USD, USDT, PI/USDT, 0.67 quote, fiat conversion, or dollar symbol.
-- [x] MapLibre vector map is the default map implementation; classic map fallback remains available.
+- [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
+- [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app
+- [x] Latest deployed source commit: `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`.
+- [x] Vercel Production deployment: `dpl_AH3mfNhNPjpcYGHczBkPXNKaFZq4`, state READY.
+- [x] Mainnet CI passed on the exact merge commit: dependency audit, lint, 377 tests (377 passed / 0 failed), TypeScript, Supabase Edge Function / Deno checks and Next.js production build. The official SoloHost package validator was skipped and is not counted as a passing check.
+- [x] Vercel staged production deployment reached READY; staged smoke tests, promotion and canonical-domain post-promotion smoke tests passed.
+- [x] Cloudflare backup Worker was built from the same commit, its isolated candidate smoke-tested, promoted, and stable-host smoke-tested. The backup Worker is a separate origin; it does not replace the canonical Pi Developer Portal URL.
+- [x] GitHub release workflow verified the Production promotion and smoke-test evidence. Package version is being advanced from the already-published `v2.0.8` to `v2.0.9`; the new tag is created only after this versioned follow-up commit is deployed and smoke-tested.
 
-## Still restricted or awaiting owner-side validation
+## Production Pi U2A — configured and enabled for one product
 
-- [ ] Pi Browser live sign-in and encrypted-cookie round trip have not been demonstrated by an authenticated device session.
-- [ ] The approved App Incoming Multisig receiving address is not configured in Production (`PI_APP_WALLET_ADDRESS` is empty).
-- [ ] Mainnet U2A payment flags remain disabled; no real Pi payment has been created or settled.
-- [ ] A2U payouts remain disabled. A separate app Outgoing Wallet and confirmation of Mainnet A2U eligibility are required; do not use the Pioneer personal wallet as a substitute.
-- [ ] Subscription checkout, internal balances, FPO/PFO transfers, wallet signing, x402 settlement, and redemption remain disabled or simulation-only.
-- [ ] The proposed `20261205103000_pi_uid_micro_economy_ledger.sql` migration is not applied to production. It uses Pi UID identities, idempotent rental/utility RPCs, service-role-only award grants, and read-only rental entitlements; do not apply until a disposable Supabase project validates the DDL/RPCs and the payment/top-up/reconciliation policy is approved.
-- [ ] MapLibre pan/zoom, markers, popups, tile-provider loading, satellite layer, fallback, mobile layout, and Arabic RTL need a real browser/Pi Browser visual test.
-- [ ] News and global-signal source coverage remains partial; rate-limited source persistence must stay visible as a coverage limitation.
+- [x] Owner reports the Pi Developer Portal Production/Mainnet Incoming Wallet is connected and verified, KYC verified, and the Portal displays a U2A cap of 10,000 Pi.
+- [x] Vercel Production has a public Mainnet receiving address configured. The private wallet seed/signing material was never requested or exposed.
+- [x] Server-only Pi Platform API key is present in Production; its value remains secret.
+- [x] `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, and `PI_ENTITLEMENT_LEDGER_ENABLED=true`. Sandbox mode is false.
+- [x] Supabase Mainnet project `zbnhrfndkonltgvwsiev` has the private payment-intent ledger. RLS is enabled; anonymous/authenticated roles cannot invoke its payment-intent RPC; service role is authorized; `pi_subscription_ledger_ready()` reports true.
+- [x] Production `GET /api/pi/feature-readiness`: HTTP 200, `checkoutEnabled=true`, no missing requirements, while explicitly reporting `livePiBrowserTransactionVerified=false`.
+- [x] Production `GET /api/health`: HTTP 200 and reports payment configuration without claiming a verified live transaction.
+- [x] Production `GET /api/pi/subscriptions/status` without a Pi session returns expected HTTP 401 signed-out response and reports checkout readiness.
+- [x] The only current U2A checkout product is an app-defined **0.0001 Pi / 30-day Premium pass**, renewed manually. It is not a native recurring Pi subscription.
+- [ ] Owner completes the first small real Pi Browser Mainnet purchase and confirms the Pi Wallet prompt, Pioneer signature, server approval, Platform API completion/read-back, transaction verification and exactly-one 30-day entitlement.
+- [ ] Exercise cancellation, rejection, stale/incomplete transaction and duplicate callback recovery with controlled test cases or audit records.
 
-## Next patch and release protocol
+## PFO economy, Horizon, payouts and contract execution
 
-The patch accompanying this checklist removes the unsupported PFO/FPO-to-Pi-equivalent display from the micro-economy preview and keeps all internal values in their own units. Its package version is prepared as `1.0.5`; it is not a published release until the exact Mainnet CI commit is deployed, staged smoke tests pass, the canonical production domain is verified, and the release workflow publishes the corresponding tag.
+- [x] The Premium U2A payment does not credit PFO.
+- [x] Public readiness reports micro-economy as `simulation_only`; live PFO balances, transfers and Pi top-ups are disabled.
+- [ ] PFO top-up requires a separately owner-approved fixed Pi-to-PFO rate, purchase order/ledger, idempotent server-side credit RPC, refund/cancellation policy, reconciliation and a separate UI/test gate. No conversion rate is invented in this release.
+- [ ] Marketplace rentals and permanent sales require their own PFO purchase/settlement release; they are not automatically charged by the Premium U2A pass.
+- [x] Horizon is used only for read-only Mainnet fee/ledger observation. Pi U2A approval/completion remains on the Pi Platform API; Horizon is not a compute runtime.
+- [x] A2U payouts, Outgoing Wallet, signing, transfers and x402 settlement remain disabled. An Incoming Wallet does not authorize payouts.
+- [x] Native recurring Pi Subscription contracts remain a separate Testnet simulation. This app's Premium plan is one-off U2A with manual renewal.
+- [x] PFO tokenization/redemption is not live. PiDEX/AMM/Launchpad are future prerequisites; this app does not promise a cash value or yield.
 
-See [Production Setup](PRODUCTION_SETUP.md) and [Pi Mainnet Payment Release Gates](PI_MAINNET_PAYMENT_RELEASE_GATES.md) for the evidence and owner-side steps.
+## Agent and smart-contract portability
+
+- [x] Five vetted Mainnet agent templates are eligible for bounded read-only simulation; no arbitrary uploaded scripts/tools are accepted.
+- [x] PR #85 added versioned JSON import/export for user-owned agent profiles. Only reviewed template key, name and mission are exported; imported profile is rechecked against the Mainnet allowlist and saved to the importing Pioneer UID.
+- [x] PR #85 added versioned catalogue reference bundles for AI-agent and smart-contract blueprints. The server rechecks the UUID, key, kind and draft status before saving a private draft reference.
+- [x] Mainnet catalogue has 30,000 rows (10,000 each `ai_agent`, `smart_contract`, `smart_contract_agent`). All are draft references with Testnet/Mainnet disabled; these are not 30,000 live agents or deployed contracts.
+- [x] Imported smart-contract references do not compile, sign, deploy or invoke a Soroban contract.
+- [ ] Full smart-contract deployment requires separate audited artifacts, reproducible builds, network-specific tests, signer/custody and owner approval.
+- [ ] The hosted cloud-agent execution route remains disabled until a trusted Hermes/SoloHost worker bridge, resource controls, observability and independent task attestation are deployed.
+- [x] Hermes heartbeat is liveness-only and does not count toward task-work quotas or PFO rewards. Automatic PFO reward issuance remains fail-closed pending independent attestation and owner approval.
+
+## Links
+
+- Repository: https://github.com/Ze0ro99/Foresight-Paths-M
+- Merged PR #85: https://github.com/Ze0ro99/Foresight-Paths-M/pull/85
+- Latest Vercel deployment: https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/AH3mfNhNPjpcYGHczBkPXNKaFZq4
+- Current Pi payment readiness: https://foresight-paths-mainnet.vercel.app/api/pi/feature-readiness
+- Agent / contract catalogue: https://foresight-paths-mainnet.vercel.app/agents/catalog
+- U2A implementation and gates: [MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md](MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md)
+- Portable agent formats: [AGENT_IMPORT_EXPORT_INTEROPERABILITY.md](AGENT_IMPORT_EXPORT_INTEROPERABILITY.md)
+- PFO/Hermes product economy: [PFO_HERMES_PRODUCT_ECONOMY.md](PFO_HERMES_PRODUCT_ECONOMY.md)
