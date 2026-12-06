@@ -20,7 +20,8 @@ test('normal CI workflow-run deployments skip docs, tests, and workflow-only cha
 
 test('manual and scheduled retries force deployment only after exact successful Mainnet CI validation', () => {
   assert.match(workflow, /GITHUB_EVENT_NAME.*schedule.*workflow_dispatch/s);
-  assert.match(workflow, /successful push CI run/);
+  assert.ok(workflow.includes('Waiting for exact Mainnet CI'));
+  assert.ok(workflow.includes('Production deploy blocked: exact Mainnet CI completed'));
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
   assert.ok(workflow.includes("cron: '45 23 * * *'"));
 });
