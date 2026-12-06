@@ -16,8 +16,8 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Release status — 6 December 2026:** Production is deployed on Mainnet commit `8bb0226cfb1a09f9ad34160615fcb487502a2c0d717cd8f711956a4485a88d18` (Vercel deployment READY). Mainnet CI and the Vercel production-deploy workflow passed on that exact commit; the production readiness and health endpoints returned HTTP 200. PRs #79–#84 are merged, and the PR #84 private payment-intent migration is applied and verified in Supabase Mainnet.
-> Production U2A checkout is enabled for one app-defined Premium pass: **0.0001 Pi for 30 days, manual renewal**. The SDK callbacks, Platform API approval/completion/read-back and idempotent payment/entitlement ledgers are implemented. The owner reports the Incoming Wallet is connected and verified in Pi Developer Portal. The live readiness endpoint confirms checkout configuration and ledger readiness; a real Pioneer Pi Browser transaction is still required to verify the first settlement end-to-end. This does not enable native recurring billing, A2U payouts, PFO top-ups, marketplace PFO payments or PFO token redemption. PFO remains an internal utility unit, not Pi.
+> **Release status — 6 December 2026:** PR #85 is merged at `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`. Mainnet CI passed (377/377 tests; dependency audit, lint, TypeScript, Deno and production build passed; SoloHost validator skipped). Vercel Production deployment `dpl_AH3mfNhNPjpcYGHczBkPXNKaFZq4` is READY for that exact commit; staged tests, promotion and canonical-domain smoke tests passed. The Cloudflare backup Worker was independently rebuilt, candidate-tested, promoted and smoke-tested on the same commit. The release automation detected that package version `2.0.8` already has a published tag; this PR prepares `2.0.9` so the release workflow can publish a distinct tag after the next verified production deployment.
+> Production U2A checkout is enabled for one app-defined Premium pass: **0.0001 Pi for 30 days, manual renewal**. The SDK callbacks, Platform API approval/completion/read-back and idempotent payment/entitlement ledgers are implemented. The owner reports the Incoming Wallet is connected and verified in Pi Developer Portal. Production readiness confirms checkout configuration and ledger readiness; a real Pioneer Pi Browser transaction is still required to verify the first settlement end-to-end. This does not enable native recurring billing, A2U payouts, PFO top-ups, marketplace PFO payments or PFO token redemption. PFO remains an internal utility unit, not Pi.
 
 ## Product
 
@@ -115,7 +115,7 @@ See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
 See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, the separate 30-day Premium U2A checkout, future PiDEX/tokenization commitments, Horizon read-only fee/ledger observation, Hermes heartbeats and task attestation. **PFOs are internal application units, not Pi cryptocurrency.** PFO top-ups, live marketplace settlement and withdrawals remain disabled.
 
-See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits.
+See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits. The exact deployment and endpoint evidence is captured in [Mainnet Production Evidence — 6 December 2026](docs/MAINNET_PRODUCTION_EVIDENCE_2026-12-06.md).
 
 ## Stack
 
