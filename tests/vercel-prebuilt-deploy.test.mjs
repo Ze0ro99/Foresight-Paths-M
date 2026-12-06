@@ -53,6 +53,14 @@ test('main branch pushes remain distinct from opt-in or PR-scoped Preview deploy
   assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
 });
 
+test('Gemini Production gate checks secret and model names without attempting to read Vercel Secrets', () => {
+  assert.match(workflow, /vercel env ls production/);
+  assert.match(workflow, /GEMINI_API_KEY/);
+  assert.match(workflow, /GEMINI_MODEL/);
+  assert.match(workflow, /secret value was not accessed/);
+  assert.ok(!workflow.includes('vercel env run --environment=production -- node scripts/gemini-production-smoke.mjs'));
+});
+
 test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only', () => {
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.head_ref)"));
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
