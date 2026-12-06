@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.11] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+## [2.0.11] — 2026-12-06
 
 ### Improved
 - Updated the default Gemini fallback from `gemini-3.1-flash-lite` to the current stable `gemini-3.5-flash-lite` model, preserving the primary `gemini-3.8-flash` model and bounded single retry behavior.
@@ -10,7 +10,7 @@
 - This is a server-side model configuration improvement only. No API keys, billing settings, user records, Pi payment flows or Mainnet settlement gates are changed.
 - A live Gemini API call still requires a configured server-side key and runtime verification; CI cannot prove the external provider credential or quota is valid.
 
-## [2.0.10] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+## [2.0.10] — 2026-12-06
 
 ### Added
 - Read-only Pi Mainnet Horizon `/fee_stats` estimate in the Premium checkout panel, localized in English, Arabic, French, Indonesian and Vietnamese. The estimate is displayed separately and is never added to the fixed 0.0001 Pi one-time pass or passed as a Pi SDK fee override.
