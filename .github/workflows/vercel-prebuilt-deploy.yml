@@ -275,16 +275,26 @@ jobs:
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Verify Gemini Production API key and model availability
+      - name: Verify Gemini Production API key and synchronize Vercel Secret
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -euo pipefail
-          # Vercel env pull redacts sensitive values. Run the probe inside env run
-          # so the real Production secret is injected only into this process.
-          vercel env run --environment=production -- node scripts/gemini-production-smoke.mjs
+          if [[ -z "${GEMINI_API_KEY:-}" ]]; then
+            echo "::error::Gemini Production verification blocked: GitHub Actions GEMINI_API_KEY Secret is missing."
+            exit 1
+          fi
+          # Test the actual Google API key using a bounded request. The key is
+          # masked by GitHub and is never printed or written to disk.
+          node scripts/gemini-production-smoke.mjs
+          # Synchronize only after Google has accepted the key. stdin keeps the
+          # value out of command arguments and Vercel stores it as a Secret.
+          printf '%s' "${GEMINI_API_KEY}" | vercel env update GEMINI_API_KEY production --type=secret --yes --token="${VERCEL_TOKEN}"
+          echo "Gemini Production API check passed and the Vercel Production Secret was synchronized."
+
       - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
