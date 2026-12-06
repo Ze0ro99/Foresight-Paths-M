@@ -7,11 +7,11 @@ Audit date: 2026-12-06 (UTC). This document records the verified Mainnet deploym
 - Repository: `Ze0ro99/Foresight-Paths-M`, default branch `main`.
 - Vercel project: `foresight-paths-mainnet`.
 - Canonical Pi Developer Portal Production URL: https://foresight-paths-mainnet.vercel.app
-- Current deployed source: `cf43184b0b4f62cd6333200217af76a07367b8fbe9f9bbf527ad845d507eb927` (health reporting now distinguishes a verified Mainnet U2A settlement record from configuration-only readiness).
-- Vercel deployment `dpl_3NyFaY9WFNR2Xb84PxyeyHYgjoSE` is READY for that exact source SHA; canonical Production alias is promoted.
-- Mainnet CI run `47653755215` passed 405 unit tests, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and Next.js production build. The optional SoloHost validator was skipped.
-- Vercel workflow run `47653930667` passed staged build, staged smoke tests, promotion and canonical-domain post-promotion verification.
-- Cloudflare backup workflow `47653930637` built, candidate-tested, promoted and smoke-tested the same SHA; it remains a separate origin.
+- Current deployed source: `f33f58b58fcc99aa9c044e667f37138fac0d8a55cfbaf3d02db472a4e2a5d937` (health reporting distinguishes completed U2A evidence, checkout scope consent and the current visitor session).
+- Vercel deployment `dpl_3bKGAqZ8wG5WTUEm33X6JfiPJzBD` is READY for that exact source SHA; canonical Production alias is promoted.
+- Mainnet CI run `47654985924` passed 405 unit tests, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and Next.js production build. The optional SoloHost validator was skipped.
+- Vercel workflow run `47655138394` passed staged build, staged smoke tests, promotion and canonical-domain post-promotion verification.
+- Cloudflare backup workflow `47655138384` built, candidate-tested, promoted and smoke-tested the same SHA; it remains a separate origin.
 - Supabase `agent-workbench` remains ACTIVE at version 10 with a server-side Pi/Hermes entitlement gate before all action dispatch. Vercel remains the canonical Pi Developer Portal URL.
 
 ## Pi identity and session
