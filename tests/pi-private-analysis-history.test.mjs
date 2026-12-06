@@ -6,7 +6,7 @@ import { buildPiAnalysisHistoryPayload } from '../lib/pi-private-analysis-histor
 test('analysis history allow-list stores bounded report fields and omits raw coordinates', () => {
   const result = buildPiAnalysisHistoryPayload({
     title: 'A'.repeat(400),
-    summary: 'Bounded summary',
+    summary: 'Bounded summary; api_key=sk-0123456789abcdefghijkl; contact owner@example.test; coordinates 31.9500, 35.9100',
     technicalDetails: 'Technical notes',
     sourceName: 'Example source',
     coordinates: {
@@ -34,7 +34,7 @@ test('analysis history allow-list stores bounded report fields and omits raw coo
   });
 
   assert.equal(result.title.length, 240);
-  assert.equal(result.summary, 'Bounded summary');
+  assert.match(result.summary, /credential redacted/);\n  assert.match(result.summary, /email redacted/);\n  assert.match(result.summary, /coordinates redacted/);\n  assert.doesNotMatch(result.summary, /sk-0123456789|owner@example\\.test|31\\.9500|35\\.9100/);
   assert.equal(result.coordinates.city, 'Amman');
   assert.equal(result.coordinates.regionCode, 'JO');
   assert.equal('lat' in result.coordinates, false);
