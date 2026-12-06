@@ -31,18 +31,31 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
 });
 
-test('automatic branch pushes do not create Vercel Previews; Preview requires explicit dispatch', () => {
+test('automatic pull request Preview is restricted to this same-repository branch and waits for exact-head CI', () => {
+  assert.match(workflow, /^  pull_request:\s+branches:\s+- main/m);
+  assert.ok(workflow.includes("github.event.pull_request.head.repo.full_name == github.repository"));
+  assert.ok(workflow.includes("github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout'"));
+  assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
+  assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
+  assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
+  assert.ok(workflow.includes('for attempt in $(seq 1 60); do'));
+  assert.ok(workflow.includes('Waiting for exact-head Mainnet CI'));
+  assert.ok(workflow.includes('Preview blocked: exact-head Mainnet CI completed'));
+});
+
+test('main branch pushes remain distinct from opt-in or PR-scoped Preview deployments', () => {
   assert.match(workflow, /^  push:\s+branches:\s+- main/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
   assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
-  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ inputs.deployment_target || 'production' }}"));
+  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
 });
 
-test('manual branch Previews coalesce by branch ref and cancel superseded Preview jobs only', () => {
+test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only', () => {
+  assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.head_ref)"));
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
-  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview' }}"));
+  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview') }}"));
   assert.ok(workflow.includes("'foresight-mainnet-production-deploy'"));
   assert.ok(!workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
 });

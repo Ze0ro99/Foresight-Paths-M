@@ -12,7 +12,28 @@ test('membership controls and release-gate messaging have all supported locale r
   }
   assert.match(panel, /PORTAL_WIDGET_COPY\[language\]\.membership/);
   assert.match(panel, /state\?\.paymentsReady !== true/);
+  for (const locale of locales) {
+    const start = source.indexOf('  ' + locale + ': {');
+    const nextLocale = locales[locales.indexOf(locale) + 1];
+    const end = nextLocale ? source.indexOf('\n  ' + nextLocale + ': {', start) : source.length;
+    const block = source.slice(start, end < 0 ? source.length : end);
+    assert.match(block, /networkFeeLabel:/);
+    assert.match(block, /networkFeeLoading:/);
+    assert.match(block, /networkFeeUnavailable:/);
+    assert.match(block, /networkFeeNote:/);
+  }
   assert.match(panel, /copy\.readinessClosed/);
+});
+
+test('checkout displays a current Horizon fee estimate but never passes it as a Pi SDK fee override', () => {
+  assert.match(panel, /fetch\('\/api\/fees\/quote'/);
+  assert.match(panel, /amountPi: PLAN_AMOUNT_PI/);
+  assert.match(panel, /copy\.networkFeeLabel/);
+  assert.match(panel, /networkFeeQuote\.estimatePi/);
+  const payment = panel.match(/window\.Pi!\.createPayment\(\{([\s\S]*?)\}, \{/);
+  assert.ok(payment, 'Pi SDK createPayment call must remain present');
+  assert.match(payment[1], /amount: PLAN_AMOUNT/);
+  assert.doesNotMatch(payment[1], /networkFee|fee:/i);
 });
 
 test('payment flow still uses Pi SDK callbacks, server verification, and retry-safe error handling', () => {
