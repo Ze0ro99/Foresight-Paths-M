@@ -54,10 +54,10 @@ The following settings were checked against Vercel Production on 2026-12-06. Rea
 
 The owner-provided Portal confirmation and live Production readiness agree: the public receiving address, server API key, approval flag, payment-intent flag, entitlement flag and Mainnet checkout flag are present/enabled; Supabase reports the ledger ready. Never print key values, session secrets, signing material or seed phrases. The user reports a 10,000 Pi U2A cap in the Portal; that is a Portal limit, not a target transaction amount.
 
-## Production verification snapshot — 2026-12-06
+## Production verification snapshot — 2026-12-07
 
-- `GET /api/pi/feature-readiness`: HTTP 200; U2A configuration, server API key, receiving address, portal approval, intent ledger and entitlement ledger are ready; `checkoutEnabled=true`, `missingRequirements=[]`, `livePiBrowserTransactionVerified=true`, and `completedMainnetPaymentRecorded=true`.
-- Supabase Mainnet aggregate read at 2026-12-06 13:00 UTC: **2 completed payment rows**, both with transaction IDs, `Pi Network`, `monthly-30d` and `1000` stroops; **2 active unexpired entitlements**, no expired/inactive entitlements. Latest active expiry: `2027-01-05 08:39:48.855089+00`. No payment IDs, txids or Pioneer UIDs are published.
+- `GET /api/pi/feature-readiness`: the prior documented HTTP 200 Mainnet checkout readiness snapshot is historical evidence; this current audit did not re-query the production endpoint, so it does not assert today's runtime flag state.
+- Supabase Mainnet aggregate read at 2026-12-07: **4 completed payment rows**, **4 distinct transaction IDs**, and **4 distinct Pioneer owners**; **4 active unexpired entitlements** for **4 distinct owners**. Latest payment completion: `2026-12-06 19:20:23.273802+00`. Active entitlement expiry range: `2027-01-05 02:08:16.781659+00` to `2027-01-05 19:20:23.273802+00`. Aggregate only; no payment IDs, txids or Pioneer UIDs are published.
 - The payment table is populated by the service-role RPC after the completion endpoint reads the payment back from Pi Platform API and checks completed status, transaction verification, exact txid, Pioneer UID, Mainnet U2A direction, amount, metadata and destination wallet. The public evidence flag is derived from the private completed-payment ledger.
 - `GET /api/health`: after the health-status correction, reports `mainnet_u2a_payment_recorded` and `manual_monthly_pass_with_completed_record`; A2U, signing, transfers and x402 remain disabled.
 - `GET /api/pi/subscriptions/status` without a Pi session: HTTP 401 `signed_out`, as expected; `paymentsReady=true`, plan `0.0001 Pi` / 30 days.
