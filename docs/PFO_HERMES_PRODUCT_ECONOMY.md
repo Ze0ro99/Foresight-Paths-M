@@ -59,7 +59,7 @@ For creators: package work into reusable products and monetize through actual sa
 
 - Pi SDK sign-in and Pi Mainnet identity configuration are separate from PFO accounting. The live U2A code currently serves the 30-day Premium pass only; it does not add PFO balance.
 - Never represent PFO balances as Pi balances or use Pi branding to imply endorsement.
-- Premium Pi U2A payments require the official app Incoming Wallet, server-side approval, completion/read-back, idempotent payment records and transaction reconciliation. The first real Pi Browser Mainnet transaction is still the final user-side verification gate.
+- Premium Pi U2A payments require the official app Incoming Wallet, server-side approval, completion/read-back, idempotent payment records and transaction reconciliation. Two completed Mainnet U2A payment records and two active 30-day entitlements are now present in the private server ledger. The current visitor's Pi Browser session must still be verified separately.
 - The app's U2A Incoming Wallet is not an A2U Outgoing Wallet. Withdrawals/payouts require a separately authorized outgoing wallet and custody/signing controls.
 - Pi Horizon is a read-only ledger/fee observation surface used here for fee estimates. It cannot authorize/complete U2A payments or execute compute jobs; payment approval uses the Pi Platform API, while compute requires Hermes/SoloHost runtime workers and trusted task attestation.
 - No secrets, wallet seed phrases, private keys, or server API keys belong in client code, README examples, logs, or public repositories.
@@ -69,8 +69,9 @@ For creators: package work into reusable products and monetize through actual sa
 
 ## Current state / release gates
 
-- The production web app is deployed at the canonical Vercel URL. `GET /api/pi/feature-readiness` returned HTTP 200 with U2A `checkoutEnabled=true`, no missing requirements, and `livePiBrowserTransactionVerified=false`; `/api/health` returned HTTP 200 with payments `configured_not_runtime_verified`.
-- Premium U2A is configured for one 30-day manual-renewal purchase at 0.0001 Pi. No Pi purchase for PFO credits is currently available; the first real Pi Browser Mainnet payment remains to be tested.
+- The production web app is deployed at the canonical Vercel URL. `GET /api/pi/feature-readiness` returned HTTP 200 with U2A `checkoutEnabled=true`, `livePiBrowserTransactionVerified=true` and `completedMainnetPaymentRecorded=true`.
+- Supabase contains two completed Mainnet U2A payment records and two active/unexpired 30-day entitlements. The current user’s session and entitlement are not exposed through public endpoints.
+- Premium U2A is enabled only as a one-time 0.0001 Pi / 30-day pass with manual renewal. No Pi purchase/top-up for PFO credits is available; native recurring billing is not enabled.
 - PFO balances, transfers, marketplace spending and rewards are not enabled as a live money/token system; the readiness endpoint still reports micro-economy simulation-only with live balances, transfers and Pi top-ups disabled.
 - PFO/Hermes schema and reward ledger exist, but automatic reward issuance remains gated off pending trusted independent attestation and owner approval.
 - The merged heartbeat fix keeps liveness-only signals outside task quotas and reward ledger; it does not provide a hosted 24/7 compute worker by itself.
