@@ -35,6 +35,22 @@ test('Mainnet monthly pass documentation matches the deployed ledger state', asy
   assert.doesNotMatch(source, /migration has \*\*not\*\* been confirmed as applied/i);
 });
 
+test('feature readiness distinguishes verified server-ledger settlement from the current visitor session', async () => {
+  const source = await readFile(new URL('../app/api/pi/feature-readiness/route.ts', import.meta.url), 'utf8');
+  assert.match(source, /completedMainnetPaymentRecorded: paymentEvidence\.verified/);
+  assert.match(source, /private server-ledger record created only after Pi Platform completion and transaction read-back verification/);
+  assert.match(source, /does not prove the current visitor/);
+  assert.match(source, /No completed, read-back-verified Mainnet U2A payment record is currently available/);
+});
+
+test('Pi identity sign-in does not request the payments scope until checkout is explicitly selected', async () => {
+  const source = await readFile(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
+  assert.match(source, /authenticatePiSession\(includePaymentsScope = false\)/);
+  assert.match(source, /includePaymentsScope \? \['username', 'payments'\] : \['username'\]/);
+  assert.match(source, /await authenticatePiSession\(false\)/);
+  assert.match(source, /authenticatePiSession\(true\)/);
+});
+
 test('native recurring Pi Subscriptions remain distinct from the one-time U2A pass', async () => {
   const source = await readFile(new URL('../docs/PI_SUBSCRIPTIONS_MAINNET_INTEGRATION.md', import.meta.url), 'utf8');
   assert.match(source, /native recurring Pi Subscription-contract billing on Mainnet/i);
