@@ -48,7 +48,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
     setRefreshing(true);
     try {
       const response = await fetch('/api/pi/subscriptions/status', {
@@ -59,8 +59,10 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       setState(payload);
       if (!response.ok && response.status !== 401) setError(copy.statusUnavailable);
       else setError('');
+      return payload;
     } catch {
       setError(copy.connectionUnavailable);
+      return null;
     } finally {
       setRefreshing(false);
     }
@@ -112,39 +114,78 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     await refresh();
   }
 
+  async function authenticatePiSession(): Promise<{ accessToken: string; recoveredIncomplete: boolean }> {
+    if (!window.Pi) throw new Error(copy.openPiBrowser);
+    await initializePiSdk();
+
+    let incompletePayment: PaymentRecord | null = null;
+    let resolveAccessToken: (value: string) => void = () => {};
+    const accessTokenReady = new Promise<string>((resolve) => { resolveAccessToken = resolve; });
+    let incompletePaymentTask: Promise<void> = Promise.resolve();
+    const auth = await window.Pi.authenticate(['username', 'payments'], (payment: unknown) => {
+      incompletePayment = payment as PaymentRecord;
+      incompletePaymentTask = accessTokenReady.then((token) =>
+        completeInterruptedPayment(incompletePayment as PaymentRecord, token)
+      );
+    });
+    const accessToken = auth.accessToken;
+    if (typeof accessToken !== 'string' || accessToken.length < 20) throw new Error(copy.invalidToken);
+    resolveAccessToken(accessToken);
+
+    const sessionResponse = await fetch('/api/pi/auth', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken }),
+      cache: 'no-store',
+    });
+    const sessionPayload = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
+    if (!sessionResponse.ok || sessionPayload.authenticated !== true) throw new Error(copy.sessionUnavailable);
+
+    if (incompletePayment) await incompletePaymentTask;
+    return { accessToken, recoveredIncomplete: Boolean(incompletePayment) };
+  }
+
+  async function signInAndRefresh() {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await authenticatePiSession();
+      const current = await refresh();
+      if (current?.active === true) {
+        setMessage(copy.active);
+      } else if (current?.authenticated === true) {
+        setMessage(copy.inactive);
+      } else {
+        throw new Error(copy.statusUnavailable);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : copy.sessionUnavailable);
+    } finally {
+      setBusy(false);
+      await refresh();
+    }
+  }
+
   async function buyMonthlyPass() {
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      if (!window.Pi) throw new Error(copy.openPiBrowser);
-      await initializePiSdk();
-
-      let incompletePayment: PaymentRecord | null = null;
-      let resolveAccessToken: (value: string) => void = () => {};
-      const accessTokenReady = new Promise<string>((resolve) => { resolveAccessToken = resolve; });
-      let incompletePaymentTask: Promise<void> = Promise.resolve();
-      const auth = await window.Pi.authenticate(['username', 'payments'], (payment: unknown) => {
-        incompletePayment = payment as PaymentRecord;
-        incompletePaymentTask = accessTokenReady.then((token) =>
-          completeInterruptedPayment(incompletePayment as PaymentRecord, token)
-        );
-      });
-      const authToken = auth.accessToken;
-      if (typeof authToken !== 'string' || authToken.length < 20) throw new Error(copy.invalidToken);
-      resolveAccessToken(authToken);
-
-      const sessionResponse = await fetch('/api/pi/auth', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: authToken }),
-        cache: 'no-store',
-      });
-      const sessionPayload = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
-      if (!sessionResponse.ok || sessionPayload.authenticated !== true) throw new Error(copy.sessionUnavailable);
-
-      if (incompletePayment) await incompletePaymentTask;
+      const renewalRequested = active;
+      const { accessToken: authToken, recoveredIncomplete } = await authenticatePiSession();
+      const current = await refresh();
+      if (current?.authenticated !== true || current.status === 'ledger_unavailable') {
+        throw new Error(copy.statusUnavailable);
+      }
+      if (current.paymentsReady !== true) {
+        throw new Error(copy.readinessClosed);
+      }
+      if (current.active === true && (recoveredIncomplete || !renewalRequested)) {
+        setMessage(copy.active);
+        return;
+      }
 
       await new Promise<void>((resolve, reject) => {
         let finished = false;
@@ -249,11 +290,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => void buyMonthlyPass()}
-          disabled={busy || state?.paymentsReady !== true}
+          onClick={() => void (state?.authenticated === true ? buyMonthlyPass() : signInAndRefresh())}
+          disabled={busy || refreshing || (state?.authenticated === true && state.paymentsReady !== true)}
           className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy ? copy.busy : active ? copy.renew : copy.subscribe}
+          {busy ? copy.busy : state?.authenticated !== true ? copy.signIn : active ? copy.renew : copy.subscribe}
         </button>
         <button
           type="button"
