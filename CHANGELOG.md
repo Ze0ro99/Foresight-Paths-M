@@ -1,6 +1,24 @@
 # Changelog
 
-## [2.0.8] — 2026-12-06 (unreleased)
+## [2.0.9] — 2026-12-06 (release candidate; publish only after verified Mainnet deployment)
+
+### Added
+- Pi Mainnet U2A checkout for a one-time Premium pass: 0.0001 Pi for 30 days, manually renewed. Approval, completion/read-back, private payment-intent ledger, and idempotent entitlement delivery are configured in Production.
+- Versioned JSON import/export for user-owned reviewed agent profiles. Bundles contain only an approved template key, profile name, and mission; imports are rechecked against the Mainnet template allowlist.
+- Versioned smart-contract/agent catalogue reference bundles. Imports are revalidated against the existing Mainnet catalogue and saved as private draft references only.
+- Release and readiness evidence for the Incoming Wallet, Production payment flags, Supabase payment ledger, and canonical deployment.
+
+### Fixed
+- Hermes heartbeat receipts update liveness only and no longer consume task-work quotas or create PFO rewards.
+- Payment intent approval/completion callbacks are durably recorded with UID, payment ID, exact plan/recipient/metadata and unique transaction ID; retries are idempotent and mismatches fail closed.
+
+### Operations and limits
+- Exact Mainnet CI passed: 377 tests, 0 failures; dependency audit, lint, TypeScript, Deno Edge Function checks and Next.js production build passed. The official SoloHost validator was skipped.
+- Production commit `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6` was promoted on Vercel after staged smoke tests and canonical-domain verification. The Cloudflare backup Worker was separately built, smoke-tested and promoted.
+- The first real Pioneer Pi Browser U2A payment remains unverified. PFO purchases/top-ups and marketplace PFO settlement remain simulation-only; A2U payouts, native recurring subscriptions, on-chain PFO mint/redemption and deployed smart-contract execution are not enabled.
+- The 30,000 catalogue entries are draft references, not 30,000 running agents or deployed contracts.
+
+## [2.0.8] — 2026-12-05 (released)
 
 ### Added
 - Permanent sale of eligible user-owned saved agents using PFOs, with explicit Creator Rights `permanent_transfer` consent, independent algorithmic/seller sale pricing capped at +15%, active-rental blocking, idempotent settlement, ownership transfer, and audit history.
@@ -11,9 +29,6 @@
 - Permanent sale transfers only the saved-agent application record, not legal copyright, private source code, Pi, or on-chain assets. Previous seller permissions are removed; the new owner must grant their own permissions.
 - Smart-contract sale/rental remains unavailable while contract items are draft templates rather than owner-verified deployed assets.
 
-### Added
-- Hermes `task_progress` receipts award PFOs proportionally for unique, non-overlapping work segments; only distinct completed task references count toward the free three-month threshold.
-- Each Hermes award is recorded as an idempotent positive PFO movement in the shared economy ledger with its attestation reference and digest.
 
 ## [2.0.7] — 2026-12-06 (released)
 
