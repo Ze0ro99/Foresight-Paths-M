@@ -246,6 +246,236 @@ jobs:
           vercel whoami --token="${VERCEL_TOKEN}" >/dev/null
           vercel pull --yes --environment="${DEPLOYMENT_ENVIRONMENT}" --token="${VERCEL_TOKEN}"
 
+      - name: Verify Gemini Production API key and model availability
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          env_file=".vercel/.env.production.local"
+          if [[ ! -s "${env_file}" ]]; then
+            echo "::error::Gemini Production verification blocked: Vercel did not provide the pulled Production environment file."
+            exit 1
+          fi
+          if ! grep -qE '^GEMINI_API_KEY=.+
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_ENVIRONMENT: ${{ steps.target.outputs.environment }}
+        run: |
+          set -euo pipefail
+          if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+            vercel build --prod --token="${VERCEL_TOKEN}"
+          else
+            vercel build --token="${VERCEL_TOKEN}"
+          fi
+
+      - name: Upload staged Production or Preview deployment
+        id: stage
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+          DEPLOYMENT_ENVIRONMENT: ${{ steps.target.outputs.environment }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/vercel-stage.log"
+          if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+            vercel deploy --prebuilt --prod --skip-domain --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          else
+            vercel deploy --prebuilt --token="${VERCEL_TOKEN}" 2>&1 | tee "${log}"
+          fi
+          DEPLOYMENT_URL="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' "${log}" | tail -n 1)"
+          if [[ -z "${DEPLOYMENT_URL}" ]]; then
+            echo "::error::Vercel did not return a deployment URL."
+            exit 1
+          fi
+          echo "url=${DEPLOYMENT_URL}" >> "${GITHUB_OUTPUT}"
+          echo "${DEPLOYMENT_ENVIRONMENT} candidate for commit ${TARGET_SHA}: ${DEPLOYMENT_URL}"
+
+      - name: Wait until the staged deployment is READY
+        if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ready=false
+          for attempt in $(seq 1 30); do
+            code="$(curl --silent --show-error --location \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -o "$RUNNER_TEMP/deployment-inspect.json" \
+              -w '%{http_code}' \
+              "https://api.vercel.com/v13/deployments/${DEPLOYMENT_URL#https://}?teamId=${VERCEL_ORG_ID}")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Could not inspect staged deployment (HTTP ${code}). Production alias remains unchanged."
+              exit 1
+            fi
+            state="$(jq -r '.readyState // .state // empty' "$RUNNER_TEMP/deployment-inspect.json")"
+            actual_sha="$(jq -r '.meta.githubCommitSha // empty' "$RUNNER_TEMP/deployment-inspect.json")"
+            if [[ "${state}" == "READY" ]]; then
+              if [[ -n "${actual_sha}" && "${actual_sha}" != "${TARGET_SHA}" ]]; then
+                echo "::error::Vercel deployment commit metadata does not match requested SHA."
+                exit 1
+              fi
+              if [[ -z "${actual_sha}" ]]; then
+                echo "::error::Vercel deployment has no Git commit SHA metadata; exact-source preview validation cannot be confirmed."
+                exit 1
+              fi
+              ready=true
+              break
+            fi
+            if [[ "${state}" == "ERROR" || "${state}" == "CANCELED" ]]; then
+              echo "::error::Staged Vercel deployment ended in state ${state}. Production alias remains unchanged."
+              exit 1
+            fi
+            sleep 10
+          done
+          if [[ "${ready}" != "true" ]]; then
+            echo "::error::Staged deployment did not become READY within the verification window. Production alias remains unchanged."
+            exit 1
+          fi
+
+      - name: Smoke-test staged Production deployment before promotion
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          base="${DEPLOYMENT_URL}"
+          check_route() {
+            local path="$1"
+            local output="$RUNNER_TEMP/candidate-response-$(printf '%s' "$path" | sed 's/[^A-Za-z0-9]/_/g')"
+            local code
+            code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 12 --max-time 35 \
+              -H 'Cache-Control: no-cache' \
+              -o "$output" -w '%{http_code}' "${base}${path}")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Staged route ${path} returned HTTP ${code}; refusing production promotion."
+              head -c 500 "$output" >&2 || true
+              exit 1
+            fi
+            echo "${path}: HTTP ${code}" >&2
+            printf '%s' "$output"
+          }
+
+          home="$(check_route "/")"
+          grep -qi "Foresight Paths" "$home"
+          privacy="$(check_route "/privacy")"
+          health="$(check_route "/api/health")"
+          news="$(check_route "/api/news")"
+          overview="$(check_route "/api/intelligence/overview")"
+          global="$(check_route "/api/global-sense")"
+          catalog_page="$(check_route "/agents/catalog")"
+          catalog_api="$(check_route "/api/agent-catalog?kind=ai_agent&limit=1&offset=0")"
+          validation="$(check_route "/validation-key.txt")"
+          test -s "$validation"
+          pi="$(check_route "/api/pi/verify")"
+          feature_readiness="$(check_route "/api/pi/feature-readiness")"
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const base = process.env.RUNNER_TEMP + '/';
+          const health = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_health', 'utf8'));
+          const pi = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_verify', 'utf8'));
+          const readiness = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_feature_readiness', 'utf8'));
+          const catalog = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_agent_catalog_kind_ai_agent_limit_1_offset_0', 'utf8'));
+          if (catalog.ok !== true || catalog.total !== 10000 || !Array.isArray(catalog.items) ||
+              catalog.items.length !== 1 || catalog.execution?.mainnet !== false ||
+              catalog.execution?.mode !== 'draft_only') {
+            throw new Error('Staged candidate catalogue is not available as 10,000 safe AI-agent drafts.');
+          }
+          if (health.status !== 'operational_with_restricted_features' ||
+              health.services?.application !== 'ok') {
+            throw new Error('Staged candidate health is not operational.');
+          }
+          if (pi.identityReady !== true || pi.status !== 'configured') {
+            throw new Error('Staged candidate Pi identity readiness is incomplete.');
+          }
+          if (readiness.features?.piSession?.configured !== true) {
+            throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
+          }
+          if (readiness.features?.monthlySubscription?.ledgerReady !== true) {
+            throw new Error('Staged candidate monthly subscription ledger is not reachable.');
+          }
+          if (readiness.features?.creatorRights?.registryReady !== true) {
+            throw new Error('Staged candidate creator-rights registry is not reachable.');
+          }
+          if (readiness.features?.microEconomy?.mode !== 'simulation_only' ||
+              readiness.features?.microEconomy?.liveBalancesEnabled !== false ||
+              readiness.features?.microEconomy?.piPaymentsEnabled !== false) {
+            throw new Error('Staged candidate micro-economy safety gates are not enforced.');
+          }
+          const u2a = readiness.features?.piU2aPayments ?? {};
+          console.log('Non-secret Pi U2A checkout readiness:', JSON.stringify({
+            integrationImplemented: u2a.integrationImplemented === true,
+            checkoutEnabled: u2a.checkoutEnabled === true,
+            serverApiKeyConfigured: u2a.serverApiKeyConfigured === true,
+            receivingWalletAddressConfigured: u2a.receivingWalletAddressConfigured === true,
+            portalApprovalFlag: u2a.portalApprovalFlag === true,
+            paymentIntentLedgerFlag: u2a.paymentIntentLedgerFlag === true,
+            entitlementLedgerFlag: u2a.entitlementLedgerFlag === true,
+            ledgerSchemaReachable: u2a.ledgerSchemaReachable === true,
+            livePiBrowserTransactionVerified: u2a.livePiBrowserTransactionVerified === true,
+            missingRequirements: Array.isArray(u2a.missingRequirements) ? u2a.missingRequirements : [],
+          }));
+          console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, economy safety, and U2A payment readiness diagnostics passed.');
+          NODE
+
+      - name: Promote the exact smoke-tested staged Production deployment
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          vercel promote "${DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
+
+      - name: Verify stable production domain after promotion and roll back if unhealthy
+        if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          base="https://foresight-paths-mainnet.vercel.app"
+          failed=false
+          for path in / /privacy /api/health /api/news /api/intelligence/overview /api/global-sense /validation-key.txt /api/pi/verify /api/pi/feature-readiness; do
+            code="$(curl --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
+              -w '%{http_code}' "${base}${path}")" || code="000"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Post-promotion production smoke test failed for ${path}: HTTP ${code}."
+              failed=true
+              break
+            fi
+            echo "${path}: HTTP ${code}"
+          done
+          if [[ "${failed}" == "true" ]]; then
+            echo "::error::The staged candidate passed, but the canonical production domain is unhealthy. Rolling back to the previous Production deployment."
+            vercel rollback --yes --token="${VERCEL_TOKEN}"
+            exit 1
+          fi
+          echo "Canonical Production domain passed all post-promotion smoke tests."
+
+      - name: Remove pulled production environment files and temporary logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f .vercel/.env.production.local .vercel/.env.preview.local .vercel/.env*.local \
+            "$RUNNER_TEMP/vercel-stage.log" \
+            "$RUNNER_TEMP/deployment-inspect.json" \
+            "$RUNNER_TEMP/candidate-response-"* \
+            "$RUNNER_TEMP/production-response"
+ "${env_file}"; then
+            echo "::error::Gemini Production verification blocked: GEMINI_API_KEY is missing or empty."
+            exit 1
+          fi
+          node --env-file="${env_file}" scripts/gemini-production-smoke.mjs
+
       - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
