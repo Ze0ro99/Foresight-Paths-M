@@ -31,15 +31,32 @@ const approvedPaymentEnv = {
   PI_APP_WALLET_ADDRESS: 'G' + 'A'.repeat(55),
 };
 
-test('0.0001 Pi is exactly 1,000 stroops', () => {
+test('0.0001 Pi is exactly 1,000 stroops for the 30-day Premium plan', () => {
   assert.equal(amountToStroops(0.0001), 1000n);
   assert.equal(PI_MONTHLY_PASS.amountStroops, 1000n);
+});
+
+test('0.00001 Pi is a network-fee-sized amount, not the subscription price', () => {
+  assert.equal(amountToStroops(0.00001), 100n);
+  assert.equal(validateMonthlyPayment({ ...validPayment, amount: 0.00001 }, 'pi-user-123', validPayment.to_address).ok, false);
 });
 
 test('rejects values that cannot be represented as whole stroops', () => {
   assert.equal(amountToStroops(0.00010001), null);
   assert.equal(amountToStroops(Number.NaN), null);
   assert.equal(amountToStroops(-0.0001), null);
+});
+
+test('checkout charges the subscription price and keeps the network-fee quote outside Pi.createPayment', () => {
+  const panel = readFileSync(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /const PLAN_AMOUNT_PI = '0\.0001'/);
+  const paymentStart = panel.indexOf('window.Pi!.createPayment({');
+  const callbackStart = panel.indexOf('}, {', paymentStart);
+  assert.ok(paymentStart >= 0 && callbackStart > paymentStart);
+  const paymentData = panel.slice(paymentStart, callbackStart);
+  assert.match(paymentData, /amount:\s*PLAN_AMOUNT/);
+  assert.doesNotMatch(paymentData, /fee|networkFee/i);
+  assert.match(panel, /networkFeeQuote\.estimatePi/);
 });
 
 test('requires an explicit Mainnet approval, both ledger gates, server key, and app wallet', () => {

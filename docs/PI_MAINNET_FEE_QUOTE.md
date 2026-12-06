@@ -6,7 +6,7 @@ Foresight Paths keeps the app-defined service price, the optional platform servi
 
 - Production supports one server-verified Pioneer-to-App (U2A) Premium pass: **0.0001 Pi for 30 days**, paid once and renewed manually.
 - This is an app-defined one-time payment, not a native recurring Pi Subscription contract.
-- The fixed product amount is sent through the Pi SDK. The app does not add a Horizon estimate to that amount or pass an undocumented network-fee override to `Pi.createPayment`.
+- The fixed product amount is 1,000 stroops (0.0001 Pi) and is sent through the Pi SDK. The app does not add a Horizon estimate to that amount or pass an undocumented network-fee override to `Pi.createPayment`.
 - Pi U2A approval and completion are performed through the Pi Platform API and a private, idempotent Supabase ledger. An entitlement is granted only after the server reads back and verifies the completed Mainnet payment.
 - A2U payouts, app wallet transfers/signing, automatic recurring contract billing, x402 settlement, PFO top-ups/conversion and marketplace settlement are separate capabilities and remain disabled until their own release gates pass.
 
@@ -23,6 +23,7 @@ Foresight Paths keeps the app-defined service price, the optional platform servi
 - Cached for 30 seconds and bounded by a 5-second request timeout.
 - Uses the p95 charged fee when available; falls back to p50, then the current ledger base fee.
 - Uses integer stroops and BigInt arithmetic; no floating-point calculation is used for fee values.
+- The requested reference fee is 0.00001 Pi (100 stroops). It is a target/reference, not an app-imposed charge. The published U2A `Pi.createPayment` data shape exposes `amount`, `memo`, and `metadata`, with no documented network-fee override. When Horizon reports 100 stroops, the live quote displays 0.00001 Pi; the actual fee is determined by Pi Network and shown by Pi Wallet at signing, so the app cannot guarantee or force that exact network fee.
 - Assumes one network operation per illustrative payment. It is a Horizon estimate, not a fee override or a guarantee of the final wallet cost.
 - Does not include Soroban resource fees, storage rent, or contract-specific execution costs; those require live transaction simulation.
 - The checkout panel displays this estimate separately from the fixed Premium price. The Pi Wallet remains authoritative for the transaction cost presented at signing.
