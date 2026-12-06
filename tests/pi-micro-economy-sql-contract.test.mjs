@@ -75,7 +75,7 @@ test('PFO listing price and creator share are preserved for every listing versio
 
 
 test('wallet reconciliation RPC is aggregate-only, read-only, and server-role restricted', async () => {
-  const sql = await read('supabase/migrations/20261207000100_pi_economy_reconciliation_audit.sql');
+  const sql = readFileSync(new URL('../supabase/migrations/20261207000100_pi_economy_reconciliation_audit.sql', import.meta.url), 'utf8');
   const fn = sql.slice(
     sql.indexOf('create or replace function public.audit_pi_economy_wallet_reconciliation'),
     sql.indexOf('comment on function public.audit_pi_economy_wallet_reconciliation')
