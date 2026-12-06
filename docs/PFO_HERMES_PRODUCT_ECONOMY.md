@@ -4,21 +4,21 @@
 
 Foresight Paths Observatory is a Pi Network-oriented application and developer workspace combining source-attributed global intelligence, geospatial awareness, evidence analysis, project inspection, reviewed agent templates, and a growing internal agent/asset marketplace. Production web app: https://foresight-paths-mainnet.vercel.app . Repository: https://github.com/Ze0ro99/Foresight-Paths-M .
 
-The product aims to help users discover information, assess ideas, prepare agent specifications and contract drafts, and eventually acquire, build, rent, and trade digital work assets in a Pi-connected ecosystem. Generated code and contract drafts remain review-first; the app does not silently deploy code or execute arbitrary target websites.
+The product aims to help users discover information, assess ideas, import/export reviewed agent profiles, prepare contract drafts, and eventually acquire, build, rent, and trade digital work assets in a Pi-connected ecosystem. Generated code and contract drafts remain review-first; the app does not silently deploy code or execute arbitrary target websites.
 
 ## PFO is the internal utility unit — not Pi
 
 PFO/PFOs are an internal application economy unit and must not be described as Pi cryptocurrency, a Pi Mainnet token, a stablecoin, or a free reward token.
 
-The intended user journey:
-1. User acquires PFOs through the app's purchase flow using Pi, subject to approved Pi payment integration and actual end-to-end verification.
-2. Purchased PFO balance is recorded in the application's internal ledger.
-3. User converts/allocates PFO balance to PFOs for internal use, including building agents, enabling agent capabilities, accessing compute/workflow features, and using marketplace services.
-4. PFOs are consumed or accounted for by product rules, rather than being represented as a Pi wallet balance.
-5. Any future PiDEX-related tokenization/mint commitment is a separate future milestone. It must follow the published rules and be implemented only when the PiDEX feature is actually available and verified.
-6. Future PFO withdrawal/redemption is intended to be sourced from realized platform earnings—such as agent sales, agent rentals, smart-contract services, and subscriptions—not guaranteed by a fixed exchange rate, unconditional cash value, or promised yield.
+The intended future PFO journey:
+1. User purchases PFOs with Pi through a separate PFO top-up checkout after the owner approves a fixed Pi-to-PFO rate and purchase policy.
+2. The verified Pi payment is reconciled against a dedicated order and internal ledger; only then does the server credit PFOs.
+3. User allocates PFOs to agent creation, capabilities, compute/workflow services and marketplace rentals/sales.
+4. PFOs are consumed/accounted for as internal application utility, never represented as a Pi wallet balance.
+5. A future PiDEX-related tokenization/mint commitment is separate and must follow the published rules only after the relevant Mainnet token/DEX/AMM/Launchpad functionality is actually available and reviewed.
+6. Future PFO withdrawal/redemption is intended to be funded from realized platform earnings—such as agent sales, rentals, smart-contract services and subscriptions—not from a guaranteed fixed exchange rate, unconditional cash value or promised yield.
 
-Do not claim Pi purchase, on-chain mint, PiDEX listing, redemption, or cash-out is currently live unless the respective release gate has been completed and tested. The existing Mainnet Pi payment path is identity/readiness work and remains fail-closed pending app-wallet/U2A approval and a real Pi Browser transaction test.
+**Current payment boundary:** Production U2A checkout is configured and enabled for one app-defined Premium pass only: 0.0001 Pi for 30 days, manually renewed. Server-side approval, completion/read-back and idempotent intent/entitlement ledgers are in place. The production readiness endpoint reports checkout enabled, but the first real Pioneer Pi Browser transaction has not yet been independently observed in this audit. This Premium purchase does not credit PFOs. A separate PFO top-up checkout, fixed Pi-to-PFO conversion rate and ledger grant path are not implemented/enabled. Do not claim PFO purchase, on-chain mint, PiDEX listing, redemption or cash-out is live.
 
 ## Hermes runtime and fair rewards
 
@@ -31,14 +31,16 @@ Hermes is intended to provide an efficient, long-running runtime/workflow layer.
 - Automatic reward settlement should occur only after the user opts into the runtime, the task is completed or a unique partial segment is verified, an approved attestor signs the evidence, and the reward policy is enabled with an owner approval recorded. Settlement must be transactional and idempotent.
 - A heartbeat never enters the reward settlement function. It should not create a reward-ledger row.
 
-Current backend gate: reward policy remains disabled until trusted external attestation integration and owner approval exist. This repository change separates heartbeat liveness from work quotas; it does not turn on PFO issuance.
+Current backend gate: reward policy remains disabled until trusted external attestation integration and owner approval exist. Heartbeat liveness is separate from task receipts/compute quotas and never earns PFO. This does not turn on PFO issuance.
 
 ## New marketplace and developer value
 
 The long-term marketplace design opens product paths beyond a conventional app:
-- Agent templates and generated specifications can be reviewed, improved, customized, and packaged as reusable digital services.
-- Eligible user-owned saved agents can be offered for sale or rental under explicit creator-rights consent and platform rules.
-- Agent capabilities can be metered and priced in internal PFO utility units.
+- Five vetted Mainnet agent templates are currently eligible for bounded, read-only simulation without external credentials. User-owned profiles can be exported/imported as versioned JSON bundles containing only template key, name and mission; the server rechecks the template allowlist on import.
+- The 30,000-entry AI-agent / smart-contract catalog is a blueprint library. Production database records are `available_draft`, with `testnet_enabled=false` and `mainnet_enabled=false`; a catalogue JSON file is a reference to a catalogue entry, not executable contract source.
+- Catalog blueprints can be saved to a Pioneer-owned private workspace as draft references; smart-contract drafts are not compiled, signed, deployed or called by importing them.
+- Eligible user-owned saved agents can be offered for sale or rental under explicit creator-rights consent and platform rules, but marketplace settlement remains a separately gated internal PFO feature.
+- Agent capabilities may be metered/priced in internal PFO units once the PFO utility ledger and user-facing purchase/settlement path are released.
 - Developers and businesses can prepare service agents, workflow assistants, data analysis tools, customer support agents, and contract automation prototypes without starting each project from scratch.
 - Marketplace activity can create circulation: buyers spend PFO for utility; creators earn platform-accounted value from sales/rentals; users may pay for subscriptions or compute; revenue may fund future approved redemption mechanisms.
 - Smart-contract templates are drafts until deployed, verified, owned, and security-reviewed. A draft is not a tradable live contract.
@@ -55,9 +57,11 @@ For creators: package work into reusable products and monetize through actual sa
 
 ## Network alignment and protection
 
-- Pi SDK sign-in and Pi Mainnet identity configuration are separate from PFO accounting.
+- Pi SDK sign-in and Pi Mainnet identity configuration are separate from PFO accounting. The live U2A code currently serves the 30-day Premium pass only; it does not add PFO balance.
 - Never represent PFO balances as Pi balances or use Pi branding to imply endorsement.
-- Pi payments require the official app wallet, U2A approval, server-side verification, idempotent payment records, reconciliation, and end-to-end Pi Browser testing.
+- Premium Pi U2A payments require the official app Incoming Wallet, server-side approval, completion/read-back, idempotent payment records and transaction reconciliation. The first real Pi Browser Mainnet transaction is still the final user-side verification gate.
+- The app's U2A Incoming Wallet is not an A2U Outgoing Wallet. Withdrawals/payouts require a separately authorized outgoing wallet and custody/signing controls.
+- Pi Horizon is a read-only ledger/fee observation surface used here for fee estimates. It cannot authorize/complete U2A payments or execute compute jobs; payment approval uses the Pi Platform API, while compute requires Hermes/SoloHost runtime workers and trusted task attestation.
 - No secrets, wallet seed phrases, private keys, or server API keys belong in client code, README examples, logs, or public repositories.
 - Do not issue PFO for fabricated tasks, self-asserted compute, repeated receipts, heartbeats, or unverified code execution.
 - Future token minting and redemption require explicit legal, economic, technical, and PiDEX readiness review; no fixed price or guaranteed yield is implied.
@@ -65,10 +69,20 @@ For creators: package work into reusable products and monetize through actual sa
 
 ## Current state / release gates
 
-- The production web app is deployed at the canonical Vercel URL. Owner reports it is already accessible in Pi Browser on the registered domain; this repository does not substitute for a manual SDK/payment transaction test.
-- PFO/Hermes schema and reward ledger exist, but automatic reward issuance is gated off.
-- This change makes heartbeat receipts liveness-only and separates them from task receipt quota and reward ledger.
-- Pi purchase/payment, PiDEX minting, future earnings-funded withdrawal, and real deployed smart-contract marketplace functions are staged concepts and must not be marketed as active before testing and release approval.
+- The production web app is deployed at the canonical Vercel URL. `GET /api/pi/feature-readiness` returned HTTP 200 with U2A `checkoutEnabled=true`, no missing requirements, and `livePiBrowserTransactionVerified=false`; `/api/health` returned HTTP 200 with payments `configured_not_runtime_verified`.
+- Premium U2A is configured for one 30-day manual-renewal purchase at 0.0001 Pi. No Pi purchase for PFO credits is currently available; the first real Pi Browser Mainnet payment remains to be tested.
+- PFO balances, transfers, marketplace spending and rewards are not enabled as a live money/token system; the readiness endpoint still reports micro-economy simulation-only with live balances, transfers and Pi top-ups disabled.
+- PFO/Hermes schema and reward ledger exist, but automatic reward issuance remains gated off pending trusted independent attestation and owner approval.
+- The merged heartbeat fix keeps liveness-only signals outside task quotas and reward ledger; it does not provide a hosted 24/7 compute worker by itself.
+- Pi Network announced Pi Launchpad, DEX and AMM for Mainnet in Q1 2027. That is the announced future target, not a currently enabled Mainnet withdrawal path: https://minepi.com/blog/ecosystem-summit-begins/.
+- A2U withdrawals, PiDEX tokenization, future earnings-funded PFO redemption and deployed smart-contract marketplace functions must not be marketed as active before their own official availability, policy, ledger and security release gates.
+
+## Interoperability and runtime limits
+
+- Agent profile bundles use the `foresight-paths-agent` v1 JSON format. They contain only a reviewed template key, user-selected name and mission text; import requires Pi sign-in and a currently enabled read-only template. No uploaded code, shell script, private key, token, wallet seed or arbitrary tool is accepted.
+- Catalogue bundles use the `foresight-paths-catalog-reference` v1 format. They are references to an existing Mainnet catalogue row. The server matches the UUID, catalogue key and kind, then saves a private draft only. The 30,000 catalogue entries are not live services; all current catalogue rows are draft-only and disabled for Testnet/Mainnet.
+- A different app can parse these versioned JSON formats, but it needs its own trusted adapter/runtime and policy review. Exporting a bundle does not remotely install it into a third-party app.
+- Hermes/SoloHost compute is intended to move processing to user-controlled or approved Node/desktop workers. Today the heartbeat-only patch is deployed, but the web app's cloud-agent execution route remains disabled; no remote compute or 24/7 agent execution is claimed.
 
 ## Public links
 
