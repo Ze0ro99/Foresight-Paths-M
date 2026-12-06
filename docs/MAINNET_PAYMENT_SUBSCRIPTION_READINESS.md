@@ -4,7 +4,7 @@ Audit date: 2026-12-06 (UTC). App: **Foresight Paths Observatory** (foresight-pa
 
 ## Owner portal confirmation
 
-The owner reports that the Pi Developer Portal Production/Mainnet Incoming Wallet is now connected and verified as a personal wallet, KYC verified, with the Portal showing a 10,000 Pi cap for Pioneer-to-App payments. This is an owner-provided portal confirmation; the repository integration can be audited, but ChatGPT has not itself authenticated to the Pi Developer MCP, read the Portal wallet address, or submitted a real Pi Browser transaction.
+The owner reports that the Pi Developer Portal Production/Mainnet Incoming Wallet is connected and verified as a personal wallet, KYC verified, with the Portal showing a 10,000 Pi cap for Pioneer-to-App payments. This is an owner-provided portal confirmation; ChatGPT has not itself authenticated to the Pi Developer MCP or read the Portal wallet address. Independent server-side settlement evidence is recorded below; it is distinct from a manual test of the current visitor's Pi Browser session.
 
 ## Implemented U2A flow
 
@@ -56,11 +56,12 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 
 ## Production verification snapshot — 2026-12-06
 
-- `GET /api/pi/feature-readiness`: HTTP 200; U2A integration, server key, receiving address, portal approval, intent ledger, entitlement ledger, feature flag and database reachability all true; `checkoutEnabled=true`; no missing requirements.
-- `GET /api/health`: HTTP 200; payments reported `configured_not_runtime_verified`, subscriptions reported `manual_monthly_purchase_ready_for_verification`; A2U, signing and transfers remain disabled.
+- `GET /api/pi/feature-readiness`: HTTP 200; U2A configuration, server API key, receiving address, portal approval, intent ledger and entitlement ledger are ready; `checkoutEnabled=true`, `missingRequirements=[]`, `livePiBrowserTransactionVerified=true`, and `completedMainnetPaymentRecorded=true`.
+- Supabase Mainnet aggregate read at 2026-12-06 13:00 UTC: **2 completed payment rows**, both with transaction IDs, `Pi Network`, `monthly-30d` and `1000` stroops; **2 active unexpired entitlements**, no expired/inactive entitlements. Latest active expiry: `2027-01-05 08:39:48.855089+00`. No payment IDs, txids or Pioneer UIDs are published.
+- The payment table is populated by the service-role RPC after the completion endpoint reads the payment back from Pi Platform API and checks completed status, transaction verification, exact txid, Pioneer UID, Mainnet U2A direction, amount, metadata and destination wallet. The public evidence flag is derived from the private completed-payment ledger.
+- `GET /api/health`: after the health-status correction, reports `mainnet_u2a_payment_recorded` and `manual_monthly_pass_with_completed_record`; A2U, signing, transfers and x402 remain disabled.
 - `GET /api/pi/subscriptions/status` without a Pi session: HTTP 401 `signed_out`, as expected; `paymentsReady=true`, plan `0.0001 Pi` / 30 days.
-- Vercel runtime error query for the last 24 hours: no runtime error clusters returned. The Hobby plan did not retain 24 hours of raw logs, so raw logs were checked over the supported recent 30-minute window; no warnings/errors were returned there.
-- These checks prove deployment/configuration/ledger readiness—not that a Pioneer has successfully signed and settled a Pi payment.
+- The production runtime error query returned no error clusters for the selected window. This evidence proves at least two server-recorded Mainnet payment completions and active entitlement records; it does not prove the current visitor's Pi Browser sign-in, their user-specific entitlement, or native recurring billing.
 
 ## Release and test gates
 
@@ -73,11 +74,13 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 - [x] Exact Production receiving address is configured; readiness reports it present without disclosing the address.
 - [x] Pi Server API key is configured in Production; readiness reports presence without disclosing the key.
 - [x] Mainnet checkout, wallet approval, payment-intent ledger, entitlement ledger and schema-readiness flags are enabled/ready in Production.
-- [x] Production GET /api/pi/feature-readiness returned HTTP 200, checkoutEnabled=true, missingRequirements=[], and livePiBrowserTransactionVerified=false.
-- [x] Production GET /api/health returned HTTP 200 and classified payments as configured_not_runtime_verified.
+- [x] Production GET /api/pi/feature-readiness returned HTTP 200, checkoutEnabled=true, missingRequirements=[], and livePiBrowserTransactionVerified=true based on private server-verified Mainnet payment evidence.
+- [x] Supabase records two completed Mainnet U2A payments and two active unexpired 30-day entitlements; payment and Pioneer identifiers remain private.
+- [x] Production GET /api/health reports the recorded U2A settlement separately from still-disabled A2U, signing, wallet transfers and x402.
 - [x] Production GET /api/pi/subscriptions/status returned the expected signed-out HTTP 401 when no Pioneer session was supplied; it reported paymentsReady=true and the configured 0.0001 Pi / 30-day plan.
-- [ ] Owner completes one small real Mainnet U2A Premium purchase in Pi Browser and verifies wallet prompt, server approval, tx submission, Platform API completion/read-back and exactly-one 30-day entitlement.
-- [ ] Exercise cancellation, rejection, stale/incomplete payment, duplicate callback, API timeout and reconciliation against real test records or safe controlled fixtures.
+- [x] At least two completed Mainnet U2A payments have server-side completion/read-back records and corresponding active 30-day entitlements.
+- [ ] Owner manually confirms the current production checkout UI, Pi Browser prompt and their own user-specific Premium access on their device; do not make another payment merely for testing.
+- [ ] Exercise cancellation, rejection, stale/incomplete payment, duplicate callback, API timeout and reconciliation against safe controlled fixtures.
 - [x] Owner-authorized Production checkout flags are enabled; do not toggle them off/on just to repeat the setup.
 - [ ] Confirm the Pioneer sees the active entitlement and Premium features after the first successful purchase.
 
