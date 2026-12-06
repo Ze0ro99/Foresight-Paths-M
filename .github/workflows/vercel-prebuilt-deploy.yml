@@ -369,7 +369,20 @@ jobs:
               readiness.features?.microEconomy?.piPaymentsEnabled !== false) {
             throw new Error('Staged candidate micro-economy safety gates are not enforced.');
           }
-          console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, and economy safety checks passed.');
+          const u2a = readiness.features?.piU2aPayments ?? {};
+          console.log('Non-secret Pi U2A checkout readiness:', JSON.stringify({
+            integrationImplemented: u2a.integrationImplemented === true,
+            checkoutEnabled: u2a.checkoutEnabled === true,
+            serverApiKeyConfigured: u2a.serverApiKeyConfigured === true,
+            receivingWalletAddressConfigured: u2a.receivingWalletAddressConfigured === true,
+            portalApprovalFlag: u2a.portalApprovalFlag === true,
+            paymentIntentLedgerFlag: u2a.paymentIntentLedgerFlag === true,
+            entitlementLedgerFlag: u2a.entitlementLedgerFlag === true,
+            ledgerSchemaReachable: u2a.ledgerSchemaReachable === true,
+            livePiBrowserTransactionVerified: u2a.livePiBrowserTransactionVerified === true,
+            missingRequirements: Array.isArray(u2a.missingRequirements) ? u2a.missingRequirements : [],
+          }));
+          console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, economy safety, and U2A payment readiness diagnostics passed.');
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
