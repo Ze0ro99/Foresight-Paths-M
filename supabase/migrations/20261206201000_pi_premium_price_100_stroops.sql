@@ -12,13 +12,16 @@ alter table public.pi_subscription_payment_intents
   add constraint pi_subscription_payment_intents_amount_stroops_check
   check (amount_stroops in (100, 1000));
 
-create or replace function public.record_pi_subscription_payment_intent(
+drop function if exists public.record_pi_subscription_payment_intent(text,text,text,text,text,jsonb);
+
+create function public.record_pi_subscription_payment_intent(
   p_pi_uid text,
   p_payment_id text,
   p_status text,
   p_txid text,
   p_wallet_address text,
-  p_metadata jsonb
+  p_metadata jsonb,
+  p_amount_stroops bigint
 ) returns jsonb
 language plpgsql
 security definer
@@ -35,6 +38,7 @@ begin
      or p_metadata is null or jsonb_typeof(p_metadata) <> 'object'
      or p_metadata->>'app' <> 'foresight-paths-mainnet'
      or p_metadata->>'planKey' <> 'monthly-30d'
+     or p_amount_stroops not in (100, 1000)
      or (p_status = 'completed' and (p_txid is null or length(btrim(p_txid)) not between 32 and 160))
      or (p_status = 'approved' and p_txid is not null) then
     raise exception 'INVALID_PI_SUBSCRIPTION_PAYMENT_INTENT';
@@ -51,7 +55,7 @@ begin
   if found then
     if v_existing.owner_pi_uid is distinct from p_pi_uid
        or v_existing.plan_key is distinct from 'monthly-30d'
-       or v_existing.amount_stroops not in (100, 1000)
+       or v_existing.amount_stroops is distinct from p_amount_stroops
        or v_existing.receiving_wallet_address is distinct from p_wallet_address
        or v_existing.payment_metadata is distinct from p_metadata then
       raise exception 'PI_PAYMENT_INTENT_MISMATCH';
@@ -74,7 +78,7 @@ begin
       payment_id, owner_pi_uid, plan_key, amount_stroops,
       receiving_wallet_address, payment_metadata, status, txid, completed_at
     ) values (
-      p_payment_id, p_pi_uid, 'monthly-30d', 100,
+      p_payment_id, p_pi_uid, 'monthly-30d', p_amount_stroops,
       p_wallet_address, p_metadata, p_status, p_txid,
       case when p_status = 'completed' then now() else null end
     );
@@ -89,8 +93,8 @@ begin
 end
 $function$;
 
-revoke all on function public.record_pi_subscription_payment_intent(text,text,text,text,text,jsonb) from public, anon, authenticated;
-grant execute on function public.record_pi_subscription_payment_intent(text,text,text,text,text,jsonb) to service_role;
+revoke all on function public.record_pi_subscription_payment_intent(text,text,text,text,text,jsonb,bigint) from public, anon, authenticated;
+grant execute on function public.record_pi_subscription_payment_intent(text,text,text,text,text,jsonb,bigint) to service_role;
 
 create or replace function public.grant_pi_monthly_subscription(
   p_pi_uid text,
