@@ -202,7 +202,17 @@ export async function POST(request: NextRequest) {
     if (generation.fallbackUsed) {
       console.warn('Gemini fallback model used', { requestedModel: model, servedModel });
     }
-    if (!response.text) return reply({ ok: false, error: 'Gemini returned an empty recommendation.' }, 502);
+    if (!response.text) {
+      const suggestions = buildDeterministicProjectRoadmap(scanSummary, locale);
+      console.warn('Gemini returned an empty roadmap; deterministic fallback returned', { model });
+      return reply({
+        ok: true,
+        model: 'deterministic-fallback',
+        mode: 'deterministic_fallback',
+        suggestions,
+        note: suggestions.caveats[0],
+      });
+    }
     const parsedResult = JSON.parse(response.text) as Record<string, unknown>;
     const priorityFixes = Array.isArray(parsedResult.priorityFixes) ? parsedResult.priorityFixes.slice(0, 6).map((item) => {
       const value = object(item);

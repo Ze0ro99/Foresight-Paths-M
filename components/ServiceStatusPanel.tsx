@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
-import { SERVICE_STATUS_COPY } from '@/lib/portal-i18n';
+import { PI_PROTOCOL_COPY, SERVICE_STATUS_COPY } from '@/lib/portal-i18n';
 
 type HealthPayload = {
   status?: string;
@@ -11,6 +11,15 @@ type HealthPayload = {
   checkedAtUtc?: string;
   services?: Record<string, string>;
   note?: string;
+};
+
+type ProtocolPayload = {
+  ok?: boolean;
+  latestLedger?: {
+    protocolVersion?: number;
+    sequence?: string | null;
+    baseFeeStroops?: string | null;
+  };
 };
 
 const SERVICE_ORDER = [
@@ -31,27 +40,52 @@ function statusTone(status: string): string {
 
 export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
   const copy = SERVICE_STATUS_COPY[locale];
+  const protocolCopy = PI_PROTOCOL_COPY[locale];
   const [payload, setPayload] = useState<HealthPayload | null>(null);
+  const [protocol, setProtocol] = useState<ProtocolPayload | null>(null);
+  const [protocolUnavailable, setProtocolUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    try {
-      const response = await fetch('/api/health', { cache: 'no-store', headers: { Accept: 'application/json' } });
-      const next = await response.json().catch(() => null) as HealthPayload | null;
-      if (!response.ok || !next || typeof next.services !== 'object' || next.services === null) {
-        throw new Error('HEALTH_RESPONSE_UNAVAILABLE');
-      }
-      setPayload(next);
+    const [healthResult, protocolResult] = await Promise.allSettled([
+      fetch('/api/health', { cache: 'no-store', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          const next = await response.json().catch(() => null) as HealthPayload | null;
+          if (!response.ok || !next || typeof next.services !== 'object' || next.services === null) {
+            throw new Error('HEALTH_RESPONSE_UNAVAILABLE');
+          }
+          return next;
+        }),
+      fetch('/api/pi/network-readiness', { cache: 'no-store', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          const next = await response.json().catch(() => null) as ProtocolPayload | null;
+          if (!response.ok || !next?.ok || typeof next.latestLedger?.protocolVersion !== 'number') {
+            throw new Error('PI_PROTOCOL_RESPONSE_UNAVAILABLE');
+          }
+          return next;
+        }),
+    ]);
+
+    if (healthResult.status === 'fulfilled') {
+      setPayload(healthResult.value);
       setError('');
-    } catch {
+    } else {
       setError(copy.refreshFailed);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
+
+    if (protocolResult.status === 'fulfilled') {
+      setProtocol(protocolResult.value);
+      setProtocolUnavailable(false);
+    } else {
+      setProtocol(null);
+      setProtocolUnavailable(true);
+    }
+
+    setLoading(false);
+    setRefreshing(false);
   }, [copy.refreshFailed]);
 
   useEffect(() => {
@@ -135,6 +169,32 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
               );
             })}
           </div>
+
+          <section aria-labelledby="pi-protocol-status-heading" className="mt-4 rounded-xl border border-violet-300/15 bg-violet-300/[0.035] p-3">
+            <h3 id="pi-protocol-status-heading" className="text-xs font-bold text-violet-100">{protocolCopy.heading}</h3>
+            {protocol?.latestLedger?.protocolVersion !== undefined ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span className="rounded-md border border-violet-300/20 bg-violet-300/[0.07] px-2 py-1 text-xs font-semibold text-violet-100">
+                  {protocolCopy.version(protocol.latestLedger.protocolVersion)}
+                </span>
+                {protocol.latestLedger.sequence && (
+                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-slate-200">
+                    {protocolCopy.ledger(protocol.latestLedger.sequence)}
+                  </span>
+                )}
+                {protocol.latestLedger.baseFeeStroops && (
+                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-slate-200">
+                    {protocolCopy.baseFee(protocol.latestLedger.baseFeeStroops)}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p role="status" className="mt-2 text-xs text-amber-200">
+                {protocolUnavailable ? protocolCopy.unavailable : protocolCopy.loading}
+              </p>
+            )}
+            <p className="mt-3 text-[11px] leading-6 text-slate-300">{protocolCopy.note}</p>
+          </section>
 
           <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.04] p-3 text-[11px] leading-6 text-amber-100/80">
             {copy.note}
