@@ -25,6 +25,7 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
     previousReconciled: string; openPiBrowser: string; invalidToken: string;
     sessionUnavailable: string; approvalPending: string; paymentConfirmed: string;
     paymentCancelled: string; paymentFailed: string; completionFailed: string;
+    networkFeeLabel: string; networkFeeLoading: string; networkFeeUnavailable: string; networkFeeNote: string;
   };
 }> = {
   en: {
@@ -80,6 +81,10 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       paymentCancelled: 'Payment was cancelled. No membership was activated.',
       paymentFailed: 'Pi payment could not be completed. Check Pi Browser and try again.',
       completionFailed: 'Payment confirmation is temporarily unavailable. The payment can be reconciled before trying another purchase.',
+      networkFeeLabel: 'Estimated Mainnet network fee (Horizon, per operation)',
+      networkFeeLoading: 'Loading live fee estimate…',
+      networkFeeUnavailable: 'Current fee estimate unavailable',
+      networkFeeNote: 'Estimate only; it is not added to the 0.0001 Pi pass. Pi Wallet shows the applicable transaction cost before you confirm.'
     },
   },
   ar: {
@@ -135,6 +140,10 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       paymentCancelled: 'تم إلغاء الدفع. لم يتم تفعيل العضوية.',
       paymentFailed: 'تعذر إتمام الدفع عبر Pi. تحقق من Pi Browser ثم أعد المحاولة.',
       completionFailed: 'تأكيد الدفع غير متاح مؤقتاً. يمكن مطابقة الدفعة قبل بدء عملية شراء أخرى.',
+      networkFeeLabel: 'تقدير رسوم شبكة Mainnet (Horizon، لكل عملية)',
+      networkFeeLoading: 'جارٍ جلب تقدير الرسوم المباشر…',
+      networkFeeUnavailable: 'التقدير الحالي للرسوم غير متاح',
+      networkFeeNote: 'هذا تقدير فقط ولا يُضاف إلى سعر الاشتراك 0.0001 Pi. تعرض محفظة Pi تكلفة المعاملة المطبقة قبل التأكيد.'
     },
   },
   fr: {
@@ -190,6 +199,10 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       paymentCancelled: 'Paiement annulé. Aucun accès n’a été activé.',
       paymentFailed: 'Le paiement Pi a échoué. Vérifiez Pi Browser puis réessayez.',
       completionFailed: 'La confirmation du paiement est temporairement indisponible. Le paiement peut être rapproché avant un nouvel achat.',
+      networkFeeLabel: 'Estimation des frais Mainnet (Horizon, par opération)',
+      networkFeeLoading: 'Chargement de l’estimation en direct…',
+      networkFeeUnavailable: 'Estimation actuelle indisponible',
+      networkFeeNote: 'Estimation uniquement ; elle ne s’ajoute pas au pass de 0,0001 Pi. Pi Wallet affiche le coût applicable avant confirmation.'
     },
   },
   id: {
@@ -245,6 +258,10 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       paymentCancelled: 'Pembayaran dibatalkan. Keanggotaan tidak diaktifkan.',
       paymentFailed: 'Pembayaran Pi gagal. Periksa Pi Browser lalu coba lagi.',
       completionFailed: 'Konfirmasi pembayaran sementara tidak tersedia. Pembayaran dapat direkonsiliasi sebelum pembelian berikutnya.',
+      networkFeeLabel: 'Perkiraan biaya jaringan Mainnet (Horizon, per operasi)',
+      networkFeeLoading: 'Memuat perkiraan biaya langsung…',
+      networkFeeUnavailable: 'Perkiraan biaya terbaru tidak tersedia',
+      networkFeeNote: 'Hanya perkiraan; biaya ini tidak ditambahkan ke paket 0.0001 Pi. Pi Wallet menampilkan biaya transaksi yang berlaku sebelum Anda mengonfirmasi.'
     },
   },
   vi: {
@@ -300,6 +317,10 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       paymentCancelled: 'Thanh toán đã bị hủy. Không có quyền thành viên nào được kích hoạt.',
       paymentFailed: 'Không thể hoàn tất thanh toán Pi. Kiểm tra Pi Browser rồi thử lại.',
       completionFailed: 'Hiện chưa thể xác nhận thanh toán. Có thể đối soát khoản thanh toán trước khi mua lại.',
+      networkFeeLabel: 'Ước tính phí mạng Mainnet (Horizon, mỗi thao tác)',
+      networkFeeLoading: 'Đang tải ước tính phí trực tiếp…',
+      networkFeeUnavailable: 'Không có ước tính phí hiện tại',
+      networkFeeNote: 'Chỉ là ước tính; khoản phí này không được cộng vào gói 0,0001 Pi. Pi Wallet sẽ hiển thị chi phí giao dịch áp dụng trước khi bạn xác nhận.'
     },
   },
 };
