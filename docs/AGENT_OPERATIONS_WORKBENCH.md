@@ -2,18 +2,18 @@
 
 ## Delivered capability
 
-- Default Pi Browser workbench sign-in requests the username scope only. The Edge Function validates the Pi access token with Pi Platform /v2/me and derives the Pioneer UID server-side. The optional subscription simulator requests the additional payments scope only after the user explicitly starts a simulation.
-- Users can create saved agent profiles from reviewed templates. This workbench does not accept executable tools, arbitrary URLs, or uploaded scripts.
-- Agent runs are bounded, deterministic, read-only analyses over records already stored in the isolated foresight-paths-dev project. The Pi Testnet observer reads the public Horizon ledger only. This workbench slice does not invoke an LLM for every run; it uses reviewed, template-specific analysis rules and source attribution.
+- Default Pi Browser workbench sign-in requests the username scope only. The Edge Function validates the Pi access token with the official Pi Platform API `/v2/me` and derives the Pioneer UID server-side. The separate Premium U2A checkout requests the payments scope only after the Pioneer chooses to purchase.
+- Users can create saved agent profiles from reviewed templates. The server permits only templates explicitly enabled for Mainnet, marked prototype/demo, and not requiring external credentials. It does not accept executable tools, arbitrary URLs, or uploaded scripts.
+- Agent runs are bounded, deterministic, read-only analyses over records stored in the dedicated Mainnet Supabase project (`foresight-paths-mainnet`). The workbench uses reviewed, template-specific analysis rules and source attribution; it does not run arbitrary imported code or invoke an LLM for every run.
 - Results include source freshness, coverage gaps, attributed findings, safe recommendations, and explicit unavailable/partial states.
 - Proposals and votes persist off-chain. Each verified Pi UID may vote once per proposal. Voting never executes a proposal and is not represented as binding Pi governance.
 - Recurring monitoring plans can be saved as off-chain previews. Separately, the native Pi Testnet subscription panel reads an already-registered Developer Portal service and calls `Pi.SmartContract.Subscription.subscribe(..., { mode: 'simulate' })` after the user explicitly requests the `payments` scope. This is a contract simulation only: it does not sign, pay, create an on-chain subscription, renew, or grant an entitlement.
 
 ## Safety model
 
-- Agent runs and subscription contract calls are simulation-only. External actions, account changes, service changes, transactions, and entitlements remain zero.
+- Agent runs remain read-only simulations; external actions, account changes, service changes, chain transactions, and smart-contract execution remain disabled. Separately, the app has a Mainnet U2A one-off Premium pass (0.0001 Pi / 30 days, manual renewal) with Platform API approval/completion and private idempotent payment/entitlement ledgers. A first live Pi Browser purchase is still required to prove transaction settlement end-to-end. The native recurring Pi subscription-contract simulator remains a distinct Testnet-only preview.
 - Cybersecurity guidance is defensive and authorized: evidence preservation, corroboration, containment of owned/authorized systems, patch planning, credential rotation, and clean recovery. No exploit execution, hack-back, unauthorized scanning, attacker pursuit, or deanonymization.
-- The workbench bootstrap requests username only. The optional native subscription simulator requests username + payments scope only after the user presses its explicit simulation button; no write/submit mode is exposed.
+- The workbench bootstrap requests username only. The Premium checkout requests username + payments scope only after the Pioneer chooses to pay. The separate native subscription-contract simulator requests payments scope only after its explicit Testnet simulation button; it has no submit/merchant-signing mode.
 - The Edge Function validates the Pi token on each request. Client-supplied Pioneer IDs are ignored.
 - Personal workbench tables have RLS enabled and no anon/authenticated grants. Only the service-role-backed Edge Function can access them.
 - The run limiter allows one run every 20 seconds and caps each Pioneer at 40 runs in a rolling 24-hour window.
@@ -30,7 +30,7 @@
 | Arbitrary tool execution or SSRF | Fixed template catalogue; no user-provided URL fetching, code execution, shell, or external targets |
 | Prompt injection in source data | Source records are treated as untrusted data; deterministic renderer; no source content is executed |
 | Secret exposure | Supabase secret key stays inside Edge Function runtime; browser receives only the publishable key |
-| Accidental payment or chain writes | Payments scope is requested only after an explicit simulation click; no Pi submit/process, signing, state-changing transaction, or entitlement is exposed |
+| Accidental payment or chain writes | The Premium U2A flow is the only enabled Pi checkout; server validates UID, direction, network, amount, memo, metadata and exact recipient, then verifies Pi completion before entitlement. Marketplace/PFO top-up, A2U payout and contract writes remain disabled |
 | False certainty | Explicit ok/partial/unavailable states, attribution, freshness, null calibrated risk score when unassessed |
 
 ## Known limitations
@@ -40,7 +40,17 @@
 - The CISA KEV dashboard reads the official catalog. Cyber Threat Watch refreshes a service-role-only cache at most once per 15 minutes and includes recent CVE records with CISA-required actions and due dates. This is global threat intelligence, not asset-specific vulnerability detection.
 - Licensed market feeds, macroeconomic series, NVD scoring/enrichment, public-health authority feeds, and dedicated space-object telemetry are not connected by this slice. Therefore market prices, crash probabilities, outbreak forecasts, and extraordinary space claims are not generated.
 - Native Pi Subscriptions are Testnet v1 only and require a Developer Portal Service ID. The UI now calls `getService` and `subscribe` with `mode: 'simulate'` only. The public wallet address is user-supplied for simulation and is not linked to the Pioneer UID; no on-chain subscription, payment, or entitlement is created. Maximum periods are calculated from the just-under-180-day approval window after subtracting any free-trial seconds. No `submit`, `process`, merchant signing, or renewal worker is implemented.
-- The existing Soroban generator exports a reviewable design/source artifact and can be submitted as an off-chain governance proposal. No contract is deployed, signed, or invoked with state-changing operations here. The new workbench's `smart_contract` proposal type is not a contract compiler or on-chain registry.
+- The existing Soroban generator exports a reviewable draft design/source artifact and can be submitted as an off-chain governance proposal. No contract is deployed, signed, or invoked with state-changing operations here. The workbench's `smart_contract` proposal type is not a contract compiler or on-chain registry.
+
+
+## Agent and blueprint portability
+
+- Active saved agent profiles can be exported as a versioned `foresight-paths-agent` JSON bundle. The package contains only `templateKey`, `name` and `mission`; it does not include a Pioneer UID, payment data, run history, secrets, executable source, arbitrary tools or network permissions.
+- Import requires Pi Browser sign-in and a server-side check that the template is currently Mainnet-enabled, prototype/demo and has no external credential dependency. The import creates a new private saved profile under the importing Pioneer UID. Runs still use the read-only simulation engine.
+- Catalogue agent and smart-contract entries can be exported as a `foresight-paths-catalog-reference` JSON bundle. It contains only the reference ID/key/kind/title; the backend checks that ID, key and kind match an available Mainnet catalogue row before saving the reference as a private draft.
+- Current Mainnet catalog inventory is 30,000 rows (10,000 each for `ai_agent`, `smart_contract`, and `smart_contract_agent`). Every current catalogue row is `available_draft`, with both `testnet_enabled=false` and `mainnet_enabled=false`. A catalogue reference does not enable execution.
+- A third-party app can parse the JSON formats, but it needs its own compatible and trusted adapter. Export/import does not install an agent or contract into an arbitrary external app automatically.
+- Smart-contract blueprints remain source/specification drafts. No imported contract is compiled, deployed, signed, or called by the import workflow.
 
 ## Cost and validation
 
