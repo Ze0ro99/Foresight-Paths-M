@@ -45,7 +45,7 @@ const GATEWAYS: Gateway[] = [
   },
   {
     id: 'link-analyzer',
-    href: '/portals/link-analyzer',
+    href: '/#link-analyzer',
     icon: ScanSearch,
     label: { en: 'App & link analyzer', ar: 'محلل التطبيقات والروابط', fr: 'Analyseur d’apps et liens', id: 'Analisis aplikasi & tautan', vi: 'Phân tích ứng dụng và liên kết' },
   },
