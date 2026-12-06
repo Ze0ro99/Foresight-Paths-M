@@ -173,11 +173,27 @@ async function createAgent(admin: any, uid: string, body: Record<string, unknown
 
 async function installCatalogDraft(admin: any, uid: string, body: Record<string, unknown>) {
   const catalogTemplateId = cleanText(body.catalogTemplateId, 64);
+  const catalogKey = cleanText(body.catalogKey, 120);
+  const catalogKind = cleanText(body.catalogKind, 32);
   const requestId = cleanText(body.requestId, 64);
   const instanceName = cleanText(body.instanceName, 80);
 
-  if (!isUuid(catalogTemplateId) || !isUuid(requestId) || instanceName.length < 2) {
-    return json({ ok: false, error: "Choose a valid catalogue blueprint and draft name." }, 400);
+  if (!isUuid(catalogTemplateId) || !isUuid(requestId) || instanceName.length < 2 ||
+      !/^[a-z0-9][a-z0-9._-]{2,120}$/i.test(catalogKey) ||
+      !["ai_agent", "smart_contract", "smart_contract_agent"].includes(catalogKind)) {
+    return json({ ok: false, error: "Choose a valid catalogue blueprint reference and draft name." }, 400);
+  }
+
+  const template = await admin.from("agent_catalog_templates")
+    .select("id,catalog_key,catalog_kind,catalog_status")
+    .eq("id", catalogTemplateId)
+    .maybeSingle();
+  if (template.error) return json({ ok: false, error: "The catalogue reference could not be verified." }, 503);
+  if (!template.data || template.data.catalog_status !== "available_draft") {
+    return json({ ok: false, error: "This catalogue blueprint is no longer available." }, 404);
+  }
+  if (template.data.catalog_key !== catalogKey || template.data.catalog_kind !== catalogKind) {
+    return json({ ok: false, error: "The blueprint ID, key and type do not match this Mainnet catalogue." }, 409);
   }
 
   // The Pi UID comes only from the server-verified /v2/me response in the request handler.
