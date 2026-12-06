@@ -40,21 +40,22 @@ A2U is a separate server-initiated flow. It must use the app's approved Outgoing
 - Plan access uses server-side ledger state, not a client flag or localStorage.
 - Endpoints are same-origin/CSRF-protected, bounded JSON, no-store, rate-limited, and avoid logging credentials.
 
-## Current Production state
+## Current Production state — 2026-12-06
 
-- `PI_APP_SESSION_SECRET` is configured as a Sensitive server-only variable and passes the minimum-length readiness check. Do not expose or rotate it for inspection.
-- `PI_APP_WALLET_ADDRESS` is empty; the approved App Incoming Multisig destination has not been configured.
-- `PI_MAINNET_PAYMENTS_ENABLED`, `PI_MAINNET_PAYMENTS_APPROVED`, `PI_PAYMENTS_ENABLED`, `PI_PAYMENT_INTENT_LEDGER_READY`, and `PI_ENTITLEMENT_LEDGER_ENABLED` remain false.
-- Public readiness reports identity configured but not runtime-verified; payments, A2U, signing, transfers, and x402 settlement remain disabled.
-- The proposed 30-day Mainnet membership is a one-time U2A purchase with manual renewal, not the native recurring Pi Subscription contract. Checkout remains preview-only.
+- The owner reports the Production/Mainnet Incoming Wallet is connected and verified in the Pi Developer Portal. Vercel Production has the exact public receiving address and server-only Pi API key configured; private values remain masked.
+- `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, and `PI_ENTITLEMENT_LEDGER_ENABLED=true` are enabled/ready for the single one-off Premium U2A plan.
+- `GET /api/pi/feature-readiness` returned HTTP 200 with `checkoutEnabled=true`, ledger reachable, and no missing requirements. `GET /api/health` returned HTTP 200 and labels payment configuration as configured but not transaction-verified.
+- The Premium offer is one U2A payment of **0.0001 Pi for 30 days**, manually renewed. It is not a native recurring Pi Subscription contract. The first real Pioneer Pi Browser payment remains unverified; configuration readiness is not proof of settlement.
+- PFO top-ups, PFO marketplace settlement, A2U payouts, signing, transfers, and x402 settlement remain disabled or simulation-only.
 
 ## Owner-side release steps
 
-1. Confirm the exact Mainnet app and production domain in the Pi Developer Portal.
-2. Apply for and connect the approved App Incoming Multisig wallet; configure its public address as `PI_APP_WALLET_ADDRESS`.
-3. Confirm the server-only Pi API key and private payment/entitlement ledger; verify RLS, unique constraints, idempotency, and reconciliation.
-4. Run a small, owner-approved U2A payment from Pi Browser and verify server approval, blockchain completion, API read-back, and entitlement grant.
-5. Only after that evidence exists, review and explicitly authorize the U2A production feature flags.
-6. Treat A2U separately. Enable it only if Pi confirms this Mainnet app is selected, the app's Outgoing Wallet is approved, and the separate payout controls have passed review.
+1. Keep the Pi Developer Portal Production app and canonical URL unchanged; the owner confirms the Incoming Wallet is now connected and verified.
+2. Keep the exact public receiving address and server-only Pi API key configured only in Vercel Production. Never put wallet seeds or signing material in browser variables, GitHub, logs, chat, or client bundles.
+3. The U2A Production flags and private payment/entitlement ledger have already been verified ready. Do not disable/re-enable them as a substitute for a real transaction test.
+4. In Pi Browser, complete one small owner-approved Premium U2A payment and verify Pioneer signing, server approval/completion, Platform API read-back and exactly-one 30-day entitlement.
+5. Then test cancellation/rejection, incomplete transaction, duplicate callback replay, delayed completion and ledger outage recovery using safe fixtures or controlled test records.
+6. Treat A2U separately. It remains disabled until Pi confirms this exact Mainnet app is selected, the app Outgoing Wallet is approved, and separate payout/custody controls pass review.
+
 
 Native recurring subscriptions, automatic redemptions, on-chain FPO issuance, FPO/PFO transferability, and x402 settlement are outside this release until independently documented and approved.
