@@ -24,6 +24,6 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.equal(packageJson.version, '2.0.9');
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
-  assert.match(changelog, /^## \\[2\\.0\\.9\\] — 2026-12-06 \\(release candidate/m);
-  assert.match(workflow, /gh release create "\\$\\{TAG\\}"/);
+  assert.match(changelog, /^## \[2\.0\.9\] — 2026-12-06 \(release candidate/m);
+  assert.match(workflow, /gh release create "\$\{TAG\}"/);
 });
