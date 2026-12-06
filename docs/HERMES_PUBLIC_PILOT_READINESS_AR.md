@@ -4,7 +4,7 @@
 
 **Status: controlled community validation; not yet approved for public SoloHost Discover distribution.**
 
-The full CI run [#864](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700220065) for PR #117 completed successfully, including lint, unit tests, dependency audit, TypeScript, Supabase Edge Function checks, the Next.js production build, and the **authoritative SoloHost hosted validator**. The validator step actually executed and succeeded; it was no longer skipped by the old branch-name condition. The same validator step also succeeded in the subsequent latest-main CI attempt before that attempt was cancelled during the production build.
+The full CI run [#864](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700220065) for PR #117 completed successfully, including lint, unit tests, dependency audit, TypeScript, Supabase Edge Function checks, the Next.js production build, and the **authoritative SoloHost hosted validator**. The exact current Hermes package files were independently revalidated in [CI #868](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700815120) and [CI #869](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700982474); both runs executed the authoritative validator successfully, including the current Compose allowlist entry `get_agent_catalog_drafts` and the unchanged install form.
 
 The remaining release gate is a clean Pi Desktop/SoloHost lifecycle test: install, open the embedded dashboard, authenticate, run the selected provider, verify Foresight's read-only MCP tools, restart and confirm persistent workspace data, then uninstall and reinstall. A successful hosted package validator checks the package contract; it does not prove that the image is pullable on every device or that the real Pi Desktop UI works.
 
@@ -53,7 +53,7 @@ Do not expose the local dashboard port to the public internet or place it behind
 |---|---|
 | Hermes local package files | Present in the repository; static checks passed |
 | Upstream Hermes image version | Versioned stable release tag v0.23.6 |
-| Official SoloHost hosted validator | Not verified; CI step was skipped and current validation attempt could not reach the validator due to DNS resolution failure |
+| Official SoloHost hosted validator | **Pass** — exact current Compose and install form passed the authoritative validator in CI [#869](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700982474) |
 | Real Pi Desktop install/lifecycle test | Not yet verified |
 | Foresight MCP | Configured as public read-only; real user-device connection test remains a release gate |
 | Hosted cloud-agent execution | Disabled; `POST /api/cloud-agent/run` returns HTTP 503 `not_ready` |
