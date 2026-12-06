@@ -7,6 +7,7 @@ import {
   PiPaymentError,
   piPlatformRequest,
   readPiPayment,
+  recordPiSubscriptionPaymentIntent,
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -70,6 +71,15 @@ export async function POST(request: NextRequest) {
       throw new PiPaymentError('Pi has not yet confirmed the completed Mainnet transaction. No subscription time has been granted.', 409);
     }
 
+    const paymentIntent = await recordPiSubscriptionPaymentIntent({
+      uid: identity.user.uid,
+      paymentId,
+      status: 'completed',
+      txid,
+      walletAddress: config.walletAddress,
+      metadata: payment.metadata,
+    });
+
     const entitlement = await grantMonthlySubscription({
       uid: identity.user.uid,
       paymentId,
@@ -77,7 +87,7 @@ export async function POST(request: NextRequest) {
       network: payment.network,
     });
 
-    return reply({ ok: true, paymentCompleted: true, entitlement });
+    return reply({ ok: true, paymentCompleted: true, paymentIntent, entitlement });
   } catch (error) {
     const status = error instanceof PiPaymentError
       ? error.status
