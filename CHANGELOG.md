@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.12] — 2026-12-06
+
+### Added
+- Added a read-only Pi Mainnet protocol readiness endpoint that reports the protocol version observed from the newest Pi Horizon ledger, without claiming that upstream Stellar capabilities are enabled on the Pi fork.
+- Added a compatibility checklist for Protocol 28/29/30, XDR/address handling, and future Soroban integration gates.
+
+### Improved
+- Added a localized deterministic roadmap fallback when Gemini cannot complete a passive-scan recommendation request. Supported requested locales are English, Arabic, French, Indonesian and Vietnamese.
+
+### Safety
+- The protocol readiness route is read-only. It does not enable Soroban deployment, wallet signing, A2U transfers, or x402 settlement.
+- Existing Pi Mainnet U2A subscriptions, payment intents, entitlements, and user financial records are unchanged. No API secrets or provider quotas were consumed by these changes.
+
 ## [2.0.11] — 2026-12-06
 
 ### Improved
