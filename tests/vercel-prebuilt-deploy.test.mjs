@@ -32,7 +32,7 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
 });
 
 test('automatic branch pushes do not create Vercel Previews; Preview requires explicit dispatch', () => {
-  assert.ok(workflow.includes("push:\\n  branches:\\n    - main"));
+  assert.match(workflow, /^  push:\s+branches:\s+- main/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
