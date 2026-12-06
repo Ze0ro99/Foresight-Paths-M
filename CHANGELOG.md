@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.13] — 2026-12-06
+
+### Added
+- Added private, Pi-UID-scoped Pro analysis history for authenticated subscribers, with bounded field allow-listing, sensitive-data redaction, and a 30-day retention window.
+- Added a localized history panel and authenticated history API for English, Arabic, French, Indonesian and Vietnamese.
+
+### Security and operations
+- Stored history in the non-exposed Supabase private schema. Only service_role-backed RPCs can read or write; anonymous and authenticated database roles have no direct access.
+- Added daily physical expiry cleanup using pg_cron. Existing payment intents, Pi balances, entitlements, marketplace records and PFO ledgers were not modified.
+- Deployed from commit 3ab331248ca0b40e9fcb47ad69b02c26ef9a20f9c3ccd5c082dc74d82b27ab08 to Vercel Production and the Cloudflare backup Worker after CI and route smoke tests passed.
+
 ## [2.0.12] — 2026-12-06
 
 ### Added
