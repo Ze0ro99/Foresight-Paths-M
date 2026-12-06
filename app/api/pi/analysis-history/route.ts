@@ -25,7 +25,7 @@ async function verifyPiSessionToken(token: string): Promise<string | null> {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 8;
+export const maxDuration = 20;
 
 export async function GET(req: NextRequest) {
   const sessionSecret = process.env.PI_APP_SESSION_SECRET || '';
