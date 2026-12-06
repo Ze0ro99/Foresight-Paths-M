@@ -1,17 +1,21 @@
 # Mainnet Release Checklist — 2026-12-06 verified state
 
-This document supersedes the older 2026-12-05 historical checklist. It records the state observed after PR #85 was merged and deployed.
+This document supersedes the older 2026-12-05 historical checklist. It separates the last functional Production deployment from later docs/release metadata and records the Vercel daily deployment quota incident.
 
 ## Exact deployed source
 
 - [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
 - [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app
-- [x] Latest deployed source commit: `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`.
+- [x] Latest functional Vercel deployed source commit: `dda339dba212673ab465defddb761562f5e31dffbad2123a0ab0d0a5d7e787c6`.
+- [x] Main branch docs/release metadata is newer at `d27925316b9d846ff8119aec85e3b75f31fd0a87c00b3c48cf99087445b83c77`; this docs/tests/package-only commit is not the current Vercel runtime.
 - [x] Vercel Production deployment: `dpl_AH3mfNhNPjpcYGHczBkPXNKaFZq4`, state READY.
 - [x] Mainnet CI passed on the exact merge commit: dependency audit, lint, 377 tests (377 passed / 0 failed), TypeScript, Supabase Edge Function / Deno checks and Next.js production build. The official SoloHost package validator was skipped and is not counted as a passing check.
 - [x] Vercel staged production deployment reached READY; staged smoke tests, promotion and canonical-domain post-promotion smoke tests passed.
 - [x] Cloudflare backup Worker was built from the same commit, its isolated candidate smoke-tested, promoted, and stable-host smoke-tested. The backup Worker is a separate origin; it does not replace the canonical Pi Developer Portal URL.
-- [x] GitHub release workflow verified the Production promotion and smoke-test evidence. Package version is being advanced from the already-published `v2.0.8` to `v2.0.9`; the new tag is created only after this versioned follow-up commit is deployed and smoke-tested.
+- [x] PR #86 package metadata and lockfile were advanced to `2.0.9`; CI passed 378/378.
+- [ ] Vercel deployment for docs-only commit `d279253` remains blocked by the account's `api-deployments-free-per-day` quota (>100 deployments in the daily window). The existing `dda339d` Production deployment remains READY; no failed candidate was promoted.
+- [ ] GitHub Release `v2.0.9` remains unpublished until an exact production deployment and canonical smoke test are recorded; published release remains `v2.0.8`.
+- [ ] PR #87 reduces future Vercel Preview consumption by disabling automatic branch Preview pushes; Preview becomes explicit dispatch only.
 
 ## Production Pi U2A — configured and enabled for one product
 
