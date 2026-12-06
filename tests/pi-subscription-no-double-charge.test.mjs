@@ -32,7 +32,7 @@ test('membership recheck verifies the Pi session and refreshes the entitlement w
   assert.match(signInBlock, /const current = await refresh\(\)/);
   assert.doesNotMatch(signInBlock, /createPayment/);
 
-  const authStart = panel.indexOf('async function authenticatePiSession()');
+  const authStart = panel.indexOf('async function authenticatePiSession(includePaymentsScope = false)');
   const authEnd = panel.indexOf('async function signInAndRefresh()', authStart);
   const authBlock = panel.slice(authStart, authEnd);
   assert.ok(authEnd > authStart);
