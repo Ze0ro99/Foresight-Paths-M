@@ -10,8 +10,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Public, non-sensitive release-readiness summary. It reports configuration
- * and schema availability only; it never exposes credentials, balances,
+ * Public, non-sensitive release-readiness summary. It reports configuration,
+ * schema availability and whether the private ledger contains a completed,
+ * server-verified Mainnet U2A payment. It never exposes credentials, balances,
  * creator records, payment identifiers, or private user information.
  */
 export async function GET() {
@@ -84,7 +85,9 @@ export async function GET() {
         piPaymentsEnabled: false,
       },
     },
-    note: 'Readiness checks confirm configuration and schema reachability only. They do not prove live Pi Browser authentication, legal ownership, payment settlement, or on-chain token issuance.',
+    note: paymentEvidence.verified
+      ? 'The completed-payment evidence flag is based on a private server-ledger record created only after Pi Platform completion and transaction read-back verification for a Mainnet U2A payment. It does not prove the current visitor\'s Pi Browser session or identity, legal ownership, or on-chain token issuance.'
+      : 'Readiness checks confirm configuration and schema reachability only. No completed, read-back-verified Mainnet U2A payment record is currently available. This does not prove the current visitor\'s Pi Browser authentication, legal ownership, or on-chain token issuance.',
   }, {
     status: 200,
     headers: { 'Cache-Control': 'no-store' },

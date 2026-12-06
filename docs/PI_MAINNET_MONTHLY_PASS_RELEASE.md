@@ -4,8 +4,8 @@
 
 - The Production Incoming Wallet is owner-reported connected and verified in the Pi Developer Portal; Vercel Production has the public receiving address and server API key configured.
 - Mainnet U2A and entitlement flags are enabled for the one-time Premium pass; the payment-intent ledger and Supabase readiness RPC are applied and verified.
-- A completed Mainnet U2A subscription purchase and its matching active 30-day entitlement are recorded in the production Supabase ledger on 2026-12-06. The entitlement expiry recorded by the database is 2027-01-05 02:08:16 UTC. Payment IDs, transaction IDs and Pioneer UIDs are intentionally excluded from this document.
-- This proves the payment-completion and entitlement-grant path for one purchase. It does not by itself verify public Discover listing, every Pi Browser device/session, every paid API, or external service availability.
+- Two completed Mainnet U2A payment records and two matching active 30-day entitlements are recorded in the production Supabase ledger on 2026-12-06. The latest active entitlement expiry is 2027-01-05 08:39:48.855089 UTC. Payment IDs, transaction IDs and Pioneer UIDs are intentionally excluded from this document.
+- This proves two server-recorded Pi Platform payment-completion/read-back and entitlement-grant paths. It does not by itself verify public Discover listing, the current visitor's Pi Browser device/session, every paid API, or external service availability.
 - Pi Developer Portal listing / production URL ownership remains an owner-side check. Confirm the exact production URL in the portal and open that listing in Pi Browser for the final delivery check.
 - PFO top-up/credits, marketplace PFO settlement and A2U payouts are separate and remain disabled; Premium U2A does not credit PFO.
 
@@ -37,7 +37,7 @@ The monthly entitlement and payment-intent migrations are applied to Mainnet pro
 
 ## Production evidence and remaining delivery checks
 
-One completed Mainnet purchase and one matching active entitlement are present in the production database. The payment and grant were recorded at 2026-12-06 02:08 UTC; the active entitlement expires at 2027-01-05 02:08:16 UTC. This is evidence of one successful server-verified purchase and grant, not proof that all application features or Pi Browser distribution have passed end-to-end testing.
+Two completed Mainnet purchases and two matching active entitlements are present in the production database. The aggregate check confirmed both payment rows have completed status, Mainnet U2A direction, exact amount, plan and txid, and both entitlements are active and unexpired. This is evidence of two successful server-verified payment/grant records, not proof that all application features or Pi Browser distribution have passed end-to-end testing.
 
 Remaining owner-side delivery checks:
 
