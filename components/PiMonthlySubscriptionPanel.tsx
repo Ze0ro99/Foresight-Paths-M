@@ -23,6 +23,8 @@ type PaymentEntitlement = {
 type NetworkFeeQuote = {
   status: 'loading' | 'available' | 'unavailable';
   estimatePi?: string;
+  totalUserOutlayPi?: string;
+  paymentViable?: boolean;
   lastLedger?: string | null;
 };
 
@@ -71,22 +73,31 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         networkFee?: {
           status?: string;
           estimatePi?: string | null;
+          totalUserOutlayPi?: string | null;
+          paymentViable?: boolean;
           lastLedger?: string | null;
         };
       } | null;
       const estimatePi = payload?.networkFee?.estimatePi;
+      const totalUserOutlayPi = payload?.networkFee?.totalUserOutlayPi;
+      const paymentViable = payload?.networkFee?.paymentViable;
+      const validPiAmount = (value: unknown): value is string =>
+        typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
       if (
         !response.ok ||
         payload?.ok !== true ||
         payload.networkFee?.status !== 'available' ||
-        typeof estimatePi !== 'string' ||
-        !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(estimatePi)
+        !validPiAmount(estimatePi) ||
+        !validPiAmount(totalUserOutlayPi) ||
+        typeof paymentViable !== 'boolean'
       ) {
         return { status: 'unavailable' };
       }
       return {
         status: 'available',
         estimatePi,
+        totalUserOutlayPi,
+        paymentViable,
         lastLedger: typeof payload.networkFee.lastLedger === 'string'
           ? payload.networkFee.lastLedger
           : null,
@@ -354,6 +365,17 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           </p>
         </div>
         <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{copy.networkFeeNote}</p>
+        {networkFeeQuote.status === 'available' && networkFeeQuote.totalUserOutlayPi && (
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t border-white/10 pt-2">
+            <p className="text-xs font-semibold text-cyan-100">{copy.networkFeeTotalLabel}</p>
+            <p className="text-sm font-bold tabular-nums text-white">{networkFeeQuote.totalUserOutlayPi} Pi</p>
+          </div>
+        )}
+        {networkFeeQuote.status === 'available' && networkFeeQuote.paymentViable === false && (
+          <p role="status" className="mt-2 rounded-md border border-amber-300/20 bg-amber-300/5 p-2 text-[10px] leading-relaxed text-amber-100">
+            {copy.networkFeeWarning}
+          </p>
+        )}
         {networkFeeQuote.status === 'available' && networkFeeQuote.lastLedger && (
           <p className="mt-1 text-[10px] text-slate-500">Horizon ledger: {networkFeeQuote.lastLedger}</p>
         )}
