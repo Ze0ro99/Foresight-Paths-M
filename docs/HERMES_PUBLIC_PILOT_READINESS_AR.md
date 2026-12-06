@@ -4,7 +4,7 @@
 
 **Status: controlled community validation; not yet approved for public SoloHost Discover distribution.**
 
-The repository's Mainnet CI run [#863](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47691526098) passed lint, unit tests, TypeScript, Supabase Edge Function checks, dependency audit, and the Next.js production build. The static SoloHost package checks also passed. However, the authoritative SoloHost validator step was skipped in CI, and the package has not yet completed a clean Pi Desktop/SoloHost install, login, restart, persistence, and uninstall test.
+The repository's Mainnet CI run [#863](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47691526098) and the documentation PR CI [#865](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700336524) passed their application checks. The authoritative SoloHost validator had previously passed in [CI #338](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47000647641) for the earlier package revision at commit `da184a9205cdb6cb88643890a1b2a310dbb35dde47be911ad6e7b0dfc9ec90d5`. The current install form is byte-for-byte identical to that validated revision, but the current Compose file has one later change: it adds the read-only `get_agent_catalog_drafts` MCP tool. Therefore, the #338 result does not certify the exact current Compose file. The exact current package still needs a fresh authoritative validator result and a clean Pi Desktop/SoloHost install, login, restart, persistence, and uninstall test.
 
 Do not publish this package as generally available or mark it as validator-approved until the exact files below receive **Result: OK** from SoloHost's authoritative validator and the device lifecycle checks pass.
 
@@ -40,7 +40,7 @@ Do not expose the local dashboard port to the public internet or place it behind
 1. In Pi Desktop, open SoloHost and create a package draft.
 2. Paste the exact Compose file and install form linked above. Do not substitute the separate Foresight web-app Compose file.
 3. Choose one model provider. Set a unique strong dashboard password. Supply a provider API key only inside the local SoloHost form if that provider requires one.
-4. Run SoloHost's authoritative hosted validator on the exact two files. Continue only when it reports **Result: OK**. A static YAML parse or a green GitHub CI job is not a substitute.
+4. Run SoloHost's authoritative hosted validator on the exact two files. The workflow is configured to run this check for same-repository PRs and main pushes. Continue only when the run for the exact current package reports **Result: OK**. A static YAML parse or an unrelated green GitHub CI job is not a substitute.
 5. On a disposable Pi Desktop profile, install the package; open the embedded local dashboard; sign in; confirm the selected model responds; initialize the Foresight MCP connection and call only the read-only tools.
 6. Create a harmless test file in `/workspace`, restart the container, and verify the file persists. Then test update and clean uninstall/reinstall.
 7. Record the Pi Desktop/SoloHost version, provider choice, device resource profile, test result, and sanitized error messages. Never include credentials, tokens, wallet details, or private user information in the report.
@@ -51,7 +51,7 @@ Do not expose the local dashboard port to the public internet or place it behind
 |---|---|
 | Hermes local package files | Present in the repository; static checks passed |
 | Upstream Hermes image version | Versioned stable release tag v0.23.6 |
-| Official SoloHost hosted validator | Not verified; CI step was skipped and current validation attempt could not reach the validator due to DNS resolution failure |
+| Official SoloHost hosted validator | Earlier Compose revision passed CI #338; exact current Compose revision requires a fresh authoritative validation because it adds `get_agent_catalog_drafts` |
 | Real Pi Desktop install/lifecycle test | Not yet verified |
 | Foresight MCP | Configured as public read-only; real user-device connection test remains a release gate |
 | Hosted cloud-agent execution | Disabled; `POST /api/cloud-agent/run` returns HTTP 503 `not_ready` |
