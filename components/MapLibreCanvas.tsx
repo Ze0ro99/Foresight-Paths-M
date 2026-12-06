@@ -375,7 +375,7 @@ export default function MapLibreCanvas({
     pointsRef.current = points;
     linesRef.current = lines;
     satelliteImageryRef.current = showSatelliteImagery;
-  }, [onSelectItem, locale, points, lines, showSatelliteImagery]);
+  }, [onSelectItem, onUseClassic, locale, points, lines, showSatelliteImagery]);
 
   useEffect(() => {
     let disposed = false;
