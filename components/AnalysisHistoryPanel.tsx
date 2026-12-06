@@ -124,8 +124,8 @@ export default function AnalysisHistoryPanel({ locale }: { locale: AppLocale }) 
   const [state, setState] = useState<PanelState>('loading');
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
 
-  const refresh = useCallback(async () => {
-    setState('loading');
+  const refresh = useCallback(async (showLoading = true) => {
+    if (showLoading) setState('loading');
     try {
       const response = await fetch('/api/pi/analysis-history?limit=20', {
         credentials: 'same-origin',
@@ -155,7 +155,7 @@ export default function AnalysisHistoryPanel({ locale }: { locale: AppLocale }) 
 
   useEffect(() => {
     const onHistoryUpdated = () => { void refresh(); };
-    void refresh();
+    void refresh(false);
     window.addEventListener('foresight:analysis-history-updated', onHistoryUpdated);
     return () => window.removeEventListener('foresight:analysis-history-updated', onHistoryUpdated);
   }, [refresh]);
