@@ -12,6 +12,7 @@ import {
   Calculator,
   Activity,
   ChartColumn,
+  Crown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -33,7 +34,7 @@ const GATEWAYS: Gateway[] = [
   },
   {
     id: 'global-news',
-    href: '/portals/global-news',
+    href: '/#global-news',
     icon: Newspaper,
     label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' },
   },
@@ -63,8 +64,8 @@ const GATEWAYS: Gateway[] = [
   },
   {
     id: 'subscription-quote-preview',
-    href: '/portals/subscription-quote-preview',
-    icon: Calculator,
+    href: '/#premium-membership',
+    icon: Crown,
     label: { en: 'Premium membership', ar: 'العضوية المميزة', fr: 'Adhésion Premium', id: 'Keanggotaan premium', vi: 'Thành viên cao cấp' },
   },
   {
