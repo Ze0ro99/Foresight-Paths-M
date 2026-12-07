@@ -6,7 +6,7 @@ on:
       - feat/dynamic-neural-command-center
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate-lockfile:
@@ -33,6 +33,20 @@ jobs:
 
       - name: Validate clean dependency installation
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Commit the generated package lock to this feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): lock React Flow dependency tree"
+            git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git push origin HEAD:refs/heads/feat/dynamic-neural-command-center
+          fi
 
       - name: Upload the generated package lock
         uses: actions/upload-artifact@v4
