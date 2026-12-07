@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const route = await readFile(new URL('../app/api/analyze-event/route.ts', import.meta.url), 'utf8');
+const component = await readFile(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 
 test('Gemini event analysis requires a verified Pi app session', () => {
   assert.match(route, /PI_APP_SESSION_COOKIE/);
