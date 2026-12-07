@@ -581,6 +581,10 @@ export default function ResearchWorkspace() {
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
+      if (payload.mode === 'deterministic_fallback') {
+        setApiError(payload.note || 'No model forecast was generated; deterministic fallback used only the supplied context.');
+        return;
+      }
 
       const nextSequence = events.length + 1;
       const lastEvent = localizedEvents[localizedEvents.length - 1];
