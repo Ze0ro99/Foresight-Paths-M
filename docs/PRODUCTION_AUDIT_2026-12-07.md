@@ -147,3 +147,17 @@ The scheduled workflow remains configured for daily execution at 03:17 UTC and s
 ### Safety state remains unchanged
 
 No application code, Pi payment configuration, signing, transfer, smart-contract, Hermes reward, or agent-execution settings were changed in this addendum. U2A evidence remains a prior server-ledger payment record, not proof of the current visitor's Pi Browser session. Hermes rewards remain disabled; heartbeats remain non-rewardable; no claim of pooled compute is made.
+
+### Individual MCP tool-handler verification — 7 December 2026, 21:09 UTC
+
+After the protocol smoke sequence above, each of the eight advertised `tools/call` handlers was invoked individually with bounded read-only arguments. All eight ultimately returned HTTP 200, JSON-RPC `isError=false`, and `structuredContent.ok=true`:
+
+- `get_global_news`: successful after one retry. The first Supabase `pg_net` client attempt ended with an HTTP/2 framing error before an HTTP response was recorded; the retry returned a public BBC economy item. Its record was labelled `evidence_class=unverified`, so the handler output must not be treated as an independently verified event.
+- `get_active_hazards`: returned one current public USGS hazard record.
+- `get_risk_assessments` and `get_scenario_forecasts`: both handlers succeeded but returned zero records at the check time. This is empty dataset coverage, not a protocol or handler failure.
+- `get_source_status`: returned one registry record.
+- `get_pi_mainnet_fee_quote`: returned a quote-only estimate for one Pi, with `billingEnabled=false`; no payment was created.
+- `get_agent_catalog_drafts`: returned one draft blueprint with Testnet and Mainnet execution both disabled.
+- `get_read_only_agent_templates`: returned one read-only template; this call did not create or execute an agent.
+
+This extends the earlier smoke check to every individual tool handler. It still does not establish completeness of upstream datasets, calibrated risk/forecast records, live agent execution, payment settlement, or any transfer/signing capability.
