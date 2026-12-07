@@ -21,3 +21,24 @@ test('Gemini event analysis is origin-checked and rate-limited before calling Ge
   assert.match(route, /const RATE_WINDOW_SECONDS = 60/);
   assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('await generateGeminiContentWithFallback('));
 });
+
+
+test('Gemini provider failures expose recoverable quota and availability codes', () => {
+  assert.match(route, /AI_PROVIDER_QUOTA_EXHAUSTED/);
+  assert.match(route, /AI_PROVIDER_RATE_LIMITED/);
+  assert.match(route, /AI_PROVIDER_UNAVAILABLE/);
+  assert.match(route, /if \(!entitlement\.active\)/);
+  assert.match(route, /SUBSCRIPTION_REQUIRED/);
+});
+
+test('new events fall back to local deterministic analysis only when Gemini is unavailable', () => {
+  const start = component.indexOf('const handleAddEvent');
+  const end = component.indexOf('const handleRunDeepAiOnExisting', start);
+  const handler = component.slice(start, end);
+  assert.match(handler, /AI_PROVIDER_QUOTA_EXHAUSTED/);
+  assert.match(handler, /AI_PROVIDER_RATE_LIMITED/);
+  assert.match(handler, /AI_PROVIDER_UNAVAILABLE/);
+  assert.match(handler, /buildDeterministicEventAnalysis/);
+  assert.match(handler, /local deterministic analysis/i);
+  assert.doesNotMatch(handler, /aiAnalyzed:\s*true/);
+});

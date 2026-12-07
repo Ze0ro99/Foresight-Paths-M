@@ -477,12 +477,18 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';
     console.error('Gemini analysis request failed', { model, errorName, httpStatus: getGeminiErrorStatus(err) });
+    const code = httpStatus === 402
+      ? 'AI_PROVIDER_QUOTA_EXHAUSTED'
+      : httpStatus === 429
+        ? 'AI_PROVIDER_RATE_LIMITED'
+        : 'AI_PROVIDER_UNAVAILABLE';
     return NextResponse.json(
       {
         status: 'upstream_error',
+        code,
         error: locale === 'ar'
-          ? 'تعذر إتمام التحليل عبر Gemini. تحقق من إعداد GEMINI_MODEL ومفتاح الخادم وحصة واجهة Gemini.'
-          : 'Gemini analysis failed. Verify GEMINI_MODEL, the server API key, and API quota.',
+          ? 'تعذر إتمام التحليل عبر Gemini حالياً. يمكنك متابعة العمل بالتحليل المحلي الحتمي دون اعتباره تحليلاً مولداً بالذكاء الاصطناعي.'
+          : 'Gemini is temporarily unavailable. You can continue with local deterministic analysis; it is not AI-generated.',
       },
       { status: 502 }
     );

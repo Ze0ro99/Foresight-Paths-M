@@ -509,6 +509,30 @@ export default function ResearchWorkspace() {
         }),
       });
       const payload = await res.json();
+      if (!res.ok && [
+        'AI_PROVIDER_QUOTA_EXHAUSTED',
+        'AI_PROVIDER_RATE_LIMITED',
+        'AI_PROVIDER_UNAVAILABLE',
+      ].includes(payload.code)) {
+        // Keep the already-built local event available when the external AI provider
+        // is out of quota or temporarily unreachable. It is deliberately not marked
+        // as AI-analyzed and no premium entitlement check is bypassed.
+        const nextList = [...events, baseEvent];
+        const nextProbs = computeScenarioProbabilities(nextList);
+        baseEvent.filmScene = generateFilmBeatFromEvent(
+          baseEvent,
+          nextProbs,
+          nextSequence,
+          locale
+        );
+        setEvents(nextList);
+        setSelectedItem({ kind: 'event', id: baseEvent.id });
+        setIsAddModalOpen(false);
+        setApiError(locale === 'ar'
+          ? 'تعذر الوصول إلى Gemini؛ أُضيف الحدث بالتحليل المحلي الحتمي. لم يُنتج تحليل ذكاء اصطناعي.'
+          : 'Gemini is unavailable; the event was added with local deterministic analysis. No AI analysis was generated.');
+        return;
+      }
       if (!res.ok) {
         setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
         return;
