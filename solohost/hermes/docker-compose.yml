@@ -19,6 +19,9 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
       - FORESIGHT_MCP_URL=${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}
+      - FORESIGHT_SUPABASE_PUBLISHABLE_KEY=${FORESIGHT_SUPABASE_PUBLISHABLE_KEY:-}
+      - FORESIGHT_HERMES_PAIRING_CODE=${FORESIGHT_HERMES_PAIRING_CODE:-}
+      - FORESIGHT_HERMES_API_URL=${FORESIGHT_HERMES_API_URL:-https://zbnhrfndkonltgvwsiev.supabase.co/functions/v1/hermes-runtime}
       - HERMES_CUSTOM_API_KEY=${HERMES_CUSTOM_API_KEY:-}
       - HERMES_CUSTOM_BASE_URL=${HERMES_CUSTOM_BASE_URL:-}
       - HERMES_CUSTOM_MODEL=${HERMES_CUSTOM_MODEL:-}
@@ -30,9 +33,8 @@ services:
       - -lc
       - |
         set -eu
-        home="/home/hermes/.hermes"
-        mkdir -p "$$home"
-        secret_file="$$home/.dashboard-auth-secret"
+        mkdir -p "/home/hermes/.hermes"
+        secret_file="/home/hermes/.hermes/.dashboard-auth-secret"
         if [ -s "$$secret_file" ]; then
           export HERMES_DASHBOARD_BASIC_AUTH_SECRET="$$(cat "$$secret_file")"
         else
@@ -136,6 +138,61 @@ services:
         )
         print("Hermes provider and Foresight read-only MCP configuration prepared; credentials are not printed.")
         PY
+        mkdir -p "/home/hermes/.hermes/foresight-runtime"
+        chmod 700 "/home/hermes/.hermes/foresight-runtime"
+        cat > "/home/hermes/.hermes/foresight-runtime/heartbeat.mjs" <<'HERMES_RUNTIME_JS'
+        import {createPrivateKey,createPublicKey,generateKeyPairSync,randomUUID,sign} from "node:crypto";
+        import {chmod,mkdir,readFile,rename,writeFile} from "node:fs/promises";
+        import {hostname} from "node:os";
+        import {join} from "node:path";
+        const home=process.env.HERMES_HOME||"/home/hermes/.hermes",dir=join(home,"foresight-runtime");
+        const privatePath=join(dir,"device-private.pem"),statePath=join(dir,"device.json");
+        const endpoint=new URL(process.env.FORESIGHT_HERMES_API_URL||"");
+        const apiKey=process.env.FORESIGHT_SUPABASE_PUBLISHABLE_KEY||"";
+        let pairingCode=process.env.FORESIGHT_HERMES_PAIRING_CODE||"";
+        if(endpoint.protocol!=="https:"||endpoint.hostname!=="zbnhrfndkonltgvwsiev.supabase.co")throw new Error("HERMES_ENDPOINT_NOT_ALLOWED");
+        if(!apiKey.startsWith("sb_publishable_"))throw new Error("SUPABASE_PUBLISHABLE_KEY_REQUIRED; service-role keys are forbidden");
+        await mkdir(dir,{recursive:true,mode:0o700});await chmod(dir,0o700);
+        async function post(payload){
+         const response=await fetch(endpoint,{method:"POST",headers:{apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+         const data=await response.json().catch(()=>null);
+         if(!response.ok||!data||data.ok!==true)throw new Error(typeof data?.error==="string"?data.error:"HERMES_REQUEST_FAILED");
+         return data;
+        }
+        async function keys(){
+         try{const pem=await readFile(privatePath,"utf8");await chmod(privatePath,0o600);const priv=createPrivateKey(pem);
+          return {privateKey:priv,publicKey:createPublicKey(priv).export({type:"spki",format:"der"}).toString("base64")};
+         }catch(e){if(e?.code!=="ENOENT")throw e;}
+         const kp=generateKeyPairSync("ed25519",{publicKeyEncoding:{type:"spki",format:"der"},privateKeyEncoding:{type:"pkcs8",format:"pem"}});
+         await writeFile(privatePath,kp.privateKey,{mode:0o600,flag:"wx"});
+         return {privateKey:createPrivateKey(kp.privateKey),publicKey:kp.publicKey.toString("base64")};
+        }
+        async function save(s){const tmp=statePath+".tmp";await writeFile(tmp,JSON.stringify(s),{mode:0o600});await rename(tmp,statePath);await chmod(statePath,0o600);}
+        const k=await keys();let state=null;
+        try{state=JSON.parse(await readFile(statePath,"utf8"));}catch(e){if(e?.code!=="ENOENT")throw e;}
+        async function pair(){
+         if(!pairingCode)throw new Error("PAIRING_CODE_REQUIRED");
+         const result=await post({action:"pair",pairingCode,publicKeySpkiBase64:k.publicKey,deviceLabel:hostname().replace(/[^A-Za-z0-9._ -]/g,"").slice(0,72)||"SoloHost Hermes"});
+         if(typeof result.deviceId!=="string")throw new Error("PAIRING_RESPONSE_INVALID");
+         state={deviceId:result.deviceId,pairedAt:new Date().toISOString()};await save(state);pairingCode="";delete process.env.FORESIGHT_HERMES_PAIRING_CODE;
+         console.log("Hermes paired; private key remains in local persistent volume.");
+        }
+        async function beat(){
+         const occurredAt=new Date().toISOString(),receiptId=randomUUID();
+         const canonical=JSON.stringify({schema:"foresight.hermes.heartbeat.v1",deviceId:state.deviceId,receiptId,occurredAt});
+         const signatureBase64=sign(null,Buffer.from(canonical),k.privateKey).toString("base64");
+         await post({action:"heartbeat",deviceId:state.deviceId,receiptId,occurredAt,signatureBase64});
+         console.log("Foresight Hermes liveness heartbeat accepted.");
+        }
+        const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+        if(!state?.deviceId){for(;;){try{await pair();break;}catch(e){console.error("Hermes pairing failed:",String(e?.message||"unknown").slice(0,100));if(!pairingCode)process.exit(0);await sleep(60000);}}}
+        for(;;){try{await beat();}catch(e){console.error("Hermes heartbeat failed:",String(e?.message||"unknown").slice(0,100));}await sleep(300000);}
+        
+        HERMES_RUNTIME_JS
+        chmod 600 "/home/hermes/.hermes/foresight-runtime/heartbeat.mjs"
+        if [ -s "/home/hermes/.hermes/foresight-runtime/device.json" ] || [ -n "$FORESIGHT_HERMES_PAIRING_CODE" ]; then
+          node "/home/hermes/.hermes/foresight-runtime/heartbeat.mjs" >> "/home/hermes/.hermes/foresight-runtime/heartbeat.log" 2>&1 &
+        fi
         exec hermes dashboard --host 0.0.0.0 --port 9119 --no-open
     healthcheck:
       test:

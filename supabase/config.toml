@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.hazard-refresh]
 verify_jwt = false
+
+[functions.hermes-runtime]
+verify_jwt = false

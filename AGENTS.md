@@ -46,3 +46,10 @@ Use exact-head CI and a Preview from the same commit. Do not treat an older depl
 - Generate Markdown, Bases and Canvas as draft documents. Never treat a diagram as an executable workflow, agent deployment, or a contract deployment authorization.
 - Do not copy upstream Obsidian repositories, CSS, artwork, or help content wholesale. Pin immutable revisions and verify license/attribution before vendoring.
 - Keep all new processing local and deterministic by default; use the Pioneer local model only as an optional writing assistant. Do not introduce a paid remote model dependency.
+
+## Hermes device pairing
+- Pairing is optional and initiated only by a Pi-authenticated, Premium-gated owner in the workbench.
+- Pairing codes are single-use, expire after 30 minutes, and are stored only as SHA-256 hashes.
+- Ed25519 private keys are generated and retained only in the local Hermes persistent volume; never transmit them to Supabase, Vercel, or GitHub.
+- The runtime endpoint accepts enrollment and signed liveness heartbeats only. Heartbeats use zero compute units and cannot create task records, reward-ledger rows, subscriptions, or agent execution.
+- Device revocation is owner-scoped and goes through the authenticated workbench. Never expose pairing-code hashes or device tables to browser clients.

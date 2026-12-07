@@ -97,6 +97,7 @@ type SubscriptionPreview = {
   created_at: string;
 };
 type HermesRewardsStatus = {
+  devices?: Array<{ id: string; device_label: string; status: "active" | "revoked"; last_seen_at: string | null; created_at: string }>;
   policy: {
     enabled: boolean;
     pfoPerVerifiedComputeUnit: string | null;
@@ -160,6 +161,7 @@ export default function CloudAgentView({
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [subscriptionPreviews, setSubscriptionPreviews] = useState<SubscriptionPreview[]>([]);
   const [hermesRewards, setHermesRewards] = useState<HermesRewardsStatus | null>(null);
+  const [hermesPairingCode, setHermesPairingCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [latestResult, setLatestResult] = useState<RunResult | null>(null);
 
   const [templateKey, setTemplateKey] = useState('cyber-threat-watch');
@@ -283,6 +285,30 @@ export default function CloudAgentView({
     } catch {
       setHermesRewards(null);
     }
+  };
+  const createHermesPairingCode = async () => {
+    if (!accessToken) return;
+    setBusy('hermes-pair'); setError(null); setNotice(null); setHermesPairingCode(null);
+    try {
+      const result = await callWorkbench(accessToken, 'hermes_pairing_code_create');
+      if (typeof result.pairingCode !== 'string' || typeof result.expiresAt !== 'string') throw new Error(ar ? 'رمز الاقتران غير صالح.' : 'Invalid pairing response.');
+      setHermesPairingCode({ code: result.pairingCode, expiresAt: result.expiresAt });
+      await refreshHermesRewards(accessToken);
+      setNotice(ar ? 'أدخل الرمز مرة واحدة في إعدادات SoloHost خلال 30 دقيقة.' : 'Enter the one-time code in SoloHost within 30 minutes.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (ar ? 'تعذر إنشاء رمز الاقتران.' : 'Could not create pairing code.'));
+    } finally { setBusy(null); }
+  };
+  const revokeHermesDevice = async (deviceId: string) => {
+    if (!accessToken) return;
+    setBusy('hermes-revoke:' + deviceId); setError(null);
+    try {
+      await callWorkbench(accessToken, 'hermes_device_revoke', { deviceId });
+      setHermesPairingCode(null); await refreshHermesRewards(accessToken);
+      setNotice(ar ? 'أُلغي ربط الجهاز ولن تُقبل نبضاته اللاحقة.' : 'Device revoked; future heartbeats will be rejected.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (ar ? 'تعذر إلغاء الجهاز.' : 'Could not revoke device.'));
+    } finally { setBusy(null); }
   };
 
   const signIn = async () => {
@@ -537,6 +563,23 @@ export default function CloudAgentView({
             </div>
           </>
         )}
+        {accessToken && <div className="mt-4 border-t border-white/10 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h4 className="text-xs font-semibold text-white">{ar ? 'أجهزة Hermes المقترنة' : 'Paired Hermes devices'}</h4>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">{ar ? 'الاقتران يثبت امتلاك مفتاح الجهاز. النبضات تقيس الاتصال فقط ولا تمنح PFO أو اشتراكاً.' : 'Pairing proves possession of a device key. Heartbeats report liveness only; they grant no PFOs or subscription.'}</p></div>
+            <button type="button" onClick={() => void createHermesPairingCode()} disabled={Boolean(busy) || ((hermesRewards?.devices || []).filter(d => d.status === 'active').length >= 3)} className="rounded-lg bg-cyan-700 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-40">{busy === 'hermes-pair' ? (ar ? 'جارٍ الإنشاء…' : 'Creating…') : (ar ? 'إنشاء رمز اقتران' : 'Create pairing code')}</button>
+          </div>
+          {hermesPairingCode && <div className="mt-3 rounded-lg border border-cyan-300/20 bg-cyan-950/20 p-3"><p className="text-[11px] text-cyan-100">{ar ? 'رمز لمرة واحدة — لا تشاركه' : 'One-time code — do not share'}</p>
+            <input aria-label={ar ? 'رمز اقتران Hermes' : 'Hermes pairing code'} readOnly value={hermesPairingCode.code} className="mt-2 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 font-mono text-sm text-white" />
+            <p className="mt-2 text-[10px] text-slate-400">{ar ? 'ينتهي في' : 'Expires'}: {formatDate(hermesPairingCode.expiresAt, ar)} · {ar ? 'احذف الرمز من SoloHost بعد الاقتران.' : 'Clear the code from SoloHost after pairing.'}</p></div>}
+          <div className="mt-3 space-y-2">
+            {(hermesRewards?.devices || []).map(device => <div key={device.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/20 p-3">
+              <div><p className="text-xs font-medium text-white">{device.device_label}</p><p className="mt-1 text-[10px] text-slate-400">{device.status} · {ar ? 'آخر نبضة' : 'Last heartbeat'}: {formatDate(device.last_seen_at, ar)}</p></div>
+              {device.status === 'active' && <button type="button" onClick={() => void revokeHermesDevice(device.id)} disabled={Boolean(busy)} className="rounded-md border border-rose-400/30 px-3 py-1.5 text-[10px] font-semibold text-rose-200 disabled:opacity-40">{busy === 'hermes-revoke:' + device.id ? (ar ? 'جارٍ الإلغاء…' : 'Revoking…') : (ar ? 'إلغاء الربط' : 'Revoke')}</button>}
+            </div>)}
+            {(!hermesRewards || (hermesRewards.devices || []).length === 0) && <p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-[11px] text-slate-500">{ar ? 'لا يوجد جهاز Hermes مقترن.' : 'No Hermes device is paired.'}</p>}
+          </div>
+        </div>}
       </section>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
