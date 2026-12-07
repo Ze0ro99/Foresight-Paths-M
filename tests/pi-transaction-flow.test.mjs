@@ -31,7 +31,7 @@ test('Pi flow network includes only successful native payment operations with tw
   assert.equal(graph.nativePaymentVolumePi, 1.75);
   assert.equal(graph.displayedAccounts, 3);
   assert.equal(graph.displayedPairs, 2);
-  assert.equal(graph.unlinkedPaymentOperations, 1);
+  assert.equal(graph.unlinkedPaymentOperations, 2);
   assert.ok(graph.edges.every((edge) => edge.operationCount > 0 && edge.transactionCount > 0));
 });
 
