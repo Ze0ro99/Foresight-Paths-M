@@ -161,6 +161,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
           python3 /tmp/validate_solohost.py solohost/hermes
+          python3 /tmp/validate_solohost.py solohost/foresight-compute-worker
       - name: Type check
         run: npx tsc --noEmit
       - name: Setup Deno
