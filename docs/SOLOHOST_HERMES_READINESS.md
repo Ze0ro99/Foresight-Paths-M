@@ -13,7 +13,7 @@ Status: **Hermes is packaged for controlled community installation validation, a
 - The package has a local Docker Model Runner mode, a native Gemini provider mode, and a custom HTTPS OpenAI-compatible provider mode.
 - The SoloHost form does not request Pi Mainnet API credentials, Pi wallet seeds, signing keys, or Supabase elevated keys.
 - The package connects outbound only to `https://foresight-paths-mainnet.vercel.app/api/mcp`, now deployed on Vercel Production. It has no direct Supabase connection and receives no elevated keys.
-- The production MCP endpoint exposes exactly eight read-only tools. The GitHub smoke workflow added with this change validates initialization, protocol negotiation, ping, the exact tool allowlist and one harmless source-status read. It does not enroll a device, prove local Hermes execution, or test Pi Desktop.
+- The production MCP endpoint exposes exactly eight read-only tools. A GitHub Actions smoke workflow is defined in this branch; after it is merged to main and run, it will validate initialization, protocol negotiation, ping, the exact tool allowlist and one harmless source-status read. It does not enroll a device, prove local Hermes execution, or test Pi Desktop.
 - No device-pairing/enrollment endpoint is exposed to this SoloHost package. A successful MCP request is not a registered Hermes compute device, heartbeat, task receipt, compute attestation, or reward.
 - The MCP catalog tool reads only public `available_draft` metadata from the 30,000-item catalogue, returns at most 30 items per call, and accepts only three fixed blueprint-family filters. It cannot save private drafts or execute anything.
 

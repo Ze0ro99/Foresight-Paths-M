@@ -20,7 +20,7 @@ This package runs the official Hermes Agent runtime **on the installer's own Pi 
 Hermes connects outbound to Foresight Paths through the deployed public, read-only MCP endpoint:
 `https://foresight-paths-mainnet.vercel.app/api/mcp`
 
-The endpoint currently exposes exactly eight read-only tools for public news, hazards, risk/source information, scenario snapshots, fee previews, approved read-only templates, and draft catalogue metadata. The production smoke check verifies protocol initialization, ping, the eight-tool allowlist, and one source-status read. It does not write to Foresight, register a device, run hosted agents, approve a payment, sign a wallet transaction, or deploy a contract.
+The endpoint currently exposes exactly eight read-only tools for public news, hazards, risk/source information, scenario snapshots, fee previews, approved read-only templates, and draft catalogue metadata. The smoke runner proposed in the current GitHub change is designed to verify protocol initialization, ping, the eight-tool allowlist, and one source-status read. It does not write to Foresight, register a device, run hosted agents, approve a payment, sign a wallet transaction, or deploy a contract.
 
 **Local compute is not pooled compute.** A device uses its own resources while its Hermes runtime and model are running. This package does not share idle CPU/GPU with a central scheduler, does not promise 24/7 background workloads, and does not submit independently verified compute receipts to Foresight. Installing it is not yet a contribution to a shared distributed-compute network.
 
@@ -52,7 +52,7 @@ Do not expose the local dashboard port to the public internet or place it behind
 | Hermes local package files | Present in the repository; static checks passed |
 | Upstream Hermes image version | Versioned stable release tag v0.23.6 |
 | Official SoloHost hosted validator | **Pass** — exact current Compose and install form passed CI [#869](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700982474) |
-| Vercel Production MCP endpoint | Deployed; automated smoke workflow is proposed in the current GitHub PR |
+| Vercel Production MCP endpoint | Deployed; automated smoke workflow is included in the current GitHub PR and has not yet completed a production run |
 | Real Pi Desktop install/lifecycle test | Not yet verified |
 | Hermes device enrollment or pairing | Not implemented; MCP connection alone does not register a device |
 | Hosted cloud-agent execution | Disabled; `POST /api/cloud-agent/run` returns HTTP 503 `not_ready` |

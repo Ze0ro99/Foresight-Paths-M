@@ -53,7 +53,7 @@ Run `npm run smoke:mcp` from the repository root to test the canonical productio
 3. Confirms the exact eight-tool allowlist and requires every tool to declare `readOnlyHint: true` and `destructiveHint: false`.
 4. Calls only `get_source_status` with a one-record limit and validates the returned data shape.
 
-The GitHub Actions workflow `Hermes Foresight MCP Production Smoke` is scheduled every six hours and can be dispatched manually after the workflow is merged. It requires no API key or other secret because it uses only the public read-only endpoint. A passing check proves the hosted MCP transport and tool contract at that time; it does not prove Hermes is installed on a Pioneer device, pair a device, submit a heartbeat, verify compute, or award rewards. The script never calls a write-capable tool.
+The GitHub Actions workflow `Hermes Foresight MCP Production Smoke` is configured to run every six hours and can be dispatched manually once merged to main. It requires no API key or other secret because it uses only the public read-only endpoint. A passing check proves the hosted MCP transport and tool contract at that time; it does not prove Hermes is installed on a Pioneer device, pair a device, submit a heartbeat, verify compute, or award rewards. The script never calls a write-capable tool.
 
 ## Operational boundary
 

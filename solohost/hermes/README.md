@@ -10,7 +10,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 - A local Docker Model Runner option with no cloud API key.
 - A native Google Gemini provider option using the Gemini API key entered in the SoloHost form.
 - A custom HTTPS OpenAI-compatible provider option.
-- A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, approved agent templates, and the 30,000-item draft blueprint catalogue.
+- A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, fee previews, approved agent templates, and the 30,000-item draft blueprint catalogue.
 - A local `foresight-agent-builder` skill for creating agent specifications, contract drafts, and subscription previews in `/workspace`.
 
 ## Install
@@ -31,11 +31,11 @@ The dashboard authentication secret is generated on first start and stored in th
 
 ## Foresight MCP connection
 
-Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the allowlisted read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. The `get_agent_catalog_drafts` tool exposes at most 30 public blueprints per request across the three catalog families. All entries remain drafts; Testnet and Mainnet execution flags stay disabled. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
+Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call the eight allowlisted read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`, including the Mainnet fee-preview tool. The `get_agent_catalog_drafts` tool exposes at most 30 public blueprints per request across the three catalog families. All entries remain drafts; Testnet and Mainnet execution flags stay disabled. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
 
 The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
 
-The Foresight MCP route becomes available only after its Mainnet pull request is merged and a successful SHA-256-safe Vercel production deployment completes. Until then, Hermes can run locally, but its Foresight tools will be unavailable. Do not treat a green workflow that skipped deployment as a successful release.
+The Foresight MCP endpoint is already deployed on Vercel Production at the URL above. It uses Streamable HTTP POST; a GET request is expected to return HTTP 405. The MCP connection is public and read-only: it does not pair or register this device, submit runtime heartbeats or receipts, launch hosted agents, or create compute rewards. Device enrollment and independently attested shared-compute execution are not implemented. Do not treat MCP connectivity as proof that a device is a registered compute node.
 
 ## Security boundary
 
@@ -46,4 +46,4 @@ The Foresight MCP route becomes available only after its Mainnet pull request is
 
 ## Verification boundary
 
-The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has not been started locally in this environment because Docker is unavailable. Run the official SoloHost hosted validator before publishing the package, then install it on a disposable Pi Desktop profile and verify login, model selection, workspace persistence, restart, and uninstall.
+The image tags are pinned to the Hermes Agent `v0.23.6` release. The exact Compose and install-form files passed the authoritative SoloHost hosted validator in CI [#869](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47700982474). A real Pi Desktop install has not yet been verified; install on a disposable profile and test login, model selection, MCP tool access, workspace persistence, restart, update, and uninstall.
