@@ -27,7 +27,7 @@ test('referral API derives identity from encrypted Pi session and revalidates it
   const route = await read('../app/api/pi/referrals/route.ts');
   assert.match(route, /openPiAppStudioSession/);
   assert.match(route, /exchangePiAccessToken\(session\.sessionToken\)/);
-  assert.match(route, /identity\.user\.uid !== session\.uid/);
+  assert.match(route, /identity\.user\.uid === session\.uid/);
   assert.match(route, /registerPiReferralUser/);
   assert.match(route, /getPiReferralDashboard/);
   assert.doesNotMatch(route, /parsed\.value\.uid|parsed\.value\.referrer/);
