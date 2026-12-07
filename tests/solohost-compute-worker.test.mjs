@@ -118,7 +118,7 @@ test('SoloHost package is loopback-only, resource-limited, isolated, and embeds 
   const worker = await readFile(new URL('worker.mjs', root), 'utf8');
   assert.match(compose, /127\.0\.0\.1:19219:9219/);
   assert.match(compose, /read_only:\s*true/);
-  assert.match(compose, /cap_drop:\s*\[ALL\]/);
+  assert.match(compose, /cap_drop:\s*\n\s*-\s*ALL/);
   assert.match(compose, /no-new-privileges:true/);
   assert.match(compose, /memory:\s*256M/);
   assert.doesNotMatch(compose, /docker\.sock/);
