@@ -57,3 +57,31 @@ test('existing agent builder is not redefined as a deployed agent runtime', asyn
   assert.match(existing, /sign transactions, deploy contracts, transfer Pi/i);
   assert.match(existing, /read-only/i);
 });
+
+
+
+test('SoloHost refreshes all six local skills from one immutable revision with bounded atomic writes', async () => {
+  const compose = await readFile(new URL('../solohost/hermes/docker-compose.yml', import.meta.url), 'utf8');
+  const packageReadme = await readFile(new URL('../solohost/hermes/README.md', import.meta.url), 'utf8');
+  const pinnedRevision = '3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665';
+  const installedSkills = [
+    'foresight-agent-builder',
+    'foresight-skill-authoring',
+    'foresight-knowledge-research',
+    'foresight-agent-architect',
+    'foresight-contract-spec-review',
+    'foresight-obsidian-curator',
+  ];
+
+  assert.ok(compose.includes(pinnedRevision), 'skill source revision must be immutable');
+  assert.match(compose, /ThreadPoolExecutor\(max_workers=4\)/);
+  assert.ok(compose.includes('response.read(65537)'), 'downloads must be bounded before writing');
+  assert.ok(compose.includes('len(skill_content) > 65536'), 'each skill must be capped at 64 KiB');
+  assert.ok(compose.includes('temporary.replace(target)'), 'skill writes must be atomic');
+  assert.ok(compose.includes('keeping its existing local copy'), 'failed refresh must preserve local skills');
+  for (const name of installedSkills) {
+    assert.ok(compose.includes('("' + name + '",'), 'SoloHost installer must sync ' + name);
+    assert.ok(compose.includes('"/' + name + '/SKILL.md"') || compose.includes('"/" + skill_name + "/SKILL.md"'));
+  }
+  assert.ok(packageReadme.includes('All six skills are refreshed from an immutable Foresight repository revision'));
+});
