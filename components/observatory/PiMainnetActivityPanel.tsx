@@ -71,23 +71,23 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
   const proposals = payload?.proposals || [];
   const statCards = [
     {
-      label: ar ? 'المعاملات المرصودة في العينة' : 'Observed transactions in sample',
-      value: number(summary.observedTransactionCountInIndexedSet24h).toLocaleString(),
+      label: ar ? 'المعاملات المرصودة خلال آخر ساعتين' : 'Observed transactions in rolling 2h',
+      value: number(summary.observedTransactionCountInIndexedSet2h).toLocaleString(),
       icon: Activity,
     },
     {
-      label: ar ? 'العمليات المفهرسة' : 'Indexed operations',
-      value: number(summary.observedOperationCountInIndexedSet24h).toLocaleString(),
+      label: ar ? 'العمليات المفهرسة خلال آخر ساعتين' : 'Indexed operations in rolling 2h',
+      value: number(summary.observedOperationCountInIndexedSet2h).toLocaleString(),
       icon: ArrowDownUp,
     },
     {
-      label: ar ? 'عمليات الدفع PI الأصلية' : 'Native Pi payment operations',
-      value: number(summary.paymentOperationCountInIndexedSet24h).toLocaleString(),
+      label: ar ? 'عمليات دفع PI خلال آخر ساعتين' : 'Native Pi payments in rolling 2h',
+      value: number(summary.paymentOperationCountInIndexedSet2h).toLocaleString(),
       icon: Blocks,
     },
     {
-      label: ar ? 'حجم مدفوعات PI المرصود في العينة' : 'Native Pi payment volume in sample',
-      value: text(summary.sampledNativePiPaymentVolumeInIndexedSet24h, '0') + ' PI',
+      label: ar ? 'حجم مدفوعات PI في العينة / ساعتين' : 'Sampled native Pi volume / 2h',
+      value: text(summary.sampledNativePiPaymentVolumeInIndexedSet2h, '0') + ' PI',
       icon: ShieldCheck,
     },
   ];
@@ -239,8 +239,8 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
           <p className="font-medium text-cyan-200">{ar ? 'ملاحظة مهمة حول التغطية' : 'Coverage note'}</p>
           <p>
             {ar
-              ? 'هذه عينة حديثة تبدأ بآخر 200 سجل معاملات و200 عملية متاحة ثم تتابع السجلات الجديدة عبر مؤشر paging token. الأرقام وحجم PI المعروض هي حجم ما فُهرس فقط، وليست إجمالي الشبكة خلال 24 ساعة ولا أرشيفًا تاريخيًا كاملًا.'
-              : 'This is a recent sample starting with up to 200 latest transactions and 200 operations, then advancing by paging token. Counts and Pi volume describe indexed records only—not complete 24-hour network totals or a full historical archive.'}
+              ? 'هذه نافذة متحركة تحتفظ بسجلات الشبكة الخام لساعتين فقط. الأرقام وحجم PI تصف السجلات التي فهرسها الموصل فعلًا، وليست كامل تاريخ الشبكة أو إجماليًا شاملًا لكل معاملات الشبكة.'
+              : 'This is a rolling two-hour sample. Counts and Pi volume describe the records actually retained by the indexer—not full historical totals or the entire chain history.'}
           </p>
           <p className="mt-1">
             {ar
