@@ -41,6 +41,7 @@ import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
 import GatewayNavigation from './GatewayNavigation';
+import CommandCenterCanvas from './observatory/CommandCenterCanvas';
 import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
@@ -84,6 +85,7 @@ export default function ResearchWorkspace() {
     eonetCount?: number;
     osintCount?: number;
   } | null>(null);
+  const [senseSourceStatus, setSenseSourceStatus] = useState<Record<string, string> | null>(null);
   const [isSensingNow, setIsSensingNow] = useState(false);
   const [autoSenseEnabled, setAutoSenseEnabled] = useState(true);
   const [qClockMinuteTick, setQClockMinuteTick] = useState(() =>
@@ -112,6 +114,7 @@ export default function ResearchWorkspace() {
         const data = (await res.json()) as {
           fetchedAtUtc: string;
           coverageNote?: string;
+          sourceStatus?: Record<string, string>;
           sources?: { usgsCount?: number; eonetCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
@@ -120,6 +123,7 @@ export default function ResearchWorkspace() {
           setLastSenseUtc(data.fetchedAtUtc);
           setSenseCoverageNote(data.coverageNote ?? null);
           setSenseSourceCounts(data.sources ?? null);
+          setSenseSourceStatus(data.sourceStatus ?? null);
         }
       }
     } catch {
@@ -138,6 +142,7 @@ export default function ResearchWorkspace() {
         const data = (await res.json()) as {
           fetchedAtUtc: string;
           coverageNote?: string;
+          sourceStatus?: Record<string, string>;
           sources?: { usgsCount?: number; eonetCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
@@ -146,6 +151,7 @@ export default function ResearchWorkspace() {
           setLastSenseUtc(data.fetchedAtUtc);
           setSenseCoverageNote(data.coverageNote ?? null);
           setSenseSourceCounts(data.sources ?? null);
+          setSenseSourceStatus(data.sourceStatus ?? null);
         }
       } catch {
         // ignore safely
@@ -165,6 +171,7 @@ export default function ResearchWorkspace() {
         const data = (await res.json()) as {
           fetchedAtUtc: string;
           coverageNote?: string;
+          sourceStatus?: Record<string, string>;
           sources?: { usgsCount?: number; eonetCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
@@ -173,6 +180,7 @@ export default function ResearchWorkspace() {
           setLastSenseUtc(data.fetchedAtUtc);
           setSenseCoverageNote(data.coverageNote ?? null);
           setSenseSourceCounts(data.sources ?? null);
+          setSenseSourceStatus(data.sourceStatus ?? null);
         }
       } catch {
         // ignore safely
@@ -784,6 +792,17 @@ export default function ResearchWorkspace() {
           hasMoreSeedEvents={remainingSeedEvents.length > 0}
         />
       </main>
+
+      <CommandCenterCanvas
+        locale={locale}
+        events={localizedEvents}
+        signals={globalSignals}
+        selectedItem={selectedItem}
+        senseSourceStatus={senseSourceStatus ?? undefined}
+        senseFetchedAtUtc={lastSenseUtc ?? undefined}
+        senseCoverageNote={senseCoverageNote ?? undefined}
+        scenarioProbabilities={probabilities}
+      />
 
       <LiveNewsPanel locale={locale} />
 
