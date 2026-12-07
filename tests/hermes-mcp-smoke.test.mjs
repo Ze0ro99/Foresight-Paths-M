@@ -140,3 +140,17 @@ test('smoke test rejects missing or unexpected MCP tools', async () => {
 
   await assert.rejects(runMcpSmoke({ fetchImpl }), /expected eight-tool read-only allowlist/);
 });
+
+test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {
+  const workflow = await readFile(
+    new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /cron: '17 \\*\\/6 \\* \\* \\*'/);
+  assert.match(workflow, /permissions:\\s+contents: read/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /npm run smoke:mcp/);
+  assert.doesNotMatch(workflow, /secrets\\./);
+  assert.doesNotMatch(workflow, /id-token:\\s*write/);
+  assert.doesNotMatch(workflow, /contents:\\s*write/);
+});
