@@ -3,12 +3,42 @@
 import { useEffect, useState } from 'react';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 
+const REFERRAL_STORAGE_KEY = 'foresight_pi_referral_code';
+
+function captureReferralCodeFromUrl() {
+  try {
+    const code = new URLSearchParams(window.location.search).get('ref');
+    if (code && /^[A-F0-9]{16}$/i.test(code.trim())) {
+      sessionStorage.setItem(REFERRAL_STORAGE_KEY, code.trim().toUpperCase());
+    }
+  } catch {
+    // Referral attribution is optional; authentication must remain available.
+  }
+}
+
+async function enrollAfterPiSignIn() {
+  try {
+    const referralCode = sessionStorage.getItem(REFERRAL_STORAGE_KEY);
+    const response = await fetch('/api/pi/referrals', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ referralCode }),
+    });
+    if (response.ok) sessionStorage.removeItem(REFERRAL_STORAGE_KEY);
+  } catch {
+    // Keep the invite code for retry after a transient network or database failure.
+  }
+}
+
 export default function PiAppStudioSignIn() {
   const [username, setUsername] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    captureReferralCodeFromUrl();
+
     Promise.all([
       fetch('/api/pi/auth', { credentials: 'same-origin', cache: 'no-store' }),
       fetch('/api/pi/oauth-auth', { credentials: 'same-origin', cache: 'no-store' }),
@@ -17,7 +47,10 @@ export default function PiAppStudioSignIn() {
         const appAuth = appAuthResponse.ok ? await appAuthResponse.json() : null;
         const oauthAuth = oauthResponse.ok ? await oauthResponse.json() : null;
         const user = appAuth?.authenticated ? appAuth.user : oauthAuth?.authenticated ? oauthAuth.user : null;
-        if (typeof user?.username === 'string') setUsername(user.username);
+        if (typeof user?.username === 'string') {
+          setUsername(user.username);
+          await enrollAfterPiSignIn();
+        }
       })
       .catch(() => {});
 
@@ -51,6 +84,7 @@ export default function PiAppStudioSignIn() {
         if (!response.ok || !data.authenticated || typeof data.user?.username !== 'string') {
           throw new Error(data.error || 'Pi OAuth identity verification failed.');
         }
+        await enrollAfterPiSignIn();
         setUsername(data.user.username);
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : 'Pi OAuth sign-in failed.'))
@@ -77,6 +111,7 @@ export default function PiAppStudioSignIn() {
       if (!response.ok || !data.authenticated || typeof data.user?.username !== 'string') {
         throw new Error(data.error || 'Pi Platform API could not verify this account.');
       }
+      await enrollAfterPiSignIn();
       setUsername(data.user.username);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Pi sign-in failed.');
