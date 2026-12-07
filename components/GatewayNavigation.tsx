@@ -13,6 +13,7 @@ import {
   Activity,
   ChartColumn,
   Network,
+  Gift,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -43,6 +44,12 @@ const GATEWAYS: Gateway[] = [
     href: '/portals/pi-mainnet-observatory',
     icon: Activity,
     label: { en: 'Pi Mainnet chain', ar: 'سلسلة Pi الرئيسية', fr: 'Chaîne Pi Mainnet', id: 'Rantai Pi Mainnet', vi: 'Chuỗi Pi Mainnet' },
+  },
+  {
+    id: 'referral-rewards',
+    href: '/portals/referral-rewards',
+    icon: Gift,
+    label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' },
   },
   {
     id: 'global-news',
