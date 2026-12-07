@@ -150,7 +150,7 @@ create policy "service role manages Pi referral rewards"
 create or replace function public.award_pi_referral_milestones(p_referrer_pi_uid text)
 returns integer
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -236,7 +236,7 @@ create or replace function public.register_pi_referral_user(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -346,7 +346,7 @@ grant execute on function public.register_pi_referral_user(text, text) to servic
 create or replace function public.get_pi_referral_dashboard(p_pi_uid text)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
