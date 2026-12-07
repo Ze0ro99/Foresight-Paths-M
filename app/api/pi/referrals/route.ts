@@ -17,15 +17,25 @@ async function verifiedPiUid(request: NextRequest) {
   const secret = process.env.PI_APP_SESSION_SECRET;
   if (!secret || secret.length < 32) return null;
 
-  const encrypted =
-    request.cookies.get(PI_APP_SESSION_COOKIE)?.value ??
-    request.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value;
-  const session = encrypted ? openPiAppStudioSession(encrypted, secret) : null;
-  if (!session) return null;
+  const encryptedSessions = [
+    request.cookies.get(PI_APP_SESSION_COOKIE)?.value,
+    request.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value,
+  ];
 
-  const identity = await exchangePiAccessToken(session.sessionToken);
-  if (identity.user.uid !== session.uid) return null;
-  return identity.user.uid;
+  for (const encrypted of encryptedSessions) {
+    if (!encrypted) continue;
+    const session = openPiAppStudioSession(encrypted, secret);
+    if (!session) continue;
+
+    try {
+      const identity = await exchangePiAccessToken(session.sessionToken);
+      if (identity.user.uid === session.uid) return identity.user.uid;
+    } catch {
+      // A stale cookie must not block a second, independently valid Pi session.
+    }
+  }
+
+  return null;
 }
 
 /** Private referral dashboard for the currently verified Pioneer only. */
