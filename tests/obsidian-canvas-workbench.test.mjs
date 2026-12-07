@@ -11,10 +11,10 @@ test('Obsidian Canvas workbench route is wired to a client-only component', () =
 });
 
 test('Canvas import is size-capped and only accepts local file selection', () => {
-  assert.match(component, /file\\.size > 1024 \\* 1024/);
-  assert.match(component, /file\\.text\\(\\)/);
-  assert.match(component, /accept="\\.canvas,\\.json,application\\/json"/);
-  assert.doesNotMatch(component, /fetch\\s*\\(/);
+  assert.ok(component.includes('file.size > 1024 * 1024'));
+  assert.ok(component.includes('file.text()'));
+  assert.ok(component.includes('accept=".canvas,.json,application/json"'));
+  assert.doesNotMatch(component, /fetch\s*\(/);
   assert.doesNotMatch(component, /XMLHttpRequest/);
 });
 
@@ -25,8 +25,8 @@ test('Canvas preview validates node IDs, geometry, URLs, vault paths and edge en
 });
 
 test('Canvas export serializes only validated local document and discloses no execution or cloud sync', () => {
-  assert.match(component, /validateCanvas\\(doc\\)/);
-  assert.match(component, /JSON\\.stringify\\(doc, null, 2\\)/);
-  assert.match(component, /does not execute code, invoke agents, sync a vault/);
-  assert.match(component, /No upload was made/);
+  assert.ok(component.includes('validateCanvas(doc)'));
+  assert.ok(component.includes('JSON.stringify(doc, null, 2)'));
+  assert.ok(component.includes('does not execute code, invoke agents, sync a vault'));
+  assert.ok(component.includes('No upload was made'));
 });
