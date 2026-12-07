@@ -178,7 +178,7 @@ export default function EventDetailInspector({
 
           {event.aiAnalysisQuality && (
             <section
-              aria-label="حدود تحليل الذكاء الاصطناعي"
+              aria-label="حدود التحليل ومصدر المدخلات"
               className="mt-3 rounded-md border border-[#2B2856] bg-[#0C0D16] p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -186,11 +186,13 @@ export default function EventDetailInspector({
                   حدود الاستدلال الآلي ومصدر المدخلات
                 </h5>
                 <span className="rounded border border-[#2B2856] px-2 py-1 text-[10px] text-[#C4B5FD]">
-                  {event.aiAnalysisQuality.modelSelfAssessmentLevel === 'high'
-                    ? 'تقدير النموذج: مرتفع'
-                    : event.aiAnalysisQuality.modelSelfAssessmentLevel === 'moderate'
-                      ? 'تقدير النموذج: متوسط'
-                      : 'تقدير النموذج: منخفض'}
+                  {event.aiAnalysisQuality.confidenceMethod === 'deterministic_rules_not_a_probability'
+                    ? 'قواعد ثابتة: منخفض'
+                    : event.aiAnalysisQuality.modelSelfAssessmentLevel === 'high'
+                      ? 'تقدير النموذج: مرتفع'
+                      : event.aiAnalysisQuality.modelSelfAssessmentLevel === 'moderate'
+                        ? 'تقدير النموذج: متوسط'
+                        : 'تقدير النموذج: منخفض'}
                 </span>
               </div>
 
@@ -204,10 +206,12 @@ export default function EventDetailInspector({
                   : ''}
               </p>
               <p className="mt-1 text-[11px] text-[#A5B4FC]">
-                النموذج: {event.aiAnalysisQuality.model} · وقت التحليل: {event.aiAnalysisQuality.generatedAtUtc}
+                {event.aiAnalysisQuality.confidenceMethod === 'deterministic_rules_not_a_probability' ? 'مسار المعالجة:' : 'النموذج:'} {event.aiAnalysisQuality.model} · وقت المعالجة: {event.aiAnalysisQuality.generatedAtUtc}
               </p>
               <p className="mt-1 text-[11px] text-[#A5B4FC]">
-                مستوى الثقة تقدير ذاتي من النموذج وليس احتمالاً معايراً. لم تُسترجع مراجع أو استشهادات مستقلة لهذا التحليل.
+                {event.aiAnalysisQuality.confidenceMethod === 'deterministic_rules_not_a_probability'
+                  ? 'هذه نتيجة قواعد ثابتة تنقل المدخلات المسموح بها فقط؛ لم يُستدعَ نموذج، ولا تم إنشاء استنتاجات أو احتمال معاير. لم تُسترجع مراجع مستقلة.'
+                  : 'مستوى الثقة تقدير ذاتي من النموذج وليس احتمالاً معايراً. لم تُسترجع مراجع أو استشهادات مستقلة لهذا التحليل.'}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-[#E5E7EB]">
                 مبرر تقدير الثقة: {event.aiAnalysisQuality.confidenceRationale}
@@ -216,7 +220,7 @@ export default function EventDetailInspector({
               {event.aiAnalysisQuality.inferences.length > 0 && (
                 <div className="mt-3">
                   <div className="text-[11px] font-semibold text-[#C4B5FD]">
-                    استنتاجات النموذج — تحتاج إلى تحقق
+                    {event.aiAnalysisQuality.confidenceMethod === 'deterministic_rules_not_a_probability' ? 'حقول منقولة من المدخلات — تحتاج إلى تحقق' : 'استنتاجات النموذج — تحتاج إلى تحقق'}
                   </div>
                   <ul className="mt-1 list-disc space-y-1 pr-4 text-xs leading-relaxed text-[#CBD5E1]">
                     {event.aiAnalysisQuality.inferences.map((item, index) => (
