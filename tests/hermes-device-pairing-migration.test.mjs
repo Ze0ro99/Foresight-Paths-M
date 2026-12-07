@@ -42,7 +42,7 @@ test("pairing codes remain private and enforce expiry, uniqueness, and device ca
 
 test("the signed-heartbeat RPC is rate-limited and cannot award PFO or run compute", () => {
   assert.match(migration, /function public\.record_hermes_runtime_heartbeat/i);
-  assert.match(migration, /'heartbeat', 0, [\s\S]*?'device_signature_only', 'not_rewardable'/i);
+  assert.match(migration, /'heartbeat', 0,[\\s\\S]*?'device_signature_only', 'not_rewardable'/i);
   assert.match(migration, /interval '1 minute'/i);
   assert.match(migration, /'pfo_awarded', 0/i);
   assert.doesNotMatch(migration, /hermes_reward_ledger|program_enabled\s*=\s*true|settle_hermes_attested_receipt/i);
