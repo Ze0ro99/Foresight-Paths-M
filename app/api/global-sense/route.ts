@@ -35,7 +35,7 @@ async function persistHazards(
       headers,
       body: JSON.stringify({ p_source_key: sourceKey, p_min_interval_seconds: 90 }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(2000),
     });
     if (!claim.ok) return 'unavailable';
     if (!(await claim.json())) return 'rate_limited';
@@ -45,7 +45,7 @@ async function persistHazards(
       headers,
       body: JSON.stringify({ p_source_key: sourceKey, p_rows: rows }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return 'write_failed';
     return `persisted:${await response.json() as number}`;
@@ -146,14 +146,14 @@ export async function GET() {
   const cacheKeyKind = cacheKey ? getSupabaseServerKeyKind(cacheKey) : 'missing';
   const cacheReady = Boolean(cacheBase && cacheKey &&
     (cacheKeyKind === 'secret_key' || cacheKeyKind === 'legacy_service_role_jwt'));
-  const cachedRows = (!usgsAvailable || !eonetAvailable) && cacheReady
-    ? await fetchCachedHazards({
+  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable) && cacheReady
+    ? fetchCachedHazards({
       baseUrl: cacheBase!,
       headers: getSupabaseServerHeaders(cacheKey!),
       maxAgeMs: CACHE_MAX_AGE_MS,
       timeoutMs: 1500,
     })
-    : [];
+    : Promise.resolve([]);
   const fallbackRows = cachedRows.filter((row) =>
     (row.sourceKey === 'usgs-earthquakes' && !usgsAvailable) ||
     (row.sourceKey === 'nasa-eonet' && !eonetAvailable));
@@ -180,10 +180,13 @@ export async function GET() {
   const observedAt = new Date().toISOString();
   const usgsRows = toUsgsHazardPersistenceRows(liveSignals, observedAt);
   const eonetRows = toEonetHazardPersistenceRows(liveSignals, observedAt);
-  const persistence = await Promise.all([
+  const persistencePromise = Promise.all([
     persistHazards('usgs-earthquakes', usgsRows),
     persistHazards('nasa-eonet', eonetRows),
   ]);
+  // Cache reads and persistence writes are concurrent so the 10-second route
+  // budget is not consumed by serial provider + cache + database waits.
+  const [cachedRows, persistence] = await Promise.all([cachedRowsPromise, persistencePromise]);
 
   const usgsServed = usgsAvailable || cachedUsgsCount > 0;
   const eonetServed = eonetAvailable || cachedEonetCount > 0;
