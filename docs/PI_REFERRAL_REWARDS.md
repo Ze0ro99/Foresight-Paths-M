@@ -11,7 +11,7 @@
 
 ## Implementation
 
-- Migration: `supabase/migrations/202612080001_pi_referral_rewards.sql`
+- Migration: `supabase/migrations/20261207224000_pi_referral_rewards.sql`
 - Private ledgers: `pi_referral_profiles`, `pi_referrals`, `pi_referral_rewards`
 - Service-role-only RPCs: `register_pi_referral_user`, `get_pi_referral_dashboard`, and `award_pi_referral_milestones`
 - App endpoints: `GET/POST /api/pi/referrals`
