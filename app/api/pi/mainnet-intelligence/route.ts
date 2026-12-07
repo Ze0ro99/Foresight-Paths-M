@@ -10,15 +10,19 @@ type TableRead<T> = { name: string; rows: T[] } | { name: string; error: string 
 
 async function readTable<T>(base: string, key: string, name: string, select: string, order: string, limit: number): Promise<TableRead<T>> {
   const params = new URLSearchParams({ select, order, limit: String(limit) });
-  const response = await fetch(`${base}/rest/v1/${name}?${params.toString()}`, {
-    headers: { apikey: key, Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(6000),
-  });
-  if (!response.ok) return { name, error: `HTTP_${response.status}` };
-  const rows = await response.json().catch(() => null);
-  if (!Array.isArray(rows)) return { name, error: 'INVALID_RESPONSE' };
-  return { name, rows: rows as T[] };
+  try {
+    const response = await fetch(`${base}/rest/v1/${name}?${params.toString()}`, {
+      headers: { apikey: key, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return { name, error: `HTTP_${response.status}` };
+    const rows = await response.json().catch(() => null);
+    if (!Array.isArray(rows)) return { name, error: 'INVALID_RESPONSE' };
+    return { name, rows: rows as T[] };
+  } catch {
+    return { name, error: 'UPSTREAM_UNAVAILABLE' };
+  }
 }
 
 export async function GET() {
