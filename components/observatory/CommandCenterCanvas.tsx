@@ -61,7 +61,7 @@ const SOURCE_MATCHERS: Record<ObservatorySourceKey, string[]> = {
 };
 
 const COPY: Record<AppLocale, {
-  eyebrow: string; title: string; subtitle: string; refresh: string; export: string;
+  eyebrow: string; title: string; subtitle: string; refresh: string; export: string; exportMarkdown: string;
   signedIn: string; premium: string; active: string; inactive: string; signInToView: string;
   hermes: string; notPaired: string; localCompute: string; localComputeNote: string;
   focus: string; coverage: string; noCoverage: string; records: string; evidence: string;
