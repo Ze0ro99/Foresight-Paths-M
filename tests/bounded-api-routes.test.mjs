@@ -40,9 +40,12 @@ test('public health route exposes service states without environment or credenti
   assert.match(route, /getCompletedMainnetPaymentEvidence/);
   assert.match(route, /mainnet_u2a_payment_recorded/);
   assert.match(route, /manual_monthly_pass_with_completed_record/);
+  assert.match(route, /u2aUserWalletSignature: paymentsReady \? 'required_at_checkout' : 'unavailable'/);
   assert.match(route, /a2u: 'disabled'/);
   assert.match(route, /signing: 'disabled'/);
+  assert.match(route, /signingScope: 'server_side_a2u_only'/);
   assert.match(route, /transfers: 'disabled'/);
+  assert.match(route, /Pioneer to authorize and sign in Pi Wallet/);
   assert.match(route, /x402Settlement: 'disabled'/);
   assert.doesNotMatch(route, /missingRequirements|supabaseServerKeyKind|PI_APP_SESSION_SECRET|PI_APP_VALIDATION_KEY/);
 });

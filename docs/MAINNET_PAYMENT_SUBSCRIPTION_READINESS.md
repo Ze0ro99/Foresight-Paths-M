@@ -111,3 +111,51 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 - Platform API: https://developers.minepi.com/docs/api-reference/Platform
 - Mainnet launch: https://developers.minepi.com/docs/build-first-app/Launch
 - Production app access and real transaction test: https://developers.minepi.com/docs/build-first-app/Production
+
+
+## Latest live audit — 2026-12-07 (UTC)
+
+This section supersedes older aggregate counts and deployment references in the historical snapshots above. It records the current state checked against the production project and the deployed Vercel release.
+
+### Payment authority and application records
+
+- Pi Network's blockchain is the authoritative record of Pi value transfer. The Vercel application is the API/UI layer; it is not a second financial ledger.
+- Supabase retains the minimum private receipt references and entitlement state needed to bind a Pi-confirmed payment to the authenticated Pioneer and to enforce idempotency. These records do not replace or override the Pi blockchain.
+- The current Mainnet U2A path remains the app-defined **0.0001 Pi / 30-day** pass with manual renewal. The Pioneer signs the payment in Pi Browser / Pi Wallet; the backend reads and verifies the Pi Platform payment before granting service access.
+- Live aggregate checks on 2026-12-07 found **6 completed Mainnet Pi payment receipts**, **6 active unexpired entitlements**, and **8 payment intents**: 6 completed and 2 still approved but not completed. All 6 active entitlements link to a matching completed receipt for the same Pioneer, with the expected Mainnet network, `monthly-30d` plan and 1,000-stroop amount; all 6 linked transaction IDs are distinct. The two approved-but-incomplete intents are not receipts and do not grant entitlement.
+- A production retry check was run inside an explicit transaction and rolled back. Replaying an already completed payment returned `was_granted=false` and `expiry_unchanged=true`; replaying its completed payment intent returned `idempotent=true`. No entitlement or payment record was changed by these checks.
+- Keep the single approved-but-not-completed intent for normal Pi reconciliation. Do not infer settlement from an approval callback, create a second charge to replace it, or manually add subscription days.
+
+### Sender address and coin provenance
+
+- The Pi Platform `PaymentDTO` exposes `from_address`, `to_address`, `direction`, `network`, `transaction.txid` and transaction-verification status. The verified `from_address` identifies the sending wallet for that payment.
+- A sender address does **not** prove whether the individual Pi units in that wallet were mined, migrated, purchased from an exchange, or received from another Pioneer. Pi is fungible; a payment DTO does not attach a per-unit acquisition history.
+- A separately maintained, evidence-based address-label list may identify a direct sender as a known exchange or service wallet, with source, date and confidence. Such a label is wallet-level intelligence, not proof of the origin of every Pi unit. Unknown addresses must remain unclassified.
+- Do not reject a valid Pi payment, alter its service price, reduce its entitlement, or deny a feature solely because the sender is suspected to be an exchange. Apply identical Pi-denominated service rules to every verified payment; use any supported address intelligence for transparent risk review only.
+
+### Native recurring subscriptions
+
+- Pi's current official Subscription-contract guides still mark the feature **Testnet-only on contract v1** and state that v1 will be replaced before Mainnet. The replacement requires services to be registered again and subscribers to subscribe again. It is not safe to turn this Testnet contract on for this Mainnet app or migrate existing Pioneers to it.
+- Native auto-renewal is not a background debit that happens by itself: the merchant must call `process` for due renewals. Pi documents browser-side merchant signing for each batch and a server-side option that requires the merchant wallet's secret seed. Foresight Paths must not store a wallet seed in Vercel, Supabase, GitHub, Hermes, SoloHost or a client bundle.
+- Keep the current Mainnet one-time U2A pass and all existing Pioneer expiry timestamps unchanged. Do not create a new native recurring service on Mainnet, change the existing plan ID, ask existing subscribers to re-subscribe, or pre-authorize any allowance until Pi publishes the Mainnet contract/SDK and the app's own service registration is verified.
+- When Pi releases the supported Mainnet contract, implement a separate, opt-in migration path: service registration in the Developer Portal, Pioneer wallet signature, server-side contract-state verification, clear allowance/period disclosure, cancellation and extension controls, bounded merchant processing, idempotent reconciliation and a no-double-charge recovery path. Existing one-time subscribers remain on their original paid-through dates unless they separately consent to a new subscription.
+
+Official references checked 2026-12-07:
+- Pi Platform API PaymentDTO: https://developers.minepi.com/docs/api-reference/Platform
+- Subscription overview: https://developers.minepi.com/docs/subscriptions/Overview
+- Subscription implementation and core methods: https://developers.minepi.com/docs/subscriptions/Implementation
+- Subscription additional methods: https://developers.minepi.com/docs/subscriptions/AdditionalMethods
+- Mainnet launch and Outgoing Wallet eligibility: https://developers.minepi.com/docs/build-first-app/Launch
+- Advanced A2U payments: https://developers.minepi.com/docs/accept-payment/PaymentsAdvanced
+
+### Wallet transfer and payout boundary
+
+- Incoming U2A payments and outgoing A2U payments are separate capabilities and use separate wallet approvals. A verified Incoming Wallet does not authorize payouts.
+- Pi's Mainnet launch documentation requires a separate Outgoing Wallet application for A2U and describes Mainnet access as limited to selected apps; the Advanced Payments page still labels A2U Testnet-only. Until this specific app's Mainnet eligibility and Outgoing Wallet approval are confirmed in the Developer Portal, keep A2U payouts, withdrawals and automated wallet transfers disabled.
+- No wallet seed, passphrase, signing secret, A2U payout, transfer, or new Mainnet payment was requested or used for this audit.
+
+### Current deployment and data-safety state
+
+- Supabase project `foresight-paths-mainnet` remains `ACTIVE_HEALTHY` (Postgres 17.12).
+- Vercel Production remains `READY` on Mainnet commit `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`; PR #149 has not been merged or deployed. Its only runtime change adds explicit health metadata distinguishing the Pioneer-signed U2A checkout from disabled app-side A2U/server signing. It does not change checkout, payment validation, entitlements, wallet operations, feature flags, environment variables, plan, domain, or production deployment.
+- No Supabase schema, policy, Edge Function, payment, intent, entitlement or wallet-balance data was changed.
