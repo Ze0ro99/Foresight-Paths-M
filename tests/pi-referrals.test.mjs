@@ -18,6 +18,8 @@ test('referral database migration is private, idempotent and awards one 30-day m
   assert.match(sql, /alter table public\.pi_referrals enable row level security/i);
   assert.match(sql, /revoke all on table public\.pi_referrals from public, anon, authenticated/i);
   assert.match(sql, /grant execute on function public\.register_pi_referral_user\(text, text\) to service_role/i);
+  assert.equal((sql.match(/security invoker/gi) ?? []).length, 3);
+  assert.doesNotMatch(sql, /security definer/i);
   assert.match(sql, /grant execute on function public\.get_pi_referral_dashboard\(text\) to service_role/i);
 });
 
