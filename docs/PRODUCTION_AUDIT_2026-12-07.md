@@ -14,6 +14,25 @@ This is an evidence snapshot, not a claim that every external provider, Pi Brows
 - The Vercel runtime-error summary returned no runtime errors in its selected 24-hour window. The Hobby-plan runtime-log query could not return the requested one-hour window because the retention window was exceeded; that query failure is not evidence that no request logs exist.
 - The deployed Vercel file tree includes `out/api/mcp` and `out/portals/command-center`. The MCP entry is present in the production deployment output, but file presence alone does not prove a live protocol exchange.
 
+
+## Direct production HTTP checks — 7 December 2026, 20:58–20:59 UTC
+
+A fresh Vercel deployment fetch was performed against the canonical hostname. The following GET requests returned HTTP 200:
+
+- `/` — application homepage.
+- `/portals/command-center` — Command Center page.
+- `/api/health` — `operational_with_restricted_features`. Application service is `ok`; Pi identity, data backend, and AI integration are configured but not runtime-verified by this diagnostic; source availability varies.
+- `/api/news` — `status=ok`, `coverage=partial`, and `persistence=served_cache` at the check time. Conflict and energy had no returned articles in that response; an HTTP 200 does not imply complete news coverage.
+- `/api/intelligence/overview` — `status=connected`.
+- `/api/global-sense` — `status=ok`, `dataMode=live`, `coverage=partial`; USGS and NASA EONET reported live status, with 8 USGS and 6 EONET records in the response.
+- `/api/pi/feature-readiness` — HTTP 200. Pi identity and session are configured, but identity runtime verification remains false. U2A diagnostics report checkout enabled, a recorded Mainnet payment, and `livePiBrowserTransactionVerified=true` based on private server-ledger evidence. This does not prove the current visitor's identity or session. The monthly pass remains a one-time 30-day purchase with manual renewal; native recurring billing is false. Micro-economy live balances, transfers, and Pi top-ups remain disabled.
+
+The MCP endpoint was also fetched with GET and returned HTTP 405 with `Allow: POST, OPTIONS` and the body explaining that the stateless endpoint uses Streamable HTTP POST. This is the expected method response and confirms routing/method handling, **not** a successful MCP POST, protocol negotiation, tool-list response, or tool invocation. The live POST smoke remains unverified.
+
+## External Cloudflare Git check
+
+The external `Workers Builds: foresight-paths-m` check failed on this documentation-only PR. The same check also failed on PR #151's application branch and on the current main commit, while the relevant Mainnet CI and Vercel Production deployment checks succeeded. This is a pre-existing Cloudflare Git integration check failure, not evidence that this documentation-only commit changed the Worker. Its detailed Cloudflare build log requires access to the Cloudflare dashboard; the check was not bypassed or represented as passing. The separate Cloudflare backup deployment workflow #168 had previously completed successfully, but that workflow is not the same check or service.
+
 ## MCP production boundary
 
 The deployed source defines a stateless Streamable HTTP POST endpoint at `/api/mcp`. It advertises exactly eight read-only tools:
@@ -29,7 +48,7 @@ The deployed source defines a stateless Streamable HTTP POST endpoint at `/api/m
 
 The route reads public Supabase datasets using the publishable key, limits request bodies, rate-limits tool calls, and explicitly states that payments, signing, transfers, agent execution, and contract deployment are not available through MCP.
 
-**Live smoke status in this audit: not independently confirmed.** The repository contains a scheduled, secretless smoke workflow and `npm run smoke:mcp`; the script negotiates the MCP protocol, pings the server, checks the exact eight-tool allowlist and read-only annotations, then calls `get_source_status`. In this execution session, direct POST verification could not complete because the network resolver returned a DNS resolution error. No successful current scheduled-run record was obtained through the available GitHub read interface. Do not report the live MCP smoke as passing until that workflow or an equivalent external POST test reports success.
+**Live POST smoke status: not independently confirmed.** The repository contains a scheduled, secretless smoke workflow and `npm run smoke:mcp`; the script negotiates the MCP protocol, pings the server, checks the exact eight-tool allowlist and read-only annotations, then calls `get_source_status`. The direct GET check returned the expected HTTP 405 because this endpoint accepts POST. No successful current scheduled-run record was obtained through the available GitHub read interface. Do not report the live MCP POST smoke as passing until that workflow or an equivalent external POST test reports success.
 
 Workflow definition: `.github/workflows/hermes-mcp-production-smoke.yml`.
 
@@ -71,10 +90,10 @@ The deployed `hermes-runtime` function supports one-time code pairing and signed
 ## Owner-side and device-side gates not completed by this audit
 
 1. In Pi Developer Portal, confirm the existing registered Mainnet app uses `https://foresight-paths-mainnet.vercel.app`. Do not create a duplicate app.
-2. Compare the deployed root `/validation-key.txt` response with the private validation key issued in the existing Portal. CI confirmed route availability in the deployment smoke flow, not equality with the owner's Portal value.
+2. Compare the deployed root `/validation-key.txt` response with the private validation key issued in the existing Portal. A successful HTTP/route check does not prove equality with the owner's Portal value.
 3. Open the app in Pi Browser and test native Pi sign-in, sign-out, mobile layout, Arabic RTL, Command Center interactions, and Canvas/Markdown exports.
 4. On a disposable Pi Desktop profile, validate the exact Hermes SoloHost package lifecycle: install, local dashboard authentication, provider response, Foresight MCP connection, workspace persistence after restart, uninstall, and reinstall. Prior package-validator CI does not replace this real device test.
-5. Obtain a green current live MCP smoke run before describing the production MCP exchange as verified.
+5. Obtain a green current live MCP POST smoke run before describing the production MCP exchange as verified.
 
 The Pi Browser and SoloHost steps require the owner's Pi account/device and cannot be completed from this server-side audit session.
 
