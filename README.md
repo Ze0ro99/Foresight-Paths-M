@@ -232,3 +232,8 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 ## License
 
 See the repository's license file. Pi Network, Pi, and related trademarks remain the property of their respective owners.
+
+
+## Local-first Obsidian-compatible knowledge workspace
+
+The repository now includes an offline JSON Canvas 1.0 builder/validator, original PioneerVault templates, and Foresight-authored Obsidian agent skills. See [the Pi/Obsidian integration policy](docs/OBSIDIAN_PI_INTEGRATION.md), [the staged implementation roadmap](docs/obsidian/INTEGRATION_PLAN.md), and [the upstream/license manifest](external/obsidian-tools/UPSTREAMS.md). This foundation exports draft documents only; it does not execute note content, install plugins, enable cloud sync, or claim Pi distributed compute is live.
