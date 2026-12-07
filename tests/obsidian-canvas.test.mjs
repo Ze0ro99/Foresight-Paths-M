@@ -114,6 +114,10 @@ test('Canvas export is valid JSON Canvas text-node and edge structure', () => {
     assert.ok(['top', 'right', 'bottom', 'left'].includes(edge.toSide));
   }
   assert.ok(ids.has('map-focus'));
+  const hermesNode = parsed.nodes.find((item) => item.id === 'hermes-local');
+  assert.match(hermesNode.text, /Active agents: Not available/);
+  assert.match(hermesNode.text, /Draft contracts: Not available/);
+  assert.match(hermesNode.text, /PFO balance \(read-only\): Not available/);
 });
 
 test('identical telemetry creates a deterministic canvas graph', () => {

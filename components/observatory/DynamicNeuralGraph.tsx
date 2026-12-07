@@ -165,7 +165,12 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
         <Link href="/portals/agent-contract-studio" className="group rounded-xl border border-white/10 bg-white/[0.035] p-3 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06]">
           <div className="flex items-center justify-between"><Network className="h-4 w-4 text-violet-200" /><ArrowUpRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-white" /></div>
           <p className="mt-2 text-xs font-semibold text-white">{ar ? 'استوديو الوكلاء والعقود' : 'Agent & contract studio'}</p>
-          <p className="mt-1 text-[10px] text-slate-400">{ar ? 'مسودات ومراجعة بشرية' : 'Drafts and human review'}</p>
+          <p className="mt-1 text-[10px] text-slate-400">
+            {ar ? 'الوكلاء النشطون' : 'Active agents'}: {telemetry.metricAvailability.activeAgents === 'available' ? telemetry.metrics.activeAgents : '—'}
+            <span className="px-1">·</span>
+            {ar ? 'مسودات العقود' : 'Contract drafts'}: {telemetry.metricAvailability.draftContracts === 'available' ? telemetry.metrics.draftContracts : '—'}
+          </p>
+          <p className="mt-1 text-[10px] text-slate-500">{ar ? 'المسودات تتطلب مراجعة بشرية' : 'Drafts require human review'}</p>
         </Link>
         <Link href="/portals/agent-marketplace" className="group rounded-xl border border-white/10 bg-white/[0.035] p-3 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06]">
           <div className="flex items-center justify-between"><Store className="h-4 w-4 text-violet-200" /><ArrowUpRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-white" /></div>

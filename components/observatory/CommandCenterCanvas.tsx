@@ -64,6 +64,7 @@ const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; refresh: string; export: string; exportMarkdown: string;
   signedIn: string; premium: string; active: string; inactive: string; signInToView: string;
   hermes: string; notPaired: string; localCompute: string; localComputeNote: string;
+  pfoBalance: string; readOnlyUnavailable: string;
   focus: string; coverage: string; noCoverage: string; records: string; evidence: string;
   documented: string; disputed: string; symbolic: string; analysisLabel: string;
   saved: string; exportFailed: string; loading: string; localNotice: string;
@@ -75,6 +76,7 @@ const COPY: Record<AppLocale, {
     premium: 'عضوية Premium', active: 'نشطة', inactive: 'غير نشطة أو غير مثبتة',
     signInToView: 'سجّل الدخول عبر Pi لعرض حالة العضوية الخاصة بك.',
     hermes: 'Hermes المحلي', notPaired: 'غير مقترن', localCompute: 'المعالجة المحلية',
+    pfoBalance: 'رصيد PFO', readOnlyUnavailable: 'غير متاح للقراءة الموثوقة حالياً',
     localComputeNote: 'المؤشرات مشتقة داخل المتصفح. لا يتم إرسال محتوى الرسم إلى نموذج خارجي.',
     focus: 'التركيز على حدث الخريطة', coverage: 'تغطية البيانات',
     noCoverage: 'لم ترد ملاحظة تغطية إضافية.', records: 'سجلات متاحة',
@@ -90,6 +92,7 @@ const COPY: Record<AppLocale, {
     premium: 'Premium membership', active: 'Active', inactive: 'Inactive or unverified',
     signInToView: 'Sign in with Pi to view your private membership status.',
     hermes: 'Local Hermes', notPaired: 'Not paired', localCompute: 'Local computation',
+    pfoBalance: 'PFO balance', readOnlyUnavailable: 'No verified read-only source is connected',
     localComputeNote: 'Indicators are derived in the browser. Graph content is not sent to an external model.',
     focus: 'Focus on Map Event', coverage: 'Data coverage',
     noCoverage: 'No additional coverage note was returned.', records: 'Available records',
@@ -105,6 +108,7 @@ const COPY: Record<AppLocale, {
     premium: 'Adhésion Premium', active: 'Active', inactive: 'Inactive ou non vérifiée',
     signInToView: 'Connectez-vous avec Pi pour consulter votre statut privé.',
     hermes: 'Hermes local', notPaired: 'Non associé', localCompute: 'Calcul local',
+    pfoBalance: 'Solde PFO', readOnlyUnavailable: 'Aucune source en lecture seule vérifiée',
     localComputeNote: 'Les indicateurs sont calculés dans le navigateur, sans modèle externe.',
     focus: 'Centrer sur l’événement', coverage: 'Couverture des données',
     noCoverage: 'Aucune note de couverture supplémentaire.', records: 'Enregistrements disponibles',
@@ -120,6 +124,7 @@ const COPY: Record<AppLocale, {
     premium: 'Keanggotaan Premium', active: 'Aktif', inactive: 'Tidak aktif atau belum diverifikasi',
     signInToView: 'Masuk dengan Pi untuk melihat status keanggotaan pribadi.',
     hermes: 'Hermes lokal', notPaired: 'Belum dipasangkan', localCompute: 'Komputasi lokal',
+    pfoBalance: 'Saldo PFO', readOnlyUnavailable: 'Sumber baca-saja terverifikasi belum tersedia',
     localComputeNote: 'Indikator dihitung di browser tanpa model eksternal.',
     focus: 'Fokus pada peristiwa peta', coverage: 'Cakupan data',
     noCoverage: 'Tidak ada catatan cakupan tambahan.', records: 'Catatan tersedia',
@@ -135,6 +140,7 @@ const COPY: Record<AppLocale, {
     premium: 'Thành viên Premium', active: 'Đang hoạt động', inactive: 'Không hoạt động hoặc chưa xác minh',
     signInToView: 'Đăng nhập Pi để xem trạng thái thành viên riêng tư.',
     hermes: 'Hermes cục bộ', notPaired: 'Chưa ghép nối', localCompute: 'Tính toán cục bộ',
+    pfoBalance: 'Số dư PFO', readOnlyUnavailable: 'Chưa có nguồn chỉ đọc đã xác minh',
     localComputeNote: 'Chỉ số được tính trong trình duyệt, không gửi tới mô hình bên ngoài.',
     focus: 'Tập trung sự kiện bản đồ', coverage: 'Phạm vi dữ liệu',
     noCoverage: 'Không có ghi chú phạm vi bổ sung.', records: 'Bản ghi khả dụng',
@@ -596,6 +602,7 @@ export default function CommandCenterCanvas({
               <p className="text-xs font-semibold text-amber-100">{copy.premium}</p>
               <p className="mt-2 text-sm font-bold text-white">{membership.active ? copy.active : copy.inactive}</p>
               {membership.expiresAt && <p className="mt-1 text-[10px] text-slate-400">{new Date(membership.expiresAt).toLocaleDateString(locale)}</p>}
+              <p className="mt-2 text-[10px] text-amber-100/80">{copy.pfoBalance}: {copy.readOnlyUnavailable}</p>
               <p className="mt-1 text-[10px] text-amber-100/60">{copy.signedIn}</p>
             </article>
           )}

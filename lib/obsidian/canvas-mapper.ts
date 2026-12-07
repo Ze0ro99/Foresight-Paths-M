@@ -283,7 +283,14 @@ export function exportToObsidianJsonCanvas(
       id: 'hermes-local',
       x: 780,
       label: '# Hermes local\n\nPaired: ' + (telemetry.piNetwork.hermesPaired ? 'Yes' : 'No')
-        + '\nCompute: ' + telemetry.piNetwork.localModel,
+        + '\nCompute: ' + telemetry.piNetwork.localModel
+        + '\nActive agents: ' + (telemetry.metricAvailability.activeAgents === 'available'
+          ? String(telemetry.metrics.activeAgents) : 'Not available')
+        + '\nDraft contracts: ' + (telemetry.metricAvailability.draftContracts === 'available'
+          ? String(telemetry.metrics.draftContracts) : 'Not available')
+        + '\nPFO balance (read-only): ' + (telemetry.metricAvailability.pfoBalanceReadOnly === 'available'
+          ? safeNumber(telemetry.metrics.pfoBalanceReadOnly, 7) + ' PFO'
+          : 'Not available'),
     },
   ];
 
