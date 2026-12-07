@@ -7,6 +7,7 @@ import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudi
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { persistPiAnalysisHistory } from '@/lib/pi-private-analysis-history.mjs';
+import { buildDeterministicEventAnalysisFallback, DETERMINISTIC_RULES_MODEL } from '@/lib/deterministic-event-analysis.mjs';
 import {
   AppLocale,
   LiveEvent,
@@ -185,18 +186,53 @@ export async function POST(req: NextRequest) {
   }
 
   const locale = parseLocale(body.locale);
-  const apiKey = process.env.GEMINI_API_KEY;
+  const respondWithDeterministicFallback = async () => {
+    const fallback = buildDeterministicEventAnalysisFallback({
+      event: body.event,
+      contextEvents,
+      locale,
+    });
+    const generatedAtUtc = new Date().toISOString();
+    const analysisQuality = buildAiAnalysisQuality(fallback.analysis.evidenceAssessment, {
+      model: DETERMINISTIC_RULES_MODEL,
+      generatedAtUtc,
+      source: fallback.source,
+      confidenceMethod: 'deterministic_rules_not_a_probability',
+    });
+    let history = { saved: false, generatedAt: null as string | null, expiresAt: null as string | null };
+    if (mode === 'analyze') {
+      try {
+        const saved = await persistPiAnalysisHistory({
+          uid: session.uid,
+          mode,
+          model: DETERMINISTIC_RULES_MODEL,
+          rawBody,
+          analysis: fallback.analysis,
+        });
+        history = {
+          saved: saved.saved,
+          generatedAt: saved.generatedAt ?? null,
+          expiresAt: saved.expiresAt ?? null,
+        };
+      } catch {
+        // The deterministic response remains useful when optional history storage is unavailable.
+      }
+    }
+    return NextResponse.json({
+      status: 'ok',
+      mode: 'deterministic_fallback',
+      model: DETERMINISTIC_RULES_MODEL,
+      analysis: fallback.analysis,
+      analysisQuality,
+      note: fallback.note,
+      history,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  };
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return NextResponse.json(
-      {
-        status: 'not_ready',
-        error:
-          locale === 'ar'
-            ? 'ميزة التحليل بالذكاء الاصطناعي غير مهيأة بعد: يجب ضبط GEMINI_API_KEY في بيئة الخادم.'
-            : 'AI analysis is not configured yet. Set GEMINI_API_KEY in the server environment.',
-      },
-      { status: 503 }
-    );
+    console.warn('Gemini key unavailable; deterministic event analysis fallback returned');
+    return await respondWithDeterministicFallback();
   }
 
   const model = getGeminiModel();
@@ -437,15 +473,12 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
 
     const rawText = response.text;
     if (!rawText) {
-      return NextResponse.json(
-        { error: 'The analysis model returned an empty response.' },
-        { status: 502 }
-      );
+      throw new Error('Gemini returned an empty analysis response.');
     }
 
     const parsed = JSON.parse(rawText);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return NextResponse.json({ error: 'Gemini returned an invalid analysis object.' }, { status: 502 });
+      throw new Error('Gemini returned an invalid analysis object.');
     }
     const analysis = parsed as Record<string, unknown>;
     const analysisQuality = buildAiAnalysisQuality(analysis.evidenceAssessment, {
@@ -477,21 +510,11 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';
     const httpStatus = getGeminiErrorStatus(err);
-    console.error('Gemini analysis request failed', { model, errorName, httpStatus });
-    const code = httpStatus === 402
-      ? 'AI_PROVIDER_QUOTA_EXHAUSTED'
-      : httpStatus === 429
-        ? 'AI_PROVIDER_RATE_LIMITED'
-        : 'AI_PROVIDER_UNAVAILABLE';
-    return NextResponse.json(
-      {
-        status: 'upstream_error',
-        code,
-        error: locale === 'ar'
-          ? 'تعذر إتمام التحليل عبر Gemini حالياً. يمكنك متابعة العمل بالتحليل المحلي الحتمي دون اعتباره تحليلاً مولداً بالذكاء الاصطناعي.'
-          : 'Gemini is temporarily unavailable. You can continue with local deterministic analysis; it is not AI-generated.',
-      },
-      { status: 502 }
-    );
+    console.error('Gemini analysis request failed; deterministic fallback returned', {
+      model,
+      errorName,
+      httpStatus,
+    });
+    return await respondWithDeterministicFallback();
   }
 }
