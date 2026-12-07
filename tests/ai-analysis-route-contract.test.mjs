@@ -62,7 +62,8 @@ test('Pi-authenticated event analysis falls back to explicit deterministic rules
   assert.match(route, /Gemini analysis request failed; deterministic fallback returned/);
   assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('respondWithDeterministicFallback'));
   assert.match(route, /mode: 'deterministic_fallback'/);
-  assert.match(workspace, /payload\.mode === 'deterministic_fallback'[\s\S]*setApiError[\s\S]*return;/);
+  assert.match(workspace, /payload\.mode === 'deterministic_fallback'[\s\S]*setApiNotice[\s\S]*return;/);
+  assert.match(workspace, /role="status"[\s\S]*apiNotice/);
   const simulationHandler = workspace.slice(workspace.indexOf('const handleSimulateAiEvent'));
   assert.ok(simulationHandler.indexOf("payload.mode === 'deterministic_fallback'") < simulationHandler.indexOf("const nextSequence = events.length + 1"));
 });
