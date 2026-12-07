@@ -23,7 +23,7 @@ test("runtime has no task execution path and SQL keeps liveness non-rewardable",
  const sql=await readFile(new URL("../supabase/migrations/20261207101500_hermes_device_pairing_and_signed_heartbeat.sql",import.meta.url),"utf8");
  assert.match(edge,/verifyEd25519Heartbeat/);assert.match(edge,/record_hermes_runtime_heartbeat/);assert.match(edge,/computeUnits:0/);assert.doesNotMatch(edge,/record_hermes_runtime_receipt/);
  assert.doesNotMatch(edge,/task_completed|task_progress/);assert.match(sql,/consumed_at/);assert.match(sql,/interval '1 minute'/);
- assert.match(sql,/hashtextextended/);assert.match(sql,/revoke all on function public\.consume_hermes_device_pairing_code[\s\S]*from public,\\s*anon,\\s*authenticated/i);
+ assert.match(sql,/hashtextextended/);assert.match(sql,/revoke all on function public\.consume_hermes_device_pairing_code[\s\S]*from public,\s*anon,\s*authenticated/i);
  assert.match(sql,/grant execute on function public\.consume_hermes_device_pairing_code[\s\S]*to service_role/i);
  assert.doesNotMatch(sql,/set program_enabled\s*=\s*true/i);
 });
