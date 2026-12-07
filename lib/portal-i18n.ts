@@ -92,6 +92,13 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Keanggotaan premium', description: 'Pembayaran satu kali di Pi Mainnet: 0.0001 Pi untuk 30 hari, dengan perpanjangan manual. Akses diaktifkan hanya setelah Pi Platform menyelesaikan pembayaran dan server memverifikasinya.' },
     vi: { title: 'Thành viên cao cấp', description: 'Thanh toán một lần trên Pi Mainnet: 0,0001 Pi trong 30 ngày, gia hạn thủ công. Quyền truy cập chỉ được kích hoạt sau khi Pi Platform hoàn tất và máy chủ xác minh thanh toán.' },
   },
+  'pi-mainnet-observatory': {
+    en: { title: 'Pi Mainnet chain observatory', description: 'Read public Mainnet ledgers, transactions and operations; review indexed activity, evidence-linked analysis, and draft-only agent and contract ideas.' },
+    ar: { title: 'مرصد سلسلة Pi الرئيسية', description: 'اقرأ دفاتر ومعاملات وعمليات Mainnet العامة، وراجع النشاط المفهرس والتحليلات المرتبطة بالأدلة ومسودات الوكلاء والعقود.' },
+    fr: { title: 'Observatoire de la chaîne Pi Mainnet', description: 'Consultez les registres, transactions et opérations publics de Mainnet, ainsi que les analyses et brouillons d’agents et de contrats.' },
+    id: { title: 'Observatorium rantai Pi Mainnet', description: 'Baca ledger, transaksi, dan operasi Mainnet publik; tinjau aktivitas, analisis berbasis bukti, serta draf agen dan kontrak.' },
+    vi: { title: 'Đài quan sát chuỗi Pi Mainnet', description: 'Đọc sổ cái, giao dịch và thao tác Mainnet công khai; xem hoạt động, phân tích dựa trên bằng chứng và bản nháp tác nhân, hợp đồng.' },
+  },
   'service-status': {
     en: { title: 'Service status', description: 'A transparent view of application, data, AI, Pi identity, and financial-feature readiness. Configuration is not the same as a successful live end-to-end test.' },
     ar: { title: 'حالة الخدمات', description: 'لوحة شفافة لحالة التطبيق والبيانات والذكاء الاصطناعي وهوية Pi وجاهزية الميزات المالية. وجود الإعدادات لا يعني نجاح اختبار تشغيلي كامل.' },
