@@ -518,6 +518,7 @@ export default function ResearchWorkspace() {
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
+      if (payload.mode === 'deterministic_fallback' && payload.note) setApiNotice(payload.note);
       const enriched = mergeAiAnalysisIntoEvent(baseEvent, payload.analysis, probabilities, payload.analysisQuality);
       setEvents((prev) => [...prev, enriched]);
       setSelectedItem({ kind: 'event', id: enriched.id });
@@ -553,6 +554,7 @@ export default function ResearchWorkspace() {
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
+      if (payload.mode === 'deterministic_fallback' && payload.note) setApiNotice(payload.note);
       const enriched = mergeAiAnalysisIntoEvent(target, payload.analysis, probabilities, payload.analysisQuality);
       setEvents((prev) =>
         prev.map((ev) => (ev.id === target.id ? enriched : ev))
