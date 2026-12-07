@@ -45,7 +45,7 @@ Create and maintain local PioneerVault documents compatible with Obsidian open f
 - No arbitrary network fetches, remote embed loading, auto-capture, archive extraction or browser automation.
 - No external file uploads, cloud backup, vault sharing or synchronization by default.
 - No changes to source registries, payment tables, user records or production databases.
-- Never put session tokens, credentials, wallet seeds, private keys or payment metadata in notes.
+- Never put secrets, session tokens, credentials, wallet seeds, private keys or payment metadata in notes.
 
 ## Local execution boundary
 
