@@ -18,12 +18,13 @@ test('normal CI workflow-run deployments skip docs, tests, and workflow-only cha
   assert.match(workflow, /vercel\.json\)/);
 });
 
-test('manual and scheduled retries force deployment only after exact successful Mainnet CI validation', () => {
-  assert.match(workflow, /GITHUB_EVENT_NAME.*schedule.*workflow_dispatch/s);
+test('manual production retries force deployment only after exact successful Mainnet CI validation', () => {
+  assert.match(workflow, /workflow_run:\s+workflows:/);
+  assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
   assert.ok(workflow.includes('Waiting for exact Mainnet CI'));
   assert.ok(workflow.includes('Production deploy blocked: exact Mainnet CI completed'));
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
-  assert.ok(workflow.includes("cron: '45 23 * * *'"));
+  assert.doesNotMatch(workflow, /^  schedule:/m);
 });
 
 
@@ -44,8 +45,10 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes('Preview blocked: exact-head Mainnet CI completed'));
 });
 
-test('main branch pushes remain distinct from opt-in or PR-scoped Preview deployments', () => {
-  assert.match(workflow, /^  push:\s+branches:\s+- main/m);
+test('main production deployment is triggered by successful CI completion, not duplicate push or scheduled builds', () => {
+  assert.match(workflow, /^  workflow_run:\s+workflows:/m);
+  assert.doesNotMatch(workflow, /^  push:/m);
+  assert.doesNotMatch(workflow, /^  schedule:/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));

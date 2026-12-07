@@ -1,9 +1,6 @@
 name: Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -29,8 +26,6 @@ on:
         options:
           - production
           - preview
-  schedule:
-    - cron: '45 23 * * *'
 
 permissions:
   contents: read
@@ -42,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
