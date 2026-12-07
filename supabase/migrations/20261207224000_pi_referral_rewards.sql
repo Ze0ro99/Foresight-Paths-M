@@ -123,6 +123,7 @@ select known.pi_uid,
     select owner_pi_uid from public.user_agents
   ) as known
  where known.pi_uid is not null
+   and length(btrim(known.pi_uid)) between 3 and 160
 on conflict (pi_uid) do nothing;
 
 alter table public.pi_referral_profiles enable row level security;
