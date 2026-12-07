@@ -69,7 +69,7 @@ test('reads only recent active source-attributed USGS and EONET cache rows', asy
   assert.ok(captured.options.signal instanceof AbortSignal);
   assert.ok(captured.url.pathname.endsWith('/rest/v1/hazard_events'));
   assert.equal(captured.url.searchParams.get('source_registry.source_key'), 'in.(usgs-earthquakes,nasa-eonet)');
-  assert.match(captured.url.searchParams.get('select'), /source_registry!hazard_events_source_id_fkey!inner\\(source_key\\)/);
+  assert.ok(captured.url.searchParams.get('select').includes('source_registry!hazard_events_source_id_fkey!inner(source_key)'));
   assert.equal(captured.url.searchParams.get('status'), 'in.(active,updated)');
 });
 
