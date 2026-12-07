@@ -64,7 +64,7 @@ services:
                 "provider": "custom",
                 "default": dmr_model,
                 "base_url": dmr_url.rstrip("/"),
-                "context_length": 65536,
+                "context_length": 8192,
                 "api_key": "docker-model-runner",
             }
         elif provider == "gemini":
@@ -159,4 +159,4 @@ volumes:
 models:
   hermes-llm:
     model: ${HERMES_DMR_MODEL:-ai/smollm2}
-    context_size: 65536
+    context_size: 8192
