@@ -124,3 +124,16 @@ test('fails closed on non-Supabase hosts, bad responses, and network errors', as
     fetchImpl: async () => { throw new Error('network down'); },
   }), []);
 });
+
+test('global-sense route awaits cache results and never re-ingests cached observations', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const route = await readFile(new URL('../app/api/global-sense/route.ts', import.meta.url), 'utf8');
+  const awaited = route.indexOf('await Promise.all([cachedRowsPromise, persistencePromise])');
+  const filtered = route.indexOf('const fallbackRows = cachedRows.filter');
+  const mapped = route.indexOf('const cachedSignals: GlobalSensedSignal[]');
+  assert.ok(awaited >= 0 && filtered > awaited && mapped > filtered);
+  assert.match(route, /toUsgsHazardPersistenceRows\(liveSignals, observedAt\)/);
+  assert.match(route, /toEonetHazardPersistenceRows\(liveSignals, observedAt\)/);
+  assert.match(route, /dataMode/);
+  assert.match(route, /oldestObservedAtUtc/);
+});
