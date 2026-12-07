@@ -44,6 +44,8 @@ The Foresight MCP route becomes available only after its Mainnet pull request is
 - Mainnet signing, contract deployment, wallet actions, payments, A2U, and subscription processing are not enabled.
 - The dashboard port is loopback-bound. Do not change the host binding to a public interface or expose it through an unauthenticated tunnel.
 
+The upstream-reuse, provenance, licensing and local-agent boundaries for this package are documented in the [Foresight open-source agent tooling integration policy](../../docs/ANTHROPIC_OBSIDIAN_LOCAL_AGENT_INTEGRATION.md).
+
 ## Verification boundary
 
 The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has not been started locally in this environment because Docker is unavailable. Run the official SoloHost hosted validator before publishing the package, then install it on a disposable Pi Desktop profile and verify login, model selection, workspace persistence, restart, and uninstall.
