@@ -39,6 +39,12 @@ const GATEWAYS: Gateway[] = [
     label: { en: 'Command Center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' },
   },
   {
+    id: 'pi-mainnet-observatory',
+    href: '/portals/pi-mainnet-observatory',
+    icon: Activity,
+    label: { en: 'Pi Mainnet chain', ar: 'سلسلة Pi الرئيسية', fr: 'Chaîne Pi Mainnet', id: 'Rantai Pi Mainnet', vi: 'Chuỗi Pi Mainnet' },
+  },
+  {
     id: 'global-news',
     href: '/#global-news',
     icon: Newspaper,
