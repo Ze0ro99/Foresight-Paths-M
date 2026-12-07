@@ -75,7 +75,7 @@ test('records deterministic rule provenance without claiming model self-assessme
 
   assert.equal(quality.model, 'deterministic-rules-v1');
   assert.equal(quality.confidenceMethod, 'deterministic_rules_not_a_probability');
-  assert.equal(quality.modelSelfAssessmentLevel, 'low');
+  assert.equal(quality.modelSelfAssessmentLevel, null);
   assert.deepEqual(quality.citations, []);
   assert.deepEqual(quality.inferences, []);
 });
