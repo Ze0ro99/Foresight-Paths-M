@@ -440,7 +440,9 @@ export default function ResearchWorkspace() {
       redTeamCounter: String(
         aiData.redTeamCounter || baseEvent.redTeamCounter
       ),
-      aiAnalyzed: true,
+      aiAnalyzed: aiAnalysisQuality?.confidenceMethod === 'deterministic_rules_not_a_probability'
+        ? Boolean(baseEvent.aiAnalyzed)
+        : true,
       aiAnalysisQuality: aiAnalysisQuality || baseEvent.aiAnalysisQuality,
       filmScene: aiFilm
         ? {
