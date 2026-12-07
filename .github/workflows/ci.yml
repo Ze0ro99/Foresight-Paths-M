@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/complete-portal-localization-and-service-health]
   push:
-    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos]
+    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos, feat/pi-mainnet-chain-indexer]
   workflow_dispatch:
 
 permissions:
