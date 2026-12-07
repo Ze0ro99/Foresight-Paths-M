@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { enrichGlobalSignal } from '@/lib/world-monitor-engine';
 import { fetchBoundedJson } from '@/lib/global-sense-fetch.mjs';
+import { fetchCachedHazards } from '@/lib/global-sense-cache.mjs';
 import { GlobalSensedSignal } from '@/lib/types';
 import {
   normalizeUsgsFeatures,
@@ -9,6 +10,8 @@ import {
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
 } from '@/lib/global-sense-normalization.mjs';
+
+const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 async function persistHazards(
   sourceKey: 'usgs-earthquakes' | 'nasa-eonet',
@@ -32,7 +35,7 @@ async function persistHazards(
       headers,
       body: JSON.stringify({ p_source_key: sourceKey, p_min_interval_seconds: 90 }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(2000),
     });
     if (!claim.ok) return 'unavailable';
     if (!(await claim.json())) return 'rate_limited';
@@ -42,7 +45,7 @@ async function persistHazards(
       headers,
       body: JSON.stringify({ p_source_key: sourceKey, p_rows: rows }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return 'write_failed';
     return `persisted:${await response.json() as number}`;
@@ -56,7 +59,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 10;
 
 export async function GET() {
-  const signals: GlobalSensedSignal[] = [];
+  const liveSignals: GlobalSensedSignal[] = [];
   let usgsCount = 0;
   let eonetCount = 0;
   let usgsAvailable = false;
@@ -86,7 +89,7 @@ export async function GET() {
     );
     for (const feature of features) {
       const mag = Number(feature.magnitude.toFixed(1));
-      signals.push(
+      liveSignals.push(
         enrichGlobalSignal({
           id: `usgs-${feature.id}`,
           source: 'USGS_Seismic',
@@ -115,7 +118,7 @@ export async function GET() {
       6,
     );
     for (const event of events) {
-      signals.push(
+      liveSignals.push(
         enrichGlobalSignal({
           id: `eonet-${event.id}`,
           source: 'NASA_EONET',
@@ -136,36 +139,96 @@ export async function GET() {
     eonetCount = events.length;
   }
 
-  signals.sort((a, b) => a.ageHours - b.ageHours);
-
+  // Read recent Supabase observations only for sources that failed live retrieval.
+  // Cached records retain their original observation time and are never re-ingested.
+  const cacheBase = getSupabaseServerUrl();
+  const cacheKey = getSupabaseServerKey();
+  const cacheKeyKind = cacheKey ? getSupabaseServerKeyKind(cacheKey) : 'missing';
+  const cacheReady = Boolean(cacheBase && cacheKey &&
+    (cacheKeyKind === 'secret_key' || cacheKeyKind === 'legacy_service_role_jwt'));
+  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable) && cacheReady
+    ? fetchCachedHazards({
+      baseUrl: cacheBase!,
+      headers: getSupabaseServerHeaders(cacheKey!),
+      maxAgeMs: CACHE_MAX_AGE_MS,
+      timeoutMs: 1500,
+    })
+    : Promise.resolve([]);
   const observedAt = new Date().toISOString();
-  const usgsRows = toUsgsHazardPersistenceRows(signals, observedAt);
-  const eonetRows = toEonetHazardPersistenceRows(signals, observedAt);
-  const persistence = await Promise.all([
+  const usgsRows = toUsgsHazardPersistenceRows(liveSignals, observedAt);
+  const eonetRows = toEonetHazardPersistenceRows(liveSignals, observedAt);
+  const persistencePromise = Promise.all([
     persistHazards('usgs-earthquakes', usgsRows),
     persistHazards('nasa-eonet', eonetRows),
   ]);
+  // Await the bounded cache read and persistence writes together before using either result.
+  const [cachedRows, persistence] = await Promise.all([cachedRowsPromise, persistencePromise]);
 
+  const fallbackRows = cachedRows.filter((row) =>
+    (row.sourceKey === 'usgs-earthquakes' && !usgsAvailable) ||
+    (row.sourceKey === 'nasa-eonet' && !eonetAvailable));
+  const cachedUsgsCount = fallbackRows.filter((row) => row.sourceKey === 'usgs-earthquakes').length;
+  const cachedEonetCount = fallbackRows.filter((row) => row.sourceKey === 'nasa-eonet').length;
+
+  const cachedSignals: GlobalSensedSignal[] = fallbackRows.map((row) => enrichGlobalSignal({
+    id: row.sourceKey === 'usgs-earthquakes' ? `usgs-${row.externalId}` : `eonet-${row.externalId}`,
+    source: row.sourceKey === 'usgs-earthquakes' ? 'USGS_Seismic' : 'NASA_EONET',
+    category: row.sourceKey === 'usgs-earthquakes' ? 'seismic' : 'natural_hazard',
+    title: row.title,
+    locationName: row.locationLabel,
+    lat: row.latitude,
+    lng: row.longitude,
+    magnitudeOrSeverity: row.sourceKey === 'usgs-earthquakes' ? row.magnitude ?? 0 : 0,
+    severityLabel: row.severityLabel,
+    publishedAtIso: row.occurredAt,
+    url: row.sourceUrl,
+  }));
+
+  const signals = [...liveSignals, ...cachedSignals]
+    .sort((a, b) => a.ageHours - b.ageHours);
+
+
+
+  const usgsServed = usgsAvailable || cachedUsgsCount > 0;
+  const eonetServed = eonetAvailable || cachedEonetCount > 0;
   const status = usgsAvailable && eonetAvailable
     ? 'ok'
-    : usgsAvailable || eonetAvailable
+    : usgsServed || eonetServed
       ? 'partial'
       : 'unavailable';
+  const dataMode = cachedSignals.length === 0
+    ? (usgsAvailable || eonetAvailable ? 'live' : 'unavailable')
+    : (liveSignals.length > 0 ? 'mixed' : 'cached');
+  const oldestCacheObservation = fallbackRows
+    .map((row) => Date.parse(row.observedAt))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)[0];
+  const cacheNote = cachedSignals.length > 0
+    ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS and ${cachedEonetCount} cached NASA EONET records are shown from prior observations. The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
+    : '';
 
   return NextResponse.json({
     status,
+    dataMode,
     sourceStatus: {
-      usgs: usgsAvailable ? 'ok' : 'unavailable',
-      nasaEonet: eonetAvailable ? 'ok' : 'unavailable',
+      usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
+      nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
     },
     fetchedAtUtc: observedAt,
+    cache: {
+      used: cachedSignals.length > 0,
+      maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
+      oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
+    },
     persistence: { usgs: persistence[0], nasaEonet: persistence[1] },
     coverage: 'partial',
     coverageNote:
-      'Only source-attributed USGS and NASA EONET events are included. This endpoint is not a comprehensive global news feed; unavailable sources are not replaced with synthetic alerts. Records without valid source timestamps are omitted.',
+      'Only source-attributed USGS and NASA EONET events are included. This endpoint is not a comprehensive global news feed; unavailable sources are not replaced with synthetic alerts. Records without valid source timestamps are omitted.' + cacheNote,
     sources: {
-      usgsCount,
-      eonetCount,
+      usgsCount: usgsCount + cachedUsgsCount,
+      eonetCount: eonetCount + cachedEonetCount,
+      cachedUsgsCount,
+      cachedEonetCount,
       osintCount: 0,
     },
     signals,
