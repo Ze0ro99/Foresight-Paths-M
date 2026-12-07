@@ -11,7 +11,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 - A native Google Gemini provider option using the Gemini API key entered in the SoloHost form.
 - A custom HTTPS OpenAI-compatible provider option.
 - A one-way, read-only MCP connection to Foresight Paths Mainnet public news, hazards, risk, scenario, source, approved agent templates, and the 30,000-item draft blueprint catalogue.
-- A local `foresight-agent-builder` skill for creating agent specifications, contract drafts, and subscription previews in `/workspace`.
+- Six local Foresight skills for agent specifications, evidence research, skill authoring, contract design review, Obsidian curation, and subscription previews in `/workspace`.
 
 ## Install
 
@@ -21,7 +21,7 @@ This package installs the official Hermes Agent runtime and its built-in web das
 4. Choose a model provider and set a unique dashboard password.
 5. Install the package. The UI is published only on `127.0.0.1:19119`.
 
-The dashboard authentication secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. The agent-builder skill is refreshed from this repository on startup.
+The dashboard authentication secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. All six skills are refreshed from an immutable Foresight repository revision on startup. Each download is size-capped and checked for its expected skill name and heading; if refresh fails, the last local copy is retained.
 
 ## Model choices
 
@@ -33,7 +33,7 @@ The dashboard authentication secret is generated on first start and stored in th
 
 Hermes connects outbound to `https://foresight-paths-mainnet.vercel.app/api/mcp` and can call only the allowlisted read-only tools documented in `docs/HERMES_MCP_INTEGRATION.md`. The `get_agent_catalog_drafts` tool exposes at most 30 public blueprints per request across the three catalog families. All entries remain drafts; Testnet and Mainnet execution flags stay disabled. It does not connect directly to Supabase, receive service-role credentials, or write data back to Foresight Paths. The hosted app does not call the local Hermes dashboard; no tunnel or public dashboard exposure is required.
 
-The `foresight-agent-builder` skill uses public Foresight data to draft agent specs, Soroban contract concepts, and subscription previews under `/workspace`. These remain local drafts and are not registered, deployed, or charged automatically.
+The skills use public Foresight data only where required to create local agent specs, evidence briefs, Soroban contract design dossiers, skill templates, and Obsidian documents under `/workspace`. Outputs remain local drafts and are not registered, deployed, or charged automatically.
 
 The Foresight MCP route becomes available only after its Mainnet pull request is merged and a successful SHA-256-safe Vercel production deployment completes. Until then, Hermes can run locally, but its Foresight tools will be unavailable. Do not treat a green workflow that skipped deployment as a successful release.
 
