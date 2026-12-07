@@ -238,6 +238,7 @@ async function readStream(
   stream: "transactions" | "operations",
   initialCursor: string | null,
   bootstrapped: boolean,
+  startingTotal: number,
 ) {
   let cursor = initialCursor;
   let recordsIndexed = 0;
@@ -276,9 +277,11 @@ async function readStream(
     pages += 1;
     bootstrapDone = true;
 
+    const totalField = stream === "transactions" ? "total_transaction_records" : "total_operation_records";
     const { error: stateError } = await db.from("pi_mainnet_sync_state").update({
       [stream + "_cursor"]: cursor,
       [stream + "_bootstrap_done"]: true,
+      [totalField]: startingTotal + recordsIndexed,
       updated_at: new Date().toISOString(),
     }).eq("id", 1);
     if (stateError) throw new Error("SUPABASE_CURSOR_SAVE_FAILED");
@@ -343,9 +346,9 @@ async function saveAnalysis(db: ReturnType<typeof createClient>, latestLedger: n
 }
 
 async function createDraftProposals(db: ReturnType<typeof createClient>, summary: Record<string, unknown>) {
-  const txCount = Number(summary.observedTransactionCount24h || 0);
-  const opCount = Number(summary.observedOperationCount24h || 0);
-  const paymentCount = Number(summary.paymentOperationCount24h || 0);
+  const txCount = Number(summary.observedTransactionCountInIndexedSet24h || 0);
+  const opCount = Number(summary.observedOperationCountInIndexedSet24h || 0);
+  const paymentCount = Number(summary.paymentOperationCountInIndexedSet24h || 0);
   if (txCount < 25 || opCount < 25) return 0;
 
   const evidence = {
@@ -355,13 +358,15 @@ async function createDraftProposals(db: ReturnType<typeof createClient>, summary
     observedTransactionCount24h: txCount,
     observedOperationCount24h: opCount,
     paymentOperationCount24h: paymentCount,
-    nativePiPaymentVolume24h: String(summary.nativePiPaymentVolume24h ?? "0"),
+    sampledNativePiPaymentVolumeInIndexedSet24h: String(summary.sampledNativePiPaymentVolumeInIndexedSet24h ?? "0"),
     latestIndexedLedgerSequence: summary.latestIndexedLedgerSequence ?? null,
+    indexCoverageStatus: summary.indexCoverageStatus ?? "recent_sample_not_full_24h_archive",
+    coverageNote: summary.coverageNote ?? "Indexed sample only; not a full 24-hour network total.",
     observedAtUtc: new Date().toISOString(),
     caveats: [
       "Only public successful Horizon transaction and operation feeds are indexed.",
       "Account addresses are pseudonymous chain identifiers; this dataset does not reveal real-world identity or payment purpose.",
-      "This initial index is a recent 200-record baseline followed by incremental paging, not a complete historical archive.",
+      "This initial index is a recent 200-record baseline followed by incremental paging, not a complete historical archive or a complete network-wide 24-hour total.",
     ],
   };
   const proposals = [
@@ -376,6 +381,15 @@ async function createDraftProposals(db: ReturnType<typeof createClient>, summary
       runtime_mode: "draft_only",
       testnet_enabled: false,
       mainnet_enabled: false,
+      draft_spec: {
+        blueprintVersion: "1.0",
+        runtime: "read_only_observer",
+        trigger: "new Pi Mainnet ledger or Horizon paging-token advance",
+        capabilities: ["index_public_ledgers", "deduplicate_transactions", "classify_operations", "aggregate_native_pi_payment_flows", "produce_evidence_linked_alerts"],
+        prohibitedActions: ["sign_transactions", "submit_transactions", "move_assets", "execute_contracts", "infer_real_world_identity"],
+        outputs: ["ledger_snapshots", "transaction_flow_metrics", "reviewable_proposals"],
+        operatorApprovalRequired: true,
+      },
     },
     {
       proposal_type: "smart_contract",
@@ -388,6 +402,18 @@ async function createDraftProposals(db: ReturnType<typeof createClient>, summary
       runtime_mode: "draft_only",
       testnet_enabled: false,
       mainnet_enabled: false,
+      draft_spec: {
+        blueprintVersion: "0.1-concept",
+        executable: false,
+        targetRuntime: "Soroban-compatible Rust only after Pi publishes and validates Mainnet RPC and the supported SDK/XDR toolchain",
+        contractType: "merchant_escrow",
+        state: ["escrow_id", "buyer", "seller", "amount", "asset", "funded", "delivery_commitment_hash", "expires_at", "status", "dispute_hash"],
+        proposedFunctions: ["create_escrow", "fund_escrow", "commit_delivery", "confirm_delivery", "open_dispute", "resolve_dispute", "refund_expired"],
+        invariants: ["Only buyer can create an escrow", "Funds must be proven before release", "Seller cannot unilaterally release funds", "Buyer or authorized arbiter may open a dispute", "The funded amount and asset cannot be changed", "Release and refund are mutually exclusive terminal states"],
+        externalDependencies: ["verified Pi payment-to-contract funding path", "official Pi Mainnet RPC", "audited contract runtime", "independent security review"],
+        deploymentGate: "mainnet_rpc_unavailable",
+        reviewRequired: true,
+      },
     },
   ];
 
@@ -446,8 +472,8 @@ Deno.serve(async (request: Request) => {
 
     const [ledgerResult, txResult, opResult] = await Promise.all([
       readLedgers(db),
-      readStream(db, "transactions", state.transactions_cursor, state.transactions_bootstrap_done),
-      readStream(db, "operations", state.operations_cursor, state.operations_bootstrap_done),
+      readStream(db, "transactions", state.transactions_cursor, state.transactions_bootstrap_done, Number(state.total_transaction_records || 0)),
+      readStream(db, "operations", state.operations_cursor, state.operations_bootstrap_done, Number(state.total_operation_records || 0)),
     ]);
     const summary = await saveAnalysis(db, ledgerResult.latestSequence);
     const proposalsCreated = await createDraftProposals(db, summary);
@@ -459,8 +485,6 @@ Deno.serve(async (request: Request) => {
       last_transaction_records: txResult.recordsIndexed,
       last_operation_records: opResult.recordsIndexed,
       last_ledger_records: ledgerResult.recordsIndexed,
-      total_transaction_records: Number(state.total_transaction_records || 0) + txResult.recordsIndexed,
-      total_operation_records: Number(state.total_operation_records || 0) + opResult.recordsIndexed,
       updated_at: new Date().toISOString(),
     }).eq("id", 1);
     if (updateError) throw new Error("INDEXER_STATE_UPDATE_FAILED");
@@ -502,7 +526,7 @@ Deno.serve(async (request: Request) => {
       execution: "read_only",
       contractDeployment: "disabled",
       paymentsAndTransfers: "not_touched",
-      historyCoverage: "recent_baseline_then_incremental",
+      historyCoverage: "recent_baseline_then_incremental_partial_not_archive",
     });
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 100) : "PI_MAINNET_INDEXER_FAILED";
