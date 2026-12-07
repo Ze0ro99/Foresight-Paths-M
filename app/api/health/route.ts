@@ -37,11 +37,13 @@ export async function GET() {
         : completedU2aPaymentRecorded
           ? 'manual_monthly_pass_with_completed_record'
           : 'manual_monthly_purchase_ready_for_verification',
+      u2aUserWalletSignature: paymentsReady ? 'required_at_checkout' : 'unavailable',
       a2u: 'disabled',
       signing: 'disabled',
+      signingScope: 'server_side_a2u_only',
       transfers: 'disabled',
       x402Settlement: 'disabled',
     },
-    note: 'A recorded Mainnet U2A status means the private server ledger contains at least one Pi Platform-completed and read-back-verified payment. It does not prove the current visitor session. Only the one-time 30-day U2A pass is enabled; A2U, wallet signing/transfers, PFO settlement and x402 remain disabled.',
+    note: 'A recorded Mainnet U2A status means the private server receipt ledger contains at least one Pi Platform-completed and read-back-verified payment. It does not prove the current visitor session. The one-time 30-day U2A pass requires the Pioneer to authorize and sign in Pi Wallet; the signing=disabled status below refers only to app-side A2U/server wallet signing. A2U payouts, outgoing transfers, PFO settlement and x402 remain disabled.',
   }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }

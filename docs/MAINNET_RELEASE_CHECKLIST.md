@@ -1,17 +1,15 @@
-# Mainnet Release Checklist — 2026-12-06 verified state
+# Mainnet Release Checklist — 2026-12-07 verified state
 
-This is the current Mainnet release snapshot after PRs #91–#94. It distinguishes server-verified payment evidence from a present user's Pi Browser session and marks each gated financial capability separately.
+This snapshot records the latest read-only checks of GitHub, Vercel and Supabase Mainnet. It distinguishes a successful server-verified payment from the current owner's device-specific Pi Browser check and keeps each gated financial capability separate.
 
 ## Exact deployed source
 
 - [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
-- [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app
-- [x] Current Production source SHA: `f33f58b58fcc99aa9c044e667f37138fac0d8a55cfbaf3d02db472a4e2a5d937`.
-- [x] Vercel Production deployment: `dpl_3bKGAqZ8wG5WTUEm33X6JfiPJzBD`, state READY.
-- [x] Mainnet CI run `47654985924`: 405 tests passed, dependency audit, lint, TypeScript, Deno/Supabase Edge checks and production build passed; optional SoloHost validator skipped.
-- [x] Vercel workflow `47655138394`: candidate build, candidate smoke tests, promotion and canonical-domain smoke tests passed.
-- [x] Cloudflare backup workflow `47655138384`: exact-source Worker build, candidate smoke test, promotion and stable-host smoke test passed. It is a separate backup origin, not the canonical Pi Developer Portal URL.
-- [x] GitHub Release `v2.0.9` is published. The deployed hotfix source is later than that release tag; no newer release tag is claimed.
+- [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app (Vercel reports the domain verified and attached as an alias to the latest Production deployment).
+- [x] Current Production source SHA: `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`.
+- [x] Vercel Production deployment: `dpl_Fq36eDevthVVjveYrhU79prSmBup`, state `READY`, built from the exact Mainnet SHA above.
+- [x] Mainnet CI run #968 (`47841597964`) completed successfully for the current Mainnet SHA.
+- [x] Cloudflare Mainnet backup workflow run `47841916551` completed successfully; it deploys the separate `foresight-paths-mainnet-backup` Worker and is not the canonical Pi Developer Portal URL or a payment failover.
 - [x] Normal Pi identity sign-in requests only `username`; `payments` scope is requested only after the Pioneer explicitly chooses checkout or manual renewal.
 - [ ] Owner verifies the canonical domain opens from the registered Mainnet Pi Developer Portal listing on the actual Pi Browser device.
 
@@ -21,9 +19,9 @@ This is the current Mainnet release snapshot after PRs #91–#94. It distinguish
 - [x] Vercel Production has the public Mainnet receiving address and server-only Pi Platform API key configured; no secret values or signing material are disclosed.
 - [x] Mainnet U2A and entitlement flags are enabled for the single manual-renewal Premium plan.
 - [x] Supabase Mainnet private payment-intent and entitlement ledgers are ready; RLS is enabled; anon/authenticated roles cannot execute privileged payment RPCs; service role is authorized.
-- [x] Production `GET /api/pi/feature-readiness`: HTTP 200, `checkoutEnabled=true`, no missing requirements, `livePiBrowserTransactionVerified=true`, `completedMainnetPaymentRecorded=true`. The flag derives from a private completed-payment ledger record, not a current visitor session.
-- [x] Production `GET /api/health`: HTTP 200, reports `mainnet_u2a_payment_recorded` and `manual_monthly_pass_with_completed_record`.
-- [x] Supabase aggregate: two completed Mainnet U2A payment records (1000 stroops, `monthly-30d`, transaction IDs present) and two active/unexpired 30-day entitlements.
+- [x] Production readiness evidence records `checkoutEnabled=true`, no missing requirements, and server-recorded Mainnet payment evidence; this is aggregate readiness, not proof of the current visitor's session.
+- [x] Live Supabase reconciliation: six completed Mainnet U2A receipts for `monthly-30d` at 1,000 stroops, six distinct transaction IDs, and six active/unexpired 30-day entitlements; all six entitlements link to matching completed receipts for the same Pioneer.
+- [x] Two additional payment intents are `approved` but not `completed`; they are not payment receipts and do not grant entitlements.
 - [x] The current offer is one-time **0.0001 Pi / 30 days**, manual renewal. It is not native recurring Pi Subscription-contract billing.
 - [ ] Owner verifies Pi sign-in and their own entitlement on the current Pi Browser device; do not make another payment merely to repeat an already recorded settlement.
 - [ ] Exercise cancellation, rejection, stale/incomplete transaction, duplicate callback, timeout and reconciliation with safe controlled fixtures.
@@ -58,6 +56,11 @@ This is the current Mainnet release snapshot after PRs #91–#94. It distinguish
 - PR #92: https://github.com/Ze0ro99/Foresight-Paths-M/pull/92
 - PR #93: https://github.com/Ze0ro99/Foresight-Paths-M/pull/93
 - PR #94: https://github.com/Ze0ro99/Foresight-Paths-M/pull/94
+- Current integration PR #147: https://github.com/Ze0ro99/Foresight-Paths-M/pull/147
+- Current Hermes skill-pack PR #148: https://github.com/Ze0ro99/Foresight-Paths-M/pull/148
+- Current payment provenance / health metadata PR #149: https://github.com/Ze0ro99/Foresight-Paths-M/pull/149
+- Current Mainnet CI: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47841597964
+- Mainnet backup Worker workflow: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47841916551
 - Latest Vercel deployment: https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/3NyFaY9WFNR2Xb84PxyeyHYgjoSE
 - Pi payment readiness: https://foresight-paths-mainnet.vercel.app/api/pi/feature-readiness
 - Agent / contract catalogue: https://foresight-paths-mainnet.vercel.app/agents/catalog
