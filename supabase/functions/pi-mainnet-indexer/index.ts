@@ -184,6 +184,7 @@ async function syncResource(base, credential, resource) {
     const normalized = resource === "transactions"
       ? ordered.map(normalizeTransaction).filter(Boolean)
       : ordered.map(normalizeOperation).filter(Boolean);
+    if (normalized.length !== records.length) throw new Error("HORIZON_RECORD_VALIDATION_FAILED");
 
     await upsertRows(
       base,
