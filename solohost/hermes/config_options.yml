@@ -45,7 +45,8 @@ fields:
 
   - name: HERMES_DMR_MODEL
     label: Local model identifier
-    type: hidden
+    type: select
+    required: true
     default: "ai/smollm2"
     visible_if:
       field: HERMES_MODEL_PROVIDER
