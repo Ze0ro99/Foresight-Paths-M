@@ -58,9 +58,12 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
   }, [ar]);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 60_000);
-    return () => window.clearInterval(timer);
+    const initialTimer = window.setTimeout(() => { void refresh(); }, 0);
+    const intervalTimer = window.setInterval(() => { void refresh(); }, 60_000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+    };
   }, [refresh, refreshKey]);
 
   const summary = useMemo(() => {
