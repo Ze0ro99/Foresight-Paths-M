@@ -166,8 +166,9 @@ export async function runMcpSmoke({
   if (sourceStatusResult.isError === true) {
     throw new Error('MCP source-status tool returned an application error.');
   }
-  const data = sourceStatusResult.structuredContent;
-  if (!data || data.ok !== true || !Array.isArray(data.records)) {
+  const content = sourceStatusResult.structuredContent;
+  const data = content?.data;
+  if (!content || content.ok !== true || !data || !Array.isArray(data.records)) {
     throw new Error('MCP source-status tool returned an unexpected data shape.');
   }
 

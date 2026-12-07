@@ -59,7 +59,7 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
         id: request.id,
         result: {
           isError: false,
-          structuredContent: { ok: true, records: [{ source_key: 'test-source' }] },
+          structuredContent: { ok: true, data: { records: [{ source_key: 'test-source' }] } },
         },
       });
     }
