@@ -940,8 +940,30 @@ async function marketplaceBuyPfos(admin: any, uid: string, username: string | nu
   });
 }
 
+async function createHermesPairingCode(admin: any, uid: string) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const pairingCode = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pairingCode));
+  const codeHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const { data, error } = await admin.rpc("create_hermes_device_pairing_code", { p_owner_pi_uid: uid, p_code_hash: codeHash, p_expires_at: expiresAt });
+  if (error) {
+    if (String(error.message || "").includes("HERMES_DEVICE_LIMIT_REACHED")) return json({ ok: false, error: "This account already has the maximum of three active Hermes devices." }, 409);
+    return json({ ok: false, error: "A secure Hermes pairing code could not be created." }, 503);
+  }
+  if (!data || data.ok !== true) return json({ ok: false, error: "Hermes pairing is unavailable." }, 503);
+  return json({ ok: true, pairingCode, expiresAt, notice: "One-time pairing code. Enter it only in local SoloHost settings." });
+}
+async function revokeHermesDevice(admin: any, uid: string, body: Record<string, unknown>) {
+  const deviceId = cleanText(body.deviceId, 64);
+  if (!isUuid(deviceId)) return json({ ok: false, error: "Choose a valid Hermes device." }, 400);
+  const { data, error } = await admin.rpc("revoke_hermes_runtime_device", { p_owner_pi_uid: uid, p_device_id: deviceId });
+  if (error) return json({ ok: false, error: "The Hermes device could not be revoked." }, 503);
+  if (!data || data.ok !== true) return json({ ok: false, error: "The device was not found for this account." }, 404);
+  return json({ ok: true, deviceId, status: "revoked" });
+}
 async function hermesRewardsStatus(admin: any, uid: string) {
-  const [policyResult, receiptsResult, ledgerResult, entitlementResult] = await Promise.all([
+  const [policyResult, receiptsResult, ledgerResult, entitlementResult, devicesResult] = await Promise.all([
     admin.from("hermes_reward_policy")
       .select("program_enabled,pfo_per_compute_unit,max_receipts_per_device_daily,max_compute_units_per_device_daily,minimum_tasks_for_three_months,subscription_months")
       .eq("id", true).maybeSingle(),
@@ -954,8 +976,10 @@ async function hermesRewardsStatus(admin: any, uid: string) {
     admin.from("hermes_subscription_entitlements")
       .select("id,starts_at,expires_at,status")
       .eq("owner_pi_uid", uid).order("created_at", { ascending: false }).limit(10),
+    admin.from("hermes_runtime_devices").select("id,device_label,status,last_seen_at,created_at")
+      .eq("owner_pi_uid", uid).order("created_at", { ascending: false }).limit(10),
   ]);
-  if (policyResult.error || receiptsResult.error || ledgerResult.error || entitlementResult.error || !policyResult.data) {
+  if (policyResult.error || receiptsResult.error || ledgerResult.error || entitlementResult.error || devicesResult.error || !policyResult.data) {
     return json({ ok: false, error: "Hermes reward progress is not available." }, 503);
   }
   const receipts = receiptsResult.data || [];
@@ -995,6 +1019,7 @@ async function hermesRewardsStatus(admin: any, uid: string) {
       subscriptionMonths: policyResult.data.subscription_months,
       externalAttestationRequired: true,
     },
+    devices: devicesResult.data || [],
     progress: {
       receipts: receipts.length,
       verifiedCompletedTasks: taskCount,
@@ -1266,6 +1291,10 @@ Deno.serve(async (request: Request) => {
         return await microEconomyWallet(admin, user.uid);
       case "hermes_rewards_status":
         return await hermesRewardsStatus(admin, user.uid);
+      case "hermes_pairing_code_create":
+        return await createHermesPairingCode(admin, user.uid);
+      case "hermes_device_revoke":
+        return await revokeHermesDevice(admin, user.uid, body);
       case "marketplace_rent_pfos":
         return await marketplaceRentPfos(admin, user.uid, body);
       case "marketplace_buy_pfos":

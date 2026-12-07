@@ -24,6 +24,12 @@ test('SoloHost configures only the allowlisted read-only Foresight MCP tools', (
   assert.match(options, /https:\/\/foresight-paths-mainnet\.vercel\.app\/api\/mcp/);
   assert.match(options, /name: FORESIGHT_MCP_URL[\s\S]*type: hidden/);
   assert.match(readme, /one-way, read-only MCP connection/);
+  assert.match(compose, /foresight-runtime/);
+  assert.match(compose, /heartbeat\.mjs/);
+  assert.match(compose, /generateKeyPairSync\("ed25519"/);
+  assert.match(compose, /device-private\.pem/);
+  assert.match(options, /FORESIGHT_HERMES_PAIRING_CODE/);
+  assert.match(options, /FORESIGHT_SUPABASE_PUBLISHABLE_KEY[\s\S]*service_role key/);
 });
 
 test('SoloHost retains local DMR, Gemini, and custom provider options without sharing Vercel secrets', () => {

@@ -75,3 +75,7 @@ No production payment flag, wallet, signing, A2U, contract deployment, or autono
 - JSON Canvas is a visualization/intermediate representation only. Validate IDs, node types, geometry, links and edge references before reading or writing it.
 - Generated agent and Soroban contract packages remain drafts. Human review and a separate release gate are required before any real execution or deployment.
 - Prefer deterministic transformations and local Pioneer inference. Never claim Pi distributed compute is available until the Pi network exposes a verifiable workload protocol.
+
+## Hermes device lifecycle
+
+Pairing is optional and initiated by the Pi-authenticated owner in the Agent Workbench. Pairing codes are one-time, expire after 30 minutes, and are stored server-side only as SHA-256 hashes. The device generates and retains its Ed25519 private key in its local persistent volume; only the SPKI public key is registered. Signed heartbeats are timestamp-bounded liveness signals with zero compute units. They do not prove useful work and cannot earn PFOs or subscriptions. Owners can revoke devices. Installing SoloHost or connecting MCP does not register a device or prove execution.

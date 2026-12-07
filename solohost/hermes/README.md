@@ -47,3 +47,7 @@ The Foresight MCP route becomes available only after its Mainnet pull request is
 ## Verification boundary
 
 The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has not been started locally in this environment because Docker is unavailable. Run the official SoloHost hosted validator before publishing the package, then install it on a disposable Pi Desktop profile and verify login, model selection, workspace persistence, restart, and uninstall.
+
+## Optional Foresight device pairing
+
+The optional pairing client starts only after you supply a one-time code from the Premium-gated Foresight Workbench, or after a device has already been paired. It stores an Ed25519 private key under the persistent local `hermes_home` volume and sends only its public key during enrollment. Later signed heartbeats are zero-compute-unit liveness records; they do not run tasks, earn PFOs, grant subscriptions, or prove useful compute. Only the public Supabase publishable key is permitted in SoloHost settings. Never enter a Supabase secret/service-role key, Pi access token, Pi wallet seed, or payment credential. Clear the one-time pairing code from SoloHost settings after pairing.

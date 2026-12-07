@@ -30,6 +30,25 @@ fields:
     preserve_if_blank: true
     help: Use a unique strong password. The dashboard is not exposed to the public internet.
 
+  - name: FORESIGHT_HERMES_API_URL
+    label: Foresight Hermes runtime endpoint
+    type: hidden
+    required: false
+    default: "https://zbnhrfndkonltgvwsiev.supabase.co/functions/v1/hermes-runtime"
+
+  - name: FORESIGHT_SUPABASE_PUBLISHABLE_KEY
+    label: Foresight Supabase publishable key
+    type: text
+    required: false
+    help: Public browser-safe sb_publishable_ key only. Never enter a Supabase secret or service_role key. Required only for device pairing.
+
+  - name: FORESIGHT_HERMES_PAIRING_CODE
+    label: One-time Hermes pairing code
+    type: password
+    required: false
+    preserve_if_blank: true
+    help: One-time 30-minute code created in the Premium-gated Foresight Workbench. Clear this value after pairing.
+
   - name: HERMES_MODEL_PROVIDER
     label: AI model provider
     type: select
