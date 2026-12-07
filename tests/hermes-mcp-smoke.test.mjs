@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  DEFAULT_MCP_ENDPOINT,
+  MCP_PROTOCOL_VERSION,
+  REQUIRED_READ_ONLY_TOOLS,
+  normalizeMcpEndpoint,
+  runMcpSmoke,
+} from '../scripts/smoke-foresight-mcp.mjs';
+
+const mockTools = REQUIRED_READ_ONLY_TOOLS.map((name) => ({
+  name,
+  annotations: { readOnlyHint: true, destructiveHint: false },
+}));
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+test('MCP endpoint accepts only the canonical HTTPS production route', () => {
+  assert.equal(normalizeMcpEndpoint(), DEFAULT_MCP_ENDPOINT);
+  assert.throws(() => normalizeMcpEndpoint('http://foresight-paths-mainnet.vercel.app/api/mcp'));
+  assert.throws(() => normalizeMcpEndpoint('https://example.com/api/mcp'));
+  assert.throws(() => normalizeMcpEndpoint('https://foresight-paths-mainnet.vercel.app/'));
+  assert.throws(() => normalizeMcpEndpoint('https://foresight-paths-mainnet.vercel.app/api/mcp?debug=1'));
+  assert.throws(() => normalizeMcpEndpoint('https://user:pass@foresight-paths-mainnet.vercel.app/api/mcp'));
+});
+
+test('production smoke negotiates MCP, checks the exact safe tool allowlist, and calls read-only source status', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const request = JSON.parse(init.body);
+    calls.push({ url, init, request });
+
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet', version: '2.0.0' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') {
+      return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
+    }
+    if (request.method === 'tools/call') {
+      assert.equal(request.params.name, 'get_source_status');
+      assert.deepEqual(request.params.arguments, { limit: 1 });
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          isError: false,
+          structuredContent: { ok: true, data: { records: [{ source_key: 'test-source' }] } },
+        },
+      });
+    }
+    throw new Error('Unexpected MCP method: ' + request.method);
+  };
+
+  const result = await runMcpSmoke({ fetchImpl });
+  assert.equal(result.ok, true);
+  assert.equal(result.toolCount, 8);
+  assert.equal(result.sourceStatusRecords, 1);
+  assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
+  assert.deepEqual(calls.map((item) => item.request.method), [
+    'initialize',
+    'notifications/initialized',
+    'ping',
+    'tools/list',
+    'tools/call',
+  ]);
+  assert.equal(calls[0].init.headers['Mcp-Protocol-Version'], undefined);
+  for (const call of calls.slice(1)) {
+    assert.equal(call.init.headers['Mcp-Protocol-Version'], MCP_PROTOCOL_VERSION);
+  }
+  assert.equal(calls.at(-1).request.params.name, 'get_source_status');
+});
+
+test('smoke test fails closed when a tool is not explicitly read-only', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') {
+      const unsafe = mockTools.map((tool) => ({ ...tool }));
+      unsafe[0] = {
+        ...unsafe[0],
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      };
+      return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: unsafe } });
+    }
+    throw new Error('The smoke test must stop before calling a tool.');
+  };
+
+  await assert.rejects(runMcpSmoke({ fetchImpl }), /read-only safety annotations/);
+});
+
+test('smoke test rejects missing or unexpected MCP tools', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: { tools: mockTools.slice(0, -1) },
+      });
+    }
+    throw new Error('The smoke test must stop before calling a tool.');
+  };
+
+  await assert.rejects(runMcpSmoke({ fetchImpl }), /expected eight-tool read-only allowlist/);
+});
+
+test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {
+  const workflow = await readFile(
+    new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /cron: '17 \*\/6 \* \* \*'/);
+  assert.match(workflow, /permissions:\s+contents: read/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /npm run smoke:mcp/);
+  assert.doesNotMatch(workflow, /secrets\./);
+  assert.doesNotMatch(workflow, /id-token:\s*write/);
+  assert.doesNotMatch(workflow, /contents:\s*write/);
+});
