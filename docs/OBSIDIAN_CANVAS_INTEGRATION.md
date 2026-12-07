@@ -4,6 +4,19 @@
 
 The Command Center exports the currently available Foresight Paths observations as a local JSON Canvas document. The export is intended for analysis, traceability, and human review. It does not execute agents, submit transactions, deploy contracts, or modify the Pi payment ledger.
 
+## Interactive neural graph
+
+The Observatory view uses \`@xyflow/react\` for the live source graph. Source nodes and the analysis core are driven by the same telemetry object used by the exported Canvas; no source counts are fabricated.
+
+- Drag a node to rearrange the graph.
+- Pan the canvas and zoom with the mouse wheel, trackpad, pinch, or controls.
+- Use the minimap to navigate the graph.
+- Graph connections are read-only; the UI does not allow users to invent source relationships.
+- The graph retains the user's node positions while refreshed telemetry updates labels and metrics.
+- React Flow attribution remains visible.
+
+The graph is a visualization and review surface. It is not a workflow runner and does not authorize agent execution, contract signing, payments, transfers, or rewards.
+
 ## Export
 
 1. Open the Observatory or the Command Center portal while online so the page can load the current read-only observations.

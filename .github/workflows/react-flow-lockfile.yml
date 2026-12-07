@@ -1,0 +1,43 @@
+name: React Flow lockfile verification
+
+on:
+  push:
+    branches:
+      - feat/dynamic-neural-command-center
+
+permissions:
+  contents: read
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SHA-256 repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/\${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "\${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Generate package lock from the committed manifest
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Validate clean dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Upload the generated package lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-flow-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3

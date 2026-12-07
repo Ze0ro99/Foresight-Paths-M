@@ -127,3 +127,18 @@ test('identical telemetry creates a deterministic canvas graph', () => {
     JSON.parse(JSON.stringify(mapper.exportToObsidianJsonCanvas(input))),
   );
 });
+
+const graphSource = await readFile(new URL('../components/observatory/DynamicNeuralGraph.tsx', import.meta.url), 'utf8');
+
+test('dynamic neural graph uses an interactive React Flow canvas without fabricated data', () => {
+  assert.match(graphSource, /from '@xyflow\\/react'/);
+  assert.match(graphSource, /useNodesState/);
+  assert.match(graphSource, /nodesDraggable/);
+  assert.match(graphSource, /panOnDrag/);
+  assert.match(graphSource, /zoomOnScroll/);
+  assert.match(graphSource, /<MiniMap/);
+  assert.match(graphSource, /<Controls/);
+  assert.match(graphSource, /nodesConnectable={false}/);
+  assert.match(graphSource, /attributionPosition="bottom-right"/);
+  assert.doesNotMatch(graphSource, /<svg\\b/);
+});
