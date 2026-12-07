@@ -154,6 +154,16 @@ export async function GET() {
       timeoutMs: 1500,
     })
     : Promise.resolve([]);
+  const observedAt = new Date().toISOString();
+  const usgsRows = toUsgsHazardPersistenceRows(liveSignals, observedAt);
+  const eonetRows = toEonetHazardPersistenceRows(liveSignals, observedAt);
+  const persistencePromise = Promise.all([
+    persistHazards('usgs-earthquakes', usgsRows),
+    persistHazards('nasa-eonet', eonetRows),
+  ]);
+  // Await the bounded cache read and persistence writes together before using either result.
+  const [cachedRows, persistence] = await Promise.all([cachedRowsPromise, persistencePromise]);
+
   const fallbackRows = cachedRows.filter((row) =>
     (row.sourceKey === 'usgs-earthquakes' && !usgsAvailable) ||
     (row.sourceKey === 'nasa-eonet' && !eonetAvailable));
@@ -177,16 +187,7 @@ export async function GET() {
   const signals = [...liveSignals, ...cachedSignals]
     .sort((a, b) => a.ageHours - b.ageHours);
 
-  const observedAt = new Date().toISOString();
-  const usgsRows = toUsgsHazardPersistenceRows(liveSignals, observedAt);
-  const eonetRows = toEonetHazardPersistenceRows(liveSignals, observedAt);
-  const persistencePromise = Promise.all([
-    persistHazards('usgs-earthquakes', usgsRows),
-    persistHazards('nasa-eonet', eonetRows),
-  ]);
-  // Cache reads and persistence writes are concurrent so the 10-second route
-  // budget is not consumed by serial provider + cache + database waits.
-  const [cachedRows, persistence] = await Promise.all([cachedRowsPromise, persistencePromise]);
+
 
   const usgsServed = usgsAvailable || cachedUsgsCount > 0;
   const eonetServed = eonetAvailable || cachedEonetCount > 0;
