@@ -41,7 +41,7 @@ export async function GET() {
     readTable<Record<string, unknown>>(base, key, 'pi_mainnet_operations',
       'paging_token,transaction_hash,ledger_sequence,created_at,operation_type,source_account,from_account,to_account,destination_account,asset_type,asset_code,amount', 'created_at.desc', 8),
     readTable<Record<string, unknown>>(base, key, 'pi_mainnet_proposals',
-      'id,proposal_type,title,summary,rationale,risk_label,confidence,status,deployment_gate,runtime_mode,testnet_enabled,mainnet_enabled,created_at,updated_at', 'created_at.desc', 6),
+      'id,proposal_type,title,summary,rationale,risk_label,confidence,status,deployment_gate,runtime_mode,testnet_enabled,mainnet_enabled,draft_spec,created_at,updated_at', 'created_at.desc', 6),
     readTable<Record<string, unknown>>(base, key, 'source_registry',
       'source_key,display_name,enabled,last_checked_at,last_success_at,last_error_at,last_error_code,coverage_note,metadata',
       'source_key.asc', 100),
