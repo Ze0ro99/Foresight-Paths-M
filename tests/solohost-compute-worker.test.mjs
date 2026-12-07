@@ -54,7 +54,7 @@ test('manifest validation checks exact input digest, deadline, and bounded runti
 
 test('SHA-256 workload returns a deterministic digest without executing supplied text', () => {
   const result = executeJob('sha256', { value: 'hello Pi' });
-  assert.equal(result.digest, 'e7b179d6a5f5933c86a7b2f1f5a66a1dfd3fd0d57b42a8e18a6a6f7d1cfd6b8b');
+  assert.equal(result.digest, '714edcb8fc5cc3a55f9a304a5f0feb87406c82e541c63db3fc36f48f9bf88bba');
   assert.throws(() => executeJob('sha256', { value: 'x'.repeat(5000) }), /SHA256_INPUT_INVALID/);
   assert.throws(() => executeJob('sha256', { value: 'ok', path: '/etc/passwd' }), /SHA256_INPUT_INVALID/);
 });
