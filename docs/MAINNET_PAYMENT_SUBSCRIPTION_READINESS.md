@@ -157,5 +157,5 @@ Official references checked 2026-12-07:
 ### Current deployment and data-safety state
 
 - Supabase project `foresight-paths-mainnet` remains `ACTIVE_HEALTHY` (Postgres 17.12).
-- Vercel Production remains `READY` on Mainnet commit `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`. This documentation update does not change the application bundle, environment variables, plan, domain, or deployment.
+- Vercel Production remains `READY` on Mainnet commit `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`; PR #149 has not been merged or deployed. Its only runtime change adds explicit health metadata distinguishing the Pioneer-signed U2A checkout from disabled app-side A2U/server signing. It does not change checkout, payment validation, entitlements, wallet operations, feature flags, environment variables, plan, domain, or production deployment.
 - No Supabase schema, policy, Edge Function, payment, intent, entitlement or wallet-balance data was changed.
