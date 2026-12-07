@@ -35,7 +35,8 @@ jobs:
               ".github/workflows/cloudflare-workers-backup.yml",
               ".github/workflows/mainnet-public-reachability.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
-              ".github/workflows/publish-mainnet-release.yml"
+              ".github/workflows/publish-mainnet-release.yml",
+              ".github/workflows/hermes-mcp-production-smoke.yml"
             ]
             files.each do |file|
               YAML.parse_file(file)
