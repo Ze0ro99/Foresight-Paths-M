@@ -275,25 +275,31 @@ jobs:
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Verify Gemini Production API key and synchronize Vercel Secret
+      - name: Verify existing Vercel Production Gemini key before fallback synchronization
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_FALLBACK: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -euo pipefail
-          if [[ -z "${GEMINI_API_KEY:-}" ]]; then
-            echo "::error::Gemini Production verification blocked: GitHub Actions GEMINI_API_KEY Secret is missing."
-            exit 1
+          # Run the smoke check inside Vercel's Production environment so
+          # its Secret value is injected directly into the process, never pulled
+          # into a local file or printed. A passing key is never rewritten.
+          if vercel env run --environment=production --token="${VERCEL_TOKEN}" -- node scripts/gemini-production-smoke.mjs; then
+            echo "Existing Vercel Production Gemini Secret passed the live API smoke check; it was left unchanged."
+          else
+            echo "::warning::The existing Vercel Production Gemini key did not pass. Testing the separate GitHub Actions fallback secret."
+            if [[ -z "${GEMINI_API_KEY_FALLBACK:-}" ]]; then
+              echo "::error::Gemini Production verification blocked: the existing Vercel key failed and GitHub Actions GEMINI_API_KEY is unavailable."
+              exit 1
+            fi
+            # Never replace the Production secret until Google accepts the
+            # fallback key. Keep it out of command arguments and logs.
+            GEMINI_API_KEY="${GEMINI_API_KEY_FALLBACK}" node scripts/gemini-production-smoke.mjs
+            printf '%s' "${GEMINI_API_KEY_FALLBACK}" | vercel env update GEMINI_API_KEY production --type=secret --yes --token="${VERCEL_TOKEN}"
+            echo "Fallback Gemini key passed the live API smoke check and was synchronized to Vercel Production."
           fi
-          # Test the actual Google API key using a bounded request. The key is
-          # masked by GitHub and is never printed or written to disk.
-          node scripts/gemini-production-smoke.mjs
-          # Synchronize only after Google has accepted the key. stdin keeps the
-          # value out of command arguments and Vercel stores it as a Secret.
-          printf '%s' "${GEMINI_API_KEY}" | vercel env update GEMINI_API_KEY production --type=secret --yes --token="${VERCEL_TOKEN}"
-          echo "Gemini Production API check passed and the Vercel Production Secret was synchronized."
 
       - name: Build prebuilt output for the selected Vercel environment
         if: steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
