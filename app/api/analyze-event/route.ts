@@ -205,21 +205,23 @@ export async function POST(req: NextRequest) {
       confidenceMethod: 'deterministic_rules_not_a_probability',
     });
     let history = { saved: false, generatedAt: null as string | null, expiresAt: null as string | null };
-    try {
-      const saved = await persistPiAnalysisHistory({
-        uid: session.uid,
-        mode,
-        model: DETERMINISTIC_RULES_MODEL,
-        rawBody,
-        analysis: fallback.analysis,
-      });
-      history = {
-        saved: saved.saved,
-        generatedAt: saved.generatedAt ?? null,
-        expiresAt: saved.expiresAt ?? null,
-      };
-    } catch {
-      // The deterministic response remains useful when optional history storage is unavailable.
+    if (mode === 'analyze') {
+      try {
+        const saved = await persistPiAnalysisHistory({
+          uid: session.uid,
+          mode,
+          model: DETERMINISTIC_RULES_MODEL,
+          rawBody,
+          analysis: fallback.analysis,
+        });
+        history = {
+          saved: saved.saved,
+          generatedAt: saved.generatedAt ?? null,
+          expiresAt: saved.expiresAt ?? null,
+        };
+      } catch {
+        // The deterministic response remains useful when optional history storage is unavailable.
+      }
     }
     return NextResponse.json({
       status: 'ok',
