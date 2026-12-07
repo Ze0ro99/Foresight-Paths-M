@@ -4,6 +4,8 @@ Foresight Paths exposes a stateless, read-only MCP endpoint for Hermes and other
 
 `https://foresight-paths-mainnet.vercel.app/api/mcp`
 
+The endpoint is deployed on Vercel Production. It uses Streamable HTTP POST requests; a GET request is expected to return HTTP 405 with an Allow header of `POST, OPTIONS`. The endpoint is a public data connector, not an account-pairing or compute-execution interface.
+
 ## Hermes configuration
 
 Add this entry to Hermes `~/.hermes/config.yaml` (or let the SoloHost package add it):
@@ -21,30 +23,41 @@ mcp_servers:
         - get_risk_assessments
         - get_source_status
         - get_scenario_forecasts
+        - get_pi_mainnet_fee_quote
         - get_read_only_agent_templates
         - get_agent_catalog_drafts
 ```
 
 ## Exposed read-only tools
 
+The production server exposes exactly eight allowlisted tools:
+
 - `get_global_news` — recent public news, source metadata, and evidence class
 - `get_active_hazards` — active public hazard records and coordinates
 - `get_risk_assessments` — public assessment summaries and confidence labels
 - `get_scenario_forecasts` — published scenario snapshots with horizon, impact, and evidence labels
-- `get_source_status` — enabled source registry and refresh status
+- `get_source_status` — enabled source registry and last-reported refresh status
+- `get_pi_mainnet_fee_quote` — read-only illustrative fee estimate from Pi Mainnet Horizon fee statistics; it does not create a payment
 - `get_read_only_agent_templates` — approved Mainnet read-only agent templates
 - `get_agent_catalog_drafts` — browse the public 30,000-item blueprint catalogue, filtered by family, paginated with a zero-based `offset`, and limited to 30 records per call
 
 The `get_agent_catalog_drafts` tool reads only `public.agent_catalog_templates` rows whose status is `available_draft`. Its query uses a fixed table/column allowlist, accepts only the three catalog-family filters (`smart_contract_agent`, `smart_contract`, `ai_agent`), and caps each response at 30 items. The public view exposes draft metadata and use cases only; no owner workspace, device registration, runtime receipt, price approval, signing or reward ledger is exposed. Both network execution flags are false for every generated blueprint.
 
-The endpoint reads only through the Supabase publishable key and public RLS-protected tables. At the time this integration was prepared, the public `scenario_snapshots` and `risk_assessments` tables contained no published rows, so their tools may return empty results until the app saves reviewed forecasts. It also applies a best-effort per-instance limit of 60 tool calls per minute per client IP, caps each query at 30 records, supports bounded catalogue paging across the 30,000 draft rows, truncates long text fields, and times out Supabase requests. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
+The endpoint reads only through the Supabase publishable key and public RLS-protected tables. It applies a best-effort per-instance limit of 60 tool calls per minute per client IP, caps each query at 30 records, supports bounded catalogue paging across the 30,000 draft rows, truncates long text fields, and times out Supabase requests. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller. Public risk and scenario datasets may return no records when there are no eligible published rows; empty results must not be replaced with invented data.
 
-It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
+## Production MCP smoke verification
+
+Run `npm run smoke:mcp` from the repository root to test the canonical production endpoint. The smoke script:
+1. Validates the canonical HTTPS endpoint before making a request.
+2. Negotiates protocol `2025-11-25`, sends the initialized notification, and checks `ping`.
+3. Confirms the exact eight-tool allowlist and requires every tool to declare `readOnlyHint: true` and `destructiveHint: false`.
+4. Calls only `get_source_status` with a one-record limit and validates the returned data shape.
+
+The GitHub Actions workflow `Hermes Foresight MCP Production Smoke` is scheduled every six hours and can be dispatched manually after the workflow is merged. It requires no API key or other secret because it uses only the public read-only endpoint. A passing check proves the hosted MCP transport and tool contract at that time; it does not prove Hermes is installed on a Pioneer device, pair a device, submit a heartbeat, verify compute, or award rewards. The script never calls a write-capable tool.
 
 ## Operational boundary
 
-The Hermes runtime is separate from the Vercel web application. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
-
+The Hermes runtime is separate from the Vercel web application. The MCP endpoint does not create or execute agents, register devices, issue device credentials, submit runtime receipts, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Any future write-capable/device tools must be designed separately with Pi identity verification, device-key binding, revocation, per-user authorization, explicit confirmation, rate limits, anti-replay protection and audit records.
 
 ## Official Pi developer MCP versus Foresight MCP
 
