@@ -82,7 +82,7 @@ export interface AIAnalysisQuality {
   } | null;
   citationStatus: 'no_independent_citations_returned';
   citations: string[];
-  modelSelfAssessmentLevel: 'low' | 'moderate' | 'high';
+  modelSelfAssessmentLevel: 'low' | 'moderate' | 'high' | null;
   confidenceMethod: 'model_self_assessment_not_calibrated' | 'deterministic_rules_not_a_probability';
   confidenceRationale: string;
   inferences: string[];
