@@ -187,7 +187,7 @@ export default function EventDetailInspector({
                 </h5>
                 <span className="rounded border border-[#2B2856] px-2 py-1 text-[10px] text-[#C4B5FD]">
                   {event.aiAnalysisQuality.confidenceMethod === 'deterministic_rules_not_a_probability'
-                    ? 'قواعد ثابتة: منخفض'
+                    ? 'قواعد ثابتة — دون تقدير ثقة'
                     : event.aiAnalysisQuality.modelSelfAssessmentLevel === 'high'
                       ? 'تقدير النموذج: مرتفع'
                       : event.aiAnalysisQuality.modelSelfAssessmentLevel === 'moderate'
