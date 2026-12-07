@@ -69,9 +69,6 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
   const ledger = payload?.latestLedger;
   const transactions = payload?.transactions || [];
   const proposals = payload?.proposals || [];
-  const opsTypes = Array.isArray(summary.operationTypesInIndexedSet24h)
-    ? summary.operationTypesInIndexedSet24h as Row[] : [];
-
   const statCards = [
     {
       label: ar ? 'المعاملات المرصودة في العينة' : 'Observed transactions in sample',
@@ -196,7 +193,17 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
               <span className="text-xs text-slate-500">{proposals.length}</span>
             </div>
             <div className="space-y-3">
-              {proposals.map((proposal) => (
+              {proposals.map((proposal) => {
+                const spec = proposal.draft_spec && typeof proposal.draft_spec === 'object'
+                  ? proposal.draft_spec as Row : {};
+                const proposedFunctions = Array.isArray(spec.proposedFunctions)
+                  ? (spec.proposedFunctions as unknown[]).filter((name): name is string => typeof name === 'string').slice(0, 4)
+                  : [];
+                const outputs = Array.isArray(spec.outputs)
+                  ? (spec.outputs as unknown[]).filter((name): name is string => typeof name === 'string').slice(0, 3)
+                  : [];
+                const details = proposedFunctions.length ? proposedFunctions : outputs;
+                return (
                 <div key={String(proposal.id)} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wider">
                     <span className="rounded-full bg-violet-400/10 px-2 py-1 text-violet-200">
@@ -206,11 +213,19 @@ export default function PiMainnetActivityPanel({ locale }: Props) {
                   </div>
                   <h4 className="text-sm font-semibold text-white">{text(proposal.title)}</h4>
                   <p className="mt-1 text-xs leading-5 text-slate-400">{text(proposal.summary)}</p>
+                  {details.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {details.map((detail) => (
+                        <span key={detail} className="rounded-md border border-white/10 bg-black/20 px-2 py-1 font-mono text-[10px] text-slate-300">{detail}</span>
+                      ))}
+                    </div>
+                  )}
                   <p className="mt-2 text-[10px] text-slate-500">
                     {ar ? 'بوابة النشر:' : 'Deployment gate:'} {text(proposal.deployment_gate)}
                   </p>
                 </div>
-              ))}
+                );
+              })}
               {!loading && proposals.length === 0 && (
                 <div className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-500">
                   {ar ? 'ستظهر المقترحات بعد تجاوز عينة الرصد حدّ التوليد.' : 'Drafts appear when the observed sample reaches the proposal threshold.'}
