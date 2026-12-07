@@ -12,6 +12,7 @@ import {
   Calculator,
   Activity,
   ChartColumn,
+  Network,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -30,6 +31,12 @@ const GATEWAYS: Gateway[] = [
     href: '/',
     icon: Globe,
     label: { en: 'Intelligence observatory', ar: 'المرصد الاستخباراتي', fr: 'Observatoire stratégique', id: 'Observatorium intelijen', vi: 'Đài quan sát tình báo' },
+  },
+  {
+    id: 'command-center',
+    href: '/portals/command-center',
+    icon: Network,
+    label: { en: 'Command Center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' },
   },
   {
     id: 'global-news',
