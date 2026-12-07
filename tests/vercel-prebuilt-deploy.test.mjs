@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflow = await readFile(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
+const ciWorkflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const vercelConfig = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 test('prebuilt production deploy validates exact Mainnet SHA and fetches parent for path gating', () => {
@@ -46,21 +47,33 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes('Preview blocked: exact-head Mainnet CI completed'));
 });
 
-test('main production deployment is triggered by successful CI completion, not duplicate push or scheduled builds', () => {
+test('Mainnet production is workflow-run protected; the dedicated push hook is preview-only', () => {
   assert.match(workflow, /^  workflow_run:\s+workflows:/m);
-  assert.doesNotMatch(workflow, /^  push:/m);
+  assert.match(workflow, /^  push:\s+branches:\s+- feat\/pi-mainnet-chain-indexer/m);
   assert.doesNotMatch(workflow, /^  schedule:/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
   assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
-  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
+  assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || (github.event_name == 'push' && github.ref_name == 'feat/pi-mainnet-chain-indexer' && 'preview') || inputs.deployment_target || 'production' }}"));
+  assert.ok(workflow.includes("GITHUB_EVENT_NAME}") || workflow.includes("GITHUB_EVENT_NAME"));
+  assert.ok(workflow.includes('GITHUB_REF_NAME}" == "feat/pi-mainnet-chain-indexer"'));
+  assert.ok(workflow.includes('event=push&per_page=100'));
+});
+
+
+test('Mainnet CI runs on this branch push so preview deployment can wait for the exact commit', () => {
+  assert.match(ciWorkflow, /push:\s+branches: \[main, feat\/mainnet-independent-foundation, feat\/pi-micro-economy-fpo-pfos, feat\/pi-mainnet-chain-indexer\]/);
+  assert.match(workflow, /event=push&per_page=100/);
+  assert.match(workflow, /Preview blocked: exact-branch push CI completed/);
+  assert.match(workflow, /Preview blocked: exact-branch push CI did not finish successfully/);
+  assert.match(workflow, /DEPLOYMENT_TARGET="preview"/);
 });
 
 test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only', () => {
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.head_ref)"));
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
-  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview') }}"));
+  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name == 'feat/pi-mainnet-chain-indexer') || (github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview') }}"));
   assert.ok(workflow.includes("'foresight-mainnet-production-deploy'"));
   assert.ok(!workflow.includes("format('foresight-mainnet-preview-{0}', github.sha)"));
 });
