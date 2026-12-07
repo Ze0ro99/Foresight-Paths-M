@@ -146,11 +146,11 @@ test('scheduled Hermes MCP smoke workflow is secretless and read-only', async ()
     new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
     'utf8',
   );
-  assert.match(workflow, /cron: '17 \\*\\/6 \\* \\* \\*'/);
-  assert.match(workflow, /permissions:\\s+contents: read/);
+  assert.match(workflow, /cron: '17 \*\/6 \* \* \*'/);
+  assert.match(workflow, /permissions:\s+contents: read/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /npm run smoke:mcp/);
-  assert.doesNotMatch(workflow, /secrets\\./);
-  assert.doesNotMatch(workflow, /id-token:\\s*write/);
-  assert.doesNotMatch(workflow, /contents:\\s*write/);
+  assert.doesNotMatch(workflow, /secrets\./);
+  assert.doesNotMatch(workflow, /id-token:\s*write/);
+  assert.doesNotMatch(workflow, /contents:\s*write/);
 });
