@@ -347,8 +347,15 @@ export default function CommandCenterCanvas({
   senseCoverageNote,
 }: Props) {
   const copy = COPY[locale];
-  const [signals, setSignals] = useState<GlobalSensedSignal[]>(suppliedSignals || []);
-  const [sense, setSense] = useState<SenseState | null>(null);
+  const [fetchedSignals, setFetchedSignals] = useState<GlobalSensedSignal[]>([]);
+  const signals = suppliedSignals ?? fetchedSignals;
+  const [fetchedSense, setFetchedSense] = useState<SenseState | null>(null);
+  const sense = useMemo<SenseState | null>(() => {
+    if (senseSourceStatus || senseFetchedAtUtc || senseCoverageNote) {
+      return { sourceStatus: senseSourceStatus, fetchedAtUtc: senseFetchedAtUtc, coverageNote: senseCoverageNote };
+    }
+    return fetchedSense;
+  }, [senseSourceStatus, senseFetchedAtUtc, senseCoverageNote, fetchedSense]);
   const [overview, setOverview] = useState<OverviewState | null>(null);
   const [piState, setPiState] = useState({ sdkConnected: false, premiumActive: false });
   const [membership, setMembership] = useState<PiMembershipState | null>(null);
@@ -383,24 +390,12 @@ export default function CommandCenterCanvas({
   }, [locale]);
 
   useEffect(() => {
-    void readObservatory();
+    const start = () => { void readObservatory(); };
+    queueMicrotask(start);
   }, [readObservatory]);
 
   useEffect(() => {
-    if (senseSourceStatus || senseFetchedAtUtc || senseCoverageNote) {
-      setSense({
-        sourceStatus: senseSourceStatus,
-        fetchedAtUtc: senseFetchedAtUtc,
-        coverageNote: senseCoverageNote,
-      });
-    }
-  }, [senseSourceStatus, senseFetchedAtUtc, senseCoverageNote]);
-
-  useEffect(() => {
-    if (suppliedSignals !== undefined) {
-      setSignals(suppliedSignals);
-      return;
-    }
+    if (suppliedSignals !== undefined) return;
     let cancelled = false;
     fetch('/api/global-sense', {
       credentials: 'same-origin',
@@ -409,8 +404,8 @@ export default function CommandCenterCanvas({
     }).then(async (response) => {
       const payload = await response.json() as UnknownRecord;
       if (cancelled || !Array.isArray(payload.signals)) return;
-      setSignals(payload.signals as GlobalSensedSignal[]);
-      setSense({
+      setFetchedSignals(payload.signals as GlobalSensedSignal[]);
+      setFetchedSense({
         sourceStatus: asRecord(payload.sourceStatus) as Record<string, string>,
         sources: asRecord(payload.sources) as Record<string, number>,
         fetchedAtUtc: typeof payload.fetchedAtUtc === 'string' ? payload.fetchedAtUtc : undefined,
@@ -425,7 +420,7 @@ export default function CommandCenterCanvas({
   useEffect(() => {
     let cancelled = false;
     const sdkConnected = typeof window !== 'undefined' && Boolean(window.Pi);
-    setPiState((current) => ({ ...current, sdkConnected }));
+    if (sdkConnected) queueMicrotask(() => { if (!cancelled) setPiState((current) => ({ ...current, sdkConnected: true })); });
     if (!sdkConnected) return;
     fetch('/api/pi/subscriptions/status', {
       credentials: 'same-origin',

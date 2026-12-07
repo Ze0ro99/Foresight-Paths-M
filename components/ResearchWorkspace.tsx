@@ -114,7 +114,7 @@ export default function ResearchWorkspace() {
         const data = (await res.json()) as {
           fetchedAtUtc: string;
           coverageNote?: string;
-          sourceStatus?: { usgs?: string; nasaEonet?: string };
+          sourceStatus?: Record<string, string>;
           sources?: { usgsCount?: number; eonetCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
