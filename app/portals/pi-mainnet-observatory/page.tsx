@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
+import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
+import CloudAgentView from '@/components/CloudAgentView';
+import type { GlobalSensedSignal } from '@/lib/types';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 
 type Row = Record<string, unknown>;
-type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; proposals?: Row[]; indexer?: Row[] };
+type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; proposals?: Row[]; indexer?: Row[] };
+const EMPTY_ACTIVE_SIGNALS: GlobalSensedSignal[] = [];
 type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[] };
 const TEXT = {
   en: {
@@ -22,10 +26,12 @@ const TEXT = {
     agent: 'Agent draft', contract: 'Contract specification', confidence: 'Confidence', draft: 'DRAFT ONLY',
     none: 'No indexed records yet.', noDrafts: 'Drafts appear after the first successful index and analysis.',
     safeguards: 'Execution boundaries', signing: 'No wallet signing or transaction submission',
-    contracts: 'No smart-contract deployment', agents: 'No autonomous agent execution',
+    contracts: 'No smart-contract deployment', agents: 'User-triggered read-only agent simulations only',
     coverage: 'The first sync seeds a recent window, then follows new ledger activity. It is not a complete historical archive.',
     note: 'Proposals are generated from public indexed data. They are not audited contracts, confirmed alerts, investment advice, or permission to execute.',
     source: 'Source', checked: 'Response generated', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
+    agentsSection: 'Verified read-only agents', agentsSubtitle: 'Sign in with Pi to create and manually run one of five approved simulations. Every run is read-only; no transfers, wallet signing, external actions or contract deployment.',
+    openAgents: 'Open agent workbench',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات وإنشاء مقترحات أولية مرتبطة بأدلة الشبكة.',
@@ -38,10 +44,12 @@ const TEXT = {
     agent: 'مسودة وكيل', contract: 'مواصفة عقد أولية', confidence: 'مستوى الثقة', draft: 'مسودة فقط',
     none: 'لا توجد عمليات مفهرسة بعد.', noDrafts: 'ستظهر المسودات بعد نجاح الفهرسة والتحليل الأول.',
     safeguards: 'حدود التنفيذ', signing: 'لا يوجد توقيع محفظة أو إرسال معاملات',
-    contracts: 'لا يوجد نشر للعقود الذكية', agents: 'لا يوجد تشغيل مستقل للوكلاء',
+    contracts: 'لا يوجد نشر للعقود الذكية', agents: 'تشغيل الوكلاء بطلب المستخدم فقط وبوضع القراءة والمحاكاة',
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تُنشأ المقترحات من بيانات عامة مفهرسة. وهي ليست عقوداً مدققة أو تنبيهات مؤكدة أو توصيات استثمارية أو إذناً بالتنفيذ.',
     source: 'المصدر', checked: 'وقت الاستجابة', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
+    agentsSection: 'الوكلاء المعتمدون للقراءة فقط', agentsSubtitle: 'سجّل الدخول باستخدام Pi لإنشاء وكيل من خمسة قوالب معتمدة وتشغيل التحليل يدويًا. كل جولة قراءة فقط؛ دون تحويلات أو توقيع محفظة أو إجراءات خارجية أو نشر عقود.',
+    openAgents: 'فتح مساحة الوكلاء',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -84,7 +92,7 @@ export default function PiMainnetObservatoryPage() {
   }, [c.unavailable]);
   useEffect(() => {
     const kickoff = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { void refresh(); }, 60000);
+    const timer = window.setInterval(() => { void refresh(); }, 30000);
     return () => {
       window.clearTimeout(kickoff);
       window.clearInterval(timer);
@@ -108,6 +116,7 @@ export default function PiMainnetObservatoryPage() {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{c.title}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{c.subtitle}</p></div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => void refresh()} disabled={loading} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> {loading ? c.loading : c.refresh}</button>
+          <Link href="#agent-workbench" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-300/30 bg-violet-300/10 px-4 text-sm font-semibold text-violet-100 hover:bg-violet-300/15"><Users className="h-4 w-4" />{c.openAgents}</Link>
           <Link href="/portals/command-center" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 px-4 text-sm text-slate-200 hover:bg-white/5">{c.back}</Link>
         </div>
       </header>
@@ -118,6 +127,9 @@ export default function PiMainnetObservatoryPage() {
         <Stat label={c.tx} value={fmt(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmt(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
         <Stat label={c.volume} value={pi(overview.native_payment_volume_24h, dateLocale)} icon={ArrowUpRight} /><Stat label={c.last} value={date(overview.latest_indexed_activity_at, dateLocale)} icon={RefreshCw} />
         <Stat label={c.source} value="Pi Horizon" icon={Blocks} /><Stat label={c.status} value={indexer.length ? indexer.filter(x => x.sync_status === 'healthy').length + '/' + indexer.length : '—'} icon={Activity} />
+      </section>
+      <section className="mt-7">
+        <PiTransactionFlowGraph operations={data?.flow ?? []} locale={locale} fetchedAtUtc={payload?.fetchedAtUtc} />
       </section>
       <section className="mt-8"><h2 className="mb-3 text-lg font-semibold">{c.windows}</h2><div className="grid gap-3 lg:grid-cols-3">
         {windows.map((row,i) => <div key={String(row.window_key ?? i)} className="rounded-2xl border border-white/10 bg-[#101722] p-4"><div className="text-xs uppercase tracking-widest text-cyan-200">{String(row.window_key ?? '—')}</div><div className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -141,6 +153,16 @@ export default function PiMainnetObservatoryPage() {
             </div><h3 className="font-semibold leading-6">{String(row.title ?? '—')}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{String(row.summary ?? '')}</p><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>{c.confidence}: {Math.round(Number(row.confidence ?? 0)*100)}%</span><span>{date(row.generated_at,dateLocale)}</span></div></article>)}
           {!proposals.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.noDrafts}</div>}
         </div></div>
+      </section>
+      <section id="agent-workbench" className="mt-8 scroll-mt-32 rounded-2xl border border-violet-300/20 bg-[#0d0d19] p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">{c.agentsSection}</h2>
+            <p className="mt-1 max-w-4xl text-sm leading-6 text-slate-400">{c.agentsSubtitle}</p>
+          </div>
+          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-1 text-[10px] font-semibold text-emerald-100">5 approved templates · read-only</span>
+        </div>
+        <CloudAgentView locale={locale} activeSignals={EMPTY_ACTIVE_SIGNALS} onSelectEncryptedNodeOnMap={() => undefined} />
       </section>
       <section className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[0.045] p-5"><h2 className="mb-3 flex items-center gap-2 font-semibold text-amber-100"><ShieldCheck className="h-4 w-4" />{c.safeguards}</h2>
         <div className="grid gap-2 text-sm text-slate-300 sm:grid-cols-3"><p>{c.signing}</p><p>{c.contracts}</p><p>{c.agents}</p></div><p className="mt-4 text-sm leading-6 text-slate-400">{c.coverage}</p><p className="mt-2 text-sm leading-6 text-slate-400">{c.note}</p>{payload?.unavailable?.length ? <p className="mt-3 text-xs text-amber-100">{c.errors}: {payload.unavailable.join(', ')}</p> : null}
