@@ -51,3 +51,24 @@ test('quality is persisted on the LiveEvent and visibly labeled in the inspector
   assert.match(inspector, /مواطن عدم اليقين/);
   assert.match(inspector, /ليس احتمالاً معايراً/);
 });
+
+test('Pi-authenticated event analysis falls back to explicit deterministic rules when Gemini is unavailable', async () => {
+  const route = await read('../app/api/analyze-event/route.ts');
+  const workspace = await read('../components/ResearchWorkspace.tsx');
+  assert.match(route, /buildDeterministicEventAnalysisFallback/);
+  assert.match(route, /DETERMINISTIC_RULES_MODEL/);
+  assert.match(route, /confidenceMethod: 'deterministic_rules_not_a_probability'/);
+  assert.match(route, /if \(!apiKey \|\| apiKey === 'MY_GEMINI_API_KEY'\)[\s\S]*respondWithDeterministicFallback/);
+  assert.match(route, /Gemini analysis request failed; deterministic fallback returned/);
+  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('respondWithDeterministicFallback'));
+  assert.match(route, /mode: 'deterministic_fallback'/);
+  assert.match(workspace, /payload\.mode === 'deterministic_fallback'[\s\S]*setApiError[\s\S]*return;/);
+  assert.ok(workspace.indexOf("payload.mode === 'deterministic_fallback'") < workspace.indexOf("const nextSequence = events.length + 1"));
+});
+
+test('event inspector does not describe deterministic rules as model self-assessment', async () => {
+  const inspector = await read('../components/EventDetailInspector.tsx');
+  assert.match(inspector, /confidenceMethod === 'deterministic_rules_not_a_probability'/);
+  assert.match(inspector, /هذه نتيجة قواعد ثابتة/);
+  assert.match(inspector, /لم يُستدعَ نموذج/);
+});
