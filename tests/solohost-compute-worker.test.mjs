@@ -90,6 +90,10 @@ test('matrix multiplication is dimension-checked and deterministic', () => {
     left: Array.from({ length: 13 }, () => Array(13).fill(1)),
     right: Array.from({ length: 13 }, () => Array(13).fill(1)),
   }), /MATRIX_DIMENSION_INVALID/);
+  assert.throws(() => executeJob('matrix.multiply', {
+    left: [[1]],
+    right: [Array(13).fill(1)],
+  }), /MATRIX_DIMENSION_INVALID/);
 });
 
 test('signed receipt verifies with the worker public key and detects tampering', () => {
