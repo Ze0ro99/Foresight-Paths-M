@@ -283,10 +283,10 @@ jobs:
           GEMINI_API_KEY_FALLBACK: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -euo pipefail
-          # "vercel pull --environment=production" loads the current Production
-          # variables into this protected runner's .vercel env file. Test that
-          # exact stored key first; a passing key is never rewritten.
-          if node --env-file=.vercel/.env.production.local scripts/gemini-production-smoke.mjs; then
+          # Run the smoke check inside Vercel's Production environment so
+          # its Secret value is injected directly into the process, never pulled
+          # into a local file or printed. A passing key is never rewritten.
+          if vercel env run --environment=production --token="${VERCEL_TOKEN}" -- node scripts/gemini-production-smoke.mjs; then
             echo "Existing Vercel Production Gemini Secret passed the live API smoke check; it was left unchanged."
           else
             echo "::warning::The existing Vercel Production Gemini key did not pass. Testing the separate GitHub Actions fallback secret."
