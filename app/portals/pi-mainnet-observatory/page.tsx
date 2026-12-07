@@ -83,9 +83,12 @@ export default function PiMainnetObservatoryPage() {
     } catch { setError(c.unavailable); } finally { setLoading(false); }
   }, [c.unavailable]);
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 60000);
-    return () => window.clearInterval(timer);
+    const kickoff = window.setTimeout(() => { void refresh(); }, 0);
+    const timer = window.setInterval(() => { void refresh(); }, 60000);
+    return () => {
+      window.clearTimeout(kickoff);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   const data = payload?.data;
