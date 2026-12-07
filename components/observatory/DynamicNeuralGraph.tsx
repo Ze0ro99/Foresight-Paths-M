@@ -38,6 +38,7 @@ type SourceNodeData = {
   note: string;
   accent: 'gold' | 'neutral';
   side: 'left' | 'right';
+  locale: AppLocale;
 };
 
 type CoreNodeData = {
@@ -108,6 +109,7 @@ function buildNodes(
         accent: status === 'live' || status === 'cached' ? 'gold' : 'neutral',
         note: SOURCE_NOTE[key][locale === 'ar' ? 'ar' : 'en'],
         side,
+        locale,
       },
       draggable: true,
     };
@@ -136,7 +138,7 @@ function SourceGraphNode({ data }: NodeProps<SourceFlowNode>) {
         className="!h-[9px] !w-[9px] !border-2 !border-violet-100 !bg-amber-300"
       />
       <TelemetryNode
-        locale="en"
+        locale={data.locale}
         title={data.title}
         value={data.value}
         status={data.status}
