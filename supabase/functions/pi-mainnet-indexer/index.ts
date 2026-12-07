@@ -197,11 +197,12 @@ function operationRow(row: Record<string, unknown>) {
   if (!type) throw new Error("HORIZON_OPERATION_TYPE_MISSING");
   const txHash = hash64(row.transaction_hash);
   const amount = decimalString(row.amount);
+  const ledgerSequence = Number(row.ledger);
   return {
     paging_token: token,
     operation_id: id,
     transaction_hash: txHash,
-    ledger_sequence: positiveInteger(row.ledger),
+    ledger_sequence: Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0 ? ledgerSequence : null,
     created_at: isoTimestamp(row.created_at),
     operation_type: type,
     operation_type_i: Number.isSafeInteger(Number(row.type_i)) ? Number(row.type_i) : null,
@@ -303,13 +304,17 @@ async function readLedgers(db: ReturnType<typeof createClient>) {
     const closedAt = typeof row.closed_at === "string" && Number.isFinite(Date.parse(row.closed_at))
       ? new Date(row.closed_at).toISOString() : null;
     if (!Number.isSafeInteger(sequence) || sequence <= 0 || !hash || !closedAt) return [];
+    const successfulCount = Math.max(0, Number(row.successful_transaction_count) || 0);
+    const failedCount = Math.max(0, Number(row.failed_transaction_count) || 0);
     return [{
       sequence,
       hash,
       previous_hash: hash64(row.prev_hash),
       closed_at: closedAt,
       protocol_version: Number.isSafeInteger(Number(row.protocol_version)) ? Number(row.protocol_version) : null,
-      transaction_count: Number.isSafeInteger(Number(row.transaction_count)) ? Number(row.transaction_count) : null,
+      transaction_count: successfulCount + failedCount,
+      successful_transaction_count: successfulCount,
+      failed_transaction_count: failedCount,
       operation_count: Number.isSafeInteger(Number(row.operation_count)) ? Number(row.operation_count) : null,
       base_fee_stroops: integerString(row.base_fee_in_stroops),
       indexed_at: new Date().toISOString(),
