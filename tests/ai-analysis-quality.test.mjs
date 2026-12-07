@@ -60,3 +60,22 @@ test('bounds lists, removes duplicates/control characters, and rejects unknown c
   assert.equal(quality.uncertainties.length, 8);
   assert.equal(quality.confidenceRationale, 'rationale with gaps');
 });
+
+test('records deterministic rule provenance without claiming model self-assessment', () => {
+  const quality = buildAiAnalysisQuality({
+    confidenceLevel: 'low',
+    confidenceRationale: 'Only allow-listed values were passed through.',
+    inferences: [],
+    uncertainties: ['Inputs are not independently verified.'],
+  }, {
+    model: 'deterministic-rules-v1',
+    generatedAtUtc: '2026-12-07T00:00:00.000Z',
+    confidenceMethod: 'deterministic_rules_not_a_probability',
+  });
+
+  assert.equal(quality.model, 'deterministic-rules-v1');
+  assert.equal(quality.confidenceMethod, 'deterministic_rules_not_a_probability');
+  assert.equal(quality.modelSelfAssessmentLevel, 'low');
+  assert.deepEqual(quality.citations, []);
+  assert.deepEqual(quality.inferences, []);
+});
