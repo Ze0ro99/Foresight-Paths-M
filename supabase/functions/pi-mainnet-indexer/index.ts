@@ -333,7 +333,7 @@ async function saveAnalysis(db: ReturnType<typeof createClient>, latestLedger: n
   if (error || !summary || typeof summary !== "object") throw new Error("PI_MAINNET_SUMMARY_FAILED");
   const minute = new Date(Math.floor(Date.now() / 60000) * 60000);
   const end = minute.toISOString();
-  const start = new Date(minute.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const start = new Date(minute.getTime() - 2 * 60 * 60 * 1000).toISOString();
   const { error: snapshotError } = await db.from("pi_mainnet_analysis_snapshots").upsert({
     window_bucket: end,
     window_start: start,
@@ -346,19 +346,19 @@ async function saveAnalysis(db: ReturnType<typeof createClient>, latestLedger: n
 }
 
 async function createDraftProposals(db: ReturnType<typeof createClient>, summary: Record<string, unknown>) {
-  const txCount = Number(summary.observedTransactionCountInIndexedSet24h || 0);
-  const opCount = Number(summary.observedOperationCountInIndexedSet24h || 0);
-  const paymentCount = Number(summary.paymentOperationCountInIndexedSet24h || 0);
+  const txCount = Number(summary.observedTransactionCountInIndexedSet2h || 0);
+  const opCount = Number(summary.observedOperationCountInIndexedSet2h || 0);
+  const paymentCount = Number(summary.paymentOperationCountInIndexedSet2h || 0);
   if (txCount < 25 || opCount < 25) return 0;
 
   const evidence = {
     network: "Pi Mainnet",
     source: HORIZON,
-    windowHours: 24,
-    observedTransactionCount24h: txCount,
-    observedOperationCount24h: opCount,
-    paymentOperationCount24h: paymentCount,
-    sampledNativePiPaymentVolumeInIndexedSet24h: String(summary.sampledNativePiPaymentVolumeInIndexedSet24h ?? "0"),
+    windowHours: 2,
+    observedTransactionCount2h: txCount,
+    observedOperationCount2h: opCount,
+    paymentOperationCount2h: paymentCount,
+    sampledNativePiPaymentVolumeInIndexedSet2h: String(summary.sampledNativePiPaymentVolumeInIndexedSet2h ?? "0"),
     latestIndexedLedgerSequence: summary.latestIndexedLedgerSequence ?? null,
     indexCoverageStatus: summary.indexCoverageStatus ?? "recent_sample_not_full_24h_archive",
     coverageNote: summary.coverageNote ?? "Indexed sample only; not a full 24-hour network total.",
@@ -366,7 +366,7 @@ async function createDraftProposals(db: ReturnType<typeof createClient>, summary
     caveats: [
       "Only public successful Horizon transaction and operation feeds are indexed.",
       "Account addresses are pseudonymous chain identifiers; this dataset does not reveal real-world identity or payment purpose.",
-      "This initial index is a recent 200-record baseline followed by incremental paging, not a complete historical archive or a complete network-wide 24-hour total.",
+      "This is a rolling two-hour raw-data sample, not a complete historical archive.",
     ],
   };
   const proposals = [
@@ -526,7 +526,7 @@ Deno.serve(async (request: Request) => {
       execution: "read_only",
       contractDeployment: "disabled",
       paymentsAndTransfers: "not_touched",
-      historyCoverage: "recent_baseline_then_incremental_partial_not_archive",
+      historyCoverage: "rolling_two_hour_sample_then_incremental",
     });
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 100) : "PI_MAINNET_INDEXER_FAILED";
