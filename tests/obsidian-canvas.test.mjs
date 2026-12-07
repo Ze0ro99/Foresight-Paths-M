@@ -95,11 +95,16 @@ test('Canvas export is valid JSON Canvas text-node and edge structure', () => {
   for (const node of parsed.nodes) {
     assert.equal(node.type, 'text');
     for (const field of ['id', 'text', 'color']) assert.equal(typeof node[field], 'string');
-    for (const field of ['x', 'y', 'width', 'height']) assert.equal(typeof node[field], 'number');
+    for (const field of ['x', 'y', 'width', 'height']) {
+      assert.equal(typeof node[field], 'number');
+      assert.ok(Number.isInteger(node[field]), field + ' must be an integer in JSON Canvas 1.0');
+    }
     assert.ok(!ids.has(node.id), 'node IDs must be unique');
     ids.add(node.id);
   }
   for (const edge of parsed.edges) {
+    assert.ok(!ids.has(edge.id), 'edge IDs must not collide with node or edge IDs');
+    ids.add(edge.id);
     for (const field of ['id', 'fromNode', 'fromSide', 'toNode', 'toSide']) {
       assert.equal(typeof edge[field], 'string');
     }
