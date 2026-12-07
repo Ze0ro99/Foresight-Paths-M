@@ -92,8 +92,8 @@ export function normalizeOperation(record) {
   const transactionHash = safeString(record.transaction_hash, 64);
   const createdAt = safeTimestamp(record.created_at);
   const operationType = safeString(record.type, 80);
-  const ledgerSequence = safeInteger(record.ledger, 1);
-  if (!id || !pagingToken || !transactionHash || !HASH_RE.test(transactionHash) || !createdAt || !operationType || ledgerSequence === null) return null;
+  const ledgerSequence = record.ledger === undefined || record.ledger === null ? null : safeInteger(record.ledger, 1);
+  if (!id || !pagingToken || !transactionHash || !HASH_RE.test(transactionHash) || !createdAt || !operationType || (record.ledger !== undefined && record.ledger !== null && ledgerSequence === null)) return null;
   if (typeof record.transaction_successful !== "boolean") return null;
 
   const assetType = safeString(record.asset_type, 32)
