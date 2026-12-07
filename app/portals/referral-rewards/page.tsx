@@ -35,7 +35,7 @@ const COPY = {
     history: 'Reward history', empty: 'No referral rewards yet. Your first reward is granted when five eligible users join through your link.',
     signIn: 'Sign in with Pi using the floating sign-in control, then reopen this page.',
     unavailable: 'Referral data is temporarily unavailable. Please refresh.',
-    rulesTitle: 'How the campaign works', rule1: 'A referral qualifies when a distinct Pi UID not already present in the app's pre-launch records completes verified sign-in through your invite link.',
+    rulesTitle: 'How the campaign works', rule1: 'A referral qualifies when a distinct Pi UID not already present in the app\\'s pre-launch records completes verified sign-in through your invite link.',
     rule2: 'Every five qualified UIDs grant the inviter 30 consecutive days of Premium. Each additional group of five earns another 30 days.',
     rule3: 'Self-referrals, repeat UIDs, and accounts already enrolled before the campaign are not counted. The first referral code used is final.',
     rule4: 'This is an app-access reward only. It is not Pi, PFO, a token, a wallet credit, or a cash payout.',
