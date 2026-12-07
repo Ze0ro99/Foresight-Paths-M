@@ -129,7 +129,11 @@ function multiplyMatrices(left, right) {
   const rightWidth = right[0].length;
   if (!Number.isInteger(leftWidth) || leftWidth < 1 ||
       !Number.isInteger(rightWidth) || rightWidth < 1 ||
-      leftWidth !== right.length ||
+      leftWidth > LIMITS.maxMatrixDimension ||
+      rightWidth > LIMITS.maxMatrixDimension) {
+    fail('MATRIX_DIMENSION_INVALID');
+  }
+  if (leftWidth !== right.length ||
       left.some((row) => row.length !== leftWidth) ||
       right.some((row) => row.length !== rightWidth)) {
     fail('MATRIX_SHAPE_INVALID');
