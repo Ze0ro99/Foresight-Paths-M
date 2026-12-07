@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('referral database migration is private, idempotent and awards one 30-day month per five unique Pi UIDs', async () => {
-  const sql = await read('../supabase/migrations/202612080001_pi_referral_rewards.sql');
+  const sql = await read('../supabase/migrations/20261207224000_pi_referral_rewards.sql');
   assert.match(sql, /create table if not exists public\.pi_referral_profiles/i);
   assert.match(sql, /referred_pi_uid text primary key/i);
   assert.match(sql, /pi_referrals_no_self_referral/i);
