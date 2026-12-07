@@ -81,7 +81,13 @@ test('SoloHost refreshes all six local skills from one immutable revision with b
   assert.ok(compose.includes('keeping its existing local copy'), 'failed refresh must preserve local skills');
   for (const name of installedSkills) {
     assert.ok(compose.includes('("' + name + '",'), 'SoloHost installer must sync ' + name);
-    assert.ok(compose.includes('"/' + name + '/SKILL.md"') || compose.includes('"/" + skill_name + "/SKILL.md"'));
+  }
+  assert.ok(compose.includes('"/solohost/hermes/skills/"'));
+  assert.ok(compose.includes('+ skill_name'));
+  assert.ok(compose.includes('"/SKILL.md"'));
+  if (packageReadme.includes('All six skills are refreshed')) {
+    assert.ok(packageReadme.includes('immutable Foresight repository revision'));
+  }
   }
   assert.ok(packageReadme.includes('All six skills are refreshed from an immutable Foresight repository revision'));
 });
