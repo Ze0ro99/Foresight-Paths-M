@@ -44,7 +44,6 @@ test('normalizes confirmed public payment operations with exact decimal strings'
     id: '129490940397096961',
     paging_token: '129490940397096961',
     transaction_hash: 'c'.repeat(64),
-    ledger: 30149459,
     transaction_successful: true,
     source_account: 'GCVBRWVNLCJKCKGHPEMEW2V5NARV5RZJYML5UEH3PEAMFGNM3UHVQ4HG',
     type: 'payment',
@@ -57,6 +56,7 @@ test('normalizes confirmed public payment operations with exact decimal strings'
     envelope_xdr: 'must-not-be-copied',
   });
   assert.equal(row.amount, '3000.0000000');
+  assert.equal(row.ledger_sequence, null);
   assert.equal(row.operation_type, 'payment');
   assert.equal(row.transaction_successful, true);
   assert.equal(Object.hasOwn(row, 'envelope_xdr'), false);
