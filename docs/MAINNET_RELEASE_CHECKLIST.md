@@ -6,10 +6,12 @@ This snapshot records the latest read-only checks of GitHub, Vercel and Supabase
 
 - [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
 - [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app (Vercel reports the domain verified and attached as an alias to the latest Production deployment).
-- [x] Current Production source SHA: `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`.
-- [x] Vercel Production deployment: `dpl_Fq36eDevthVVjveYrhU79prSmBup`, state `READY`, built from the exact Mainnet SHA above.
-- [x] Mainnet CI run #968 (`47841597964`) completed successfully for the current Mainnet SHA.
-- [x] Cloudflare Mainnet backup workflow run `47841916551` completed successfully; it deploys the separate `foresight-paths-mainnet-backup` Worker and is not the canonical Pi Developer Portal URL or a payment failover.
+- [x] Current Production source SHA: `75a4587a76640837246b0a6b28ab9bd1baccfe08c0efab423895bc1f1a39829d`.
+- [x] Vercel Production deployment: `dpl_HVwvUitytYSbJXggPbqQfZsL5gNw`, state `READY`, built from the exact Mainnet SHA above; staged and canonical post-promotion route smoke tests all returned HTTP 200.
+- [x] Mainnet CI run #991 (`47865828656`) completed successfully for the current Mainnet SHA.
+- [x] Cloudflare Mainnet backup workflow run #166 (`47866209709`) completed successfully; Worker version `5782c32d-b7dc-4a6b-afba-bdfd6124acbb` was promoted to 100% after candidate and stable-host smoke tests. This separate `foresight-paths-mainnet-backup` Worker is not the canonical Pi Developer Portal URL or a payment failover.
+- [x] Vercel Mainnet prebuilt release workflow #815 (`47866210094`) completed successfully after staged and canonical-domain smoke tests.
+- [x] Optional Gemini live API probe returned HTTP 402; the existing Production secret was left untouched and AI remains restricted until the provider subscription/credit is corrected and runtime-verified.
 - [x] Normal Pi identity sign-in requests only `username`; `payments` scope is requested only after the Pioneer explicitly chooses checkout or manual renewal.
 - [ ] Owner verifies the canonical domain opens from the registered Mainnet Pi Developer Portal listing on the actual Pi Browser device.
 
@@ -56,12 +58,13 @@ This snapshot records the latest read-only checks of GitHub, Vercel and Supabase
 - PR #92: https://github.com/Ze0ro99/Foresight-Paths-M/pull/92
 - PR #93: https://github.com/Ze0ro99/Foresight-Paths-M/pull/93
 - PR #94: https://github.com/Ze0ro99/Foresight-Paths-M/pull/94
-- Current integration PR #147: https://github.com/Ze0ro99/Foresight-Paths-M/pull/147
-- Current Hermes skill-pack PR #148: https://github.com/Ze0ro99/Foresight-Paths-M/pull/148
-- Current payment provenance / health metadata PR #149: https://github.com/Ze0ro99/Foresight-Paths-M/pull/149
-- Current Mainnet CI: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47841597964
-- Mainnet backup Worker workflow: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47841916551
-- Latest Vercel deployment: https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/3NyFaY9WFNR2Xb84PxyeyHYgjoSE
+- Merged PR #147 (Anthropic/Obsidian integration policy): https://github.com/Ze0ro99/Foresight-Paths-M/pull/147
+- Merged PR #148 (Hermes local skills): https://github.com/Ze0ro99/Foresight-Paths-M/pull/148
+- Merged PR #149 (Pi payment provenance / health metadata): https://github.com/Ze0ro99/Foresight-Paths-M/pull/149
+- Current Mainnet CI #991: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47865828656
+- Vercel Production release #815: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47866210094
+- Cloudflare Mainnet backup workflow #166: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47866209709
+- Latest Vercel deployment: https://foresight-paths-mainnet-c15ezgxf7-ze0ro99s-projects.vercel.app
 - Pi payment readiness: https://foresight-paths-mainnet.vercel.app/api/pi/feature-readiness
 - Agent / contract catalogue: https://foresight-paths-mainnet.vercel.app/agents/catalog
 - U2A readiness: [MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md](MAINNET_PAYMENT_SUBSCRIPTION_READINESS.md)
