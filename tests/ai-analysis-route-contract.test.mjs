@@ -79,3 +79,18 @@ test('event inspector does not describe deterministic rules as model self-assess
   assert.match(inspector, /هذه نتيجة قواعد ثابتة/);
   assert.match(inspector, /لم يُستدعَ نموذج/);
 });
+
+
+test('fallback dependencies are initialized before the missing-key fallback can execute', async () => {
+  const route = await read('../app/api/analyze-event/route.ts');
+  const mode = route.indexOf("const mode = body.mode === 'simulate_next' ? 'simulate_next' : 'analyze'");
+  const context = route.indexOf('const contextEvents = Array.isArray(body.contextEvents)');
+  const fallback = route.indexOf('const respondWithDeterministicFallback = async');
+  const apiKey = route.indexOf("const apiKey = process.env.GEMINI_API_KEY?.trim()");
+  const invocation = route.indexOf('return await respondWithDeterministicFallback()', apiKey);
+  assert.ok(mode >= 0 && context >= 0 && fallback >= 0 && apiKey >= 0 && invocation >= 0);
+  assert.ok(mode < fallback);
+  assert.ok(context < fallback);
+  assert.ok(fallback < apiKey);
+  assert.ok(apiKey < invocation);
+});

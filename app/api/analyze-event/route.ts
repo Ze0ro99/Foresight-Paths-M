@@ -186,6 +186,12 @@ export async function POST(req: NextRequest) {
   }
 
   const locale = parseLocale(body.locale);
+
+  const mode = body.mode === 'simulate_next' ? 'simulate_next' : 'analyze';
+  const contextEvents = Array.isArray(body.contextEvents)
+    ? body.contextEvents.slice(-5)
+    : [];
+
   const respondWithDeterministicFallback = async () => {
     const fallback = buildDeterministicEventAnalysisFallback({
       event: body.event,
@@ -244,11 +250,6 @@ export async function POST(req: NextRequest) {
       },
     },
   });
-
-  const mode = body.mode === 'simulate_next' ? 'simulate_next' : 'analyze';
-  const contextEvents = Array.isArray(body.contextEvents)
-    ? body.contextEvents.slice(-5)
-    : [];
 
   const contextSummary = JSON.stringify(contextEvents.map((event) => ({
     sequence: event.sequence,
