@@ -513,7 +513,6 @@ services:
             process.exitCode = 1;
           });
         }
-        
         FORESIGHT_WORKER_EOF
         exec node /tmp/worker.mjs
 
