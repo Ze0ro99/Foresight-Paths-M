@@ -43,7 +43,10 @@ test('SoloHost retains local DMR, Gemini, and custom provider options without sh
 });
 
 test('Hermes refreshes the Foresight agent-builder skill from a pinned revision and keeps outputs local-only', () => {
-  assert.ok(compose.includes(`https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665/solohost/hermes/skills/foresight-agent-builder/SKILL.md`));
+  assert.ok(compose.includes('https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/'));
+  assert.ok(compose.includes('skill_revision = "3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665"'));
+  assert.ok(compose.includes('"/solohost/hermes/skills/"'));
+  assert.ok(compose.includes('"/SKILL.md"'));
   assert.match(skill, /get_scenario_forecasts/);
   assert.match(skill, /get_pi_mainnet_fee_quote/);
   assert.match(skill, /local_only/);
