@@ -29,7 +29,10 @@ export async function GET() {
       aiAnalysis: geminiConfigured ? 'configured_not_runtime_verified' : 'unavailable',
       aiModel: getGeminiModel(),
       newsAndGlobalSignals: 'source_availability_varies',
-      agents: 'preview_only',
+      agents: 'user_triggered_read_only_simulation',
+      agentExecution: 'user_triggered_read_only_simulation',
+      agentExternalActions: 'disabled',
+      agentWalletSigning: 'disabled',
       smartContracts: 'draft_only',
       payments: !paymentsReady ? 'disabled' : completedU2aPaymentRecorded ? 'mainnet_u2a_payment_recorded' : 'configured_not_runtime_verified',
       subscriptions: !paymentsReady
