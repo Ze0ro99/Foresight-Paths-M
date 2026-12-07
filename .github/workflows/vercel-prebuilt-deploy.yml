@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/pi-mainnet-chain-indexer'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -67,7 +67,8 @@ jobs:
           elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             if [[ "${PULL_REQUEST_HEAD_REPO}" != "${GITHUB_REPOSITORY}" ||
                   "${PULL_REQUEST_BASE_REF}" != "main" ||
-                  "${PULL_REQUEST_HEAD_REF}" != "feat/mainnet-dynamic-fee-preview-checkout" ]]; then
+                  ( "${PULL_REQUEST_HEAD_REF}" != "feat/mainnet-dynamic-fee-preview-checkout" &&
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/pi-mainnet-chain-indexer" ) ]]; then
               echo "::notice::Skipping automatic Preview for an untrusted or unapproved pull request ref."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
