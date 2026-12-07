@@ -8,7 +8,7 @@ test('fallback copies only allow-listed bounded event fields and creates no inde
     event: {
       title: '  حدث قدمه المستخدم ',
       summary: 'تفاصيل مقدمة من العميل',
-      sourceName: 'User feed',
+      sourceName: 'User\t  feed\nname',
       timestamp: '2026-12-07T00:00:00Z',
       sector: 'finance',
       track: 'ach',
@@ -35,7 +35,7 @@ test('fallback copies only allow-listed bounded event fields and creates no inde
   assert.equal('futurePrediction' in result.analysis, false);
   assert.equal(result.analysis.evidenceAssessment.confidenceLevel, 'low');
   assert.deepEqual(result.analysis.evidenceAssessment.inferences, []);
-  assert.equal(result.source.sourceName, 'User feed');
+  assert.equal(result.source.sourceName, 'User feed name');
   assert.match(result.note, /لم يُستدعَ أي نموذج/);
 });
 
