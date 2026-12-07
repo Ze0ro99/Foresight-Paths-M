@@ -1,6 +1,6 @@
 # Mainnet Pi U2A Payment Readiness — Production Wallet Connected
 
-Audit date: 2026-12-06 (UTC). App: **Foresight Paths Observatory** (foresight-paths-mainnet).
+Audit date: 2026-12-07 (UTC). App: **Foresight Paths Observatory** (foresight-paths-mainnet).
 
 ## Owner portal confirmation
 
@@ -68,6 +68,19 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 - Mainnet CI #885 for the workflow update passed all stages, including dependency audit, lint, unit tests, SoloHost validation, TypeScript, Supabase Edge Functions and production build. The protected deployment gate itself still needs a safe rerun after the optional-Gemini-gate change is merged.
 - The Production readiness response reports the micro-economy as `simulation_only`: live PFO balances, transfers and Pi payments are not enabled. Hermes rewards remain disabled and unapproved. The PFO wallet reconciliation RPC is read-only and currently reports balanced wallet/ledger aggregates.
 
+## Latest Production verification snapshot — 2026-12-07 UTC
+
+- GitHub Mainnet CI run **#887** for commit `d1ecda1786d69f292bb542563c652613ad8c4e5cb605196a174d4874eb857a84` passed all stages: workflow/shell validation, Cloudflare secret packaging fixtures, dependency audit, lint, unit tests, official SoloHost validation, TypeScript, Supabase Edge Function checks and the Production build.
+- Protected Vercel Production deploy run **#695** completed successfully. It built and uploaded candidate `dpl_FZU7popE13NXwtwjFZivwQbvVhDc`, waited for `READY`, passed the staged Production smoke tests, promoted that exact candidate, and passed all post-promotion canonical-domain checks. The current Production deployment is `READY` on commit `d1ecda1…` (full SHA above); the prior Production deployment remains available as a rollback candidate.
+- Staged and post-promotion route checks returned HTTP 200 for the home page, privacy page, `/api/health`, `/api/news`, `/api/intelligence/overview`, `/api/global-sense`, `/validation-key.txt`, `/api/pi/verify`, and `/api/pi/feature-readiness`. The staged catalog page and catalog API also returned HTTP 200.
+- Staged JSON safety/readiness assertions passed: `health.status=operational_with_restricted_features`, application health `ok`, Pi identity configured, Pi session configured, monthly subscription ledger ready, creator-rights registry ready, and micro-economy still `simulation_only` with live balances and Pi payments disabled. The AI-agent catalog returned the expected 10,000 draft-only records and `execution.mainnet=false`.
+- The staged U2A readiness diagnostic reported all required non-secret flags true: integration implemented, checkout enabled, Server API key configured, receiving wallet configured, Portal approval, payment-intent ledger, entitlement ledger and ledger schema reachable; the existing live Pi Browser transaction evidence flag was true and `missingRequirements=[]`. This is a readiness snapshot, not a new live payment.
+- The optional Gemini fallback probe returned **HTTP 402**. The workflow deliberately left the existing Vercel Production `GEMINI_API_KEY` untouched and continued the core deployment. The existing Production secret is still not runtime-verified by that probe; AI analysis remains configured/not runtime-verified until a valid Gemini project/key passes a live provider request. Do not infer Gemini availability from a successful application deployment.
+- Production runtime error/fatal/warning log query for the 15-minute release window returned no entries. This absence is not independent proof of Gemini success.
+- Supabase Mainnet project `zbnhrfndkonltgvwsiev` remains `ACTIVE_HEALTHY`. The read-only PFO reconciliation audit reports `balanced=true`, 4 wallet accounts, 0 ledger entries, 0 wallet/ledger mismatches and zero PFO/PFO-accrual totals. No wallet or ledger values were changed.
+- Read-only subscription reconciliation remains consistent: 4 completed payment records, 4 distinct txids and owners, 4 active unexpired entitlements, and 4/4 active entitlements matching a canonical completed Mainnet payment for the same owner; no missing links, owner mismatches or non-canonical linked payments.
+- Supabase security, performance and health checks completed with no warning- or critical-severity findings. Informational RLS-without-policy findings were examined: the application-owned wallet, economy, subscription-intent and marketplace tables deny direct `anon` and `authenticated` SELECT grants while granting service-role access where required. These remain intentionally server-controlled; do not add public RLS policies just to silence the informational linter. Unused-index observations are informational and are not grounds for dropping indexes without workload evidence.
+
 ## Release and test gates
 
 - [x] Pi SDK v2 is loaded and initialized with sandbox:false for the Mainnet app.
@@ -88,7 +101,7 @@ The owner-provided Portal confirmation and live Production readiness agree: the 
 - [ ] Exercise cancellation, rejection, stale/incomplete payment, duplicate callback, API timeout and reconciliation against safe controlled fixtures.
 - [x] Owner-authorized Production checkout flags are enabled; do not toggle them off/on just to repeat the setup.
 - [ ] Confirm the Pioneer sees the active entitlement and Premium features in their own Pi Browser session; server-side aggregate evidence does not replace this device check.
-- [ ] Restore a valid Gemini API key/project Prepay state or supply a Free Tier key from a distinct unbilled project, then rerun Vercel Production workflow #684 and require the staged smoke test before promotion.
+- [ ] Restore Gemini AI capability by funding the key's Gemini AI Studio Prepay project or supplying a valid key from a distinct Free Tier project, then verify the Gemini roadmap and event-analysis endpoints with a live authenticated Pioneer session. This is an AI-feature gate only; the core Production deployment is live and healthy without changing the current Vercel Production secret.
 
 ## Official Pi docs
 
