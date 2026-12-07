@@ -85,9 +85,5 @@ test('SoloHost refreshes all six local skills from one immutable revision with b
   assert.ok(compose.includes('"/solohost/hermes/skills/"'));
   assert.ok(compose.includes('+ skill_name'));
   assert.ok(compose.includes('"/SKILL.md"'));
-  if (packageReadme.includes('All six skills are refreshed')) {
-    assert.ok(packageReadme.includes('immutable Foresight repository revision'));
-  }
-  }
   assert.ok(packageReadme.includes('All six skills are refreshed from an immutable Foresight repository revision'));
 });
