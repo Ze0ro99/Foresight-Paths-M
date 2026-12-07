@@ -91,7 +91,10 @@ export default function ReferralRewardsPage() {
     }
   }, [c.unavailable]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const kickoff = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(kickoff);
+  }, [refresh]);
 
   const inviteUrl = useMemo(() => {
     if (!data?.referralCode || typeof window === 'undefined') return '';
