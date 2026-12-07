@@ -112,6 +112,8 @@ See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
 See [Hermes local compute pilot readiness (Arabic)](docs/HERMES_PUBLIC_PILOT_READINESS_AR.md) before publishing the package.
 
+See [Pi Network compute-resource boundaries](docs/PI_COMPUTE_RESOURCE_BOUNDARIES.md) for the verified distinction between Pi identity/payment/settlement, local Pioneer-device inference, and any future Pi-native distributed compute protocol.
+
 
 ## PFO utility economy and Hermes runtime
 
