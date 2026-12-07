@@ -114,3 +114,50 @@ The Pi Browser and SoloHost steps require the owner's Pi account/device and cann
 - Production app: https://foresight-paths-mainnet.vercel.app
 - Command Center: https://foresight-paths-mainnet.vercel.app/portals/command-center
 - Hermes pilot readiness: https://github.com/Ze0ro99/Foresight-Paths-M/blob/main/docs/HERMES_PUBLIC_PILOT_READINESS_AR.md
+
+## Live verification addendum — 7 December 2026, 21:07 UTC
+
+This addendum supersedes the earlier statements above that the MCP production POST exchange was still unverified.
+
+### MCP production POST smoke — PASS
+
+A live external HTTP POST sequence was sent to the canonical production endpoint `https://foresight-paths-mainnet.vercel.app/api/mcp` through the Supabase project's `pg_net` HTTP client. This used the public read-only MCP route and did not send an API key, mutate application data, initiate a payment, sign, transfer, or execute an agent.
+
+Observed responses:
+
+- JSON-RPC `initialize`: HTTP 200, protocol `2025-11-25`, server `foresight-paths-mainnet`.
+- `notifications/initialized`: HTTP 202.
+- JSON-RPC `ping`: HTTP 200 with a valid result.
+- `tools/list`: HTTP 200. The server returned exactly the expected eight tool names listed above. Every tool advertised `readOnlyHint=true` and `destructiveHint=false`.
+- JSON-RPC `tools/call` for `get_source_status` with `{ "limit": 1 }`: HTTP 200, `isError=false`, and `structuredContent.ok=true`. The returned data contained one source record (NASA EONET), with a reported last-success timestamp of `2026-12-07T20:58:26.100838Z`.
+
+This verifies the deployed POST transport, protocol negotiation, initialization notification, ping, exact read-only tool catalogue/annotations, and one live read-only tool invocation. It is an equivalent external execution of the repository smoke-test sequence; it is **not** a recorded GitHub Actions `workflow_dispatch` run, and it does not claim that all eight tool handlers were individually invoked.
+
+The scheduled workflow remains configured for daily execution at 03:17 UTC and supports manual `workflow_dispatch`. No scheduled run for this audit commit was present when checked. Workflow: `.github/workflows/hermes-mcp-production-smoke.yml`.
+
+### Post-merge CI, production, and Cloudflare recheck
+
+- PR #152 (the original audit documentation change) is merged. Its merge commit is `881128f34e545f68a743a1d573465d36f191b158ec31003d6bd7ed303ecc8e5c`.
+- Mainnet CI #1009 completed with conclusion `success`; all validation stages, including production build, passed: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47918130197
+- GitHub Pages workflow #182 completed successfully: https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/47918127912
+- The latest `foresight-paths-mainnet` Vercel production deployment remains `READY` on the previously validated application commit `6d1b29ed0c69a51e640a4e39c27052b72182b07012bc553ddfd84626231e61be`. No new Vercel build was created for the documentation-only PR #152. A fresh `/api/health` request at 21:06 UTC returned HTTP 200 and `operational_with_restricted_features`.
+- Supabase warning-severity security/performance/health query returned `issues=[]`, with all three check groups complete.
+- The Cloudflare GitHub App check `Workers Builds: foresight-paths-m` completed with conclusion `failure` on the exact PR #152 merge commit (check run 146974963726). The prior failures on PR #151 and the preceding main commit remain relevant baseline evidence. The check supplied no annotations; its detailed build log still requires the Cloudflare dashboard. This external failure remains unresolved and is not represented as a successful Worker deployment. The separate Cloudflare backup Worker deployment workflow is a different service/check.
+
+### Safety state remains unchanged
+
+No application code, Pi payment configuration, signing, transfer, smart-contract, Hermes reward, or agent-execution settings were changed in this addendum. U2A evidence remains a prior server-ledger payment record, not proof of the current visitor's Pi Browser session. Hermes rewards remain disabled; heartbeats remain non-rewardable; no claim of pooled compute is made.
+
+### Individual MCP tool-handler verification — 7 December 2026, 21:09 UTC
+
+After the protocol smoke sequence above, each of the eight advertised `tools/call` handlers was invoked individually with bounded read-only arguments. All eight ultimately returned HTTP 200, JSON-RPC `isError=false`, and `structuredContent.ok=true`:
+
+- `get_global_news`: successful after one retry. The first Supabase `pg_net` client attempt ended with an HTTP/2 framing error before an HTTP response was recorded; the retry returned a public BBC economy item. Its record was labelled `evidence_class=unverified`, so the handler output must not be treated as an independently verified event.
+- `get_active_hazards`: returned one current public USGS hazard record.
+- `get_risk_assessments` and `get_scenario_forecasts`: both handlers succeeded but returned zero records at the check time. This is empty dataset coverage, not a protocol or handler failure.
+- `get_source_status`: returned one registry record.
+- `get_pi_mainnet_fee_quote`: returned a quote-only estimate for one Pi, with `billingEnabled=false`; no payment was created.
+- `get_agent_catalog_drafts`: returned one draft blueprint with Testnet and Mainnet execution both disabled.
+- `get_read_only_agent_templates`: returned one read-only template; this call did not create or execute an agent.
+
+This extends the earlier smoke check to every individual tool handler. It still does not establish completeness of upstream datasets, calibrated risk/forecast records, live agent execution, payment settlement, or any transfer/signing capability.
