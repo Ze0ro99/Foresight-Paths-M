@@ -2,22 +2,21 @@ services:
   foresight-compute-worker:
     image: node:24-alpine
     restart: unless-stopped
-    working_dir: /tmp
+    user: node
+    working_dir: /home/node
     ports:
       - "127.0.0.1:19219:9219"
     volumes:
-      - foresight_worker_state:/var/lib/foresight-worker
+      - foresight_worker_state:/home/node
     environment:
       - FORESIGHT_WORKER_TOKEN=${FORESIGHT_WORKER_TOKEN}
-      - FORESIGHT_WORKER_STATE_DIR=/var/lib/foresight-worker
+      - FORESIGHT_WORKER_STATE_DIR=/home/node/.local/state/foresight-worker
       - PORT=9219
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid
     cap_drop:
       - ALL
-    security_opt:
-      - no-new-privileges:true
     deploy:
       resources:
         limits:
