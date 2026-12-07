@@ -476,7 +476,8 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
     });
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';
-    console.error('Gemini analysis request failed', { model, errorName, httpStatus: getGeminiErrorStatus(err) });
+    const httpStatus = getGeminiErrorStatus(err);
+    console.error('Gemini analysis request failed', { model, errorName, httpStatus });
     const code = httpStatus === 402
       ? 'AI_PROVIDER_QUOTA_EXHAUSTED'
       : httpStatus === 429
