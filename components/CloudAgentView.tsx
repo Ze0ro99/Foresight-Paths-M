@@ -29,6 +29,7 @@ type Template = {
   category: string;
   capability_level: string;
   requires_external_credentials: boolean;
+  mainnet_enabled: boolean;
   safety_notes: string;
 };
 type Agent = {
@@ -178,8 +179,8 @@ export default function CloudAgentView({
   const copy = {
     title: ar ? 'مركز الوكلاء والعمليات الذكية' : 'Agent Operations Workbench',
     subtitle: ar
-      ? 'أنشئ وكلاء بحث ومراقبة، شغّل تحليلات اختبار محفوظة، وحوّل النتائج إلى مقترحات قابلة للتصويت.'
-      : 'Create research and monitoring agents, run saved test analyses, and turn results into proposals for review.',
+      ? 'أنشئ وكلاء من خمسة قوالب Mainnet معتمدة، وشغّل تحليلات قراءة فقط بطلبك، واحفظ النتائج المرتبطة بالأدلة للمراجعة.'
+      : 'Create agents from five approved Mainnet templates, run user-triggered read-only analyses, and save evidence-linked results for review.',
     login: ar ? 'تسجيل الدخول عبر Pi' : 'Sign in with Pi',
     connected: ar ? 'متصل بهوية Pi' : 'Pi identity connected',
     sdkWait: ar ? 'جارٍ تهيئة Pi Browser…' : 'Preparing Pi Browser…',
@@ -191,7 +192,7 @@ export default function CloudAgentView({
     mission: ar ? 'مهمة الوكيل' : 'Agent mission',
     create: ar ? 'إنشاء الوكيل' : 'Create agent',
     myAgents: ar ? 'وكلائي' : 'My agents',
-    run: ar ? 'تحليل تجريبي' : 'Run analysis',
+    run: ar ? 'تحليل قراءة فقط' : 'Run read-only analysis',
     runLabel: ar ? 'تشغيل قراءة وتحليل محفوظ' : 'Run saved read-only analysis',
     results: ar ? 'نتيجة الجولة' : 'Run result',
     recommendations: ar ? 'التوصيات' : 'Recommendations',
@@ -216,7 +217,7 @@ export default function CloudAgentView({
     noCharge: ar ? 'معاينة فقط: لا توجد مطالبة للمحفظة أو دفعة أو تجديد أو تفعيل استحقاق.' : 'Preview only: no wallet prompt, charge, renewal, or entitlement is started.',
     safety: ar ? 'ضوابط التشغيل' : 'Execution safeguards',
     noAttack: ar ? 'الأمن السيبراني دفاعي ومصرّح به فقط: حفظ الأدلة، التحقق، العزل للأنظمة المملوكة أو المفوضة، التصحيح والاستعادة. لا يوجد اختراق مضاد أو فخ هجومي أو مطاردة للمهاجم.' : 'Cybersecurity is defensive and authorized only: preserve evidence, verify, contain owned/authorized systems, patch, and recover. No hack-back, offensive trap, or attacker pursuit.',
-    noAuto: ar ? 'كل الجولات محاكاة وقراءة فقط. لا تغييرات خارجية ولا توقيع ولا تحويلات ولا تنفيذ عقود.' : 'All runs are read-only simulations. No external changes, signing, transfers, or contract execution.',
+    noAuto: ar ? 'تشغيل الوكلاء يبدأ بطلب المستخدم فقط، وكل الجولات محاكاة وقراءة فقط. لا تغييرات خارجية ولا توقيع ولا تحويلات ولا تنفيذ عقود.' : 'Agents run only when requested by the user, and every run is a read-only simulation. No external changes, signing, transfers, or contract execution.',
     marketUnavailable: ar ? 'تحليلات الأسواق تحتاج موصل أسعار تاريخية معتمد؛ لن نعرض أسعارًا أو توقعات مختلقة.' : 'Market analysis requires a trusted historical price feed; no prices or forecasts are fabricated.',
     noCode: ar ? 'تعرض هذه الشاشة النتائج والخدمات فقط؛ تفاصيل التنفيذ البرمجية مخفية عن المستخدم.' : 'This view presents outcomes and services only; implementation code is hidden from users.',
     signalCount: ar ? 'الإشارات العالمية المتاحة في الخريطة' : 'Global signals currently on the map',
@@ -268,7 +269,11 @@ export default function CloudAgentView({
     proposals?: Proposal[];
     subscriptionPreviews?: SubscriptionPreview[];
   }) => {
-    setTemplates(data.templates || []);
+    setTemplates((data.templates || []).filter((item) =>
+      item.mainnet_enabled === true &&
+      ['prototype', 'demo'].includes(item.capability_level) &&
+      item.requires_external_credentials === false
+    ));
     setAgents(data.agents || []);
     setRecentRuns(data.recentRuns || []);
     setProposals(data.proposals || []);
