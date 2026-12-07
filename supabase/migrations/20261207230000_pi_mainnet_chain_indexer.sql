@@ -137,7 +137,7 @@ as
 select
   o.id::text as id,
   o.transaction_hash,
-  o.ledger_sequence,
+  coalesce(o.ledger_sequence,t.ledger_sequence) as ledger_sequence,
   o.operation_type,
   o.operation_type_i,
   o.created_at,
@@ -198,8 +198,8 @@ select
   (select coalesce(sum(o.amount),0)::numeric(30,7) from public.pi_chain_operations o where o.created_at >= now() - interval '24 hours' and o.transaction_successful and o.operation_type='payment' and (o.asset_type='native' or o.asset_type is null)) as native_payment_volume_24h,
   (select max(o.created_at) from public.pi_chain_operations o) as latest_indexed_activity_at,
   (select max(s.last_synced_at) from public.pi_chain_sync_state s) as indexer_last_synced_at,
-  (select count(*)::integer from public.pi_chain_sync_state s where s.sync_status='healthy') as healthy_resources,
-  (select count(*)::integer from public.pi_chain_sync_state s) as total_resources;
+  (select count(s.resource)::integer from public.pi_chain_sync_state s where s.sync_status='healthy') as healthy_resources,
+  (select count(s.resource)::integer from public.pi_chain_sync_state s) as total_resources;
 
 create or replace view public.pi_chain_indexer_status
 with (security_invoker = true)
