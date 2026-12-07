@@ -158,4 +158,5 @@ Official references checked 2026-12-07:
 
 - Supabase project `foresight-paths-mainnet` remains `ACTIVE_HEALTHY` (Postgres 17.12).
 - Vercel Production remains `READY` on Mainnet commit `78253b0606ffff2a8ad5e98375ab222cee3c74357fb60d33fca1bf6eaf42e36e`; PR #149 has not been merged or deployed. Its only runtime change adds explicit health metadata distinguishing the Pioneer-signed U2A checkout from disabled app-side A2U/server signing. It does not change checkout, payment validation, entitlements, wallet operations, feature flags, environment variables, plan, domain, or production deployment.
+- The added `/api/health` fields are descriptive only: `u2aUserWalletSignature: required_at_checkout` records that each Pioneer must sign U2A in Pi Browser; `signingScope: server_side_a2u_only` describes the app's separate server-side A2U signing scope, which remains disabled. These values do not enable server signing or alter the payment flow.
 - No Supabase schema, policy, Edge Function, payment, intent, entitlement or wallet-balance data was changed.
