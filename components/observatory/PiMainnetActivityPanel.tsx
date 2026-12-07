@@ -20,7 +20,9 @@ type Payload = {
 };
 
 function text(value: unknown, fallback = '—') {
-  return typeof value === 'string' && value.length ? value : fallback;
+  if (typeof value === 'string' && value.length) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return fallback;
 }
 function number(value: unknown) {
   const parsed = typeof value === 'number' ? value : Number(value);
