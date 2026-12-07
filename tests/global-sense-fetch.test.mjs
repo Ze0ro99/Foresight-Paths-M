@@ -105,7 +105,7 @@ test('global sense isolates providers and reports partial availability', async (
   assert.match(route, /Promise\.all\(\[/);
   assert.match(route, /fetchBoundedJson\(/);
   assert.match(route, /timeoutMs: 2500/);
-  assert.match(route, /usgsAvailable \|\| eonetAvailable\s*\? 'partial'/);
+  assert.match(route, /usgsServed \|\| eonetServed\s*\? 'partial'/);
   assert.match(route, /Cache-Control': 'no-store'/);
   assert.doesNotMatch(route, /next:\s*\{\s*revalidate:/);
 });
