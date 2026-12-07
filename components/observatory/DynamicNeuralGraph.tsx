@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MiniMap,
@@ -311,7 +312,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           attributionPosition="bottom-right"
           className="bg-[#090D18]"
         >
-          <Background variant="dots" gap={24} size={1} color="#42335B" />
+          <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#42335B" />
           <MiniMap
             pannable
             zoomable
