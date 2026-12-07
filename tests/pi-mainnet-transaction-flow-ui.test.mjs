@@ -22,8 +22,8 @@ test('Pi transaction graph uses only indexed payment operations and real sender-
   assert.match(helper, /row\.asset_type !== 'native'/);
   assert.match(helper, /row\.transaction_successful !== true/);
   assert.match(helper, /!from \|\| !to \|\| from === to/);
-  assert.match(helper, /maxAccounts = 28/);
-  assert.match(helper, /maxEdges = 44/);
+  assert.match(helper, /options\.maxAccounts \?\? 28/);
+  assert.match(helper, /options\.maxEdges \?\? 44/);
   assert.match(component, /buildPiNativePaymentNetwork/);
   assert.match(component, /<animateMotion/);
   assert.match(component, /nodesDraggable/);
@@ -47,7 +47,7 @@ test('Pi Mainnet Observatory exposes the user-triggered read-only agent workbenc
   assert.match(cloud, /requires_external_credentials === false/);
   assert.match(cloud, /\['prototype', 'demo'\]/);
   assert.match(cloud, /user-triggered read-only analyses/i);
-  assert.match(cloud, /read-only simulations/);
+  assert.match(cloud, /every run is a read-only simulation/);
 });
 
 test('agent run API records simulation mode and cannot submit transactions or grant entitlements', async () => {
