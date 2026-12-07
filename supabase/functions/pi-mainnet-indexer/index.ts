@@ -317,7 +317,7 @@ async function readLedgers(db: ReturnType<typeof createClient>) {
   });
   if (records.length && !rows.length) throw new Error("PI_MAINNET_LEDGER_RECORDS_INVALID");
   await upsertBatches(db, "pi_mainnet_ledgers", rows, "sequence");
-  return { recordsIndexed: rows.length, latestSequence: rows.reduce((m, row) => Math.max(m, row.sequence), 0) };
+  return { recordsIndexed: rows.length, latestSequence: rows.reduce((m, row) => Math.max(m, row.sequence), 0), protocolVersion: rows.reduce((m, row) => Math.max(m, Number(row.protocol_version) || 0), 0) || null };
 }
 
 async function saveAnalysis(db: ReturnType<typeof createClient>, latestLedger: number) {
@@ -482,7 +482,7 @@ Deno.serve(async (request: Request) => {
       network: "Pi Mainnet",
       source: HORIZON,
       latestLedgerSequence: ledgerResult.latestSequence,
-      protocolVersion: null,
+      protocolVersion: ledgerResult.protocolVersion,
       indexed: {
         ledgers: ledgerResult.recordsIndexed,
         transactions: txResult.recordsIndexed,
@@ -502,17 +502,21 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 100) : "PI_MAINNET_INDEXER_FAILED";
     const at = new Date().toISOString();
-    await db.from("pi_mainnet_sync_state").update({
-      last_error_at: at,
-      last_error_code: code,
-      updated_at: at,
-    }).eq("id", 1).catch(() => {});
-    await db.from("source_registry").update({
-      last_checked_at: at,
-      last_error_at: at,
-      last_error_code: code,
-      updated_at: at,
-    }).eq("source_key", "pi-mainnet-horizon").catch(() => {});
+    try {
+      await db.from("pi_mainnet_sync_state").update({
+        last_error_at: at,
+        last_error_code: code,
+        updated_at: at,
+      }).eq("id", 1);
+    } catch { /* Preserve the original failure response. */ }
+    try {
+      await db.from("source_registry").update({
+        last_checked_at: at,
+        last_error_at: at,
+        last_error_code: code,
+        updated_at: at,
+      }).eq("source_key", "pi-mainnet-horizon");
+    } catch { /* Preserve the original failure response. */ }
     return json({ ok: false, network: "Pi Mainnet", error: code }, 502);
   }
 });
