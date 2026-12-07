@@ -25,13 +25,13 @@ test('Gemini event analysis is origin-checked and rate-limited before calling Ge
 
 
 test('Gemini provider failures return an explicit deterministic fallback without bypassing Pi entitlement or rate limits', () => {
-  assert.match(route, /mode: 'deterministic_fallback'/);
-  assert.match(route, /Gemini analysis request failed; deterministic fallback returned/);
-  assert.ok(route.includes('if (!entitlement.active)'));
+  assert.ok(route.includes("mode: 'deterministic_fallback'"));
+  assert.ok(route.includes('Gemini analysis request failed; deterministic fallback returned'));
+  assert.ok(route.includes("if (!entitlement.active)"));
   assert.ok(route.includes("code: 'SUBSCRIPTION_REQUIRED'"));
-  assert.ok(route.includes('if (!slot.allowed)'));
-  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('respondWithDeterministicFallback'));
+  assert.ok(route.includes("if (!slot.allowed)"));
   assert.ok(route.indexOf('if (!entitlement.active)') < route.indexOf('consumeEventAnalysisSlot(session.uid)'));
+  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('respondWithDeterministicFallback'));
 });
 
 test('new events fall back to local deterministic analysis only when Gemini is unavailable', () => {
