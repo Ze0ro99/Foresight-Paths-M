@@ -36,9 +36,10 @@ test('Vercel Git-linked deployments are disabled while CLI prebuilt deploy remai
 test('automatic pull request Preview is restricted to this same-repository branch and waits for exact-head CI', () => {
   assert.match(workflow, /^  pull_request:\s+branches:\s+- main/m);
   assert.ok(workflow.includes("github.event.pull_request.head.repo.full_name == github.repository"));
-  assert.ok(workflow.includes("github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout'"));
+  assert.ok(workflow.includes("github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/pi-mainnet-chain-indexer'"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
+  assert.ok(workflow.includes('"${PULL_REQUEST_HEAD_REF}" != "feat/pi-mainnet-chain-indexer"'));
   assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
   assert.ok(workflow.includes('for attempt in $(seq 1 60); do'));
   assert.ok(workflow.includes('Waiting for exact-head Mainnet CI'));
