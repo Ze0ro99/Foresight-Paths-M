@@ -2,11 +2,11 @@
 
 ## Campaign terms
 
-- Five distinct Pi UIDs that complete their first verified Foresight Paths sign-in through a referral link qualify one inviter for 30 days of Premium access.
+- Five distinct Pi UIDs not already present in the app's pre-launch account records that complete verified Foresight Paths sign-in through a referral link qualify one inviter for 30 days of Premium access.
 - Every additional group of five qualified UIDs grants a further 30 days.
 - The referring identity and referred identity are verified against the Pi Platform API from an encrypted, HttpOnly application session. Client-supplied UIDs are never accepted.
 - A referred UID can be attributed once only. Self-referrals are rejected. The first stored referral attribution is final.
-- Pi UIDs already present in the known wallet, payment, or entitlement ledgers at migration time are seeded as existing program profiles and cannot qualify as new invitees.
+- Pi UIDs already present in the known wallet, payment, entitlement, agent, marketplace, creator-rights, Hermes, or PFO ledgers at migration time are seeded as existing program profiles and cannot qualify as new invitees. A prior sign-in that left no persistent account record cannot be independently identified by this campaign.
 - The reward is an application subscription entitlement only. It is not Pi, PFO, a token, a wallet balance, a transfer, a cash payout, or a Mainnet transaction.
 
 ## Implementation
