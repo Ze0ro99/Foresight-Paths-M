@@ -134,12 +134,18 @@ export default function AgentContractStudioPortal({
       });
       const payload = (await response.json()) as {
         error?: string;
+        note?: string;
+        mode?: string;
         analysis?: Record<string, unknown>;
         analysisQuality?: LiveEvent['aiAnalysisQuality'];
       };
 
       if (!response.ok || !payload.analysis) {
         throw new Error(copy.forecastFailed);
+      }
+      if (payload.mode === 'deterministic_fallback') {
+        setError(payload.note || copy.forecastFailed);
+        return;
       }
 
       const analysis = payload.analysis;
