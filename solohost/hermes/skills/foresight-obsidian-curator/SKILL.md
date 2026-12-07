@@ -30,7 +30,8 @@ Create and maintain local PioneerVault documents compatible with Obsidian open f
 6. Use only the supported text, file, link and group node types. A diagram is an illustration, never an executable workflow or contract.
 7. Preview changes and write to a new draft file by default. Never overwrite source notes or attachments without explicit confirmation.
 8. Keep deterministic templates available when a local model is absent. If a local model is used for wording, validate and review its output before saving.
-9. Keep provenance with each generated note. Do not invent links, citations, dates, authors or evidence labels.
+9. Require human review of every generated document before it is saved, overwritten or shared.
+10. Keep provenance with each generated note. Do not invent links, citations, dates, authors or evidence labels.
 
 ## Outputs
 
