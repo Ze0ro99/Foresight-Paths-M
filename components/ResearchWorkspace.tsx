@@ -69,6 +69,7 @@ export default function ResearchWorkspace() {
   const [isProMode, setIsProMode] = useState(false);
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [apiNotice, setApiNotice] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
   const locale = useSyncExternalStore(
     subscribeToLocale,
@@ -471,6 +472,7 @@ export default function ResearchWorkspace() {
 
   const handleAddEvent = async (draft: EventDraftInput, useAi: boolean) => {
     setApiError(null);
+    setApiNotice(null);
     const nextSequence = events.length + 1;
     const lastElapsed = events[events.length - 1]?.elapsedMinutes ?? 0;
     const baseEvent = buildDeterministicEventAnalysis(
@@ -529,6 +531,7 @@ export default function ResearchWorkspace() {
 
   const handleRunDeepAiOnExisting = async (target: LiveEvent) => {
     setApiError(null);
+    setApiNotice(null);
     setIsAnalyzingAi(true);
     try {
       const res = await fetch('/api/analyze-event', {
@@ -563,6 +566,7 @@ export default function ResearchWorkspace() {
 
   const handleSimulateAiEvent = async () => {
     setApiError(null);
+    setApiNotice(null);
     setIsAnalyzingAi(true);
     try {
       const res = await fetch('/api/analyze-event', {
@@ -582,7 +586,7 @@ export default function ResearchWorkspace() {
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
       if (payload.mode === 'deterministic_fallback') {
-        setApiError(payload.note || 'No model forecast was generated; deterministic fallback used only the supplied context.');
+        setApiNotice(payload.note || 'No model forecast was generated; deterministic fallback used only the supplied context.');
         return;
       }
 
@@ -789,6 +793,23 @@ export default function ResearchWorkspace() {
           <button
             type="button"
             onClick={() => setApiError(null)}
+            aria-label={UI_COPY[locale].closeLabel}
+            className="rounded p-1 hover:bg-white/10"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {apiNotice && (
+        <div
+          role="status"
+          className="fixed top-16 left-4 right-4 z-50 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-md border border-[#2B2856] bg-[#101124]/95 px-4 py-3 text-xs font-medium text-[#C4B5FD] shadow-xl backdrop-blur-md"
+        >
+          <span>{apiNotice}</span>
+          <button
+            type="button"
+            onClick={() => setApiNotice(null)}
             aria-label={UI_COPY[locale].closeLabel}
             className="rounded p-1 hover:bg-white/10"
           >
