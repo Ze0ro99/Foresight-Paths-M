@@ -114,6 +114,8 @@ See [Hermes local compute pilot readiness (Arabic)](docs/HERMES_PUBLIC_PILOT_REA
 
 See [Pi Network compute-resource boundaries](docs/PI_COMPUTE_RESOURCE_BOUNDARIES.md) for the distinction between Pi's announced distributed-computing pilot, local device inference, and currently verified app capabilities.
 
+The repository also includes an experimental, **local-only** deterministic compute worker under `solohost/foresight-compute-worker/`. It runs bounded CPU tasks on a Pioneer-owned device and signs local receipts; it does not connect to Pi's official coordinator, earn rewards, or prove independent compute. See [local worker readiness](docs/PI_LOCAL_COMPUTE_WORKER_READINESS.md).
+
 
 ## PFO utility economy and Hermes runtime
 
