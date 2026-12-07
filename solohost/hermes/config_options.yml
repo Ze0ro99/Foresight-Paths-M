@@ -53,7 +53,7 @@ fields:
     label: AI model provider
     type: select
     default: dmr
-    help: Local mode is free to use but requires Docker Model Runner and sufficient device resources. Gemini uses your own API key.
+    help: Local mode runs on this Pi Desktop device with no per-token API charge. Choose a model that fits available RAM/VRAM; larger models need more memory. Gemini uses your own API key.
     options:
       - value: dmr
         label: Local model (Docker Model Runner)
@@ -64,8 +64,22 @@ fields:
 
   - name: HERMES_DMR_MODEL
     label: Local model identifier
-    type: hidden
+    type: select
+    required: true
     default: "ai/smollm2"
+    visible_if:
+      field: HERMES_MODEL_PROVIDER
+      in: [dmr]
+    help: Smallest default for constrained devices. Select a stronger local model only if this device has enough memory.
+    options:
+      - value: "ai/smollm2"
+        label: "Small / low-resource — SmolLM2"
+      - value: "ai/llama3.2"
+        label: "General assistant — Llama 3.2"
+      - value: "ai/qwen3"
+        label: "Stronger reasoning — Qwen3"
+      - value: "ai/qwen3-coder"
+        label: "Coding — Qwen3 Coder"
 
   - name: GEMINI_API_KEY
     label: Google AI Studio API key
