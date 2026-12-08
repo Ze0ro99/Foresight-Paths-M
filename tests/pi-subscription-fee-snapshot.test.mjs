@@ -50,7 +50,9 @@ test('approval route records the optional estimate only after an approved intent
   assert.match(route, /status: 'unavailable'/);
   assert.match(library, /record_pi_subscription_network_fee_estimate/);
   assert.match(library, /network_fee_estimate/);
-  assert.doesNotMatch(route, /networkFeeEstimate[\s\S]{0,400}return reply\(\{ ok: false/);
+  const approvedIntentIndex = route.indexOf('const intent = await recordPiSubscriptionPaymentIntent');
+  const feeSnapshotIndex = route.indexOf('const networkFeeEstimate = await captureNetworkFeeEstimate');
+  assert.ok(approvedIntentIndex >= 0 && feeSnapshotIndex > approvedIntentIndex);
 });
 
 test('fee snapshot migration is server-role-only and never changes an existing payment amount', () => {
