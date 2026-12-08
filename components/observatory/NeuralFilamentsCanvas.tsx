@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ObservatoryTelemetry, ObservatorySourceKey } from '@/lib/obsidian/canvas-mapper';
 
 type PointerRef = { current: { x: number; y: number } | null };
@@ -177,6 +177,7 @@ function quadraticPoint(f: Filament, t: number, wave: number): [number, number] 
 }
 
 export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, pointerRef }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const filaments = useMemo(() => buildFilaments(telemetry), [telemetry]);
   const activeFilter = activeFilterNode?.startsWith('source-')
     ? activeFilterNode
@@ -185,7 +186,7 @@ export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, poi
       : null;
 
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>('[data-neural-filaments]');
+    const canvas = canvasRef.current;
     if (!canvas) return;
     const context = canvas.getContext('2d', { alpha: true, desynchronized: true });
     if (!context) return;
@@ -326,6 +327,7 @@ export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, poi
 
   return (
     <canvas
+      ref={canvasRef}
       data-neural-filaments
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full"
