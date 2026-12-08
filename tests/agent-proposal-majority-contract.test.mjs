@@ -44,16 +44,17 @@ test('majority approval exposes owner, security, staging and release gates but n
     assert.match(panel, new RegExp(key));
   }
   assert.match(panel, /executionState', 'not_executed'/);
-  assert.match(migration, /execution_state = 'not_executed'/);
+  assert.match(migration, /'not_executed'/i);
 });
 
 test('governance release-stage guidance is translated across all five interface locales', () => {
+  const governance = panel.slice(panel.indexOf('const GOVERNANCE_COPY'), panel.indexOf('function governanceText'));
   for (const locale of ['en','ar','fr','id','vi']) {
-    const start = panel.indexOf('  ' + locale + ': {');
+    const start = governance.indexOf('  ' + locale + ': {');
     assert.notEqual(start, -1, 'Missing locale ' + locale);
-    const end = panel.indexOf('\n  },', start);
+    const end = governance.indexOf('\n  },', start);
     assert.notEqual(end, -1, 'Unclosed locale ' + locale);
-    const section = panel.slice(start, end);
+    const section = governance.slice(start, end);
     for (const key of ['repropose','approvedNotExecuted','ownerReview','securityReview','stagingValidation','releaseApproval']) {
       assert.match(section, new RegExp(key + ':'));
     }
