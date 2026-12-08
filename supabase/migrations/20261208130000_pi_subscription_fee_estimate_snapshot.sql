@@ -86,14 +86,10 @@ begin
           and network_fee_base_stroops is not null
           and network_fee_estimated_stroops is not null
           and network_fee_estimate_basis is not null
-          and network_fee_last_ledger is null
-            or (
-              network_fee_quoted_at is not null
-              and network_fee_base_stroops is not null
-              and network_fee_estimated_stroops is not null
-              and network_fee_estimate_basis is not null
-              and length(network_fee_last_ledger) between 1 and 40
-            )
+          and (
+            network_fee_last_ledger is null
+            or length(network_fee_last_ledger) between 1 and 40
+          )
         )
       );
   end if;
