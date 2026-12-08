@@ -11,7 +11,7 @@ Audit timestamp: 2026-12-08 10:39 UTC. This evidence snapshot records the exact 
 - Vercel prebuilt production workflow `48041011865`: success; exact source selected, candidate built and smoke-tested, promoted, and canonical production routes passed their post-promotion checks.
 - Cloudflare backup deployment workflow `48041011754`: success; isolated Worker candidate smoke-tested, promoted to 100%, and stable Worker production routes passed.
 - Hermes Foresight MCP Production Smoke run `48041304356`: success.
-- GitHub Release workflow run `48041304096`: completed, but did not create a new release because `v2.0.13` already existed. The next release requires a package version bump.
+- GitHub Release workflow run `48041304096`: completed, but did not create a new release because `v2.0.13` was still the configured package version at the audit snapshot. This release PR prepares `v2.0.14` for the next verified production deployment.
 - No secrets, Pioneer UIDs, transaction IDs, or private payment-ledger rows are included in this document.
 
 ## Vercel Production deployment
