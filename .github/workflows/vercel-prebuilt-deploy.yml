@@ -458,6 +458,22 @@ jobs:
             livePiBrowserTransactionVerified: u2a.livePiBrowserTransactionVerified === true,
             missingRequirements: Array.isArray(u2a.missingRequirements) ? u2a.missingRequirements : [],
           }));
+          if (
+            u2a.integrationImplemented !== true ||
+            u2a.checkoutEnabled !== true ||
+            u2a.serverApiKeyConfigured !== true ||
+            u2a.receivingWalletAddressConfigured !== true ||
+            u2a.portalApprovalFlag !== true ||
+            u2a.paymentIntentLedgerFlag !== true ||
+            u2a.entitlementLedgerFlag !== true ||
+            u2a.ledgerSchemaReachable !== true ||
+            u2a.completedMainnetPaymentRecorded !== true ||
+            u2a.livePiBrowserTransactionVerified !== true ||
+            (Array.isArray(u2a.missingRequirements) && u2a.missingRequirements.length > 0)
+          ) {
+            throw new Error('Mainnet U2A checkout must be server-configured, approved, ledger-ready, and backed by completed Pi Platform read-back evidence before production promotion.');
+          }
+          console.log('Mainnet U2A checkout release gate: configured, approved, ledger-ready, and backed by completed Pi payment read-back evidence.');
           console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, economy safety, and U2A payment readiness diagnostics passed.');
           NODE
 
