@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePlanEconomics, recommendPlanAgents } from '../lib/plan-idea-economics.mjs';
+import { allocatePfoWorkBudget, calculatePlanEconomics, recommendPlanAgents } from '../lib/plan-idea-economics.mjs';
 
 test('calculates horizon costs and risk-adjusted expected net', () => {
   const result = calculatePlanEconomics({
@@ -49,4 +49,24 @@ test('does not suggest pilot or optimization before assumptions are entered', ()
   const suggestions = recommendPlanAgents(empty);
   assert.equal(suggestions.length, 2);
   assert.ok(suggestions.every((item) => item.status === 'draft_only'));
+});
+
+
+test('allocates an integer PFO planning budget across delivery stages without losing points', () => {
+  const result = allocatePfoWorkBudget(101);
+  assert.equal(result.budgetPoints, 101);
+  assert.equal(result.status, 'planning_only_not_charged');
+  assert.deepEqual(result.allocations.map((item) => item.key), [
+    'discovery', 'implementation', 'security', 'validation', 'handover',
+  ]);
+  assert.deepEqual(result.allocations.map((item) => item.pfoPoints), [20, 36, 20, 15, 10]);
+  assert.equal(result.allocations.reduce((sum, item) => sum + item.pfoPoints, 0), 101);
+  assert.deepEqual(result.allocations.map((item) => item.sharePct), [20, 35, 20, 15, 10]);
+});
+
+test('PFO budget allocation handles zero, fractional and unsafe values safely', () => {
+  assert.equal(allocatePfoWorkBudget(0).allocations.every((item) => item.pfoPoints === 0), true);
+  assert.equal(allocatePfoWorkBudget(12.6).budgetPoints, 13);
+  assert.equal(allocatePfoWorkBudget(Number.MAX_SAFE_INTEGER + 1).budgetPoints, 0);
+  assert.equal(allocatePfoWorkBudget(-20).budgetPoints, 0);
 });
