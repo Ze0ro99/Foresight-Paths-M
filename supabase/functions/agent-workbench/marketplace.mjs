@@ -108,3 +108,12 @@ export function parseCreatorShareBps(value) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) return null;
   return value * 100;
 }
+
+
+/**
+ * PFO settlement is a financial capability and must remain opt-in.
+ * Missing, malformed, or differently cased values are fail-closed.
+ */
+export function isPfoMarketplaceSettlementEnabled(value) {
+  return value === 'true';
+}

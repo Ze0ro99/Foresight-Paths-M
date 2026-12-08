@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { calculateRentalAllocation, formatScaledFpo } from '../lib/pi-micro-economy.mjs';
 import {
   formatStroopsAsPi,
   isMarketplaceUuid,
@@ -9,6 +11,7 @@ import {
   parsePfos,
   formatPfosAsFpo,
   parseCreatorShareBps,
+  isPfoMarketplaceSettlementEnabled,
 } from '../supabase/functions/agent-workbench/marketplace.mjs';
 
 const manifest={
@@ -88,4 +91,92 @@ test('accepts creator share only as an integer percentage and converts it to bas
   assert.equal(parseCreatorShareBps(-1),null);
   assert.equal(parseCreatorShareBps(101),null);
   assert.equal(parseCreatorShareBps('70'),null);
+});
+
+
+test('PFO marketplace settlement is explicitly opt-in and fails closed by default', () => {
+  assert.equal(isPfoMarketplaceSettlementEnabled(undefined), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(null), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(''), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('false'), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('TRUE'), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('true '), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(true), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('true'), true);
+});
+
+
+test('PFO rental and sale Edge Function handlers check the default-off gate before settlement RPCs', () => {
+  const source = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const rentalStart = source.indexOf('async function marketplaceRentPfos');
+  const saleStart = source.indexOf('async function marketplaceBuyPfos');
+  const pairingStart = source.indexOf('async function createHermesPairingCode');
+  assert.ok(rentalStart >= 0 && saleStart > rentalStart && pairingStart > saleStart);
+
+  const rentalHandler = source.slice(rentalStart, saleStart);
+  const saleHandler = source.slice(saleStart, pairingStart);
+  const gate = /if\s*\(!isPfoMarketplaceSettlementEnabled\(Deno\.env\.get\("PFO_MARKETPLACE_SETTLEMENT_ENABLED"\)\)\)/;
+
+  assert.match(rentalHandler, gate);
+  assert.ok(rentalHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < rentalHandler.indexOf('admin.rpc("process_marketplace_rental"'));
+  assert.match(saleHandler, gate);
+  assert.ok(saleHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < saleHandler.indexOf('admin.rpc("process_marketplace_sale"'));
+});
+
+
+test('rental allocation preview matches the database accounting split without floating point', () => {
+  const allocation = calculateRentalAllocation('10000', 7000);
+  assert.deepEqual(allocation, {
+    pricePfos: '10000',
+    creatorShareBps: 7000,
+    creatorFpoScaled10: '7000000000',
+    platformFeeFpoScaled10: '3000000000',
+    treasuryBucketEachFpoScaled10: '750000000',
+    totalPfosBurned: '10000',
+    totalFpoBurned: '0',
+  });
+  assert.equal(formatScaledFpo(allocation.creatorFpoScaled10), '0.7');
+  assert.equal(formatScaledFpo(allocation.platformFeeFpoScaled10), '0.3');
+  assert.equal(formatScaledFpo(allocation.treasuryBucketEachFpoScaled10), '0.075');
+  assert.equal(
+    BigInt(allocation.treasuryBucketEachFpoScaled10) * 4n,
+    BigInt(allocation.platformFeeFpoScaled10),
+  );
+});
+
+test('rental allocation preview validates creator percentage bounds and integer PFO prices', () => {
+  assert.equal(calculateRentalAllocation('0', 7000), null);
+  assert.equal(calculateRentalAllocation('10.5', 7000), null);
+  assert.equal(calculateRentalAllocation('10', -1), null);
+  assert.equal(calculateRentalAllocation('10', 10001), null);
+  assert.equal(calculateRentalAllocation('10', 0).creatorFpoScaled10, '0');
+  assert.equal(calculateRentalAllocation('10', 10000).platformFeeFpoScaled10, '0');
+});
+
+test('marketplace UI saves a preview-only rental intent separately from guarded PFO settlement', () => {
+  const panel = readFileSync(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
+  const previewStart = panel.indexOf('async function saveRentalPreview');
+  const rentStart = panel.indexOf('async function rentWithPfos');
+  assert.ok(previewStart >= 0 && rentStart > previewStart);
+  const previewHandler = panel.slice(previewStart, rentStart);
+  assert.match(previewHandler, /marketplace_rent_preview/);
+  assert.match(previewHandler, /entitlementGranted !== false/);
+  assert.match(previewHandler, /paymentState !== 'not_started'/);
+  assert.match(previewHandler, /setNotice\(t\('previewSavedStatus', locale\)\)/);
+  assert.doesNotMatch(previewHandler, /marketplace_rent_pfos|marketplace_buy_pfos/);
+  assert.match(panel, /calculateRentalAllocation/);
+  assert.match(panel, /previewNoCharge/);
+  assert.match(panel, /!marketplaceSettlementEnabled/);
+  assert.match(panel, /marketplace_my_rental_previews/);
+
+  const edge = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const previewListStart = edge.indexOf('async function marketplaceMyRentalPreviews');
+  const rentalHandlerStart = edge.indexOf('async function marketplaceRentPfos');
+  assert.ok(previewListStart >= 0 && rentalHandlerStart > previewListStart);
+  const previewListHandler = edge.slice(previewListStart, rentalHandlerStart);
+  assert.match(previewListHandler, /from\("agent_rental_intents"\)/);
+  assert.match(previewListHandler, /\.eq\("status", "preview_only"\)/);
+  assert.match(previewListHandler, /paymentState: row\.payment_state/);
+  assert.match(previewListHandler, /entitlementGranted: row\.entitlement_granted/);
+  assert.doesNotMatch(previewListHandler, /\.insert\(|\.update\(|\.delete\(/);
 });

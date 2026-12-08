@@ -17,9 +17,13 @@ test('computes selected record age and rolling workspace velocity', () => {
     now,
   });
   assert.equal(result.ageHours, 1.5);
-  assert.equal(result.recordsLastHour, 3);
+  assert.equal(result.recordsLastHour, 2);
   assert.equal(result.recordsPreviousHour, 2);
-  assert.equal(result.velocityChangePct, 50);
+  assert.equal(result.velocityChangePct, 0);
+  assert.equal(result.timestampBasis, 'workspace_timestamp');
+  assert.equal(result.recordsLast15Minutes, 1);
+  assert.equal(result.recordsPrevious45Minutes, 1);
+  assert.equal(result.shortWindowVelocityChangePct, 200);
   assert.equal(result.economicImpactBps, -125);
 });
 
@@ -49,4 +53,53 @@ test('rejects missing selections and missing selected records', () => {
   assert.equal(computeSelectedTemporalIndicators({
     selectedItem: { kind: 'event', id: 'missing' }, events: [], now,
   }), null);
+});
+
+
+test('never mixes publisher timestamps with workspace timestamps in one velocity window', () => {
+  const result = computeSelectedTemporalIndicators({
+    selectedItem: { kind: 'event', id: 'e1' },
+    events: [
+      { id: 'e1', timestamp: '2026-12-08T11:55:00.000Z' },
+      { id: 'e2', timestamp: '2026-12-08T11:45:00.000Z' },
+    ],
+    signals: [
+      { id: 's1', publishedAtIso: '2026-12-08T11:59:00.000Z' },
+      { id: 's2', publishedAtIso: '2026-12-08T11:35:00.000Z' },
+    ],
+    now,
+  });
+  assert.equal(result.recordsLastHour, 2);
+  assert.equal(result.timestampBasis, 'workspace_timestamp');
+  assert.equal(result.recordsLast15Minutes, 2);
+  assert.equal(result.recordsPrevious45Minutes, 0);
+  assert.equal(result.shortWindowVelocityChangePct, null);
+});
+
+test('future-dated records are excluded and selected future timestamps are not shown as age zero', () => {
+  const result = computeSelectedTemporalIndicators({
+    selectedItem: { kind: 'event', id: 'future' },
+    events: [
+      { id: 'future', timestamp: '2026-12-08T12:30:00.000Z' },
+      { id: 'past', timestamp: '2026-12-08T11:55:00.000Z' },
+    ],
+    now,
+  });
+  assert.equal(result.timestampInFuture, true);
+  assert.equal(result.ageHours, null);
+  assert.equal(result.recordsLastHour, 1);
+  assert.equal(result.recordsLast15Minutes, 1);
+});
+
+test('short-window comparison is unavailable with a zero baseline and a positive recent count', () => {
+  const result = computeSelectedTemporalIndicators({
+    selectedItem: { kind: 'event', id: 'e1' },
+    events: [
+      { id: 'e1', timestamp: '2026-12-08T11:59:00.000Z' },
+    ],
+    now,
+  });
+  assert.equal(result.recordsLast15Minutes, 1);
+  assert.equal(result.recordsPrevious45Minutes, 0);
+  assert.equal(result.shortWindowVelocityChangePct, null);
 });

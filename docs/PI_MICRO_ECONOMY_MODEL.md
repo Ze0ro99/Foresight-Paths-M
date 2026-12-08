@@ -30,6 +30,12 @@ Workload is currently a bounded proxy based on the number of data records/source
 
 This gives demand and verified platform workload a measured effect, while placing a 15% cap on a creator-selected premium. The platform's reference formula and parameters are service-side controlled, not supplied by a browser.
 
+## Rental preview and release gate
+
+The marketplace can save an authenticated rental intent as `preview_only`, with `payment_state=not_started` and `entitlement_granted=false`. The user interface also shows the deterministic creator/platform allocation based on the currently published integer-PFO price and creator-share basis points. A preview does not reserve a wallet balance, debit PFOs, create an entitlement, transfer Pi, or mint a token.
+
+Actual PFO settlement is a separate server operation. The production release must keep the `PFO_MARKETPLACE_SETTLEMENT_ENABLED` feature flag disabled until independent PFO funding provenance, wallet/ledger reconciliation, creator rental consent, idempotency and rollback tests, and an owner-approved release review are complete. A paid Premium entitlement does not fund a PFO wallet. No zero-balance wallet may be seeded for testing.
+ 
 ## Rental settlement and PFO accounting
 
 A successful rental runs in one Postgres transaction:

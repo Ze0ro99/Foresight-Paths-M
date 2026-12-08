@@ -56,6 +56,9 @@ test('the observatory exposes existing model metrics with explicit non-live inte
   assert.match(workspace, /events=\{localizedEvents\}/);
   assert.match(workspace, /forecasts=\{forecasts\}/);
   assert.match(workspace, /selectedItem=\{selectedItem\}/);
+  assert.match(workspace, /onSelectItem=\{setSelectedItem\}/);
+  assert.match(analytics, /onSelectItem\(\{ kind: item\.kind, id: item\.id \}\)/);
+  assert.match(analytics, /focusedRelatedRecords/);
   assert.match(analytics, /computeSelectedRiskIndicators/);
   assert.match(analytics, /Selected map item — focused indicators/);
   assert.match(nav, /observatory-analytics/);
