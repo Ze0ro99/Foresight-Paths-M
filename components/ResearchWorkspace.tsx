@@ -820,6 +820,7 @@ export default function ResearchWorkspace() {
         globalSignals={globalSignals}
         forecasts={forecasts}
         selectedItem={selectedItem}
+        onSelectItem={setSelectedItem}
         forecastCount={forecasts.length}
         probabilities={probabilities}
         metrics={mathMetrics}
