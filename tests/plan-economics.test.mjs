@@ -43,3 +43,10 @@ test('recommends cost optimization for negative plans and pilot validation other
   assert.ok(recommendPlanAgents(loss).some((item) => item.title === 'Scope Optimization Agent'));
   assert.ok(recommendPlanAgents(profit).some((item) => item.title === 'Pilot Validation Agent'));
 });
+
+test('does not suggest pilot or optimization before assumptions are entered', () => {
+  const empty = calculatePlanEconomics();
+  const suggestions = recommendPlanAgents(empty);
+  assert.equal(suggestions.length, 2);
+  assert.ok(suggestions.every((item) => item.status === 'draft_only'));
+});
