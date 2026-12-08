@@ -52,8 +52,11 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
   const estimate = useMemo(() => calculatePlanEconomics(values), [values]);
   const agents = useMemo(() => recommendPlanAgents(estimate), [estimate]);
   const localeTag = ar ? 'ar-JO' : 'en-US';
-  const update = (key: keyof typeof values, value: string) => {
-    setValues((current) => ({ ...current, [key]: key === 'currency' ? value : Number(value) }));
+  const updateCurrency = (value: string) => {
+    setValues((current) => ({ ...current, currency: value }));
+  };
+  const updateNumber = (key: 'oneTimeCost' | 'monthlyOperatingCost' | 'expectedMonthlyRevenue' | 'horizonMonths' | 'confidencePct' | 'pfoBudgetPoints', value: string) => {
+    setValues((current) => ({ ...current, [key]: Number(value) }));
   };
   const fieldClass = 'mt-1 w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm text-white outline-none focus:border-cyan-300/50';
 
@@ -64,13 +67,13 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
         <p className="mt-1 text-xs leading-5 text-white/55">{copy.description}</p>
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label className="text-[11px] text-white/65">{copy.currency}<input value={values.currency} onChange={(event) => update('currency', event.target.value)} maxLength={12} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65">{copy.setup}<input type="number" min="0" step="0.01" value={values.oneTimeCost} onChange={(event) => update('oneTimeCost', event.target.value)} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65">{copy.monthlyCost}<input type="number" min="0" step="0.01" value={values.monthlyOperatingCost} onChange={(event) => update('monthlyOperatingCost', event.target.value)} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65">{copy.monthlyRevenue}<input type="number" min="0" step="0.01" value={values.expectedMonthlyRevenue} onChange={(event) => update('expectedMonthlyRevenue', event.target.value)} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65">{copy.months}<input type="number" min="1" max="120" step="1" value={values.horizonMonths} onChange={(event) => update('horizonMonths', event.target.value)} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65">{copy.confidence}<input type="number" min="0" max="100" step="1" value={values.confidencePct} onChange={(event) => update('confidencePct', event.target.value)} className={fieldClass} /></label>
-        <label className="text-[11px] text-white/65 sm:col-span-2 xl:col-span-1">{copy.pfo}<input type="number" min="0" step="1" value={values.pfoBudgetPoints} onChange={(event) => update('pfoBudgetPoints', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.currency}<input value={values.currency} onChange={(event) => updateCurrency(event.target.value)} maxLength={12} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.setup}<input type="number" min="0" step="0.01" value={values.oneTimeCost} onChange={(event) => updateNumber('oneTimeCost', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.monthlyCost}<input type="number" min="0" step="0.01" value={values.monthlyOperatingCost} onChange={(event) => updateNumber('monthlyOperatingCost', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.monthlyRevenue}<input type="number" min="0" step="0.01" value={values.expectedMonthlyRevenue} onChange={(event) => updateNumber('expectedMonthlyRevenue', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.months}<input type="number" min="1" max="120" step="1" value={values.horizonMonths} onChange={(event) => updateNumber('horizonMonths', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65">{copy.confidence}<input type="number" min="0" max="100" step="1" value={values.confidencePct} onChange={(event) => updateNumber('confidencePct', event.target.value)} className={fieldClass} /></label>
+        <label className="text-[11px] text-white/65 sm:col-span-2 xl:col-span-1">{copy.pfo}<input type="number" min="0" step="1" value={values.pfoBudgetPoints} onChange={(event) => updateNumber('pfoBudgetPoints', event.target.value)} className={fieldClass} /></label>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         {[
