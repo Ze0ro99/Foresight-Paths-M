@@ -1,4 +1,4 @@
-# Mainnet Release Checklist — 2026-12-07 verified state
+# Mainnet Release Checklist — 2026-12-08 verified state
 
 This snapshot records the latest read-only checks of GitHub, Vercel and Supabase Mainnet. It distinguishes a successful server-verified payment from the current owner's device-specific Pi Browser check and keeps each gated financial capability separate.
 
@@ -6,11 +6,11 @@ This snapshot records the latest read-only checks of GitHub, Vercel and Supabase
 
 - [x] Mainnet repository: `Ze0ro99/Foresight-Paths-M`.
 - [x] Canonical Production domain: https://foresight-paths-mainnet.vercel.app (Vercel reports the domain verified and attached as an alias to the latest Production deployment).
-- [x] Current Production source SHA: `75a4587a76640837246b0a6b28ab9bd1baccfe08c0efab423895bc1f1a39829d`.
-- [x] Vercel Production deployment: `dpl_HVwvUitytYSbJXggPbqQfZsL5gNw`, state `READY`, built from the exact Mainnet SHA above; staged and canonical post-promotion route smoke tests all returned HTTP 200.
-- [x] Mainnet CI run #991 (`47865828656`) completed successfully for the current Mainnet SHA.
-- [x] Cloudflare Mainnet backup workflow run #166 (`47866209709`) completed successfully; Worker version `5782c32d-b7dc-4a6b-afba-bdfd6124acbb` was promoted to 100% after candidate and stable-host smoke tests. This separate `foresight-paths-mainnet-backup` Worker is not the canonical Pi Developer Portal URL or a payment failover.
-- [x] Vercel Mainnet prebuilt release workflow #815 (`47866210094`) completed successfully after staged and canonical-domain smoke tests.
+- [x] Current Production source SHA: `8d850074be8272aa584a7938da7a71ebe1cbc515338a6c90c60e4b116bd6ebef`.
+- [x] Vercel Production deployment: `dpl_Gzygk6C3nJUYMbidxzT6Eq7qyAm2`, state `READY`, built from the exact Mainnet SHA above; staged and canonical post-promotion route smoke tests all returned HTTP 200.
+- [x] Mainnet CI run `48040752373` completed successfully for the current Mainnet SHA.
+- [x] Cloudflare Mainnet backup workflow `48041011754` completed successfully; Worker version `07b04af4-84bd-44f6-a66c-5017590dabf9` was promoted to 100% after candidate and stable-host smoke tests. This separate `foresight-paths-mainnet-backup` Worker is not the canonical Pi Developer Portal URL or a payment failover.
+- [x] Vercel Mainnet prebuilt release workflow `48041011865` completed successfully after staged and canonical-domain smoke tests.
 - [x] Optional Gemini live API probe returned HTTP 402; the existing Production secret was left untouched and AI remains restricted until the provider subscription/credit is corrected and runtime-verified.
 - [x] Normal Pi identity sign-in requests only `username`; `payments` scope is requested only after the Pioneer explicitly chooses checkout or manual renewal.
 - [ ] Owner verifies the canonical domain opens from the registered Mainnet Pi Developer Portal listing on the actual Pi Browser device.
@@ -22,11 +22,15 @@ This snapshot records the latest read-only checks of GitHub, Vercel and Supabase
 - [x] Mainnet U2A and entitlement flags are enabled for the single manual-renewal Premium plan.
 - [x] Supabase Mainnet private payment-intent and entitlement ledgers are ready; RLS is enabled; anon/authenticated roles cannot execute privileged payment RPCs; service role is authorized.
 - [x] Production readiness evidence records `checkoutEnabled=true`, no missing requirements, and server-recorded Mainnet payment evidence; this is aggregate readiness, not proof of the current visitor's session.
-- [x] Live Supabase reconciliation: six completed Mainnet U2A receipts for `monthly-30d` at 1,000 stroops, six distinct transaction IDs, and six active/unexpired 30-day entitlements; all six entitlements link to matching completed receipts for the same Pioneer.
-- [x] Two additional payment intents are `approved` but not `completed`; they are not payment receipts and do not grant entitlements.
+- [x] Live Supabase reconciliation: eight completed Mainnet U2A receipts for `monthly-30d` at 1,000 stroops, eight distinct transaction IDs, and eight active/unexpired 30-day entitlements; all eight entitlements link to matching completed receipts for the same Pioneer.
+- [x] Six additional payment intents are `approved` but not `completed`; they are not payment receipts and do not grant entitlements.
 - [x] The current offer is one-time **0.0001 Pi / 30 days**, manual renewal. It is not native recurring Pi Subscription-contract billing.
 - [ ] Owner verifies Pi sign-in and their own entitlement on the current Pi Browser device; do not make another payment merely to repeat an already recorded settlement.
 - [ ] Exercise cancellation, rejection, stale/incomplete transaction, duplicate callback, timeout and reconciliation with safe controlled fixtures.
+- [x] Pi Mainnet activity API is `connected` with no unavailable sources; indexer resources are healthy and the 15m/1h/24h analytics windows are restored after migration `20261208103238`.
+- [x] Production analytics queries were measured under the public `anon` role at approximately 88 ms (overview) and 262 ms (rolling windows); previous windows query was approximately 1,013 ms with temporary-disk spill.
+- [x] The payment graph is sourced from successful native-asset Horizon payment operations and is bounded to a 150-row API sample and a 20-account / 36-route rendered graph.
+- [x] Supabase Security, Performance and Health advisor checks completed without reported issues.
 
 ## PFO economy, Horizon, payouts and contract execution
 

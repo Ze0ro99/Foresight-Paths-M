@@ -16,8 +16,8 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Mainnet deployment and release status — 6 December 2026 (v2.0.13):** PR #106 keeps the one-time Premium U2A pass at **0.0001 Pi / 1,000 stroops for 30 days**, with manual renewal; the previously requested **0.00001 Pi / 100 stroops is not the subscription price or a guaranteed protocol fee**. PR #107 now displays the current Horizon network-fee estimate separately and shows the estimated wallet total (subscription + network fee) with an uneconomic-payment warning in English, Arabic, French, Indonesian and Vietnamese. App commit `652eaa0a9467bff03522e45c31ca9ec2d0731e1cc7dc25b0d2a79d11a592eb96` is live on Vercel Production (`dpl_DN1ddA64DzC7nGKj1Zz6snes4Qor`, `READY`); exact commit CI, staged and post-promotion smoke tests passed, and the canonical domain returned HTTP 200 for `/`, `/privacy`, `/api/health`, `/api/news`, `/api/intelligence/overview`, `/api/global-sense`, `/validation-key.txt`, `/api/pi/verify`, and `/api/pi/feature-readiness`. The optional Cloudflare backup Worker was separately promoted to 100% and passed its basic smoke checks at `https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev` (version `5e806eed-f4d3-4364-90a7-1b39b96f15c2`); it is a separate host, not a Pi Browser/payment failover, and Mainnet checkout flags remain disabled there. At the 6 December 2026 evidence snapshot, Supabase contained two verified historical Mainnet payment records of 1,000 stroops each and two active entitlements; no new payment or DB migration was made in that release. The 7 December live audit below supersedes those historical counts. Gemini is configured server-side with model `gemini-3.8-flash`, but a live model call still requires a signed-in Pi Browser user with active entitlement; the public health endpoint intentionally reports configuration, not runtime verification. News and hazard feeds are live but coverage is explicitly partial. A2U payouts, transfers/signing, native recurring billing, x402 settlement and live PFO settlement remain disabled.
-> Production U2A checkout is enabled for one app-defined Premium pass: **0.0001 Pi for 30 days, manual renewal**. The latest read-only Mainnet audit found six completed payment receipts with six distinct transaction IDs and six active unexpired entitlements; all six entitlements match a completed receipt for the same Pioneer. Two additional payment intents remain approved but incomplete and do not grant access. Records are written only after server-side Pi Platform completion/read-back verification. This is not native recurring billing. A2U payouts, wallet signing/transfers, PFO top-ups and settlement, token redemption, marketplace settlement and paid x402 remain disabled. The owner should verify their own sign-in and entitlement in Pi Browser; do not pay again merely for testing.
+> **Mainnet deployment and release status — 8 December 2026 (v2.0.14):** PRs #157, #161, #162 and #163 aligned the Supabase migration history, corrected agent capability status, added the bounded Pi Mainnet payment-flow graph and removed analytics statement-timeout bottlenecks. Production feature-code SHA verified at this audit snapshot: `8d850074be8272aa584a7938da7a71ebe1cbc515338a6c90c60e4b116bd6ebef`. Vercel Production deployment `dpl_Gzygk6C3nJUYMbidxzT6Eq7qyAm2` is `READY`; canonical route smoke tests returned HTTP 200. Cloudflare backup Worker version `07b04af4-84bd-44f6-a66c-5017590dabf9` was promoted to 100% after candidate and stable-host smoke checks; it is a separate backup host, not a proven Pi Browser checkout failover. Mainnet CI, Vercel deployment, Cloudflare backup and Hermes MCP smoke workflows passed for the same commit. The Mainnet activity API is `connected`, both indexer resources are healthy, and the optimized analytics views now return all 15m/1h/24h windows without the prior PostgREST timeout. The latest recorded rolling 24-hour sample at 10:44:04 UTC contained 94,348 successful operations and 89,536 payment operations with 11,148,606.556288 Pi of observed native payment volume; this is indexed activity, not total supply, an account balance or a valuation. Gemini remains `configured_not_runtime_verified`; app health is intentionally `operational_with_restricted_features`. A2U payouts, server wallet signing/transfers, native recurring billing, x402 settlement and live PFO settlement remain disabled.
+> Production U2A checkout remains one app-defined Premium pass: **0.0001 Pi / 1,000 stroops for 30 days, manual renewal**. The latest read-only reconciliation found **8 completed payment receipts with 8 distinct transaction IDs and 8 active, unexpired entitlements**, with all 8 entitlements linked to a completed payment for the same Pioneer. Six additional intents remain `approved` but incomplete and do not grant access. The private ledger records completion only after server-side Pi Platform verification and read-back. This is not native recurring billing. Do not make another payment merely to repeat an already recorded settlement; the owner must verify their own identity and entitlement in their Pi Browser session. The production source also includes the bounded animated Mainnet payment-flow graph; its particles visualize indexed records, not a live stream. The 30,000-entry catalogue remains draft-only: its 10,000 smart-contract rows share one 284-character Soroban scaffold and are not 10,000 compiled or deployed contracts.
 
 ## Product
 
@@ -30,7 +30,7 @@ The product is organised around:
 - **CISA KEV:** a cached feed of known exploited vulnerabilities for cyber-risk awareness.
 - **Evidence analysis:** evidence matrices and scenario workspaces that distinguish reported facts, corroboration, uncertainty, and model-generated analysis.
 - **URL / project inspection:** passive inspection of public URLs, security and quality findings, remediation guidance, and structured feature or product-roadmap ideas. It does not execute code on the target site.
-- **Agent & Contract Studio:** five reviewed templates are eligible for bounded read-only Mainnet simulations. User-owned profiles can be imported/exported as safe versioned JSON bundles. The 30,000-entry agent/contract catalog currently contains draft-only references; smart-contract bundles import as private draft references and do not compile, sign, deploy, or execute a contract.
+- **Agent & Contract Studio:** five reviewed templates are eligible for bounded read-only Mainnet simulations. User-owned profiles can be imported/exported as safe versioned JSON bundles. The 30,000-entry agent/contract catalog currently contains draft-only references; each catalogue type reuses one generic prompt blueprint, and all 10,000 smart-contract rows share the same 284-character Soroban scaffold. These are not 30,000 unique executable products; smart-contract bundles import as private draft references and do not compile, sign, deploy, or execute a contract.
 - **Transparent fee previews:** integer-stroop platform fees capped below the supplied amount, plus separate Horizon-based Pi Mainnet network-fee estimates. Protocol fees cannot be capped by the app; uneconomic amounts are flagged. Quotes do not initiate a Pi payment.
 
 The application is designed to show users product information relevant to their role. Internal credentials, service configuration, operational controls, private user records, and platform-only economics are not intended for ordinary or subscribed-user interfaces. Advanced Mode is a presentation preference, not an authorization boundary; illustrative scenario paths are labelled, and server-side authorization and row-level security remain mandatory.
@@ -63,13 +63,15 @@ This repository is the independent **Mainnet** application. It must not reuse th
 
 ### Scheduled Mainnet ingestion
 
+The following row counts were observed on 8 December 2026 and are point-in-time cache sizes, not guarantees of feed freshness:
+
 The Mainnet Supabase project is `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev`, region `eu-central-1`).
 
 | Pipeline | Schedule | Current stored rows (last audit) |
 |---|---:|---:|
-| News refresh | Every 5 minutes | 51 news articles |
-| CISA KEV refresh | Every 15 minutes | 100 cached vulnerability records |
-| USGS / NASA hazard refresh | Every 15 minutes | 17 geolocated event records |
+| News refresh | Every 5 minutes | 250 cached news articles |
+| CISA KEV refresh | Every 15 minutes | 105 cached vulnerability records |
+| USGS / NASA hazard refresh | Every 15 minutes | 959 cached geolocated event records |
 
 The latest source checks found GDELT intermittently timing out; BBC World and Technology RSS feeds provide a labelled fallback. The CISA cache was populated from a validated upstream catalogue containing 1,810 records, retaining the latest 100 for the current cache policy. Hazard records are drawn from USGS and NASA EONET, with no invented severity values for sources that do not provide comparable ratings.
 
@@ -90,7 +92,7 @@ See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release
 
 ## Payments, fees, and subscriptions
 
-**U2A checkout is enabled in Production for one 30-day Premium pass at 0.0001 Pi (manual renewal).** The private ledger contains six server-verified completed Mainnet U2A receipts and six active unexpired entitlements; two approved-but-incomplete payment intents do not grant access; this product is not native recurring billing. Other paid products (PFO top-ups, rentals and permanent agent sales) are not settled through Pi.
+**U2A checkout is enabled in Production for one 30-day Premium pass at 0.0001 Pi (manual renewal).** The private ledger contains eight server-verified completed Mainnet U2A receipts and eight active unexpired entitlements; six approved-but-incomplete payment intents do not grant access; this product is not native recurring billing. Other paid products (PFO top-ups, rentals and permanent agent sales) are not settled through Pi.
 
 The current platform fee is `PLATFORM_FEE_BPS=0`. Fee quote arithmetic uses integer stroops and leaves at least one stroop for the recipient. The fee quote endpoints remain preview-only and cannot approve, sign, submit, settle, or reconcile a payment. Pi network fees are protocol-controlled and are not the same as the Observatory's optional platform service fee.
 
@@ -121,7 +123,7 @@ The repository also includes an experimental, **local-only** deterministic compu
 
 See [PFO & Hermes product economy guide](docs/PFO_HERMES_PRODUCT_ECONOMY.md) for the distinction between internal PFO utility, the separate 30-day Premium U2A checkout, future PiDEX/tokenization commitments, Horizon read-only fee/ledger observation, Hermes heartbeats and task attestation. **PFOs are internal application units, not Pi cryptocurrency.** PFO top-ups, live marketplace settlement and withdrawals remain disabled.
 
-See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits. The exact deployment and endpoint evidence is captured in [Mainnet Production Evidence — 6 December 2026](docs/MAINNET_PRODUCTION_EVIDENCE_2026-12-06.md).
+See [Agent and blueprint import/export interoperability](docs/AGENT_IMPORT_EXPORT_INTEROPERABILITY.md) for the versioned JSON profile/reference formats and the current read-only/draft-only execution limits. The exact deployment and endpoint evidence is captured in [Mainnet Production Evidence — 8 December 2026](docs/MAINNET_PRODUCTION_EVIDENCE_2026-12-08.md).
 
 ## Stack
 
@@ -217,7 +219,7 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [ ] Official Mainnet recurring subscription contract available and integrated.
 - [x] Pi SDK U2A approval/completion callback integration and server-side read-back for the one-time 30-day Premium pass.
 - [x] Mainnet U2A Production configuration, receiving address presence, server API key presence, approval flag, payment intent ledger and entitlement ledger verified by the public readiness endpoint.
-- [x] Production ledger evidence confirms six completed Mainnet U2A receipts with distinct transaction IDs and six matching active unexpired entitlements; approved-but-incomplete intents are excluded from settlement.
+- [x] Production ledger evidence confirms eight completed Mainnet U2A receipts with distinct transaction IDs and eight matching active unexpired entitlements; six approved-but-incomplete intents are excluded from settlement.
 - [ ] Owner-approved Pi-to-PFO conversion rate, PFO purchase ledger and refund/reconciliation policy before enabling PFO top-ups.
 - [ ] Native Mainnet recurring subscription contract and A2U Outgoing Wallet/payout eligibility confirmed before those features are implemented.
 - [x] Agent and catalogue JSON bundle schemas, client validation and server-side template allowlists implemented; imports remain read-only or draft-only.
