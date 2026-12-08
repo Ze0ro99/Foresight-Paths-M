@@ -21,6 +21,7 @@ Status: **Mainnet U2A subscription checkout is configured/enabled for the single
 - Agent workbench is simulation-only. `/api/cloud-agent/run` fails closed until telemetry, execution isolation, and settlement are verified.
 - `/api/x402/mcp` provides read-only tool discovery; paid execution and settlement remain unavailable.
 - A2U payouts, outgoing-wallet signing, arbitrary transfers, PFO conversion/top-up, and live marketplace settlement remain disabled.
+- PFO rental and permanent-sale settlement in the `agent-workbench` Edge Function is protected by the server-only `PFO_MARKETPLACE_SETTLEMENT_ENABLED` flag. Missing or non-exact values fail closed (HTTP 503); the UI mirrors this disabled state. Do not set it to `true` until independent funding provenance, aggregate wallet/ledger reconciliation, creator-consent review, abuse controls, and an approved release review are complete. This flag does not enable Pi top-ups, on-chain minting, transfers, or withdrawals.
 - Supabase public tables have RLS enabled; private financial writes remain server-side only.
 
 ## Data and provenance rules
