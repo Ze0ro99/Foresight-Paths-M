@@ -5,6 +5,7 @@ import {
   MAX_NEURAL4D_THREADS,
   NEURAL4D_STAGES,
 } from "../lib/obsidian/neural4d-model.mjs";
+import { serializeJsonCanvas } from "../lib/obsidian/json-canvas.mjs";
 
 function telemetry(overrides = {}) {
   return {
@@ -71,4 +72,31 @@ test("empty or unavailable inputs do not fabricate live source counts", () => {
   assert.equal(model.availableSources, 0);
   assert.equal(model.risk, 0);
   assert.equal(model.trigger, false);
+});
+
+
+test("four-stage Obsidian canvas serializes with valid node and edge references", () => {
+  const nodes = NEURAL4D_STAGES.map((stage, index) => ({
+    id: "n4d-" + stage.id,
+    type: "text",
+    x: index * 360,
+    y: 0,
+    width: 320,
+    height: 140,
+    color: "6",
+    text: "# " + stage.label + "\\nDraft-only Observatory stage.",
+  }));
+  const edges = nodes.slice(0, 3).map((node, index) => ({
+    id: "n4d-edge-" + index,
+    fromNode: node.id,
+    toNode: nodes[index + 1].id,
+    fromSide: "right",
+    toSide: "left",
+    color: "6",
+  }));
+  const serialized = serializeJsonCanvas({ nodes, edges });
+  const parsed = JSON.parse(serialized);
+  assert.equal(parsed.nodes.length, 4);
+  assert.equal(parsed.edges.length, 3);
+  assert.match(parsed.nodes[3].text, /SOLUTION SYNTHESIS/);
 });
