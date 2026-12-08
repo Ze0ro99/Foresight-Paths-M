@@ -61,7 +61,7 @@ test('fee snapshot migration is server-role-only and never changes an existing p
 
   assert.match(migration, /alter table public\.pi_subscription_payment_intents[\s\S]*network_fee_estimated_stroops bigint/i);
   assert.match(migration, /create or replace function public\.record_pi_subscription_network_fee_estimate/i);
-  assert.match(migration, /where payment_id = p_payment_id[\s\S]*owner_pi_uid = p_pi_uid[\s\S]*for update/i);
+  assert.match(migration, /where i\.payment_id = p_payment_id[\s\S]*i\.owner_pi_uid = p_pi_uid[\s\S]*for update/i);
   assert.match(migration, /v_status <> 'approved'/i);
   assert.match(migration, /network_fee_quoted_at is null/i);
   assert.match(migration, /revoke all on function public\.record_pi_subscription_network_fee_estimate[\s\S]*from public, anon, authenticated/i);
