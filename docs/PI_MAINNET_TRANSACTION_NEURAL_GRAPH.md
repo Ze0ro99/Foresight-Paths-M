@@ -8,7 +8,7 @@ The Pi Mainnet Observatory displays a bounded, interactive graph derived only fr
 - Each account node is backed by a recorded `from_account` or `to_account` value.
 - Each directed edge represents a real sender-to-recipient pair found in the sample. The graph does not infer links between unrelated accounts.
 - Repeated routes are aggregated with operation count, distinct transaction hashes, known Pi amount, latest ledger, and latest recorded time.
-- The rendered graph is bounded to 28 accounts and 44 directed routes to keep the browser workload predictable.
+- The rendered graph is bounded to 20 accounts and 36 directed routes to keep the browser workload predictable.
 - Selecting a route reveals its aggregate details and links to the latest corresponding public Pi Horizon transaction.
 
 ## Interpretation and safety
