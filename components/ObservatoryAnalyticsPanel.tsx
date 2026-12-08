@@ -364,7 +364,7 @@ export default function ObservatoryAnalyticsPanel({
                 ].map((item) => (
                   <div key={item.key} className="rounded-lg border border-white/10 bg-black/20 p-3">
                     <p className="text-[10px] font-semibold text-slate-400">{temporalLabels[item.key as keyof typeof temporalLabels]}</p>
-                    <p className="mt-1 text-sm font-bold tabular-nums text-white">{item.value === null ? temporalLabels.unavailable : numberText(item.value, locale, 1)}</p>
+                    <p className="mt-1 text-sm font-bold tabular-nums text-white">{item.value === null ? temporalLabels.unavailable : typeof item.value === 'number' ? numberText(item.value, locale, 1) : item.value}</p>
                   </div>
                 ))}
                 <p className="sm:col-span-2 xl:col-span-5 text-[10px] leading-4 text-slate-500">{temporalLabels.basis}</p>
