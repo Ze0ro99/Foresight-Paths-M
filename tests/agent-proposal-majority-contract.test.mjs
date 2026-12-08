@@ -50,11 +50,9 @@ test('majority approval exposes owner, security, staging and release gates but n
 test('governance release-stage guidance is translated across all five interface locales', () => {
   const governance = panel.slice(panel.indexOf('const GOVERNANCE_COPY'), panel.indexOf('function governanceText'));
   for (const locale of ['en','ar','fr','id','vi']) {
-    const start = governance.indexOf('  ' + locale + ': {');
-    assert.notEqual(start, -1, 'Missing locale ' + locale);
-    const end = governance.indexOf('\n  },', start);
-    assert.notEqual(end, -1, 'Unclosed locale ' + locale);
-    const section = governance.slice(start, end);
+    const match = governance.match(new RegExp('^  ' + locale + ': \\{([^\\n]*)', 'm'));
+    assert.ok(match, 'Missing locale ' + locale);
+    const section = match[1];
     for (const key of ['repropose','approvedNotExecuted','ownerReview','securityReview','stagingValidation','releaseApproval']) {
       assert.match(section, new RegExp(key + ':'));
     }
