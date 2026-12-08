@@ -143,9 +143,9 @@ begin
     when p_p50_fee_stroops is not null then 'p50'
     else 'base_fee'
   end;
-  v_expected_estimate := pg_catalog.greatest(
+  v_expected_estimate := GREATEST(
     p_base_fee_stroops,
-    pg_catalog.coalesce(p_p95_fee_stroops, p_p50_fee_stroops, p_base_fee_stroops)
+    COALESCE(p_p95_fee_stroops, p_p50_fee_stroops, p_base_fee_stroops)
   );
 
   if p_estimate_basis is distinct from v_expected_basis
