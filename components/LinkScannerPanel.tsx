@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Globe, LoaderCircle, LockKey
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 import type { AppLocale } from '@/lib/types';
 import { getLinkScannerCopy } from '@/lib/link-scanner-i18n';
+import { estimatePlanEconomics } from '@/lib/plan-economics.mjs';
 
 type PiAuth = { accessToken: string; user?: { username?: string; uid?: string } };
 type InspectorPi = NonNullable<Window['Pi']> & {
@@ -103,6 +104,20 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [roadmap, setRoadmap] = useState<AiRoadmap | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [ideasError, setIdeasError] = useState('');
+  const [economicsCurrency, setEconomicsCurrency] = useState<'USD' | 'PFO'>('USD');
+  const [initialInvestment, setInitialInvestment] = useState('1000');
+  const [monthlyFixedCost, setMonthlyFixedCost] = useState('150');
+  const [unitPrice, setUnitPrice] = useState('10');
+  const [variableCostPerUnit, setVariableCostPerUnit] = useState('3');
+  const [expectedMonthlyUnits, setExpectedMonthlyUnits] = useState('100');
+  const economics = estimatePlanEconomics({
+    currency: economicsCurrency,
+    initialInvestment: Number(initialInvestment),
+    monthlyFixedCost: Number(monthlyFixedCost),
+    unitPrice: Number(unitPrice),
+    variableCostPerUnit: Number(variableCostPerUnit),
+    expectedMonthlyUnits: Number(expectedMonthlyUnits),
+  });
 
   useEffect(() => {
     let active = true;
@@ -332,6 +347,49 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
               </ul>
             </div>
           )}
+
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-bold text-white">{locale === 'ar' ? 'تقدير اقتصاديات الخطة' : 'Plan cost / profit / loss estimator'}</h4>
+                <p className="mt-1 text-xs text-white/45">{locale === 'ar' ? 'عدّل افتراضاتك للحصول على نقطة التعادل والسيناريوهات. لا توجد أسعار سوقية مباشرة أو عوائد مضمونة.' : 'Edit your assumptions to estimate break-even and scenarios. No live market prices or guaranteed returns.'}</p>
+              </div>
+              <select aria-label={locale === 'ar' ? 'عملة التقدير' : 'Estimate currency'} value={economicsCurrency} onChange={(event) => setEconomicsCurrency(event.target.value as 'USD' | 'PFO')} className="rounded-lg border border-white/15 bg-[#101827] px-3 py-2 text-xs text-white">
+                <option value="USD">USD</option><option value="PFO">PFO</option>
+              </select>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {[
+                [locale === 'ar' ? 'استثمار تأسيسي' : 'Initial investment', initialInvestment, setInitialInvestment],
+                [locale === 'ar' ? 'تكاليف ثابتة شهرية' : 'Monthly fixed costs', monthlyFixedCost, setMonthlyFixedCost],
+                [locale === 'ar' ? 'سعر الوحدة / الخدمة' : 'Unit / service price', unitPrice, setUnitPrice],
+                [locale === 'ar' ? 'تكلفة متغيرة للوحدة' : 'Variable cost per unit', variableCostPerUnit, setVariableCostPerUnit],
+                [locale === 'ar' ? 'وحدات / مبيعات شهرية متوقعة' : 'Expected monthly units / sales', expectedMonthlyUnits, setExpectedMonthlyUnits],
+              ].map(([label, value, setter]) => (
+                <label key={String(label)} className="block text-xs text-white/65">
+                  {String(label)}
+                  <input type="number" min="0" max="1000000000" step="any" value={String(value)} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white" />
+                </label>
+              ))}
+            </div>
+            {economics.ok ? (
+              <div className="mt-4 rounded-lg border border-emerald-300/15 bg-emerald-300/[0.035] p-3">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    [locale === 'ar' ? 'الإيراد الشهري المتوقع' : 'Expected monthly revenue', economics.base.revenue],
+                    [locale === 'ar' ? 'صافي الشهر قبل الاستثمار' : 'Monthly net before investment', economics.base.monthlyNet],
+                    [locale === 'ar' ? 'هامش صافي الشهر' : 'Monthly net margin', economics.base.marginPercent === null ? null : economics.base.marginPercent.toFixed(1) + '%'],
+                    [locale === 'ar' ? 'تعادل تشغيلي / شهر' : 'Operating break-even units / month', economics.breakEvenMonthlyUnits],
+                  ].map(([label, value]) => <div key={String(label)}><p className="text-[10px] text-white/45">{String(label)}</p><p className="mt-1 text-sm font-semibold text-white">{value === null ? '—' : String(value) + (typeof value === 'number' && !String(label).includes('margin') && !String(label).includes('هامش') ? ' ' + economics.currency : '')}</p></div>)}
+                </div>
+                <h5 className="mt-4 text-xs font-bold text-white">{locale === 'ar' ? 'سيناريوهات حجم المبيعات (50% / 100% / 150%)' : 'Sales-volume scenarios (50% / 100% / 150%)'}</h5>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {economics.scenarios.map((scenario) => <div key={scenario.factor} className="rounded-md border border-white/10 p-2 text-xs"><p className="text-white/45">{Math.round(scenario.factor * 100)}% · {scenario.units} {locale === 'ar' ? 'وحدة' : 'units'}</p><p className="mt-1 font-semibold text-white">{scenario.monthlyNet.toFixed(2)} {economics.currency} / {locale === 'ar' ? 'شهر' : 'month'}</p><p className="mt-1 text-white/55">{locale === 'ar' ? 'استرداد الاستثمار' : 'Payback'}: {scenario.paybackMonths === null ? '—' : scenario.paybackMonths.toFixed(1) + ' ' + (locale === 'ar' ? 'شهر' : 'months')}</p></div>)}
+                </div>
+                <p className="mt-3 text-[10px] leading-5 text-amber-100/60">{locale === 'ar' ? 'الحسابات مبنية حصراً على الأرقام التي أدخلتها؛ لا تمثل توقعاً للسوق أو ضماناً للربح.' : economics.disclaimer}</p>
+              </div>
+            ) : <p role="alert" className="mt-3 text-xs text-amber-200">{economics.error}</p>}
+          </div>
 
           <div className="mt-5 border-t border-white/10 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
