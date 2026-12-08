@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GDELT_BROAD_QUERY,
+  GDELT_FALLBACK_QUERY,
   GDELT_REFRESH_INTERVAL_SECONDS,
   GDELT_PRIMARY_TIMEOUT_MS,
   GDELT_FALLBACK_TIMEOUT_MS,
@@ -19,6 +20,10 @@ test('GDELT refresh is globally rate-limited to five minutes', () => {
   assert.equal(GDELT_FALLBACK_TIMEOUT_MS, 3000);
   assert.ok(GDELT_BROAD_QUERY.startsWith('('));
   assert.match(GDELT_BROAD_QUERY, /"data breach"/);
+  assert.match(GDELT_BROAD_QUERY, /earthquake/);
+  assert.match(GDELT_FALLBACK_QUERY, /cyberattack/);
+  assert.ok((GDELT_BROAD_QUERY.match(/ OR /g) || []).length <= 20);
+  assert.ok((GDELT_FALLBACK_QUERY.match(/ OR /g) || []).length <= 8);
 });
 
 test('classifies cyber, conflict, health, energy, economy, disaster, and science reports', () => {
