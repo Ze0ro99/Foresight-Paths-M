@@ -70,3 +70,18 @@ test('PFO budget allocation handles zero, fractional and unsafe values safely', 
   assert.equal(allocatePfoWorkBudget(Number.MAX_SAFE_INTEGER + 1).budgetPoints, 0);
   assert.equal(allocatePfoWorkBudget(-20).budgetPoints, 0);
 });
+
+
+test('largest-remainder allocation remains exact at the maximum safe integer budget', () => {
+  const budget = Number.MAX_SAFE_INTEGER;
+  const result = allocatePfoWorkBudget(budget);
+  assert.equal(result.allocations.reduce((sum, item) => sum + item.pfoPoints, 0), budget);
+  assert.ok(result.allocations.every((item) => Number.isSafeInteger(item.pfoPoints)));
+  assert.deepEqual(result.allocations.map((item) => item.pfoPoints), [
+    1801439850948198,
+    3152519739159347,
+    1801439850948198,
+    1351079888211149,
+    900719925474099,
+  ]);
+});
