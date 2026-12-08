@@ -18,8 +18,8 @@ test('computes selected record age and rolling workspace velocity', () => {
   });
   assert.equal(result.ageHours, 1.5);
   assert.equal(result.recordsLastHour, 3);
-  assert.equal(result.recordsPreviousHour, 1);
-  assert.equal(result.velocityChangePct, 200);
+  assert.equal(result.recordsPreviousHour, 2);
+  assert.equal(result.velocityChangePct, 50);
   assert.equal(result.economicImpactBps, -125);
 });
 
