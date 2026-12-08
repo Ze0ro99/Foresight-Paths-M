@@ -7,13 +7,20 @@ import type {
   MathTrajectoryMetrics,
   PlatformImpactSummary,
   ScenarioProbabilities,
+  LiveEvent,
+  ForecastBranch,
+  SelectedMapItem,
 } from '@/lib/types';
 import { getScenarioCopy } from '@/lib/i18n';
+import { computeSelectedRiskIndicators } from '@/lib/selected-risk-indicators.mjs';
 
 interface ObservatoryAnalyticsPanelProps {
   locale: AppLocale;
   eventCount: number;
+  events: LiveEvent[];
   globalSignals: GlobalSensedSignal[];
+  forecasts: ForecastBranch[];
+  selectedItem: SelectedMapItem | null;
   forecastCount: number;
   probabilities: ScenarioProbabilities;
   metrics: MathTrajectoryMetrics;
@@ -163,8 +170,50 @@ function numberText(value: number, locale: AppLocale, digits = 0): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
+const FOCUS_COPY: Record<AppLocale, {
+  title: string; notFound: string; event: string; signal: string; forecast: string; symbolic: string;
+  escalation: string; fragility: string; misinformation: string; influence: string; density: string;
+  unavailable: string; records: string; note: string;
+}> = {
+  en: {
+    title: 'Selected map item — focused indicators', notFound: 'The selected item is no longer in the current data set.',
+    event: 'Workspace event', signal: 'Source signal', forecast: 'Scenario projection', symbolic: 'Interpretive marker',
+    escalation: 'Escalation composite', fragility: 'Fragility input', misinformation: 'Disinformation input',
+    influence: 'Impact input index', density: 'Nearby records', unavailable: 'Not available', records: 'records',
+    note: 'Scores are bounded analytical proxies, not calibrated probabilities or live telemetry. Nearby records count other workspace records within 250 km; they do not measure physical incident density. Unsupported values are left unavailable.',
+  },
+  ar: {
+    title: 'العنصر المحدد على الخريطة — مؤشرات مركّزة', notFound: 'العنصر المحدد لم يعد موجوداً ضمن مجموعة البيانات الحالية.',
+    event: 'حدث في مساحة العمل', signal: 'إشارة من مصدر', forecast: 'مسار سيناريو متوقع', symbolic: 'علامة تفسيرية',
+    escalation: 'مؤشر التصعيد المركّب', fragility: 'مدخل الهشاشة', misinformation: 'مدخل التضليل',
+    influence: 'مؤشر مدخل الأثر', density: 'السجلات القريبة', unavailable: 'غير متاح', records: 'سجلات',
+    note: 'القيم درجات تحليلية محدودة وليست احتمالات معايرة أو قياسات لحظية. الكثافة تحصي سجلات مساحة العمل الأخرى ضمن 250 كم، ولا تقيس كثافة الحوادث المادية. لا تُقدّر القيم التي لا يدعمها المصدر.',
+  },
+  fr: {
+    title: 'Élément cartographique sélectionné — indicateurs ciblés', notFound: 'L’élément sélectionné ne figure plus dans les données actuelles.',
+    event: 'Événement de l’espace de travail', signal: 'Signal de source', forecast: 'Projection de scénario', symbolic: 'Marqueur interprétatif',
+    escalation: 'Indice composite d’escalade', fragility: 'Entrée de fragilité', misinformation: 'Entrée de désinformation',
+    influence: 'Indice d’impact', density: 'Enregistrements proches', unavailable: 'Indisponible', records: 'enregistrements',
+    note: 'Les scores sont des indicateurs analytiques bornés, pas des probabilités calibrées ni de la télémétrie en direct. La densité compte les autres enregistrements de l’espace de travail dans un rayon de 250 km, pas les incidents physiques.',
+  },
+  id: {
+    title: 'Item peta terpilih — indikator terfokus', notFound: 'Item yang dipilih tidak lagi tersedia dalam kumpulan data saat ini.',
+    event: 'Peristiwa ruang kerja', signal: 'Sinyal sumber', forecast: 'Proyeksi skenario', symbolic: 'Penanda interpretatif',
+    escalation: 'Indeks eskalasi gabungan', fragility: 'Masukan kerapuhan', misinformation: 'Masukan disinformasi',
+    influence: 'Indeks masukan dampak', density: 'Catatan terdekat', unavailable: 'Tidak tersedia', records: 'catatan',
+    note: 'Skor adalah proksi analitis terbatas, bukan probabilitas terkalibrasi atau telemetri langsung. Kepadatan menghitung catatan ruang kerja lain dalam radius 250 km, bukan kepadatan insiden fisik.',
+  },
+  vi: {
+    title: 'Mục bản đồ đã chọn — chỉ số tập trung', notFound: 'Mục đã chọn không còn trong tập dữ liệu hiện tại.',
+    event: 'Sự kiện trong không gian làm việc', signal: 'Tín hiệu nguồn', forecast: 'Dự phóng kịch bản', symbolic: 'Dấu mốc diễn giải',
+    escalation: 'Chỉ số leo thang tổng hợp', fragility: 'Đầu vào tính dễ tổn thương', misinformation: 'Đầu vào thông tin sai lệch',
+    influence: 'Chỉ số đầu vào tác động', density: 'Bản ghi lân cận', unavailable: 'Không có dữ liệu', records: 'bản ghi',
+    note: 'Điểm số là chỉ báo phân tích có giới hạn, không phải xác suất đã hiệu chuẩn hay dữ liệu đo trực tiếp. Mật độ đếm các bản ghi khác trong không gian làm việc trong bán kính 250 km, không phải mật độ sự cố vật lý.',
+  },
+};
+
 export default function ObservatoryAnalyticsPanel({
-  locale, eventCount, globalSignals, forecastCount, probabilities, metrics,
+  locale, eventCount, events, globalSignals, forecasts, selectedItem, forecastCount, probabilities, metrics,
   hypotheses, platformImpact, lastSenseUtc, coverageNote, sourceCounts,
 }: ObservatoryAnalyticsPanelProps) {
   const copy = COPY[locale] ?? COPY.en;
@@ -173,6 +222,28 @@ export default function ObservatoryAnalyticsPanel({
     eonet: sourceCounts?.eonetCount ?? globalSignals.filter((signal) => signal.source === 'NASA_EONET').length,
     osint: sourceCounts?.osintCount ?? globalSignals.filter((signal) => signal.source === 'OSINT_Relay').length,
   };
+  const focusedSnapshot = selectedItem
+    ? computeSelectedRiskIndicators({ selectedItem, events, signals: globalSignals, forecasts })
+    : null;
+  const focusedCopy = FOCUS_COPY[locale] ?? FOCUS_COPY.en;
+  const focusedKind = focusedSnapshot
+    ? ({
+        event: focusedCopy.event,
+        global_signal: focusedCopy.signal,
+        forecast: focusedCopy.forecast,
+        encrypted_node: focusedCopy.symbolic,
+      } as Record<string, string>)[focusedSnapshot.kind] ?? focusedCopy.event
+    : '';
+  const focusedMetrics = focusedSnapshot
+    ? [
+        { key: 'escalation', label: focusedCopy.escalation, value: focusedSnapshot.indicators.escalation },
+        { key: 'fragility', label: focusedCopy.fragility, value: focusedSnapshot.indicators.fragility },
+        { key: 'misinformation', label: focusedCopy.misinformation, value: focusedSnapshot.indicators.misinformation },
+        { key: 'influence', label: focusedCopy.influence, value: focusedSnapshot.indicators.influence },
+        { key: 'density', label: focusedCopy.density, value: focusedSnapshot.indicators.density },
+      ]
+    : [];
+
   const scenarios = [
     { id: 'adaptation' as const, value: probabilities.adaptation, name: getScenarioCopy('adaptation', locale).title },
     { id: 'fragmentation' as const, value: probabilities.fragmentation, name: getScenarioCopy('fragmentation', locale).title },
@@ -218,6 +289,60 @@ export default function ObservatoryAnalyticsPanel({
             </article>
           ))}
         </div>
+
+        {selectedItem && (
+          <section
+            aria-live="polite"
+            aria-label={focusedCopy.title}
+            className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold tracking-[0.16em] text-cyan-200/75">{focusedCopy.title}</p>
+                <h3 className="mt-2 text-base font-bold text-white">{focusedSnapshot?.title ?? focusedCopy.notFound}</h3>
+                {focusedSnapshot && (
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    {[focusedKind, focusedSnapshot.source, focusedSnapshot.epistemicTier, focusedSnapshot.reliabilityGrade, focusedSnapshot.publishedAtUtc]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+              {focusedSnapshot?.severityLabel && (
+                <span className="rounded-md border border-amber-300/20 px-2.5 py-1 text-[11px] font-semibold text-amber-100">
+                  {focusedSnapshot.severityLabel}
+                </span>
+              )}
+            </div>
+            {focusedSnapshot ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                {focusedMetrics.map((item) => (
+                  <article key={item.key} className="rounded-lg border border-white/10 bg-black/20 p-3">
+                    <p className="text-[11px] font-semibold text-slate-300">{item.label}</p>
+                    <p className="mt-2 text-xl font-bold tabular-nums text-white">
+                      {item.value === null
+                        ? focusedCopy.unavailable
+                        : item.key === 'density'
+                          ? numberText(item.value, locale) + ' ' + focusedCopy.records
+                          : numberText(item.value, locale) + ' / 100'}
+                    </p>
+                    {item.value !== null && item.key !== 'density' && (
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-cyan-300 transition-[width] duration-300 ease-out"
+                          style={{ width: Math.max(0, Math.min(100, item.value)) + '%' }}
+                        />
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-amber-100/80">{focusedCopy.notFound}</p>
+            )}
+            <p className="mt-3 text-[11px] leading-5 text-slate-400">{focusedCopy.note}</p>
+          </section>
+        )}
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
