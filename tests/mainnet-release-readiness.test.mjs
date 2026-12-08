@@ -24,7 +24,7 @@ test('Mainnet Production promotion requires verified U2A checkout readiness', ()
 test('package.json and package-lock.json share the same stable release version', () => {
   const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('package-lock.json', root), 'utf8'));
-  assert.equal(pkg.version, '2.0.16');
+  assert.equal(pkg.version, '2.0.17');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
 });
