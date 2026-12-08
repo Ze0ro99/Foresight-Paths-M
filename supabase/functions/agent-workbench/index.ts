@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
-import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, parseCreatorShareBps } from "./marketplace.mjs";
+import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, parseCreatorShareBps, isPfoMarketplaceSettlementEnabled } from "./marketplace.mjs";
 import { hashCreatorAgentFingerprint, isCreatorAssetPermissionScope } from "./creator-rights.mjs";
 import { resolvePremiumEntitlement } from "./entitlement-gate.mjs";
 
@@ -832,7 +832,11 @@ async function marketplaceRentPreview(admin: any, uid: string, body: Record<stri
 async function microEconomyWallet(admin: any, uid: string) {
   const { data, error } = await admin.rpc("get_pi_economy_wallet_summary", { p_pi_uid: uid });
   if (error || !data) return json({ ok: false, error: "The Pi UID micro-economy ledger is not deployed yet." }, 503);
-  return json({ ok: true, wallet: data });
+  return json({
+    ok: true,
+    wallet: data,
+    marketplaceSettlementEnabled: isPfoMarketplaceSettlementEnabled(Deno.env.get("PFO_MARKETPLACE_SETTLEMENT_ENABLED")),
+  });
 }
 
 async function marketplaceMyRentals(admin: any, uid: string) {
@@ -898,6 +902,13 @@ async function marketplaceMyRentals(admin: any, uid: string) {
 }
 
 async function marketplaceRentPfos(admin: any, uid: string, body: Record<string, unknown>) {
+  if (!isPfoMarketplaceSettlementEnabled(Deno.env.get("PFO_MARKETPLACE_SETTLEMENT_ENABLED"))) {
+    return json({
+      ok: false,
+      code: "PFO_MARKETPLACE_SETTLEMENT_DISABLED",
+      error: "PFO marketplace rental settlement is disabled pending independent funding, reconciliation, and release approval. No PFO balance was debited.",
+    }, 503);
+  }
   const listingId = cleanText(body.listingId, 64);
   const idempotencyKey = cleanText(body.idempotencyKey, 64);
   if (!isUuid(listingId) || !isUuid(idempotencyKey)) {
@@ -923,6 +934,13 @@ async function marketplaceRentPfos(admin: any, uid: string, body: Record<string,
 }
 
 async function marketplaceBuyPfos(admin: any, uid: string, username: string | null, body: Record<string, unknown>) {
+  if (!isPfoMarketplaceSettlementEnabled(Deno.env.get("PFO_MARKETPLACE_SETTLEMENT_ENABLED"))) {
+    return json({
+      ok: false,
+      code: "PFO_MARKETPLACE_SETTLEMENT_DISABLED",
+      error: "PFO marketplace sale settlement is disabled pending independent funding, reconciliation, and release approval. No PFO balance was debited and no ownership was transferred.",
+    }, 503);
+  }
   const listingId = cleanText(body.listingId, 64);
   const idempotencyKey = cleanText(body.idempotencyKey, 64);
   if (!isUuid(listingId) || !isUuid(idempotencyKey)) {
