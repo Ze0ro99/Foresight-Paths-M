@@ -811,7 +811,10 @@ export default function ResearchWorkspace() {
       <ObservatoryAnalyticsPanel
         locale={locale}
         eventCount={localizedEvents.length}
+        events={localizedEvents}
         globalSignals={globalSignals}
+        forecasts={forecasts}
+        selectedItem={selectedItem}
         forecastCount={forecasts.length}
         probabilities={probabilities}
         metrics={mathMetrics}
