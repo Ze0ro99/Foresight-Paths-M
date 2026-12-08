@@ -7,6 +7,7 @@ const TABLES = {
   overview: 'pi_chain_network_overview?select=*',
   windows: 'pi_chain_activity_windows?select=*&order=window_started_at.desc',
   recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
+  flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
   proposals: 'pi_chain_proposals?select=proposal_key,proposal_kind,title,summary,evidence,confidence,status,testnet_enabled,mainnet_enabled,execution_enabled,generated_at&status=in.(draft,review)&order=generated_at.desc&limit=12',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_error_code,last_record_count,initial_window_seeded&order=resource.asc',
 };
