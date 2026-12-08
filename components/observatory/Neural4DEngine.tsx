@@ -15,6 +15,7 @@ const VERTEX_SHADER = `
 attribute vec2 aPosition;
 attribute vec3 aColor;
 attribute float aPhase;
+attribute float aStage;
 uniform float uTime;
 uniform float uPulse;
 uniform float uRisk;
@@ -22,6 +23,7 @@ uniform float uRotation;
 uniform float uPhaseFilter;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vVisible;
 void main() {
   float x = aPosition.x * cos(uRotation) - aPosition.y * sin(uRotation);
   float y = aPosition.x * sin(uRotation) + aPosition.y * cos(uRotation);
@@ -30,13 +32,16 @@ void main() {
   gl_PointSize = 2.0 + pulse * (3.0 + uRisk * 4.0);
   vColor = aColor;
   vAlpha = 0.25 + pulse * 0.65;
+  vVisible = (uPhaseFilter < 0.0 || abs(aStage - uPhaseFilter) < 0.5) ? 1.0 : 0.0;
 }
 `;
 const FRAGMENT_SHADER = `
 precision mediump float;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vVisible;
 void main() {
+  if (vVisible < 0.5) discard;
   vec2 p = gl_PointCoord - vec2(0.5);
   if (dot(p, p) > 0.25) discard;
   gl_FragColor = vec4(vColor, vAlpha);
@@ -95,6 +100,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
     const position = gl.getAttribLocation(program, 'aPosition');
     const color = gl.getAttribLocation(program, 'aColor');
     const phaseAttribute = gl.getAttribLocation(program, 'aPhase');
+    const stageAttribute = gl.getAttribLocation(program, 'aStage');
     const timeUniform = gl.getUniformLocation(program, 'uTime');
     const pulseUniform = gl.getUniformLocation(program, 'uPulse');
     const riskUniform = gl.getUniformLocation(program, 'uRisk');
@@ -112,17 +118,19 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       const x = -0.88 + t * 1.76;
       const y = (Math.sin(i * 12.9898) * 0.5 + Math.cos(i * 4.1414) * 0.25) * (0.3 + model.risk * 0.5);
       const c = phaseColors[stage];
-      data.push(x, y, c[0], c[1], c[2], (i * 0.6180339887) % 1);
+      data.push(x, y, c[0], c[1], c[2], (i * 0.6180339887) % 1, stage);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    const stride = 6 * Float32Array.BYTES_PER_ELEMENT;
+    const stride = 7 * Float32Array.BYTES_PER_ELEMENT;
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, stride, 0);
     gl.enableVertexAttribArray(color);
     gl.vertexAttribPointer(color, 3, gl.FLOAT, false, stride, 2 * Float32Array.BYTES_PER_ELEMENT);
     gl.enableVertexAttribArray(phaseAttribute);
     gl.vertexAttribPointer(phaseAttribute, 1, gl.FLOAT, false, stride, 5 * Float32Array.BYTES_PER_ELEMENT);
+    gl.enableVertexAttribArray(stageAttribute);
+    gl.vertexAttribPointer(stageAttribute, 1, gl.FLOAT, false, stride, 6 * Float32Array.BYTES_PER_ELEMENT);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.015, 0.02, 0.04, 0.0);
