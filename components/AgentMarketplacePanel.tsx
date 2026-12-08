@@ -8,6 +8,7 @@ import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { parsePfos } from '@/lib/pi-micro-economy.mjs';
 import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/lib/agent-bundle.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
+import { getGovernanceVoteStatus } from '@/lib/governance-vote-status.mjs';
 import CreatorRightsPanel from './CreatorRightsPanel';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
@@ -707,6 +708,17 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] uppercase tracking-wide text-violet-200">{governanceText(locale, proposal.kind)}</span><span className="text-[10px] text-slate-400">{governanceText(locale, proposal.status === 'open' ? 'open' : proposal.status)} · {governanceText(locale, 'risk')}: {proposal.risk_label}</span></div>
                 <h4 className="mt-2 text-xs font-semibold text-white">{proposal.title}</h4><p className="mt-1 text-[11px] leading-5 text-slate-400">{proposal.summary}</p>
                 <p className="mt-2 text-[10px] text-slate-300">{governanceText(locale, 'votes')}: {proposal.votesFor} / {proposal.votesAgainst}{proposal.myVote ? ' · ' + governanceText(locale, 'voted') + ': ' + governanceText(locale, proposal.myVote) : ''}</p>
+                {(() => {
+                  const tally = getGovernanceVoteStatus({ votesFor: proposal.votesFor, votesAgainst: proposal.votesAgainst });
+                  const trend = tally.trend === 'for_leading'
+                    ? (locale === 'ar' ? 'الأصوات المؤيدة متقدمة' : 'For votes are leading')
+                    : tally.trend === 'against_leading'
+                      ? (locale === 'ar' ? 'الأصوات المعارضة متقدمة' : 'Against votes are leading')
+                      : tally.trend === 'tie'
+                        ? (locale === 'ar' ? 'تعادل في التصويت' : 'Ballot is tied')
+                        : (locale === 'ar' ? 'لا توجد أصوات بعد' : 'No votes yet');
+                  return <p className="mt-1 text-[10px] text-amber-100/70">{trend} · {locale === 'ar' ? 'النصاب غير محدد؛ لا تنفيذ آلي، وتحتاج النتيجة لمراجعة المالك.' : 'Quorum is not configured; no auto-execution, owner review required.'}</p>;
+                })()}
                 {proposal.status === 'open' && !proposal.myVote && <div className="mt-2 flex gap-2"><button type="button" onClick={() => void voteProposal(proposal.id, 'for')} disabled={!token || Boolean(busy)} className="flex-1 rounded-md border border-emerald-300/20 bg-emerald-300/10 px-2 py-1.5 text-[10px] text-emerald-100 disabled:opacity-40">{governanceText(locale, 'for')}</button><button type="button" onClick={() => void voteProposal(proposal.id, 'against')} disabled={!token || Boolean(busy)} className="flex-1 rounded-md border border-rose-300/20 bg-rose-300/10 px-2 py-1.5 text-[10px] text-rose-100 disabled:opacity-40">{governanceText(locale, 'against')}</button></div>}
               </article>)}
               {proposals.length === 0 && <p className="text-xs text-slate-500">{governanceText(locale, 'empty')}</p>}
