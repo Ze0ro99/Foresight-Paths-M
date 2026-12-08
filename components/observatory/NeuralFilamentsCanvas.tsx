@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { ObservatoryTelemetry, ObservatorySourceKey } from '@/lib/obsidian/canvas-mapper';
+import { MAX_NEURAL_FILAMENTS, normalizedRisk, scenarioFilamentCount, sourceFilamentCount } from '@/lib/obsidian/filament-model.mjs';
 
 type PointerRef = { current: { x: number; y: number } | null };
 
@@ -88,17 +89,17 @@ function makeFilament(
 
 function buildFilaments(telemetry: ObservatoryTelemetry): Filament[] {
   const filaments: Filament[] = [];
-  const risk = Math.max(0, Math.min(1, telemetry.metrics.rNext));
+  const risk = normalizedRisk(telemetry.metrics.rNext);
   const phaseRate = 0.7 + Math.max(0, Math.min(Math.PI, telemetry.metrics.phiPi)) / Math.PI;
   let index = 0;
 
   SOURCE_ORDER.forEach((key, sourceIndex) => {
     const status = telemetry.sourceStatus[key];
-    const count = Math.max(0, telemetry.sources[key] || 0);
-    if ((status !== 'live' && status !== 'cached') || count === 0) return;
+    const count = telemetry.sources[key] || 0;
 
     // Density is logarithmically scaled for visual clarity, not one thread per record.
-    const threadCount = Math.min(6, Math.max(2, Math.ceil(Math.log2(count + 1))));
+    const threadCount = sourceFilamentCount(count, status);
+    if (threadCount === 0) return;
     const side = sourceIndex < 4 ? 'left' : 'right';
     const row = ROWS[sourceIndex % 4];
     for (let item = 0; item < threadCount; item += 1) {
@@ -141,7 +142,8 @@ function buildFilaments(telemetry: ObservatoryTelemetry): Filament[] {
 
   scenarios.forEach((scenario) => {
     if (typeof scenario.value !== 'number' || !Number.isFinite(scenario.value) || scenario.value <= 0) return;
-    const threadCount = Math.min(8, Math.max(1, Math.round(Math.min(100, scenario.value) / 12.5)));
+    const threadCount = scenarioFilamentCount(scenario.value);
+    if (threadCount === 0) return;
     for (let item = 0; item < threadCount; item += 1) {
       const jitter = (seeded(index + 71) - 0.5) * 0.2;
       filaments.push(makeFilament(
@@ -158,7 +160,7 @@ function buildFilaments(telemetry: ObservatoryTelemetry): Filament[] {
   });
 
   // Hard cap protects low-memory Pi Browser sessions from excessive canvas work.
-  return filaments.slice(0, 72);
+  return filaments.slice(0, MAX_NEURAL_FILAMENTS);
 }
 
 function quadraticPoint(f: Filament, t: number, wave: number): [number, number] {
@@ -207,7 +209,7 @@ export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, poi
       if (disposed || width <= 0 || height <= 0) return;
       context.clearRect(0, 0, width, height);
       const pointer = pointerRef.current;
-      const risk = Math.max(0, Math.min(1, telemetry.metrics.rNext));
+      const risk = normalizedRisk(telemetry.metrics.rNext);
       const pulseRate = 0.65 + Math.max(0, Math.min(Math.PI, telemetry.metrics.phiPi)) / Math.PI;
 
       filaments.forEach((filament) => {
