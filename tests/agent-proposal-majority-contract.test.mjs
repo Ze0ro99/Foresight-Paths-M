@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261208170000_agent_proposal_quorum_four.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
 
-test('governance gate serializes votes and requires three distinct voters', () => {
+test('governance gate serializes votes and requires four distinct voters', () => {
   assert.match(migration, /for update/i);
   assert.match(migration, /v_minimum_participants constant integer := 4/i);
   assert.match(migration, /on conflict \(proposal_id, owner_pi_uid\) do nothing/i);
