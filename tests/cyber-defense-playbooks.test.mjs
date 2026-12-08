@@ -53,7 +53,7 @@ test('indicator-linked draft includes only selected CISA KEV entries and preserv
   assert.equal(draft.tasks.length, 3);
   assert.deepEqual(draft.tasks.map((task) => task.stageId), ['isolate','clean-layer','monitor']);
   assert.ok(draft.tasks.every((task) => task.ownerApprovalRequired === true));
-  assert.match(draft.notice, /does not execute/i);
+  assert.match(draft.notice, /nothing is executed/i);
 });
 
 test('known ransomware context is marked from the source field without inventing a severity score', () => {
@@ -80,10 +80,11 @@ test('indicator draft rejects empty selection, limits selection to five, and fil
 
 test('cyber defense UI uses the live CISA KEV endpoint and creates a manual, non-executing draft', () => {
   const component = readFileSync(new URL('../components/CyberDefensePlaybooks.tsx', import.meta.url), 'utf8');
+  const helper = readFileSync(new URL('../lib/cyber-defense-playbooks.mjs', import.meta.url), 'utf8');
   assert.match(component, /fetch\('\/api\/cyber\/kev'/);
   assert.match(component, /buildCyberDefenseIndicatorDraft\(kevItems, selectedKev, kevFetchedAt\)/);
   assert.match(component, /draftOnly/);
-  assert.match(component, /ownerApprovalRequired/);
+  assert.match(helper, /ownerApprovalRequired: true/);
   assert.match(component, /Nothing is executed|nothing is executed|no device isolation/i);
   assert.doesNotMatch(component, /fetch\([^)]*(\/isolate|\/patch|\/remediate)|applyMitigation\(/i);
 });
