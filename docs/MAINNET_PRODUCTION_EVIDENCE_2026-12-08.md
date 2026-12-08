@@ -36,7 +36,7 @@ Audit timestamp: 2026-12-08 10:44 UTC. This evidence snapshot records the exact 
 ## Pi Mainnet indexer and analytics
 
 - Public Mainnet Horizon indexer: healthy for both `operations` and `transactions`; latest sync timestamps at audit time were approximately `2026-12-08T10:44:02Z`, with no last error code.
-- Latest API sample at `2026-12-08T10:36:30Z`: ledger `30158569`, protocol version `28`; API status `connected`, `unavailable=[]`.
+- Latest API sample at `2026-12-08T10:44:04Z`: latest closed ledger `30158665`, protocol version `28`; API status `connected`, `unavailable=[]`.
 - The 24-hour indexed window at that sample contained 94,348 successful operations and 89,536 payment operations; observed native payment volume was 11,148,606.556288 Pi. The sample represented 10,183 distinct sender account addresses and 15,497 distinct receiver account addresses (addresses, not verified people). This is a rolling indexed window, not total supply, a wallet balance, or a prediction.
 - The API returned a bounded sample of 150 successful native payment operations for the graph. The UI limits the visual graph to 20 accounts and 36 routes to bound rendering work. Animated movement visualizes indexed records; it is not a live transaction stream.
 - Coverage mode remains `recent-window-bootstrap-plus-cursor-sync`; full historical archive is false. The indexer does not store complete transaction envelopes, sign/submit transactions, deploy smart contracts, or execute agents.
