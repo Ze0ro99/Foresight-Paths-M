@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { calculateRentalAllocation, formatScaledFpo } from '../lib/pi-micro-economy.mjs';
 import {
   formatStroopsAsPi,
   isMarketplaceUuid,
@@ -120,4 +121,49 @@ test('PFO rental and sale Edge Function handlers check the default-off gate befo
   assert.ok(rentalHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < rentalHandler.indexOf('admin.rpc("process_marketplace_rental"'));
   assert.match(saleHandler, gate);
   assert.ok(saleHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < saleHandler.indexOf('admin.rpc("process_marketplace_sale"'));
+});
+
+
+test('rental allocation preview matches the database accounting split without floating point', () => {
+  const allocation = calculateRentalAllocation('10000', 7000);
+  assert.deepEqual(allocation, {
+    pricePfos: '10000',
+    creatorShareBps: 7000,
+    creatorFpoScaled10: '7000000000',
+    platformFeeFpoScaled10: '3000000000',
+    treasuryBucketEachFpoScaled10: '750000000',
+    totalPfosBurned: '10000',
+    totalFpoBurned: '0',
+  });
+  assert.equal(formatScaledFpo(allocation.creatorFpoScaled10), '0.7');
+  assert.equal(formatScaledFpo(allocation.platformFeeFpoScaled10), '0.3');
+  assert.equal(formatScaledFpo(allocation.treasuryBucketEachFpoScaled10), '0.075');
+  assert.equal(
+    BigInt(allocation.treasuryBucketEachFpoScaled10) * 4n,
+    BigInt(allocation.platformFeeFpoScaled10),
+  );
+});
+
+test('rental allocation preview validates creator percentage bounds and integer PFO prices', () => {
+  assert.equal(calculateRentalAllocation('0', 7000), null);
+  assert.equal(calculateRentalAllocation('10.5', 7000), null);
+  assert.equal(calculateRentalAllocation('10', -1), null);
+  assert.equal(calculateRentalAllocation('10', 10001), null);
+  assert.equal(calculateRentalAllocation('10', 0).creatorFpoScaled10, '0');
+  assert.equal(calculateRentalAllocation('10', 10000).platformFeeFpoScaled10, '0');
+});
+
+test('marketplace UI saves a preview-only rental intent separately from guarded PFO settlement', () => {
+  const panel = readFileSync(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
+  const previewStart = panel.indexOf('async function saveRentalPreview');
+  const rentStart = panel.indexOf('async function rentWithPfos');
+  assert.ok(previewStart >= 0 && rentStart > previewStart);
+  const previewHandler = panel.slice(previewStart, rentStart);
+  assert.match(previewHandler, /marketplace_rent_preview/);
+  assert.match(previewHandler, /entitlementGranted !== false/);
+  assert.match(previewHandler, /paymentState !== 'not_started'/);
+  assert.doesNotMatch(previewHandler, /marketplace_rent_pfos|marketplace_buy_pfos/);
+  assert.match(panel, /calculateRentalAllocation/);
+  assert.match(panel, /previewNoCharge/);
+  assert.match(panel, /!marketplaceSettlementEnabled/);
 });
