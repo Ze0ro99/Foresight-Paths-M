@@ -61,7 +61,9 @@ export default function AgentContractStudioPortal({
           typeof parsed.timestamp !== 'string' ||
           typeof parsed.triggerMetric !== 'string' ||
           typeof parsed.recommendedAgent !== 'string' ||
-          typeof parsed.sorobanContractType !== 'string'
+          typeof parsed.sorobanContractType !== 'string' ||
+          typeof parsed.agentBlueprintMarkdown !== 'string' ||
+          typeof parsed.sorobanContractSpecMarkdown !== 'string'
         ) return;
         setNeuralDraft({
           schema: 'foresight.neural4d.solution-draft.v1',
@@ -74,13 +76,15 @@ export default function AgentContractStudioPortal({
             : 0,
           hermesBoosted: parsed.hermesBoosted === true,
           piMainnetContext: typeof parsed.piMainnetContext === 'string' ? parsed.piMainnetContext.slice(0, 180) : 'Unavailable',
+          agentBlueprintMarkdown: parsed.agentBlueprintMarkdown.slice(0, 5000),
+          sorobanContractSpecMarkdown: parsed.sorobanContractSpecMarkdown.slice(0, 5000),
           executionBoundary: 'draft_only',
         });
       } catch {
         // Ignore malformed local drafts; do not send them to a server.
       }
     };
-    readDraft();
+    window.requestAnimationFrame(readDraft);
     window.addEventListener('foresight:neural4d-draft', readDraft);
     window.addEventListener('storage', readDraft);
     return () => {
@@ -290,6 +294,16 @@ export default function AgentContractStudioPortal({
               ? 'هذه مسودة محلية لتوجيه التصميم فقط. راجع الأدلة والفرضيات، وعدّل المواصفات قبل الحفظ أو الاستخدام؛ لا يوجد توقيع أو نشر أو تنفيذ تلقائي.'
               : 'This is a local design brief only. Review the evidence and hypotheses and edit the specification before saving or use; no signing, deployment or automatic execution occurs.'}
           </p>
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
+            <details className="rounded-lg border border-white/10 bg-black/20 p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-emerald-100">{locale === 'ar' ? 'مخطط الوكيل' : 'Agent blueprint'}</summary>
+              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-300">{neuralDraft.agentBlueprintMarkdown}</pre>
+            </details>
+            <details className="rounded-lg border border-white/10 bg-black/20 p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-emerald-100">{locale === 'ar' ? 'مواصفات عقد Soroban' : 'Soroban contract specification'}</summary>
+              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-300">{neuralDraft.sorobanContractSpecMarkdown}</pre>
+            </details>
+          </div>
         </section>
       )}
       {error && (
