@@ -555,7 +555,7 @@ async function castVote(admin: any, uid: string, body: Record<string, unknown>) 
   }
 
   // The database function locks the proposal row and tallies in one transaction.
-  // Three distinct, Pi-authenticated Pioneers are required before a strict majority
+  // Four distinct, Pi-authenticated Pioneers are required before a strict majority
   // can approve or reject. A tie or insufficient turnout remains open and unexecuted.
   const { data, error } = await admin.rpc("cast_agent_proposal_vote", {
     p_proposal_id: proposalId,
