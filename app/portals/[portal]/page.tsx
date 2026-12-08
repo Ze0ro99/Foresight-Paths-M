@@ -8,6 +8,7 @@ import AgentMarketplacePanel from '@/components/AgentMarketplacePanel';
 import PiMicroEconomyPanel from '@/components/PiMicroEconomyPanel';
 import AgentContractStudioPortal from '@/components/AgentContractStudioPortal';
 import CisaKevPanel from '@/components/CisaKevPanel';
+import CyberDefensePlaybooks from '@/components/CyberDefensePlaybooks';
 import LinkScannerPanel from '@/components/LinkScannerPanel';
 import LiveNewsPanel from '@/components/LiveNewsPanel';
 import PortalFrame from '@/components/PortalFrame';
@@ -38,7 +39,7 @@ export default function PortalRoutePage() {
       content = <LiveNewsPanel locale={locale} />;
       break;
     case 'cyber-defense':
-      content = <CisaKevPanel locale={locale} />;
+      content = <><CisaKevPanel locale={locale} /><CyberDefensePlaybooks locale={locale} /></>;
       break;
     case 'link-analyzer':
       content = <LinkScannerPanel locale={locale} />;
