@@ -553,33 +553,24 @@ async function castVote(admin: any, uid: string, body: Record<string, unknown>) 
   if (!isUuid(proposalId) || !["for", "against"].includes(vote)) {
     return json({ ok: false, error: "Select a valid proposal and vote." }, 400);
   }
-  const proposal = await admin.from("agent_proposals").select("id,status")
-    .eq("id", proposalId).maybeSingle();
-  if (proposal.error) return json({ ok: false, error: "The proposal could not be loaded." }, 503);
-  if (!proposal.data || proposal.data.status !== "open") return json({ ok: false, error: "This proposal is not open for voting." }, 409);
 
-  const inserted = await admin.from("agent_proposal_votes").insert({
-    proposal_id: proposalId,
-    owner_pi_uid: uid,
-    vote,
-  }).select("proposal_id,vote").single();
-  if (inserted.error) {
-    if (inserted.error.code === "23505") return json({ ok: false, error: "You have already voted on this proposal." }, 409);
-    return json({ ok: false, error: "Your vote could not be saved." }, 503);
-  }
-  const { data: votes, error } = await admin.from("agent_proposal_votes").select("vote").eq("proposal_id", proposalId);
-  if (error) return json({ ok: false, error: "The vote was saved, but the tally is temporarily unavailable." }, 503);
-  const votesFor = (votes || []).filter((item: any) => item.vote === "for").length;
-  const votesAgainst = (votes || []).filter((item: any) => item.vote === "against").length;
-  return json({
-    ok: true,
-    proposalId,
-    myVote: vote,
-    votesFor,
-    votesAgainst,
-    status: "open",
-    executionState: "not_executed",
+  // The database function locks the proposal row and tallies in one transaction.
+  // Four distinct, Pi-authenticated Pioneers are required before a strict majority
+  // can approve or reject. A tie or insufficient turnout remains open and unexecuted.
+  const { data, error } = await admin.rpc("cast_agent_proposal_vote", {
+    p_proposal_id: proposalId,
+    p_owner_pi_uid: uid,
+    p_vote: vote,
   });
+  if (error) {
+    const message = String(error.message || "");
+    if (message.includes("ALREADY_VOTED")) return json({ ok: false, error: "You have already voted on this proposal." }, 409);
+    if (message.includes("PROPOSAL_NOT_OPEN")) return json({ ok: false, error: "This proposal is no longer open for voting." }, 409);
+    if (message.includes("INVALID_VOTE")) return json({ ok: false, error: "Select a valid proposal and vote." }, 400);
+    return json({ ok: false, error: "Your vote could not be securely finalized." }, 503);
+  }
+  if (!data || data.ok !== true) return json({ ok: false, error: "The governance vote result is unavailable." }, 503);
+  return json({ ok: true, ...data, myVote: vote, executionState: "not_executed" });
 }
 
 async function createSubscriptionPreview(admin: any, uid: string, body: Record<string, unknown>) {
