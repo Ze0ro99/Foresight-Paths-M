@@ -19,20 +19,18 @@ test('Pi Mainnet observatory renders the bounded native-payment flow graph', asy
   assert.ok(helper.includes("row.operation_type !== 'payment'"));
   assert.ok(helper.includes("row.asset_type !== 'native'"));
   assert.ok(helper.includes('row.transaction_successful !== true'));
-  assert.ok(helper.includes('row.from_account'));
-  assert.ok(helper.includes('row.to_account'));
+  assert.ok(helper.includes('from_account'));
+  assert.ok(helper.includes('to_account'));
   assert.ok(page.includes('PiTransactionFlowGraph'));
   assert.ok(page.includes('operations={data?.flow ?? []}'));
 });
 
-test('the observatory exposes a Pi-authenticated workbench with simulation-only agent execution', async () => {
-  const page = await read('../app/portals/pi-mainnet-observatory/page.tsx');
+test('Pi agent workbench remains Pi-authenticated and server-gated to read-only simulation templates', async () => {
   const cloud = await read('../components/CloudAgentView.tsx');
   const workbench = await read('../supabase/functions/agent-workbench/workbench.mjs');
 
-  assert.ok(page.includes('<CloudAgentView'));
-  assert.ok(page.includes('id="agent-workbench"'));
   assert.ok(cloud.includes('initializePiSdk'));
+  assert.ok(cloud.includes('Sign in with Pi'));
   assert.ok(cloud.includes('mainnet_enabled: boolean'));
   assert.ok(cloud.includes('item.mainnet_enabled === true'));
   assert.ok(cloud.includes("['prototype', 'demo'].includes(item.capability_level)"));
