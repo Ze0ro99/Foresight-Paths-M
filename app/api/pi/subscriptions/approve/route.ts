@@ -8,15 +8,43 @@ import {
   piPlatformRequest,
   readPiPayment,
   recordPiSubscriptionPaymentIntent,
+  recordPiSubscriptionNetworkFeeSnapshot,
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { fetchMainnetHorizonFeeStats } from '@/lib/pi-horizon-fees.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
+}
+
+async function captureNetworkFeeEstimate(uid: string, paymentId: string) {
+  try {
+    const feeStats = await fetchMainnetHorizonFeeStats();
+    if (!feeStats) return { status: 'unavailable' as const, estimate: null };
+
+    const recorded = await recordPiSubscriptionNetworkFeeSnapshot({
+      uid,
+      paymentId,
+      feeStats,
+    });
+    return {
+      status: recorded.status,
+      estimate: recorded.snapshot ? {
+        estimatePi: recorded.snapshot.estimatePi,
+        baseFeePi: recorded.snapshot.baseFeePi,
+        estimateBasis: recorded.snapshot.estimateBasis,
+        lastLedger: recorded.snapshot.lastLedger,
+        quotedAt: recorded.snapshot.quotedAt,
+      } : null,
+    };
+  } catch {
+    // The Horizon quote is an audit aid, never a prerequisite for U2A approval.
+    return { status: 'unavailable' as const, estimate: null };
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -59,7 +87,8 @@ export async function POST(request: NextRequest) {
         walletAddress: config.walletAddress,
         metadata: payment.metadata,
       });
-      return reply({ ok: true, approved: true, paymentId, idempotent: true, intent });
+      const networkFeeEstimate = await captureNetworkFeeEstimate(identity.user.uid, paymentId);
+      return reply({ ok: true, approved: true, paymentId, idempotent: true, intent, networkFeeEstimate });
     }
 
     const approved = await piPlatformRequest(
@@ -76,7 +105,8 @@ export async function POST(request: NextRequest) {
       walletAddress: config.walletAddress,
       metadata: payment.metadata,
     });
-    return reply({ ok: true, approved: true, paymentId, intent });
+    const networkFeeEstimate = await captureNetworkFeeEstimate(identity.user.uid, paymentId);
+    return reply({ ok: true, approved: true, paymentId, intent, networkFeeEstimate });
   } catch (error) {
     const status = error instanceof PiPaymentError
       ? error.status

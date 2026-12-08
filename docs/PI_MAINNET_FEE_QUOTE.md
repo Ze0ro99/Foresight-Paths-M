@@ -36,3 +36,8 @@ The subscription quote assumes one payment operation per illustrative billing pe
 ## Native Pi subscription support gate
 
 Pi's published subscription implementation currently describes Testnet availability and states that its v1 contract is to be replaced before Mainnet. Foresight therefore keeps native Mainnet subscription-contract billing disabled until Pi publishes and enables the supported Mainnet contract: [Pi Developers — Subscription implementation](https://developers.minepi.com/docs/subscriptions/Implementation).
+
+
+## Payment-intent fee snapshot
+
+When the server approves a valid Mainnet U2A payment, it also attempts to store the current Pi Mainnet Horizon fee-statistics response against that already-approved payment intent. The first snapshot is immutable and records the base fee, available p50/p95 values, the estimate basis, Horizon ledger reference, and server quote timestamp. This is audit metadata only; it is not a payment debit, a network-fee override, or proof of the final wallet charge. If Horizon or the private snapshot RPC is unavailable, payment approval proceeds under the existing Pi Platform verification flow and the estimate is reported as unavailable/not recorded. Existing completed payment records and entitlements are not rewritten.
