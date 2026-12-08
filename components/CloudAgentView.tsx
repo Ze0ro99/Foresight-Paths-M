@@ -29,6 +29,7 @@ type Template = {
   category: string;
   capability_level: string;
   requires_external_credentials: boolean;
+  mainnet_enabled: boolean;
   safety_notes: string;
 };
 type Agent = {
@@ -178,8 +179,8 @@ export default function CloudAgentView({
   const copy = {
     title: ar ? 'مركز الوكلاء والعمليات الذكية' : 'Agent Operations Workbench',
     subtitle: ar
-      ? 'أنشئ وكلاء بحث ومراقبة، شغّل تحليلات اختبار محفوظة، وحوّل النتائج إلى مقترحات قابلة للتصويت.'
-      : 'Create research and monitoring agents, run saved test analyses, and turn results into proposals for review.',
+      ? 'أنشئ وكلاء من خمسة قوالب Mainnet معتمدة، وشغّل تحليلات قراءة فقط بطلبك، واحفظ النتائج المرتبطة بالأدلة للمراجعة.'
+      : 'Create agents from five approved Mainnet templates, run user-triggered read-only analyses, and save evidence-linked results for review.',
     login: ar ? 'تسجيل الدخول عبر Pi' : 'Sign in with Pi',
     connected: ar ? 'متصل بهوية Pi' : 'Pi identity connected',
     sdkWait: ar ? 'جارٍ تهيئة Pi Browser…' : 'Preparing Pi Browser…',
@@ -268,13 +269,20 @@ export default function CloudAgentView({
     proposals?: Proposal[];
     subscriptionPreviews?: SubscriptionPreview[];
   }) => {
-    setTemplates(data.templates || []);
+    const availableTemplates = (data.templates || []).filter((item) =>
+      item.mainnet_enabled === true
+      && ['prototype', 'demo'].includes(item.capability_level)
+      && item.requires_external_credentials === false
+    );
+    setTemplates(availableTemplates);
     setAgents(data.agents || []);
     setRecentRuns(data.recentRuns || []);
     setProposals(data.proposals || []);
     setSubscriptionPreviews(data.subscriptionPreviews || []);
     setLatestResult(data.recentRuns?.[0]?.result || null);
-    if (!templateKey && data.templates?.[0]) setTemplateKey(data.templates[0].template_key);
+    setTemplateKey((current) => availableTemplates.some((item) => item.template_key === current)
+      ? current
+      : availableTemplates[0]?.template_key ?? '');
     if (!selectedAgentId && data.agents?.[0]) setSelectedAgentId(data.agents[0].id);
   };
 
