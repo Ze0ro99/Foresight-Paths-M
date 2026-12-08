@@ -11,6 +11,7 @@ import {
   type ObservatoryTelemetry,
 } from '@/lib/obsidian/canvas-mapper';
 import DynamicNeuralGraph from './DynamicNeuralGraph';
+import Neural4DEngine from './Neural4DEngine';
 
 type Props = {
   locale: AppLocale;
@@ -615,6 +616,8 @@ export default function CommandCenterCanvas({
         </div>
 
         <DynamicNeuralGraph telemetry={telemetry} locale={locale} onFocusMapEvent={telemetry.mapFocus ? focusMap : undefined} />
+
+        <Neural4DEngine telemetry={telemetry} />
 
         <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
           <article className="rounded-xl border border-white/10 bg-[#0B111D] p-4">
