@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.14] — 2026-12-08
+
+### Added
+- Added the bounded Pi Mainnet native-payment flow graph to the Observatory, backed by successful native payment operations from the public Horizon indexer.
+- Corrected health capability reporting so agent runs are described as Pioneer-triggered, read-only simulations rather than preview-only or autonomous execution.
+- Added the 8 December Mainnet production evidence snapshot, including deployment provenance, current operational boundaries and payment/indexer reconciliation.
+
+### Improved
+- Reworked `pi_chain_network_overview` and `pi_chain_activity_windows` into bounded aggregate views to prevent PostgREST statement timeouts. The views preserve their public column contract and `SECURITY INVOKER` semantics.
+- Reduced the 24-hour analytics window query from approximately 1,013 ms to 262 ms in a read-only `anon`-role plan, with no comparable external sort spill.
+- Kept the graph response sample bounded and the rendered graph capped to 20 accounts and 36 routes.
+
+### Operations and limits
+- Mainnet CI run `48040752373` passed on deployed SHA `8d850074be8272aa584a7938da7a71ebe1cbc515338a6c90c60e4b116bd6ebef`.
+- Vercel Production deployment `dpl_Gzygk6C3nJUYMbidxzT6Eq7qyAm2` was promoted only after staged and canonical-domain HTTP 200 checks.
+- Cloudflare backup Worker version `07b04af4-84bd-44f6-a66c-5017590dabf9` was smoke-tested and promoted to 100%; it remains a separate backup host, not proven Pi Browser checkout failover.
+- Supabase migration `20261208103238_optimize_pi_mainnet_analytics_views` was applied. The production analytics endpoint returned `connected` with no unavailable sources after the migration.
+- Current ledger, agent, catalogue, payment and reward limits are recorded in [Mainnet Production Evidence — 8 December 2026](docs/MAINNET_PRODUCTION_EVIDENCE_2026-12-08.md).
+- The 30,000 catalogue records remain draft references, not 30,000 unique deployed agents/contracts. Hermes rewards, A2U, transfers, x402, PFO settlement and smart-contract deployment remain disabled.
+- Gemini remains configured but not runtime-verified; a successful application deployment is not proof of provider billing or quota availability.
+
 ## [2.0.13] — 2026-12-06
 
 ### Added
