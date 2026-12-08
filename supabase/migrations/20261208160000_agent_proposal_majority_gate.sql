@@ -21,6 +21,7 @@ begin
   if p_proposal_id is null
      or p_owner_pi_uid is null
      or length(btrim(p_owner_pi_uid)) not between 3 and 160
+     or p_vote is null
      or p_vote not in ('for','against') then
     raise exception 'INVALID_VOTE';
   end if;
