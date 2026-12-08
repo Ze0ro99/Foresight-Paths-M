@@ -31,7 +31,7 @@ test('rejects invalid currency, negative, non-finite, and oversized inputs', () 
 
 test('rejects unit prices below variable costs and safely marks no contribution', () => {
   assert.equal(estimatePlanEconomics({unitPrice:2,variableCostPerUnit:3}).ok,false);
-  const result=estimatePlanEconomics({unitPrice:5,variableCostPerUnit:5,monthlyFixedCost:20,expectedMonthlyUnits:3});
+  const result=estimatePlanEconomics({initialInvestment:50,unitPrice:5,variableCostPerUnit:5,monthlyFixedCost:20,expectedMonthlyUnits:3});
   assert.equal(result.breakEvenMonthlyUnits,null);
   assert.equal(result.base.monthlyNet,-20);
   assert.equal(result.base.paybackMonths,null);
