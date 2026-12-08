@@ -162,6 +162,7 @@ test('marketplace UI saves a preview-only rental intent separately from guarded 
   assert.match(previewHandler, /marketplace_rent_preview/);
   assert.match(previewHandler, /entitlementGranted !== false/);
   assert.match(previewHandler, /paymentState !== 'not_started'/);
+  assert.match(previewHandler, /setNotice\(t\('previewSavedStatus', locale\)\)/);
   assert.doesNotMatch(previewHandler, /marketplace_rent_pfos|marketplace_buy_pfos/);
   assert.match(panel, /calculateRentalAllocation/);
   assert.match(panel, /previewNoCharge/);
