@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
+import CyberDefensePlaybooks from './CyberDefensePlaybooks';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
 
 type Vulnerability = {
@@ -143,6 +144,7 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
           </p>
         </>
       )}
+      <CyberDefensePlaybooks locale={locale} />
     </section>
   );
 }
