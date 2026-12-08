@@ -553,31 +553,42 @@ async function castVote(admin: any, uid: string, body: Record<string, unknown>) 
   if (!isUuid(proposalId) || !["for", "against"].includes(vote)) {
     return json({ ok: false, error: "Select a valid proposal and vote." }, 400);
   }
-  const proposal = await admin.from("agent_proposals").select("id,status")
-    .eq("id", proposalId).maybeSingle();
-  if (proposal.error) return json({ ok: false, error: "The proposal could not be loaded." }, 503);
-  if (!proposal.data || proposal.data.status !== "open") return json({ ok: false, error: "This proposal is not open for voting." }, 409);
 
-  const inserted = await admin.from("agent_proposal_votes").insert({
-    proposal_id: proposalId,
-    owner_pi_uid: uid,
-    vote,
-  }).select("proposal_id,vote").single();
-  if (inserted.error) {
-    if (inserted.error.code === "23505") return json({ ok: false, error: "You have already voted on this proposal." }, 409);
-    return json({ ok: false, error: "Your vote could not be saved." }, 503);
+  // Pi UID is supplied only after the handler verifies the caller's Pi access token.
+  // The SQL RPC serializes the ballot, enforces one vote per Pioneer, checks quorum,
+  // and updates proposal status atomically in the same database transaction.
+  const result = await admin.rpc("cast_agent_proposal_vote", {
+    p_proposal_id: proposalId,
+    p_owner_pi_uid: uid,
+    p_vote: vote,
+  });
+  if (result.error) {
+    const code = typeof result.error.code === "string" ? result.error.code : "";
+    const message = typeof result.error.message === "string" ? result.error.message : "";
+    if (message.includes("ALREADY_VOTED") || code === "23505") {
+      return json({ ok: false, error: "You have already voted on this proposal." }, 409);
+    }
+    if (message.includes("PROPOSAL_NOT_OPEN")) {
+      return json({ ok: false, error: "This proposal is not open for voting." }, 409);
+    }
+    if (message.includes("INVALID_VOTE")) {
+      return json({ ok: false, error: "Select a valid proposal and vote." }, 400);
+    }
+    return json({ ok: false, error: "The vote could not be processed by the governance gate." }, 503);
   }
-  const { data: votes, error } = await admin.from("agent_proposal_votes").select("vote").eq("proposal_id", proposalId);
-  if (error) return json({ ok: false, error: "The vote was saved, but the tally is temporarily unavailable." }, 503);
-  const votesFor = (votes || []).filter((item: any) => item.vote === "for").length;
-  const votesAgainst = (votes || []).filter((item: any) => item.vote === "against").length;
+
+  const decision = result.data && typeof result.data === "object" ? result.data : {};
   return json({
     ok: true,
     proposalId,
     myVote: vote,
-    votesFor,
-    votesAgainst,
-    status: "open",
+    votesFor: decision.votesFor ?? 0,
+    votesAgainst: decision.votesAgainst ?? 0,
+    totalVotes: decision.totalVotes ?? 0,
+    minimumParticipants: decision.minimumParticipants ?? 4,
+    quorumMet: decision.quorumMet === true,
+    status: decision.status ?? "open",
+    decision: decision.decision ?? "await_more_votes_or_repropose",
     executionState: "not_executed",
   });
 }

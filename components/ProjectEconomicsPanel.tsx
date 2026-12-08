@@ -17,13 +17,13 @@ type Inputs = {
 };
 
 const INITIAL_INPUTS: Inputs = {
-  grossRevenuePi: '3',
+  grossRevenuePi: '0',
   discountPercent: '0',
   taxPercent: '0',
-  payrollPi: '0.25',
-  inventoryCostPi: '0.5',
-  operatingExpensesPi: '0.25',
-  stressRevenueDropPercent: '20',
+  payrollPi: '0',
+  inventoryCostPi: '0',
+  operatingExpensesPi: '0',
+  stressRevenueDropPercent: '0',
 };
 
 const FIELDS: Array<{ key: keyof Inputs; kind: 'pi' | 'percent' }> = [
@@ -129,8 +129,8 @@ export default function ProjectEconomicsPanel({ locale }: { locale: AppLocale })
             </h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-400">
               {text(
-                'حاسبة مستقلة تعمل محلياً بعملة Pi فقط، لتقدير الإيرادات والتكاليف واختبار تحمّل المشروع.',
-                'An independent local calculator for Pi-denominated revenue, costs, and project stress testing.',
+                'حاسبة مستقلة تعمل محلياً بعملة Pi فقط، لتقدير الإيرادات والتكاليف واختبار تحمّل المشروع. تبدأ الحقول من الصفر؛ أدخل افتراضاتك الفعلية.',
+                'An independent local calculator for Pi-denominated revenue, costs, and project stress testing. All inputs start at zero; replace them with your own assumptions.',
               )}
             </p>
           </div>
