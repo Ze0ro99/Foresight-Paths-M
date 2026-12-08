@@ -49,6 +49,7 @@ import ServiceStatusPanel from './ServiceStatusPanel';
 import AnalysisHistoryPanel from './AnalysisHistoryPanel';
 import LinkScannerPanel from './LinkScannerPanel';
 import ProjectEconomicsPanel from './ProjectEconomicsPanel';
+import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -810,6 +811,7 @@ export default function ResearchWorkspace() {
       <LinkScannerPanel locale={locale} />
 
       <ProjectEconomicsPanel locale={locale} />
+      <PFOPlanEconomicsPanel locale={locale} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}
