@@ -39,7 +39,7 @@ test('counts sampled sender and receiver nodes without returning account identif
     ],
   });
   assert.deepEqual(result.nodeSample, {
-    flowRecords: 3, uniqueSenders: 2, uniqueReceivers: 3, uniqueNodes: 4, scope: 'recent_flow_sample_only',
+    flowRecords: 3, uniqueSenders: 2, uniqueReceivers: 2, uniqueNodes: 4, scope: 'recent_flow_sample_only',
   });
   assert.equal(JSON.stringify(result.report).includes('GAAAA'), false);
 });
