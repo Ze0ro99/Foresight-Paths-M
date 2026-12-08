@@ -37,6 +37,7 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.match(workflow, /^  pull_request:\s+branches:\s+- main/m);
   assert.ok(workflow.includes("github.event.pull_request.head.repo.full_name == github.repository"));
   assert.ok(workflow.includes("github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout'"));
+  assert.ok(workflow.includes("github.head_ref == 'feat/temporal-risk-and-workspace-economics'"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
   assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
