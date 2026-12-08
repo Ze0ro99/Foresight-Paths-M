@@ -22,6 +22,7 @@ interface ObservatoryAnalyticsPanelProps {
   globalSignals: GlobalSensedSignal[];
   forecasts: ForecastBranch[];
   selectedItem: SelectedMapItem | null;
+  onSelectItem: (item: SelectedMapItem) => void;
   forecastCount: number;
   probabilities: ScenarioProbabilities;
   metrics: MathTrajectoryMetrics;
@@ -174,13 +175,15 @@ function numberText(value: number, locale: AppLocale, digits = 0): string {
 const FOCUS_COPY: Record<AppLocale, {
   title: string; notFound: string; event: string; signal: string; forecast: string; symbolic: string;
   escalation: string; fragility: string; misinformation: string; influence: string; density: string;
-  unavailable: string; records: string; note: string;
+  unavailable: string; records: string; coverage: string; related: string; openOnMap: string;
+  linkedEvent: string; nearbyContext: string; distance: string; note: string;
 }> = {
   en: {
     title: 'Selected map item — focused indicators', notFound: 'The selected item is no longer in the current data set.',
     event: 'Workspace event', signal: 'Source signal', forecast: 'Scenario projection', symbolic: 'Interpretive marker',
     escalation: 'Escalation composite', fragility: 'Fragility input', misinformation: 'Disinformation input',
     influence: 'Impact input index', density: 'Nearby records', unavailable: 'Not available', records: 'records',
+    coverage: 'input coverage', related: 'Related map records', openOnMap: 'Focus on map', linkedEvent: 'Linked event', nearbyContext: 'Nearby context', distance: 'km',
     note: 'Scores are bounded analytical proxies, not calibrated probabilities or live telemetry. Nearby records count other workspace records within 250 km; they do not measure physical incident density. Unsupported values are left unavailable.',
   },
   ar: {
@@ -188,6 +191,7 @@ const FOCUS_COPY: Record<AppLocale, {
     event: 'حدث في مساحة العمل', signal: 'إشارة من مصدر', forecast: 'مسار سيناريو متوقع', symbolic: 'علامة تفسيرية',
     escalation: 'مؤشر التصعيد المركّب', fragility: 'مدخل الهشاشة', misinformation: 'مدخل التضليل',
     influence: 'مؤشر مدخل الأثر', density: 'السجلات القريبة', unavailable: 'غير متاح', records: 'سجلات',
+    coverage: 'تغطية المدخلات', related: 'سجلات مرتبطة على الخريطة', openOnMap: 'عرض على الخريطة', linkedEvent: 'حدث مرتبط', nearbyContext: 'سياق جغرافي قريب', distance: 'كم',
     note: 'القيم درجات تحليلية محدودة وليست احتمالات معايرة أو قياسات لحظية. الكثافة تحصي سجلات مساحة العمل الأخرى ضمن 250 كم، ولا تقيس كثافة الحوادث المادية. لا تُقدّر القيم التي لا يدعمها المصدر.',
   },
   fr: {
@@ -195,6 +199,7 @@ const FOCUS_COPY: Record<AppLocale, {
     event: 'Événement de l’espace de travail', signal: 'Signal de source', forecast: 'Projection de scénario', symbolic: 'Marqueur interprétatif',
     escalation: 'Indice composite d’escalade', fragility: 'Entrée de fragilité', misinformation: 'Entrée de désinformation',
     influence: 'Indice d’impact', density: 'Enregistrements proches', unavailable: 'Indisponible', records: 'enregistrements',
+    coverage: 'couverture des entrées', related: 'Enregistrements cartographiques liés', openOnMap: 'Voir sur la carte', linkedEvent: 'Événement lié', nearbyContext: 'Contexte proche', distance: 'km',
     note: 'Les scores sont des indicateurs analytiques bornés, pas des probabilités calibrées ni de la télémétrie en direct. La densité compte les autres enregistrements de l’espace de travail dans un rayon de 250 km, pas les incidents physiques.',
   },
   id: {
@@ -202,6 +207,7 @@ const FOCUS_COPY: Record<AppLocale, {
     event: 'Peristiwa ruang kerja', signal: 'Sinyal sumber', forecast: 'Proyeksi skenario', symbolic: 'Penanda interpretatif',
     escalation: 'Indeks eskalasi gabungan', fragility: 'Masukan kerapuhan', misinformation: 'Masukan disinformasi',
     influence: 'Indeks masukan dampak', density: 'Catatan terdekat', unavailable: 'Tidak tersedia', records: 'catatan',
+    coverage: 'cakupan input', related: 'Catatan peta terkait', openOnMap: 'Fokus di peta', linkedEvent: 'Peristiwa terkait', nearbyContext: 'Konteks sekitar', distance: 'km',
     note: 'Skor adalah proksi analitis terbatas, bukan probabilitas terkalibrasi atau telemetri langsung. Kepadatan menghitung catatan ruang kerja lain dalam radius 250 km, bukan kepadatan insiden fisik.',
   },
   vi: {
@@ -209,12 +215,13 @@ const FOCUS_COPY: Record<AppLocale, {
     event: 'Sự kiện trong không gian làm việc', signal: 'Tín hiệu nguồn', forecast: 'Dự phóng kịch bản', symbolic: 'Dấu mốc diễn giải',
     escalation: 'Chỉ số leo thang tổng hợp', fragility: 'Đầu vào tính dễ tổn thương', misinformation: 'Đầu vào thông tin sai lệch',
     influence: 'Chỉ số đầu vào tác động', density: 'Bản ghi lân cận', unavailable: 'Không có dữ liệu', records: 'bản ghi',
+    coverage: 'mức bao phủ đầu vào', related: 'Bản ghi bản đồ liên quan', openOnMap: 'Tập trung trên bản đồ', linkedEvent: 'Sự kiện liên kết', nearbyContext: 'Ngữ cảnh lân cận', distance: 'km',
     note: 'Điểm số là chỉ báo phân tích có giới hạn, không phải xác suất đã hiệu chuẩn hay dữ liệu đo trực tiếp. Mật độ đếm các bản ghi khác trong không gian làm việc trong bán kính 250 km, không phải mật độ sự cố vật lý.',
   },
 };
 
 export default function ObservatoryAnalyticsPanel({
-  locale, eventCount, events, globalSignals, forecasts, selectedItem, forecastCount, probabilities, metrics,
+  locale, eventCount, events, globalSignals, forecasts, selectedItem, onSelectItem, forecastCount, probabilities, metrics,
   hypotheses, platformImpact, lastSenseUtc, coverageNote, sourceCounts,
 }: ObservatoryAnalyticsPanelProps) {
   const copy = COPY[locale] ?? COPY.en;
@@ -230,14 +237,14 @@ export default function ObservatoryAnalyticsPanel({
     ? computeSelectedTemporalIndicators({ selectedItem, events, signals: globalSignals })
     : null;
   const temporalLabels = locale === 'ar'
-    ? { age: 'عمر السجل (ساعة)', current: 'سجلات آخر ساعة', previous: 'الساعة السابقة', change: 'تغير السرعة', impact: 'الأثر الاقتصادي المصدر (نقطة أساس)', unavailable: 'غير متاح', basis: 'القياس من سجلات مساحة العمل المؤرخة فقط؛ ليس معدل حوادث مادية أو توقعاً.' }
+    ? { age: 'عمر السجل (ساعة)', current: 'سجلات آخر ساعة', previous: 'الساعة السابقة', change: 'التغير خلال ساعة', short: 'آخر 15 دقيقة', baseline: '45 دقيقة سابقة', shortChange: 'تغير السرعة القصيرة', impact: 'الأثر الاقتصادي المصدر (نقطة أساس)', source: 'أساس الوقت', future: 'توقيت مستقبلي غير صالح لحساب العمر', unavailable: 'غير متاح', basis: 'تُقارن السجلات ذات أساس التوقيت نفسه فقط؛ هذا معدل وصول بيانات وليس معدل حوادث أو توقعاً.' }
     : locale === 'fr'
-      ? { age: 'Âge du dossier (h)', current: 'Dossiers dernière heure', previous: 'Heure précédente', change: 'Variation de vitesse', impact: 'Impact économique source (pb)', unavailable: 'Indisponible', basis: 'Calcul fondé uniquement sur les dossiers horodatés de cet espace; pas un taux d’incident ni une prévision.' }
+      ? { age: 'Âge du dossier (h)', current: 'Dossiers dernière heure', previous: 'Heure précédente', change: 'Variation sur une heure', short: 'Dernières 15 minutes', baseline: '45 minutes précédentes', shortChange: 'Variation à court terme', impact: 'Impact économique source (pb)', source: 'Base temporelle', future: 'Horodatage futur non valide pour l’âge', unavailable: 'Indisponible', basis: 'Seuls les dossiers partageant la même base temporelle sont comparés; il s’agit d’un rythme d’arrivée des données, pas d’un taux d’incident ni d’une prévision.' }
       : locale === 'id'
-        ? { age: 'Usia catatan (jam)', current: 'Catatan satu jam terakhir', previous: 'Jam sebelumnya', change: 'Perubahan laju', impact: 'Dampak ekonomi dari sumber (bps)', unavailable: 'Tidak tersedia', basis: 'Dihitung hanya dari catatan ruang kerja bertimestamp; bukan tingkat insiden fisik atau prediksi.' }
+        ? { age: 'Usia catatan (jam)', current: 'Catatan satu jam terakhir', previous: 'Jam sebelumnya', change: 'Perubahan satu jam', short: '15 menit terakhir', baseline: '45 menit sebelumnya', shortChange: 'Perubahan jangka pendek', impact: 'Dampak ekonomi sumber (bps)', source: 'Dasar waktu', future: 'Waktu masa depan tidak valid untuk usia', unavailable: 'Tidak tersedia', basis: 'Hanya catatan dengan dasar waktu yang sama yang dibandingkan; ini laju kedatangan data, bukan tingkat insiden atau prediksi.' }
         : locale === 'vi'
-          ? { age: 'Tuổi bản ghi (giờ)', current: 'Bản ghi trong giờ qua', previous: 'Giờ trước đó', change: 'Thay đổi tốc độ', impact: 'Tác động kinh tế từ nguồn (bps)', unavailable: 'Không có dữ liệu', basis: 'Chỉ tính từ bản ghi có dấu thời gian trong không gian làm việc; không phải tỷ lệ sự cố hay dự báo.' }
-          : { age: 'Record age (hours)', current: 'Records in last hour', previous: 'Previous hour', change: 'Velocity change', impact: 'Source economic impact (bps)', unavailable: 'Unavailable', basis: 'Computed only from timestamped workspace records; not a physical incident rate or forecast.' };
+          ? { age: 'Tuổi bản ghi (giờ)', current: 'Bản ghi trong giờ qua', previous: 'Giờ trước đó', change: 'Thay đổi trong một giờ', short: '15 phút gần nhất', baseline: '45 phút trước đó', shortChange: 'Thay đổi ngắn hạn', impact: 'Tác động kinh tế từ nguồn (bps)', source: 'Cơ sở thời gian', future: 'Dấu thời gian tương lai không hợp lệ để tính tuổi', unavailable: 'Không có dữ liệu', basis: 'Chỉ so sánh bản ghi có cùng cơ sở thời gian; đây là tốc độ dữ liệu đến, không phải tỷ lệ sự cố hay dự báo.' }
+          : { age: 'Record age (hours)', current: 'Records in last hour', previous: 'Previous hour', change: '1h velocity change', short: 'Last 15 minutes', baseline: 'Previous 45 minutes', shortChange: 'Short-window change', impact: 'Source economic impact (bps)', source: 'Timestamp basis', future: 'Future timestamp: age unavailable', unavailable: 'Unavailable', basis: 'Only records with the same timestamp basis are compared; this is a data-arrival rate, not an incident rate or forecast.' };
   const focusedCopy = FOCUS_COPY[locale] ?? FOCUS_COPY.en;
   const focusedKind = focusedSnapshot
     ? ({
@@ -249,12 +256,15 @@ export default function ObservatoryAnalyticsPanel({
     : '';
   const focusedMetrics = focusedSnapshot
     ? [
-        { key: 'escalation', label: focusedCopy.escalation, value: focusedSnapshot.indicators.escalation },
-        { key: 'fragility', label: focusedCopy.fragility, value: focusedSnapshot.indicators.fragility },
-        { key: 'misinformation', label: focusedCopy.misinformation, value: focusedSnapshot.indicators.misinformation },
-        { key: 'influence', label: focusedCopy.influence, value: focusedSnapshot.indicators.influence },
-        { key: 'density', label: focusedCopy.density, value: focusedSnapshot.indicators.density },
+        { key: 'escalation', label: focusedCopy.escalation, value: focusedSnapshot.indicators.escalation, coverage: focusedSnapshot.escalationCoveragePct ?? null },
+        { key: 'fragility', label: focusedCopy.fragility, value: focusedSnapshot.indicators.fragility, coverage: null },
+        { key: 'misinformation', label: focusedCopy.misinformation, value: focusedSnapshot.indicators.misinformation, coverage: null },
+        { key: 'influence', label: focusedCopy.influence, value: focusedSnapshot.indicators.influence, coverage: null },
+        { key: 'density', label: focusedCopy.density, value: focusedSnapshot.indicators.density, coverage: null },
       ]
+    : [];
+  const focusedRelatedRecords = focusedSnapshot && Array.isArray(focusedSnapshot.relatedRecords)
+    ? focusedSnapshot.relatedRecords as Array<{ kind: 'event' | 'global_signal'; id: string; title: string; source: string | null; distanceKm: number | null; relationship: 'linked_event' | 'nearby_context' }>
     : [];
 
   const scenarios = [
@@ -339,6 +349,7 @@ export default function ObservatoryAnalyticsPanel({
                           ? numberText(item.value, locale) + ' ' + focusedCopy.records
                           : numberText(item.value, locale) + ' / 100'}
                     </p>
+                    {item.coverage !== null && <p className="mt-1 text-[10px] text-slate-500">{focusedCopy.coverage}: {numberText(item.coverage, locale)}%</p>}
                     {item.value !== null && item.key !== 'density' && (
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                         <div
@@ -356,10 +367,13 @@ export default function ObservatoryAnalyticsPanel({
             {focusedTemporal && (
               <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5" aria-live="polite">
                 {[
-                  { key: 'age', value: focusedTemporal.ageHours === null ? null : focusedTemporal.ageHours.toFixed(1) },
+                  { key: 'age', value: focusedTemporal.ageHours === null ? (focusedTemporal.timestampInFuture ? temporalLabels.future : null) : focusedTemporal.ageHours.toFixed(1) },
                   { key: 'current', value: focusedTemporal.recordsLastHour },
                   { key: 'previous', value: focusedTemporal.recordsPreviousHour },
                   { key: 'change', value: focusedTemporal.velocityChangePct === null ? null : focusedTemporal.velocityChangePct.toFixed(1) + '%' },
+                  { key: 'short', value: focusedTemporal.recordsLast15Minutes },
+                  { key: 'baseline', value: focusedTemporal.recordsPrevious45Minutes },
+                  { key: 'shortChange', value: focusedTemporal.shortWindowVelocityChangePct === null ? null : focusedTemporal.shortWindowVelocityChangePct.toFixed(1) + '%' },
                   { key: 'impact', value: focusedTemporal.economicImpactBps },
                 ].map((item) => (
                   <div key={item.key} className="rounded-lg border border-white/10 bg-black/20 p-3">
@@ -367,9 +381,27 @@ export default function ObservatoryAnalyticsPanel({
                     <p className="mt-1 text-sm font-bold tabular-nums text-white">{item.value === null ? temporalLabels.unavailable : typeof item.value === 'number' ? numberText(item.value, locale, 1) : item.value}</p>
                   </div>
                 ))}
-                <p className="sm:col-span-2 xl:col-span-5 text-[10px] leading-4 text-slate-500">{temporalLabels.basis}</p>
+                <p className="sm:col-span-2 xl:col-span-5 text-[10px] leading-4 text-slate-500">{temporalLabels.source}: {focusedTemporal.timestampBasis ?? temporalLabels.unavailable}. {temporalLabels.basis}</p>
               </div>
             )}
+            {focusedRelatedRecords.length > 0 && <div className="mt-4 rounded-lg border border-white/10 bg-black/20 p-3">
+              <h4 className="text-xs font-semibold text-slate-200">{focusedCopy.related}</h4>
+              <div className="mt-2 grid gap-2 md:grid-cols-2">
+                {focusedRelatedRecords.map((item) => <button
+                  key={item.kind + ':' + item.id}
+                  type="button"
+                  onClick={() => onSelectItem({ kind: item.kind, id: item.id })}
+                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.025] px-3 py-2 text-start hover:border-cyan-300/25 hover:bg-cyan-300/[0.04]"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold text-white">{item.title}</span>
+                    <span className="mt-1 block truncate text-[10px] text-slate-500">{item.relationship === 'linked_event' ? focusedCopy.linkedEvent : focusedCopy.nearbyContext}{item.source ? ' · ' + item.source : ''}{item.distanceKm === null ? '' : ' · ' + numberText(item.distanceKm, locale, 1) + ' ' + focusedCopy.distance}</span>
+                  </span>
+                  <span className="shrink-0 text-[10px] font-semibold text-cyan-100">{focusedCopy.openOnMap}</span>
+                </button>)}
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-slate-500">{focusedCopy.note}</p>
+            </div>}
             <p className="mt-3 text-[11px] leading-5 text-slate-400">{focusedCopy.note}</p>
           </section>
         )}
