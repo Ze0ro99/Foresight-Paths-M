@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
-import { calculatePlanEconomics, recommendPlanAgents } from '@/lib/plan-idea-economics.mjs';
+import { allocatePfoWorkBudget, calculatePlanEconomics, recommendPlanAgents } from '@/lib/plan-idea-economics.mjs';
 
 const COPY = {
   en: {
@@ -16,6 +16,7 @@ const COPY = {
     note: 'Enter all monetary values in the same unit. This is a scenario estimate, not live market data or a promise of revenue.',
     pfoNote: 'PFO points are shown as a planning budget only. No wallet balance is read, no points are charged or reserved, and no build is launched.',
     copied: 'Assumptions are editable locally; this panel does not save or submit them.',
+    pfoBreakdown: 'PFO points by delivery stage', discovery: 'Discovery and requirements', implementation: 'Implementation', security: 'Security and integration', validation: 'Testing and verification', handover: 'Documentation and handover',
   },
   ar: {
     title: 'تكلفة وربحية الخطة وميزانية PFO',
@@ -28,6 +29,7 @@ const COPY = {
     note: 'أدخل القيم المالية كلها بالوحدة نفسها. هذا تقدير سيناريو وليس بيانات سوق مباشرة أو ضماناً للإيراد.',
     pfoNote: 'نقاط PFO هنا ميزانية تخطيطية فقط. لا تتم قراءة رصيد المحفظة أو خصم النقاط أو حجزها، ولا يبدأ أي بناء.',
     copied: 'يمكن تعديل الافتراضات محلياً؛ لا تحفظ هذه اللوحة البيانات ولا ترسلها.',
+    pfoBreakdown: 'توزيع نقاط PFO على مراحل التنفيذ', discovery: 'التحليل والمتطلبات', implementation: 'التنفيذ', security: 'الأمن والتكامل', validation: 'الاختبار والتحقق', handover: 'التوثيق والتسليم',
   },
 };
 
@@ -51,6 +53,7 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
   });
   const estimate = useMemo(() => calculatePlanEconomics(values), [values]);
   const agents = useMemo(() => recommendPlanAgents(estimate), [estimate]);
+  const pfoWorkPlan = useMemo(() => allocatePfoWorkBudget(estimate.pfoBudgetPoints), [estimate.pfoBudgetPoints]);
   const localeTag = ar ? 'ar-JO' : 'en-US';
   const updateCurrency = (value: string) => {
     setValues((current) => ({ ...current, currency: value }));
@@ -88,6 +91,22 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
             <p className={`mt-1 text-sm font-bold tabular-nums ${estimate.expectedNet < 0 && item.label === copy.net ? 'text-rose-200' : 'text-white'}`}>{item.value}</p>
           </div>
         ))}
+      </div>
+      <div className="mt-4 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.025] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h6 className="text-xs font-bold text-white">{copy.pfoBreakdown}</h6>
+          <span className="text-[11px] font-semibold tabular-nums text-cyan-100">{new Intl.NumberFormat(localeTag, { maximumFractionDigits: 0 }).format(pfoWorkPlan.budgetPoints)} PFOs</span>
+        </div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {pfoWorkPlan.allocations.map((item) => {
+            const label = copy[item.key as keyof typeof copy] as string;
+            return <div key={item.key} className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-black/20 px-3 py-2">
+              <span className="text-[11px] text-white/70">{label} · {item.sharePct}%</span>
+              <strong className="text-xs tabular-nums text-white">{new Intl.NumberFormat(localeTag, { maximumFractionDigits: 0 }).format(item.pfoPoints)} PFOs</strong>
+            </div>;
+          })}
+        </div>
+        <p className="mt-2 text-[10px] leading-5 text-amber-100/70">{copy.pfoNote}</p>
       </div>
       <div className="mt-4">
         <h6 className="text-xs font-bold text-white">{copy.agents}</h6>
