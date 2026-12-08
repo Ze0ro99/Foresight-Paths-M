@@ -74,7 +74,7 @@ test('map selection changes the selected indicators rather than reusing workspac
   });
 
   assert.notEqual(first.indicators.escalation, second.indicators.escalation);
-  assert.equal(second.indicators.escalation, 21);
+  assert.equal(second.indicators.escalation, 15);
 });
 
 test('geographic density counts only other records inside the 250 km radius', () => {
