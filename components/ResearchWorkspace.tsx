@@ -48,6 +48,7 @@ import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
 import ServiceStatusPanel from './ServiceStatusPanel';
 import AnalysisHistoryPanel from './AnalysisHistoryPanel';
 import LinkScannerPanel from './LinkScannerPanel';
+import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 
 export default function ResearchWorkspace() {
@@ -807,6 +808,8 @@ export default function ResearchWorkspace() {
       <LiveNewsPanel locale={locale} />
 
       <LinkScannerPanel locale={locale} />
+
+      <PFOPlanEconomicsPanel locale={locale} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}
