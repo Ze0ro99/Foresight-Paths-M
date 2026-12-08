@@ -42,11 +42,11 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
   const copy = ar ? COPY.ar : COPY.en;
   const [values, setValues] = useState({
     currency: 'USD',
-    oneTimeCost: 500,
-    monthlyOperatingCost: 35,
-    expectedMonthlyRevenue: 120,
+    oneTimeCost: 0,
+    monthlyOperatingCost: 0,
+    expectedMonthlyRevenue: 0,
     horizonMonths: 12,
-    confidencePct: 65,
+    confidencePct: 0,
     pfoBudgetPoints: 0,
   });
   const estimate = useMemo(() => calculatePlanEconomics(values), [values]);
