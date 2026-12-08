@@ -135,19 +135,19 @@ const EDGE_TYPES: EdgeTypes = { transfer: TransferEdge };
 export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUtc }: Props) {
   const ar = locale === 'ar';
   const network = useMemo(
-    () => buildPiNativePaymentNetwork(operations, { maxAccounts: 28, maxEdges: 44 }),
+    () => buildPiNativePaymentNetwork(operations, { maxAccounts: 20, maxEdges: 36 }),
     [operations],
   );
   const initialNodes = useMemo<AccountNode[]>(() => {
     const count = network.accounts.length;
     return network.accounts.map((account, index) => {
       const angle = count ? (2 * Math.PI * index) / count - Math.PI / 2 : 0;
-      const radiusX = count <= 8 ? 310 : 410;
-      const radiusY = count <= 8 ? 180 : 230;
+      const radiusX = count <= 8 ? 360 : 700;
+      const radiusY = count <= 8 ? 220 : 400;
       return {
         id: 'account-' + account.id,
         type: 'account',
-        position: { x: 550 + Math.cos(angle) * radiusX, y: 285 + Math.sin(angle) * radiusY },
+        position: { x: 760 + Math.cos(angle) * radiusX, y: 460 + Math.sin(angle) * radiusY },
         style: { width: 204, height: 88 },
         data: {
           address: account.address,
