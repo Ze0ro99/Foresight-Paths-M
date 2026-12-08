@@ -901,6 +901,40 @@ async function marketplaceMyRentals(admin: any, uid: string) {
   });
 }
 
+async function marketplaceMyRentalPreviews(admin: any, uid: string) {
+  const { data: rows, error } = await admin.from("agent_rental_intents")
+    .select("id,listing_id,version_number,status,payment_state,entitlement_granted,created_at")
+    .eq("renter_pi_uid", uid)
+    .eq("status", "preview_only")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return json({ ok: false, error: "Your saved rental previews could not be loaded." }, 503);
+
+  const listingIds = [...new Set((rows || []).map((row: any) => row.listing_id))];
+  const { data: listings, error: listingsError } = listingIds.length
+    ? await admin.from("agent_marketplace_listings")
+        .select("id,public_title,listing_status")
+        .in("id", listingIds)
+    : { data: [], error: null };
+  if (listingsError) return json({ ok: false, error: "Rental preview listing details could not be loaded." }, 503);
+  const listingById = new Map<string, any>((listings || []).map((row: any) => [row.id, row]));
+
+  return json({
+    ok: true,
+    previews: (rows || []).map((row: any) => ({
+      id: row.id,
+      listingId: row.listing_id,
+      title: listingById.get(row.listing_id)?.public_title || "Agent listing",
+      listingStatus: listingById.get(row.listing_id)?.listing_status || "unavailable",
+      version: row.version_number,
+      status: row.status,
+      paymentState: row.payment_state,
+      entitlementGranted: row.entitlement_granted,
+      createdAt: row.created_at,
+    })),
+  });
+}
+
 async function marketplaceRentPfos(admin: any, uid: string, body: Record<string, unknown>) {
   if (!isPfoMarketplaceSettlementEnabled(Deno.env.get("PFO_MARKETPLACE_SETTLEMENT_ENABLED"))) {
     return json({
@@ -1330,6 +1364,8 @@ Deno.serve(async (request: Request) => {
         return await marketplaceBuyPfos(admin, user.uid, user.username, body);
       case "marketplace_my_rentals":
         return await marketplaceMyRentals(admin, user.uid);
+      case "marketplace_my_rental_previews":
+        return await marketplaceMyRentalPreviews(admin, user.uid);
       case "creator_assets_list":
         return await listCreatorAssets(admin, user.uid);
       case "creator_asset_register":
