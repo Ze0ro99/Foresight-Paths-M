@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.16] — 2026-12-08
+
+### Added
+- Persist an immutable Pi Mainnet Horizon fee-estimate snapshot against an already-approved U2A monthly payment intent. The snapshot records the base/p50/p95 statistics, selected estimate basis, Horizon ledger reference, and server quote time; it is audit metadata, not a debit or fee override.
+- Restrict the fee-snapshot RPC to Supabase `service_role`, lock the matching approved payment intent by owner UID and payment ID, and make retries idempotent.
+- Require the staged Vercel Production release gate to verify Mainnet U2A checkout configuration, approval flags, payment/entitlement ledger reachability, and completed Pi Platform read-back evidence before promotion.
+
+### Improved
+- Refresh the PiOS/Mainnet readiness and payment release documents using the current production hostname and the live ledger counts.
+- Keep the paid monthly product clearly described as a one-time 0.0001 Pi / 30-day U2A pass with manual renewal; native recurring contracts are not enabled on Mainnet.
+- Keep A2U, wallet transfers, marketplace settlement, x402 settlement, and PFO/FPO issuance/redemption disabled until separately approved and end-to-end tested.
+
+### Operations and limits
+- Mainnet commit `a14b826fe3ad7c854e9cee225f6bf3e7963bf022ca3562f3616c69777a39cce5` passed CI, Hermes MCP Production Smoke, Vercel staged/canonical route smoke, and Cloudflare backup Worker candidate/stable smoke.
+- Vercel Production deployment `dpl_5hyrCvoVytZgakdV9e5WJUk8uPQv` was promoted to `https://foresight-paths-mainnet.vercel.app`.
+- Cloudflare backup Worker version `147add3a-9381-411b-bc15-b95df3c6a6d7` passed its backup route smoke test. Its Pi payment and entitlement flags remain disabled; it is not a checkout failover.
+- Supabase migration `20261208130000_pi_subscription_fee_estimate_snapshot` was applied. The private payment ledger still contains eight completed Mainnet U2A payments and eight active unexpired entitlements. Existing rows were not rewritten; fee snapshot rows will be created only for a future approved U2A event.
+- Gemini fallback probe returned HTTP 402; the existing Vercel Production secret was left untouched. Gemini-powered analysis may remain quota/credit restricted.
+- The marketplace has no published Pi-settled listings/sales/rentals yet. Agent Workbench remains read-only/simulation and the eight monitored templates remain prototypes, not autonomous agents.
+
 ## [2.0.15] — 2026-12-08
 
 ### Added
