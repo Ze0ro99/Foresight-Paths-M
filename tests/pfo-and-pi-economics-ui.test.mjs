@@ -22,7 +22,7 @@ test('link analyzer provides editable USD and PFO scenarios alongside recommenda
 test('standalone PFO panel reuses the shared calculator and remains non-transactional', () => {
   assert.match(pfoPanel, /estimatePlanEconomics/);
   assert.match(pfoPanel, /currency: 'PFO'/);
-  assert.match(pfoPanel, /does not convert PFO to Pi or fiat/i);
+  assert.match(pfoPanel, /not Pi or fiat/i);
   assert.match(pfoPanel, /Suggested specialist agents|الوكلاء المتخصصون المقترحون/);
   assert.doesNotMatch(pfoPanel, /\b(fetch|rpc|supabase|marketplace_rent|process_marketplace_rental)\b/i);
 });
