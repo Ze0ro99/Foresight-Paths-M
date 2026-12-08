@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.15] — 2026-12-08
+
+### Added
+- Added three source-aware, read-only Mainnet quality monitors: Financial Distress Signal Watch, Global News Trend Watch and Source Freshness Auditor.
+- Added regression tests and an activation pack documenting data provenance, prototype capability boundaries and deployment gates.
+
+### Improved
+- Expanded the database-enforced Mainnet prototype allowlist from five to eight reviewed templates. The migration replaces the allowlist constraint transactionally and fails closed unless exactly eight approved templates are enabled.
+- Deployed Agent Workbench Edge Function version 12 with the new monitor runtimes.
+
+### Operations and limits
+- PRs [#165](https://github.com/Ze0ro99/Foresight-Paths-M/pull/165) and [#166](https://github.com/Ze0ro99/Foresight-Paths-M/pull/166) were merged after exact-head CI checks passed.
+- Supabase migration `20261208120000_enable_safe_quality_monitor_agents` was applied and the eight approved prototype templates were verified in Production.
+- Vercel Production deployment `dpl_8jpY1ti8xb8v4aQ6iptdMCxZgoA8` was promoted from commit `1d0764c860a5c9862465a3e47ca4d8dfd9534350748ea022cb35e83551221a11`; staged and canonical-domain route checks passed.
+- Cloudflare backup Worker version `8c30d5bf-6ac0-41d5-b1d2-53144b24513f` was candidate-tested, promoted to 100% and passed stable-host route smoke tests.
+- Hermes MCP Production Smoke passed against the stable MCP endpoint. This verifies public MCP transport and read-only tools, not Pioneer sign-in or the complete SoloHost lifecycle on a user device.
+- The five existing and three new Mainnet-enabled templates remain qualitative/read-only prototypes. The 30,000 catalogue records remain draft references, not active agents.
+- `market-risk-monitor` remains disabled. Pi wallet payments, A2U, transfers, signing, rewards, PFO/x402 settlement and autonomous external actions remain gated off. Micro-economy remains simulation-only.
+- BBC, CISA KEV, USGS and NASA EONET have recent successful refreshes. GDELT has a timeout and GDACS, WHO and NASA CNEOS have intermittent timeout history; source completeness is therefore not claimed.
+
 ## [2.0.14] — 2026-12-08
 
 ### Added
