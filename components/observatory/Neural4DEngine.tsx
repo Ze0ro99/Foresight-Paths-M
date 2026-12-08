@@ -309,6 +309,11 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
     let pointBuffer: WebGLBuffer | null = null;
     let attribs: Record<string, number> = {};
     let uniforms: Record<string, WebGLUniformLocation | null> = {};
+    const publishRendererMode = (mode: RendererMode) => {
+      window.requestAnimationFrame(() => {
+        if (!disposed) setRendererMode(mode);
+      });
+    };
 
     const drawFallback = (time: number) => {
       if (!context2d || width <= 0 || height <= 0) return;
@@ -423,11 +428,11 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
         gl.bufferData(gl.ARRAY_BUFFER, geometry.lines, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, geometry.points, gl.STATIC_DRAW);
-        setRendererMode('webgl');
+        publishRendererMode('webgl');
       } else {
         context2d = fallbackCanvas.getContext('2d', { alpha: true, desynchronized: true });
         if (!context2d) throw new Error('CANVAS_RENDERER_UNAVAILABLE');
-        setRendererMode('canvas2d');
+        publishRendererMode('canvas2d');
       }
     } catch {
       if (gl) {
@@ -437,7 +442,7 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
       }
       gl = null;
       context2d = fallbackCanvas.getContext('2d', { alpha: true, desynchronized: true });
-      setRendererMode(context2d ? 'canvas2d' : 'unavailable');
+      publishRendererMode(context2d ? 'canvas2d' : 'unavailable');
     }
 
     const draw = (time: number) => {
