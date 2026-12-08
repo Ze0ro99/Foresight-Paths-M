@@ -40,23 +40,27 @@ A2U is a separate server-initiated flow. It must use the app's approved Outgoing
 - Plan access uses server-side ledger state, not a client flag or localStorage.
 - Endpoints are same-origin/CSRF-protected, bounded JSON, no-store, rate-limited, and avoid logging credentials.
 
-## Current Production state — 2026-12-06
+## Current Production state — 2026-12-08
 
-- The owner reports the Production/Mainnet Incoming Wallet is connected and verified in the Pi Developer Portal. Vercel Production has the exact public receiving address and server-only Pi API key configured; private values remain masked.
-- `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, and `PI_ENTITLEMENT_LEDGER_ENABLED=true` are enabled/ready for the single one-off Premium U2A plan.
-- `GET /api/pi/feature-readiness` returned HTTP 200 with `checkoutEnabled=true`, ledger reachable, and no missing requirements; the completed-payment evidence flag is true.
-- Supabase Mainnet contains two completed U2A payment records, each with a txid and the exact `monthly-30d` / 1,000-stroop plan, and two active entitlements. Private UIDs, payment IDs and txids are not disclosed.
-- The Premium offer is one U2A payment of **0.0001 Pi for 30 days**, manually renewed. It is not a native recurring Pi Subscription contract. Evidence is based on server-side Pi Platform completion/read-back and ledger records, not the current visitor's Pi Browser session.
-- PFO top-ups, PFO marketplace settlement, A2U payouts, signing, transfers, and x402 settlement remain disabled or simulation-only.
+- The canonical Vercel Production application is `https://foresight-paths-mainnet.vercel.app`. The Vercel project is linked to the `Hobby` team plan and currently has no custom domain attached; see the ecosystem-readiness checklist before commercial expansion.
+- The production configuration was inspected without exposing secret values. The following production flags are enabled: `PI_MAINNET_APP_ENABLED`, `PI_MAINNET_PAYMENTS_APPROVED`, `PI_MAINNET_PAYMENTS_ENABLED`, `PI_PAYMENT_INTENT_LEDGER_READY`, and `PI_ENTITLEMENT_LEDGER_ENABLED`. The Pi SDK sandbox setting is false in Production.
+- Supabase currently records **14** monthly payment intents, including **8 completed** intent records; the payment ledger holds **8 completed U2A payment records**, and the entitlement ledger holds **8 active, unexpired entitlements**. No UIDs, payment IDs, wallet addresses, or transaction IDs are copied into this document.
+- Each recorded payment uses the one-time `monthly-30d` plan: **0.0001 Pi (1,000 stroops) for 30 days**, manually renewed. It is not a native recurring Pi Smart Contract Subscription. The currently active entitlement expiries are recorded in the private ledger; do not hard-code expiry dates or rely on the earlier two-subscriber status report.
+- The production-readiness workflow reported `checkoutEnabled=true`, the required server-side Pi API key and receiving-wallet configuration present, the approval and ledger flags true, no missing requirements, and a completed Mainnet Pi payment read-back evidence flag true. The workflow's staged smoke tests and canonical production post-promotion routes passed on 2026-12-08.
+- A separate fee-estimate snapshot was added to `pi_subscription_payment_intents`. When a future U2A payment is approved, the server attempts to record the Mainnet Horizon base/p50/p95 fee statistics, the conservative estimate basis, the Horizon ledger reference, and quote time against that already-approved intent. The RPC is executable by `service_role` only. It is **audit/preview metadata**: it does not add a fee to the Pi SDK payment, debit a fee, override the Pi Wallet's final fee, or change the recipient amount. Existing completed payments and entitlements were not rewritten. The snapshot count remains zero until a new approved U2A payment event exercises the new path.
+- The Horizon fee quote endpoint remains a read-only estimate. The Pi SDK/Pi Network payment flow determines the actual final network fee shown by the Pi Wallet; the application must never silently add a guessed fee to the user's payment amount.
+- Mainnet U2A is a one-time, owner-configured subscription checkout. It is not evidence that a user-device Pi Browser session has just been tested. A new payment was not generated during this engineering deployment.
+- A2U payouts, outgoing-wallet signing, in-app Pi balance deposits/withdrawals, marketplace Pi settlement, x402 `/settle`, and on-chain PFO/FPO issuance or redemption remain disabled or simulation-only. Do not turn them on merely because U2A checkout is ready.
+- The internal points/economy ledger is not a withdrawable Pi wallet. Marketplace settlement has not produced live Pi sales or rental entries. Creator-rights ownership declarations and revocable consent records are separate from copyright verification and do not prove legal authorship.
+- Agent Workbench execution remains read-only/simulation, the 8 Mainnet-enabled monitored templates remain prototypes rather than autonomous production agents, and Cloud Agent execution remains separately gated. The 5-referral system has profiles but no qualified referral/reward events yet.
+- The Cloudflare Worker is a tested backup deployment; its Worker environment intentionally keeps live payment/entitlement flags false. It is not a payment-capable failover until a separately reviewed payment secret/permission design and end-to-end test exist.
 
 ## Owner-side release steps
 
-1. Keep the Pi Developer Portal Production app and canonical URL unchanged; the owner confirms the Incoming Wallet is now connected and verified.
-2. Keep the exact public receiving address and server-only Pi API key configured only in Vercel Production. Never put wallet seeds or signing material in browser variables, GitHub, logs, chat, or client bundles.
-3. The U2A Production flags and private payment/entitlement ledger have already been verified ready. Do not disable/re-enable them as a substitute for a real transaction test.
-4. In Pi Browser, verify the current canonical app's sign-in and checkout UI and confirm the owner's own entitlement. Do not create another payment when two completed Mainnet records already exist.
-5. Test cancellation/rejection, incomplete transaction, duplicate callback replay, delayed completion and ledger outage recovery using safe fixtures or controlled test records.
-6. Treat A2U separately. It remains disabled until Pi confirms this exact Mainnet app is selected, the app Outgoing Wallet is approved, and separate payout/custody controls pass review.
+1. In Pi Browser, test authentication/session restoration and inspect the subscription screen as an existing entitled Pioneer; do not generate another payment simply to reconfirm records already in the ledger.
+2. If a genuine new subscription test is required, use an explicitly authorized owner-controlled Pi Browser account and a small, known plan payment. Confirm it is necessary before submitting; verify the same payment ID, UID, amount, memo, network, recipient, completion read-back, and entitlement in the private ledger.
+3. For an actual new U2A approval, inspect the returned `networkFeeEstimate` status and the corresponding `network_fee_*` columns. A missing quote must not be described as a successful fee capture; a quote must never be treated as the final wallet charge.
+4. Treat A2U separately. Do not enable payout until Pi confirms this exact Mainnet app is eligible, the Outgoing Wallet is approved, and custody/signing, authorization, limits, idempotency, audit, reconciliation, and recovery controls have passed independent review.
+5. Before commercial expansion, resolve Vercel plan eligibility with the account owner. Do not initiate a paid plan upgrade or domain purchase without explicit owner approval and review of the current price and renewal terms.
 
-
-Native recurring subscriptions, automatic redemptions, on-chain FPO issuance, FPO/PFO transferability, and x402 settlement are outside this release until independently documented and approved.
+Native recurring subscriptions, automatic redemptions, on-chain PFO/FPO issuance, PFO/FPO transferability, and x402 settlement remain outside this release until independently documented, implemented, tested, and approved.
