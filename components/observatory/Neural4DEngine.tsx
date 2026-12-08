@@ -224,7 +224,6 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
   const ar = locale === 'ar';
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pointerRef = useRef({ x: 0, y: 0 });
   const [phase, setPhase] = useState<Phase>('ALL');
   const [rendererMode, setRendererMode] = useState<RendererMode>('starting');
   const [piActivity, setPiActivity] = useState<PiActivitySnapshot>({
@@ -442,8 +441,8 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
     }
 
     const draw = (time: number) => {
-      if (rendererMode === 'canvas2d') drawFallback(time);
-      else if (rendererMode === 'webgl') drawWebGL(time);
+      if (context2d) drawFallback(time);
+      else if (gl) drawWebGL(time);
     };
 
     const loop = (time: number) => {
@@ -712,8 +711,8 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
       </div>
 
       <div className="relative mx-3 mt-3 h-[300px] overflow-hidden rounded-xl border border-white/10 bg-[#050B17] sm:h-[360px]">
-        <canvas ref={glCanvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full touch-pan-y" />
-        <canvas ref={fallbackCanvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+        <canvas ref={glCanvasRef} aria-hidden="true" className={"absolute inset-0 h-full w-full touch-pan-y " + (rendererMode === 'canvas2d' || rendererMode === 'unavailable' ? "hidden" : "")} />
+        <canvas ref={fallbackCanvasRef} aria-hidden="true" className={"absolute inset-0 h-full w-full " + (rendererMode === 'canvas2d' ? "" : "hidden pointer-events-none")} />
         <div className="pointer-events-none absolute inset-x-2 top-2 grid grid-cols-4 gap-1 text-center">
           {NEURAL4D_STAGES.map((stage, index) => (
             <div key={stage.id} className="rounded-md border border-white/10 bg-slate-950/70 px-1 py-1 text-[9px] font-bold text-slate-300">
