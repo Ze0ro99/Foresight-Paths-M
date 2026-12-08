@@ -2,6 +2,21 @@
 
 Audit date: 2026-12-07 (UTC). App: **Foresight Paths Observatory** (foresight-paths-mainnet).
 
+Audit history: the detailed sections below preserve the 7 December 2026 snapshot. The following 8 December live reconciliation supersedes earlier payment counts without changing the product terms.
+
+## Superseding live audit — 2026-12-08 UTC
+
+- Vercel Production is `READY` on source SHA `8d850074be8272aa584a7938da7a71ebe1cbc515338a6c90c60e4b116bd6ebef`; the canonical app and payment-readiness API are HTTP 200.
+- Supabase Mainnet contains **8 completed U2A payment intents with 8 distinct transaction IDs**, and **8 active, unexpired entitlements**. All 8 entitlements were reconciled against a completed payment for the same Pioneer.
+- **6 other payment intents remain `approved` but incomplete**. They are not completed receipts and do not grant entitlement. Do not manually mark them completed or grant access.
+- Product terms are unchanged: one app-defined 0.0001 Pi / 1,000-stroop Premium pass for 30 days with manual renewal. This is not automatic recurring billing.
+- The public readiness flag confirms a prior Mainnet U2A completion/read-back record, not the current visitor's identity, Pi Browser session or user-specific entitlement.
+- A2U payouts, Outgoing Wallet signing, transfers, PFO purchase/redemption and marketplace/x402 settlement remain disabled. `PLATFORM_FEE_BPS=0`.
+- Gemini is configured but `configured_not_runtime_verified`; AI availability is not inferred from the healthy deployment.
+- No new payment was submitted for this audit. Private UIDs, payment IDs and transaction IDs remain excluded from documentation.
+
+
+
 ## Owner portal confirmation
 
 The owner reports that the Pi Developer Portal Production/Mainnet Incoming Wallet is connected and verified as a personal wallet, KYC verified, with the Portal showing a 10,000 Pi cap for Pioneer-to-App payments. This is an owner-provided portal confirmation; ChatGPT has not itself authenticated to the Pi Developer MCP or read the Portal wallet address. Independent server-side settlement evidence is recorded below; it is distinct from a manual test of the current visitor's Pi Browser session.
