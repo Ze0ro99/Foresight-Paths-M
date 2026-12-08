@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261208160000_agent_proposal_majority_gate.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261208170000_agent_proposal_quorum_four.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
 
 test('governance gate serializes votes and requires three distinct voters', () => {
   assert.match(migration, /for update/i);
-  assert.match(migration, /v_minimum_participants constant integer := 3/i);
+  assert.match(migration, /v_minimum_participants constant integer := 4/i);
   assert.match(migration, /on conflict \(proposal_id, owner_pi_uid\) do nothing/i);
   assert.match(migration, /v_total >= v_minimum_participants/i);
 });
