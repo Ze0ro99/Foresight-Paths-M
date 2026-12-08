@@ -91,7 +91,6 @@ export async function POST(request: NextRequest) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return reply({ ok: false, error: 'AI project recommendations are not configured on this deployment.' }, 503);
 
   const body = parsed.value as Record<string, unknown>;
   const rawReport = object(body.report);
@@ -140,6 +139,16 @@ export async function POST(request: NextRequest) {
     vi: 'Vietnamese',
   }[locale];
   const model = getGeminiModel();
+  if (!apiKey) {
+    const suggestions = buildDeterministicProjectRoadmap(scanSummary, locale);
+    return reply({
+      ok: true,
+      model: 'deterministic-fallback',
+      mode: 'deterministic_fallback',
+      suggestions,
+      note: suggestions.caveats[0],
+    });
+  }
   const ai = new GoogleGenAI({ apiKey });
   const systemInstruction = [
     'You are a careful product strategist and application architect.',
