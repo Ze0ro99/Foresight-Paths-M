@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics'))
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/workspace-economics-pq-governance-v3'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -71,7 +71,8 @@ jobs:
                     "${PULL_REQUEST_HEAD_REF}" != "feat/temporal-risk-and-workspace-economics" &&
                     "${PULL_REQUEST_HEAD_REF}" != "feat/cyber-defense-layered-playbooks" &&
                     "${PULL_REQUEST_HEAD_REF}" != "feat/pi-mainnet-network-insights" &&
-                    "${PULL_REQUEST_HEAD_REF}" != "feat/workspace-plan-economics" ) ]]; then
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/workspace-plan-economics" &&
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/workspace-economics-pq-governance-v3" ) ]]; then
               echo "::notice::Skipping automatic Preview for an untrusted or unapproved pull request ref."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
