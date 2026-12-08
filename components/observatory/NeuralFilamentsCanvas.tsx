@@ -163,7 +163,7 @@ function buildFilaments(telemetry: ObservatoryTelemetry): Filament[] {
   return filaments.slice(0, MAX_NEURAL_FILAMENTS);
 }
 
-function quadraticPoint(f: Filament, t: number, wave: number): [number, number] {
+function cubicBezierPoint(f: Filament, t: number, wave: number): [number, number] {
   const inverse = 1 - t;
   const p1y = f.control1Y + wave;
   const p2y = f.control2Y - wave;
@@ -246,7 +246,7 @@ export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, poi
 
         if (!animate) return;
         const progress = (filament.progress + elapsed * filament.speed) % 1;
-        const [px, py] = quadraticPoint(filament, progress, wave / height);
+        const [px, py] = cubicBezierPoint(filament, progress, wave / height);
         context.beginPath();
         context.arc(px * width, py * height, 1.1 + filament.width * 0.85, 0, Math.PI * 2);
         context.fillStyle = '#FFFFFF';
