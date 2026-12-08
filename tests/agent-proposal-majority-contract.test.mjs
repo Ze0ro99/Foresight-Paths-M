@@ -43,7 +43,7 @@ test('majority approval exposes owner, security, staging and release gates but n
   for (const key of ['ownerReview','securityReview','stagingValidation','releaseApproval']) {
     assert.match(panel, new RegExp(key));
   }
-  assert.match(panel, /executionState', 'not_executed'/);
+  assert.match(edge, /execution_state: "not_executed"/);
   assert.match(migration, /'not_executed'/i);
 });
 
