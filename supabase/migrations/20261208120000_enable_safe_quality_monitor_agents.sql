@@ -1,6 +1,10 @@
 -- Enable three additional reviewed, read-only analysis agents on Mainnet.
+-- Drop the existing exact allowlist constraint before inserting the new keys.
+-- The transaction reinstates the expanded allowlist before it can commit.
 -- These agents consume only already-ingested public news/source metadata.
--- They do not issue calibrated forecasts, execute actions, or access wallet/payment data.
+
+ALTER TABLE public.agent_templates
+  DROP CONSTRAINT IF EXISTS agent_templates_mainnet_enabled_check;
 
 INSERT INTO public.agent_templates
   (template_key,name,description,category,capability_level,requires_external_credentials,testnet_enabled,mainnet_enabled,safety_notes,config_schema)
@@ -13,9 +17,6 @@ SET name=EXCLUDED.name, description=EXCLUDED.description, category=EXCLUDED.cate
     capability_level='prototype', requires_external_credentials=false,
     testnet_enabled=false, mainnet_enabled=true, safety_notes=EXCLUDED.safety_notes,
     config_schema=EXCLUDED.config_schema, updated_at=now();
-
-ALTER TABLE public.agent_templates
-  DROP CONSTRAINT IF EXISTS agent_templates_mainnet_enabled_check;
 
 ALTER TABLE public.agent_templates
   ADD CONSTRAINT agent_templates_mainnet_enabled_check
