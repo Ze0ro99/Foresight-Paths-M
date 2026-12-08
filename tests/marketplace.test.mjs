@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   formatStroopsAsPi,
   isMarketplaceUuid,
@@ -101,4 +102,22 @@ test('PFO marketplace settlement is explicitly opt-in and fails closed by defaul
   assert.equal(isPfoMarketplaceSettlementEnabled('true '), false);
   assert.equal(isPfoMarketplaceSettlementEnabled(true), false);
   assert.equal(isPfoMarketplaceSettlementEnabled('true'), true);
+});
+
+
+test('PFO rental and sale Edge Function handlers check the default-off gate before settlement RPCs', () => {
+  const source = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const rentalStart = source.indexOf('async function marketplaceRentPfos');
+  const saleStart = source.indexOf('async function marketplaceBuyPfos');
+  const pairingStart = source.indexOf('async function createHermesPairingCode');
+  assert.ok(rentalStart >= 0 && saleStart > rentalStart && pairingStart > saleStart);
+
+  const rentalHandler = source.slice(rentalStart, saleStart);
+  const saleHandler = source.slice(saleStart, pairingStart);
+  const gate = /if\s*\(!isPfoMarketplaceSettlementEnabled\(Deno\.env\.get\("PFO_MARKETPLACE_SETTLEMENT_ENABLED"\)\)\)/;
+
+  assert.match(rentalHandler, gate);
+  assert.ok(rentalHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < rentalHandler.indexOf('admin.rpc("process_marketplace_rental"'));
+  assert.match(saleHandler, gate);
+  assert.ok(saleHandler.indexOf('PFO_MARKETPLACE_SETTLEMENT_DISABLED') < saleHandler.indexOf('admin.rpc("process_marketplace_sale"'));
 });
