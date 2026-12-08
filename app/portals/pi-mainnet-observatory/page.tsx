@@ -79,7 +79,8 @@ export default function PiMainnetObservatoryPage() {
   const dateLocale = ar ? 'ar-JO' : 'en-GB';
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);\n  const [reportMessage, setReportMessage] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState('');
   const refresh = useCallback(async () => {
     setLoading(true); setError(null);
     try {
