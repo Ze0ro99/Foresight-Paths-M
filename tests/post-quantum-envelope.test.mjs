@@ -19,6 +19,6 @@ test('envelope is bound to purpose/context and rejects tampering',{skip:!isPostQ
 });
 test('rejects malformed metadata and invalid contexts',{skip:!isPostQuantumRuntimeAvailable()},async()=>{
  const keys=await generateMlKem768KeyPair();
- assert.throws(()=>createPostQuantumEnvelope('x',keys.publicKey,'bad'),/context/);
+ assert.throws(()=>createPostQuantumEnvelope('x',keys.publicKey,'x'),/context/);
  assert.throws(()=>openPostQuantumEnvelope({version:2},keys.privateKey,'tests:post-quantum:v1'),/metadata/);
 });
