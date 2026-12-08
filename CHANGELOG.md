@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.17] — 2026-12-08
+
+### Added
+- Add focused Observatory risk indicators that follow the selected map event or source signal, preserve source-supported values, and keep forecasts and symbolic markers separate from observed-event scoring.
+- Add an adaptive HTML Canvas neural-filament layer behind the existing React Flow graph. Source records and scenario values control bounded visual density; selecting a source node highlights its strands, and pointer movement gently influences curve geometry.
+
+### Improved
+- Bound rendering to at most 72 filaments and 30 FPS, scale source density logarithmically, cap device pixel ratio on constrained devices, and pause animation for reduced-motion, Save-Data, hidden-tab, and off-screen states.
+- Label analytical indicators as heuristic proxies and filament strands as visual cues only; they are not calibrated probabilities, Pi transactions, live network connections, or agent execution flows.
+
+### Operations and limits
+- Mainnet commit `f4e9609795728e91d42a01fda7178a7ccc3b6c1931270e9b9c41efe9ec41e669` passed exact-head CI run #1086, Vercel staged Production and canonical-domain smoke tests, and Hermes read-only Production smoke.
+- Vercel Production deployment `dpl_7vD11SVh3DTVYEJGdbWTZ88JUDvE` is READY at `https://foresight-paths-mainnet.vercel.app`; the main page, command center, health, intelligence overview, and Pi Mainnet activity endpoints returned HTTP 200 after promotion.
+- Cloudflare backup Worker version `df6a5480-3921-4386-b358-a98e26a43fc1` was candidate-tested, promoted to 100%, and passed the stable Worker route smoke tests at `https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev`.
+- No Supabase schema/data changes were required. No Pi payment, wallet signing/transfer, A2U, PFO/FPO settlement, x402 settlement, native recurring subscription, or autonomous agent execution flags were enabled by this release.
+
 ## [2.0.16] — 2026-12-08
 
 ### Added
