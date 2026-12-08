@@ -189,6 +189,87 @@ export function buildAgentRunSummary(templateKey, dataset = {}, options = {}) {
       break;
     }
 
+    case "financial-distress-watch": {
+      relevantNews = news.filter((item) => ["economy", "energy"].includes(item.category));
+      relevantSources = sourceCoverage.filter((source) => source.sourceType === "news");
+      expected = ["gdelt-doc", "bbc-news-rss"];
+      dataCount = relevantNews.length;
+      summaryEn = dataCount
+        ? "Found " + dataCount + " indexed economy/energy news item(s). These are qualitative media watch signals only; they do not establish company distress, insolvency, default, or bankruptcy likelihood."
+        : "No indexed economy/energy news is available. This is a feed coverage gap, not evidence of economic stability.";
+      summaryAr = dataCount
+        ? "عُثر على " + dataCount + " مادة إخبارية مفهرسة في الاقتصاد والطاقة. هذه مؤشرات متابعة إعلامية نوعية فقط، ولا تثبت تعثر شركة أو إعسارها أو احتمال إفلاسها."
+        : "لا تتوفر أخبار اقتصادية أو طاقة مفهرسة حاليًا. هذه فجوة في تغطية المصادر وليست دليلًا على الاستقرار الاقتصادي.";
+      recommendations = locale === "ar"
+        ? ["تحقق من البيانات المالية الرسمية والإفصاحات التنظيمية قبل تقييم مؤسسة بعينها.", "اجمع مؤشرات مستقلة ومؤرخة مثل السيولة والديون والتدفقات النقدية؛ لا تستنتج الإفلاس من الأخبار وحدها.", "استخدم هذا الملخص كإشارة للبحث والتحقق، لا كنصيحة استثمار أو قرار ائتماني."]
+        : ["Check official financial statements and regulatory disclosures before assessing a specific institution.", "Use independent, timestamped indicators such as liquidity, debt and cash flow; do not infer bankruptcy from headlines alone.", "Treat this summary as a research triage signal, not investment advice or a credit decision."];
+      limits.push(localize(locale,
+        "لا توجد هنا بيانات أسعار مرخصة أو ميزانيات أو بيانات ائتمان؛ لا يصدر الوكيل درجة إفلاس أو توقعًا ماليًا معايرًا.",
+        "No licensed price feed, balance-sheet or credit dataset is connected; this agent produces no bankruptcy score or calibrated financial forecast."));
+      break;
+    }
+
+    case "global-news-trend-watch": {
+      const trendNews = news;
+      relevantSources = sourceCoverage.filter((source) => source.sourceType === "news");
+      expected = ["gdelt-doc", "bbc-news-rss"];
+      dataCount = trendNews.length;
+      const categoryCounts = trendNews.reduce((counts, item) => {
+        const category = String(item.category || "other");
+        counts[category] = (counts[category] || 0) + 1;
+        return counts;
+      }, {});
+      const rankedCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      summaryEn = dataCount
+        ? "Grouped " + dataCount + " indexed news item(s) across " + Object.keys(categoryCounts).length + " topic category/categories. Counts describe the connected index's coverage, not real-world event frequency or independent corroboration."
+        : "No indexed news items are available for trend grouping. Coverage is unavailable; no trend or all-clear is inferred.";
+      summaryAr = dataCount
+        ? "جُمّعت " + dataCount + " مادة إخبارية مفهرسة ضمن " + Object.keys(categoryCounts).length + " فئة موضوعية. الأعداد تصف تغطية الفهرس المتصل، لا معدل الأحداث الواقعية ولا التحقق المستقل."
+        : "لا تتوفر مواد إخبارية مفهرسة لتجميع الاتجاهات. التغطية غير متاحة ولا نستنتج اتجاهًا أو خلوًا من الأحداث.";
+      findings = rankedCategories.map(([category, count]) => ({
+        title: "Topic coverage: " + category,
+        detail: count + " indexed item(s) in the current retrieved sample; not a prevalence estimate.",
+        evidenceClass: "index_coverage_count",
+        sourceUrl: null,
+        observedAt,
+      }));
+      recommendations = locale === "ar"
+        ? ["قارن النوافذ الزمنية المتساوية قبل تفسير ارتفاع عدد المواد.", "تحقق من الناشر الأصلي واستبعد إعادة النشر قبل اعتبار المصادر مستقلة.", "افصل تغير اهتمام الإعلام عن تغير معدل وقوع الحدث."]
+        : ["Compare equal time windows before interpreting changes in item counts.", "Check original publishers and remove syndicated duplicates before treating sources as independent.", "Separate shifts in media attention from shifts in real-world event rates."];
+      limits.push(localize(locale,
+        "العينة محدودة بآخر السجلات المسترجعة والمصادر المتصلة؛ لا تمثل استطلاعًا شاملًا أو عينة إحصائية عشوائية.",
+        "The sample is limited to retrieved records and connected feeds; it is not exhaustive coverage or a statistically random sample"));
+      break;
+    }
+
+    case "source-freshness-auditor": {
+      relevantSources = sourceCoverage;
+      expected = ["gdelt-doc", "usgs-earthquakes", "nasa-eonet", "bbc-news-rss", "who-disease-outbreak-news", "nasa-cneos-fireballs", "cisa-kev"];
+      dataCount = relevantSources.length;
+      findings = relevantSources.slice(0, 12).map((source) => ({
+        title: source.name + " — " + source.freshness,
+        detail: [source.key, source.lastSuccessAt ? "Last success " + source.lastSuccessAt : "No recorded successful refresh", source.coverageNote].filter(Boolean).join(" · ").slice(0, 1000),
+        evidenceClass: source.freshness === "recent" ? "source_registry_recent" : "source_registry_freshness_unverified",
+        sourceUrl: null,
+        observedAt,
+      }));
+      const recentCount = relevantSources.filter((source) => source.freshness === "recent").length;
+      const staleCount = relevantSources.filter((source) => source.freshness === "stale").length;
+      summaryEn = dataCount
+        ? "Reviewed " + dataCount + " enabled source-registry record(s): " + recentCount + " recently successful and " + staleCount + " stale by the registry's timestamp rules. This audits recorded metadata, not independent provider uptime."
+        : "No enabled source-registry records were returned. Source health is unavailable; this is not an all-clear.";
+      summaryAr = dataCount
+        ? "تمت مراجعة " + dataCount + " سجلًا لمصدر مفعّل: " + recentCount + " سجل حديث النجاح و" + staleCount + " سجل متقادم وفق قواعد الطوابع الزمنية. هذا تدقيق للبيانات المسجلة وليس تحققًا مستقلًا من عمل المزود."
+        : "لم تُرجع قاعدة سجل المصادر أي مصدر مفعّل. حالة المصادر غير متاحة وليست إعلانًا عن خلو المخاطر.";
+      recommendations = locale === "ar"
+        ? ["تحقق من آخر نجاح لكل مصدر قبل استخدام النتائج لاتخاذ قرار.", "عامل المصدر الذي لا يملك طابع نجاح كحالة غير معروفة، لا كمصدر سليم.", "أعد تشغيل الفحص بعد اكتمال تحديث المصدر، واحتفظ بتوقيت الرصد والاسترجاع."]
+        : ["Check each source's last-success timestamp before relying on its results.", "Treat sources without a success timestamp as unknown, not healthy.", "Re-run the audit after refresh and preserve observation and retrieval times."];
+      limits.push(localize(locale,
+        "توقيت النجاح مسجل من التطبيق وقد لا يثبت جودة المحتوى أو استجابة المصدر الآن؛ فشل المصدر لا يعني غياب الحدث.",
+        "The success timestamp is application-recorded and does not prove content quality or current provider availability; source failure does not mean the event is absent"));
+      break;
+    }
+
     default:
       relevantNews = news;
       relevantHazards = hazards;
