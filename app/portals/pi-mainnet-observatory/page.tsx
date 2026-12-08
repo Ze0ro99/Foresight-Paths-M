@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
+import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 
 type Row = Record<string, unknown>;
@@ -26,6 +27,7 @@ const TEXT = {
     contracts: 'No smart-contract deployment', agents: 'No autonomous agent execution',
     coverage: 'The first sync seeds a recent window, then follows new ledger activity. It is not a complete historical archive.',
     note: 'Proposals are generated from public indexed data. They are not audited contracts, confirmed alerts, investment advice, or permission to execute.',
+    velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', suggestions: 'Suggested agent and contract work', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Source', checked: 'Response generated', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
   },
   ar: {
@@ -42,6 +44,7 @@ const TEXT = {
     contracts: 'لا يوجد نشر للعقود الذكية', agents: 'لا يوجد تشغيل مستقل للوكلاء',
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تُنشأ المقترحات من بيانات عامة مفهرسة. وهي ليست عقوداً مدققة أو تنبيهات مؤكدة أو توصيات استثمارية أو إذناً بالتنفيذ.',
+    velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', suggestions: 'اقتراحات وكلاء وعقود', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
     source: 'المصدر', checked: 'وقت الاستجابة', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
   },
 };
@@ -54,7 +57,7 @@ function pi(value: unknown, locale: string) {
   const n = Number(value);
   return Number.isFinite(n) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(n) + ' π' : String(value);
 }
-function date(value: unknown, locale: string) {
+function fmtRate(value: number | null | undefined, locale: string) {\n  return typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) : '—';\n}\nfunction date(value: unknown, locale: string) {
   if (typeof value !== 'string') return '—';
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
@@ -73,7 +76,7 @@ export default function PiMainnetObservatoryPage() {
   const dateLocale = ar ? 'ar-JO' : 'en-GB';
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);\n  const [reportMessage, setReportMessage] = useState('');
   const refresh = useCallback(async () => {
     setLoading(true); setError(null);
     try {
@@ -130,6 +133,47 @@ export default function PiMainnetObservatoryPage() {
         </div></div>)}
         {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
       </div></section>
+      <section className="mt-8 rounded-2xl border border-cyan-300/15 bg-[#101722] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-lg font-semibold">{c.velocity}</h2><p className="mt-1 text-xs text-slate-500">{c.sampleNote}</p></div>
+          <button type="button" onClick={() => void copyNetworkReport()} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/15">{c.copyReport}</button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Stat label={c.operationsPerMinute} value={fmtRate(shortWindow?.operationsPerMinute, dateLocale)} icon={Activity} />
+          <Stat label={c.paymentsPerMinute} value={fmtRate(shortWindow?.paymentsPerMinute, dateLocale)} icon={ArrowUpRight} />
+          <Stat label={c.volumePerMinute} value={shortWindow ? pi(shortWindow.nativeVolumePerMinute, dateLocale) : '—'} icon={Blocks} />
+          <Stat label={c.momentum} value={networkInsights.shortWindowMomentumPct === null ? '—' : `${fmtRate(networkInsights.shortWindowMomentumPct, dateLocale)}%`} icon={Activity} />
+          <Stat label={c.nodes} value={fmt(networkInsights.nodeSample.uniqueNodes, dateLocale)} icon={Blocks} />
+        </div>
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-white">{c.layers}</h3>
+            <div className="space-y-3">
+              {networkInsights.recentOperationLayers.map((layer) => (
+                <div key={layer.id}>
+                  <div className="mb-1 flex items-center justify-between gap-3 text-xs"><span className="text-slate-300">{layerLabels[layer.id] ?? layer.id}</span><span className="tabular-nums text-slate-400">{fmt(layer.count, dateLocale)} · {fmtRate(layer.percentage, dateLocale)}%</span></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300" style={{ width: `${Math.max(2, Math.min(100, layer.percentage))}%` }} /></div>
+                </div>
+              ))}
+              {!networkInsights.recentOperationLayers.length && <p className="text-xs text-slate-500">{c.none}</p>}
+            </div>
+            <p className="mt-3 text-[11px] leading-5 text-slate-500">{fmt(networkInsights.nodeSample.flowRecords, dateLocale)} {c.nodes.toLowerCase()} · {fmt(networkInsights.nodeSample.uniqueSenders, dateLocale)} {c.senders.toLowerCase()} · {fmt(networkInsights.nodeSample.uniqueReceivers, dateLocale)} {c.receivers.toLowerCase()}</p>
+          </div>
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-white">{c.suggestions}</h3>
+            <div className="space-y-2">
+              {networkInsights.recommendations.map((item) => (
+                <article key={item.title} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                  <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-semibold text-cyan-100">{item.kind === 'agent' ? c.agent : c.contract}</span><span className="text-[10px] text-amber-200">{c.draft}</span></div>
+                  <h4 className="mt-2 text-sm font-semibold text-white">{item.title}</h4>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">{item.evidence}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+        {reportMessage && <p role="status" className="mt-3 text-xs text-cyan-100/80">{reportMessage}</p>}
+      </section>
       <section className="mt-8 grid gap-6 xl:grid-cols-[1.35fr_0.9fr]">
         <div><h2 className="mb-3 text-lg font-semibold">{c.recent}</h2><div className="overflow-hidden rounded-2xl border border-white/10"><div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm rtl:text-right"><thead className="bg-white/[0.045] text-xs text-slate-400"><tr><th className="px-4 py-3">{c.operation}</th><th className="px-4 py-3">{c.amount}</th><th className="px-4 py-3">{c.ledger}</th><th className="px-4 py-3">{c.accounts}</th><th className="px-4 py-3">UTC</th></tr></thead>
