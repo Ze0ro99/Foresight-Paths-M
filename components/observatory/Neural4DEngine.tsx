@@ -538,7 +538,7 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
           '# 4D · Detection\nLive/cached source observations: ' + model.availableSources,
           '# 4D · Evidence audit\nClassified evidence records: ' + model.evidenceRecords,
           '# 4D · ACH investigation\nWorkspace analysis records: ' + model.analysisRecords,
-          '# 4D · Solution synthesis\n' + (model.trigger ? 'Draft gate open' : 'Threshold not reached'),
+          '# 4D · Solution synthesis\n' + (model.trigger ? 'Draft gate open\\nAgent: ' + model.recommendedAgent + '\\nSoroban: ' + model.sorobanContractType + '\\nReadiness index: ' + model.readinessIndex + '/100' : 'Threshold not reached; no solution draft activated.'),
         ][index],
       }));
       const stageEdges = stageNodes.slice(0, 3).map((node, index) => ({
