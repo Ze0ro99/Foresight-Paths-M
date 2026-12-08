@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { getCyberDefensePlaybooks } from '@/lib/cyber-defense-playbooks.mjs';
 
@@ -8,7 +8,7 @@ export default function CyberDefensePlaybooks({ locale }: { locale: AppLocale })
   const copy = getCyberDefensePlaybooks(locale);
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState('');
-  const total = useMemo(() => copy.stages.reduce((sum, stage) => sum + stage.tasks.length, 0), [copy]);
+  const total = copy.stages.reduce((sum, stage) => sum + stage.tasks.length, 0);
   const done = Object.values(completed).filter(Boolean).length;
 
   const toggle = (key: string) => {
