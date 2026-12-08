@@ -65,7 +65,6 @@ function makeFilament(
   const randomB = seeded(index * 4 + 2);
   const randomC = seeded(index * 4 + 3);
   const centerX = (start[0] + end[0]) / 2;
-  const direction = end[0] >= start[0] ? 1 : -1;
   const spread = (randomA - 0.5) * 0.24;
 
   return {
@@ -323,7 +322,7 @@ export default function NeuralFilamentsCanvas({ telemetry, activeFilterNode, poi
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', visibilityListener);
     };
-  }, [activeFilter, animateSafeKey(filaments), filaments, pointerRef, telemetry.metrics.phiPi, telemetry.metrics.rNext]);
+  }, [activeFilter, filaments, pointerRef, telemetry.metrics.phiPi, telemetry.metrics.rNext]);
 
   return (
     <canvas
