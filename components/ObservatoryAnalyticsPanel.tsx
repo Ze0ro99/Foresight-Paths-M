@@ -13,6 +13,7 @@ import type {
 } from '@/lib/types';
 import { getScenarioCopy } from '@/lib/i18n';
 import { computeSelectedRiskIndicators } from '@/lib/selected-risk-indicators.mjs';
+import { computeSelectedTemporalIndicators } from '@/lib/selected-risk-temporal.mjs';
 
 interface ObservatoryAnalyticsPanelProps {
   locale: AppLocale;
@@ -225,6 +226,18 @@ export default function ObservatoryAnalyticsPanel({
   const focusedSnapshot = selectedItem
     ? computeSelectedRiskIndicators({ selectedItem, events, signals: globalSignals, forecasts })
     : null;
+  const focusedTemporal = selectedItem
+    ? computeSelectedTemporalIndicators({ selectedItem, events, signals: globalSignals })
+    : null;
+  const temporalLabels = locale === 'ar'
+    ? { age: 'عمر السجل (ساعة)', current: 'سجلات آخر ساعة', previous: 'الساعة السابقة', change: 'تغير السرعة', impact: 'الأثر الاقتصادي المصدر (نقطة أساس)', unavailable: 'غير متاح', basis: 'القياس من سجلات مساحة العمل المؤرخة فقط؛ ليس معدل حوادث مادية أو توقعاً.' }
+    : locale === 'fr'
+      ? { age: 'Âge du dossier (h)', current: 'Dossiers dernière heure', previous: 'Heure précédente', change: 'Variation de vitesse', impact: 'Impact économique source (pb)', unavailable: 'Indisponible', basis: 'Calcul fondé uniquement sur les dossiers horodatés de cet espace; pas un taux d’incident ni une prévision.' }
+      : locale === 'id'
+        ? { age: 'Usia catatan (jam)', current: 'Catatan satu jam terakhir', previous: 'Jam sebelumnya', change: 'Perubahan laju', impact: 'Dampak ekonomi dari sumber (bps)', unavailable: 'Tidak tersedia', basis: 'Dihitung hanya dari catatan ruang kerja bertimestamp; bukan tingkat insiden fisik atau prediksi.' }
+        : locale === 'vi'
+          ? { age: 'Tuổi bản ghi (giờ)', current: 'Bản ghi trong giờ qua', previous: 'Giờ trước đó', change: 'Thay đổi tốc độ', impact: 'Tác động kinh tế từ nguồn (bps)', unavailable: 'Không có dữ liệu', basis: 'Chỉ tính từ bản ghi có dấu thời gian trong không gian làm việc; không phải tỷ lệ sự cố hay dự báo.' }
+          : { age: 'Record age (hours)', current: 'Records in last hour', previous: 'Previous hour', change: 'Velocity change', impact: 'Source economic impact (bps)', unavailable: 'Unavailable', basis: 'Computed only from timestamped workspace records; not a physical incident rate or forecast.' };
   const focusedCopy = FOCUS_COPY[locale] ?? FOCUS_COPY.en;
   const focusedKind = focusedSnapshot
     ? ({
@@ -339,6 +352,23 @@ export default function ObservatoryAnalyticsPanel({
               </div>
             ) : (
               <p className="mt-3 text-xs text-amber-100/80">{focusedCopy.notFound}</p>
+            )}
+            {focusedTemporal && (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5" aria-live="polite">
+                {[
+                  { key: 'age', value: focusedTemporal.ageHours === null ? null : focusedTemporal.ageHours.toFixed(1) },
+                  { key: 'current', value: focusedTemporal.recordsLastHour },
+                  { key: 'previous', value: focusedTemporal.recordsPreviousHour },
+                  { key: 'change', value: focusedTemporal.velocityChangePct === null ? null : focusedTemporal.velocityChangePct.toFixed(1) + '%' },
+                  { key: 'impact', value: focusedTemporal.economicImpactBps },
+                ].map((item) => (
+                  <div key={item.key} className="rounded-lg border border-white/10 bg-black/20 p-3">
+                    <p className="text-[10px] font-semibold text-slate-400">{temporalLabels[item.key as keyof typeof temporalLabels]}</p>
+                    <p className="mt-1 text-sm font-bold tabular-nums text-white">{item.value === null ? temporalLabels.unavailable : typeof item.value === 'number' ? numberText(item.value, locale, 1) : item.value}</p>
+                  </div>
+                ))}
+                <p className="sm:col-span-2 xl:col-span-5 text-[10px] leading-4 text-slate-500">{temporalLabels.basis}</p>
+              </div>
             )}
             <p className="mt-3 text-[11px] leading-5 text-slate-400">{focusedCopy.note}</p>
           </section>
