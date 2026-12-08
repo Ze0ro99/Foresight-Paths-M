@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Globe, LoaderCircle, LockKey
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 import type { AppLocale } from '@/lib/types';
 import { getLinkScannerCopy } from '@/lib/link-scanner-i18n';
+import PlanEconomicsEstimator from '@/components/PlanEconomicsEstimator';
 
 type PiAuth = { accessToken: string; user?: { username?: string; uid?: string } };
 type InspectorPi = NonNullable<Window['Pi']> & {
@@ -392,6 +393,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
                 )}
               </div>
             )}
+            {roadmap && <PlanEconomicsEstimator locale={locale} />}
           </div>
 
           <div className="mt-5 border-t border-white/10 pt-4">
