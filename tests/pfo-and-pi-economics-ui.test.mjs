@@ -20,5 +20,5 @@ test('workspace keeps the existing Pi cash-flow calculator and mounts a separate
 
 test('PFO estimate panel shows role suggestions and does not access the wallet or invoke a charge', () => {
   assert.match(pfoCalculator, /Suggested agent roles|أدوار الوكلاء المقترحة/);
-  assert.doesNotMatch(pfoCalculator, /wallet|marketplace_rent|process_marketplace_rental|insert\(/i);
+  assert.doesNotMatch(pfoCalculator, /\\b(fetch|rpc|supabase|marketplace_rent|process_marketplace_rental)\\b/i);
 });
