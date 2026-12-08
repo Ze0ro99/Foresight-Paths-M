@@ -167,4 +167,16 @@ test('marketplace UI saves a preview-only rental intent separately from guarded 
   assert.match(panel, /calculateRentalAllocation/);
   assert.match(panel, /previewNoCharge/);
   assert.match(panel, /!marketplaceSettlementEnabled/);
+  assert.match(panel, /marketplace_my_rental_previews/);
+
+  const edge = readFileSync(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
+  const previewListStart = edge.indexOf('async function marketplaceMyRentalPreviews');
+  const rentStart = edge.indexOf('async function marketplaceRentPfos');
+  assert.ok(previewListStart >= 0 && rentStart > previewListStart);
+  const previewListHandler = edge.slice(previewListStart, rentStart);
+  assert.match(previewListHandler, /from\("agent_rental_intents"\)/);
+  assert.match(previewListHandler, /\.eq\("status", "preview_only"\)/);
+  assert.match(previewListHandler, /paymentState: row\.payment_state/);
+  assert.match(previewListHandler, /entitlementGranted: row\.entitlement_granted/);
+  assert.doesNotMatch(previewListHandler, /\.insert\(|\.update\(|\.delete\(/);
 });
