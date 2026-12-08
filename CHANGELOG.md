@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.18] — 2026-12-08
+
+### Added
+- Add a dedicated workspace PFO economics calculator with neutral zero assumptions, operating break-even, payback, and 50/100/150% volume scenarios. PFO remains a planning unit; no wallet is charged or reserved.
+- Add Link Analyzer plan economics using user-entered cost, revenue confidence, risk-adjusted revenue, profit/loss, ROI, proposed PFO budget, and draft agent-role suggestions.
+- Add Pi-authenticated governance voting through an atomic database RPC with four distinct voters, strict majority, tie deferral, duplicate-vote rejection, and explicit non-execution.
+- Add server-side post-quantum envelope support using native ML-KEM-768 with HKDF-SHA-256 and AES-256-GCM, context binding, and tamper checks. No production keys are generated or stored.
+- Expand selected map-event risk context with timestamps and velocity change; expand Pi Mainnet network analytics and layered operator-run cyber-defense playbooks.
+
+### Security and activation boundaries
+- Governance RPC migrations and Agent Workbench function version 13 are deployed to Supabase Production; the existing proposal remains open and not executed.
+- PFO wallet/rental RPCs remain available, but Production currently has no positive PFO wallet balances, creator ownership/permission records, or published rental listings. No balances or assets were seeded.
+- Post-quantum envelope support is a server-side primitive only; production KMS/HSM key custody and independent cryptographic review are prerequisites before encrypting live sensitive records.
+- Cyber-defense playbooks are advisory operator procedures, not autonomous containment. Pi network analytics remain bounded to the indexer's sampled/recent coverage.
+
+### Validation
+- Exact-head CI and protected Preview passed for the feature PRs; Production route smoke tests returned HTTP 200 after promotion.
+- Governance E2E was run in development in a rollback-only transaction: 3–1 approval, 2–2 tie deferral, 1–3 rejection, duplicate vote rejected, execution state stayed `not_executed`.
+- Native Node.js ML-KEM-768 key generation, envelope round-trip, context mismatch, and tamper rejection passed in CI.
+
+
 ## [2.0.17] — 2026-12-08
 
 ### Added
