@@ -30,6 +30,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     saleNotice:"Ownership of the saved-agent record has transferred. Buyer PFOs were burned and seller value was credited internally; no Pi or on-chain token was transferred.",
     saleConsentRequired:"Before sale: register the agent in Creator Rights and grant the permanent-transfer permission. The buyer receives the app record, not copyright or source code.",
     noSalePrice:"Not offered for permanent sale",
+    pfoSettlementPaused:'PFO rental and sale settlement is disabled until independent funding, reconciliation, and release approval are complete.',
   },
   ar: {
     piBrowserRequired:'افتح المنصة عبر Pi Browser لاستخدام السوق.', verifying:'جارٍ التحقق…',
@@ -62,6 +63,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     saleNotice:"تم نقل ملكية سجل الوكيل داخل التطبيق. حُرقت نقاط المشتري وسُجلت قيمة البائع محاسبياً؛ لم يتم تحويل Pi أو رمز على السلسلة.",
     saleConsentRequired:"قبل البيع: سجّل الوكيل في حقوق المبدع وامنح إذن نقل الملكية الدائم. يحصل المشتري على سجل التطبيق، وليس حقوق النشر أو الشيفرة المصدرية.",
     noSalePrice:"غير معروض للبيع الدائم",
+    pfoSettlementPaused:'تسوية الإيجار والبيع بوحدات PFO متوقفة حتى اكتمال التمويل المستقل والمصالحة والموافقة على الإطلاق.',
   },
   fr: {
     title:'Marché des agents', subtitle:'Publiez une fiche de capacités ou demandez un aperçu de l’offre d’un créateur.',
@@ -96,6 +98,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     perRun:'Par exécution', weeklyPreview:'Hebdomadaire (aperçu uniquement)', monthlyPreview:'Mensuel (aperçu uniquement)',
     rentalLicense:'Accès sous licence', personalLicense:'Usage personnel sous licence', commercialLicense:'Usage commercial sous licence', cycles:'cycles', category_cybersecurity:'Cybersécurité', category_global_intelligence:'Renseignement mondial', category_market_research:'Études de marché', category_pi_network:'Réseau Pi', category_research:'Recherche', category_other:'Autre',
     economyUnavailable:'Le registre économique n’est pas encore déployé; la location PFO est indisponible.',
+    pfoSettlementPaused:'Le règlement des locations et ventes en PFO est désactivé jusqu’à validation du financement indépendant, de la réconciliation et de l’approbation de mise en production.',
 
     rentalConfirm:'Cette opération brûle {amount} PFOs. Le créateur reçoit {share}% en crédit comptable PFO interne; aucun jeton on-chain n’est émis et aucun Pi n’est transféré. Continuer ?',
     walletBalance:'Solde PFO',
@@ -145,6 +148,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     perRun:'Per eksekusi', weeklyPreview:'Mingguan (pratinjau saja)', monthlyPreview:'Bulanan (pratinjau saja)',
     rentalLicense:'Lisensi akses sewa', personalLicense:'Lisensi penggunaan pribadi', commercialLicense:'Lisensi penggunaan komersial', cycles:'siklus', category_cybersecurity:'Keamanan siber', category_global_intelligence:'Intelijen global', category_market_research:'Riset pasar', category_pi_network:'Jaringan Pi', category_research:'Riset', category_other:'Lainnya',
     economyUnavailable:'Buku besar ekonomi belum diterapkan; penyewaan PFO belum tersedia.',
+    pfoSettlementPaused:'Penyelesaian sewa dan penjualan PFO dinonaktifkan sampai pendanaan independen, rekonsiliasi, dan persetujuan rilis selesai.',
 
     rentalConfirm:'Tindakan ini membakar {amount} PFOs. Kreator menerima {share}% sebagai kredit akuntansi PFO internal; tidak ada token on-chain yang dicetak dan tidak ada Pi yang ditransfer. Lanjutkan?',
     walletBalance:'Saldo PFO',
@@ -194,6 +198,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     perRun:'Mỗi lần chạy', weeklyPreview:'Hàng tuần (chỉ xem trước)', monthlyPreview:'Hàng tháng (chỉ xem trước)',
     rentalLicense:'Giấy phép truy cập thuê', personalLicense:'Giấy phép sử dụng cá nhân', commercialLicense:'Giấy phép sử dụng thương mại', cycles:'chu kỳ', category_cybersecurity:'An ninh mạng', category_global_intelligence:'Tình báo toàn cầu', category_market_research:'Nghiên cứu thị trường', category_pi_network:'Mạng Pi', category_research:'Nghiên cứu', category_other:'Khác',
     economyUnavailable:'Sổ cái kinh tế chưa được triển khai; chưa thể thuê bằng PFO.',
+    pfoSettlementPaused:'Thanh toán thuê và bán bằng PFO đang tắt cho đến khi hoàn tất xác minh nguồn cấp, đối soát và phê duyệt phát hành.',
 
     rentalConfirm:'Thao tác này đốt {amount} PFOs. Nhà sáng tạo nhận {share}% dưới dạng khoản ghi nhận PFO nội bộ; không có token on-chain nào được phát hành và không có Pi nào được chuyển. Tiếp tục?',
     walletBalance:'Số dư PFO',
