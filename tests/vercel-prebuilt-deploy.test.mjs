@@ -43,6 +43,7 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes("github.head_ref == 'feat/workspace-plan-economics'"));
   assert.ok(workflow.includes("github.head_ref == 'feat/pfo-governance-pq-activation'"));
   assert.ok(workflow.includes("github.head_ref == 'feat/pfo-workspace-economics-panel'"));
+  assert.ok(workflow.includes("github.head_ref == 'chore/release-2.0.18'"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
   assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
