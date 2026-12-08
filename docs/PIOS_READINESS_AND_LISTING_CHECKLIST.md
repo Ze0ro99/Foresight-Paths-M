@@ -2,10 +2,23 @@
 
 Status: **preparation only — not a PiOS registration, listing approval, or production certification**.
 
-Repository: https://github.com/Ze0ro99/Foresight-Paths  
-Production URL previously recorded for this project: https://foresight-paths-observatory.vercel.app
+Repository: https://github.com/Ze0ro99/Foresight-Paths-M  
+Canonical Production URL: https://foresight-paths-mainnet.vercel.app
 
 This checklist is based on the official Pi Developer documentation and PiOS repository guidance. Re-check those sources before submitting because requirements can change.
+
+## Implementation status — 2026-12-08
+
+- The exact current Mainnet commit deployed to Vercel Production is `a14b826fe3ad7c854e9cee225f6bf3e7963bf022ca3562f3616c69777a39cce5`. The staged Production candidate and post-promotion canonical-route checks passed. Verified HTTP 200 routes included `/`, `/privacy`, `/api/health`, `/api/news`, `/api/intelligence/overview`, `/api/global-sense`, `/validation-key.txt`, `/api/pi/verify`, and `/api/pi/feature-readiness`.
+- The app is configured for Pi Mainnet identity and a one-time U2A monthly pass. The private Supabase ledgers currently contain 8 completed U2A payment records and 8 active unexpired entitlements; no private identity or transaction identifiers belong in this checklist. The one-time offer is 0.0001 Pi for 30 days and is manually renewed, not a native recurring Mainnet contract.
+- A server-side Mainnet Horizon fee estimate is displayed for preview and is now associated with a fee-snapshot audit record after an approved U2A payment. This snapshot does not charge or override the network fee; Pi SDK/Pi Network determines the actual fee shown to the Pioneer.
+- The browser interface currently supports the UI locales English, Arabic, French, Indonesian, and Vietnamese. English is the initial fallback; the device language is detected on first use, while a user's saved locale choice takes precedence. This is not yet full coverage of all languages.
+- The creator-rights registry records owner declarations, SHA-256 snapshot fingerprints, revocable purpose-specific permissions, and audit events. It is not independent legal proof of authorship and cannot guarantee that visible behavior or ideas will never be copied.
+- The current eight Mainnet-enabled monitor templates are read-only prototypes, not autonomous agents. The cloud execution endpoint, paid x402 settlement, real Pi-denominated internal wallet, marketplace Pi settlement, A2U payouts, and on-chain PFO/FPO issuance/redemption are not released.
+- The Cloudflare Worker passed its backup deployment smoke tests but has its live payment flags disabled; it is a site/health backup, not a payment-enabled failover.
+- The Vercel project currently has no custom domain attached and is owned by a Hobby-plan team. Resolve hosting-plan eligibility before continuing commercial paid operation; no paid upgrade or domain purchase has been performed.
+- Pi Network Protocol 28 is the verified Mainnet baseline for this app. Do not enable or advertise Protocol 29/30-only functionality until Pi publishes and the team verifies the relevant protocol upgrade, SDK/API support, and app-side compatibility tests.
+
 
 ## 1. PiOS license and registry submission
 
