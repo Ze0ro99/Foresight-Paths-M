@@ -25,6 +25,8 @@ export type Neural4DSolutionDraft = {
   readinessIndex: number;
   hermesBoosted: boolean;
   piMainnetContext: string;
+  agentBlueprintMarkdown: string;
+  sorobanContractSpecMarkdown: string;
   executionBoundary: 'draft_only';
 };
 
@@ -591,6 +593,22 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
       '- Soroban concept: ' + model.sorobanContractType,
       '- Readiness index: ' + model.readinessIndex + ' (heuristic, not calibrated confidence)',
       '',
+      '## Agent blueprint draft',
+      '- Role: ' + model.recommendedAgent,
+      '- Objective: correlate source-attributed observations, evidence classes, ACH hypotheses and read-only Pi index snapshots.',
+      '- Inputs: timestamps, source coverage, documented/disputed/symbolic evidence, competing hypotheses, indexed ledger snapshots.',
+      '- Outputs: provenance-aware triage, falsification summary, map-linked investigation notes and a human-reviewed task proposal.',
+      '- Allowed: read-only queries and local draft/report generation.',
+      '- Prohibited: wallet signing, Pi transfers, PFO debits, contract deployment, transaction submission and automatic infrastructure changes.',
+      '',
+      '## Soroban contract specification draft',
+      '- Concept: ' + model.sorobanContractType,
+      '- State: authorized oracle identity, bounded threshold in basis points, last observation digest, monotonic sequence and paused flag.',
+      '- Read methods: get_status, get_latest_observation, get_threshold.',
+      '- Write methods (proposed only): record_observation, update_threshold through governed authorization, emergency_pause.',
+      '- Invariants: authenticated oracle, replay protection, bounded thresholds, pause blocks writes, no asset custody or token-transfer interface.',
+      '- Tests: unauthorized caller rejection, duplicate sequence rejection, stale observation rejection, threshold bounds, pause behavior, deterministic digest and no asset movement.',
+      '',
       '## Safety boundaries',
       '- Pi Mainnet data is read-only and refreshed from the existing same-origin index endpoint every 60 seconds.',
       '- Browser animation is a visualization, not a transaction-level stream or a blockchain heartbeat.',
@@ -604,6 +622,28 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
 
   const openStudioWithDraft = () => {
     if (!model.trigger) return;
+    const agentBlueprintMarkdown = [
+      '# Agent Blueprint',
+      'Role: ' + model.recommendedAgent,
+      'Objective: correlate source-attributed observations, classified evidence, ACH hypotheses and read-only Pi index snapshots.',
+      'Inputs: source status and timestamps; evidence classes; competing hypotheses; map-linked event context; indexed Pi ledger samples.',
+      'Outputs: provenance-aware risk triage; evidence gaps; falsification notes; map-linked investigation summary; human-reviewed task draft.',
+      'Allowed capabilities: read-only queries; local analysis; local Markdown/Canvas export; human-reviewed draft hand-off.',
+      'Prohibited capabilities: wallet signing; Pi transfer; PFO debit; contract deployment; transaction submission; automatic patching or isolation.',
+      'Acceptance tests: reject stale or future timestamps; retain source provenance; distinguish symbolic from documented evidence; deterministic repeat for identical input; assert no wallet or write side effects.',
+    ].join('\\n');
+    const sorobanContractSpecMarkdown = [
+      '# Soroban Contract Specification (Draft Only)',
+      'Concept: ' + model.sorobanContractType,
+      'Purpose: record verified telemetry digests and threshold alerts without asset custody.',
+      'Proposed state: authorized oracle identity; bounded threshold in basis points; last observation digest; monotonic sequence; paused flag.',
+      'Read methods: get_status; get_latest_observation; get_threshold.',
+      'Proposed write methods: record_observation (authorized oracle only); update_threshold (governed authorization); emergency_pause.',
+      'Events: ObservationRecorded; ThresholdUpdated; ContractPaused.',
+      'Security invariants: authenticated oracle; replay protection; monotonic sequence; bounded threshold; pause blocks writes; no token transfer, escrow custody or wallet interface.',
+      'Required tests: unauthorized caller; replayed sequence; stale timestamp; malformed digest; threshold boundaries; pause behavior; deterministic state transition; no asset movement.',
+      'Release gate: independent security review, reproducible tests, test-network validation and separate approval before any deployment. No deployment is authorized by this draft.',
+    ].join('\\n');
     const draft: Neural4DSolutionDraft = {
       schema: 'foresight.neural4d.solution-draft.v1',
       timestamp: new Date().toISOString(),
@@ -613,6 +653,8 @@ export default function Neural4DEngine({ telemetry, locale, onFocusMapEvent }: P
       readinessIndex: model.readinessIndex,
       hermesBoosted: model.hermesPaired,
       piMainnetContext: piContext,
+      agentBlueprintMarkdown,
+      sorobanContractSpecMarkdown,
       executionBoundary: 'draft_only',
     };
     try {
