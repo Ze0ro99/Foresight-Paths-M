@@ -104,6 +104,20 @@ export default function PiMainnetObservatoryPage() {
   const recent = data?.recent ?? [];
   const proposals = data?.proposals ?? [];
   const indexer = data?.indexer ?? [];
+  const networkInsights = buildPiMainnetNetworkInsights({ windows, flow: data?.flow ?? [], recent, generatedAtUtc: payload?.fetchedAtUtc });
+  const shortWindow = networkInsights.velocity.find((row) => row.window === '15m');
+  const layerLabels: Record<string, string> = {
+    payments: c.payments, claimable_balances: c.claimable, smart_contracts: c.smartContracts,
+    account_and_trust: c.accountTrust, exchange_and_liquidity: c.exchange, other: c.other,
+  };
+  const copyNetworkReport = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(networkInsights.report, null, 2));
+      setReportMessage(c.reportCopied);
+    } catch {
+      setReportMessage(c.reportCopyFailed);
+    }
+  };
   const status = payload?.status ?? 'awaiting_indexer';
   const statusLabel = status === 'connected' ? c.connected : status === 'partial' ? c.partial : status === 'awaiting_indexer' ? c.awaiting : c.unavailable;
 
