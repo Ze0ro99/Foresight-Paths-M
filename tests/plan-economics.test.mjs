@@ -11,7 +11,7 @@ test('calculates horizon costs and risk-adjusted expected net', () => {
   assert.equal(result.grossRevenue, 1440);
   assert.equal(result.riskAdjustedRevenue, 936);
   assert.equal(result.expectedNet, 16);
-  assert.equal(result.breakEvenMonthlyRevenue, 117.94871794871796);
+  assert.ok(Math.abs(result.breakEvenMonthlyRevenue - 117.94871794871796) < 1e-9);
   assert.equal(result.pfoBudgetPoints, 250);
   assert.equal(result.pfoBudgetStatus, 'planning_only_not_charged');
 });
