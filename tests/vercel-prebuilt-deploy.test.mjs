@@ -40,6 +40,7 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes("github.head_ref == 'feat/temporal-risk-and-workspace-economics'"));
   assert.ok(workflow.includes("github.head_ref == 'feat/cyber-defense-layered-playbooks'"));
   assert.ok(workflow.includes("github.head_ref == 'feat/pi-mainnet-network-insights'"));
+  assert.ok(workflow.includes("github.head_ref == 'feat/workspace-plan-economics'"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
   assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
