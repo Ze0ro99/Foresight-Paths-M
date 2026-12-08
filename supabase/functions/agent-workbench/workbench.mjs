@@ -248,7 +248,7 @@ export function buildAgentRunSummary(templateKey, dataset = {}, options = {}) {
       dataCount = relevantSources.length;
       findings = relevantSources.slice(0, 12).map((source) => ({
         title: source.name + " — " + source.freshness,
-        detail: [source.key, source.lastSuccessAt ? "Last success " + source.lastSuccessAt : " "No recorded successful refresh", source.coverageNote].filter(Boolean).join(" · ").slice(0, 1000),
+        detail: [source.key, source.lastSuccessAt ? "Last success " + source.lastSuccessAt : "No recorded successful refresh", source.coverageNote].filter(Boolean).join(" · ").slice(0, 1000),
         evidenceClass: source.freshness === "recent" ? "source_registry_recent" : "source_registry_freshness_unverified",
         sourceUrl: null,
         observedAt,
