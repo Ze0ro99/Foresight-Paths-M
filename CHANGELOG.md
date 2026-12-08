@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.20] — 2026-12-08 (candidate; depends on v2.0.19 integration PR)
+
+### Added
+- Add a browser-only native WebGL 4D Neural Engine to the Command Center, driven by the currently available Observatory telemetry snapshot.
+- Map source-to-analysis-to-draft flow to X, heuristic risk to Y, visual layering to depth/Z, and animated time to T; add phase filters and local .canvas / .md exports.
+- Generate draft-only agent and hash-only Soroban concept metadata when the heuristic Rnext threshold or an explicitly paired Hermes telemetry flag is reached.
+
+### Safety and performance
+- No new third-party runtime, provider, database migration, or production data write is introduced.
+- Unknown/unavailable source feeds never contribute live counts; filaments are visual cues and are not individual records, causal proof, Pi transaction pulses, or calibrated probabilities.
+- Cap the visual thread budget at 72, device pixel ratio at 1.5, frame rate at 30 FPS; respect reduced-motion, hidden-tab and Save-Data modes.
+- No agent execution, contract signing/deployment, wallet transfer, rental settlement, or automated response is enabled.
+
+### Validation
+- Add pure-model tests for source-status filtering, density cap, trigger conditions, Hermes flag semantics and draft-only output.
+- Exact-head CI and physical Pi Browser/WebGL performance smoke remain required before release.
+
 ## [2.0.19] — 2026-12-08
 
 ### Added
