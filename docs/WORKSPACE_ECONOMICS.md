@@ -1,9 +1,10 @@
-# Workspace economics calculator
+# Pi cash-flow and PFO point planning
 
-The workspace calculator models a plan with output units, expected revenue per unit, fixed setup cost, and variable cost per unit. It returns gross revenue, total cost, projected profit/loss, gross margin, return on cost, and break-even units.
+The main Research Workspace now presents two separate offline calculators:
 
-All amounts are internal PFO application points. The tool does not convert PFO to Pi or fiat, read a user's wallet, reserve or deduct points, create an order, or promise revenue. Replace every assumption with verified quotes and measured demand before deciding.
+- **Pi cash-flow estimate**: uses user-entered Pi-denominated revenue, discounts, tax assumption, payroll, inventory, operating expenses, and a stress reduction. Amounts are parsed into stroops for deterministic arithmetic.
+- **PFO point estimate**: uses user-entered units, PFO revenue per unit, fixed PFO cost, and variable PFO cost per unit. It computes gross point revenue, total point cost, profit/loss, margin, return on cost, and break-even units.
 
-Suggested review flow: research/evidence checks the customer problem; finance/unit-economics challenges costs and downside assumptions; builder/test converts the approved plan into milestones and acceptance tests; security/release reviews permissions, secrets, rollout, and rollback.
+The two units are intentionally never converted. PFO is an internal application point, not Pi or fiat. The PFO panel is local-only and does not query the wallet, reserve/deduct points, create a rental/order, or execute an agent. Both calculators are estimates; users must replace assumptions with measured or independently verified inputs before making a decision.
 
-Inputs are safe-integer validated and arithmetic overflow is rejected. If contribution per unit is non-positive, break-even is unavailable rather than invented.
+The PFO panel also presents starter roles for research/evidence, finance/unit-economics, builder/test, and security/release review.
