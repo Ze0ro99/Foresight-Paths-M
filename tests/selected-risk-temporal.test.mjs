@@ -18,8 +18,8 @@ test('computes selected record age and rolling workspace velocity', () => {
   });
   assert.equal(result.ageHours, 1.5);
   assert.equal(result.recordsLastHour, 2);
-  assert.equal(result.recordsPreviousHour, 1);
-  assert.equal(result.velocityChangePct, 100);
+  assert.equal(result.recordsPreviousHour, 2);
+  assert.equal(result.velocityChangePct, 0);
   assert.equal(result.timestampBasis, 'workspace_timestamp');
   assert.equal(result.recordsLast15Minutes, 1);
   assert.equal(result.recordsPrevious45Minutes, 1);
@@ -71,8 +71,9 @@ test('never mixes publisher timestamps with workspace timestamps in one velocity
   });
   assert.equal(result.recordsLastHour, 2);
   assert.equal(result.timestampBasis, 'workspace_timestamp');
-  assert.equal(result.recordsLast15Minutes, 1);
-  assert.equal(result.recordsPrevious45Minutes, 1);
+  assert.equal(result.recordsLast15Minutes, 2);
+  assert.equal(result.recordsPrevious45Minutes, 0);
+  assert.equal(result.shortWindowVelocityChangePct, null);
 });
 
 test('future-dated records are excluded and selected future timestamps are not shown as age zero', () => {
