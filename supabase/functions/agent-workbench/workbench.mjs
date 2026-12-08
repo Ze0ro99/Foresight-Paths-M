@@ -210,11 +210,11 @@ export function buildAgentRunSummary(templateKey, dataset = {}, options = {}) {
     }
 
     case "global-news-trend-watch": {
-      relevantNews = news;
+      const trendNews = news;
       relevantSources = sourceCoverage.filter((source) => source.sourceType === "news");
       expected = ["gdelt-doc", "bbc-news-rss"];
-      dataCount = relevantNews.length;
-      const categoryCounts = relevantNews.reduce((counts, item) => {
+      dataCount = trendNews.length;
+      const categoryCounts = trendNews.reduce((counts, item) => {
         const category = String(item.category || "other");
         counts[category] = (counts[category] || 0) + 1;
         return counts;
