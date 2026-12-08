@@ -15,6 +15,7 @@ import type { AppLocale, EventDraftInput, LiveEvent } from '@/lib/types';
 import RiskAgentGeneratorView from './RiskAgentGeneratorView';
 import VisualPathBuilder from './VisualPathBuilder';
 import { STUDIO_COPY } from '@/lib/studio-i18n';
+import type { Neural4DSolutionDraft } from '@/components/observatory/Neural4DEngine';
 
 function readText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0
@@ -46,6 +47,52 @@ export default function AgentContractStudioPortal({
   const [isStreaming, setIsStreaming] = useState(false);
   const [isSimulatingAi, setIsSimulatingAi] = useState(false);
   const [error, setError] = useState('');
+  const [neuralDraft, setNeuralDraft] = useState<Neural4DSolutionDraft | null>(null);
+
+  useEffect(() => {
+    const readDraft = () => {
+      try {
+        const raw = window.sessionStorage.getItem('foresight.neural4d.solution-draft.v1');
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (
+          parsed.schema !== 'foresight.neural4d.solution-draft.v1' ||
+          parsed.executionBoundary !== 'draft_only' ||
+          typeof parsed.timestamp !== 'string' ||
+          typeof parsed.triggerMetric !== 'string' ||
+          typeof parsed.recommendedAgent !== 'string' ||
+          typeof parsed.sorobanContractType !== 'string'
+        ) return;
+        setNeuralDraft({
+          schema: 'foresight.neural4d.solution-draft.v1',
+          timestamp: parsed.timestamp.slice(0, 40),
+          triggerMetric: parsed.triggerMetric.slice(0, 160),
+          recommendedAgent: parsed.recommendedAgent.slice(0, 140),
+          sorobanContractType: parsed.sorobanContractType.slice(0, 180),
+          readinessIndex: typeof parsed.readinessIndex === 'number' && Number.isFinite(parsed.readinessIndex)
+            ? Math.max(0, Math.min(100, parsed.readinessIndex))
+            : 0,
+          hermesBoosted: parsed.hermesBoosted === true,
+          piMainnetContext: typeof parsed.piMainnetContext === 'string' ? parsed.piMainnetContext.slice(0, 180) : 'Unavailable',
+          executionBoundary: 'draft_only',
+        });
+      } catch {
+        // Ignore malformed local drafts; do not send them to a server.
+      }
+    };
+    readDraft();
+    window.addEventListener('foresight:neural4d-draft', readDraft);
+    window.addEventListener('storage', readDraft);
+    return () => {
+      window.removeEventListener('foresight:neural4d-draft', readDraft);
+      window.removeEventListener('storage', readDraft);
+    };
+  }, []);
+
+  const clearNeuralDraft = () => {
+    try { window.sessionStorage.removeItem('foresight.neural4d.solution-draft.v1'); } catch { /* local storage may be unavailable */ }
+    setNeuralDraft(null);
+  };
 
   const localizedEvents = useMemo(
     () => events.map((event) => localizeEvent(event, locale)),
@@ -209,6 +256,42 @@ export default function AgentContractStudioPortal({
 
   return (
     <>
+      {neuralDraft && (
+        <section aria-labelledby="neural4d-studio-draft" className="mb-5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.045] p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-200">4D Neural Engine · Local hand-off</p>
+              <h2 id="neural4d-studio-draft" className="mt-1 text-sm font-bold text-white">
+                {locale === 'ar' ? 'مسودة توصية واردة من المرصد' : 'Observatory recommendation draft'}
+              </h2>
+              <p className="mt-1 text-[10px] text-slate-400">{neuralDraft.triggerMetric} · {new Date(neuralDraft.timestamp).toLocaleString(locale)}</p>
+            </div>
+            <button type="button" onClick={clearNeuralDraft} className="rounded-md border border-white/15 px-3 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-white/[0.06]">
+              {locale === 'ar' ? 'إغلاق المسودة' : 'Dismiss draft'}
+            </button>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+              <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'الوكيل المقترح' : 'Suggested agent'}</p>
+              <p className="mt-1 text-xs font-semibold text-white">{neuralDraft.recommendedAgent}</p>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+              <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'تصور عقد Soroban' : 'Soroban contract concept'}</p>
+              <p className="mt-1 text-xs font-semibold text-white">{neuralDraft.sorobanContractType}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[10px] text-slate-400">
+            <span>{locale === 'ar' ? 'مؤشر الجاهزية الاستدلالي' : 'Heuristic readiness'}: {neuralDraft.readinessIndex}/100</span>
+            <span>{neuralDraft.hermesBoosted ? 'Hermes paired' : 'Hermes pairing not verified'}</span>
+            <span>{neuralDraft.piMainnetContext}</span>
+          </div>
+          <p className="mt-3 rounded-md border border-amber-300/15 bg-amber-300/[0.04] p-2 text-[10px] leading-5 text-amber-100/90">
+            {locale === 'ar'
+              ? 'هذه مسودة محلية لتوجيه التصميم فقط. راجع الأدلة والفرضيات، وعدّل المواصفات قبل الحفظ أو الاستخدام؛ لا يوجد توقيع أو نشر أو تنفيذ تلقائي.'
+              : 'This is a local design brief only. Review the evidence and hypotheses and edit the specification before saving or use; no signing, deployment or automatic execution occurs.'}
+          </p>
+        </section>
+      )}
       {error && (
         <p role="alert" className="mb-4 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-sm text-rose-200">
           {error}
