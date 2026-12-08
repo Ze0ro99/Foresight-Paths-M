@@ -3,7 +3,7 @@
 import '@xyflow/react/style.css';
 
 import Link from 'next/link';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -25,6 +25,7 @@ import {
   type ObservatoryTelemetry,
 } from '@/lib/obsidian/canvas-mapper';
 import TelemetryNode, { type TelemetryNodeStatus } from './TelemetryNode';
+import NeuralFilamentsCanvas from './NeuralFilamentsCanvas';
 
 type Props = {
   telemetry: ObservatoryTelemetry;
@@ -227,6 +228,8 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
   const risk = Math.max(0, Math.min(1, telemetry.metrics.rNext));
   const edgeWidth = 1.3 + risk * 3;
   const edgeColor = risk >= 0.66 ? '#F59E0B' : '#A855F7';
+  const [activeFilterNode, setActiveFilterNode] = useState<string | null>(null);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
   const initialNodes = useMemo(() => buildNodes(telemetry, locale), [telemetry, locale]);
   const [nodes, setNodes, onNodesChange] = useNodesState<GraphNode>(initialNodes);
@@ -277,8 +280,8 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">
             {ar
-              ? 'اسحب العقد لإعادة ترتيبها، واستخدم التكبير والتحريك لاستكشاف الروابط. العقد تعرض السجلات المتاحة فعلياً؛ المؤشرات محلية وغير معايرة.'
-              : 'Drag nodes to rearrange them, and pan or zoom to explore their links. Nodes show records actually available; indicators are local and uncalibrated.'}
+              ? 'اسحب العقد لإعادة ترتيبها، واستخدم التكبير والتحريك لاستكشاف الروابط. الخيوط المتحركة تمثيل بصري مقيس وليست اتصالات شبكية أو تدفقات معاملات. العقد تعرض السجلات المتاحة فعلياً؛ المؤشرات محلية وغير معايرة.'
+              : 'Drag nodes to rearrange them, and pan or zoom to explore their links. Animated filaments are normalized visual cues, not network connections or transaction flows. Nodes show available records; indicators are local and uncalibrated.'}
           </p>
         </div>
         {telemetry.mapFocus && onFocusMapEvent && (
@@ -293,12 +296,22 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
         )}
       </div>
 
-      <div className="h-[560px] min-w-0 w-full">
+      <div
+        className="relative h-[560px] min-w-0 w-full overflow-hidden bg-[#090D18]"
+        onPointerMove={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        }}
+        onPointerLeave={() => { pointerRef.current = null; }}
+      >
+        <NeuralFilamentsCanvas telemetry={telemetry} activeFilterNode={activeFilterNode} pointerRef={pointerRef} />
+        <div className="relative z-10 h-full w-full">
         <ReactFlow
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
           onNodesChange={onNodesChange}
+          onNodeClick={(_, node) => setActiveFilterNode((current) => current === node.id ? null : node.id)}
           fitView
           fitViewOptions={{ padding: 0.14 }}
           minZoom={0.28}
@@ -310,7 +323,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           zoomOnScroll
           zoomOnPinch
           attributionPosition="bottom-right"
-          className="bg-[#090D18]"
+          className="bg-transparent"
         >
           <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#42335B" />
           <MiniMap
@@ -325,6 +338,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
             className="!overflow-hidden !rounded-lg !border !border-white/10 !bg-[#101323]"
           />
         </ReactFlow>
+        </div>
       </div>
 
       <div className="grid gap-3 border-t border-white/10 p-4 sm:grid-cols-2 xl:grid-cols-4 md:p-5">
