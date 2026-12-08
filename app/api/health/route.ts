@@ -29,7 +29,12 @@ export async function GET() {
       aiAnalysis: geminiConfigured ? 'configured_not_runtime_verified' : 'unavailable',
       aiModel: getGeminiModel(),
       newsAndGlobalSignals: 'source_availability_varies',
-      agents: 'preview_only',
+      // The workbench supports Pioneer-triggered, read-only prototype simulations only.
+      // Keep this distinct from autonomous agents, financial actions, and wallet signing.
+      agents: 'user_triggered_read_only_simulation',
+      agentExecution: 'simulation',
+      agentExternalActions: 'disabled',
+      agentWalletSigning: 'disabled',
       smartContracts: 'draft_only',
       payments: !paymentsReady ? 'disabled' : completedU2aPaymentRecorded ? 'mainnet_u2a_payment_recorded' : 'configured_not_runtime_verified',
       subscriptions: !paymentsReady
@@ -44,6 +49,6 @@ export async function GET() {
       transfers: 'disabled',
       x402Settlement: 'disabled',
     },
-    note: 'A recorded Mainnet U2A status means the private server receipt ledger contains at least one Pi Platform-completed and read-back-verified payment. It does not prove the current visitor session. The one-time 30-day U2A pass requires the Pioneer to authorize and sign in Pi Wallet; the signing=disabled status below refers only to app-side A2U/server wallet signing. A2U payouts, outgoing transfers, PFO settlement and x402 remain disabled.',
+    note: 'The agent workbench supports only Pioneer-triggered read-only simulations; it does not perform autonomous external actions or wallet signing. A recorded Mainnet U2A status means the private server receipt ledger contains at least one Pi Platform-completed and read-back-verified payment. It does not prove the current visitor session. The one-time 30-day U2A pass requires the Pioneer to authorize and sign in Pi Wallet; the signing=disabled status below refers only to app-side A2U/server wallet signing. A2U payouts, outgoing transfers, PFO settlement and x402 remain disabled.',
   }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }
