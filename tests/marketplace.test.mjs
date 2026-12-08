@@ -9,6 +9,7 @@ import {
   parsePfos,
   formatPfosAsFpo,
   parseCreatorShareBps,
+  isPfoMarketplaceSettlementEnabled,
 } from '../supabase/functions/agent-workbench/marketplace.mjs';
 
 const manifest={
@@ -88,4 +89,16 @@ test('accepts creator share only as an integer percentage and converts it to bas
   assert.equal(parseCreatorShareBps(-1),null);
   assert.equal(parseCreatorShareBps(101),null);
   assert.equal(parseCreatorShareBps('70'),null);
+});
+
+
+test('PFO marketplace settlement is explicitly opt-in and fails closed by default', () => {
+  assert.equal(isPfoMarketplaceSettlementEnabled(undefined), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(null), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(''), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('false'), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('TRUE'), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('true '), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled(true), false);
+  assert.equal(isPfoMarketplaceSettlementEnabled('true'), true);
 });
