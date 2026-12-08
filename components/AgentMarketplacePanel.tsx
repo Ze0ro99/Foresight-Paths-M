@@ -33,6 +33,8 @@ type RentalReceipt = {
 type RentalPreview = {
   id: string;
   listingId: string;
+  title?: string;
+  listingStatus?: string;
   version: number;
   status: string;
   paymentState: string;
@@ -213,6 +215,28 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         setMarketplaceSettlementEnabled(economy.marketplaceSettlementEnabled === true);
         setRentalReceipts(rentals.rentals || []);
         setEconomyAvailable(true);
+        try {
+          const savedPreviews = await call(accessToken, 'marketplace_my_rental_previews');
+          const previewMap: Record<string, RentalPreview> = {};
+          for (const preview of savedPreviews.previews || []) {
+            if (typeof preview.listingId === 'string' && !previewMap[preview.listingId]) {
+              previewMap[preview.listingId] = {
+                id: String(preview.id),
+                listingId: preview.listingId,
+                title: typeof preview.title === 'string' ? preview.title : undefined,
+                listingStatus: typeof preview.listingStatus === 'string' ? preview.listingStatus : undefined,
+                version: Number(preview.version),
+                status: String(preview.status),
+                paymentState: String(preview.paymentState),
+                entitlementGranted: preview.entitlementGranted === true,
+                createdAt: String(preview.createdAt),
+              };
+            }
+          }
+          setRentalPreviews(previewMap);
+        } catch {
+          setRentalPreviews({});
+        }
       } catch {
         setWallet(null);
         setMarketplaceSettlementEnabled(false);
