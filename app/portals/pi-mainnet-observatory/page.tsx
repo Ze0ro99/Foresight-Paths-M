@@ -57,7 +57,10 @@ function pi(value: unknown, locale: string) {
   const n = Number(value);
   return Number.isFinite(n) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(n) + ' π' : String(value);
 }
-function fmtRate(value: number | null | undefined, locale: string) {\n  return typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) : '—';\n}\nfunction date(value: unknown, locale: string) {
+function fmtRate(value: number | null | undefined, locale: string) {
+  return typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) : '—';
+}
+function date(value: unknown, locale: string) {
   if (typeof value !== 'string') return '—';
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
