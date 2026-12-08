@@ -96,6 +96,7 @@ const COPY: Record<string, [string, string]> = {
   walletBalance: ['رصيد PFOs', 'PFO balance'],
   pfoAccrued: ['أرباح PFO المحاسبية المتراكمة', 'Accrued PFO accounting credits'],
   economyUnavailable: ['دفتر الاقتصاد غير منشور بعد؛ لا يمكن الخصم أو التأجير حالياً.', 'The micro-economy ledger is not deployed; PFO rentals are unavailable.'],
+  pfoSettlementPaused: ['تسوية الإيجار والبيع بوحدات PFO متوقفة حتى اكتمال التمويل المستقل والمصالحة والموافقة على الإطلاق.', 'PFO rental and sale settlement is disabled until independent funding, reconciliation, and release approval are complete.'],
   noPfoPrice: ['لا يتوفر سعر PFO حالي لهذا العرض.', 'No current PFO price is available for this listing.'],
   noWithdrawals: ['أرصدة PFO هنا محاسبية داخلية فقط؛ السك على السلسلة والسحب غير مفعّلين.', 'PFO credits are internal accounting only; on-chain minting and withdrawals are disabled.'],
   period: ['فترة العرض (معاينة)', 'Listing period (preview only)'],
@@ -147,6 +148,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [creatorSharePercent, setCreatorSharePercent] = useState('70');
   const [wallet, setWallet] = useState<{ pfos_balance: string; pfo_accrued_earnings: string; fpo_redeemable_earnings: string; approved_prizes_rewards: string; claimable_mainnet_fpo: string; fpo_minting_enabled: boolean; withdrawal_enabled: boolean } | null>(null);
   const [economyAvailable, setEconomyAvailable] = useState<boolean | null>(null);
+  const [marketplaceSettlementEnabled, setMarketplaceSettlementEnabled] = useState(false);
   const [period, setPeriod] = useState('per_run');
   const [license, setLicense] = useState('rental_access_only');
   const [rentalReceipts, setRentalReceipts] = useState<RentalReceipt[]>([]);
@@ -198,10 +200,12 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           call(accessToken, 'marketplace_my_rentals'),
         ]);
         setWallet(economy.wallet || null);
+        setMarketplaceSettlementEnabled(economy.marketplaceSettlementEnabled === true);
         setRentalReceipts(rentals.rentals || []);
         setEconomyAvailable(true);
       } catch {
         setWallet(null);
+        setMarketplaceSettlementEnabled(false);
         setRentalReceipts([]);
         setEconomyAvailable(false);
       }
@@ -468,7 +472,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   }
 
   async function rentWithPfos(listing: Listing) {
-    if (!token || !economyAvailable || !wallet || !listing.pricePfos) return;
+    if (!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !listing.pricePfos) return;
     const balance = BigInt(wallet.pfos_balance || '0');
     const pricePfos = BigInt(listing.pricePfos);
     if (balance < pricePfos) {
@@ -500,7 +504,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
 
   async function purchaseWithPfos(listing: Listing) {
-    if (!token || !economyAvailable || !wallet || !listing.saleEnabled || !listing.salePricePfos) return;
+    if (!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !listing.saleEnabled || !listing.salePricePfos) return;
     const balance = BigInt(wallet.pfos_balance || '0');
     const pricePfos = BigInt(listing.salePricePfos);
     if (balance < pricePfos) {
@@ -567,6 +571,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <span className="mx-2 text-white/30">·</span>
           <span>{t('pfoAccrued', locale)}: <strong className="text-white">{wallet.pfo_accrued_earnings || '0'} PFO</strong></span>
           <p className="mt-1 text-[10px] text-amber-200/80">{t('noWithdrawals', locale)}</p>
+          {!marketplaceSettlementEnabled && <p className="mt-1 text-[10px] text-amber-200/80">{t('pfoSettlementPaused', locale)}</p>}
         </> : <p className="text-amber-200/80">{t('economyUnavailable', locale)}</p>}
       </div>}
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
@@ -665,8 +670,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h4 className="font-semibold text-white">{item.title}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p></div><span className="rounded-full border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100">{item.capabilityLevel}</span></div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300"><span><Wallet className="mr-1 inline h-3 w-3" />{item.pricePfos ? item.pricePfos + ' PFOs · ' + (item.pricingMode === 'algorithmic' ? t('algorithmicPricing', locale) : t('sellerPricing', locale)) + ' · ' + t('referencePrice', locale) + ': ' + (item.referencePricePfos || '—') : t('noPfoPrice', locale)}</span>{item.saleEnabled && item.salePricePfos && <span className="text-amber-100">{t('buyPfos', locale)}: {item.salePricePfos} PFOs</span>}<span><BadgeCheck className="mr-1 inline h-3 w-3" />{item.creatorLabel}</span><span>Creator {item.creatorShareBps === null ? '—' : (item.creatorShareBps / 100) + '%'}</span><span>{t('version', locale)} {item.version}</span><span>{t(item.billingPeriod === 'per_run' ? 'perRun' : item.billingPeriod === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale)}</span></div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
-                  {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
+                  <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
+                  {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
                 </div>
               </article>)}
               {listings.length === 0 && <p className="text-xs text-slate-500">{t('noListings', locale)}</p>}
