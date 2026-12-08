@@ -3,7 +3,7 @@
 Votes are submitted only after Pi identity verification by the existing Agent Workbench Edge Function. A database RPC serializes voting on each proposal row, records one vote per distinct Pioneer UID, and tallies in the same transaction.
 
 Decision policy:
-- At least three distinct, authenticated Pioneers must vote.
+- At least four distinct, authenticated Pioneers must vote. This quorum permits a 2–2 tie to remain open for additional votes.
 - A strict majority of votes cast marks the proposal approved or rejected.
 - Below three votes, the proposal stays open.
 - A tie stays open for additional votes; the owner may submit a later proposal as a new round.
