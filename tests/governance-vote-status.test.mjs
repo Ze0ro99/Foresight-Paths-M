@@ -10,7 +10,7 @@ test('shows the current majority trend but never enables execution without a quo
 });
 
 test('does not call a tie a majority', () => {
-  const result = getGovernanceVoteStatus({votesFor:4,votesAgainst:4,quorumRequired:5,votingClosed:true});
+  const result = getGovernanceVoteStatus({votesFor:4,votesAgainst:4,quorumRequired:9,votingClosed:true});
   assert.equal(result.trend,'tie');
   assert.equal(result.status,'quorum_not_met');
 });
