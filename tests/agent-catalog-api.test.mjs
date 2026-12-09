@@ -31,13 +31,15 @@ test('catalogue page does not request exact counts and exposes bounded paginatio
   assert.match(route, /nextOffset:\s*hasMore \? offset \+ rows\.length : null/);
 });
 
-test('catalog query has matching draft-order indexes for both kind and all-types views', async () => {
+test('catalog query uses one compact partial index for both kind and all-types ordering', async () => {
   const migration = await readFile(new URL('../supabase/migrations/20261209193000_agent_catalog_available_draft_order_indexes.sql', import.meta.url), 'utf8');
-  assert.match(migration, /agent_catalog_available_kind_order_idx/);
-  assert.match(migration, /\(catalog_status, catalog_kind, estimated_compute_units, ordinal\)/);
+  assert.match(migration, /set local lock_timeout = '5s'/i);
+  assert.match(migration, /set local statement_timeout = '60s'/i);
   assert.match(migration, /agent_catalog_available_order_idx/);
-  assert.match(migration, /\(catalog_status, estimated_compute_units, ordinal\)/);
+  assert.match(migration, /\(estimated_compute_units, ordinal\)/);
+  assert.match(migration, /include \(catalog_kind\)/i);
   assert.match(migration, /where catalog_status = 'available_draft'/i);
+  assert.doesNotMatch(migration, /agent_catalog_available_kind_order_idx/);
 });
 
 test('catalog draft imports revalidate template ID, key, kind and draft availability server-side', async () => {
