@@ -21,6 +21,25 @@ test('public draft catalogue reads use short Next Data Cache and stale CDN cachi
   assert.match(route, /CATALOG_STALE_SECONDS\s*=\s*300/);
 });
 
+test('catalogue page does not request exact counts and exposes bounded pagination metadata', async () => {
+  const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(route, /Prefer:\s*['"]count=exact['"]/);
+  assert.match(route, /CATALOG_KIND_CAPACITY\s*=\s*10_000/);
+  assert.match(route, /CATALOG_TOTAL_CAPACITY\s*=\s*30_000/);
+  assert.match(route, /totalKind:\s*total === null \? 'unknown_for_search' : 'seed_capacity'/);
+  assert.match(route, /hasMore/);
+  assert.match(route, /nextOffset:\s*hasMore \? offset \+ rows\.length : null/);
+});
+
+test('catalog query has matching draft-order indexes for both kind and all-types views', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261209193000_agent_catalog_available_draft_order_indexes.sql', import.meta.url), 'utf8');
+  assert.match(migration, /agent_catalog_available_kind_order_idx/);
+  assert.match(migration, /\(catalog_status, catalog_kind, estimated_compute_units, ordinal\)/);
+  assert.match(migration, /agent_catalog_available_order_idx/);
+  assert.match(migration, /\(catalog_status, estimated_compute_units, ordinal\)/);
+  assert.match(migration, /where catalog_status = 'available_draft'/i);
+});
+
 test('catalog draft imports revalidate template ID, key, kind and draft availability server-side', async () => {
   const edge = await readFile(new URL('../supabase/functions/agent-workbench/index.ts', import.meta.url), 'utf8');
   assert.match(edge, /const catalogKey = cleanText\(body\.catalogKey, 120\)/);
