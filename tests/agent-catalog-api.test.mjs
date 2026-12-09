@@ -50,18 +50,45 @@ test('catalog draft imports revalidate template ID, key, kind and draft availabi
   assert.match(edge, /install_agent_catalog_template/);
 });
 
-test('catalogue has a deterministic browse-only fallback when Supabase is unavailable', async () => {
+
+import { buildLocalSeedPreview } from '../lib/agent-catalog-fallback.mjs';
+
+test('catalogue fallback reproduces the seeded order, search, pagination and safety flags', () => {
+  const all = buildLocalSeedPreview({ limit: 1 });
+  assert.equal(all.total, 30_000);
+  assert.equal(all.items.length, 1);
+  assert.equal(all.items[0].catalog_kind, 'ai_agent');
+  assert.equal(all.items[0].category, 'analysis');
+  assert.equal(all.items[0].ordinal, 2);
+  assert.equal(all.items[0].title, 'AI Research Agent · Analysis · 00002');
+  assert.equal(all.items[0].id, null);
+  assert.equal(all.items[0].testnet_enabled, false);
+  assert.equal(all.items[0].mainnet_enabled, false);
+  assert.equal(all.writeAvailable, false);
+  assert.equal(all.execution.mode, 'draft_only');
+
+  const first = buildLocalSeedPreview({ kind: 'ai_agent', query: 'MONITORING', limit: 2 });
+  assert.equal(first.total, 1_000);
+  assert.equal(first.items[0].ordinal, 1);
+  assert.equal(first.items[1].ordinal, 11);
+  assert.equal(first.items[0].category, 'monitoring');
+  assert.equal(first.items[0].estimated_compute_units, 14);
+  assert.equal(first.items[0].compute_tier, 'standard');
+  assert.equal(first.hasMore, true);
+
+  const next = buildLocalSeedPreview({ kind: 'ai_agent', query: 'monitoring', limit: 2, offset: 2 });
+  assert.equal(next.items[0].ordinal, 21);
+  assert.equal(next.nextOffset, 4);
+  assert.equal(next.items[0].id, null);
+});
+
+test('catalogue API uses the deterministic fallback only for throttling and upstream failures', async () => {
   const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
   const page = await readFile(new URL('../components/AgentCatalogPage.tsx', import.meta.url), 'utf8');
   const schema = await readFile(new URL('../supabase/migrations/20261205120000_agent_catalog_hermes_rewards.sql', import.meta.url), 'utf8');
-  assert.match(route, /function buildLocalSeedPreview/);
-  assert.match(route, /source: 'local_seed_preview'/);
-  assert.match(route, /writeAvailable: false/);
-  assert.match(route, /id: null/);
-  assert.match(route, /UPSTREAM_TIMEOUT_MS = 3500/);
+  assert.match(route, /buildLocalSeedPreview/);
   assert.match(route, /response\.status === 429 \|\| response\.status >= 500/);
-  assert.match(route, /catalog_kind: entry\.kind/);
-  assert.match(route, /estimated_compute_units: computeUnits/);
+  assert.match(route, /signal: AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\)/);
   assert.match(schema, /generate_series\(1, 10000\)/);
   assert.match(schema, /10,000 of each kind = 30,000 deterministic draft templates/);
   assert.match(page, /readOnlyPreview/);
