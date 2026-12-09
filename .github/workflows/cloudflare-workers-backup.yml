@@ -99,7 +99,7 @@ jobs:
             --output "${archive}"
           tar -xzf "${archive}" --strip-components=1 -C "$GITHUB_WORKSPACE"
           test -f package-lock.json
-          test -f wrangler.jsonc
+          test -f wrangler.mainnet-backup.jsonc
           test -f scripts/sync-vercel-secrets-to-cloudflare.sh
 
       - name: Set up Node.js 24
@@ -171,7 +171,7 @@ jobs:
         run: |
           set -euo pipefail
           secret_names="$RUNNER_TEMP/cloudflare-worker-secret-names.json"
-          npx wrangler secret list --name foresight-paths-mainnet-backup --format json > "$secret_names"
+          npx wrangler secret list --config wrangler.mainnet-backup.jsonc --name foresight-paths-mainnet-backup --format json > "$secret_names"
           jq -e 'type == "array" and all(.[]; (.name | type) == "string")' "$secret_names" >/dev/null
           if jq -e 'any(.[]; .name == "PI_APP_SESSION_SECRET")' "$secret_names" >/dev/null; then
             echo "session_secret_exists=true" >> "$GITHUB_OUTPUT"
@@ -209,18 +209,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.jsonc |
+          jq -r '.vars | to_entries[] | [.key, .value] | @tsv' wrangler.mainnet-backup.jsonc |
             while IFS=$'\t' read -r key value; do
               printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
             done
 
       - name: Build and validate OpenNext Worker output
         if: steps.credentials.outputs.ready == 'true'
-        run: npx opennextjs-cloudflare build
+        run: npx opennextjs-cloudflare build --config wrangler.mainnet-backup.jsonc
 
       - name: Validate built Wrangler Worker configuration
         if: steps.credentials.outputs.ready == 'true'
-        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+        run: npx wrangler deploy --config wrangler.mainnet-backup.jsonc --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
 
       # Initial deploy only creates the separate backup hostname. The Pi Developer
       # Portal stays on the currently approved Vercel URL until owner-approved migration.
@@ -234,7 +234,7 @@ jobs:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --keep-vars --secrets-file "${RUNTIME_SECRETS_FILE}" \
+          npx wrangler deploy --config wrangler.mainnet-backup.jsonc --keep-vars --secrets-file "${RUNTIME_SECRETS_FILE}" \
             --message "Initial Mainnet backup Worker bootstrap SHA-256 ${TARGET_SHA}"
 
       - name: Upload isolated candidate Worker version
@@ -250,7 +250,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f "$WRANGLER_OUTPUT_FILE_PATH"
-          npx wrangler versions upload \
+          npx wrangler versions upload --config wrangler.mainnet-backup.jsonc \
             --keep-vars \
             --secrets-file "${RUNTIME_SECRETS_FILE}" \
             --preview-alias candidate \
@@ -294,7 +294,7 @@ jobs:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          npx wrangler versions deploy "${VERSION_ID}@100%" --yes \
+          npx wrangler versions deploy --config wrangler.mainnet-backup.jsonc "${VERSION_ID}@100%" --yes \
             --message "Promote smoke-tested Mainnet SHA-256 commit ${TARGET_SHA}"
 
       - name: Smoke-test stable Cloudflare Worker after bootstrap or promotion
