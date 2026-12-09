@@ -78,7 +78,7 @@ test('missing Gemini credentials still return deterministic suggestions after au
   const client = route.indexOf("new GoogleGenAI({ apiKey })");
   assert.ok(keyRead >= 0 && bodyRead > keyRead);
   assert.ok(summaryReady > bodyRead && localeReady > summaryReady);
-  assert.ok(deterministicBuilder > localeReady && deterministicHelper > deterministicBuilder);
+  assert.ok(deterministicHelper > localeReady && deterministicBuilder > deterministicHelper);
   assert.ok(openRouterHelper > deterministicHelper && fallback > openRouterHelper && client > fallback);
   const deterministicBlock = route.slice(deterministicHelper, openRouterHelper);
   assert.match(deterministicBlock, /model: 'deterministic-fallback'/);
