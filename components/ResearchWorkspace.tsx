@@ -724,7 +724,7 @@ export default function ResearchWorkspace() {
         </div>
       </section>
 
-{senseCoverageNote && (
+      {senseCoverageNote && (
         <section
           aria-label={locale === 'ar' ? 'تغطية مصادر الرصد' : 'Global signal source coverage'}
           className="mx-4 mt-3 rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-white/70 md:mx-6"
