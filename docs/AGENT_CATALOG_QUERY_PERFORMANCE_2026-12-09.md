@@ -4,7 +4,6 @@ The public catalogue seed contains 10,000 draft templates for each of three kind
 
 The read route does not request PostgREST `count=exact` for every page. That preference adds a full matching-row count on each cache miss even when the client requests one row. The API instead returns the generated seed capacity for unfiltered/type-filtered views, returns `null` for text-search totals, and exposes `hasMore` for pagination.
 
-A single compact partial B-tree index supports the ordering for both one-kind and all-types pages:
-`(estimated_compute_units, ordinal) INCLUDE (catalog_kind) WHERE catalog_status = 'available_draft'`.
+The query now orders by `catalog_kind, category, ordinal`, matching the already-deployed `agent_catalog_kind_category_idx` index created by the original catalogue migration. Kind-filtered pages constrain the leading key, while all-types pages follow the same deterministic order. This avoids a new Production index build while the database is experiencing catalog/transaction lock contention.
 
-The index contains only active draft rows, preserves the existing sort order, and allows the kind predicate to be evaluated from the index. It does not alter catalogue content, private instances, pricing policy, or the draft-only execution boundary. Apply it only after the Supabase migration service is stable, then recheck Postgres timeouts and a cold catalogue page request.
+Reads remain public, bounded and draft-only. This change does not alter catalogue content, private instances, pricing policy, wallet balances, agent execution or payment permissions. Recheck a cold catalogue page and Supabase query logs before retrying the Vercel staged Production smoke test.
