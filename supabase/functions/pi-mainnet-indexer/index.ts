@@ -300,7 +300,35 @@ Deno.serve(async (request) => {
       }),
       syncLedgers(base, credential),
     ]);
-    const proposals = await adminRpc(base, credential, "generate_pi_mainnet_draft_proposals", {});
+    let proposals = null;
+    let draftProposalRefresh = "throttled";
+    try {
+      const mayRefreshProposals = await adminRpc(
+        base,
+        credential,
+        "acquire_pi_mainnet_proposal_refresh",
+        { p_min_interval_seconds: 900 },
+      );
+      if (mayRefreshProposals === true) {
+        try {
+          proposals = await adminRpc(base, credential, "generate_pi_mainnet_draft_proposals", {});
+          draftProposalRefresh = "completed";
+        } catch {
+          // The separate guard transaction remains committed after a slow/failing
+          // proposal RPC, preventing a minute-by-minute retry storm. Indexing is
+          // still successful because proposal generation is an optional side task.
+          draftProposalRefresh = "failed";
+          console.warn("Pi Mainnet draft proposal refresh did not complete.");
+        }
+      } else if (mayRefreshProposals !== false) {
+        draftProposalRefresh = "unavailable";
+      }
+    } catch {
+      // Do not turn a successful ledger sync into an indexer failure when the
+      // optional proposal-refresh guard is temporarily unavailable.
+      draftProposalRefresh = "unavailable";
+    }
+
     return json({
       ok: true,
       status: "indexed",
@@ -310,6 +338,7 @@ Deno.serve(async (request) => {
       transactions,
       operations,
       draftProposalRowsUpdated: Number.isInteger(proposals) ? proposals : null,
+      draftProposalRefresh,
       indexedAt: new Date().toISOString(),
       historyMode: "recent-window-bootstrap-plus-cursor-sync",
       execution: { transfers: false, signing: false, smartContractDeployment: false, agentExecution: false },
