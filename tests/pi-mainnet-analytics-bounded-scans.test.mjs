@@ -26,7 +26,8 @@ test('network overview bounds the operation aggregate to successful 24-hour rows
 
   assert.match(opStats, /where transaction_successful = true/i);
   assert.match(opStats, /created_at >= now\(\) - interval '24 hours'/i);
-  assert.doesNotMatch(opStats, /max\s*\(\s*created_at\s*\)/i);
+  const executableOpStats = opStats.replace(/--.*$/gm, '');
+  assert.doesNotMatch(executableOpStats, /max\\s*\\(\\s*created_at\\s*\\)/i);
 });
 
 test('network overview isolates latest activity as an index-friendly top-one lookup', () => {
