@@ -33,7 +33,7 @@ test('public feed caching does not remove bounded source refresh or cache-freshn
   ]);
   assert.match(newsRoute, /functions\/v1\/news-refresh/);
   assert.match(newsRoute, /AbortSignal\.timeout\(EDGE_TIMEOUT_MS\)/);
-  assert.match(globalRoute, /signal: AbortSignal\.timeout\(2500\)/);
+  assert.match(globalRoute, /timeoutMs: 2500/);
   assert.match(globalRoute, /oldestObservedAtUtc/);
   assert.match(globalRoute, /cachedUsgsCount/);
   assert.match(globalRoute, /cachedEonetCount/);
