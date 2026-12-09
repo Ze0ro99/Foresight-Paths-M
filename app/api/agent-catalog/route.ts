@@ -4,6 +4,8 @@ const KINDS = new Set(['smart_contract_agent', 'smart_contract', 'ai_agent']);
 const SELECT = 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,price_pfos,testnet_enabled,mainnet_enabled';
 const CATALOG_CACHE_SECONDS = 60;
 const CATALOG_STALE_SECONDS = 300;
+const CATALOG_KIND_CAPACITY = 10_000;
+const CATALOG_TOTAL_CAPACITY = 30_000;
 
 export async function GET(request: NextRequest) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
@@ -33,27 +35,32 @@ export async function GET(request: NextRequest) {
       headers: {
         apikey: key,
         Accept: 'application/json',
-        Prefer: 'count=exact',
       },
-      // Catalogue templates are public, immutable draft blueprints. Cache each
-      // bounded query independently so repeated page loads do not re-scan the
-      // 30k-row source table. The cache key includes the full PostgREST URL.
+      // Catalogue templates are generated, public draft blueprints. Cache each
+      // bounded query independently. Avoid Prefer: count=exact: it forces a
+      // full matching-row count on every cache miss, even for a one-row page.
       next: { revalidate: CATALOG_CACHE_SECONDS, tags: ['agent-catalog'] },
       signal: AbortSignal.timeout(7000),
     });
     if (!response.ok) return NextResponse.json({ ok: false, error: 'The catalogue could not be loaded.' }, { status: 503 });
     const rows = await response.json();
     if (!Array.isArray(rows)) return NextResponse.json({ ok: false, error: 'The catalogue returned an invalid response.' }, { status: 502 });
-    const contentRange = response.headers.get('content-range') || '';
-    const total = Number(contentRange.split('/')[1]);
+
+    // The seed migration creates exactly 10,000 templates per kind. Search
+    // filters can reduce that result set, so do not advertise an exact count
+    // for text searches. Pagination uses hasMore instead of requiring a count.
+    const total = query ? null : kind ? CATALOG_KIND_CAPACITY : CATALOG_TOTAL_CAPACITY;
+    const hasMore = rows.length === limit && (total === null || offset + rows.length < total);
     const cacheControl = `public, max-age=0, s-maxage=${CATALOG_CACHE_SECONDS}, stale-while-revalidate=${CATALOG_STALE_SECONDS}`;
     return NextResponse.json({
       ok: true,
       items: rows,
-      total: Number.isFinite(total) ? total : null,
+      total,
+      totalKind: total === null ? 'unknown_for_search' : 'seed_capacity',
+      hasMore,
       limit,
       offset,
-      nextOffset: rows.length === limit ? offset + limit : null,
+      nextOffset: hasMore ? offset + rows.length : null,
       execution: { testnet: false, mainnet: false, mode: 'draft_only' },
     }, { headers: {
       'Cache-Control': cacheControl,
