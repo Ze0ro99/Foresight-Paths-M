@@ -13,10 +13,16 @@ const EDGE_TIMEOUT_MS = 16000;
 const MAX_EDGE_RESPONSE_BYTES = 256 * 1024;
 
 function jsonResponse(payload: unknown, status = 200) {
-  return NextResponse.json(payload, {
-    status,
-    headers: { 'Cache-Control': 'no-store' },
-  });
+  const cacheable = status === 200 &&
+    typeof payload === 'object' && payload !== null &&
+    (payload as { status?: unknown }).status !== 'unavailable';
+  const headers: Record<string, string> = cacheable
+    ? {
+        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      }
+    : { 'Cache-Control': 'no-store' };
+  return NextResponse.json(payload, { status, headers });
 }
 
 function getPublicSupabaseConfig() {
