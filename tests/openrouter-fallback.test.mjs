@@ -4,6 +4,7 @@ import {
   generateOpenRouterFallback,
   getOpenRouterFallbackConfig,
   isValidEventAnalysisPayload,
+  isValidProjectRoadmapPayload,
 } from '../lib/openrouter-fallback.mjs';
 
 test('OpenRouter fallback is opt-in and disabled by default', () => {
@@ -89,4 +90,38 @@ test('OpenRouter fallback rejects a paid model returned by the upstream router',
     }),
     /OPENROUTER_PAID_RESPONSE_REJECTED/,
   );
+});
+
+
+const validProjectRoadmap = {
+  executiveSummary: 'A bounded passive review.',
+  priorityFixes: [{
+    title: 'Enable HTTPS',
+    reason: 'The scan reported HTTP.',
+    priority: 'high',
+    steps: ['Configure TLS', 'Redirect HTTP'],
+  }],
+  productIdeas: [{
+    name: 'Improve onboarding',
+    problem: 'Users need clearer setup steps.',
+    benefit: 'Fewer setup errors.',
+    priority: 'medium',
+    complexity: 'low',
+    features: ['Guided checklist'],
+  }],
+  architectureNotes: ['Keep payment actions server-authorized.'],
+  caveats: ['A passive scan is not a source-code audit.'],
+};
+
+test('project-roadmap validator accepts the complete roadmap schema', () => {
+  assert.equal(isValidProjectRoadmapPayload(validProjectRoadmap), true);
+});
+
+test('project-roadmap validator rejects incomplete nested fields and invalid enums', () => {
+  assert.equal(isValidProjectRoadmapPayload(null), false);
+  assert.equal(isValidProjectRoadmapPayload({ ...validProjectRoadmap, priorityFixes: [{ title: 'Missing steps' }] }), false);
+  assert.equal(isValidProjectRoadmapPayload({
+    ...validProjectRoadmap,
+    productIdeas: [{ ...validProjectRoadmap.productIdeas[0], priority: 'critical' }],
+  }), false);
 });
