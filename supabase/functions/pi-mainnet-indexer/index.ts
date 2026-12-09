@@ -57,7 +57,7 @@ function namedKeys(raw: string | undefined): string[] {
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? Object.values(parsed).filter((value) => typeof value === "string" && value.length > 12)
+      ? Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 12)
       : [];
   } catch {
     return [];
@@ -167,7 +167,7 @@ async function readCursor(base: string, credential: SupabaseCredential, resource
   };
 }
 
-async function updateSyncState(base: string, credential: SupabaseCredential, resource: HorizonResource, patch: JsonRecord): Promise<void> {
+async function updateSyncState(base: string, credential: SupabaseCredential, resource: string, patch: JsonRecord): Promise<void> {
   const query = new URLSearchParams({ resource: "eq." + resource });
   await adminRequest(base, credential, "rest/v1/pi_chain_sync_state?" + query.toString(), {
     method: "PATCH",
