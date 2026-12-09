@@ -73,3 +73,20 @@ test('OpenRouter analysis payload validation rejects incomplete or malformed JSO
   assert.equal(isValidEventAnalysisPayload(null), false);
   assert.equal(isValidEventAnalysisPayload({ title: 'incomplete' }), false);
 });
+test('OpenRouter fallback rejects a paid model returned by the upstream router', async () => {
+  await assert.rejects(
+    generateOpenRouterFallback({
+      apiKey: 'test-key',
+      systemInstruction: 'system',
+      prompt: 'prompt',
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => ({
+          model: 'anthropic/claude-sonnet',
+          choices: [{ message: { content: '{"ok":true}' } }],
+        }),
+      }),
+    }),
+    /OPENROUTER_PAID_RESPONSE_REJECTED/,
+  );
+});
