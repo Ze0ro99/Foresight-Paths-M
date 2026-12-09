@@ -24,6 +24,7 @@ export default function AgentCatalogPage() {
   const offsetRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [total, setTotal] = useState<number | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -42,6 +43,7 @@ export default function AgentCatalogPage() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'Catalogue unavailable');
       setItems(current => reset ? data.items : [...current, ...data.items]);
       setTotal(data.total);
+      setHasMore(data.hasMore === true);
       offsetRef.current = nextOffset + data.items.length;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Catalogue unavailable');
@@ -169,7 +171,7 @@ export default function AgentCatalogPage() {
       </div>
       {notice && <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
-      <p className="text-xs text-slate-400">{total === null ? 'Catalogue count loading' : total.toLocaleString() + ' matching blueprint drafts'} · showing {items.length}</p>
+      <p className="text-xs text-slate-400">{total === null ? 'Filtered blueprint results' : total.toLocaleString() + (kind === 'all' ? ' blueprint draft capacity' : ' blueprint draft capacity for this type')} · showing {items.length}</p>
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {items.map(item => (
           <article key={item.id} className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#11111b] p-5">
@@ -197,7 +199,7 @@ export default function AgentCatalogPage() {
         ))}
       </section>
       <div className="flex justify-center">
-        <button onClick={() => void load(false)} disabled={loading || items.length === 0 || items.length >= (total ?? 0)} className="rounded-lg border border-white/15 px-5 py-3 text-sm text-slate-200 disabled:opacity-40">{loading ? 'Loading…' : 'Load more drafts'}</button>
+        <button onClick={() => void load(false)} disabled={loading || items.length === 0 || !hasMore} className="rounded-lg border border-white/15 px-5 py-3 text-sm text-slate-200 disabled:opacity-40">{loading ? 'Loading…' : 'Load more drafts'}</button>
       </div>
       <p className="text-xs leading-5 text-slate-500">These are reusable generated blueprints, not a deployed fleet of 30,000 independent live processes. Contract drafts require independent security review and tests before any Testnet/Mainnet approval.</p>
     </main>
