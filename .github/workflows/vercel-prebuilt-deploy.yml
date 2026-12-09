@@ -228,7 +228,7 @@ jobs:
                 # through the same staged Production deploy path after CI passes.
                 NEEDS_DEPLOY=true
                 ;;
-              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts|vercel.json)
+              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler*.jsonc|open-next.config.ts|vercel.json)
                 ;;
               *)
                 NEEDS_DEPLOY=true
