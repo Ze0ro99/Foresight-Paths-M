@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "clean": "next clean",
     "test": "node --test tests/*.test.mjs",
-    "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs"
+    "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs",
+    "build:cloudflare": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
@@ -30,6 +31,7 @@
     "@xyflow/react": "13.0.3"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.19",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^20",
@@ -48,7 +50,8 @@
     "cross-spawn": "7.1.2",
     "postcss": "8.5.34",
     "postcss-selector-parser": "6.1.5",
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "terser": "5.51.3"
   },
   "description": "Pi-first risk and intelligence platform with optional Supabase email account access."
 }
