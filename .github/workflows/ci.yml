@@ -175,7 +175,7 @@ jobs:
             supabase/functions/hermes-runtime/index.ts \
             supabase/functions/news-refresh/index.ts \
             supabase/functions/cisa-kev-refresh/index.ts \
-            supabase/functions/hazard-refresh/index.ts
+            supabase/functions/hazard-refresh/index.ts \
             supabase/functions/pi-mainnet-indexer/index.ts
       - name: Production build
         run: npm run build
