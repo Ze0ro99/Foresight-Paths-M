@@ -59,7 +59,7 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
 });
 
 test('existing Worker session secrets are detected by name and only created when absent', () => {
-  assert.match(workflow, /wrangler secret list --name foresight-paths-mainnet-backup --format json/);
+  assert.match(workflow, /wrangler secret list --config wrangler\.mainnet-backup\.jsonc --name foresight-paths-mainnet-backup --format json/);
   assert.match(workflow, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
   assert.match(secretSync, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
   assert.match(secretSync, /Existing Worker had no session secret/);
