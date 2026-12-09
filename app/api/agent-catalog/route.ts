@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export const dynamic = 'force-dynamic';
-
 const KINDS = new Set(['smart_contract_agent', 'smart_contract', 'ai_agent']);
 const SELECT = 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,price_pfos,testnet_enabled,mainnet_enabled';
+const CATALOG_CACHE_SECONDS = 60;
+const CATALOG_STALE_SECONDS = 300;
 
 export async function GET(request: NextRequest) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
@@ -35,7 +35,10 @@ export async function GET(request: NextRequest) {
         Accept: 'application/json',
         Prefer: 'count=exact',
       },
-      cache: 'no-store',
+      // Catalogue templates are public, immutable draft blueprints. Cache each
+      // bounded query independently so repeated page loads do not re-scan the
+      // 30k-row source table. The cache key includes the full PostgREST URL.
+      next: { revalidate: CATALOG_CACHE_SECONDS, tags: ['agent-catalog'] },
       signal: AbortSignal.timeout(7000),
     });
     if (!response.ok) return NextResponse.json({ ok: false, error: 'The catalogue could not be loaded.' }, { status: 503 });
@@ -43,6 +46,7 @@ export async function GET(request: NextRequest) {
     if (!Array.isArray(rows)) return NextResponse.json({ ok: false, error: 'The catalogue returned an invalid response.' }, { status: 502 });
     const contentRange = response.headers.get('content-range') || '';
     const total = Number(contentRange.split('/')[1]);
+    const cacheControl = `public, max-age=0, s-maxage=${CATALOG_CACHE_SECONDS}, stale-while-revalidate=${CATALOG_STALE_SECONDS}`;
     return NextResponse.json({
       ok: true,
       items: rows,
@@ -51,7 +55,10 @@ export async function GET(request: NextRequest) {
       offset,
       nextOffset: rows.length === limit ? offset + limit : null,
       execution: { testnet: false, mainnet: false, mode: 'draft_only' },
-    }, { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } });
+    }, { headers: {
+      'Cache-Control': cacheControl,
+      'Vercel-CDN-Cache-Control': `public, s-maxage=${CATALOG_CACHE_SECONDS}, stale-while-revalidate=${CATALOG_STALE_SECONDS}`,
+    } });
   } catch {
     return NextResponse.json({ ok: false, error: 'The catalogue service timed out.' }, { status: 504 });
   }
