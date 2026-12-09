@@ -1,11 +1,23 @@
+import { buildLocalSeedPreview } from '@/lib/agent-catalog-fallback.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 
 const KINDS = new Set(['smart_contract_agent', 'smart_contract', 'ai_agent']);
 const SELECT = 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,price_pfos,testnet_enabled,mainnet_enabled';
-const CATALOG_CACHE_SECONDS = 60;
-const CATALOG_STALE_SECONDS = 300;
+// The seeded public catalogue is immutable draft content. Longer shared-cache
+// windows reduce Supabase load during incidents while keeping the UI responsive.
+const CATALOG_CACHE_SECONDS = 600;
+const CATALOG_STALE_SECONDS = 3600;
 const CATALOG_KIND_CAPACITY = 10_000;
 const CATALOG_TOTAL_CAPACITY = 30_000;
+const UPSTREAM_TIMEOUT_MS = 3500;
+
+function localSeedPreviewResponse(kind: string, query: string, limit: number, offset: number) {
+  const fallback = buildLocalSeedPreview({ kind, query, limit, offset });
+  return NextResponse.json(fallback, { headers: {
+    'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600',
+    'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=600',
+  } });
+}
 
 export async function GET(request: NextRequest) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
@@ -32,23 +44,22 @@ export async function GET(request: NextRequest) {
 
   try {
     const response = await fetch(url, {
-      headers: {
-        apikey: key,
-        Accept: 'application/json',
-      },
-      // Catalogue templates are generated, public draft blueprints. Cache each
-      // bounded query independently. Avoid Prefer: count=exact: it forces a
-      // full matching-row count on every cache miss, even for a one-row page.
+      headers: { apikey: key, Accept: 'application/json' },
+      // Avoid Prefer: count=exact; it forces a full matching-row count on
+      // each cache miss. Extended cache windows reduce load during DB pressure.
       next: { revalidate: CATALOG_CACHE_SECONDS, tags: ['agent-catalog'] },
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    if (!response.ok) return NextResponse.json({ ok: false, error: 'The catalogue could not be loaded.' }, { status: 503 });
+    if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) {
+        return localSeedPreviewResponse(kind, query, limit, offset);
+      }
+      return NextResponse.json({ ok: false, error: 'The catalogue could not be loaded.' }, { status: 503 });
+    }
+
     const rows = await response.json();
     if (!Array.isArray(rows)) return NextResponse.json({ ok: false, error: 'The catalogue returned an invalid response.' }, { status: 502 });
 
-    // The seed migration creates exactly 10,000 templates per kind. Search
-    // filters can reduce that result set, so do not advertise an exact count
-    // for text searches. Pagination uses hasMore instead of requiring a count.
     const total = query ? null : kind ? CATALOG_KIND_CAPACITY : CATALOG_TOTAL_CAPACITY;
     const hasMore = rows.length === limit && (total === null || offset + rows.length < total);
     const cacheControl = `public, max-age=0, s-maxage=${CATALOG_CACHE_SECONDS}, stale-while-revalidate=${CATALOG_STALE_SECONDS}`;
@@ -61,12 +72,17 @@ export async function GET(request: NextRequest) {
       limit,
       offset,
       nextOffset: hasMore ? offset + rows.length : null,
+      source: 'supabase',
+      writeAvailable: true,
       execution: { testnet: false, mainnet: false, mode: 'draft_only' },
     }, { headers: {
       'Cache-Control': cacheControl,
       'Vercel-CDN-Cache-Control': `public, s-maxage=${CATALOG_CACHE_SECONDS}, stale-while-revalidate=${CATALOG_STALE_SECONDS}`,
     } });
   } catch {
-    return NextResponse.json({ ok: false, error: 'The catalogue service timed out.' }, { status: 504 });
+    // The generated seed metadata is deterministic and never includes an
+    // invented database UUID. It keeps browsing available but all write paths
+    // stay disabled until a live Supabase catalogue response is restored.
+    return localSeedPreviewResponse(kind, query, limit, offset);
   }
 }

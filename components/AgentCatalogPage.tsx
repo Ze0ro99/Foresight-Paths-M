@@ -7,7 +7,7 @@ import { initializePiSdk } from '@/lib/pi-sdk-client';
 import { createCatalogBundle, parseCatalogBundle } from '@/lib/catalog-bundle.mjs';
 
 type CatalogItem = {
-  id: string; catalog_key: string; catalog_kind: string; ordinal: number; category: string;
+  id: string | null; catalog_key: string; catalog_kind: string; ordinal: number; category: string;
   title: string; description: string; use_cases: string[]; estimated_compute_units: number;
   compute_tier: string; pricing_status: string; price_pfos: string | null;
   testnet_enabled: boolean; mainnet_enabled: boolean;
@@ -29,10 +29,11 @@ export default function AgentCatalogPage() {
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [readOnlyPreview, setReadOnlyPreview] = useState(false);
   const catalogBundleInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (reset = false) => {
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setNotice('');
     const nextOffset = reset ? 0 : offsetRef.current;
     try {
       const params = new URLSearchParams({ limit: '24', offset: String(nextOffset) });
@@ -42,11 +43,13 @@ export default function AgentCatalogPage() {
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Catalogue unavailable');
       setItems(current => reset ? data.items : [...current, ...data.items]);
+      setReadOnlyPreview(data.writeAvailable === false || data.source === 'local_seed_preview');
+      setNotice(data.source === 'local_seed_preview' ? (data.message || 'Read-only catalogue preview. Saving and importing are temporarily unavailable.') : '');
       setTotal(data.total);
       setHasMore(data.hasMore === true);
       offsetRef.current = nextOffset + data.items.length;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Catalogue unavailable');
+      setError(cause instanceof Error ? cause.message : 'Catalogue unavailable. Please try again.');
     } finally { setLoading(false); }
   }, [kind, searchQuery]);
 
@@ -87,6 +90,10 @@ export default function AgentCatalogPage() {
   }
 
   async function saveDraft(item: CatalogItem) {
+    if (readOnlyPreview || !item.id) {
+      setError('Saving is temporarily unavailable in read-only catalogue preview.');
+      return;
+    }
     setWorkingId(item.id); setError(''); setNotice('');
     try {
       await installCatalogDraft(item.id, item.catalog_key, item.catalog_kind, item.title);
@@ -97,6 +104,10 @@ export default function AgentCatalogPage() {
   }
 
   function exportBundle(item: CatalogItem) {
+    if (readOnlyPreview || !item.id) {
+      setError('Exporting a verified catalogue reference is temporarily unavailable in read-only preview.');
+      return;
+    }
     try {
       const bundle = createCatalogBundle(item);
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -146,16 +157,16 @@ export default function AgentCatalogPage() {
         <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Blueprint library · 30,000 draft items</p>
         <h1 className="text-3xl font-semibold sm:text-4xl">Agent & Contract Catalogue</h1>
-        <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. Save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
+        <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. When the live catalogue is available, save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
       </header>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11111b] p-3">
+      {!readOnlyPreview && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11111b] p-3">
         <div>
           <p className="text-xs font-semibold text-white">Import a Foresight blueprint reference</p>
           <p className="mt-1 text-[10px] text-slate-400">Only catalog references from this Mainnet catalogue are accepted. Imported content remains a draft.</p>
         </div>
         <input ref={catalogBundleInputRef} type="file" accept=".json,application/json" className="sr-only" aria-label="Import blueprint JSON" onChange={(event) => void importBundle(event)} />
-        <button type="button" onClick={() => catalogBundleInputRef.current?.click()} disabled={workingId !== null} className="rounded-lg border border-violet-400/40 px-4 py-2 text-xs font-semibold text-violet-200 disabled:opacity-40">{workingId === 'import' ? 'Importing…' : 'Import JSON reference'}</button>
-      </div>
+        <button type="button" onClick={() => catalogBundleInputRef.current?.click()} disabled={workingId !== null || readOnlyPreview} className="rounded-lg border border-violet-400/40 px-4 py-2 text-xs font-semibold text-violet-200 disabled:opacity-40">{workingId === 'import' ? 'Importing…' : 'Import JSON reference'}</button>
+      </div>}
       <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#11111b] p-4 sm:flex-row">
         <label className="flex-1 space-y-1 text-xs text-slate-400">
           Search blueprint
@@ -170,11 +181,11 @@ export default function AgentCatalogPage() {
         <button onClick={handleSearch} disabled={loading} className="self-end rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? 'Loading…' : 'Search'}</button>
       </div>
       {notice && <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
-      {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
-      <p className="text-xs text-slate-400">{total === null ? 'Filtered blueprint results' : total.toLocaleString() + (kind === 'all' ? ' blueprint draft capacity' : ' blueprint draft capacity for this type')} · showing {items.length}</p>
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200"><span>{error}</span><button type="button" onClick={() => void load(true)} disabled={loading} className="rounded-lg border border-rose-300/30 px-3 py-2 text-xs font-semibold hover:bg-rose-900/30 disabled:opacity-50">{loading ? 'Retrying…' : 'Try again'}</button></div>}
+      <p className="text-xs text-slate-400">{readOnlyPreview ? 'Generated blueprint preview (read-only)' : total === null ? 'Filtered blueprint results' : total.toLocaleString() + (kind === 'all' ? ' blueprint draft capacity' : ' blueprint draft capacity for this type')} · showing {items.length}</p>
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {items.map(item => (
-          <article key={item.id} className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#11111b] p-5">
+          <article key={item.id || item.catalog_key} className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#11111b] p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-violet-950/70 px-2 py-1 text-[10px] text-violet-200">{KIND_LABELS[item.catalog_kind] || item.catalog_kind}</span>
               <span className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-400">{item.category.replaceAll('_',' ')}</span>
@@ -186,14 +197,15 @@ export default function AgentCatalogPage() {
             <div className="mt-auto space-y-2">
               <p className="text-xs text-amber-300">Price awaiting owner approval · draft only</p>
               <p className="text-[10px] text-slate-500">Testnet disabled · Mainnet disabled</p>
-              <div className="grid grid-cols-2 gap-2">
+              {!readOnlyPreview && <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => void saveDraft(item)} disabled={workingId !== null} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-950/30 disabled:opacity-40">
                   {workingId === item.id ? 'Saving…' : 'Save draft with Pi'}
                 </button>
                 <button onClick={() => exportBundle(item)} disabled={workingId !== null} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5 disabled:opacity-40">
                   Export JSON reference
                 </button>
-              </div>
+              </div>}
+              {readOnlyPreview && <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/80">Read-only preview. Saving and verified reference export resume when the live catalogue service is available.</p>}
             </div>
           </article>
         ))}
