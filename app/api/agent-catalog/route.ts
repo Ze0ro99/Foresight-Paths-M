@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const url = new URL('/rest/v1/agent_catalog_templates', base);
   url.searchParams.set('select', SELECT);
   url.searchParams.set('catalog_status', 'eq.available_draft');
-  url.searchParams.set('order', 'estimated_compute_units.asc,ordinal.asc');
+  url.searchParams.set('order', 'catalog_kind.asc,category.asc,ordinal.asc');
   url.searchParams.set('limit', String(limit));
   url.searchParams.set('offset', String(offset));
   if (kind) url.searchParams.set('catalog_kind', 'eq.' + kind);
