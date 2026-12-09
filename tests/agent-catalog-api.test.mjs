@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { buildLocalSeedPreview } from '../lib/agent-catalog-fallback.mjs';
 
 test('catalogue pagination uses PostgREST limit and offset query parameters', async () => {
   const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
@@ -50,8 +51,6 @@ test('catalog draft imports revalidate template ID, key, kind and draft availabi
   assert.match(edge, /install_agent_catalog_template/);
 });
 
-
-import { buildLocalSeedPreview } from '../lib/agent-catalog-fallback.mjs';
 
 test('catalogue fallback reproduces the seeded order, search, pagination and safety flags', () => {
   const all = buildLocalSeedPreview({ limit: 1 });
