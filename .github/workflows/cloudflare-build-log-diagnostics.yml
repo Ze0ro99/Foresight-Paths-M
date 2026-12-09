@@ -1,0 +1,75 @@
+name: Cloudflare Preview Build Log Diagnostics (read-only)
+
+on:
+  push:
+    branches:
+      - diag/cloudflare-build-logs-20261209
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-build-log-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve Cloudflare build log metadata (read-only)
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BUILD_UUID: 53c20fe4-04e1-41fa-9f94-6cdc4c25b308
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/cloudflare-build-summary.md"
+          response="$RUNNER_TEMP/cloudflare-build-response.json"
+          : > "$summary"
+
+          if [[ -z "${CLOUDFLARE_ACCOUNT_ID:-}" || -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+            echo "Cloudflare account/token secrets are unavailable to this workflow." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 40 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Accept: application/json" \
+            -o "$response" -w '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs")"
+
+          echo "Cloudflare Builds API HTTP status: ${code}" >> "$summary"
+          if [[ "$code" != "200" ]]; then
+            message="$(jq -r '[.errors[]?.message // empty] | join("; ")' "$response" 2>/dev/null | head -c 500 || true)"
+            if [[ -n "$message" ]]; then
+              printf 'API response: %s\n' "$message" >> "$summary"
+            fi
+            if [[ "$code" == "401" || "$code" == "403" ]]; then
+              echo "The supplied token cannot read Workers Builds logs. Cloudflare documents that this API requires a user-owned token with Workers CI Read (or equivalent read permissions), not an account-owned API token." >> "$summary"
+            fi
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if ! jq -e '.success == true and (.result.lines | type == "array")' "$response" >/dev/null; then
+            echo "Cloudflare returned an unexpected log response shape; raw response was not printed." >> "$summary"
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          jq -r '
+            .result.lines[]?
+            | if type == "array" then (.[-1] | tostring) else tostring end
+          ' "$response" \
+            | grep -Ei 'error|failed|failure|warning|wrangler|open-next|opennext|npm ERR|not found|denied' \
+            | tail -n 80 \
+            | sed -E 's/(Bearer )[A-Za-z0-9._-]+/\1[REDACTED]/g; s/((api[_ -]?key|token|secret)[=: ]+)[^[:space:]]+/\1[REDACTED]/Ig' \
+            >> "$summary" || true
+
+          if [[ ! -s "$summary" ]]; then
+            echo "Build logs were retrieved, but no error/warning lines were found in the selected log page." >> "$summary"
+          fi
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$response" "$summary"
