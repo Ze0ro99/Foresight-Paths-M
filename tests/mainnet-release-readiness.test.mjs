@@ -28,3 +28,11 @@ test('package.json and package-lock.json share the same stable release version',
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
 });
+
+
+test('Pi Mainnet activity reads use a short bounded server-side cache', () => {
+  const route = readFileSync(new URL('app/api/pi/mainnet-activity/route.ts', root), 'utf8');
+  assert.ok(route.includes("next: { revalidate: 30 }"), 'cache reads for 30 seconds to reduce repeated Supabase load');
+  assert.ok(route.includes("fetchedAtUtc: new Date().toISOString()"), 'expose response fetch timestamp');
+  assert.ok(route.includes("Cache-Control': 'no-store") || route.includes("'Cache-Control': 'no-store'") || route.includes("'Cache-Control': 'no-store'"), 'keep client/CDN response private; server data cache is separate');
+});
