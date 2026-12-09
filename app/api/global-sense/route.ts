@@ -208,7 +208,7 @@ export async function GET() {
     : '';
 
   const responseStatus = status === 'unavailable' ? 503 : 200;
-  const cacheHeaders = responseStatus === 200
+  const cacheHeaders: Record<string, string> = responseStatus === 200
     ? {
         'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
         'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
