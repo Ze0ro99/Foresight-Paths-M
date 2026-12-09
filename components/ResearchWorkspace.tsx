@@ -69,7 +69,6 @@ export default function ResearchWorkspace() {
     () => { try { return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'; } catch { return true; } },
     () => true,
   );
-  const [isProMode, setIsProMode] = useState(false);
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [apiNotice, setApiNotice] = useState<string | null>(null);
@@ -246,12 +245,12 @@ export default function ResearchWorkspace() {
   );
 
   const mapPresentation = useMemo(
-    () => getMapPresentation(isProMode ? 'pro' : 'simple', {
+    () => getMapPresentation('simple', {
       events: localizedEvents,
       forecasts,
       geodesicArcs,
     }),
-    [isProMode, localizedEvents, forecasts, geodesicArcs]
+    [localizedEvents, forecasts, geodesicArcs]
   );
 
   const platformMatrix = useMemo(
@@ -676,15 +675,7 @@ export default function ResearchWorkspace() {
       <TopNav
         locale={locale}
         onChangeLocale={setStoredLocale}
-        probabilities={probabilities}
         onResetSelection={() => setSelectedItem(null)}
-        isProMode={isProMode}
-        onToggleProMode={() => {
-          setIsProMode((value) => !value);
-          setIsStreaming(false);
-          setSelectedItem(null);
-          setIsAddModalOpen(false);
-        }}
         onOpenAddEvent={() => setIsAddModalOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
         onOpenSubscription={() => setIsSubscriptionOpen(true)}
@@ -733,19 +724,7 @@ export default function ResearchWorkspace() {
         </div>
       </section>
 
-      {isProMode && (
-        <section
-          role="note"
-          aria-label={locale === 'ar' ? 'تنويه معاينة السيناريوهات' : 'Scenario preview notice'}
-          className="mx-4 mt-3 rounded-md border border-sky-300/20 bg-sky-300/[0.04] px-4 py-3 text-xs leading-relaxed text-sky-100/90 md:mx-6"
-        >
-          {locale === 'ar'
-            ? 'معاينة السيناريوهات المتقدمة: بعض المسارات مولّدة لأغراض الاستكشاف وليست تنبؤات مؤكدة أو نتائج موثقة. وضع Pro هنا وضع عرض تجريبي وليس استحقاق اشتراك مدفوع.'
-            : 'Advanced scenario preview: some pathways are illustrative and model-generated, not verified forecasts or guaranteed outcomes. Pro Mode is currently a presentation preview, not a paid subscription entitlement.'}
-        </section>
-      )}
-
-      {senseCoverageNote && (
+{senseCoverageNote && (
         <section
           aria-label={locale === 'ar' ? 'تغطية مصادر الرصد' : 'Global signal source coverage'}
           className="mx-4 mt-3 rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-white/70 md:mx-6"
@@ -768,7 +747,7 @@ export default function ResearchWorkspace() {
       <main id="global-intelligence">
         <FullScreenMapCanvas
           locale={locale}
-          isProMode={isProMode}
+          isProMode={false}
           events={mapPresentation.events}
           forecasts={mapPresentation.forecasts}
           geodesicArcs={mapPresentation.geodesicArcs}
