@@ -10,15 +10,16 @@ test('catalogue pagination uses PostgREST limit and offset query parameters', as
   assert.match(route, /offset\s*=\s*Math\.min\(30000/);
 });
 
-test('public draft catalogue reads use short Next Data Cache and stale CDN caching', async () => {
+test('public immutable draft catalogue uses extended Next Data Cache and stale CDN caching during DB pressure', async () => {
   const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(route, /export const dynamic\s*=\s*['"]force-dynamic['"]/);
   assert.match(route, /next:\s*\{\s*revalidate:\s*CATALOG_CACHE_SECONDS,\s*tags:\s*\[['"]agent-catalog['"]\]\s*\}/);
   assert.doesNotMatch(route, /cache:\s*['"]no-store['"]/);
   assert.match(route, /Vercel-CDN-Cache-Control/);
   assert.match(route, /stale-while-revalidate=\$\{CATALOG_STALE_SECONDS\}/);
-  assert.match(route, /CATALOG_CACHE_SECONDS\s*=\s*60/);
-  assert.match(route, /CATALOG_STALE_SECONDS\s*=\s*300/);
+  assert.match(route, /CATALOG_CACHE_SECONDS\s*=\s*600/);
+  assert.match(route, /CATALOG_STALE_SECONDS\s*=\s*3600/);
+  assert.match(route, /draft content\. Longer shared-cache/);
 });
 
 test('catalogue page avoids exact counts and uses the already deployed composite order index', async () => {
