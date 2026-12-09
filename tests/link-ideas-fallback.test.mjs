@@ -84,8 +84,8 @@ test('missing Gemini credentials still return deterministic suggestions after au
   assert.match(deterministicBlock, /model: 'deterministic-fallback'/);
   assert.match(deterministicBlock, /mode: 'deterministic_fallback'/);
   const fallbackBlock = route.slice(fallback, client);
-  assert.match(fallbackBlock, /respondWithOpenRouterFallback\\(\\)/);
-  assert.match(fallbackBlock, /return deterministicFallback\\(\\)/);
+  assert.match(fallbackBlock, /respondWithOpenRouterFallback\(\)/);
+  assert.match(fallbackBlock, /return deterministicFallback\(\)/);
   assert.doesNotMatch(fallbackBlock, /new GoogleGenAI|generateGeminiContentWithFallback/);
   assert.match(route.slice(0, fallback), /getPiMonthlyEntitlement/);
   assert.match(route.slice(0, fallback), /consumeIdeaSlot/);
