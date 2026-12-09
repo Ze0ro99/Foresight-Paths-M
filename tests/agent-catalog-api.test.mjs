@@ -53,15 +53,21 @@ test('catalog draft imports revalidate template ID, key, kind and draft availabi
 test('catalogue has a deterministic browse-only fallback when Supabase is unavailable', async () => {
   const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
   const page = await readFile(new URL('../components/AgentCatalogPage.tsx', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../supabase/migrations/20261205120000_agent_catalog_hermes_rewards.sql', import.meta.url), 'utf8');
   assert.match(route, /function buildLocalSeedPreview/);
   assert.match(route, /source: 'local_seed_preview'/);
   assert.match(route, /writeAvailable: false/);
   assert.match(route, /id: null/);
   assert.match(route, /UPSTREAM_TIMEOUT_MS = 3500/);
   assert.match(route, /response\.status === 429 \|\| response\.status >= 500/);
-  assert.match(route, /from kinds k[\s\S]*?categories c[\s\S]*?generate_series/);
+  assert.match(route, /catalog_kind: entry\.kind/);
   assert.match(route, /estimated_compute_units: computeUnits/);
+  assert.match(schema, /generate_series\(1, 10000\)/);
+  assert.match(schema, /10,000 of each kind = 30,000 deterministic draft templates/);
   assert.match(page, /readOnlyPreview/);
   assert.match(page, /item\.id \|\| item\.catalog_key/);
+  assert.match(page, /!readOnlyPreview && <div className="grid grid-cols-2 gap-2">/);
+  assert.match(page, /!readOnlyPreview && <div className="flex flex-wrap items-center/);
   assert.match(page, /Saving and verified reference export resume when the live catalogue service is available/);
+  assert.match(page, /Try again/);
 });
