@@ -44,6 +44,8 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes("github.head_ref == 'feat/pfo-governance-pq-activation'"));
   assert.ok(workflow.includes("github.head_ref == 'feat/pfo-workspace-economics-panel'"));
   assert.ok(workflow.includes("github.head_ref == 'chore/release-2.0.18'"));
+  assert.ok(workflow.includes("github.head_ref == 'feat/neural-4d-local-webgl-v2.0.20'"));
+  assert.ok(workflow.includes('"${PULL_REQUEST_HEAD_REF}" != "feat/neural-4d-local-webgl-v2.0.20"'));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}"));
   assert.ok(workflow.includes("PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}"));
   assert.ok(workflow.includes('DEPLOYMENT_TARGET="preview"'));
@@ -61,6 +63,27 @@ test('main production deployment is triggered by successful CI completion, not d
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
   assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
   assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
+});
+
+test('protected Preview smoke checks the 4D command center and read-only Pi readiness without invoking refresh or payment flows', () => {
+  const start = workflow.indexOf('      - name: Smoke-test staged Preview through Vercel protection (read-only)');
+  const end = workflow.indexOf('      - name: Smoke-test staged Production deployment before promotion', start);
+  assert.ok(start >= 0 && end > start);
+  const smoke = workflow.slice(start, end);
+  assert.ok(smoke.includes('vercel curl "${path}" --deployment "${DEPLOYMENT_URL}"'));
+  assert.ok(!smoke.includes('vercel curl "${DEPLOYMENT_URL}${path}"'));
+  assert.ok(smoke.includes('/portals/command-center'));
+  assert.ok(smoke.includes('4D Neural Engine'));
+  assert.ok(smoke.includes('/api/health'));
+  assert.ok(smoke.includes('/api/pi/feature-readiness'));
+  assert.ok(smoke.includes('/api/pi/mainnet-heartbeat'));
+  assert.ok(smoke.includes('read_only_simulation'));
+  assert.ok(smoke.includes('simulation_only'));
+  assert.ok(smoke.includes('agentWalletSigning'));
+  assert.ok(!smoke.includes('/api/news'));
+  assert.ok(!smoke.includes('/api/global-sense'));
+  assert.ok(!smoke.includes('GEMINI_API_KEY'));
+  assert.ok(!smoke.includes('payment-intent'));
 });
 
 test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only', () => {

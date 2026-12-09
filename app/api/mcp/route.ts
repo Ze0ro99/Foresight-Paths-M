@@ -294,6 +294,121 @@ export async function POST(request: NextRequest) {
       }, responseProtocol);
     }
 
+    if (toolName === 'get_4d_observatory_snapshot') {
+      try {
+        const [overviewRows, activityRows, indexerRows, sourceRows] = await Promise.all([
+          readPublicDataset('pi_chain_network_overview', 'network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,indexer_last_synced_at,healthy_resources,total_resources', 'latest_ledger_sequence.desc', 1, {}),
+          readPublicDataset('pi_chain_activity_windows', 'window_key,window_started_at,operation_count,payment_count,claimable_created_count,claimable_claimed_count,native_payment_volume,unique_senders,unique_receivers,last_activity_at', 'window_started_at.desc', 3, {}),
+          readPublicDataset('pi_chain_indexer_status', 'resource,sync_status,last_synced_at,last_record_count,initial_window_seeded', 'resource.asc', 5, {}),
+          readPublicDataset('source_registry', 'source_key,display_name,source_type,enabled,last_success_at,coverage_note', 'source_type.asc', 30, { enabled: 'eq.true' }),
+        ]);
+        const safeInteger = (value: unknown): number | null => {
+          if (value === null || value === undefined || value === '') return null;
+          const number = typeof value === 'number'
+            ? value
+            : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Number.NaN;
+          return Number.isSafeInteger(number) ? number : null;
+        };
+        const overview = overviewRows[0] || null;
+        const lastSyncedAt = overview?.indexer_last_synced_at || null;
+        const syncTime = typeof lastSyncedAt === 'string' ? Date.parse(lastSyncedAt) : Number.NaN;
+        const indexerAgeSeconds = Number.isFinite(syncTime) ? Math.floor((Date.now() - syncTime) / 1000) : null;
+        const healthyResources = safeInteger(overview?.healthy_resources) ?? 0;
+        const totalResources = safeInteger(overview?.total_resources) ?? 0;
+        const resourcesHealthy = Boolean(
+          overview && totalResources > 0 && healthyResources === totalResources &&
+          indexerRows.length === totalResources && indexerRows.every((row) => row.sync_status === 'healthy'),
+        );
+        const syncFresh = indexerAgeSeconds !== null && Number.isFinite(indexerAgeSeconds) && indexerAgeSeconds >= -30 && indexerAgeSeconds <= 180;
+        const indexStatus = resourcesHealthy && syncFresh ? 'live' : overview ? 'stale' : 'unavailable';
+        const safeSequence = safeInteger(overview?.latest_ledger_sequence);
+        const safeWindows = activityRows.map((row) => ({
+          window: row.window_key,
+          startedAt: row.window_started_at,
+          operations: safeInteger(row.operation_count) ?? 0,
+          payments: safeInteger(row.payment_count) ?? 0,
+          claimableCreated: safeInteger(row.claimable_created_count) ?? 0,
+          claimableClaimed: safeInteger(row.claimable_claimed_count) ?? 0,
+          nativePaymentVolumePi: String(row.native_payment_volume ?? '0'),
+          uniqueSenders: safeInteger(row.unique_senders) ?? 0,
+          uniqueReceivers: safeInteger(row.unique_receivers) ?? 0,
+          lastActivityAt: row.last_activity_at || null,
+        }));
+        return toolResult(body.id as string | number | null, {
+          schema: 'foresight.neural4d.snapshot.v1',
+          generatedAtUtc: new Date().toISOString(),
+          readOnly: true,
+          axes: {
+            x: { meaning: 'causal workflow stages, not proof of causation', stages: ['DETECTION', 'AUDIT', 'INVESTIGATION_ACH', 'SOLUTION_DRAFT'] },
+            y: { meaning: 'bounded priority and heuristic risk; raw source values must be reviewed', metricAvailability: 'browser_derived_only' },
+            z: { meaning: 'epistemic and evidence layers', layers: ['documented', 'disputed', 'symbolic'] },
+            t: { meaning: 'network and observation time', heartbeatSource: 'Pi Mainnet indexed ledger plus browser elapsed time' },
+          },
+          pipeline: [
+            { stage: 'DETECTION', input: 'source registry, public news, hazards, and aggregate Pi activity' },
+            { stage: 'AUDIT', input: 'source freshness and documented/disputed/symbolic evidence labels' },
+            { stage: 'INVESTIGATION_ACH', input: 'competing hypotheses require human evidence review' },
+            { stage: 'SOLUTION_DRAFT', output: 'local agent and Soroban concept drafts only' },
+          ],
+          sources: sourceRows.map((row) => ({
+            key: row.source_key,
+            name: row.display_name,
+            type: row.source_type,
+            enabled: row.enabled === true,
+            lastSuccessAt: row.last_success_at || null,
+            coverageNote: typeof row.coverage_note === 'string' ? row.coverage_note.slice(0, 500) : null,
+          })),
+          piMainnet: {
+            network: overview?.network || 'Pi Mainnet',
+            status: indexStatus,
+            protocolVersion: safeInteger(overview?.protocol_version),
+            latestLedgerSequence: safeSequence,
+            latestLedgerClosedAt: overview?.latest_ledger_closed_at || null,
+            indexerSyncedAt: lastSyncedAt,
+            indexerAgeSeconds,
+            healthyResources,
+            totalResources,
+            indexerResources: indexerRows.map((row) => ({
+              resource: row.resource,
+              status: row.sync_status,
+              lastSyncedAt: row.last_synced_at,
+              recordsInLastSync: safeInteger(row.last_record_count) ?? 0,
+              initialWindowSeeded: row.initial_window_seeded === true,
+            })),
+            transactions24h: safeInteger(overview?.transactions_24h),
+            successfulTransactions24h: safeInteger(overview?.successful_transactions_24h),
+            operations24h: safeInteger(overview?.operations_24h),
+            nativePaymentVolume24hPi: String(overview?.native_payment_volume_24h ?? '0'),
+            activityWindows: safeWindows,
+            pulseMeasurement: 'requires two healthy samples with a positive ledger-sequence and timestamp delta',
+          },
+          derivedIndicators: {
+            phiPi: { value: null, availability: 'browser_derived_only', unit: 'radians_0_to_pi' },
+            entropyHpi: { value: null, availability: 'browser_derived_only', unit: 'normalized_0_to_1' },
+            rNext: { value: null, availability: 'browser_derived_only', unit: 'heuristic_fraction_0_to_1' },
+            note: 'The public MCP snapshot does not invent client-calculated indicators. Request the local JSON snapshot for the exact browser calculation and evidence set.',
+          },
+          hermes: {
+            integration: 'optional device-local SoloHost runtime',
+            pairingStatus: 'private_to_authenticated_pioneer',
+            availableToPublicMcp: false,
+            remoteExecution: false,
+            modelLocation: 'configured_by_device_operator',
+          },
+          safety: {
+            agentOutput: 'draft_only',
+            sorobanOutput: 'concept_only',
+            walletSigning: false,
+            payments: false,
+            contractDeployment: false,
+            autonomousExternalActions: false,
+          },
+        }, responseProtocol);
+      } catch {
+        return toolError(body.id as string | number | null, 'The aggregate 4D observatory snapshot is temporarily unavailable.', responseProtocol);
+      }
+    }
+
     const dataset = DATASETS[toolName as keyof typeof DATASETS];
     if (!dataset) {
       return json(createMcpJsonRpcError(body.id as string | number | null, -32602, 'Unknown read-only tool.'), 400, responseProtocol);

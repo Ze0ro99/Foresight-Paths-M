@@ -6,6 +6,7 @@ export const MCP_PROTOCOL_VERSION = '2025-11-25';
 export const MCP_SERVER_NAME = 'foresight-paths-mainnet';
 
 export const REQUIRED_READ_ONLY_TOOLS = Object.freeze([
+  'get_4d_observatory_snapshot',
   'get_global_news',
   'get_active_hazards',
   'get_risk_assessments',
@@ -143,7 +144,7 @@ export async function runMcpSmoke({
     new Set(names).size !== REQUIRED_READ_ONLY_TOOLS.length ||
     REQUIRED_READ_ONLY_TOOLS.some((name) => !names.includes(name))
   ) {
-    throw new Error('MCP tool catalogue differs from the expected eight-tool read-only allowlist.');
+    throw new Error('MCP tool catalogue differs from the expected nine-tool read-only allowlist.');
   }
   if (tools.some((tool) =>
     tool?.annotations?.readOnlyHint !== true ||
@@ -172,12 +173,31 @@ export async function runMcpSmoke({
     throw new Error('MCP source-status tool returned an unexpected data shape.');
   }
 
+  const snapshotResponse = await postJson(fetchImpl, target, {
+    jsonrpc: '2.0',
+    id: 'foresight-smoke-4d-snapshot',
+    method: 'tools/call',
+    params: { name: 'get_4d_observatory_snapshot', arguments: {} },
+  }, MCP_PROTOCOL_VERSION);
+  const snapshotPayload = await readJsonResponse(snapshotResponse, 'MCP 4D observatory tool');
+  const snapshotResult = requireJsonRpcResult(snapshotPayload, 'MCP 4D observatory tool');
+  const snapshot = snapshotResult.structuredContent?.data;
+  if (
+    snapshotResult.isError === true ||
+    snapshot?.schema !== 'foresight.neural4d.snapshot.v1' ||
+    snapshot?.safety?.walletSigning !== false ||
+    snapshot?.hermes?.availableToPublicMcp !== false
+  ) {
+    throw new Error('MCP 4D observatory tool returned an unexpected or unsafe snapshot.');
+  }
+
   return {
     ok: true,
     endpoint: new URL(target).origin + new URL(target).pathname,
     protocolVersion: initializeResult.protocolVersion,
     server: initializeResult.serverInfo.name,
     toolCount: tools.length,
+    observatorySnapshotSchema: snapshot.schema,
     sourceStatusRecords: data.records.length,
     checkedAt: new Date().toISOString(),
   };

@@ -733,3 +733,9 @@ grant execute on function public.refresh_agent_marketplace_sale_price(uuid) to s
 grant execute on function public.set_agent_marketplace_sale_pricing(text,uuid,boolean,text,bigint) to service_role;
 grant execute on function public.publish_agent_marketplace_listing_with_pricing(text,uuid,text,text,text,jsonb,text,text,text,text,bigint,integer,boolean,text,bigint) to service_role;
 grant execute on function public.process_marketplace_sale(text,text,uuid,uuid) to service_role;
+
+
+-- Trigger-only SECURITY DEFINER functions must not be callable as PostgREST RPCs.
+-- PostgreSQL continues to invoke them through their owning table triggers.
+revoke all on function public.invalidate_creator_asset_on_agent_snapshot_change() from public, anon, authenticated;
+revoke all on function public.disable_agent_sale_on_transfer_consent_revocation() from public, anon, authenticated;

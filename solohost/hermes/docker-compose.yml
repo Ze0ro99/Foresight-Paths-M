@@ -107,6 +107,7 @@ services:
             "connect_timeout": 15,
             "tools": {
                 "include": [
+                    "get_4d_observatory_snapshot",
                     "get_global_news",
                     "get_active_hazards",
                     "get_risk_assessments",
@@ -124,7 +125,7 @@ services:
         # A failed refresh leaves the last known local copy in place.
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        skill_revision = "3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665"
+        skill_revision = "f1bccbbf84a868664e8ffbf18c36f1e09b43ea9f3f2babd233b0f6bcc45cdd18"
         skill_specs = [
             ("foresight-agent-builder", "Foresight Paths Agent Builder"),
             ("foresight-skill-authoring", "Foresight Skill Authoring"),

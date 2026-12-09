@@ -119,7 +119,7 @@ jobs:
 
       - name: Install pinned Cloudflare tools and Vercel CLI
         if: steps.credentials.outputs.ready == 'true'
-        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 vercel@latest
+        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@1.20.19 wrangler@4.171.1 vercel@latest
 
       - name: Authenticate to Vercel and pull Mainnet Production environment
         if: steps.credentials.outputs.ready == 'true'

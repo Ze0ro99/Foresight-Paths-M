@@ -2,12 +2,16 @@ name: Refresh dependency lockfile
 
 on:
   push:
-    branches: [feat/mainnet-independent-foundation, fix/mainnet-feature-readiness-smoke-gates, feat/supabase-auth-current-mainnet]
+    branches: [feat/mainnet-independent-foundation, fix/mainnet-feature-readiness-smoke-gates, feat/supabase-auth-current-mainnet, feat/neural-4d-local-webgl-v2.0.20]
     paths:
       - package.json
 
 permissions:
   contents: write
+
+concurrency:
+  group: deps-lock-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   refresh-lockfile:
@@ -42,4 +46,6 @@ jobs:
           git add package-lock.json
           git commit -m "chore: refresh lockfile for patched dependencies"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags origin "refs/heads/${GITHUB_REF_NAME}"
+          git rebase FETCH_HEAD
           git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
