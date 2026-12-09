@@ -7,6 +7,8 @@ const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', im
 test('public Mainnet observatory reads use a short shared Next.js data-cache TTL', () => {
   assert.match(route, /next:\s*\{\s*revalidate:\s*PI_MAINNET_DATA_CACHE_TTL_SECONDS/);
   assert.match(route, /Vercel-CDN-Cache-Control/);
+  assert.doesNotMatch(route, /export const dynamic = 'force-dynamic'/);
+  assert.doesNotMatch(route, /export const revalidate = 0/);
   assert.match(route, /Cache-Control': sharedCacheControl/);
   assert.doesNotMatch(route, /cache:\s*'no-store'/);
 });
