@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const KINDS = new Set(['smart_contract_agent', 'smart_contract', 'ai_agent']);
 const SELECT = 'id,catalog_key,catalog_kind,ordinal,category,title,description,use_cases,estimated_compute_units,compute_tier,pricing_status,price_pfos,testnet_enabled,mainnet_enabled';
-const CATALOG_CACHE_SECONDS = 60;
-const CATALOG_STALE_SECONDS = 300;
+// The seeded public catalogue is immutable draft content. Longer shared-cache
+// windows reduce Supabase load during incidents while keeping the UI responsive.
+const CATALOG_CACHE_SECONDS = 600;
+const CATALOG_STALE_SECONDS = 3600;
 const CATALOG_KIND_CAPACITY = 10_000;
 const CATALOG_TOTAL_CAPACITY = 30_000;
 
@@ -36,9 +38,9 @@ export async function GET(request: NextRequest) {
         apikey: key,
         Accept: 'application/json',
       },
-      // Catalogue templates are generated, public draft blueprints. Cache each
-      // bounded query independently. Avoid Prefer: count=exact: it forces a
-      // full matching-row count on every cache miss, even for a one-row page.
+      // Avoid Prefer: count=exact; it forces a full matching-row count on
+      // each cache miss. Longer revalidation and CDN TTLs help during DB
+      // pressure; stale content is allowed for up to one hour after expiry.
       next: { revalidate: CATALOG_CACHE_SECONDS, tags: ['agent-catalog'] },
       signal: AbortSignal.timeout(7000),
     });
