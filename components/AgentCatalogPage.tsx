@@ -49,7 +49,6 @@ export default function AgentCatalogPage() {
       setHasMore(data.hasMore === true);
       offsetRef.current = nextOffset + data.items.length;
     } catch (cause) {
-      setReadOnlyPreview(false);
       setError(cause instanceof Error ? cause.message : 'Catalogue unavailable. Please try again.');
     } finally { setLoading(false); }
   }, [kind, searchQuery]);
@@ -158,7 +157,7 @@ export default function AgentCatalogPage() {
         <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Blueprint library · 30,000 draft items</p>
         <h1 className="text-3xl font-semibold sm:text-4xl">Agent & Contract Catalogue</h1>
-        <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. Save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
+        <p className="max-w-3xl text-sm leading-6 text-slate-300">Explore reusable smart-contract agent plans, Soroban contract scaffolds, and defensive AI-agent blueprints. When the live catalogue is available, save any item as a Pi UID-bound private draft. No network execution, deployment, signing, Pi transfer, or PFO charge is enabled.</p>
       </header>
       {!readOnlyPreview && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11111b] p-3">
         <div>
@@ -182,7 +181,7 @@ export default function AgentCatalogPage() {
         <button onClick={handleSearch} disabled={loading} className="self-end rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? 'Loading…' : 'Search'}</button>
       </div>
       {notice && <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
-      {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200"><span>{error}</span><button type="button" onClick={() => void load(true)} disabled={loading} className="rounded-lg border border-rose-300/30 px-3 py-2 text-xs font-semibold hover:bg-rose-900/30 disabled:opacity-50">{loading ? 'Retrying…' : 'Try again'}</button></div>}
       <p className="text-xs text-slate-400">{readOnlyPreview ? 'Generated blueprint preview (read-only)' : total === null ? 'Filtered blueprint results' : total.toLocaleString() + (kind === 'all' ? ' blueprint draft capacity' : ' blueprint draft capacity for this type')} · showing {items.length}</p>
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {items.map(item => (
