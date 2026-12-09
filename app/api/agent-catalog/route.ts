@@ -83,6 +83,6 @@ export async function GET(request: NextRequest) {
     // The generated seed metadata is deterministic and never includes an
     // invented database UUID. It keeps browsing available but all write paths
     // stay disabled until a live Supabase catalogue response is restored.
-    return buildLocalSeedPreview(kind, query, limit, offset);
+    return localSeedPreviewResponse(kind, query, limit, offset);
   }
 }
