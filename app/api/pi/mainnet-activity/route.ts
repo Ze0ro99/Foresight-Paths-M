@@ -13,7 +13,7 @@ const TABLES = {
 };
 async function readTable<T>(base: string, key: string, path: string): Promise<T[]> {
   const response = await fetch(`${base}/rest/v1/${path}`, {
-    headers: { apikey: key, Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(7000),
+    headers: { apikey: key, Accept: 'application/json' }, next: { revalidate: 30 }, signal: AbortSignal.timeout(7000 },
   });
   if (!response.ok) throw new Error('SUPABASE_READ_' + response.status);
   const value: unknown = await response.json();
