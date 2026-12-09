@@ -22,11 +22,13 @@ test('AI roadmap only sends bounded passive metadata, never full URLs or fetched
   assert.doesNotMatch(route, /fetch\(scanSummary\.finalUrl|fetch\(report\.finalUrl/);
 });
 
-test('Gemini roadmap returns the deterministic fallback for provider errors and empty responses', async () => {
+test('Gemini roadmap tries the configured free provider and then deterministic fallback for provider errors and empty responses', async () => {
   const route = await read('../app/api/links/ideas/route.ts');
   assert.match(route, /buildDeterministicProjectRoadmap\(scanSummary, locale\)/);
-  assert.match(route, /Gemini returned an empty roadmap; deterministic fallback returned/);
-  assert.match(route, /Gemini project roadmap failed; deterministic fallback returned/);
+  assert.match(route, /Gemini returned an empty roadmap response/);
+  assert.match(route, /Gemini project roadmap failed; trying configured free fallback/);
+  assert.match(route, /respondWithOpenRouterFallback\(\)/);
+  assert.match(route, /return deterministicFallback\(\)/);
   assert.match(route, /mode: 'deterministic_fallback'/);
   assert.doesNotMatch(route, /Gemini returned an empty recommendation\.'\s*\},\s*502/);
 });

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
 import { buildAiAnalysisQuality } from '@/lib/ai-analysis-quality.mjs';
+import { generateOpenRouterFallback, getOpenRouterFallbackConfig, isValidEventAnalysisPayload } from '@/lib/openrouter-fallback.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
@@ -236,20 +237,7 @@ export async function POST(req: NextRequest) {
   };
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    console.warn('Gemini key unavailable; deterministic event analysis fallback returned');
-    return await respondWithDeterministicFallback();
-  }
-
   const model = getGeminiModel();
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
 
   const contextSummary = JSON.stringify(contextEvents.map((event) => ({
     sequence: event.sequence,
@@ -307,6 +295,68 @@ ${mathContext || '{}'}
 </UNTRUSTED_CLIENT_MATH_JSON>
 
 Separate the supplied input from your own inferences and uncertainties. Do not claim any client-provided source, timestamp, metric, or location was independently verified. Do not invent sources or citations. Return the full structured JSON analysis written strictly in ${targetLanguage}.`;
+
+  const respondWithOpenRouterFallback = async () => {
+    const config = getOpenRouterFallbackConfig();
+    if (!config) return null;
+    try {
+      const generation = await generateOpenRouterFallback({
+        ...config,
+        systemInstruction,
+        prompt: targetPrompt,
+        timeoutMs: 8000,
+      });
+      let analysis: Record<string, unknown>;
+      try {
+        analysis = JSON.parse(generation.text) as Record<string, unknown>;
+      } catch {
+        throw new Error('OPENROUTER_INVALID_JSON');
+      }
+      if (!isValidEventAnalysisPayload(analysis)) throw new Error('OPENROUTER_INVALID_ANALYSIS');
+
+      const analysisQuality = buildAiAnalysisQuality(analysis.evidenceAssessment, {
+        model: generation.model,
+        generatedAtUtc: new Date().toISOString(),
+        source: body.event ? { sourceName: body.event.sourceName, timestamp: body.event.timestamp } : null,
+      });
+      let history = { saved: false, generatedAt: null as string | null, expiresAt: null as string | null };
+      if (mode === 'analyze') {
+        try {
+          const saved = await persistPiAnalysisHistory({ uid: session.uid, mode, model: generation.model, rawBody, analysis });
+          history = { saved: saved.saved, generatedAt: saved.generatedAt ?? null, expiresAt: saved.expiresAt ?? null };
+        } catch {
+          // Optional history persistence must not discard a valid analysis.
+        }
+      }
+      return NextResponse.json({
+        analysis,
+        analysisQuality,
+        history,
+        mode: 'openrouter_free_fallback',
+        model: generation.model,
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (error) {
+      console.warn('OpenRouter free fallback unavailable', {
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+        httpStatus: error && typeof error === 'object' && 'status' in error
+          ? Number((error as { status?: unknown }).status) || null
+          : null,
+      });
+      return null;
+    }
+  };
+
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    const openRouterResponse = await respondWithOpenRouterFallback();
+    if (openRouterResponse) return openRouterResponse;
+    console.warn('Gemini key unavailable; deterministic event analysis fallback returned');
+    return await respondWithDeterministicFallback();
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
 
   try {
     const generation = await generateGeminiContentWithFallback(ai, {
@@ -516,6 +566,8 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
       errorName,
       httpStatus,
     });
+    const openRouterResponse = await respondWithOpenRouterFallback();
+    if (openRouterResponse) return openRouterResponse;
     return await respondWithDeterministicFallback();
   }
 }
