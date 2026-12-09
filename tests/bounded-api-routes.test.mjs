@@ -49,3 +49,16 @@ test('public health route exposes service states without environment or credenti
   assert.match(route, /x402Settlement: 'disabled'/);
   assert.doesNotMatch(route, /missingRequirements|supabaseServerKeyKind|PI_APP_SESSION_SECRET|PI_APP_VALIDATION_KEY/);
 });
+
+test('intelligence overview keeps upstream reads bounded and independent of the Next Data Cache', async () => {
+  const route = await read('../app/api/intelligence/overview/route.ts');
+  assert.match(route, /export const dynamic = 'force-dynamic'/);
+  assert.match(route, /export const maxDuration = 15/);
+  assert.match(route, /cache: 'no-store'/);
+  assert.match(route, /AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\)/);
+  assert.match(route, /const UPSTREAM_TIMEOUT_MS = 3500/);
+  assert.match(route, /const TABLE_DEADLINE_MS = 4500/);
+  assert.match(route, /function withTimeout/);
+  assert.match(route, /Promise\.allSettled/);
+  assert.match(route, /s-maxage=60, stale-while-revalidate=120/);
+});
