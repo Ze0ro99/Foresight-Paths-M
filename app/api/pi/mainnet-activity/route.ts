@@ -5,8 +5,6 @@ import {
   PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS,
 } from '@/lib/pi-mainnet-data-freshness.mjs';
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 const TABLES = {
   overview: 'pi_chain_network_overview?select=*',
