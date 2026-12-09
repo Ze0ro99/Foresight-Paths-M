@@ -67,7 +67,8 @@
       "PI_PAYMENTS_ENABLED": "false",
       "PI_PAYMENT_INTENT_LEDGER_READY": "false",
       "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
-      "PI_MAINNET_PAYMENTS_APPROVED": "false"
+      "PI_MAINNET_PAYMENTS_APPROVED": "false",
+      "NEXT_PUBLIC_SITE_URL": "https://preview.invalid"
     }
   }
 }
