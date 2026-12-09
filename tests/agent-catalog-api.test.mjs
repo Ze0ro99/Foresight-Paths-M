@@ -49,3 +49,19 @@ test('catalog draft imports revalidate template ID, key, kind and draft availabi
   assert.match(edge, /catalog_key !== catalogKey \|\| template\.data\.catalog_kind !== catalogKind/);
   assert.match(edge, /install_agent_catalog_template/);
 });
+
+test('catalogue has a deterministic browse-only fallback when Supabase is unavailable', async () => {
+  const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../components/AgentCatalogPage.tsx', import.meta.url), 'utf8');
+  assert.match(route, /function buildLocalSeedPreview/);
+  assert.match(route, /source: 'local_seed_preview'/);
+  assert.match(route, /writeAvailable: false/);
+  assert.match(route, /id: null/);
+  assert.match(route, /UPSTREAM_TIMEOUT_MS = 3500/);
+  assert.match(route, /response\.status === 429 \|\| response\.status >= 500/);
+  assert.match(route, /from kinds k[\s\S]*?categories c[\s\S]*?generate_series/);
+  assert.match(route, /estimated_compute_units: computeUnits/);
+  assert.match(page, /readOnlyPreview/);
+  assert.match(page, /item\.id \|\| item\.catalog_key/);
+  assert.match(page, /Saving and verified reference export resume when the live catalogue service is available/);
+});
