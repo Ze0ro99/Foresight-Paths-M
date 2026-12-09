@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
+// This endpoint is intentionally partial and read-only. Keep the serverless
+// execution bounded even if an upstream Supabase request stalls unexpectedly.
+export const maxDuration = 15;
 
 const TABLES = {
   sources: 'source_registry?select=source_key,display_name,source_type,enabled,last_success_at,coverage_note&enabled=eq.true&order=source_type.asc',
@@ -10,14 +13,33 @@ const TABLES = {
   risks: 'risk_assessments?select=id,title,summary,risk_score,confidence,evidence_class,generated_at,is_demo&order=generated_at.desc&limit=4',
 };
 
-async function readTable<T>(base: string, key: string, table: string): Promise<T[]> {
-  const response = await fetch(`${base}/rest/v1/${table}`, {
-    headers: { apikey: key, Accept: 'application/json' },
-    signal: AbortSignal.timeout(5000),
-    next: { revalidate: 60 },
+const UPSTREAM_TIMEOUT_MS = 3500;
+const TABLE_DEADLINE_MS = 4500;
+
+function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    task,
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Public data read timed out.')), timeoutMs);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
   });
-  if (!response.ok) throw new Error(`Supabase read failed: ${response.status}`);
-  return (await response.json()) as T[];
+}
+
+async function readTable<T>(base: string, key: string, table: string): Promise<T[]> {
+  return withTimeout((async () => {
+    const response = await fetch(`${base}/rest/v1/${table}`, {
+      headers: { apikey: key, Accept: 'application/json' },
+      // The route-level CDN cache below remains enabled. Disable the separate
+      // Next Data Cache here so an upstream cache fill cannot hold this route open.
+      cache: 'no-store',
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Supabase read failed: ${response.status}`);
+    return (await response.json()) as T[];
+  })(), TABLE_DEADLINE_MS);
 }
 
 export async function GET() {
@@ -38,9 +60,9 @@ export async function GET() {
   );
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
     if (entry.status === 'fulfilled') data[entry.value[0]] = entry.value[1];
-    else unavailable.push(Object.keys(TABLES)[entries.indexOf(entry)]);
+    else unavailable.push(Object.keys(TABLES)[index]);
   }
 
   return NextResponse.json(
