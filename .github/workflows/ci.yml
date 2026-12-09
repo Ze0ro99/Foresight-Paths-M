@@ -179,3 +179,16 @@ jobs:
             supabase/functions/pi-mainnet-indexer/index.ts
       - name: Production build
         run: npm run build
+
+      - name: Build Cloudflare Worker artifacts for Cloudflare config PRs
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/cloudflare-')
+        run: npm run build:cloudflare
+
+      - name: Verify Cloudflare Worker artifact outputs
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/cloudflare-')
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .open-next/worker.js
+          test -d .open-next/assets
+          test "$(find .open-next/assets -type f | wc -l)" -gt 0
