@@ -21,25 +21,22 @@ test('public draft catalogue reads use short Next Data Cache and stale CDN cachi
   assert.match(route, /CATALOG_STALE_SECONDS\s*=\s*300/);
 });
 
-test('catalogue page does not request exact counts and exposes bounded pagination metadata', async () => {
+test('catalogue page avoids exact counts and uses the already deployed composite order index', async () => {
   const route = await readFile(new URL('../app/api/agent-catalog/route.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../supabase/migrations/20261205120000_agent_catalog_hermes_rewards.sql', import.meta.url), 'utf8');
   assert.doesNotMatch(route, /Prefer:\s*['"]count=exact['"]/);
   assert.match(route, /CATALOG_KIND_CAPACITY\s*=\s*10_000/);
   assert.match(route, /CATALOG_TOTAL_CAPACITY\s*=\s*30_000/);
   assert.match(route, /totalKind:\s*total === null \? 'unknown_for_search' : 'seed_capacity'/);
   assert.match(route, /hasMore/);
   assert.match(route, /nextOffset:\s*hasMore \? offset \+ rows\.length : null/);
+  assert.match(route, /searchParams\.set\('order', 'catalog_kind\.asc,category\.asc,ordinal\.asc'\)/);
+  assert.match(schema, /create index if not exists agent_catalog_kind_category_idx\s+on public\.agent_catalog_templates\(catalog_kind, category, ordinal\)/i);
 });
 
-test('catalog query uses one compact partial index for both kind and all-types ordering', async () => {
-  const migration = await readFile(new URL('../supabase/migrations/20261209193000_agent_catalog_available_draft_order_indexes.sql', import.meta.url), 'utf8');
-  assert.match(migration, /set local lock_timeout = '5s'/i);
-  assert.match(migration, /set local statement_timeout = '60s'/i);
-  assert.match(migration, /agent_catalog_available_order_idx/);
-  assert.match(migration, /\(estimated_compute_units, ordinal\)/);
-  assert.match(migration, /include \(catalog_kind\)/i);
-  assert.match(migration, /where catalog_status = 'available_draft'/i);
-  assert.doesNotMatch(migration, /agent_catalog_available_kind_order_idx/);
+test('catalogue index reuse does not introduce another production migration', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261209193000_agent_catalog_available_draft_order_indexes.sql', import.meta.url), 'utf8').catch(() => '');
+  assert.equal(migration, '');
 });
 
 test('catalog draft imports revalidate template ID, key, kind and draft availability server-side', async () => {
