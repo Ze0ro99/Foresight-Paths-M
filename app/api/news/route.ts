@@ -16,7 +16,7 @@ function jsonResponse(payload: unknown, status = 200) {
   const cacheable = status === 200 &&
     typeof payload === 'object' && payload !== null &&
     (payload as { status?: unknown }).status !== 'unavailable';
-  const headers = cacheable
+  const headers: Record<string, string> = cacheable
     ? {
         'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
         'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
