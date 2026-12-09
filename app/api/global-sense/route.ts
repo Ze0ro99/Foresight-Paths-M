@@ -207,6 +207,14 @@ export async function GET() {
     ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS and ${cachedEonetCount} cached NASA EONET records are shown from prior observations. The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
     : '';
 
+  const responseStatus = status === 'unavailable' ? 503 : 200;
+  const cacheHeaders = responseStatus === 200
+    ? {
+        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      }
+    : { 'Cache-Control': 'no-store' };
+
   return NextResponse.json({
     status,
     dataMode,
@@ -232,5 +240,5 @@ export async function GET() {
       osintCount: 0,
     },
     signals,
-  }, { status: status === 'unavailable' ? 503 : 200, headers: { 'Cache-Control': 'no-store' } });
+  }, { status: responseStatus, headers: cacheHeaders });
 }
