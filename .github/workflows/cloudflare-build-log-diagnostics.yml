@@ -51,6 +51,7 @@ jobs:
             if [[ "$code" == "401" || "$code" == "403" ]]; then
               echo "The supplied token cannot read Workers Builds logs. Cloudflare documents that this API requires a user-owned token with Workers CI Read (or equivalent read permissions), not an account-owned API token." >> "$summary"
             fi
+            cat "$summary"
             cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -73,5 +74,6 @@ jobs:
           if [[ ! -s "$summary" ]]; then
             echo "Build logs were retrieved, but no error/warning lines were found in the selected log page." >> "$summary"
           fi
+          cat "$summary"
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$response" "$summary"
