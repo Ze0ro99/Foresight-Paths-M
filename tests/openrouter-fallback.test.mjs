@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  generateOpenRouterFallback,
+  getOpenRouterFallbackConfig,
+  isValidEventAnalysisPayload,
+} from '../lib/openrouter-fallback.mjs';
+
+test('OpenRouter fallback is opt-in and disabled by default', () => {
+  assert.equal(getOpenRouterFallbackConfig({ OPENROUTER_API_KEY: 'secret' }), null);
+  assert.equal(getOpenRouterFallbackConfig({ OPENROUTER_FALLBACK_ENABLED: 'true' }), null);
+});
+
+test('OpenRouter fallback accepts only an explicit free router or :free model', () => {
+  assert.deepEqual(
+    getOpenRouterFallbackConfig({
+      OPENROUTER_FALLBACK_ENABLED: 'true',
+      OPENROUTER_API_KEY: 'test-key',
+    }),
+    { apiKey: 'test-key', model: 'openrouter/free' },
+  );
+  assert.equal(
+    getOpenRouterFallbackConfig({
+      OPENROUTER_FALLBACK_ENABLED: 'true',
+      OPENROUTER_API_KEY: 'test-key',
+      OPENROUTER_FALLBACK_MODEL: 'anthropic/claude-sonnet',
+    }),
+    null,
+  );
+});
+
+test('OpenRouter fallback sends one non-streaming JSON-only free-model request', async () => {
+  let request;
+  const result = await generateOpenRouterFallback({
+    apiKey: 'test-key',
+    systemInstruction: 'system',
+    prompt: 'prompt',
+    fetchImpl: async (url, init) => {
+      request = { url, init, body: JSON.parse(init.body) };
+      return {
+        ok: true,
+        json: async () => ({
+          model: 'nvidia/nemotron-3-ultra:free',
+          choices: [{ message: { content: '{"ok":true}' } }],
+        }),
+      };
+    },
+  });
+
+  assert.equal(request.url, 'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(request.init.method, 'POST');
+  assert.equal(request.body.model, 'openrouter/free');
+  assert.deepEqual(request.body.response_format, { type: 'json_object' });
+  assert.equal(request.body.stream, false);
+  assert.equal(result.text, '{"ok":true}');
+  assert.equal(result.model, 'nvidia/nemotron-3-ultra:free');
+});
+
+test('OpenRouter fallback rejects paid model identifiers before making a request', async () => {
+  await assert.rejects(
+    generateOpenRouterFallback({
+      apiKey: 'test-key',
+      model: 'openai/gpt-5',
+      systemInstruction: 'system',
+      prompt: 'prompt',
+      fetchImpl: async () => { throw new Error('network should not be called'); },
+    }),
+    /OPENROUTER_PAID_MODEL_REJECTED/,
+  );
+});
+
+test('OpenRouter analysis payload validation rejects incomplete or malformed JSON objects', () => {
+  assert.equal(isValidEventAnalysisPayload(null), false);
+  assert.equal(isValidEventAnalysisPayload({ title: 'incomplete' }), false);
+});
