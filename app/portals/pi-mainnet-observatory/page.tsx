@@ -11,7 +11,8 @@ import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } f
 
 type Row = Record<string, unknown>;
 type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; proposals?: Row[]; indexer?: Row[] };
-type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[] };
+type DataFreshness = { status?: 'fresh' | 'stale' | 'partial' | 'unknown'; sourceLastSyncedAtUtc?: string | null; sourceAgeSeconds?: number | null; cacheMaxAgeSeconds?: number; staleWhileRevalidateSeconds?: number };
+type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[]; dataFreshness?: DataFreshness };
 const TEXT = {
   en: {
     title: 'Pi Mainnet Chain Observatory', subtitle: 'Public ledger ingestion, transaction-flow analytics, and evidence-linked draft proposals.',
@@ -28,7 +29,7 @@ const TEXT = {
     coverage: 'The first sync seeds a recent window, then follows new ledger activity. It is not a complete historical archive.',
     note: 'Proposals are generated from public indexed data. They are not audited contracts, confirmed alerts, investment advice, or permission to execute.',
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', suggestions: 'Suggested agent and contract work', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
-    source: 'Source', checked: 'Response generated', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
+    source: 'Source', checked: 'Response generated', sourceSync: 'Source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات وإنشاء مقترحات أولية مرتبطة بأدلة الشبكة.',
@@ -45,7 +46,7 @@ const TEXT = {
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تُنشأ المقترحات من بيانات عامة مفهرسة. وهي ليست عقوداً مدققة أو تنبيهات مؤكدة أو توصيات استثمارية أو إذناً بالتنفيذ.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', suggestions: 'اقتراحات وكلاء وعقود', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
-    source: 'المصدر', checked: 'وقت الاستجابة', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
+    source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة للمصدر', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -134,7 +135,8 @@ export default function PiMainnetObservatoryPage() {
         </div>
       </header>
       {error && <div role="alert" className="mb-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-100">{error}</div>}
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.checked}: {date(payload?.fetchedAtUtc, dateLocale)}</span></div>
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.checked}: {date(payload?.fetchedAtUtc, dateLocale)} · {c.sourceSync}: {date(payload?.dataFreshness?.sourceLastSyncedAtUtc, dateLocale)}</span></div>
+      {payload?.dataFreshness?.status === 'stale' && <div role="status" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{c.stale}</div>}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={c.latest} value={fmt(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
         <Stat label={c.tx} value={fmt(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmt(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
