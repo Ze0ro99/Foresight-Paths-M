@@ -131,8 +131,8 @@ export async function POST(request: NextRequest) {
   const host = safeText(rawReport.requestedHost, 253);
   if (!host) return reply({ ok: false, error: 'A valid scan report is required.' }, 400);
 
-  // Only passive, bounded metadata is sent to Gemini. The full URL, query string,
-  // fetched HTML, access token, and private user data are deliberately excluded.
+  // Only passive, bounded metadata is sent to an external model provider. The full
+  // URL, query string, fetched HTML, access token, and private user data are excluded.
   const scanSummary = {
     host,
     httpStatus: typeof rawReport.httpStatus === 'number' ? rawReport.httpStatus : null,
@@ -230,6 +230,7 @@ export async function POST(request: NextRequest) {
     if (openRouterResponse) return openRouterResponse;
     return deterministicFallback();
   }
+  if (!ai) return deterministicFallback();
 
   try {
     const generation = await generateGeminiContentWithFallback(ai, {
