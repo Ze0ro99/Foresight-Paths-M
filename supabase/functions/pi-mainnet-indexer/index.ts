@@ -13,6 +13,33 @@ const MAX_PAGES_PER_RESOURCE = 2;
 const MAX_REQUEST_BODY_BYTES = 256;
 const LEASE_SECONDS = 55;
 
+type JsonRecord = Record<string, unknown>;
+type SupabaseCredential = { key: string; legacy?: boolean };
+type HorizonResource = "transactions" | "operations" | "ledgers";
+type HorizonRecord = {
+  paging_token?: unknown;
+  id?: unknown;
+  ledger_sequence?: unknown;
+  ledger?: unknown;
+  sequence?: unknown;
+  [key: string]: unknown;
+};
+type HorizonPage = { _embedded: { records: HorizonRecord[] } };
+type CursorState = { last_paging_token: string | null; initial_window_seeded: boolean };
+type NormalizedRow = JsonRecord & { ledger_sequence?: number | null };
+type NormalizedLedger = JsonRecord & { sequence: number };
+
+function isPresent<T>(value: T | null): value is T {
+  return value !== null;
+}
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+const buildPageUrl = buildHorizonPageUrl as unknown as (
+  resource: HorizonResource,
+  options: { cursor: string | null; order: "asc" | "desc"; limit: number },
+) => string;
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -21,16 +48,16 @@ const CORS_HEADERS = {
   "Cache-Control": "no-store",
 };
 
-function json(body, status = 200) {
+function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
 }
 
-function namedKeys(raw) {
+function namedKeys(raw: string | undefined): string[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? Object.values(parsed).filter((value) => typeof value === "string" && value.length > 12)
+      ? Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 12)
       : [];
   } catch {
     return [];
@@ -51,21 +78,19 @@ function adminCredential() {
   );
 }
 
-function adminHeaders(credential, extra = {}) {
-  const headers = {
-    apikey: credential.key,
-    Accept: "application/json",
-    ...extra,
-  };
-  if (credential.legacy) headers.Authorization = "Bearer " + credential.key;
+function adminHeaders(credential: SupabaseCredential, extra: HeadersInit = {}): Headers {
+  const headers = new Headers(extra);
+  headers.set("apikey", credential.key);
+  headers.set("Accept", "application/json");
+  if (credential.legacy) headers.set("Authorization", "Bearer " + credential.key);
   return headers;
 }
 
-function supabaseUrl(base, path) {
+function supabaseUrl(base: string, path: string): URL {
   return new URL(path, base.endsWith("/") ? base : base + "/");
 }
 
-async function adminRequest(base, credential, path, init = {}) {
+async function adminRequest(base: string, credential: SupabaseCredential, path: string, init: RequestInit = {}): Promise<unknown> {
   const response = await fetch(supabaseUrl(base, path), {
     ...init,
     headers: adminHeaders(credential, init.headers || {}),
@@ -83,7 +108,7 @@ async function adminRequest(base, credential, path, init = {}) {
   }
 }
 
-async function adminRpc(base, credential, name, body) {
+async function adminRpc(base: string, credential: SupabaseCredential, name: string, body: unknown): Promise<unknown> {
   return await adminRequest(base, credential, "rest/v1/rpc/" + name, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -91,7 +116,7 @@ async function adminRpc(base, credential, name, body) {
   });
 }
 
-async function fetchHorizon(url) {
+async function fetchHorizon(url: string): Promise<HorizonPage> {
   const parsed = new URL(url);
   if (parsed.origin !== HORIZON_BASE || !["/transactions", "/operations", "/ledgers"].includes(parsed.pathname)) {
     throw new Error("HORIZON_URL_REJECTED");
@@ -102,14 +127,15 @@ async function fetchHorizon(url) {
     signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
-  const payload = await response.json();
-  if (!payload || typeof payload !== "object" || !Array.isArray(payload?._embedded?.records)) {
+  const payload: unknown = await response.json();
+  if (!isJsonRecord(payload) || !isJsonRecord(payload._embedded) || !Array.isArray(payload._embedded.records)) {
     throw new Error("HORIZON_INVALID_RESPONSE");
   }
-  return payload;
+  if (!payload._embedded.records.every(isJsonRecord)) throw new Error("HORIZON_INVALID_RECORD");
+  return { _embedded: { records: payload._embedded.records as HorizonRecord[] } };
 }
 
-async function upsertRows(base, credential, table, conflict, rows) {
+async function upsertRows(base: string, credential: SupabaseCredential, table: string, conflict: string, rows: JsonRecord[]): Promise<void> {
   if (!rows.length) return;
   await adminRequest(
     base,
@@ -126,17 +152,22 @@ async function upsertRows(base, credential, table, conflict, rows) {
   );
 }
 
-async function readCursor(base, credential, resource) {
+async function readCursor(base: string, credential: SupabaseCredential, resource: HorizonResource): Promise<CursorState | null> {
   const query = new URLSearchParams({
     select: "last_paging_token,initial_window_seeded",
     resource: "eq." + resource,
     limit: "1",
   });
   const rows = await adminRequest(base, credential, "rest/v1/pi_chain_sync_state?" + query.toString());
-  return Array.isArray(rows) && rows.length ? rows[0] : null;
+  if (!Array.isArray(rows) || rows.length === 0 || !isJsonRecord(rows[0])) return null;
+  const row = rows[0];
+  return {
+    last_paging_token: typeof row.last_paging_token === "string" ? row.last_paging_token : null,
+    initial_window_seeded: row.initial_window_seeded === true,
+  };
 }
 
-async function updateSyncState(base, credential, resource, patch) {
+async function updateSyncState(base: string, credential: SupabaseCredential, resource: string, patch: JsonRecord): Promise<void> {
   const query = new URLSearchParams({ resource: "eq." + resource });
   await adminRequest(base, credential, "rest/v1/pi_chain_sync_state?" + query.toString(), {
     method: "PATCH",
@@ -148,7 +179,7 @@ async function updateSyncState(base, credential, resource, patch) {
   });
 }
 
-function maxToken(records, field = "paging_token") {
+function maxToken(records: HorizonRecord[], field = "paging_token"): string | null {
   let highest = null;
   for (const record of records) {
     const token = parsePagingToken(record?.[field]);
@@ -157,17 +188,17 @@ function maxToken(records, field = "paging_token") {
   return highest;
 }
 
-async function syncResource(base, credential, resource) {
+async function syncResource(base: string, credential: SupabaseCredential, resource: Exclude<HorizonResource, "ledgers">) {
   const state = await readCursor(base, credential, resource);
   const bootstrapping = !state?.initial_window_seeded || !state?.last_paging_token;
   let cursor = bootstrapping ? null : String(state.last_paging_token);
   let pagesRead = 0;
   let recordsStored = 0;
-  let maxLedger = null;
+  let maxLedger: number | null = null;
   let keepGoing = true;
 
   while (keepGoing && pagesRead < MAX_PAGES_PER_RESOURCE) {
-    const url = buildHorizonPageUrl(resource, {
+    const url = buildPageUrl(resource, {
       cursor,
       order: bootstrapping && pagesRead === 0 ? "desc" : "asc",
       limit: PAGE_LIMIT,
@@ -181,9 +212,9 @@ async function syncResource(base, credential, resource) {
       const right = BigInt(parsePagingToken(b.paging_token) || "0");
       return left < right ? -1 : left > right ? 1 : 0;
     });
-    const normalized = resource === "transactions"
-      ? ordered.map(normalizeTransaction).filter(Boolean)
-      : ordered.map(normalizeOperation).filter(Boolean);
+    const normalized: NormalizedRow[] = resource === "transactions"
+      ? ordered.map((record) => normalizeTransaction(record) as NormalizedRow | null).filter(isPresent)
+      : ordered.map((record) => normalizeOperation(record) as NormalizedRow | null).filter(isPresent);
     if (normalized.length !== records.length) throw new Error("HORIZON_RECORD_VALIDATION_FAILED");
 
     await upsertRows(
@@ -221,14 +252,16 @@ async function syncResource(base, credential, resource) {
   return { resource, recordsStored, pagesRead, lastPagingToken: cursor, latestLedgerSequence: maxLedger, bootstrapped: bootstrapping };
 }
 
-async function syncLedgers(base, credential) {
+async function syncLedgers(base: string, credential: SupabaseCredential): Promise<number | null> {
   const payload = await fetchHorizon(buildHorizonPageUrl("ledgers", { order: "desc", limit: 5 }));
-  const rows = payload._embedded.records.map(normalizeLedger).filter(Boolean);
+  const rows: NormalizedLedger[] = payload._embedded.records
+    .map((record) => normalizeLedger(record) as NormalizedLedger | null)
+    .filter(isPresent);
   await upsertRows(base, credential, "pi_chain_ledgers", "sequence", rows);
   return rows.length ? Math.max(...rows.map((item) => item.sequence)) : null;
 }
 
-async function setResourceError(base, credential, resource, error) {
+async function setResourceError(base: string, credential: SupabaseCredential, resource: string, error: unknown): Promise<void> {
   const safeCode = typeof error === "string" ? error.slice(0, 80) : "INDEXER_FAILURE";
   try {
     await updateSyncState(base, credential, resource, {
@@ -300,7 +333,35 @@ Deno.serve(async (request) => {
       }),
       syncLedgers(base, credential),
     ]);
-    const proposals = await adminRpc(base, credential, "generate_pi_mainnet_draft_proposals", {});
+    let proposals = null;
+    let draftProposalRefresh = "throttled";
+    try {
+      const mayRefreshProposals = await adminRpc(
+        base,
+        credential,
+        "acquire_pi_mainnet_proposal_refresh",
+        { p_min_interval_seconds: 900 },
+      );
+      if (mayRefreshProposals === true) {
+        try {
+          proposals = await adminRpc(base, credential, "generate_pi_mainnet_draft_proposals", {});
+          draftProposalRefresh = "completed";
+        } catch {
+          // The separate guard transaction remains committed after a slow/failing
+          // proposal RPC, preventing a minute-by-minute retry storm. Indexing is
+          // still successful because proposal generation is an optional side task.
+          draftProposalRefresh = "failed";
+          console.warn("Pi Mainnet draft proposal refresh did not complete.");
+        }
+      } else if (mayRefreshProposals !== false) {
+        draftProposalRefresh = "unavailable";
+      }
+    } catch {
+      // Do not turn a successful ledger sync into an indexer failure when the
+      // optional proposal-refresh guard is temporarily unavailable.
+      draftProposalRefresh = "unavailable";
+    }
+
     return json({
       ok: true,
       status: "indexed",
@@ -310,6 +371,7 @@ Deno.serve(async (request) => {
       transactions,
       operations,
       draftProposalRowsUpdated: Number.isInteger(proposals) ? proposals : null,
+      draftProposalRefresh,
       indexedAt: new Date().toISOString(),
       historyMode: "recent-window-bootstrap-plus-cursor-sync",
       execution: { transfers: false, signing: false, smartContractDeployment: false, agentExecution: false },
