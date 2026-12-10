@@ -141,6 +141,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bash scripts/report-cloudflare-worker-usage.sh
 
+      - name: Report sanitized primary Worker exception details
+        if: always()
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/report-cloudflare-worker-exceptions.sh
+
       - name: Publish the Preview URL on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
