@@ -227,6 +227,8 @@ export async function GET() {
     magnitudeOrSeverity: row.sourceKey === 'usgs-earthquakes' ? row.magnitude ?? 0 : 0,
     severityLabel: row.severityLabel,
     publishedAtIso: row.occurredAt,
+    occurredAtIso: row.occurredAt,
+    observedAtIso: row.observedAt,
     url: row.sourceUrl,
   }));
 

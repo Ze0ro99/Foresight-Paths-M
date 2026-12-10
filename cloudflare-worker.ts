@@ -83,7 +83,7 @@ async function refreshAll(service: WorkerServiceBinding, controller: ScheduledCo
   });
 }
 
-export default {
+const scheduledWorker = {
   fetch: handler.fetch,
 
   async scheduled(
@@ -103,3 +103,5 @@ export default {
     context.waitUntil(refreshAll(service, controller));
   },
 };
+
+export default scheduledWorker;

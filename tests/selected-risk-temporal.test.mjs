@@ -128,7 +128,7 @@ test('source observation times remain separate when publisher timestamps are pre
     selectedItem: { kind: 'global_signal', id: 's-observed' },
     signals: [
       { id: 's-observed', observedAtIso: '2026-12-08T11:55:00.000Z' },
-      { id: 's-peer', observedAtIso: '2026-12-08T11:45:00.000Z' },
+      { id: 's-peer', observedAtIso: '2026-12-08T11:44:00.000Z' },
       { id: 'publisher-only', publishedAtIso: '2026-12-08T11:59:00.000Z' },
     ],
     now,
