@@ -104,11 +104,6 @@ jobs:
             preview_token_match="$(jq -r --arg uuid "$preview_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
             echo "Previews Base selected build token exists in token registry: ${preview_token_match}" >> "$summary"
             jq -r --arg uuid "$preview_token_uuid" '.result[] | select(.build_token_uuid == $uuid) | "Selected Preview build token name: " + (.build_token_name // "unknown") + " | owner type: " + (.owner_type // "unknown")' "$tokens_response" >> "$summary"
-            target_token_uuid="$(jq -r '.result.settings.build_token_uuid // empty' "$preview_detail" 2>/dev/null || true)"
-            if [[ -n "$target_token_uuid" ]]; then
-              target_token_match="$(jq -r --arg uuid "$target_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
-              echo "Target Preview selected build token exists in token registry: ${target_token_match}" >> "$summary"
-            fi
           else
             echo "Build token registry is not readable with this diagnostic token; no token values were exposed." >> "$summary"
           fi
@@ -151,6 +146,14 @@ jobs:
               "Target Preview has CLOUDFLARE_API_TOKEN: " + ((.result.settings.environment_variables // {} | has("CLOUDFLARE_API_TOKEN")) | tostring),
               "Target Preview has CLOUDFLARE_ACCOUNT_ID: " + ((.result.settings.environment_variables // {} | has("CLOUDFLARE_ACCOUNT_ID")) | tostring)
             ' "$preview_detail" >> "$summary"
+          fi
+
+          if [[ "${tokens_code:-}" == "200" ]] && jq -e '.success == true' "$tokens_response" >/dev/null; then
+            target_token_uuid="$(jq -r '.result.settings.build_token_uuid // empty' "$preview_detail" 2>/dev/null || true)"
+            if [[ -n "$target_token_uuid" ]]; then
+              target_token_match="$(jq -r --arg uuid "$target_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
+              echo "Target Preview selected build token exists in token registry: ${target_token_match}" >> "$summary"
+            fi
           fi
 
           builds_response="$RUNNER_TEMP/cloudflare-builds.json"
