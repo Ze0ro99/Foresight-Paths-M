@@ -1,10 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
-import {
-  getCompletedMainnetPaymentEvidence,
-  isPiSubscriptionLedgerReady,
-} from '@/lib/pi-mainnet-payments.mjs';
-import { isCreatorRightsRegistryReady } from '@/lib/creator-rights-readiness.mjs';
+import { getMainnetReleaseReadinessSnapshot } from '@/lib/pi-mainnet-payments.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,15 +15,12 @@ export async function GET() {
   const pi = getPiGatewayReadiness();
   const sessionSecret = process.env.PI_APP_SESSION_SECRET;
   const piSessionConfigured = typeof sessionSecret === 'string' && sessionSecret.length >= 32;
-  const [subscriptionLedgerReady, creatorRightsRegistryReady, paymentEvidence] = await Promise.all([
-    isPiSubscriptionLedgerReady().catch(() => false),
-    isCreatorRightsRegistryReady().catch(() => false),
-    getCompletedMainnetPaymentEvidence().catch(() => ({
-      checked: false,
-      verified: false,
-      completedAt: null,
-    })),
-  ]);
+  const backendReadiness = await getMainnetReleaseReadinessSnapshot().catch(() => ({
+    subscriptionLedgerReady: false,
+    creatorRightsRegistryReady: false,
+    paymentEvidence: { checked: false, verified: false, completedAt: null },
+  }));
+  const { subscriptionLedgerReady, creatorRightsRegistryReady, paymentEvidence } = backendReadiness;
 
   const checkoutEnabled = pi.paymentsEnabled && subscriptionLedgerReady;
   const identityConfigured = pi.mainnetIdentityReady;
