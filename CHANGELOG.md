@@ -1,3 +1,15 @@
+## [2.0.20] — 2026-12-10
+
+### Added
+- Add a localized in-app release announcement for new map, source coverage, news and analytical indicator improvements. It is shown per visitor for up to 72 hours from first display and can be dismissed; the timer is client-local and does not claim a server-enforced campaign start.
+- Expand the bounded RSS fallback to BBC World, Technology, Business, Science & Environment, Health and Middle East feeds plus Al Jazeera, DW, The Guardian, NPR and France 24. Existing XML response-size/time bounds and URL deduplication remain in place; this broadens publisher/topic discovery but does not certify editorial independence or guarantee provider availability.
+- Add a detailed read-only Hermes volunteer onboarding brief with exact safety boundaries, test checklist, evidence expectations and a report template.
+
+### Limitations
+- News source expansion is implemented in the Edge Function source but is not live until the approved Supabase deployment workflow deploys it. No Production Edge Function was deployed in this change.
+- The 72-hour announcement starts on each browser's first display and is stored locally; clearing browser storage can reset its timer. It is not a centrally scheduled 72-hour campaign.
+- Pi Browser/device end-to-end verification and live upstream RSS health checks still require a separate approved preview/test run.
+
 # Changelog
 
 ## [2.0.20] — 2026-12-08 (candidate; depends on v2.0.19 integration PR)
