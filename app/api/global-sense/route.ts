@@ -70,10 +70,10 @@ export async function GET() {
   const sourceClockMs = Date.now();
   const gdacsParams = new URLSearchParams({
     eventlist: 'EQ;TC;FL;WF;VO;DR',
-    fromdate: new Date(sourceClockMs - 30 * 86400000).toISOString().slice(0, 10),
+    fromdate: new Date(sourceClockMs - 7 * 86400000).toISOString().slice(0, 10),
     todate: new Date(sourceClockMs).toISOString().slice(0, 10),
     alertlevel: 'red;orange;green',
-    pagesize: '30',
+    pagesize: '20',
     pagenumber: '1',
   });
   const gdacsUrl = 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString();
@@ -86,7 +86,7 @@ export async function GET() {
       'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
-    fetchBoundedJson(gdacsUrl, { timeoutMs: 5500, maxResponseBytes: 3000000 }),
+    fetchBoundedJson(gdacsUrl, { timeoutMs: 7000, maxResponseBytes: 3000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past 24 hours).
@@ -192,7 +192,7 @@ export async function GET() {
   const cacheKeyKind = cacheKey ? getSupabaseServerKeyKind(cacheKey) : 'missing';
   const cacheReady = Boolean(cacheBase && cacheKey &&
     (cacheKeyKind === 'secret_key' || cacheKeyKind === 'legacy_service_role_jwt'));
-  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable) && cacheReady
+  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable || !gdacsAvailable) && cacheReady
     ? fetchCachedHazards({
       baseUrl: cacheBase!,
       headers: getSupabaseServerHeaders(cacheKey!),
@@ -212,13 +212,23 @@ export async function GET() {
 
   const fallbackRows = cachedRows.filter((row) =>
     (row.sourceKey === 'usgs-earthquakes' && !usgsAvailable) ||
-    (row.sourceKey === 'nasa-eonet' && !eonetAvailable));
+    (row.sourceKey === 'nasa-eonet' && !eonetAvailable) ||
+    (row.sourceKey === 'gdacs-global-disasters' && !gdacsAvailable));
   const cachedUsgsCount = fallbackRows.filter((row) => row.sourceKey === 'usgs-earthquakes').length;
   const cachedEonetCount = fallbackRows.filter((row) => row.sourceKey === 'nasa-eonet').length;
+  const cachedGdacsCount = fallbackRows.filter((row) => row.sourceKey === 'gdacs-global-disasters').length;
 
   const cachedSignals: GlobalSensedSignal[] = fallbackRows.map((row) => enrichGlobalSignal({
-    id: row.sourceKey === 'usgs-earthquakes' ? `usgs-${row.externalId}` : `eonet-${row.externalId}`,
-    source: row.sourceKey === 'usgs-earthquakes' ? 'USGS_Seismic' : 'NASA_EONET',
+    id: row.sourceKey === 'usgs-earthquakes'
+      ? `usgs-${row.externalId}`
+      : row.sourceKey === 'nasa-eonet'
+        ? `eonet-${row.externalId}`
+        : row.externalId,
+    source: row.sourceKey === 'usgs-earthquakes'
+      ? 'USGS_Seismic'
+      : row.sourceKey === 'nasa-eonet'
+        ? 'NASA_EONET'
+        : 'GDACS',
     category: row.sourceKey === 'usgs-earthquakes' ? 'seismic' : 'natural_hazard',
     title: row.title,
     locationName: row.locationLabel,
@@ -239,8 +249,9 @@ export async function GET() {
 
   const usgsServed = usgsAvailable || cachedUsgsCount > 0;
   const eonetServed = eonetAvailable || cachedEonetCount > 0;
+  const gdacsServed = gdacsAvailable || cachedGdacsCount > 0;
   const liveSourceCount = [usgsAvailable, eonetAvailable, gdacsAvailable].filter(Boolean).length;
-  const servedSourceCount = [usgsServed, eonetServed, gdacsAvailable].filter(Boolean).length;
+  const servedSourceCount = [usgsServed, eonetServed, gdacsServed].filter(Boolean).length;
   const status = liveSourceCount === 3
     ? 'ok'
     : servedSourceCount > 0
@@ -254,7 +265,7 @@ export async function GET() {
     .filter(Number.isFinite)
     .sort((a, b) => a - b)[0];
   const cacheNote = cachedSignals.length > 0
-    ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS and ${cachedEonetCount} cached NASA EONET records are shown from prior observations. The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
+    ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS, ${cachedEonetCount} cached NASA EONET and ${cachedGdacsCount} cached GDACS records are shown from prior observations. The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
     : '';
 
   const responseStatus = status === 'unavailable' ? 503 : 200;
@@ -271,24 +282,26 @@ export async function GET() {
     sourceStatus: {
       usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
       nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
-      gdacs: gdacsAvailable ? 'ok' : 'unavailable',
+      gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
     },
+    sourceErrors: { gdacs: gdacsResult.ok ? null : gdacsResult.reason },
     fetchedAtUtc: observedAt,
     cache: {
       used: cachedSignals.length > 0,
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
       oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
     },
-    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: 'live_only_not_persisted' },
+    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
       'Live map observations come from source-attributed USGS, NASA EONET and current GDACS GeoJSON point feeds. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
-      gdacsCount,
+      gdacsCount: gdacsCount + cachedGdacsCount,
       cachedUsgsCount,
       cachedEonetCount,
+      cachedGdacsCount,
       osintCount: 0,
     },
     signals,
