@@ -9,7 +9,7 @@ function response(rows, ok = true) {
   return { ok, async json() { return rows; } };
 }
 
-test('reads only recent active source-attributed USGS and EONET cache rows', async () => {
+test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows through the bounded RPC', async () => {
   let captured;
   const rows = [
     {
