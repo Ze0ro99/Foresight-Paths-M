@@ -88,3 +88,12 @@ test('Cloudflare static assets preserve security headers and cache immutable Nex
   assert.match(middleware, /_next\/static/);
   assert.match(middleware, /_next\/image/);
 });
+
+test('primary Cloudflare entrypoint exports the scheduled handler required by the existing Cron trigger', () => {
+  const worker = readFileSync(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  assert.match(worker, /export\\s+async\\s+function\\s+scheduled\\s*\\(/);
+  assert.match(worker, /WORKER_SELF_REFERENCE/);
+  assert.match(worker, /PI_SANDBOX_MODE\\s*===\\s*'true'/);
+  assert.match(worker, /PI_MAINNET_APP_ENABLED\\s*!==\\s*'true'/);
+  assert.match(worker, /export\\s+default\\s+\\{\\s*fetch:\\s*handler\\.fetch\\s*\\}/);
+});
