@@ -20,10 +20,11 @@ test('SoloHost uses the pinned official Hermes image and a loopback-only primary
 test('SoloHost configures only the allowlisted read-only Foresight MCP tools', () => {
   assert.match(compose, /FORESIGHT_MCP_URL/);
   assert.match(compose, /foresight_paths/);
-  assert.match(compose, /get_global_news.*get_active_hazards.*get_risk_assessments.*get_source_status.*get_scenario_forecasts.*get_read_only_agent_templates.*get_agent_catalog_drafts.*get_pi_mainnet_fee_quote/s);
+  assert.match(compose, /get_4d_observatory_snapshot.*get_global_news.*get_active_hazards.*get_risk_assessments.*get_source_status.*get_scenario_forecasts.*get_read_only_agent_templates.*get_agent_catalog_drafts.*get_pi_mainnet_fee_quote/s);
   assert.match(options, /https:\/\/foresight-paths-mainnet\.vercel\.app\/api\/mcp/);
   assert.match(options, /name: FORESIGHT_MCP_URL[\s\S]*type: hidden/);
   assert.match(readme, /one-way, read-only MCP connection/);
+  assert.match(compose, /get_4d_observatory_snapshot/);
   assert.match(compose, /foresight-runtime/);
   assert.match(compose, /heartbeat\.mjs/);
   assert.match(compose, /generateKeyPairSync\("ed25519"/);
@@ -44,7 +45,7 @@ test('SoloHost retains local DMR, Gemini, and custom provider options without sh
 
 test('Hermes refreshes the Foresight agent-builder skill from a pinned revision and keeps outputs local-only', () => {
   assert.ok(compose.includes('https://raw.githubusercontent.com/Ze0ro99/Foresight-Paths-M/'));
-  assert.ok(compose.includes('skill_revision = "3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665"'));
+  assert.ok(compose.includes('skill_revision = "f1bccbbf84a868664e8ffbf18c36f1e09b43ea9f3f2babd233b0f6bcc45cdd18"'));
   assert.ok(compose.includes('"/solohost/hermes/skills/"'));
   assert.ok(compose.includes('"/SKILL.md"'));
   assert.match(skill, /get_scenario_forecasts/);

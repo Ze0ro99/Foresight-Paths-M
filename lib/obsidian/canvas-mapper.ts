@@ -24,6 +24,7 @@ export interface ObservatoryTelemetry {
     hermesPaired: boolean;
     localModel: string;
     soloHostVersion?: string;
+    hermesLastSeenAt?: string | null;
   };
   metrics: {
     analysisRecords: number;

@@ -63,7 +63,7 @@ test('existing agent builder is not redefined as a deployed agent runtime', asyn
 test('SoloHost refreshes all six local skills from one immutable revision with bounded atomic writes', async () => {
   const compose = await readFile(new URL('../solohost/hermes/docker-compose.yml', import.meta.url), 'utf8');
   const packageReadme = await readFile(new URL('../solohost/hermes/README.md', import.meta.url), 'utf8');
-  const pinnedRevision = '3515087387a752c73407098c7b7030aeadd4c460f3c3f6f7afbfde8050f91665';
+  const pinnedRevision = 'f1bccbbf84a868664e8ffbf18c36f1e09b43ea9f3f2babd233b0f6bcc45cdd18';
   const installedSkills = [
     'foresight-agent-builder',
     'foresight-skill-authoring',

@@ -1,5 +1,44 @@
 # Changelog
 
+## [2.0.20] — 2026-12-08 (candidate; depends on v2.0.19 integration PR)
+
+### Added
+- Add a browser-only native WebGL 4D Neural Engine to the Command Center, driven by the currently available Observatory telemetry snapshot.
+- Map source-to-analysis-to-draft flow to X, heuristic risk to Y, visual layering to depth/Z, and animated time to T; add phase filters and local .canvas / .md exports.
+- Generate draft-only agent and hash-only Soroban concept metadata when the heuristic Rnext threshold or an explicitly paired Hermes telemetry flag is reached.
+
+### Safety and performance
+- No new third-party runtime, provider, database migration, or production data write is introduced.
+- Unknown/unavailable source feeds never contribute live counts; filaments are visual cues and are not individual records, causal proof, Pi transaction pulses, or calibrated probabilities.
+- Cap the visual thread budget at 72, device pixel ratio at 1.5, frame rate at 30 FPS; respect reduced-motion, hidden-tab and Save-Data modes.
+- No agent execution, contract signing/deployment, wallet transfer, rental settlement, or automated response is enabled.
+
+### Validation
+- Add pure-model tests for source-status filtering, density cap, trigger conditions, Hermes flag semantics and draft-only output.
+- Exact-head CI and physical Pi Browser/WebGL performance smoke remain required before release.
+
+## [2.0.19] — 2026-12-08
+
+### Added
+- Add saved, no-charge marketplace rental previews with deterministic PFO accounting allocation and server-restored preview history. Real PFO rental and permanent-sale settlement remain behind a strict server-only default-off gate.
+- Link selected Observatory risk indicators to parent/child events and nearby source context; expose partial-input coverage and timestamp-basis-safe velocity with 15-minute/45-minute comparison.
+- Keep link-analyzer recommendations usable without Gemini by returning a clearly labelled deterministic passive-scan roadmap after Pi identity, entitlement and quota checks.
+- Add exact integer PFO planning-budget allocation across discovery, implementation, security/integration, validation and handover; this is not wallet funding or a debit.
+- Allow rejected governance proposals to be re-submitted as new proposal rows while preserving prior ballots; show separate owner, security, staging and release gates after a majority.
+- Generate source-linked, manual CISA KEV defense drafts for selected CVEs, including asset-exposure confirmation, remediation planning and validation tasks.
+- Expand Pi Mainnet network suggestions into actionable, evidence-scoped agent and hash-only Soroban contract draft specifications.
+
+### Safety and activation boundaries
+- Approved governance proposals remain `not_executed`; no autonomous execution, contract signing/deployment or transaction submission is enabled.
+- CISA KEV membership is global evidence, not proof of local asset exposure; response tasks are manual and owner-approved.
+- Pi network recommendations remain `draft_only` and preserve the recent-window/sample coverage boundary.
+- PFO settlement remains disabled until independent funding provenance, wallet/ledger reconciliation, creator consent, abuse controls and owner release approval are complete. No test balances are seeded.
+- Gemini AI runtime remains subject to provider billing/quota; deterministic fallback is not represented as Gemini output.
+
+### Validation
+- Integrated exact-head CI covers all 611 tests plus lint, TypeScript checks, Supabase Edge Function validation and production build. Re-run required after the release version bump before merge.
+- Production deployment, Cloudflare backup promotion, Hermes smoke and release publication are gated on successful Mainnet CI and post-promotion checks.
+
 ## [2.0.18] — 2026-12-08
 
 ### Added

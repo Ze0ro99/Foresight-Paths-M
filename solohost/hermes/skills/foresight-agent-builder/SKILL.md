@@ -11,6 +11,7 @@ Use this skill when the user asks to design an agent, analyze a public applicati
 
 Use the remote MCP server named `foresight_paths`. Its tools are read-only:
 
+- `get_4d_observatory_snapshot` — aggregate 4D pipeline metadata, Pi Mainnet ledger/indexer freshness and rolling activity windows; no personal Hermes state
 - `get_global_news`
 - `get_active_hazards`
 - `get_risk_assessments`
@@ -19,6 +20,8 @@ Use the remote MCP server named `foresight_paths`. Its tools are read-only:
 - `get_read_only_agent_templates`
 - `get_agent_catalog_drafts` — browse up to 30 public draft blueprints at a time, optionally filtered by family
 - `get_pi_mainnet_fee_quote`
+
+Use `get_4d_observatory_snapshot` as a time-stamped aggregate telemetry envelope. Treat Φπ/Hπ/Rnext as unavailable through public MCP unless explicitly included in a local browser snapshot; never fabricate missing values. Hermes pairing is Pioneer-private and is not visible through this public tool. Pairing does not prove which model provider the operator configured; do not describe a paired device as local inference unless its local provider configuration is independently confirmed.
 
 Do not assume a missing record means an event did not happen. State when a dataset is empty or stale. The published scenario-snapshot and risk-assessment tables may currently contain no rows; never invent a forecast when those tools return an empty set. Preserve source URLs, observation times, and evidence classifications in every analysis.
 

@@ -15,6 +15,7 @@ import type { AppLocale, EventDraftInput, LiveEvent } from '@/lib/types';
 import RiskAgentGeneratorView from './RiskAgentGeneratorView';
 import VisualPathBuilder from './VisualPathBuilder';
 import { STUDIO_COPY } from '@/lib/studio-i18n';
+import { clearNeural4DDraft, readNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
 
 function readText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0
@@ -46,6 +47,7 @@ export default function AgentContractStudioPortal({
   const [isStreaming, setIsStreaming] = useState(false);
   const [isSimulatingAi, setIsSimulatingAi] = useState(false);
   const [error, setError] = useState('');
+  const [neural4dDraft, setNeural4DDraft] = useState<ReturnType<typeof readNeural4DDraft>>(null);
 
   const localizedEvents = useMemo(
     () => events.map((event) => localizeEvent(event, locale)),
@@ -81,6 +83,18 @@ export default function AgentContractStudioPortal({
     () => SEED_EVENTS.filter((seed) => !events.some((event) => event.id === seed.id)),
     [events],
   );
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('source') !== 'neural4d') return;
+    const timer = window.setTimeout(() => {
+      const imported = readNeural4DDraft(window.localStorage);
+      if (imported) setNeural4DDraft(imported);
+    }, 0);
+    url.searchParams.delete('source');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -213,6 +227,39 @@ export default function AgentContractStudioPortal({
         <p role="alert" className="mb-4 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-sm text-rose-200">
           {error}
         </p>
+      )}
+      {neural4dDraft && (
+        <section className="mb-4 rounded-xl border border-cyan-300/25 bg-cyan-300/[0.04] p-4" aria-labelledby="neural4d-studio-draft-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200">4D Observatory hand-off · Local draft</p>
+              <h2 id="neural4d-studio-draft-title" className="mt-1 text-sm font-bold text-white">{locale === 'ar' ? 'مسودة المحرك الرباعي الأبعاد' : 'Neural 4D investigation draft'}</h2>
+              <p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'مستوردة محليًا على هذا الجهاز؛ لم تُنشأ كوكيل مسجّل أو عقد منشور.' : 'Imported locally on this device; no registered agent or deployed contract was created.'}</p>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => {
+                const blob = new Blob([JSON.stringify(neural4dDraft, null, 2)], { type: 'application/json;charset=utf-8' });
+                const objectUrl = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = objectUrl;
+                anchor.download = 'foresight-neural4d-studio-draft.json';
+                anchor.click();
+                window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+              }} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] text-slate-200">{locale === 'ar' ? 'تصدير JSON' : 'Export JSON'}</button>
+              <button type="button" onClick={() => { clearNeural4DDraft(window.localStorage); setNeural4DDraft(null); }} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] text-slate-300">{locale === 'ar' ? 'مسح المسودة' : 'Clear draft'}</button>
+            </div>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div className="rounded-lg bg-black/20 p-3"><p className="text-[10px] text-slate-400">Rnext · {locale === 'ar' ? 'مؤشر إرشادي' : 'heuristic'}</p><p className="mt-1 font-bold text-rose-200">{neural4dDraft.riskIndex.toFixed(1)}%</p></div>
+            <div className="rounded-lg bg-black/20 p-3"><p className="text-[10px] text-slate-400">Φπ</p><p className="mt-1 font-bold text-cyan-200">{neural4dDraft.phiPi.toFixed(3)}</p></div>
+            <div className="rounded-lg bg-black/20 p-3"><p className="text-[10px] text-slate-400">Hermes SoloHost</p><p className="mt-1 font-bold text-emerald-200">{neural4dDraft.hermesPaired ? (locale === 'ar' ? 'نبضة موثقة حديثًا' : 'Recent signed heartbeat') : (locale === 'ar' ? 'غير مقترن' : 'Not paired')}</p><p className="mt-1 text-[10px] text-slate-400">{neural4dDraft.hermesLastSeenAt || (locale === 'ar' ? 'لا توجد نبضة' : 'No heartbeat')}</p></div>
+          </div>
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
+            <div className="rounded-lg bg-black/20 p-3"><p className="text-[10px] font-semibold text-cyan-100">{locale === 'ar' ? 'تصور الوكيل المقترح — ليس عنصرًا مسجلًا في الكتالوج' : 'Suggested agent archetype — not a registered catalogue item'}</p><p className="mt-1 text-xs text-slate-200">{neural4dDraft.recommendedAgent}</p></div>
+            <div className="rounded-lg bg-black/20 p-3"><p className="text-[10px] font-semibold text-amber-100">{locale === 'ar' ? 'مفهوم Soroban — مسودة فقط' : 'Soroban concept — draft only'}</p><p className="mt-1 text-xs text-slate-200">{neural4dDraft.sorobanSpec}</p></div>
+          </div>
+          <p className="mt-3 text-[10px] leading-5 text-slate-400">{neural4dDraft.caveat} · {locale === 'ar' ? 'افحص المصادر والفرضيات يدويًا قبل اعتماد أي تصميم.' : 'Review sources and hypotheses manually before accepting any design.'}</p>
+        </section>
       )}
       <VisualPathBuilder locale={locale} />
       <RiskAgentGeneratorView

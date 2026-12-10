@@ -16,6 +16,7 @@ mcp_servers:
     connect_timeout: 15
     tools:
       include:
+        - get_4d_observatory_snapshot
         - get_global_news
         - get_active_hazards
         - get_risk_assessments
@@ -27,6 +28,7 @@ mcp_servers:
 
 ## Exposed read-only tools
 
+- `get_4d_observatory_snapshot` — versioned aggregate 4D pipeline metadata, public source registry, Pi Mainnet ledger/indexer freshness, and rolling activity windows. Browser-derived Φπ/Hπ/Rnext and personal Hermes device status are intentionally excluded from public MCP.
 - `get_global_news` — recent public news, source metadata, and evidence class
 - `get_active_hazards` — active public hazard records and coordinates
 - `get_risk_assessments` — public assessment summaries and confidence labels
@@ -39,11 +41,13 @@ The `get_agent_catalog_drafts` tool reads only `public.agent_catalog_templates` 
 
 The endpoint reads only through the Supabase publishable key and public RLS-protected tables. At the time this integration was prepared, the public `scenario_snapshots` and `risk_assessments` tables contained no published rows, so their tools may return empty results until the app saves reviewed forecasts. It also applies a best-effort per-instance limit of 60 tool calls per minute per client IP, caps each query at 30 records, supports bounded catalogue paging across the 30,000 draft rows, truncates long text fields, and times out Supabase requests. It never accepts a table name, URL, SQL fragment, service-role credential, or arbitrary query from the caller.
 
+The 4D snapshot reads only aggregate public Pi views; it does not expose transaction account identifiers, Hermes devices, receipts, attestations, or user ownership. The signed-in Observatory may separately show a Pioneer’s own Hermes liveness through an owner-scoped, server-authenticated route.
+
 It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
 
 ## Operational boundary
 
-The Hermes runtime is separate from the Vercel web application. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
+The Hermes runtime is a device-side service separate from the Vercel web application. A verified, fresh pairing heartbeat confirms device liveness only; it does not identify whether the operator selected a local or remote model provider. The Pioneer-only Observatory route checks this status server-side, while the public MCP deliberately omits personal pairing state. The MCP endpoint is a public data connector, not an execution bridge. Any future write-capable tools must be added separately with Pi identity verification, per-user authorization, explicit confirmation, rate limits, and audit records.
 
 
 ## Official Pi developer MCP versus Foresight MCP
