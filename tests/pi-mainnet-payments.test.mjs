@@ -242,6 +242,8 @@ test('Mainnet readiness RPC migration keeps execution private to service_role', 
   assert.match(migration, /revoke all on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*to service_role/i);
   assert.match(migration, /notify pgrst, 'reload schema'/i);
+  assert.match(migration, /has_table_privilege\('service_role', c\.oid, 'SELECT'\)/i);
+  assert.match(migration, /has_table_privilege\([\s\S]*public\.pi_subscription_payments[\s\S]*'SELECT'/i);
   assert.match(migration, /payment_evidence_verified/);
   assert.match(migration, /first_completed_payment_at/);
 });
