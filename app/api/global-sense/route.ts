@@ -190,12 +190,22 @@ export async function GET() {
   const cacheBase = getSupabaseServerUrl();
   const cacheKey = getSupabaseServerKey();
   const cacheKeyKind = cacheKey ? getSupabaseServerKeyKind(cacheKey) : 'missing';
-  const cacheReady = Boolean(cacheBase && cacheKey &&
+  const publicCacheKey = typeof process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY === 'string'
+    ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.trim()
+    : '';
+  const elevatedCacheReady = Boolean(cacheKey &&
     (cacheKeyKind === 'secret_key' || cacheKeyKind === 'legacy_service_role_jwt'));
-  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable || !gdacsAvailable) && cacheReady
+  const publicCacheReady = publicCacheKey.startsWith('sb_publishable_');
+  const cacheReady = Boolean(cacheBase && (elevatedCacheReady || publicCacheReady));
+  const cacheHeaders = elevatedCacheReady
+    ? getSupabaseServerHeaders(cacheKey!)
+    : publicCacheReady
+      ? { apikey: publicCacheKey }
+      : null;
+  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable || !gdacsAvailable) && cacheReady && cacheHeaders
     ? fetchCachedHazards({
       baseUrl: cacheBase!,
-      headers: getSupabaseServerHeaders(cacheKey!),
+      headers: cacheHeaders,
       maxAgeMs: CACHE_MAX_AGE_MS,
       timeoutMs: 1500,
     })
