@@ -75,60 +75,86 @@ jobs:
           echo "Workers Builds configuration API: HTTP ${config_code}" >> "$summary"
           if [[ "$config_code" == "200" ]] && jq -e '.success == true' "$config_response" >/dev/null; then
             jq -r '
-              "Configured production branch: " + (.result.trigger.branch_includes[0] // .result.git_repository.branch // "not returned"),
-              "Configured build command: " + (.result.trigger.build_command // "not returned"),
-              "Configured deploy command: " + (.result.trigger.deploy_command // "not returned"),
-              "Configured root directory: " + (.result.trigger.root_directory // "not returned")
+              "Preview mode enabled: " + ((.result.previews_enabled // false) | tostring),
+              "Production build command: " + (.result.production_settings.build_command // "not returned"),
+              "Production deploy command: " + (.result.production_settings.deploy_command // "not returned"),
+              "Production root directory: " + (.result.production_settings.root_directory // "not returned"),
+              "Previews Base build command: " + (.result.previews_base_config.build_command // "not returned"),
+              "Previews Base deploy command: " + (.result.previews_base_config.proposed_deploy_command // .result.previews_base_config.deploy_command // "not returned"),
+              "Previews Base root directory: " + (.result.previews_base_config.root_directory // "not returned"),
+              "Repository branch: " + (.result.git_repository.branch // "not returned"),
+              "Connected repository: " + ((.result.git_repository.repo_name // "not returned") | tostring)
             ' "$config_response" >> "$summary"
           else
             echo "Build configuration metadata was not available to this token." >> "$summary"
-          fi
-
-          builds_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$builds_response" -w '%{http_code}' "$base/builds/workers/${script_tag}/builds?per_page=50")"
-          echo "Workers Builds list API: HTTP ${builds_code}" >> "$summary"
-          if [[ "$builds_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$builds_response" >/dev/null; then
-            echo "Unable to list recent builds for this Worker." >> "$summary"
             cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          jq -r --arg branch "$TARGET_BRANCH" '
-            [.result[]
-              | select(.build_trigger_metadata.branch == $branch)
-              | {
-                  build_uuid,
-                  created_on,
-                  status,
-                  build_outcome,
-                  commit_hash: .build_trigger_metadata.commit_hash,
-                  build_command: .build_trigger_metadata.build_command,
-                  deploy_command: .build_trigger_metadata.deploy_command,
-                  preview_url
-                }]
+          previews_response="$RUNNER_TEMP/cloudflare-previews.json"
+          previews_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$previews_response" -w '%{http_code}' "$base/builds/workers/${script_tag}/previews?per_page=100")"
+          echo "Workers Preview list API: HTTP ${previews_code}" >> "$summary"
+          if [[ "$previews_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$previews_response" >/dev/null; then
+            echo "Unable to list branch Previews for this Worker." >> "$summary"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          jq -r '
+            .result[]
+            | "Preview branch: " + (.branch // "unknown")
+              + " | auto-build: " + ((.auto_build // false) | tostring)
+              + " | auto-delete: " + ((.auto_delete // false) | tostring)
+          ' "$previews_response" >> "$summary" || true
+
+          preview_id="$(jq -r --arg branch "$TARGET_BRANCH" '[.result[] | select(.branch == $branch) | .preview_id][0] // empty' "$previews_response")"
+          if [[ -z "$preview_id" ]]; then
+            echo "No Preview exists for target branch ${TARGET_BRANCH}; no branch build can be inspected yet." >> "$summary"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          preview_detail="$RUNNER_TEMP/cloudflare-preview-detail.json"
+          preview_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$preview_detail" -w '%{http_code}' "$base/builds/workers/${script_tag}/previews/${preview_id}")"
+          echo "Target Preview configuration API: HTTP ${preview_code}" >> "$summary"
+          if [[ "$preview_code" == "200" ]] && jq -e '.success == true' "$preview_detail" >/dev/null; then
+            jq -r '
+              "Target Preview branch: " + (.result.branch // "unknown"),
+              "Target Preview auto-build: " + ((.result.auto_build // false) | tostring),
+              "Target Preview build command: " + (.result.settings.build_command // "not returned"),
+              "Target Preview deploy command: " + (.result.settings.deploy_command // "not returned"),
+              "Target Preview root directory: " + (.result.settings.root_directory // "not returned")
+            ' "$preview_detail" >> "$summary"
+          fi
+
+          builds_response="$RUNNER_TEMP/cloudflare-builds.json"
+          builds_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$builds_response" -w '%{http_code}' "$base/builds/workers/${script_tag}/previews/${preview_id}/builds?per_page=50")"
+          echo "Target Preview builds API: HTTP ${builds_code}" >> "$summary"
+          if [[ "$builds_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$builds_response" >/dev/null; then
+            echo "Unable to list builds for the target Preview." >> "$summary"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          jq -r '
+            [.result[]]
             | sort_by(.created_on // "")
             | reverse
-            | .[:5]
-            | .[]
-            | "Build: " + (.build_uuid // "unknown")
+            | .[:5][]
+            | "Preview build: " + (.build_uuid // "unknown")
               + " | created: " + (.created_on // "unknown")
               + " | status: " + (.status // "unknown")
               + " | outcome: " + (.build_outcome // "pending")
-              + " | commit: " + (.commit_hash // "unknown")
-              + " | build command: " + (.build_command // "unknown")
-              + " | deploy command: " + (.deploy_command // "unknown")
+              + " | branch: " + (.build_trigger_metadata.branch // "unknown")
+              + " | commit: " + (.build_trigger_metadata.commit_hash // "unknown")
+              + " | build command: " + (.build_trigger_metadata.build_command // "unknown")
+              + " | deploy command: " + (.build_trigger_metadata.deploy_command // "unknown")
               + " | preview: " + (.preview_url // "not available")
-          ' "$builds_response" >> "$summary"
+          ' "$builds_response" >> "$summary" || true
 
-          build_uuid="$(jq -r --arg branch "$TARGET_BRANCH" '
-            [.result[]
-              | select(.build_trigger_metadata.branch == $branch)]
-            | sort_by(.created_on // "")
-            | last
-            | .build_uuid // empty
-          ' "$builds_response")"
-
+          build_uuid="$(jq -r '[.result[]] | sort_by(.created_on // "") | last | .build_uuid // empty' "$builds_response")"
           if [[ -z "$build_uuid" ]]; then
-            echo "No Cloudflare builds were found for branch ${TARGET_BRANCH}." >> "$summary"
+            echo "No builds exist yet for the target Preview." >> "$summary"
             cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -151,12 +177,11 @@ jobs:
             ' "$logs_response" \
               | grep -Ei 'error|failed|failure|warning|wrangler|open-next|opennext|npm ERR|not found|denied|build command|deploy command' \
               | tail -n 100 \
-              | sed -E 's/(Bearer )[A-Za-z0-9._-]+/\1[REDACTED]/g; s/((api[_ -]?key|token|secret)[=: ]+)[^[:space:]]+/\1[REDACTED]/Ig' \
+              | sed -E 's/(Bearer )[A-Za-z0-9._-]+/\\1[REDACTED]/g; s/((api[_ -]?key|token|secret)[=: ]+)[^[:space:]]+/\\1[REDACTED]/Ig' \
               >> "$summary" || true
           else
             echo "Build logs are not yet available or the log endpoint returned an error." >> "$summary"
           fi
-
           cat "$summary"
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$verify_response" "$scripts_response" "$config_response" "$builds_response" "$detail_response" "$logs_response" "$summary"
