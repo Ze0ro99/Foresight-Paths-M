@@ -142,3 +142,17 @@ test('dynamic neural graph uses an interactive React Flow canvas without fabrica
   assert.ok(graphSource.includes('attributionPosition="bottom-right"'));
   assert.equal(graphSource.includes('<svg'), false);
 });
+
+
+test('expanded multi-publisher RSS providers contribute to Observatory news source coverage', () => {
+  assert.deepEqual(Array.from(mapper.OBSERVATORY_NEWS_SOURCE_DOMAINS), ['gdeltproject.org', 'bbc.co.uk', 'bbc.com', 'aljazeera.com', 'dw.com', 'theguardian.com', 'npr.org', 'france24.com']);
+  for (const alias of ['multi-publisher rss fallback', 'al jazeera', 'deutsche welle', 'the guardian', 'npr', 'france 24']) assert.ok(Array.from(mapper.OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES).includes(alias), 'missing alias ' + alias);
+  assert.equal(mapper.OBSERVATORY_SOURCE_LABELS.gdelt, 'GDELT / multi-publisher RSS');
+});
+
+test('an unverified Hermes pairing is not exported as a confirmed negative state', () => {
+  const input = telemetry({ piNetwork: { sdkConnected: false, premiumActive: false, hermesPaired: null, localModel: 'unknown' } });
+  const exported = mapper.exportToObsidianJsonCanvas(mapper.deriveObservatoryTelemetry(input));
+  const hermesNode = exported.nodes.find((item) => item.id === 'hermes-local');
+  assert.match(hermesNode.text, /Paired: Not verified in this snapshot/);
+});

@@ -21,7 +21,7 @@ export interface ObservatoryTelemetry {
   piNetwork: {
     sdkConnected: boolean;
     premiumActive: boolean;
-    hermesPaired: boolean;
+    hermesPaired: boolean | null;
     localModel: string;
     soloHostVersion?: string;
     hermesLastSeenAt?: string | null;
@@ -67,12 +67,22 @@ export type ObservatoryTelemetryInput = Omit<ObservatoryTelemetry, 'metrics'> & 
   recentSignalCount: number;
 };
 
+export const OBSERVATORY_NEWS_SOURCE_DOMAINS = [
+  'gdeltproject.org', 'bbc.co.uk', 'bbc.com', 'aljazeera.com',
+  'dw.com', 'theguardian.com', 'npr.org', 'france24.com',
+] as const;
+
+export const OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES = [
+  'gdelt', 'bbc', 'multi-publisher rss fallback', 'al jazeera',
+  'deutsche welle', 'dw news', 'the guardian', 'npr', 'france 24',
+] as const;
+
 export const OBSERVATORY_SOURCE_LABELS: Record<ObservatorySourceKey, string> = {
   usgs: 'USGS Earthquakes',
   nasaEonet: 'NASA EONET',
   nasaFirms: 'NASA FIRMS',
   gdacs: 'GDACS',
-  gdelt: 'GDELT / BBC fallback',
+  gdelt: 'GDELT / multi-publisher RSS',
   cisaKev: 'CISA KEV',
   who: 'WHO Events',
   cneos: 'NASA CNEOS',
@@ -283,7 +293,7 @@ export function exportToObsidianJsonCanvas(
     {
       id: 'hermes-local',
       x: 780,
-      label: '# Hermes local\n\nPaired: ' + (telemetry.piNetwork.hermesPaired ? 'Yes' : 'No')
+      label: '# Hermes local\n\nPaired: ' + (telemetry.piNetwork.hermesPaired === null ? 'Not verified in this snapshot' : telemetry.piNetwork.hermesPaired ? 'Yes' : 'No')
         + '\nCompute: ' + telemetry.piNetwork.localModel
         + '\nActive agents: ' + (telemetry.metricAvailability.activeAgents === 'available'
           ? String(telemetry.metrics.activeAgents) : 'Not available')

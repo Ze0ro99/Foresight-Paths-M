@@ -6,6 +6,8 @@ import type { AppLocale, GlobalSensedSignal, LiveEvent, ScenarioProbabilities, S
 import {
   deriveObservatoryTelemetry,
   exportToObsidianJsonCanvas,
+  OBSERVATORY_NEWS_SOURCE_DOMAINS,
+  OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES,
   type ObservatorySourceKey,
   type ObservatorySourceStatus,
   type ObservatoryTelemetry,
@@ -55,7 +57,7 @@ const SOURCE_MATCHERS: Record<ObservatorySourceKey, string[]> = {
   nasaEonet: ['eonet', 'nasa eonet'],
   nasaFirms: ['firms', 'fire information for resource management'],
   gdacs: ['gdacs', 'global disaster alert'],
-  gdelt: ['gdelt', 'bbc'],
+  gdelt: [...OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES],
   cisaKev: ['cisa kev', 'known exploited vulnerabilities', 'cisa-kev'],
   who: ['who events', 'who health', 'who.int'],
   cneos: ['cneos', 'near earth object'],
@@ -64,7 +66,7 @@ const SOURCE_MATCHERS: Record<ObservatorySourceKey, string[]> = {
 const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; refresh: string; export: string; exportMarkdown: string;
   signedIn: string; premium: string; active: string; inactive: string; signInToView: string;
-  hermes: string; notPaired: string; localCompute: string; localComputeNote: string;
+  hermes: string; hermesStatusBelow: string; localCompute: string; localComputeNote: string;
   pfoBalance: string; readOnlyUnavailable: string;
   focus: string; coverage: string; noCoverage: string; records: string; evidence: string;
   documented: string; disputed: string; symbolic: string; analysisLabel: string;
@@ -76,7 +78,7 @@ const COPY: Record<AppLocale, {
     refresh: 'تحديث البيانات', export: 'تصدير .canvas', exportMarkdown: 'تصدير Markdown', signedIn: 'حساب Pi مسجل',
     premium: 'عضوية Premium', active: 'نشطة', inactive: 'غير نشطة أو غير مثبتة',
     signInToView: 'سجّل الدخول عبر Pi لعرض حالة العضوية الخاصة بك.',
-    hermes: 'Hermes المحلي', notPaired: 'غير مقترن', localCompute: 'المعالجة المحلية',
+    hermes: 'Hermes المحلي', hermesStatusBelow: 'تظهر حالة الاقتران من نبض الجهاز الموقّع في محرك 4D أدناه.', localCompute: 'المعالجة المحلية',
     pfoBalance: 'رصيد PFO', readOnlyUnavailable: 'غير متاح للقراءة الموثوقة حالياً',
     localComputeNote: 'المؤشرات مشتقة داخل المتصفح. لا يتم إرسال محتوى الرسم إلى نموذج خارجي.',
     focus: 'التركيز على حدث الخريطة', coverage: 'تغطية البيانات',
@@ -92,7 +94,7 @@ const COPY: Record<AppLocale, {
     refresh: 'Refresh data', export: 'Export .canvas', exportMarkdown: 'Export Markdown', signedIn: 'Pi account signed in',
     premium: 'Premium membership', active: 'Active', inactive: 'Inactive or unverified',
     signInToView: 'Sign in with Pi to view your private membership status.',
-    hermes: 'Local Hermes', notPaired: 'Not paired', localCompute: 'Local computation',
+    hermes: 'Local Hermes', hermesStatusBelow: 'Verified pairing status is shown below after a signed device heartbeat.', localCompute: 'Local computation',
     pfoBalance: 'PFO balance', readOnlyUnavailable: 'No verified read-only source is connected',
     localComputeNote: 'Indicators are derived in the browser. Graph content is not sent to an external model.',
     focus: 'Focus on Map Event', coverage: 'Data coverage',
@@ -108,7 +110,7 @@ const COPY: Record<AppLocale, {
     refresh: 'Actualiser', export: 'Exporter .canvas', exportMarkdown: 'Exporter Markdown', signedIn: 'Compte Pi connecté',
     premium: 'Adhésion Premium', active: 'Active', inactive: 'Inactive ou non vérifiée',
     signInToView: 'Connectez-vous avec Pi pour consulter votre statut privé.',
-    hermes: 'Hermes local', notPaired: 'Non associé', localCompute: 'Calcul local',
+    hermes: 'Hermes local', hermesStatusBelow: 'Le statut de connexion vérifié apparaît ci-dessous après un heartbeat signé.', localCompute: 'Calcul local',
     pfoBalance: 'Solde PFO', readOnlyUnavailable: 'Aucune source en lecture seule vérifiée',
     localComputeNote: 'Les indicateurs sont calculés dans le navigateur, sans modèle externe.',
     focus: 'Centrer sur l’événement', coverage: 'Couverture des données',
@@ -124,7 +126,7 @@ const COPY: Record<AppLocale, {
     refresh: 'Perbarui data', export: 'Ekspor .canvas', exportMarkdown: 'Ekspor Markdown', signedIn: 'Akun Pi masuk',
     premium: 'Keanggotaan Premium', active: 'Aktif', inactive: 'Tidak aktif atau belum diverifikasi',
     signInToView: 'Masuk dengan Pi untuk melihat status keanggotaan pribadi.',
-    hermes: 'Hermes lokal', notPaired: 'Belum dipasangkan', localCompute: 'Komputasi lokal',
+    hermes: 'Hermes lokal', hermesStatusBelow: 'Status pasangan terverifikasi muncul di bawah setelah heartbeat perangkat yang ditandatangani.', localCompute: 'Komputasi lokal',
     pfoBalance: 'Saldo PFO', readOnlyUnavailable: 'Sumber baca-saja terverifikasi belum tersedia',
     localComputeNote: 'Indikator dihitung di browser tanpa model eksternal.',
     focus: 'Fokus pada peristiwa peta', coverage: 'Cakupan data',
@@ -140,7 +142,7 @@ const COPY: Record<AppLocale, {
     refresh: 'Làm mới dữ liệu', export: 'Xuất .canvas', exportMarkdown: 'Xuất Markdown', signedIn: 'Đã đăng nhập Pi',
     premium: 'Thành viên Premium', active: 'Đang hoạt động', inactive: 'Không hoạt động hoặc chưa xác minh',
     signInToView: 'Đăng nhập Pi để xem trạng thái thành viên riêng tư.',
-    hermes: 'Hermes cục bộ', notPaired: 'Chưa ghép nối', localCompute: 'Tính toán cục bộ',
+    hermes: 'Hermes cục bộ', hermesStatusBelow: 'Trạng thái ghép nối đã xác minh hiển thị bên dưới sau heartbeat thiết bị có chữ ký.', localCompute: 'Tính toán cục bộ',
     pfoBalance: 'Số dư PFO', readOnlyUnavailable: 'Chưa có nguồn chỉ đọc đã xác minh',
     localComputeNote: 'Chỉ số được tính trong trình duyệt, không gửi tới mô hình bên ngoài.',
     focus: 'Tập trung sự kiện bản đồ', coverage: 'Phạm vi dữ liệu',
@@ -243,7 +245,7 @@ function createTelemetry(
   const news = asRecords(overview?.data.news);
   const hazards = asRecords(overview?.data.hazards);
   const risks = asRecords(overview?.data.risks);
-  const newsDomains = ['gdeltproject.org', 'bbc.co.uk', 'bbc.com'];
+  const newsDomains = [...OBSERVATORY_NEWS_SOURCE_DOMAINS];
   const domainBySource: Partial<Record<ObservatorySourceKey, string[]>> = {
     nasaFirms: ['firms.modaps.eosdis.nasa.gov'],
     gdacs: ['gdacs.org'],
@@ -309,7 +311,7 @@ function createTelemetry(
     piNetwork: {
       sdkConnected: pi.sdkConnected,
       premiumActive: pi.premiumActive,
-      hermesPaired: false,
+      hermesPaired: null,
       localModel: 'Client-side deterministic analysis',
     },
     metrics: {
@@ -596,7 +598,7 @@ export default function CommandCenterCanvas({
               <p className="text-xs font-semibold text-slate-200">{copy.hermes}</p>
               <LockKeyhole className="h-4 w-4 text-slate-400" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-sm font-semibold text-amber-100">{copy.notPaired}</p>
+            <p className="mt-2 text-sm font-semibold text-amber-100">{copy.hermesStatusBelow}</p>
           </article>
           {membership?.authenticated === true && (
             <article className="rounded-xl border border-amber-300/20 bg-amber-300/[0.045] p-4">

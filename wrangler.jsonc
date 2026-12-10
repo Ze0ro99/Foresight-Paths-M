@@ -1,6 +1,6 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "foresight-paths-mainnet-backup",
+    "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "foresight-paths-m",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": [
@@ -14,7 +14,7 @@
     "PI_MAINNET_APP_ENABLED": "true",
     "PI_SANDBOX_MODE": "false",
     "NEXT_PUBLIC_PI_SANDBOX_MODE": "false",
-    "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev",
+    "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-m.kamelkadah910.workers.dev",
     "SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
     "NEXT_PUBLIC_SUPABASE_URL": "https://zbnhrfndkonltgvwsiev.supabase.co",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I7K_sbKCNRQ1vpDkowtACA_PN8KgarN",
@@ -35,7 +35,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "foresight-paths-mainnet-backup"
+      "service": "foresight-paths-m"
     }
   ],
   "observability": {
@@ -55,14 +55,14 @@
   },
   "previews": {
     "vars": {
-      "PI_NETWORK": "Pi Testnet",
+      "PI_NETWORK": "Pi Network",
       "PI_MAINNET_APP_ENABLED": "false",
       "PI_SANDBOX_MODE": "true",
       "NEXT_PUBLIC_PI_SANDBOX_MODE": "true",
-      "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-m-preview.workers.dev",
-      "SUPABASE_URL": "https://preview-disabled.supabase.co",
-      "NEXT_PUBLIC_SUPABASE_URL": "https://preview-disabled.supabase.co",
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "preview-disabled",
+      "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-m-preview.invalid",
+      "SUPABASE_URL": "https://mlrbbnjoczpfmbgewgrm.supabase.co",
+      "NEXT_PUBLIC_SUPABASE_URL": "https://mlrbbnjoczpfmbgewgrm.supabase.co",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ODM5FyObpvsoo28oLBGwLw_9NdeCvZs",
       "GEMINI_MODEL": "gemini-3.8-flash",
       "PLATFORM_FEE_BPS": "0",
       "PI_PAYMENTS_ENABLED": "false",
