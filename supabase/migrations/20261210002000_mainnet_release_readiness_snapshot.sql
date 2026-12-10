@@ -77,5 +77,7 @@ revoke all on function public.pi_mainnet_release_readiness_snapshot()
 grant execute on function public.pi_mainnet_release_readiness_snapshot()
   to service_role;
 
+notify pgrst, 'reload schema';
+
 comment on function public.pi_mainnet_release_readiness_snapshot() is
   'Returns non-sensitive release-readiness booleans and the first completed Mainnet U2A payment timestamp for server diagnostics. Service_role only; never exposes payment IDs, transaction IDs, Pioneer UIDs, balances, or creator records.';
