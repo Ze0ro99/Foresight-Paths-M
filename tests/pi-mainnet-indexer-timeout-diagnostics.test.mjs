@@ -34,3 +34,16 @@ test('does not alter indexing page limits, lease duration, or resource concurren
   assert.match(indexerSource, /syncResource\(base, credential, "transactions"\)/);
   assert.match(indexerSource, /syncResource\(base, credential, "operations"\)/);
 });
+
+test('classifies timeouts while consuming response bodies, not only while awaiting headers', () => {
+  const adminRequest = indexerSource.slice(
+    indexerSource.indexOf('async function adminRequest'),
+    indexerSource.indexOf('async function adminRpc'),
+  );
+  const horizonRequest = indexerSource.slice(
+    indexerSource.indexOf('async function fetchHorizon'),
+    indexerSource.indexOf('async function upsertRows'),
+  );
+  assert.match(adminRequest, /try \{[\s\S]*await fetch\([\s\S]*await response\.text\(\)[\s\S]*\} catch \(error\)/);
+  assert.match(horizonRequest, /try \{[\s\S]*await fetch\([\s\S]*await response\.json\(\)[\s\S]*\} catch \(error\)/);
+});
