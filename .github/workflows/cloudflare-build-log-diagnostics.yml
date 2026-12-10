@@ -36,6 +36,20 @@ jobs:
             exit 0
           fi
 
+          verify_response="$RUNNER_TEMP/cloudflare-token-verify.json"
+          verify_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 \
+            -H "Authorization: Bearer ${CLOUDFLARE_BUILDS_API_TOKEN}" \
+            -H "Accept: application/json" \
+            -o "$verify_response" -w '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/user/tokens/verify")"
+          verify_success="$(jq -r '.success // false' "$verify_response" 2>/dev/null || echo false)"
+          echo "Cloudflare token verification HTTP status: ${verify_code}; API success: ${verify_success}" >> "$summary"
+          if [[ "$verify_code" != "200" || "$verify_success" != "true" ]]; then
+            echo "Token verification failed. The secret was not printed; check the token value, expiry, and user-token status." >> "$summary"
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 40 \
             -H "Authorization: Bearer ${CLOUDFLARE_BUILDS_API_TOKEN}" \
             -H "Accept: application/json" \
