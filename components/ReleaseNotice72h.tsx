@@ -21,8 +21,11 @@ export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
       if (!firstSeenRaw || !Number.isFinite(firstSeen) || firstSeen <= 0) {
         window.localStorage.setItem(STORAGE_KEY + ':firstSeen', String(now));
       }
-      if (dismissed === 'true' || now - startedAt >= DISPLAY_MS) {
+      const remainingMs = Math.max(0, DISPLAY_MS - (now - startedAt));
+      if (dismissed === 'true' || remainingMs === 0) {
         hideTimer = window.setTimeout(() => setVisible(false), 0);
+      } else {
+        hideTimer = window.setTimeout(() => setVisible(false), remainingMs);
       }
     } catch {
       // Keep the announcement visible when browser storage is unavailable.
