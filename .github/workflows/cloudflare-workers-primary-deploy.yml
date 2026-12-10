@@ -460,13 +460,13 @@ jobs:
         shell: bash
         run: |
           rm -f .vercel/.env.production.local .vercel/.env*.local \
+          rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json" \
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json.tmp" \
             "${RUNNER_TEMP}/primary-worker-check.json" \
             "${RUNNER_TEMP}/primary-worker-deployments.json" \
             "${RUNNER_TEMP}/primary-worker-secret-names.json" \
             "${RUNNER_TEMP}/primary-wrangler-upload-output.jsonl" \
-            "${RUNNER_TEMP}/primary-wrangler-dry-run" \
             "${RUNNER_TEMP}/foresight-mainnet-primary.tar.gz" \
             "${RUNNER_TEMP}/candidate-home.html" \
             "${RUNNER_TEMP}/candidate-static.headers" \
