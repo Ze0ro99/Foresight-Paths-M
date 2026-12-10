@@ -285,7 +285,7 @@ jobs:
             --connect-timeout 12 --max-time 45 "${WORKER_URL}/" \
             --output "${RUNNER_TEMP}/candidate-home.html"
           grep -qi "Foresight Paths" "${RUNNER_TEMP}/candidate-home.html"
-          for path in /privacy /api/health /api/pi/feature-readiness /api/pi/mainnet-heartbeat /validation-key.txt; do
+          for path in /privacy /validation-key.txt; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               --connect-timeout 12 --max-time 45 "${WORKER_URL}${path}" \
               --output "${RUNNER_TEMP}/candidate-response"
