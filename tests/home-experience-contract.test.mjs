@@ -26,7 +26,7 @@ test('premium readiness reports completed server-verified payment evidence', () 
   assert.match(readiness, /getMainnetReleaseReadinessSnapshot/);
   assert.match(readiness, /livePiBrowserTransactionVerified: paymentEvidence\.verified/);
   assert.match(readiness, /firstCompletedPaymentAtUtc: paymentEvidence\.completedAt/);
-  assert.match(payments, /rpc\\/pi_mainnet_release_readiness_snapshot/);
+  assert.match(payments, /rpc\/pi_mainnet_release_readiness_snapshot/);
   assert.match(payments, /getSupabaseServerHeaders\(key\)/);
 });
 
