@@ -63,6 +63,21 @@ jobs:
               end
             end
           '
+      - name: Test Cloudflare Wrangler Preview JSON extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          sample="$(printf '%s\\n' \
+            '⛅️ wrangler 4.172.1' \
+            '✨ Success! Uploaded 43 files' \
+            '{' \
+            '  "preview": { "urls": ["https://pr-221-foresight-paths-m.example.workers.dev"] }' \
+            '}')"
+          json_line="$(printf '%s\\n' "${sample}" | awk '/^[[:space:]]*[{]$/ { print NR; exit }')"
+          test -n "${json_line}"
+          json_output="$(printf '%s\\n' "${sample}" | tail -n "+${json_line}")"
+          preview_url="$(printf '%s' "${json_output}" | jq -er '.preview.urls[0]')"
+          test "${preview_url}" = "https://pr-221-foresight-paths-m.example.workers.dev"
       - name: Validate Cloudflare runtime secret sync script
         run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Test Cloudflare secret packaging with synthetic fixtures
