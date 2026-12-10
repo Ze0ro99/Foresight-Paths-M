@@ -1,4 +1,4 @@
-## [2.0.20] — 2026-12-10
+## [2.0.21] — 2026-12-10
 
 ### Added
 - Add a localized in-app release announcement for new map, source coverage, news and analytical indicator improvements. It is shown per visitor for up to 72 hours from first display and can be dismissed; the timer is client-local and does not claim a server-enforced campaign start.
