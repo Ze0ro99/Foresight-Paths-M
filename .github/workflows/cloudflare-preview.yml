@@ -190,4 +190,4 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: npx --yes wrangler@4.172.1 preview delete --name "pr-${PR_NUMBER}" --skip-confirmation
+        run: npx --yes wrangler@4.172.1 preview delete --name "pr-${PR_NUMBER}" --worker-name foresight-paths-m --skip-confirmation
