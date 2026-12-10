@@ -8,13 +8,34 @@ const indexerSource = await readFile(
   'utf8',
 );
 
-test('labels Supabase and Pi Horizon abort timeouts with safe resource identifiers', () => {
-  assert.match(indexerSource, /SUPABASE_REQUEST_TIMEOUT:/);
-  assert.match(indexerSource, /HORIZON_REQUEST_TIMEOUT:/);
-  assert.match(indexerSource, /requestUrl\.pathname/);
-  assert.match(indexerSource, /parsed\.pathname\.slice\(1\)/);
-  assert.match(indexerSource, /AbortSignal\.timeout\(8000\)/);
-  assert.match(indexerSource, /AbortSignal\.timeout\(7000\)/);
+test('classifies DOMException and Error-shaped timeout failures without requiring Error inheritance', () => {
+  assert.equal(
+    classifyRequestTimeout(new DOMException('signal timed out', 'TimeoutError'), 'supabase', 'pi_subscription_ledger_ready'),
+    'SUPABASE_REQUEST_TIMEOUT:PI_SUBSCRIPTION_LEDGER_READY',
+  );
+  assert.equal(
+    classifyRequestTimeout(new DOMException('aborted', 'AbortError'), 'horizon', 'operations'),
+    'HORIZON_REQUEST_TIMEOUT:OPERATIONS',
+  );
+  assert.equal(
+    classifyRequestTimeout({name: 'TimeoutError'}, 'supabase', 'pi_mainnet_release_readiness_snapshot'),
+    'SUPABASE_REQUEST_TIMEOUT:PI_MAINNET_RELEASE_READINESS_SNAPSHOT',
+  );
+  assert.equal(
+    classifyRequestTimeout({message: 'Signal timed out.'}, 'horizon', 'transactions'),
+    'HORIZON_REQUEST_TIMEOUT:TRANSACTIONS',
+  );
+  assert.equal(classifyRequestTimeout(new Error('connection reset'), 'supabase', 'rpc'), null);
+  assert.equal(classifyRequestTimeout(new Error('signal timed out'), 'unknown', 'rpc'), null);
+  assert.equal(classifyRequestTimeout(new Error('signal timed out'), 'supabase', 'rpc?secret=value'), null);
+});
+
+test('uses the timeout classifier for fixed Supabase and Horizon resources', () => {
+  assert.match(indexerSource, /classifyRequestTimeout\\(error, "SUPABASE", operation\\)/);
+  assert.match(indexerSource, /classifyRequestTimeout\\(error, "HORIZON", parsed\\.pathname\\.slice\\(1\\)\\)/);
+  assert.match(indexerSource, /requestUrl\\.pathname/);
+  assert.match(indexerSource, /AbortSignal\\.timeout\\(8000\\)/);
+  assert.match(indexerSource, /AbortSignal\\.timeout\\(7000\\)/);
 });
 
 test('records safe authorization and lease failure stages without exposing credentials', () => {
