@@ -1,5 +1,6 @@
 -- Public, bounded read-only map cache. This RPC exposes only selected, source-attributed
 -- geographic hazard fields for three public upstream feeds; it never returns user or ledger data.
+-- Run as the caller so existing table grants and RLS policies remain in force.
 create or replace function public.get_recent_public_map_hazards()
 returns table (
   source_key text,
@@ -17,7 +18,7 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $function$
   select
