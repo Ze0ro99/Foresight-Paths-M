@@ -33,6 +33,7 @@ jobs:
           ruby -r yaml -e '
             files = [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/mainnet-public-reachability.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
@@ -44,6 +45,7 @@ jobs:
             end
             [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
               ".github/workflows/hermes-mcp-production-smoke.yml"
