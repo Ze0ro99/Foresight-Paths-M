@@ -109,3 +109,23 @@ test('global sense isolates providers and reports partial availability', async (
   assert.match(route, /Cache-Control': 'no-store'/);
   assert.doesNotMatch(route, /next:\s*\{\s*revalidate:/);
 });
+
+test('allows the official GDACS GeoJSON endpoint while retaining host allow-list enforcement', async () => {
+  let capturedUrl = '';
+  let capturedAccept = '';
+  const result = await fetchBoundedJson(
+    'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?eventlist=EQ%3BTC',
+    {
+      fetchImpl: async (url, options) => {
+        capturedUrl = url;
+        capturedAccept = options.headers.Accept;
+        return jsonResponse({ type: 'FeatureCollection', features: [] });
+      },
+    },
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.type, 'FeatureCollection');
+  assert.match(capturedUrl, /^https:\/\/www\.gdacs\.org\//);
+  assert.match(capturedAccept, /application\/geo\+json/);
+});
