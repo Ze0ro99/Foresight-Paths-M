@@ -83,14 +83,11 @@ async function refreshAll(service: WorkerServiceBinding, controller: ScheduledCo
   });
 }
 
-const scheduledWorker = {
-  fetch: handler.fetch,
-
-  async scheduled(
-    controller: ScheduledControllerLike,
-    env: Env,
-    context: ExecutionContextLike,
-  ) {
+export async function scheduled(
+  controller: ScheduledControllerLike,
+  env: Env,
+  context: ExecutionContextLike,
+) {
     if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true") {
       console.log("[scheduled-refresh] skipped outside the approved Mainnet Worker");
       return;
@@ -101,7 +98,6 @@ const scheduledWorker = {
       throw new Error("WORKER_SELF_REFERENCE_BINDING_MISSING");
     }
     context.waitUntil(refreshAll(service, controller));
-  },
-};
+}
 
-export default scheduledWorker;
+export default { fetch: handler.fetch };
