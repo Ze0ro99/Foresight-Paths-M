@@ -94,7 +94,15 @@ jobs:
           grep -Fq '/workers/scripts/foresight-paths-m/subdomain' "${workflow}"
           grep -q 'The primary workers.dev endpoint is still not serving' "${workflow}"
           grep -Fq 'rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"' "${workflow}"
-          grep -q -- '--worker-name foresight-paths-m' .github/workflows/cloudflare-preview.yml
+          grep -q 'Checkout the base Wrangler configuration' .github/workflows/cloudflare-preview.yml
+          grep -q 'github.event.pull_request.base.sha' .github/workflows/cloudflare-preview.yml
+          grep -Fq -- '--config wrangler.jsonc preview delete' .github/workflows/cloudflare-preview.yml
+          grep -q 'Report account-wide Cloudflare Workers daily quota' "${workflow}"
+          grep -q 'report-cloudflare-worker-usage.sh' "${workflow}"
+          grep -q 'Report sanitized primary Worker exception diagnostics' "${workflow}"
+          grep -q 'report-cloudflare-worker-exceptions.sh' "${workflow}"
+          grep -q 'rm -f .vercel/.env.production.local' "${workflow}"
+          grep -Fq 'rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"' "${workflow}"
           grep -q "workers/scripts/foresight-paths-m" "${workflow}"
           grep -Fq '.result.deployments[0].versions' "${workflow}"
           ! grep -Eq 'wrangler deploy .*--prod|wrangler deploy .*--secrets-file' "${workflow}"
