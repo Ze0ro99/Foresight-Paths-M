@@ -51,6 +51,7 @@ import LinkScannerPanel from './LinkScannerPanel';
 import ProjectEconomicsPanel from './ProjectEconomicsPanel';
 import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
+import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 
 export default function ResearchWorkspace() {
   const router = useRouter();
@@ -165,7 +166,10 @@ export default function ResearchWorkspace() {
 
   useEffect(() => {
     if (!autoSenseEnabled) return;
-    const senseInterval = setInterval(async () => {
+    let refreshInFlight = false;
+    const senseInterval = window.setInterval(async () => {
+      if (document.visibilityState !== 'visible' || refreshInFlight) return;
+      refreshInFlight = true;
       try {
         const res = await fetch('/api/global-sense');
         if (!res.ok) return;
@@ -185,8 +189,10 @@ export default function ResearchWorkspace() {
         }
       } catch {
         // ignore safely
+      } finally {
+        refreshInFlight = false;
       }
-    }, 45000);
+    }, GLOBAL_SENSE_POLL_INTERVAL_MS);
 
     const qClockInterval = setInterval(() => {
       setQClockMinuteTick((t) => (t + 1) % 60);
