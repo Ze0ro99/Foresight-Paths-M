@@ -112,6 +112,20 @@ WORKER_ROWS="$(jq -r '
   | "| " + .name + " | " + (.requests|tostring) + " | " + (.errors|tostring) + " |"
 ' "${TMP_DIR}/response.json")"
 
+STATUS_ROWS="$(jq -r '
+  [.data.viewer.accounts[0].workersInvocationsAdaptive[]]
+  | group_by([.dimensions.scriptName // "unknown", .dimensions.status // "unknown"])
+  | map({
+      name: (.[0].dimensions.scriptName // "unknown"),
+      status: (.[0].dimensions.status // "unknown"),
+      requests: (map(.sum.requests // 0) | add // 0),
+      errors: (map(.sum.errors // 0) | add // 0)
+    })
+  | sort_by(.errors) | reverse
+  | .[]
+  | "| " + .name + " | " + .status + " | " + (.requests|tostring) + " | " + (.errors|tostring) + " |"
+' "${TMP_DIR}/response.json")"
+
 STATUS="WITHIN FREE LIMIT"
 if awk -v used="${REQUESTS}" -v cap="${LIMIT}" 'BEGIN { exit !(used >= cap) }'; then
   STATUS="LIMIT REACHED OR EXCEEDED"
@@ -144,10 +158,22 @@ fi
   echo "|---|---:|---:|"
   echo "${WORKER_ROWS}"
   echo
+  echo "### Per-Worker invocation status"
+  echo
+  echo "| Worker | Status | Requests | Errors |"
+  echo "|---|---|---:|---:|"
+  echo "${STATUS_ROWS}"
+  echo
   echo "Metrics queried from Cloudflare GraphQL Analytics API. Requests are account-wide; the 100,000/day free allowance resets at 00:00 UTC."
 } >> "${SUMMARY_FILE}"
 
-echo "Cloudflare Workers daily usage: ${REQUESTS}/${LIMIT} requests (${PERCENT}%), ${REMAINING} remaining; ${ERRORS} errors."
+echo "Cloudflare Workers daily usage: ${REQUESTS}/${LIMIT} requests (${PERCENT}%), ${REMAINING} remaining; ${ERRORS} invocation errors; ${SUBREQUESTS} subrequests."
+while IFS= read -r row; do
+  [[ -n "${row}" ]] && echo "Cloudflare Worker usage: ${row}"
+done <<< "${WORKER_ROWS}"
+while IFS= read -r row; do
+  [[ -n "${row}" ]] && echo "Cloudflare Worker invocation status: ${row}"
+done <<< "${STATUS_ROWS}"
 if [[ "${STATUS}" == "LIMIT REACHED OR EXCEEDED" ]]; then
   echo "::error::Cloudflare Workers account daily Free request limit is reached or exceeded."
 elif [[ "${STATUS}" == "HIGH — 90% OR MORE" ]]; then
