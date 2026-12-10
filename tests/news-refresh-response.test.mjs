@@ -80,3 +80,36 @@ test('keeps GDELT observation-only timestamps and marks empty source coverage un
   assert.equal(payload.articles.length, 0);
   assert.equal(payload.categoriesUnavailable.length, 8);
 });
+
+test('normalizes expanded multi-publisher RSS fallback and keeps each publisher attribution', () => {
+  const payload = normalizeNewsRefreshPayload({
+    fetchedAtUtc: '2026-12-02T12:00:00.000Z',
+    status: 'partial',
+    persistence: 'persisted:2',
+    sourceError: 'GDELT_TimeoutError',
+    fallbackProvider: 'Multi-publisher RSS (BBC, Al Jazeera, DW, Guardian, NPR, France 24)',
+    articles: [
+      {
+        title: 'World update from Doha',
+        url: 'https://www.aljazeera.com/news/2026/12/2/example',
+        category: 'politics',
+        source: 'Al Jazeera — World',
+        publishedAt: '2026-12-02T11:30:00.000Z',
+        observedAt: '2026-12-02T12:00:00.000Z',
+      },
+      {
+        title: 'European news bulletin',
+        url: 'https://www.theguardian.com/world/2026/dec/02/example',
+        category: 'politics',
+        source: 'The Guardian — World',
+        publishedAt: '2026-12-02T11:25:00.000Z',
+        observedAt: '2026-12-02T12:00:00.000Z',
+      },
+    ],
+  }, NOW);
+  assert.equal(payload.source, 'Multi-publisher RSS');
+  assert.equal(payload.fallbackProvider, 'Multi-publisher RSS');
+  assert.match(payload.note, /multiple publisher RSS feeds/);
+  assert.equal(payload.articles.find((article) => article.source.startsWith('Al Jazeera')).source, 'Al Jazeera — World');
+  assert.equal(payload.articles.find((article) => article.source.startsWith('The Guardian')).source, 'The Guardian — World');
+});
