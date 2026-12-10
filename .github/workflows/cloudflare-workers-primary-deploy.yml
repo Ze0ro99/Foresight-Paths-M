@@ -296,7 +296,7 @@ jobs:
             '^x-content-type-options: nosniff' \
             '^referrer-policy: strict-origin-when-cross-origin' \
             '^strict-transport-security: max-age=63072000' \
-            '^cache-control: public, max-age=31536000, immutable'; do
+            '^cache-control: public, max-age=3600'; do
             if ! grep -qi "${expected}" "${RUNNER_TEMP}/candidate-static.headers"; then
               echo "::error::Static asset response is missing expected header: ${expected}"
               exit 1
