@@ -290,10 +290,18 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
             --connect-timeout 12 --max-time 45 -D "${RUNNER_TEMP}/candidate-static.headers" \
             "${WORKER_URL}${asset_path}" --output "${RUNNER_TEMP}/candidate-static.js"
-          grep -qi '^x-content-type-options: nosniff' "${RUNNER_TEMP}/candidate-static.headers"
-          grep -qi '^referrer-policy: strict-origin-when-cross-origin' "${RUNNER_TEMP}/candidate-static.headers"
-          grep -qi '^strict-transport-security: max-age=63072000' "${RUNNER_TEMP}/candidate-static.headers"
-          grep -qi '^cache-control: public, max-age=31536000, immutable' "${RUNNER_TEMP}/candidate-static.headers"
+          echo "Static asset response headers:"
+          grep -Ei '^(HTTP/|x-content-type-options:|referrer-policy:|strict-transport-security:|cache-control:)' "${RUNNER_TEMP}/candidate-static.headers" || true
+          for expected in \
+            '^x-content-type-options: nosniff' \
+            '^referrer-policy: strict-origin-when-cross-origin' \
+            '^strict-transport-security: max-age=63072000' \
+            '^cache-control: public, max-age=31536000, immutable'; do
+            if ! grep -qi "${expected}" "${RUNNER_TEMP}/candidate-static.headers"; then
+              echo "::error::Static asset response is missing expected header: ${expected}"
+              exit 1
+            fi
+          done
           for path in /privacy /validation-key.txt; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               --connect-timeout 12 --max-time 45 "${WORKER_URL}${path}" \
