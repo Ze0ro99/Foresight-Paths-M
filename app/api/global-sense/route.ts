@@ -13,6 +13,13 @@ import {
 } from '@/lib/global-sense-normalization.mjs';
 
 const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const GDACS_APP_FEED_URL = 'https://www.gdacs.org/contentdata/xml/gdacs_app_feed.json';
+
+function isGdacsFeatureCollection(value: unknown): value is { type: 'FeatureCollection'; features: unknown[] } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const collection = value as { type?: unknown; features?: unknown };
+  return collection.type === 'FeatureCollection' && Array.isArray(collection.features);
+}
 
 async function persistHazards(
   sourceKey: 'usgs-earthquakes' | 'nasa-eonet',
@@ -77,6 +84,32 @@ export async function GET() {
     pagenumber: '1',
   });
   const gdacsUrl = 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString();
+  const fetchGdacsFeed = async () => {
+    const appFeed = await fetchBoundedJson(GDACS_APP_FEED_URL, {
+      timeoutMs: 3500,
+      maxResponseBytes: 3000000,
+    });
+    if (appFeed.ok && isGdacsFeatureCollection(appFeed.data)) {
+      return { ...appFeed, provider: 'gdacs_app_feed' as const };
+    }
+
+    const searchFallback = await fetchBoundedJson(gdacsUrl, {
+      timeoutMs: 2500,
+      maxResponseBytes: 3000000,
+    });
+    if (searchFallback.ok && isGdacsFeatureCollection(searchFallback.data)) {
+      return { ...searchFallback, provider: 'gdacs_search_fallback' as const };
+    }
+
+    const appFeedReason = appFeed.ok ? 'invalid_feature_collection' : appFeed.reason;
+    const fallbackReason = searchFallback.ok ? 'invalid_feature_collection' : searchFallback.reason;
+    return {
+      ok: false as const,
+      reason: `app_feed_${appFeedReason};search_${fallbackReason}`,
+      data: null,
+      provider: 'unavailable' as const,
+    };
+  };
   const [usgsResult, eonetResult, gdacsResult] = await Promise.all([
     fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
@@ -86,7 +119,7 @@ export async function GET() {
       'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
-    fetchBoundedJson(gdacsUrl, { timeoutMs: 7000, maxResponseBytes: 3000000 }),
+    fetchGdacsFeed(),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past 24 hours).
@@ -155,8 +188,7 @@ export async function GET() {
   }
 
   // GDACS supplies provider-owned Point coordinates and current alert classes.
-  if (gdacsResult.ok && gdacsResult.data && typeof gdacsResult.data === 'object'
-    && Array.isArray((gdacsResult.data as { features?: unknown }).features)) {
+  if (gdacsResult.ok && isGdacsFeatureCollection(gdacsResult.data)) {
     gdacsAvailable = true;
     const events = normalizeGdacsFeatures(
       (gdacsResult.data as { features: unknown[] }).features,
@@ -295,6 +327,7 @@ export async function GET() {
       gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
     },
     sourceErrors: { gdacs: gdacsResult.ok ? null : gdacsResult.reason },
+    sourceProviders: { gdacs: gdacsResult.provider },
     fetchedAtUtc: observedAt,
     cache: {
       used: cachedSignals.length > 0,
