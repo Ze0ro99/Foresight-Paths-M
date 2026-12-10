@@ -19,7 +19,8 @@ test('multi-publisher RSS registry migration is idempotent for fresh and existin
 });
 
 test('registry upsert preserves an operator-controlled source enabled flag', () => {
-  const conflictClause = migration.split(/on\s+conflict/i)[1] || '';
+  const executableSql = migration.replace(/^\s*--.*$/gm, '');
+  const conflictClause = executableSql.split(/on\s+conflict/i)[1] || '';
   assert.doesNotMatch(conflictClause, /enabled\s*=\s*excluded\.enabled/i);
   assert.match(conflictClause, /updated_at\s*=\s*now\(\)/i);
 });
