@@ -100,4 +100,4 @@ export async function scheduled(
     context.waitUntil(refreshAll(service, controller));
 }
 
-export default { fetch: handler.fetch };
+export default { fetch: handler.fetch, scheduled };
