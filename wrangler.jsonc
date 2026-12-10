@@ -1,6 +1,5 @@
 {
-  // Worker Preview vars below are intentionally isolated to the development Supabase project.
-  "$schema": "node_modules/wrangler/config-schema.json",
+    "$schema": "node_modules/wrangler/config-schema.json",
   "name": "foresight-paths-m",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-03",
