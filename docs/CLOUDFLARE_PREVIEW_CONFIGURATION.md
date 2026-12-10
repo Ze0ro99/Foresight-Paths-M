@@ -26,7 +26,8 @@ The Preview service binding is intentionally omitted. Cloudflare documents that 
 ## Official references
 
 - [Cloudflare Worker Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
-- [Cloudflare Worker Preview setup](https://developers.cloudflare.com/workers/previews/get-started/)
+- [Cloudflare Worker Preview setup and minimum Wrangler version](https://developers.cloudflare.com/workers/previews/get-started/)
+- [Cloudflare Workers Builds configuration and project Wrangler version](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 - [OpenNext Cloudflare CLI configuration options](https://opennext.js.org/cloudflare/cli)
 
 ## Cloudflare Workers Builds command
@@ -34,11 +35,11 @@ The Preview service binding is intentionally omitted. Cloudflare documents that 
 The project has two intentionally distinct build paths:
 
 - Vercel and the regular Next.js workflow keep using `npm run build` (`next build`).
-- Cloudflare Workers Builds uses the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) and must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
+- Cloudflare Workers Builds uses the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) and an explicit direct Wrangler development dependency (`wrangler@4.172.1`). Cloudflare Worker Previews requires Wrangler `4.135.0` or newer, and Workers Builds uses the Wrangler version declared in the project's `package.json`. The pinned version is already present in the lockfile and is now declared at the root so Preview commands cannot silently depend on a transitive or global CLI. The build must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
 
 ### Cloudflare Workers Builds settings
 
-Cloudflare Workers Builds performs its normal dependency installation before the configured Build command. The repository `package-lock.json` has been regenerated and committed with the pinned OpenNext Cloudflare adapter, Wrangler, and their transitive dependencies. The earlier missing lock entries are now present, and a later Preview build confirmed that `npm clean-install` succeeds.
+Cloudflare Workers Builds performs its normal dependency installation before the configured Build command. The repository `package-lock.json` contains the pinned OpenNext Cloudflare adapter, the direct Wrangler `4.172.1` development dependency, and their transitive dependencies. The earlier missing lock entries are now present, and a later Preview build confirmed that `npm clean-install` succeeds. Keep the direct `package.json` and lockfile versions in sync.
 
 The Workers Builds **Build command** is:
 
@@ -52,7 +53,7 @@ Keep the Production **Deploy command** as `npx wrangler deploy`. For non-product
 
 The build-time `SKIP_DEPENDENCY_INSTALL` variable has been removed. This allows Workers Builds to perform its standard dependency install against the now-synchronized lockfile. No build-time variables or secrets are required for this step.
 
-The regular GitHub Actions workflow still refreshes the lockfile for its own validation, while the committed lockfile now keeps Cloudflare's independent install step in sync.
+The regular GitHub Actions workflow still refreshes the lockfile for its own validation, while the committed lockfile now keeps Cloudflare's independent install step in sync. A focused regression test checks the root dependency declaration and locked Wrangler version.
 
 Do not change the production branch (`main`), root directory (`/`), or the separate backup Worker configuration. The backup workflow must continue to pass `--config wrangler.mainnet-backup.jsonc` to OpenNext and every Wrangler command.
 
