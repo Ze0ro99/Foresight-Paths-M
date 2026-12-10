@@ -55,7 +55,7 @@
   },
   "previews": {
     "vars": {
-      "PI_NETWORK": "Pi Network",
+      "PI_NETWORK": "Pi Testnet",
       "PI_MAINNET_APP_ENABLED": "false",
       "PI_SANDBOX_MODE": "true",
       "NEXT_PUBLIC_PI_SANDBOX_MODE": "true",
