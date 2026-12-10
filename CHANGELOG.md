@@ -2,7 +2,7 @@
 
 ### Added
 - Add a localized in-app release announcement for new map, source coverage, news and analytical indicator improvements. It is shown per visitor for up to 72 hours from first display and can be dismissed; the timer is client-local and does not claim a server-enforced campaign start.
-- Expand the bounded RSS fallback to BBC World, Technology, Business, Science & Environment, Health and Middle East feeds plus Al Jazeera, DW, The Guardian, NPR and France 24; update the API normalization layer and regression tests to preserve publisher/fallback attribution. Existing XML response-size/time bounds and URL deduplication remain in place; this broadens publisher/topic discovery but does not certify editorial independence or guarantee provider availability.
+- Expand the bounded RSS fallback to BBC World, Technology, Business, Science & Environment, Health and Middle East feeds plus Al Jazeera, DW, The Guardian, NPR and France 24; update API normalization, regression tests and a review-only source-registry migration to preserve accurate publisher/fallback attribution. Existing XML response-size/time bounds and URL deduplication remain in place; this broadens publisher/topic discovery but does not certify editorial independence or guarantee provider availability.
 - Add a detailed read-only Hermes volunteer onboarding brief with exact safety boundaries, test checklist, evidence expectations and a report template.
 
 ### Limitations
