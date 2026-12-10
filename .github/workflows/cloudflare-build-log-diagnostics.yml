@@ -96,6 +96,23 @@ jobs:
             exit 0
           fi
 
+          tokens_response="$RUNNER_TEMP/cloudflare-build-tokens.json"
+          tokens_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$tokens_response" -w '%{http_code}' "$base/builds/tokens?per_page=100")"
+          echo "Workers Build Tokens API: HTTP ${tokens_code}" >> "$summary"
+          if [[ "$tokens_code" == "200" ]] && jq -e '.success == true and (.result | type == "array")' "$tokens_response" >/dev/null; then
+            preview_token_uuid="$(jq -r '.result.previews_base_config.build_token_uuid // empty' "$config_response")"
+            preview_token_match="$(jq -r --arg uuid "$preview_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
+            echo "Previews Base selected build token exists in token registry: ${preview_token_match}" >> "$summary"
+            jq -r --arg uuid "$preview_token_uuid" '.result[] | select(.build_token_uuid == $uuid) | "Selected Preview build token name: " + (.build_token_name // "unknown") + " | owner type: " + (.owner_type // "unknown")' "$tokens_response" >> "$summary"
+            target_token_uuid="$(jq -r '.result.settings.build_token_uuid // empty' "$preview_detail" 2>/dev/null || true)"
+            if [[ -n "$target_token_uuid" ]]; then
+              target_token_match="$(jq -r --arg uuid "$target_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
+              echo "Target Preview selected build token exists in token registry: ${target_token_match}" >> "$summary"
+            fi
+          else
+            echo "Build token registry is not readable with this diagnostic token; no token values were exposed." >> "$summary"
+          fi
+
           previews_response="$RUNNER_TEMP/cloudflare-previews.json"
           previews_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$previews_response" -w '%{http_code}' "$base/builds/workers/${script_tag}/previews?per_page=100")"
           echo "Workers Preview list API: HTTP ${previews_code}" >> "$summary"
