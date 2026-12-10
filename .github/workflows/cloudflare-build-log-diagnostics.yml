@@ -17,77 +17,146 @@ jobs:
   inspect:
     if: github.event.pull_request.head.ref == 'diag/cloudflare-build-logs-20261209' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Retrieve Cloudflare build log metadata (read-only)
+      - name: Inspect latest Cloudflare Worker Preview build (read-only)
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_BUILDS_API_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_API_TOKEN }}
-          BUILD_UUID: 7fe6e341-c4b8-4d1b-ad6e-03ee9318f7d1
+          WORKER_NAME: foresight-paths-m
+          TARGET_BRANCH: feat/72h-release-notice-news-source-expansion
         run: |
           set -euo pipefail
           summary="$RUNNER_TEMP/cloudflare-build-summary.md"
-          response="$RUNNER_TEMP/cloudflare-build-response.json"
+          verify_response="$RUNNER_TEMP/cloudflare-token-verify.json"
+          scripts_response="$RUNNER_TEMP/cloudflare-scripts.json"
+          config_response="$RUNNER_TEMP/cloudflare-build-config.json"
+          builds_response="$RUNNER_TEMP/cloudflare-builds.json"
+          detail_response="$RUNNER_TEMP/cloudflare-build-detail.json"
+          logs_response="$RUNNER_TEMP/cloudflare-build-logs.json"
           : > "$summary"
 
           if [[ -z "${CLOUDFLARE_ACCOUNT_ID:-}" || -z "${CLOUDFLARE_BUILDS_API_TOKEN:-}" ]]; then
-            echo "CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_BUILDS_API_TOKEN is missing. Add the user-owned Cloudflare token with Workers CI Read or Workers Metadata Read-Only to GitHub Actions Secrets." >> "$GITHUB_STEP_SUMMARY"
+            echo "Required Cloudflare Actions secrets are missing; no request was made." >> "$summary"
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          verify_response="$RUNNER_TEMP/cloudflare-token-verify.json"
-          verify_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 \
-            -H "Authorization: Bearer ${CLOUDFLARE_BUILDS_API_TOKEN}" \
-            -H "Accept: application/json" \
-            -o "$verify_response" -w '%{http_code}' \
-            "https://api.cloudflare.com/client/v4/user/tokens/verify")"
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_BUILDS_API_TOKEN}" -H "Accept: application/json")
+          base="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}"
+
+          verify_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 "${auth[@]}" -o "$verify_response" -w '%{http_code}' "https://api.cloudflare.com/client/v4/user/tokens/verify")"
           verify_success="$(jq -r '.success // false' "$verify_response" 2>/dev/null || echo false)"
-          echo "Cloudflare token verification HTTP status: ${verify_code}; API success: ${verify_success}" >> "$summary"
+          echo "Cloudflare token verification: HTTP ${verify_code}; success=${verify_success}" >> "$summary"
           if [[ "$verify_code" != "200" || "$verify_success" != "true" ]]; then
-            echo "Token verification failed. The secret was not printed; check the token value, expiry, and user-token status." >> "$summary"
+            echo "Token verification failed. The token value was not printed." >> "$summary"
             cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 40 \
-            -H "Authorization: Bearer ${CLOUDFLARE_BUILDS_API_TOKEN}" \
-            -H "Accept: application/json" \
-            -o "$response" -w '%{http_code}' \
-            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs")"
-
-          echo "Cloudflare Builds API HTTP status: ${code}" >> "$summary"
-          if [[ "$code" != "200" ]]; then
-            message="$(jq -r '[.errors[]?.message // empty] | join("; ")' "$response" 2>/dev/null | head -c 500 || true)"
-            if [[ -n "$message" ]]; then
-              printf 'API response: %s\n' "$message" >> "$summary"
-            fi
-            if [[ "$code" == "401" || "$code" == "403" ]]; then
-              echo "The supplied token cannot read Workers Builds logs. Cloudflare documents that this API requires a user-owned token with Workers CI Read (or equivalent read permissions), not an account-owned API token." >> "$summary"
-            fi
-            cat "$summary"
+          scripts_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$scripts_response" -w '%{http_code}' "$base/workers/scripts?per_page=100")"
+          echo "Worker Scripts API: HTTP ${scripts_code}" >> "$summary"
+          if [[ "$scripts_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$scripts_response" >/dev/null; then
+            echo "Unable to list Worker metadata with this token; build log access may still be available by UUID." >> "$summary"
             cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          if ! jq -e '.success == true and (.result.lines | type == "array")' "$response" >/dev/null; then
-            echo "Cloudflare returned an unexpected log response shape; raw response was not printed." >> "$summary"
+          script_tag="$(jq -r --arg name "$WORKER_NAME" '.result[] | select(.id == $name) | .tag' "$scripts_response" | head -n 1)"
+          if [[ -z "$script_tag" || "$script_tag" == "null" ]]; then
+            echo "Worker ${WORKER_NAME} was not found in the account metadata response." >> "$summary"
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Worker identity resolved: ${WORKER_NAME} (tag present; tag omitted from report)." >> "$summary"
+
+          config_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$config_response" -w '%{http_code}' "$base/builds/workers/${script_tag}")"
+          echo "Workers Builds configuration API: HTTP ${config_code}" >> "$summary"
+          if [[ "$config_code" == "200" ]] && jq -e '.success == true' "$config_response" >/dev/null; then
+            jq -r '
+              "Configured production branch: " + (.result.trigger.branch_includes[0] // .result.git_repository.branch // "not returned"),
+              "Configured build command: " + (.result.trigger.build_command // "not returned"),
+              "Configured deploy command: " + (.result.trigger.deploy_command // "not returned"),
+              "Configured root directory: " + (.result.trigger.root_directory // "not returned")
+            ' "$config_response" >> "$summary"
+          else
+            echo "Build configuration metadata was not available to this token." >> "$summary"
+          fi
+
+          builds_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$builds_response" -w '%{http_code}' "$base/builds/workers/${script_tag}/builds?per_page=50")"
+          echo "Workers Builds list API: HTTP ${builds_code}" >> "$summary"
+          if [[ "$builds_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$builds_response" >/dev/null; then
+            echo "Unable to list recent builds for this Worker." >> "$summary"
             cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          jq -r '
-            .result.lines[]?
-            | if type == "array" then (.[-1] | tostring) else tostring end
-          ' "$response" \
-            | grep -Ei 'error|failed|failure|warning|wrangler|open-next|opennext|npm ERR|not found|denied' \
-            | tail -n 80 \
-            | sed -E 's/(Bearer )[A-Za-z0-9._-]+/\1[REDACTED]/g; s/((api[_ -]?key|token|secret)[=: ]+)[^[:space:]]+/\1[REDACTED]/Ig' \
-            >> "$summary" || true
+          jq -r --arg branch "$TARGET_BRANCH" '
+            [.result[]
+              | select(.build_trigger_metadata.branch == $branch)
+              | {
+                  build_uuid,
+                  created_on,
+                  status,
+                  build_outcome,
+                  commit_hash: .build_trigger_metadata.commit_hash,
+                  build_command: .build_trigger_metadata.build_command,
+                  deploy_command: .build_trigger_metadata.deploy_command,
+                  preview_url
+                }]
+            | sort_by(.created_on // "")
+            | reverse
+            | .[:5]
+            | .[]
+            | "Build: " + (.build_uuid // "unknown")
+              + " | created: " + (.created_on // "unknown")
+              + " | status: " + (.status // "unknown")
+              + " | outcome: " + (.build_outcome // "pending")
+              + " | commit: " + (.commit_hash // "unknown")
+              + " | build command: " + (.build_command // "unknown")
+              + " | deploy command: " + (.deploy_command // "unknown")
+              + " | preview: " + (.preview_url // "not available")
+          ' "$builds_response" >> "$summary"
 
-          if [[ ! -s "$summary" ]]; then
-            echo "Build logs were retrieved, but no error/warning lines were found in the selected log page." >> "$summary"
+          build_uuid="$(jq -r --arg branch "$TARGET_BRANCH" '
+            [.result[]
+              | select(.build_trigger_metadata.branch == $branch)]
+            | sort_by(.created_on // "")
+            | last
+            | .build_uuid // empty
+          ' "$builds_response")"
+
+          if [[ -z "$build_uuid" ]]; then
+            echo "No Cloudflare builds were found for branch ${TARGET_BRANCH}." >> "$summary"
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+
+          detail_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$detail_response" -w '%{http_code}' "$base/builds/builds/${build_uuid}")"
+          echo "Selected build detail API: HTTP ${detail_code}" >> "$summary"
+          if [[ "$detail_code" == "200" ]] && jq -e '.success == true' "$detail_response" >/dev/null; then
+            jq -r '
+              "Selected build outcome: " + (.result.build_outcome // "pending"),
+              "Selected build Preview URL: " + (.result.preview_url // "not available")
+            ' "$detail_response" >> "$summary"
+          fi
+
+          logs_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 40 "${auth[@]}" -o "$logs_response" -w '%{http_code}' "$base/builds/builds/${build_uuid}/logs")"
+          echo "Selected build logs API: HTTP ${logs_code}" >> "$summary"
+          if [[ "$logs_code" == "200" ]] && jq -e '.success == true and (.result.lines | type == "array")' "$logs_response" >/dev/null; then
+            jq -r '
+              .result.lines[]?
+              | if type == "array" then (.[-1] | tostring) else tostring end
+            ' "$logs_response" \
+              | grep -Ei 'error|failed|failure|warning|wrangler|open-next|opennext|npm ERR|not found|denied|build command|deploy command' \
+              | tail -n 100 \
+              | sed -E 's/(Bearer )[A-Za-z0-9._-]+/\1[REDACTED]/g; s/((api[_ -]?key|token|secret)[=: ]+)[^[:space:]]+/\1[REDACTED]/Ig' \
+              >> "$summary" || true
+          else
+            echo "Build logs are not yet available or the log endpoint returned an error." >> "$summary"
+          fi
+
           cat "$summary"
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$response" "$summary"
+          rm -f "$verify_response" "$scripts_response" "$config_response" "$builds_response" "$detail_response" "$logs_response" "$summary"
