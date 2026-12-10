@@ -9,12 +9,15 @@ const commandCenter = await readFile(new URL('../components/observatory/CommandC
 
 test('global map consumes validated GDACS point events as a third independent source', () => {
   assert.match(route, /normalizeGdacsFeatures/);
-  assert.match(route, /geteventlist\/SEARCH/);
+  assert.match(route, /gdacs_app_feed\.json/);
+  assert.match(route, /fetchBoundedJson\(GDACS_APP_FEED_URL/);
+  assert.match(route, /gdacs_search_fallback/);
   assert.match(route, /fetchBoundedJson\(gdacsUrl/);
   assert.match(route, /source: 'GDACS'/);
   assert.match(route, /gdacs:\s*gdacsAvailable\s*\?\s*'ok'\s*:\s*cachedGdacsCount\s*>\s*0\s*\?\s*'cached'\s*:\s*'unavailable'/);
   assert.match(route, /cachedGdacsCount/);
   assert.match(route, /sourceErrors:\s*\{\s*gdacs:/);
+  assert.match(route, /sourceProviders:\s*\{\s*gdacs:/);
   assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(route, /publicCacheKey\.startsWith\('sb_publishable_'\)/);
   assert.match(route, /headers: cacheHeaders/);
