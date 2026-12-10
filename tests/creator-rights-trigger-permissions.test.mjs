@@ -10,8 +10,12 @@ for (const name of [
   'disable_agent_sale_on_transfer_consent_revocation',
 ]) {
   test('trigger-only SECURITY DEFINER function ' + name + ' is not exposed as an RPC', () => {
-    const statement = new RegExp('revoke all on function public\\.' + name + '\\(\\) from public, anon, authenticated', 'i');
-    assert.match(original, statement);
-    assert.match(migration, statement);
+    const functionDefinition = new RegExp('create or replace function public\\.' + name + '\\(', 'i');
+    const revokeStatement = new RegExp('revoke all on function public\\.' + name + '\\(\\) from public, anon, authenticated', 'i');
+
+    // The historical marketplace migration defines the trigger function. The
+    // idempotent follow-up migration revokes direct PostgREST/RPC execution.
+    assert.match(original, functionDefinition);
+    assert.match(migration, revokeStatement);
   });
 }
