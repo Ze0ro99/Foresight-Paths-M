@@ -313,7 +313,7 @@ Deno.serve(async (request: Request) => {
     refreshGdacs(base, credential),
   ]);
   const results = [usgs, eonet, gdacs];
-  const successes = results.filter((result) => result.status === "ok" || result.status === "skipped").length;
+  const successes = results.filter((result) => result.status === "ok" || result.status === "skipped" || result.status === "empty").length;
   return json({
     status: successes === 3 ? "ok" : successes > 0 ? "partial" : "unavailable",
     fetchedAtUtc: new Date().toISOString(),
