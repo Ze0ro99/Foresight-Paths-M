@@ -8,20 +8,28 @@ const STORAGE_KEY = 'foresight-release-notice-2.0.21';
 const DISPLAY_MS = 72 * 60 * 60 * 1000;
 
 export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    let hideTimer: number | undefined;
     try {
       const now = Date.now();
       const dismissed = window.localStorage.getItem(STORAGE_KEY + ':dismissed');
-      if (dismissed === 'true') return;
-      const firstSeen = Number(window.localStorage.getItem(STORAGE_KEY + ':firstSeen'));
+      const firstSeenRaw = window.localStorage.getItem(STORAGE_KEY + ':firstSeen');
+      const firstSeen = Number(firstSeenRaw);
       const startedAt = Number.isFinite(firstSeen) && firstSeen > 0 ? firstSeen : now;
-      if (!firstSeen) window.localStorage.setItem(STORAGE_KEY + ':firstSeen', String(now));
-      if (now - startedAt < DISPLAY_MS) setVisible(true);
+      if (!firstSeenRaw || !Number.isFinite(firstSeen) || firstSeen <= 0) {
+        window.localStorage.setItem(STORAGE_KEY + ':firstSeen', String(now));
+      }
+      if (dismissed === 'true' || now - startedAt >= DISPLAY_MS) {
+        hideTimer = window.setTimeout(() => setVisible(false), 0);
+      }
     } catch {
-      setVisible(true);
+      // Keep the announcement visible when browser storage is unavailable.
     }
+    return () => {
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+    };
   }, []);
 
   if (!visible) return null;
