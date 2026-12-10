@@ -73,7 +73,7 @@ export async function GET() {
     fromdate: new Date(sourceClockMs - 30 * 86400000).toISOString().slice(0, 10),
     todate: new Date(sourceClockMs).toISOString().slice(0, 10),
     alertlevel: 'red;orange;green',
-    pagesize: '100',
+    pagesize: '30',
     pagenumber: '1',
   });
   const gdacsUrl = 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString();
@@ -86,7 +86,7 @@ export async function GET() {
       'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
-    fetchBoundedJson(gdacsUrl, { timeoutMs: 2500, maxResponseBytes: 3000000 }),
+    fetchBoundedJson(gdacsUrl, { timeoutMs: 5500, maxResponseBytes: 3000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past 24 hours).
