@@ -35,7 +35,7 @@ The Preview service binding is intentionally omitted. Cloudflare documents that 
 The project has two intentionally distinct build paths:
 
 - Vercel and the regular Next.js workflow keep using `npm run build` (`next build`).
-- Cloudflare Workers Builds uses the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) and an explicit direct Wrangler development dependency (`wrangler@4.172.1`). Cloudflare Worker Previews requires Wrangler `4.135.0` or newer, and Workers Builds uses the Wrangler version declared in the project's `package.json`. The pinned version is already present in the lockfile and is now declared at the root so Preview commands cannot silently depend on a transitive or global CLI. The build must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
+- Cloudflare Workers Builds invokes the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) through `npx --yes`, so the exact CLI version is fetched when the platform omits npm `devDependencies` from its build environment. The project still pins the adapter and Wrangler (`4.172.1`) in its lockfile for local and GitHub CI builds. Cloudflare Worker Previews requires Wrangler `4.135.0` or newer, and Workers Builds uses the Wrangler version declared in the project's `package.json`. The pinned version is already present in the lockfile and is now declared at the root so Preview commands cannot silently depend on a transitive or global CLI. The build must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
 
 ### Cloudflare Workers Builds settings
 
@@ -47,7 +47,7 @@ The Workers Builds **Build command** is:
 npm run build:cloudflare
 ```
 
-This invokes the pinned OpenNext adapter and must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references. Do not replace it with `npm run build`, which only runs the regular Next.js build.
+This invokes the exact pinned OpenNext adapter with `npx --yes`, without relying on `opennextjs-cloudflare` already being present in `node_modules`. It must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references. Do not replace it with `npm run build`, which only runs the regular Next.js build.
 
 Keep the Production **Deploy command** as `npx wrangler deploy`. For non-production branches, the Cloudflare **Preview command** is `npx wrangler preview`.
 
@@ -75,7 +75,7 @@ No production deployment or promotion was triggered. No production secrets, vari
 
 ### Historical Preview failure
 
-A Preview build after the lockfile commit successfully completed dependency installation and the regular Next.js build, but it used the old `npm run build` command and failed in Deploying because `.open-next/worker.js` was absent. The Preview Base command has now been corrected in the dashboard; a fresh build is required to verify the fix.
+A Preview build after the lockfile commit successfully completed dependency installation and the regular Next.js build, but it used the old `npm run build` command and failed in Deploying because `.open-next/worker.js` was absent. The Preview Base command is now confirmed through the read-only Workers Builds API as `npm run build:cloudflare`; the remaining issue was that the platform's build environment could not resolve the CLI from `devDependencies`.
 
 
 ## 10 December 2026 Preview build diagnosis
@@ -93,7 +93,7 @@ References:
 
 ## Release 2.0.21 build-failure follow-up — 10 December 2026
 
-The 2.0.21 Preview build installed dependencies successfully but stopped at npm run build:cloudflare because that script and the pinned OpenNext adapter were missing from the release branch. The release manifest, lockfile and OpenNext adapter are now aligned while retaining version 2.0.21. CI validates the OpenNext Worker output for every pull request and requires a non-empty .open-next/worker.js and .open-next/assets directory. This is not considered deployed until a new Cloudflare Preview build completes and its URL is smoke-tested.
+The 2.0.21 Preview build for commit `5b15e5f3d89510f84aeb66de565f6a58969a5e00ad77fa01dca472d4a6144c7c` used the configured `npm run build:cloudflare` command, but Cloudflare's shell could not resolve the locally-installed CLI (`sh: 1: opennextjs-cloudflare: not found`). The pinned adapter and lockfile were present and GitHub CI successfully built `.open-next/worker.js`; the failing difference was the Workers Builds install environment. The script now invokes `npx --yes @opennextjs/cloudflare@1.20.19 build` so it resolves the pinned CLI even if the platform install omits development dependencies. The follow-up Cloudflare build must still complete and produce a Preview URL before this is considered fixed.
 
 Preview uses the dedicated development Supabase project and Pi Sandbox/Testnet mode. Mainnet payment and entitlement approval flags remain disabled in Preview. The scheduled-event runtime error is separate; this configuration does not invent an empty scheduled() handler for the OpenNext app Worker.
 
