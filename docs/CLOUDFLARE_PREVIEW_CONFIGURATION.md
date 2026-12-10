@@ -34,8 +34,28 @@ The Preview service binding is intentionally omitted. Cloudflare documents that 
 The project has two intentionally distinct build paths:
 
 - Vercel and the regular Next.js workflow keep using `npm run build` (`next build`).
-- Cloudflare Workers Builds must use `npm run build:cloudflare` as its **Build command**. This runs the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) and generates `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
+- Cloudflare Workers Builds uses the pinned OpenNext Cloudflare adapter (`@opennextjs/cloudflare@1.20.19`) and must produce `.open-next/worker.js` plus `.open-next/assets`, which the root Wrangler config references.
 
-In Cloudflare Dashboard → Workers & Pages → `foresight-paths-m` → Settings → Builds, set **Build command** to `npm run build:cloudflare`. Keep the Preview command as `npx wrangler preview`. Do not change the existing backup workflow; it already builds OpenNext using its explicit `wrangler.mainnet-backup.jsonc` config.
+### Cloudflare Workers Builds settings
 
-This dashboard Build command is a project setting and is not changed by a GitHub commit. After changing it, re-run the Preview build and verify that the OpenNext output is produced before Wrangler starts.
+Cloudflare's build image normally installs dependencies before the Build command. The current repository lockfile may not yet include all OpenNext dependency entries added in `package.json`; the automatic `npm ci` therefore fails with `EUSAGE` before the OpenNext build can start.
+
+For this isolated Worker Builds pipeline, set the build-time (not runtime) variable:
+
+| Name | Value | Secret |
+| --- | --- | --- |
+| `SKIP_DEPENDENCY_INSTALL` | `1` | No |
+
+Use this **Build command** to refresh the lockfile inside the ephemeral build container, install from that refreshed lock, and then create the Worker artifacts:
+
+```sh
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm ci --no-audit --no-fund && npm run build:cloudflare
+```
+
+Keep the **Deploy command** as `npx wrangler deploy`. The **Preview command** defaults to `npx wrangler preview`; keep that default for pull-request Preview builds. The Preview command creates or updates an isolated Preview and does not promote Production.
+
+The regular GitHub Actions workflow independently refreshes the lockfile before its `npm ci` validation. The Workers Builds command performs the equivalent lock refresh in its own container because dashboard build settings are separate from GitHub Actions.
+
+Do not change the production branch (`main`), root directory (`/`), or the separate backup Worker configuration. The backup workflow must continue to pass `--config wrangler.mainnet-backup.jsonc` to OpenNext and every Wrangler command.
+
+This dashboard configuration does not deploy or promote a Worker by itself. After saving it, trigger a new pull-request Preview build and confirm that the OpenNext output is produced before Wrangler starts.
