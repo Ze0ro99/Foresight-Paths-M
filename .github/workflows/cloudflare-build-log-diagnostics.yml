@@ -104,6 +104,25 @@ jobs:
             preview_token_match="$(jq -r --arg uuid "$preview_token_uuid" '[.result[] | select(.build_token_uuid == $uuid)] | length > 0' "$tokens_response")"
             echo "Previews Base selected build token exists in token registry: ${preview_token_match}" >> "$summary"
             jq -r --arg uuid "$preview_token_uuid" '.result[] | select(.build_token_uuid == $uuid) | "Selected Preview build token name: " + (.build_token_name // "unknown") + " | owner type: " + (.owner_type // "unknown")' "$tokens_response" >> "$summary"
+            selected_cloudflare_token_id="$(jq -r --arg uuid "$preview_token_uuid" '[.result[] | select(.build_token_uuid == $uuid) | .cloudflare_token_id][0] // empty' "$tokens_response")"
+            verified_cloudflare_token_id="$(jq -r '.result.id // empty' "$verify_response")"
+            if [[ -n "$selected_cloudflare_token_id" && -n "$verified_cloudflare_token_id" ]]; then
+              if [[ "$selected_cloudflare_token_id" == "$verified_cloudflare_token_id" ]]; then
+                echo "Selected Preview build token uses the same Cloudflare API token as diagnostics: true" >> "$summary"
+              else
+                echo "Selected Preview build token uses the same Cloudflare API token as diagnostics: false" >> "$summary"
+              fi
+              token_detail_response="$RUNNER_TEMP/cloudflare-build-token-detail.json"
+              token_detail_code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 "${auth[@]}" -o "$token_detail_response" -w '%{http_code}' "https://api.cloudflare.com/client/v4/user/tokens/${selected_cloudflare_token_id}")"
+              echo "Selected Preview underlying API token detail API: HTTP ${token_detail_code}" >> "$summary"
+              if [[ "$token_detail_code" == "200" ]] && jq -e '.success == true' "$token_detail_response" >/dev/null; then
+                jq -r '
+                  "Selected Preview underlying API token status: " + (.result.status // "unknown"),
+                  "Selected Preview underlying API token name: " + (.result.name // "unknown"),
+                  "Selected Preview token permission groups: " + ([.result.policies[]?.permission_groups[]?.name] | unique | join(", "))
+                ' "$token_detail_response" >> "$summary"
+              fi
+            fi
           else
             echo "Build token registry is not readable with this diagnostic token; no token values were exposed." >> "$summary"
           fi
