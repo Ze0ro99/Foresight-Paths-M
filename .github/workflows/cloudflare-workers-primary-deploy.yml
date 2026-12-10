@@ -285,6 +285,15 @@ jobs:
             --connect-timeout 12 --max-time 45 "${WORKER_URL}/" \
             --output "${RUNNER_TEMP}/candidate-home.html"
           grep -qi "Foresight Paths" "${RUNNER_TEMP}/candidate-home.html"
+          asset_path="$(grep -oE '/_next/static/[^" ]+\\.js' "${RUNNER_TEMP}/candidate-home.html" | head -n 1)"
+          test -n "${asset_path}"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 12 --max-time 45 -D "${RUNNER_TEMP}/candidate-static.headers" \
+            "${WORKER_URL}${asset_path}" --output "${RUNNER_TEMP}/candidate-static.js"
+          grep -qi '^x-content-type-options: nosniff' "${RUNNER_TEMP}/candidate-static.headers"
+          grep -qi '^referrer-policy: strict-origin-when-cross-origin' "${RUNNER_TEMP}/candidate-static.headers"
+          grep -qi '^strict-transport-security: max-age=63072000' "${RUNNER_TEMP}/candidate-static.headers"
+          grep -qi '^cache-control: public, max-age=31536000, immutable' "${RUNNER_TEMP}/candidate-static.headers"
           for path in /privacy /validation-key.txt; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               --connect-timeout 12 --max-time 45 "${WORKER_URL}${path}" \
@@ -405,6 +414,8 @@ jobs:
             "${RUNNER_TEMP}/primary-wrangler-dry-run" \
             "${RUNNER_TEMP}/foresight-mainnet-primary.tar.gz" \
             "${RUNNER_TEMP}/candidate-home.html" \
+            "${RUNNER_TEMP}/candidate-static.headers" \
+            "${RUNNER_TEMP}/candidate-static.js" \
             "${RUNNER_TEMP}/candidate-response" \
             "${RUNNER_TEMP}/candidate-health.json" \
             "${RUNNER_TEMP}/candidate-readiness.json" \
