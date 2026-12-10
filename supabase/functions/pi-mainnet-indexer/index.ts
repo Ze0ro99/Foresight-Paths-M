@@ -35,6 +35,10 @@ function isPresent<T>(value: T | null): value is T {
 function isJsonRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
+function isAbortTimeout(error: unknown): boolean {
+  return error instanceof Error &&
+    (error.name === "TimeoutError" || error.name === "AbortError" || /signal timed out/i.test(error.message));
+}
 const buildPageUrl = buildHorizonPageUrl as unknown as (
   resource: HorizonResource,
   options: { cursor: string | null; order: "asc" | "desc"; limit: number },
@@ -91,12 +95,24 @@ function supabaseUrl(base: string, path: string): URL {
 }
 
 async function adminRequest(base: string, credential: SupabaseCredential, path: string, init: RequestInit = {}): Promise<unknown> {
-  const response = await fetch(supabaseUrl(base, path), {
-    ...init,
-    headers: adminHeaders(credential, init.headers || {}),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
+  const requestUrl = supabaseUrl(base, path);
+  let response: Response;
+  try {
+    response = await fetch(requestUrl.toString(), {
+      ...init,
+      headers: adminHeaders(credential, init.headers || {}),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    if (isAbortTimeout(error)) {
+      // Log only the fixed REST resource/RPC name, never query values or credentials.
+      const pathParts = requestUrl.pathname.split("/").filter(Boolean);
+      const operation = pathParts[pathParts.length - 1] || "UNKNOWN";
+      throw new Error("SUPABASE_REQUEST_TIMEOUT:" + operation.toUpperCase());
+    }
+    throw error;
+  }
   if (!response.ok) throw new Error("SUPABASE_" + response.status);
   if (response.status === 204) return null;
   const raw = await response.text();
@@ -121,11 +137,19 @@ async function fetchHorizon(url: string): Promise<HorizonPage> {
   if (parsed.origin !== HORIZON_BASE || !["/transactions", "/operations", "/ledgers"].includes(parsed.pathname)) {
     throw new Error("HORIZON_URL_REJECTED");
   }
-  const response = await fetch(parsed.toString(), {
-    headers: { Accept: "application/hal+json, application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(7000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(parsed.toString(), {
+      headers: { Accept: "application/hal+json, application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(7000),
+    });
+  } catch (error) {
+    if (isAbortTimeout(error)) {
+      throw new Error("HORIZON_REQUEST_TIMEOUT:" + parsed.pathname.slice(1).toUpperCase());
+    }
+    throw error;
+  }
   if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
   const payload: unknown = await response.json();
   if (!isJsonRecord(payload) || !isJsonRecord(payload._embedded) || !Array.isArray(payload._embedded.records)) {
@@ -304,7 +328,11 @@ Deno.serve(async (request) => {
       p_candidate: suppliedSecret,
     });
     if (authorized !== true) return json({ ok: false, error: "Invalid scheduler credential." }, 401);
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error && error.message.startsWith("SUPABASE_REQUEST_TIMEOUT:")
+      ? error.message
+      : "SCHEDULER_AUTHORIZATION_FAILED";
+    console.error("pi-mainnet-indexer stage failed:", reason);
     return json({ ok: false, error: "Scheduler authorization could not be verified." }, 503);
   }
 
@@ -317,7 +345,11 @@ Deno.serve(async (request) => {
     if (acquired !== true) {
       return json({ ok: true, status: "already_running", network: "Pi Mainnet" }, 202);
     }
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error && error.message.startsWith("SUPABASE_REQUEST_TIMEOUT:")
+      ? error.message
+      : "INDEXER_LEASE_ACQUIRE_FAILED";
+    console.error("pi-mainnet-indexer stage failed:", reason);
     return json({ ok: false, error: "Could not acquire indexer lease." }, 503);
   }
 
