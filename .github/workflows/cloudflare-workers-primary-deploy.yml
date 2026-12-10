@@ -455,11 +455,27 @@ jobs:
           fi
           echo "Primary Mainnet Worker passed stable-domain smoke tests."
 
+      - name: Report account-wide Cloudflare Workers daily quota
+        if: always() && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/report-cloudflare-worker-usage.sh
+
+      - name: Report sanitized primary Worker exception diagnostics
+        if: always() && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/report-cloudflare-worker-exceptions.sh
+
       - name: Remove pulled Vercel secrets and temporary deployment files
         if: always()
         shell: bash
         run: |
-          rm -f .vercel/.env.production.local .vercel/.env*.local \
+          rm -rf .vercel/.env.production.local .vercel/.env*.local \
           rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json" \
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json.tmp" \
