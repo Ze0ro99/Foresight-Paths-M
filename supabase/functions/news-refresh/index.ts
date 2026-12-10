@@ -463,7 +463,7 @@ Deno.serve(async (request: Request) => {
       return await fallback(
         base,
         credential,
-        code + "_AND_BBC_RSS_UNAVAILABLE",
+        code + "_AND_MULTI_PUBLISHER_RSS_UNAVAILABLE",
         secondary.causeCode || primary.causeCode,
         secondary.httpStatus ?? primary.httpStatus,
       );
@@ -511,7 +511,7 @@ Deno.serve(async (request: Request) => {
       articles,
     });
   } catch {
-    await markSourceError(base, credential, rssUsed ? "BBC_RSS_PERSIST_FAILED" : "GDELT_PERSIST_FAILED", persistenceSourceKey);
+    await markSourceError(base, credential, rssUsed ? "MULTI_PUBLISHER_RSS_PERSIST_FAILED" : "GDELT_PERSIST_FAILED", persistenceSourceKey);
     return json({
       fetchedAtUtc: new Date().toISOString(),
       status: articles.length > 0 ? "partial" : "unavailable",
