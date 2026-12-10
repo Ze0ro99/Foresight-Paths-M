@@ -338,6 +338,8 @@ export function enrichGlobalSignal(raw: {
   magnitudeOrSeverity: number;
   severityLabel: string;
   publishedAtIso: string;
+  occurredAtIso?: string;
+  observedAtIso?: string;
   url?: string;
 }): GlobalSensedSignal {
   const publishedMs = Date.parse(raw.publishedAtIso);

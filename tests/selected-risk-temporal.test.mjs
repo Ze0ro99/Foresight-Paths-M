@@ -103,3 +103,37 @@ test('short-window comparison is unavailable with a zero baseline and a positive
   assert.equal(result.recordsPrevious45Minutes, 0);
   assert.equal(result.shortWindowVelocityChangePct, null);
 });
+
+
+test('event occurrence time is distinct from publisher and ingestion timestamps', () => {
+  const result = computeSelectedTemporalIndicators({
+    selectedItem: { kind: 'global_signal', id: 'gdacs-1' },
+    signals: [
+      { id: 'gdacs-1', occurredAtIso: '2026-12-08T08:00:00.000Z', observedAtIso: '2026-12-08T11:58:00.000Z', publishedAtIso: '2026-12-08T11:59:00.000Z' },
+      { id: 'gdacs-2', occurredAtIso: '2026-12-08T11:35:00.000Z', observedAtIso: '2026-12-08T11:56:00.000Z' },
+      { id: 'usgs-1', observedAtIso: '2026-12-08T11:57:00.000Z' },
+      { id: 'rss-1', publishedAtIso: '2026-12-08T11:50:00.000Z' },
+    ],
+    now,
+  });
+  assert.equal(result.timestampBasis, 'event_occurrence');
+  assert.equal(result.selectedAtUtc, '2026-12-08T08:00:00.000Z');
+  assert.equal(result.ageHours, 4);
+  assert.equal(result.recordsLastHour, 1);
+  assert.equal(result.recordsLast15Minutes, 0);
+});
+
+test('source observation times remain separate when publisher timestamps are present', () => {
+  const result = computeSelectedTemporalIndicators({
+    selectedItem: { kind: 'global_signal', id: 's-observed' },
+    signals: [
+      { id: 's-observed', observedAtIso: '2026-12-08T11:55:00.000Z' },
+      { id: 's-peer', observedAtIso: '2026-12-08T11:45:00.000Z' },
+      { id: 'publisher-only', publishedAtIso: '2026-12-08T11:59:00.000Z' },
+    ],
+    now,
+  });
+  assert.equal(result.timestampBasis, 'source_observation');
+  assert.equal(result.recordsLastHour, 2);
+  assert.equal(result.recordsLast15Minutes, 1);
+});

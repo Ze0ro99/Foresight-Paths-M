@@ -1,7 +1,7 @@
 {
-    "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "foresight-paths-m",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare-worker.ts",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": [
     "nodejs_compat",

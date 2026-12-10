@@ -96,3 +96,13 @@ References:
 The 2.0.21 Preview build installed dependencies successfully but stopped at npm run build:cloudflare because that script and the pinned OpenNext adapter were missing from the release branch. The release manifest, lockfile and OpenNext adapter are now aligned while retaining version 2.0.21. CI validates the OpenNext Worker output for every pull request and requires a non-empty .open-next/worker.js and .open-next/assets directory. This is not considered deployed until a new Cloudflare Preview build completes and its URL is smoke-tested.
 
 Preview uses the dedicated development Supabase project and Pi Sandbox/Testnet mode. Mainnet payment and entitlement approval flags remain disabled in Preview. The scheduled-event runtime error is separate; this configuration does not invent an empty scheduled() handler for the OpenNext app Worker.
+
+## Scheduled refresh Worker entrypoint
+
+The application Worker now uses `cloudflare-worker.ts` as the Wrangler entrypoint. Its HTTP `fetch` handler delegates to the generated OpenNext Worker, while its explicit `scheduled()` export handles the existing Cron Trigger. The handler calls the application's bounded `/api/news` and `/api/global-sense` refresh routes through the Worker self-service binding.
+
+Scheduled refresh is skipped when Preview/Sandbox is enabled or Mainnet app mode is not explicitly enabled. If the production self-service binding is absent, the task fails visibly instead of silently succeeding. Logs include status, record counts and timestamps only; they do not print article bodies or credentials.
+
+The Wrangler `triggers` property is intentionally omitted in this change. Do not invent a Cron cadence or clear the existing schedule. Cloudflare documents that when `triggers` is undefined, currently configured deployed Cron Triggers are retained; confirm the exact active expression with the authenticated Cloudflare CLI before making the schedule declarative.
+
+The release Preview remains Pi Testnet/Sandbox, uses the dedicated development Supabase project, and leaves Mainnet payment/entitlement gates disabled.

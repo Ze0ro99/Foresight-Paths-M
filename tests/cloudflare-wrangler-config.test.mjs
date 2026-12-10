@@ -11,6 +11,8 @@ const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.me
 
 test('main Cloudflare Worker has the expected identity and Preview configuration', () => {
   assert.equal(mainWorker.name, 'foresight-paths-m');
+  assert.equal(mainWorker.main, 'cloudflare-worker.ts');
+  assert.equal(mainWorker.triggers, undefined);
   assert.equal(mainWorker.previews.vars.PI_MAINNET_APP_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_NETWORK, 'Pi Testnet');
   assert.equal(mainWorker.previews.vars.PI_SANDBOX_MODE, 'true');

@@ -264,7 +264,7 @@ function createTelemetry(
     usgs: signals.filter((signal) => signal.source === 'USGS_Seismic').length,
     nasaEonet: signals.filter((signal) => signal.source === 'NASA_EONET').length,
     nasaFirms: domainCount.nasaFirms || 0,
-    gdacs: domainCount.gdacs || 0,
+    gdacs: signals.filter((signal) => signal.source === 'GDACS').length,
     gdelt: countAttributedRows(news, newsDomains),
     cisaKev: domainCount.cisaKev || 0,
     who: domainCount.who || 0,
@@ -276,7 +276,7 @@ function createTelemetry(
     const apiStatus = sense?.sourceStatus?.[key === 'nasaEonet' ? 'nasaEonet' : key];
     const registryEntry = registry.find((row) => matchesSource(row, key));
     const registryPresent = Boolean(registryEntry && registryEntry.enabled !== false);
-    if (key === 'usgs' || key === 'nasaEonet') {
+    if (key === 'usgs' || key === 'nasaEonet' || key === 'gdacs') {
       sourceStatus[key] = apiStatus === 'ok'
         ? 'live'
         : apiStatus === 'cached'
