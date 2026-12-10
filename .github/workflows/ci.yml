@@ -34,6 +34,7 @@ jobs:
             files = [
               ".github/workflows/cloudflare-workers-backup.yml",
               ".github/workflows/cloudflare-preview.yml",
+              ".github/workflows/cloudflare-usage.yml",
               ".github/workflows/mainnet-public-reachability.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
@@ -78,6 +79,8 @@ jobs:
           json_output="$(printf '%s\n' "${sample}" | tail -n "+${json_line}")"
           preview_url="$(printf '%s' "${json_output}" | jq -er '.preview.urls[0]')"
           test "${preview_url}" = "https://pr-221-foresight-paths-m.example.workers.dev"
+      - name: Validate Cloudflare daily usage reporter
+        run: bash -n scripts/report-cloudflare-worker-usage.sh
       - name: Validate Cloudflare runtime secret sync script
         run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Test Cloudflare secret packaging with synthetic fixtures
