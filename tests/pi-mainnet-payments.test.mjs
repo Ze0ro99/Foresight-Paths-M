@@ -230,3 +230,18 @@ test('Mainnet release readiness fails closed for timeout, malformed data, or pub
     paymentEvidence: { checked: false, verified: false, completedAt: null },
   });
 });
+
+test('Mainnet readiness RPC migration keeps execution private to service_role', () => {
+  const migration = readFileSync(
+    new URL('../supabase/migrations/20261210002000_mainnet_release_readiness_snapshot.sql', import.meta.url),
+    'utf8',
+  );
+  assert.match(migration, /create or replace function public\.pi_mainnet_release_readiness_snapshot\(\)/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /revoke all on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*to service_role/i);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
+  assert.match(migration, /payment_evidence_verified/);
+  assert.match(migration, /first_completed_payment_at/);
+});
