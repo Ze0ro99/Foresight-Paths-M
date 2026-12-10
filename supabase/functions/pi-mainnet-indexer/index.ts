@@ -105,13 +105,11 @@ async function adminRequest(base: string, credential: SupabaseCredential, path: 
     if (!response.ok) throw new Error("SUPABASE_" + response.status);
     if (response.status !== 204) raw = await response.text();
   } catch (error) {
-    if (isAbortTimeout(error)) {
-      // Log only the fixed REST resource/RPC name, never query values or credentials.
-      const pathParts = requestUrl.pathname.split("/").filter(Boolean);
-      const operation = pathParts[pathParts.length - 1] || "UNKNOWN";
-      const timeoutCode = classifyRequestTimeout(error, "SUPABASE", operation);
-      if (timeoutCode) throw new Error(timeoutCode);
-    }
+    // Log only the fixed REST resource/RPC name, never query values or credentials.
+    const pathParts = requestUrl.pathname.split("/").filter(Boolean);
+    const operation = pathParts[pathParts.length - 1] || "UNKNOWN";
+    const timeoutCode = classifyRequestTimeout(error, "SUPABASE", operation);
+    if (timeoutCode) throw new Error(timeoutCode);
     throw error;
   }
   if (response.status === 204 || !raw) return null;
@@ -145,10 +143,8 @@ async function fetchHorizon(url: string): Promise<HorizonPage> {
     if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
     payload = await response.json();
   } catch (error) {
-    if (isAbortTimeout(error)) {
-      const timeoutCode = classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1));
-      if (timeoutCode) throw new Error(timeoutCode);
-    }
+    const timeoutCode = classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1));
+    if (timeoutCode) throw new Error(timeoutCode);
     throw error;
   }
   if (!isJsonRecord(payload) || !isJsonRecord(payload._embedded) || !Array.isArray(payload._embedded.records)) {
