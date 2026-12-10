@@ -23,10 +23,10 @@ test('Premium membership is reachable from the main navigation and rendered in a
 test('premium readiness reports completed server-verified payment evidence', () => {
   const readiness = read('../app/api/pi/feature-readiness/route.ts');
   const payments = read('../lib/pi-mainnet-payments.mjs');
-  assert.match(readiness, /getCompletedMainnetPaymentEvidence/);
+  assert.match(readiness, /getMainnetReleaseReadinessSnapshot/);
   assert.match(readiness, /livePiBrowserTransactionVerified: paymentEvidence\.verified/);
   assert.match(readiness, /firstCompletedPaymentAtUtc: paymentEvidence\.completedAt/);
-  assert.match(payments, /select=completed_at/);
+  assert.match(payments, /rpc\/pi_mainnet_release_readiness_snapshot/);
   assert.match(payments, /getSupabaseServerHeaders\(key\)/);
 });
 

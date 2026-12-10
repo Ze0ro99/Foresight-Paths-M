@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getGeminiModel } from '@/lib/gemini-config.mjs';
-import { getCompletedMainnetPaymentEvidence, isPiSubscriptionLedgerReady } from '@/lib/pi-mainnet-payments.mjs';
+import { getMainnetReleaseReadinessSnapshot } from '@/lib/pi-mainnet-payments.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +11,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   const pi = getPiGatewayReadiness();
-  const [ledgerReady, paymentEvidence] = await Promise.all([
-    isPiSubscriptionLedgerReady(),
-    getCompletedMainnetPaymentEvidence(),
-  ]);
+  const backendReadiness = await getMainnetReleaseReadinessSnapshot();
+  const ledgerReady = backendReadiness.subscriptionLedgerReady;
+  const paymentEvidence = backendReadiness.paymentEvidence;
   const paymentsReady = pi.paymentsEnabled && ledgerReady;
   const completedU2aPaymentRecorded = paymentsReady && paymentEvidence.verified;
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());

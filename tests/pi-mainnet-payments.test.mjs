@@ -6,6 +6,7 @@ import {
   amountToStroops,
   getPiPaymentConfiguration,
   getCompletedMainnetPaymentEvidence,
+  getMainnetReleaseReadinessSnapshot,
   validateMonthlyPayment,
 } from '../lib/pi-mainnet-payments.mjs';
 
@@ -158,4 +159,91 @@ test('payment evidence fails closed for an unavailable or empty ledger', async (
   assert.equal(unavailable.verified, false);
   assert.equal(empty.verified, false);
   assert.equal(malformed.verified, false);
+});
+
+test('Mainnet release readiness uses one service_role RPC and returns only aggregate evidence', async () => {
+  let calls = 0;
+  let requestedUrl = '';
+  const snapshot = await getMainnetReleaseReadinessSnapshot(evidenceEnv, async (url, options) => {
+    calls += 1;
+    requestedUrl = String(url);
+    assert.equal(options.method, 'POST');
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.headers.apikey, evidenceEnv.SUPABASE_SECRET_KEY);
+    assert.equal(options.headers['Content-Type'], 'application/json');
+    assert.equal(options.body, '{}');
+    return new Response(JSON.stringify({
+      subscription_ledger_ready: true,
+      creator_rights_registry_ready: true,
+      payment_evidence_checked: true,
+      payment_evidence_verified: true,
+      first_completed_payment_at: '2026-12-06T02:08:16.000Z',
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+
+  assert.equal(calls, 1);
+  assert.match(requestedUrl, /rpc\/pi_mainnet_release_readiness_snapshot$/);
+  assert.deepEqual(snapshot, {
+    subscriptionLedgerReady: true,
+    creatorRightsRegistryReady: true,
+    paymentEvidence: {
+      checked: true,
+      verified: true,
+      completedAt: '2026-12-06T02:08:16.000Z',
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(snapshot), /payment_id|txid|owner_pi_uid|wallet|balance/i);
+});
+
+test('Mainnet release readiness fails closed for timeout, malformed data, or publishable-only credentials', async () => {
+  const failed = await getMainnetReleaseReadinessSnapshot(evidenceEnv, async () =>
+    new Response('unavailable', { status: 503 }),
+  );
+  assert.deepEqual(failed, {
+    subscriptionLedgerReady: false,
+    creatorRightsRegistryReady: false,
+    paymentEvidence: { checked: false, verified: false, completedAt: null },
+  });
+
+  const malformed = await getMainnetReleaseReadinessSnapshot(evidenceEnv, async () =>
+    new Response(JSON.stringify({
+      subscription_ledger_ready: true,
+      creator_rights_registry_ready: true,
+      payment_evidence_checked: true,
+      payment_evidence_verified: true,
+      first_completed_payment_at: 'not-a-date',
+    }), { status: 200 }),
+  );
+  assert.equal(malformed.subscriptionLedgerReady, true);
+  assert.equal(malformed.creatorRightsRegistryReady, true);
+  assert.deepEqual(malformed.paymentEvidence, { checked: true, verified: false, completedAt: null });
+
+  let called = false;
+  const publicKeyOnly = await getMainnetReleaseReadinessSnapshot({
+    SUPABASE_URL: evidenceEnv.SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  }, async () => { called = true; throw new Error('must not call'); });
+  assert.equal(called, false);
+  assert.deepEqual(publicKeyOnly, {
+    subscriptionLedgerReady: false,
+    creatorRightsRegistryReady: false,
+    paymentEvidence: { checked: false, verified: false, completedAt: null },
+  });
+});
+
+test('Mainnet readiness RPC migration keeps execution private to service_role', () => {
+  const migration = readFileSync(
+    new URL('../supabase/migrations/20261210002000_mainnet_release_readiness_snapshot.sql', import.meta.url),
+    'utf8',
+  );
+  assert.match(migration, /create or replace function public\.pi_mainnet_release_readiness_snapshot\(\)/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /revoke all on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.pi_mainnet_release_readiness_snapshot\(\)[\s\S]*to service_role/i);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
+  assert.match(migration, /has_table_privilege\('service_role', c\.oid, 'SELECT'\)/i);
+  assert.match(migration, /has_table_privilege\([\s\S]*public\.pi_subscription_payments[\s\S]*'SELECT'/i);
+  assert.match(migration, /payment_evidence_verified/);
+  assert.match(migration, /first_completed_payment_at/);
 });

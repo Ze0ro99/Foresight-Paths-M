@@ -8,7 +8,8 @@ test('Pi verification route bounds identity requests and rejects financial actio
   const route = await read('../app/api/pi/verify/route.ts');
   assert.match(route, /readBoundedJsonObject\(request, MAX_AUTH_BODY_BYTES\)/);
   assert.match(route, /action !== 'auth_me'/);
-  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && await isPiSubscriptionLedgerReady\(\)/);
+  assert.match(route, /const backendReadiness = await getMainnetReleaseReadinessSnapshot\(\)/);
+  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && backendReadiness\.subscriptionLedgerReady/);
   assert.match(route, /paymentsEnabled,/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
@@ -37,7 +38,7 @@ test('MCP tool calls remain fail-closed with no settlement or external execution
 
 test('public health route exposes service states without environment or credential details', async () => {
   const route = await read('../app/api/health/route.ts');
-  assert.match(route, /getCompletedMainnetPaymentEvidence/);
+  assert.match(route, /getMainnetReleaseReadinessSnapshot/);
   assert.match(route, /mainnet_u2a_payment_recorded/);
   assert.match(route, /manual_monthly_pass_with_completed_record/);
   assert.match(route, /u2aUserWalletSignature: paymentsReady \? 'required_at_checkout' : 'unavailable'/);
