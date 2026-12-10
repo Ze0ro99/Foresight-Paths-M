@@ -98,5 +98,4 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
   assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
   assert.ok(worker.includes('export default { fetch: handler.fetch, scheduled }'));
-  assert.match(worker, /export default\\s*\\{[^}]*\\bscheduled\\b[^}]*\\}/s);
 });
