@@ -50,9 +50,15 @@ begin
       on a.attrelid = c.oid
      and a.attname = required.column_name
      and a.attnum > 0
-     and not a.attisdropped;
+     and not a.attisdropped
+     and pg_catalog.has_table_privilege('service_role', c.oid, 'SELECT');
 
-  if v_subscription_ledger_ready then
+  if v_subscription_ledger_ready
+     and pg_catalog.has_table_privilege(
+       'service_role',
+       pg_catalog.to_regclass('public.pi_subscription_payments'),
+       'SELECT'
+     ) then
     execute
       'select completed_at
          from public.pi_subscription_payments
