@@ -76,3 +76,16 @@ No production deployment or promotion was triggered. No production secrets, vari
 ### Historical Preview failure
 
 A Preview build after the lockfile commit successfully completed dependency installation and the regular Next.js build, but it used the old `npm run build` command and failed in Deploying because `.open-next/worker.js` was absent. The Preview Base command has now been corrected in the dashboard; a fresh build is required to verify the fix.
+
+
+## 10 December 2026 Preview build diagnosis
+
+Cloudflare build `95046b54-aba6-4262-b3ac-fa4202f63853` for commit `eff3547` completed dependency installation and the normal Next.js build, but the deploy stage failed because `.open-next/worker.js` did not exist. The build log showed that Workers Builds executed `npm run build` (the regular `next build`) before `npx wrangler preview`; this does not invoke the configured OpenNext adapter script.
+
+A read-only dashboard inspection after that failed build confirmed the current Workers Builds Build command is `npm run build:cloudflare` on both Production and Previews Base. Cloudflare stores the Build command as a Workers Builds setting, not in `wrangler.jsonc`; the Production deploy command remains `npx wrangler deploy` and the Preview command remains `npx wrangler preview`. There is no Preview-only Build command field, so changing this global Build command changes both environments.
+
+Cloudflare documents that saved build settings apply to the next build; retries use the configuration that exists when the retry is made. Therefore the next Preview build must be checked at the log level to confirm it actually runs `npm run build:cloudflare`, generates `.open-next/worker.js`, and then completes `npx wrangler preview`. The observed failed build is not treated as fixed until that new build succeeds and a Preview URL is available.
+
+References:
+- [Workers Builds configuration and build-setting application timing](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [Workers Builds troubleshooting](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/)
