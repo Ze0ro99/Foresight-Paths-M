@@ -12,7 +12,9 @@ test('global map consumes validated GDACS point events as a third independent so
   assert.match(route, /geteventlist\/SEARCH/);
   assert.match(route, /fetchBoundedJson\(gdacsUrl/);
   assert.match(route, /source: 'GDACS'/);
-  assert.match(route, /gdacs:\s*gdacsAvailable\s*\?\s*'ok'\s*:\s*'unavailable'/);
+  assert.match(route, /gdacs:\s*gdacsAvailable\s*\?\s*'ok'\s*:\s*cachedGdacsCount\s*>\s*0\s*\?\s*'cached'\s*:\s*'unavailable'/);
+  assert.match(route, /cachedGdacsCount/);
+  assert.match(route, /sourceErrors:\s*\{\s*gdacs:/);
   assert.match(route, /gdacsCount/);
   assert.match(route, /live_only_not_persisted/);
   assert.match(types, /'GDACS'/);
