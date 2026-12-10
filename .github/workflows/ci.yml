@@ -228,4 +228,5 @@ jobs:
           set -euo pipefail
           test -s .open-next/worker.js
           test -d .open-next/assets
+          test -s .open-next/assets/_headers
           test "$(find .open-next/assets -type f | wc -l)" -gt 0
