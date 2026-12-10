@@ -247,3 +247,8 @@ The proposed operating model is documented in [Free-First and Pi-Native Compute 
 ## Local-first Obsidian-compatible knowledge workspace
 
 The repository now includes an offline JSON Canvas 1.0 builder/validator, original PioneerVault templates, and Foresight-authored Obsidian agent skills. See [the Pi/Obsidian integration policy](docs/OBSIDIAN_PI_INTEGRATION.md), [the staged implementation roadmap](docs/obsidian/INTEGRATION_PLAN.md), and [the upstream/license manifest](external/obsidian-tools/UPSTREAMS.md). This foundation exports draft documents only; it does not execute note content, install plugins, enable cloud sync, or claim Pi distributed compute is live.
+
+
+## Cloudflare Worker Previews
+
+The Cloudflare Worker Preview CLI is pinned locally to Wrangler 4.171.1 (see `package.json` and `package-lock.json`). Use `npm run preview:worker` from the repository root to create or update the current branch's isolated Worker Preview. Preview variables are defined under `previews.vars` in `wrangler.jsonc`; Preview secrets do not inherit Production values. Configure Preview Base secrets separately in Cloudflare with `npx wrangler preview base-config secret put PI_APP_SESSION_SECRET`, `PI_APP_VALIDATION_KEY`, `SUPABASE_SECRET_KEY`, and `GEMINI_API_KEY` (use Development/Sandbox credentials only); never copy Production secrets. For a one-branch override, use `npx wrangler preview secret put SECRET_NAME --name <preview-name>`. Keep Pi Mainnet and payment/settlement approval flags disabled in Preview. The Preview command is not a Production deployment; Production remains behind the separate reviewed release workflow.

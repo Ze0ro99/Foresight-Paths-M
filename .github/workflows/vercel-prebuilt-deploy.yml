@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness'))
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -77,7 +77,8 @@ jobs:
                     "${PULL_REQUEST_HEAD_REF}" != "chore/release-2.0.18" &&
                     "${PULL_REQUEST_HEAD_REF}" != "feat/guarded-openrouter-free-fallback" &&
                     "${PULL_REQUEST_HEAD_REF}" != "fix/pi-mainnet-proposal-rpc-throttle" &&
-                    "${PULL_REQUEST_HEAD_REF}" != "fix/pi-mainnet-data-cache-staleness" ) ]]; then
+                    "${PULL_REQUEST_HEAD_REF}" != "fix/pi-mainnet-data-cache-staleness" &&
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/neural4d-hermes-integration-20261210" ) ]]; then
               echo "::notice::Skipping automatic Preview for an untrusted or unapproved pull request ref."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
@@ -382,6 +383,65 @@ jobs:
             echo "::error::Staged deployment did not become READY within the verification window. Production alias remains unchanged."
             exit 1
           fi
+
+      - name: Smoke-test staged Preview through Vercel protection (read-only)
+        if: steps.target.outputs.environment == 'preview' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          check_preview_get() {
+            local path="$1"
+            local name="$2"
+            local output="$RUNNER_TEMP/preview-${name}.response"
+            local code
+            code="$(vercel curl "${path}" --deployment "${DEPLOYMENT_URL}" --silent --show-error --output "${output}" --write-out '%{http_code}')"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::Protected Preview route ${path} returned HTTP ${code}."
+              head -c 500 "${output}" >&2 || true
+              exit 1
+            fi
+            echo "Preview route ${path}: HTTP ${code}" >&2
+            printf '%s' "${output}"
+          }
+
+          command_center="$(check_preview_get "/portals/command-center" "command-center")"
+          grep -Fq "4D Neural Engine" "${command_center}" || {
+            echo "::error::Command Center Preview did not render the 4D Neural Engine entry point."
+            exit 1
+          }
+          check_preview_get "/api/health" "health" >/dev/null
+          check_preview_get "/api/pi/feature-readiness" "readiness" >/dev/null
+          check_preview_get "/api/pi/mainnet-heartbeat" "heartbeat" >/dev/null
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const readJson = (name) => JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/preview-${name}.response`, 'utf8'));
+          const health = readJson('health');
+          const readiness = readJson('readiness');
+          const heartbeat = readJson('heartbeat');
+          if (health.services?.application !== 'ok') throw new Error('Preview application health is not ok.');
+          const services = health.services ?? {};
+          for (const [key, expected] of Object.entries({ agentExecution: 'simulation', agentExternalActions: 'disabled', agentWalletSigning: 'disabled', smartContracts: 'draft_only', signing: 'disabled', transfers: 'disabled', a2u: 'disabled', x402Settlement: 'disabled' })) {
+            if (services[key] !== expected) throw new Error(`Preview safety boundary mismatch: ${key}.`);
+          }
+          const features = readiness.features ?? {};
+          if (features.agentWorkbench?.mode !== 'read_only_simulation' || features.agentWorkbench?.externalActionsEnabled !== false) throw new Error('Preview Agent Workbench is not read-only.');
+          const economy = features.microEconomy ?? {};
+          if (economy.mode !== 'simulation_only' || economy.liveBalancesEnabled !== false || economy.transfersEnabled !== false || economy.piPaymentsEnabled !== false) throw new Error('Preview micro-economy is not simulation-only.');
+          if (features.monthlySubscription?.nativeRecurringSubscription !== false) throw new Error('Native recurring subscriptions must remain disabled.');
+          if (!['connected', 'partial', 'unavailable', 'awaiting_indexer'].includes(heartbeat.status)) throw new Error('Pi Mainnet heartbeat returned an unrecognized status.');
+          if (heartbeat.status === 'connected') {
+            const overview = heartbeat.data?.overview?.[0] ?? {};
+            const sequence = Number(overview.latest_ledger_sequence);
+            const indexer = heartbeat.data?.indexer ?? [];
+            if (!Number.isSafeInteger(sequence) || sequence <= 0 || indexer.length === 0 || !indexer.every((row) => row?.sync_status === 'healthy')) throw new Error('Pi heartbeat claimed connected without healthy indexer evidence.');
+          }
+          console.log('Preview E2E smoke passed: Command Center 4D entry point, health, Pi readiness and read-only Mainnet heartbeat.');
+          console.log('No wallet signing, transfers, checkout, payment operation, or external agent action was invoked.');
+          NODE
 
       - name: Smoke-test staged Production deployment before promotion
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'

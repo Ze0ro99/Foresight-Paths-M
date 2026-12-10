@@ -30,7 +30,7 @@ test('MCP endpoint accepts only the canonical HTTPS production route', () => {
   assert.throws(() => normalizeMcpEndpoint('https://user:pass@foresight-paths-mainnet.vercel.app/api/mcp'));
 });
 
-test('production smoke negotiates MCP, checks the exact safe tool allowlist, and calls read-only source status', async () => {
+test('production smoke negotiates MCP, checks the exact safe tool allowlist, and calls both source status and the 4D aggregate snapshot', async () => {
   const calls = [];
   const fetchImpl = async (url, init) => {
     const request = JSON.parse(init.body);
@@ -52,9 +52,9 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
       return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
     }
     if (request.method === 'tools/call') {
-      assert.equal(request.params.name, 'get_source_status');
-      assert.deepEqual(request.params.arguments, { limit: 1 });
-      return jsonResponse({
+      if (request.params.name === 'get_source_status') {
+        assert.deepEqual(request.params.arguments, { limit: 1 });
+        return jsonResponse({
         jsonrpc: '2.0',
         id: request.id,
         result: {
@@ -62,13 +62,22 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
           structuredContent: { ok: true, data: { records: [{ source_key: 'test-source' }] } },
         },
       });
+      }
+      if (request.params.name === 'get_4d_observatory_snapshot') {
+        assert.deepEqual(request.params.arguments, {});
+        return jsonResponse({
+          jsonrpc: '2.0', id: request.id,
+          result: { isError: false, structuredContent: { ok: true, data: { schema: 'foresight.neural4d.snapshot.v1', safety: { walletSigning: false }, hermes: { availableToPublicMcp: false } } } },
+        });
+      }
     }
     throw new Error('Unexpected MCP method: ' + request.method);
   };
 
   const result = await runMcpSmoke({ fetchImpl });
   assert.equal(result.ok, true);
-  assert.equal(result.toolCount, 8);
+  assert.equal(result.toolCount, 9);
+  assert.equal(result.observatorySnapshotSchema, 'foresight.neural4d.snapshot.v1');
   assert.equal(result.sourceStatusRecords, 1);
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
@@ -77,12 +86,14 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
     'ping',
     'tools/list',
     'tools/call',
+    'tools/call',
   ]);
   assert.equal(calls[0].init.headers['Mcp-Protocol-Version'], undefined);
   for (const call of calls.slice(1)) {
     assert.equal(call.init.headers['Mcp-Protocol-Version'], MCP_PROTOCOL_VERSION);
   }
-  assert.equal(calls.at(-1).request.params.name, 'get_source_status');
+  assert.equal(calls.at(-2).request.params.name, 'get_source_status');
+  assert.equal(calls.at(-1).request.params.name, 'get_4d_observatory_snapshot');
 });
 
 test('smoke test fails closed when a tool is not explicitly read-only', async () => {
@@ -139,7 +150,7 @@ test('smoke test rejects missing or unexpected MCP tools', async () => {
     throw new Error('The smoke test must stop before calling a tool.');
   };
 
-  await assert.rejects(runMcpSmoke({ fetchImpl }), /expected eight-tool read-only allowlist/);
+  await assert.rejects(runMcpSmoke({ fetchImpl }), /expected nine-tool read-only allowlist/);
 });
 
 test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {

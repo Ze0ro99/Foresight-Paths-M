@@ -83,3 +83,21 @@ test('manual Preview deploy validates the exact pull-request CI SHA and uses pre
   assert.match(workflow, /steps\.target\.outputs\.environment == 'production'/);
   assert.match(workflow, /Vercel deployment has no Git commit SHA metadata/);
 });
+
+test('Neural 4D Preview is allow-listed and smoke-tested behind Vercel protection without financial actions', () => {
+  assert.ok(workflow.includes("github.head_ref == 'feat/neural4d-hermes-integration-20261210'"));
+  assert.ok(workflow.includes('"${PULL_REQUEST_HEAD_REF}" != "feat/neural4d-hermes-integration-20261210"'));
+  const start = workflow.indexOf('      - name: Smoke-test staged Preview through Vercel protection (read-only)');
+  const end = workflow.indexOf('      - name: Smoke-test staged Production deployment before promotion', start);
+  assert.ok(start >= 0 && end > start);
+  const smoke = workflow.slice(start, end);
+  assert.ok(smoke.includes('/portals/command-center'));
+  assert.ok(smoke.includes('4D Neural Engine'));
+  assert.ok(smoke.includes('/api/pi/feature-readiness'));
+  assert.ok(smoke.includes('/api/pi/mainnet-heartbeat'));
+  assert.ok(smoke.includes('read_only_simulation'));
+  assert.ok(smoke.includes('simulation_only'));
+  assert.ok(smoke.includes("transfers: 'disabled'"));
+  assert.ok(!smoke.includes('/api/news'));
+  assert.ok(!smoke.includes('payment-intent'));
+});
