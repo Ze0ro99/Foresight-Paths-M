@@ -92,6 +92,7 @@ jobs:
           grep -q "wrangler versions deploy" "${workflow}"
           grep -q "wrangler rollback" "${workflow}"
           grep -q "workers/scripts/foresight-paths-m" "${workflow}"
+          grep -Fq '.result.deployments[0].versions' "${workflow}"
           ! grep -Eq 'wrangler deploy .*--prod|wrangler deploy .*--secrets-file' "${workflow}"
           grep -q 'PI_MAINNET_PAYMENTS_APPROVED.*false' wrangler.jsonc
           grep -q 'PI_PAYMENTS_ENABLED.*false' wrangler.jsonc
