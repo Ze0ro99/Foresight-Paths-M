@@ -33,6 +33,7 @@ jobs:
           ruby -r yaml -e '
             files = [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-workers-primary-deploy.yml",
               ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/cloudflare-usage.yml",
               ".github/workflows/mainnet-public-reachability.yml",
@@ -46,6 +47,7 @@ jobs:
             end
             [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-workers-primary-deploy.yml",
               ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
@@ -79,6 +81,20 @@ jobs:
           json_output="$(printf '%s\n' "${sample}" | tail -n "+${json_line}")"
           preview_url="$(printf '%s' "${json_output}" | jq -er '.preview.urls[0]')"
           test "${preview_url}" = "https://pr-221-foresight-paths-m.example.workers.dev"
+      - name: Test primary Worker deployment gate and rollback workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          workflow=".github/workflows/cloudflare-workers-primary-deploy.yml"
+          grep -q "UPSTREAM_CONCLUSION" "${workflow}"
+          grep -q "UPSTREAM_BRANCH" "${workflow}"
+          grep -q "wrangler versions upload" "${workflow}"
+          grep -q "wrangler versions deploy" "${workflow}"
+          grep -q "wrangler rollback" "${workflow}"
+          grep -q "workers/scripts/foresight-paths-m" "${workflow}"
+          ! grep -Eq 'wrangler deploy .*--prod|wrangler deploy .*--secrets-file' "${workflow}"
+          grep -q 'PI_MAINNET_PAYMENTS_APPROVED.*false' wrangler.jsonc
+          grep -q 'PI_PAYMENTS_ENABLED.*false' wrangler.jsonc
       - name: Validate Cloudflare daily usage reporter
         run: bash -n scripts/report-cloudflare-worker-usage.sh
       - name: Validate Cloudflare runtime secret sync script
