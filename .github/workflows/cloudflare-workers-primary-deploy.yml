@@ -176,13 +176,13 @@ jobs:
             -H "Accept: application/json" \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/foresight-paths-m/deployments" \
             --output "${RUNNER_TEMP}/primary-worker-deployments.json"
-          jq -e '.success == true and (.result | type == "array" and length > 0)' "${RUNNER_TEMP}/primary-worker-deployments.json" >/dev/null
-          active_count="$(jq '.result[0].versions | length' "${RUNNER_TEMP}/primary-worker-deployments.json")"
+          jq -e '.success == true and (.result.deployments | type == "array" and length > 0)' "${RUNNER_TEMP}/primary-worker-deployments.json" >/dev/null
+          active_count="$(jq '.result.deployments[0].versions | length' "${RUNNER_TEMP}/primary-worker-deployments.json")"
           if [[ "${active_count}" != "1" ]]; then
             echo "::error::Primary Worker currently has a split deployment. Refusing to overwrite a gradual rollout."
             exit 1
           fi
-          previous_version="$(jq -er '.result[0].versions[0] | select(.percentage == 100) | .version_id' "${RUNNER_TEMP}/primary-worker-deployments.json")"
+          previous_version="$(jq -er '.result.deployments[0].versions[0] | select(.percentage == 100) | .version_id' "${RUNNER_TEMP}/primary-worker-deployments.json")"
           if [[ ! "${previous_version}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
             echo "::error::Could not resolve one stable 100% Production version for rollback."
             exit 1
