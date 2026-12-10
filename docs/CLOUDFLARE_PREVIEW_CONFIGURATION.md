@@ -59,3 +59,7 @@ The regular GitHub Actions workflow independently refreshes the lockfile before 
 Do not change the production branch (`main`), root directory (`/`), or the separate backup Worker configuration. The backup workflow must continue to pass `--config wrangler.mainnet-backup.jsonc` to OpenNext and every Wrangler command.
 
 This dashboard configuration does not deploy or promote a Worker by itself. After saving it, trigger a new pull-request Preview build and confirm that the OpenNext output is produced before Wrangler starts.
+
+### Dashboard verification record
+
+The Worker Builds dashboard was rechecked after the lockfile failure. The saved Build command is the complete command above, including the final `npm run build:cloudflare` step; `SKIP_DEPENDENCY_INSTALL=1` remains enabled so Cloudflare does not run its separate automatic `npm ci` first. The Deploy command remains `npx wrangler deploy`, the root directory remains `/`, and the production branch remains `main`. A fresh PR Preview build is required to validate this saved configuration; a prior failed build does not validate it.
