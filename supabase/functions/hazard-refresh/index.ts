@@ -12,6 +12,7 @@ import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 const USGS_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson";
 const EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open";
 const GDACS_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
+const GDACS_APP_FEED_URL = "https://www.gdacs.org/contentdata/xml/gdacs_app_feed.json";
 const REFRESH_INTERVAL_SECONDS = 900;
 
 function gdacsUrl(now = Date.now()) {
@@ -199,26 +200,40 @@ async function refreshUsgs(base: string, credential: { key: string; legacy: bool
 }
 
 
+async function fetchGdacsCollection(url: string) {
+  const response = await fetch(url, {
+    headers: { Accept: "application/geo+json, application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!response.ok) throw new Error("GDACS_UPSTREAM_HTTP_" + response.status);
+  const raw = await response.text();
+  if (raw.length > 3_000_000) throw new Error("GDACS_RESPONSE_TOO_LARGE");
+  let payload: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    throw new Error("GDACS_INVALID_JSON");
+  }
+  const collection = payload && typeof payload === "object" ? payload as { type?: unknown; features?: unknown } : null;
+  if (collection?.type !== "FeatureCollection" || !Array.isArray(collection.features)) {
+    throw new Error("GDACS_INVALID_GEOJSON");
+  }
+  return collection as { type: "FeatureCollection"; features: unknown[] };
+}
+
 async function refreshGdacs(base: string, credential: { key: string; legacy: boolean }) {
   const sourceKey = "gdacs-global-disasters";
   try {
-    const response = await fetch(gdacsUrl(), {
-      headers: { Accept: "application/geo+json, application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!response.ok) throw new Error("GDACS_UPSTREAM_HTTP_" + response.status);
-    const raw = await response.text();
-    if (raw.length > 3_000_000) throw new Error("GDACS_RESPONSE_TOO_LARGE");
-    let payload: unknown;
+    let collection: { type: "FeatureCollection"; features: unknown[] };
+    let provider: "gdacs_app_feed" | "gdacs_search_fallback";
     try {
-      payload = JSON.parse(raw);
+      collection = await fetchGdacsCollection(GDACS_APP_FEED_URL);
+      provider = "gdacs_app_feed";
     } catch {
-      throw new Error("GDACS_INVALID_JSON");
-    }
-    const collection = payload && typeof payload === "object" ? payload as { type?: unknown; features?: unknown } : null;
-    if (collection?.type !== "FeatureCollection" || !Array.isArray(collection.features)) {
-      throw new Error("GDACS_INVALID_GEOJSON");
+      // Keep the bounded SEARCH endpoint as a secondary provider path.
+      collection = await fetchGdacsCollection(gdacsUrl());
+      provider = "gdacs_search_fallback";
     }
     const events = normalizeGdacsFeatures(collection.features, Date.now(), 20);
     const diagnostics = summarizeGdacsFeatures(collection.features, events.length);
@@ -229,6 +244,7 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
     const persisted = await persistBatch(base, credential, sourceKey, rows);
     return {
       source: "GDACS",
+      provider,
       ...persisted,
       status: events.length === 0 ? "empty" : (persisted.status || "ok"),
       fetchedCount: events.length,
