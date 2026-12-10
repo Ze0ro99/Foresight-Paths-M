@@ -85,7 +85,7 @@ test('Cloudflare static assets preserve security headers and cache immutable Nex
   assert.match(headers, /Strict-Transport-Security:\s*max-age=63072000/i);
   const generalRule = headers.split('/_next/static/*')[0];
   assert.doesNotMatch(generalRule, /Cache-Control:/i, 'avoid conflicting global cache directives');
-  assert.match(headers, /\/\_next\/static\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i);
+  assert.doesNotMatch(headers, /Cache-Control:/i, 'use Cloudflare default asset caching without conflicting explicit values');
   const middleware = readFileSync(new URL('../middleware.ts', import.meta.url), 'utf8');
   assert.match(middleware, /_next\/static/);
   assert.match(middleware, /_next\/image/);
