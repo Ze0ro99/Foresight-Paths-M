@@ -26,7 +26,7 @@ Foresight Paths Observatory helps people explore world events and project ideas 
 The product is organised around:
 
 - **Global Sense:** source-attributed event and hazard signals, location-aware event views, and map exploration.
-- **Live News:** publisher-attributed headlines with publication time kept distinct from observation/collection time; GDELT is preferred when available, with an explicitly attributed BBC RSS fallback.
+- **Live News:** publisher-attributed headlines with publication time kept distinct from observation/collection time; GDELT is preferred when available, with an explicitly attributed multi-publisher RSS fallback (BBC topic feeds, Al Jazeera, DW, The Guardian, NPR and France 24).
 - **CISA KEV:** a cached feed of known exploited vulnerabilities for cyber-risk awareness.
 - **Evidence analysis:** evidence matrices and scenario workspaces that distinguish reported facts, corroboration, uncertainty, and model-generated analysis.
 - **URL / project inspection:** passive inspection of public URLs, security and quality findings, remediation guidance, and structured feature or product-roadmap ideas. It does not execute code on the target site.
@@ -73,7 +73,7 @@ The Mainnet Supabase project is `foresight-paths-mainnet` (`zbnhrfndkonltgvwsiev
 | CISA KEV refresh | Every 15 minutes | 105 cached vulnerability records |
 | USGS / NASA hazard refresh | Every 15 minutes | 959 cached geolocated event records |
 
-The latest source checks found GDELT intermittently timing out; BBC World and Technology RSS feeds provide a labelled fallback. The CISA cache was populated from a validated upstream catalogue containing 1,810 records, retaining the latest 100 for the current cache policy. Hazard records are drawn from USGS and NASA EONET, with no invented severity values for sources that do not provide comparable ratings.
+The last source audit found GDELT intermittently timing out; the RSS fallback now covers BBC World, Technology, Business, Science & Environment, Health and Middle East plus Al Jazeera, DW, The Guardian, NPR and France 24. Each article retains publisher attribution; provider reachability and actual feed freshness must be rechecked after deployment. The CISA cache was populated from a validated upstream catalogue containing 1,810 records, retaining the latest 100 for the current cache policy. Hazard records are drawn from USGS and NASA EONET, with no invented severity values for sources that do not provide comparable ratings.
 
 Counts are point-in-time operational observations, not service-level guarantees. Source availability, freshness, coverage, and attribution should remain visible in the UI. No synthetic alerts should be generated to fill a feed.
 
