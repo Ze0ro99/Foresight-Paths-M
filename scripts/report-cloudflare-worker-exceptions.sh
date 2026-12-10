@@ -104,7 +104,7 @@ REPORT="$(jq -r '
 {
   echo "## Primary Worker exception diagnostics"
   echo
-  echo "- Worker: `foresight-paths-m`"
+  echo "- Worker: foresight-paths-m"
   echo "- Window: last 24 hours (UTC)"
   echo "- Events returned: ${COUNT} (up to 30 shown)"
   echo
