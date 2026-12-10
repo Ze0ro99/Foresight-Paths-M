@@ -290,16 +290,6 @@ jobs:
               --connect-timeout 12 --max-time 45 "${WORKER_URL}${path}" \
               --output "${RUNNER_TEMP}/candidate-response"
           done
-          jq -e '.services.application == "ok" and
-            .services.agentExecution == "simulation" and
-            .services.agentExternalActions == "disabled" and
-            .services.agentWalletSigning == "disabled" and
-            .services.a2u == "disabled" and
-            .services.signing == "disabled" and
-            .services.transfers == "disabled" and
-            .services.x402Settlement == "disabled"' \
-            "${RUNNER_TEMP}/candidate-response" >/dev/null 2>&1 || true
-
           # Validate the API payloads separately without invoking any payment or wallet action.
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
             --connect-timeout 12 --max-time 45 "${WORKER_URL}/api/health" \
