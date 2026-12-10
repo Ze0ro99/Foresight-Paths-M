@@ -44,7 +44,7 @@ For this isolated Worker Builds pipeline, set the build-time (not runtime) varia
 
 | Name | Value | Secret |
 | --- | --- | --- |
-| `SKIP_DEPENDENCY_INSTALL` | `1` | No |
+| `SKIP_DEPENDENCY_INSTALL` | `true` | No |
 
 Use this **Build command** to refresh the lockfile inside the ephemeral build container, install from that refreshed lock, and then create the Worker artifacts:
 
@@ -62,6 +62,6 @@ This dashboard configuration does not deploy or promote a Worker by itself. Afte
 
 ### Dashboard verification record
 
-The Worker Builds dashboard was rechecked after the lockfile failure. The saved Build command is the complete command above, including the final `npm run build:cloudflare` step; `SKIP_DEPENDENCY_INSTALL=1` remains enabled so Cloudflare does not run its separate automatic `npm ci` first. The Deploy command remains `npx wrangler deploy`, the root directory remains `/`, and the production branch remains `main`. A fresh PR Preview build is required to validate this saved configuration; a prior failed build does not validate it.
+The Worker Builds dashboard was rechecked after the lockfile failure. The saved Build command is the complete command above, including the final `npm run build:cloudflare` step; `SKIP_DEPENDENCY_INSTALL=true` remains enabled so Cloudflare does not run its separate automatic `npm ci` first. The Deploy command remains `npx wrangler deploy`, the root directory remains `/`, and the production branch remains `main`. A fresh PR Preview build is required to validate this saved configuration; a prior failed build does not validate it.
 
-For pull-request branches, configure the same Build command and `SKIP_DEPENDENCY_INSTALL=1` under **Previews Base** (the Preview build configuration is separate from Production). Set its Preview command to `npx wrangler preview`. Keep Production's Deploy command as `npx wrangler deploy`. The Preview settings were saved and re-opened for verification; the next PR push is the validation build.
+For pull-request branches, configure the same Build command and `SKIP_DEPENDENCY_INSTALL=true` under **Previews Base** (the Preview build configuration is separate from Production). Set its Preview command to `npx wrangler preview`. Keep Production's Deploy command as `npx wrangler deploy`. The Preview settings were saved and re-opened for verification; the next PR push is the validation build.
