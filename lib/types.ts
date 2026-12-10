@@ -452,7 +452,7 @@ export type RegionViewKey = 'global' | 'africa' | 'mena' | 'europe' | 'americas'
 
 export interface GlobalSensedSignal {
   id: string;
-  source: 'USGS_Seismic' | 'NASA_EONET' | 'OSINT_Relay';
+  source: 'USGS_Seismic' | 'NASA_EONET' | 'GDACS' | 'OSINT_Relay';
   category: 'seismic' | 'natural_hazard' | 'cyber_infra' | 'maritime';
   title: string;
   locationName: string;
@@ -461,6 +461,8 @@ export interface GlobalSensedSignal {
   magnitudeOrSeverity: number;
   severityLabel: string;
   publishedAtIso: string;
+  occurredAtIso?: string;
+  observedAtIso?: string;
   ageHours: number;
   url?: string;
   gematriaOrdinal: number;

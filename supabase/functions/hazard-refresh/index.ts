@@ -17,11 +17,13 @@ const REFRESH_INTERVAL_SECONDS = 900;
 function gdacsUrl(now = Date.now()) {
   const url = new URL(GDACS_URL);
   const today = new Date(now).toISOString().slice(0, 10);
-  const from = new Date(now - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const from = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   url.searchParams.set("eventlist", "EQ;TC;FL;VO;WF;DR");
   url.searchParams.set("fromdate", from);
   url.searchParams.set("todate", today);
   url.searchParams.set("alertlevel", "green;orange;red");
+  url.searchParams.set("pagesize", "20");
+  url.searchParams.set("pagenumber", "1");
   return url.toString();
 }
 const CORS_HEADERS = {
@@ -218,7 +220,7 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
     if (collection?.type !== "FeatureCollection" || !Array.isArray(collection.features)) {
       throw new Error("GDACS_INVALID_GEOJSON");
     }
-    const events = normalizeGdacsFeatures(collection.features, Date.now(), 100);
+    const events = normalizeGdacsFeatures(collection.features, Date.now(), 20);
     const diagnostics = summarizeGdacsFeatures(collection.features, events.length);
     const observedAt = new Date().toISOString();
     const rows = toGdacsHazardPersistenceRows(events, observedAt);

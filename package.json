@@ -1,6 +1,6 @@
 {
   "name": "foresight-paths-mainnet",
-  "version": "2.0.20",
+  "version": "2.0.21",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,12 +9,17 @@
     "lint": "eslint .",
     "clean": "next clean",
     "test": "node --test tests/*.test.mjs",
-    "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs"
+    "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs",
+    "build:cloudflare": "npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
     "@hookform/resolvers": "^5.2.1",
+    "@opennextjs/cloudflare": "1.20.19",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
     "@vercel/analytics": "^2.0.1",
+    "@xyflow/react": "13.0.3",
     "autoprefixer": "^10.4.21",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -25,9 +30,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.3.1",
-    "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.120.0",
-    "@xyflow/react": "13.0.3"
+    "wrangler": "4.172.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
@@ -48,7 +51,13 @@
     "cross-spawn": "7.1.2",
     "postcss": "8.5.34",
     "postcss-selector-parser": "6.1.5",
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "terser": "5.51.3"
   },
-  "description": "Pi-first risk and intelligence platform with optional Supabase email account access."
+  "description": "Pi-first risk and intelligence platform with optional Supabase email account access.",
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true,
+    "workerd@1.20261207.1": true
+  }
 }

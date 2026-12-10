@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const mainWorker = readJson('../wrangler.jsonc');
+const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
+const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
+const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
+const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+
+test('main Cloudflare Worker has the expected identity and Preview configuration', () => {
+  assert.equal(mainWorker.name, 'foresight-paths-m');
+  assert.equal(mainWorker.main, 'cloudflare-worker.ts');
+  assert.equal(mainWorker.triggers, undefined);
+  assert.equal(mainWorker.previews.vars.PI_MAINNET_APP_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.PI_NETWORK, 'Pi Testnet');
+  assert.equal(mainWorker.previews.vars.PI_SANDBOX_MODE, 'true');
+  assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_PI_SANDBOX_MODE, 'true');
+  assert.equal(mainWorker.previews.vars.PI_PAYMENTS_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
+  assert.equal(mainWorker.previews.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');
+  assert.equal(mainWorker.previews.vars.PLATFORM_FEE_BPS, '0');
+  assert.equal(mainWorker.previews.vars.SUPABASE_URL, 'https://mlrbbnjoczpfmbgewgrm.supabase.co');
+  assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_URL, 'https://mlrbbnjoczpfmbgewgrm.supabase.co');
+  assert.notEqual(mainWorker.previews.vars.SUPABASE_URL, mainWorker.vars.SUPABASE_URL);
+  assert.notEqual(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, mainWorker.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_ODM5FyObpvsoo28oLBGwLw_9NdeCvZs');
+  assert.equal(mainWorker.previews.services, undefined);
+  assert.equal(mainWorker.services[0].service, 'foresight-paths-m');
+  assert.equal(mainWorker.assets.run_worker_first, false, 'static assets must bypass Worker invocation on the Free plan');
+});
+
+test('the existing Mainnet backup Worker configuration remains isolated and unchanged in identity', () => {
+  assert.equal(backupWorker.name, 'foresight-paths-mainnet-backup');
+  assert.equal(backupWorker.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev');
+  assert.equal(backupWorker.services[0].service, 'foresight-paths-mainnet-backup');
+  assert.equal(backupWorker.assets.run_worker_first, false, 'backup static assets must bypass Worker invocation');
+});
+
+test('Cloudflare backup automation explicitly uses its dedicated Wrangler config', () => {
+  assert.match(backupWorkflow, /test -f wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /opennextjs-cloudflare build --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /wrangler secret list --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /wrangler deploy --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /wrangler versions upload --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /wrangler versions deploy --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /wrangler versions deploy --config wrangler\.mainnet-backup\.jsonc/);
+  assert.match(backupWorkflow, /\.vars \| to_entries\[\] \| \[\.key, \.value\] \| @tsv' wrangler\.mainnet-backup\.jsonc/);
+});
+
+test('Wrangler-only changes do not trigger a Vercel application deployment', () => {
+  assert.match(vercelWorkflow, /wrangler\*\.jsonc/);
+});
+
+test('Cloudflare uses the pinned OpenNext build without changing the normal Next.js build', () => {
+  const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const packageLock = readJson('../package-lock.json');
+  assert.equal(packageJson.scripts.build, 'next build');
+  assert.equal(packageJson.scripts['build:cloudflare'], 'npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build');
+  assert.equal(packageJson.dependencies['@opennextjs/cloudflare'], '1.20.19');
+  assert.equal(packageJson.dependencies.wrangler, '4.172.1');
+  assert.equal(packageJson.devDependencies['@opennextjs/cloudflare'], undefined);
+  assert.equal(packageJson.devDependencies.wrangler, undefined);
+  assert.equal(packageLock.packages[''].dependencies['@opennextjs/cloudflare'], '1.20.19');
+  assert.equal(packageLock.packages[''].dependencies.wrangler, '4.172.1');
+  assert.equal(packageLock.packages['node_modules/@opennextjs/cloudflare'].version, '1.20.19');
+  assert.equal(packageLock.packages['node_modules/@opennextjs/cloudflare'].dev, undefined);
+  assert.equal(packageLock.packages['node_modules/wrangler'].version, '4.172.1');
+  assert.equal(packageJson.overrides.terser, '5.51.3');
+});
+
+
+test('every pull request validates the OpenNext Cloudflare Worker artifact before Preview handoff', () => {
+  assert.match(ciWorkflow, /Build Cloudflare Worker Preview artifacts for pull requests[\s\S]*?if: github\.event_name == 'pull_request'[\s\S]*?run: npm run build:cloudflare/);
+  assert.match(ciWorkflow, /test -s \.open-next\/worker\.js/);
+  assert.match(ciWorkflow, /test -d \.open-next\/assets/);
+});
+
+test('Cloudflare static assets preserve security headers and cache immutable Next.js chunks', () => {
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.match(headers, /X-Content-Type-Options:\s*nosniff/i);
+  assert.match(headers, /Referrer-Policy:\s*strict-origin-when-cross-origin/i);
+  assert.match(headers, /Strict-Transport-Security:\s*max-age=63072000/i);
+  const generalRule = headers.split('/_next/static/*')[0];
+  assert.doesNotMatch(generalRule, /Cache-Control:/i, 'avoid conflicting global cache directives');
+  assert.match(headers, /\/_next\/static\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i);
+  const middleware = readFileSync(new URL('../middleware.ts', import.meta.url), 'utf8');
+  assert.match(middleware, /_next\/static/);
+  assert.match(middleware, /_next\/image/);
+});
+
+test('primary Cloudflare entrypoint exports the scheduled handler required by the existing Cron trigger', () => {
+  const worker = readFileSync(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  assert.ok(worker.includes('export async function scheduled('));
+  assert.ok(worker.includes('WORKER_SELF_REFERENCE'));
+  assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
+  assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
+  assert.ok(worker.includes('export default { fetch: handler.fetch }'));
+});

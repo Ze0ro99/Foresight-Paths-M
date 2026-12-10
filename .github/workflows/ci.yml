@@ -33,6 +33,9 @@ jobs:
           ruby -r yaml -e '
             files = [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-workers-primary-deploy.yml",
+              ".github/workflows/cloudflare-preview.yml",
+              ".github/workflows/cloudflare-usage.yml",
               ".github/workflows/mainnet-public-reachability.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
@@ -44,6 +47,8 @@ jobs:
             end
             [
               ".github/workflows/cloudflare-workers-backup.yml",
+              ".github/workflows/cloudflare-workers-primary-deploy.yml",
+              ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
               ".github/workflows/hermes-mcp-production-smoke.yml"
@@ -61,6 +66,40 @@ jobs:
               end
             end
           '
+      - name: Test Cloudflare Wrangler Preview JSON extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          sample="$(printf '%s\n' \
+            '⛅️ wrangler 4.172.1' \
+            '✨ Success! Uploaded 43 files' \
+            '{' \
+            '  "preview": { "urls": ["https://pr-221-foresight-paths-m.example.workers.dev"] }' \
+            '}')"
+          json_line="$(printf '%s\n' "${sample}" | awk '/^[[:space:]]*[{]$/ { print NR; exit }')"
+          test -n "${json_line}"
+          json_output="$(printf '%s\n' "${sample}" | tail -n "+${json_line}")"
+          preview_url="$(printf '%s' "${json_output}" | jq -er '.preview.urls[0]')"
+          test "${preview_url}" = "https://pr-221-foresight-paths-m.example.workers.dev"
+      - name: Test primary Worker deployment gate and rollback workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          workflow=".github/workflows/cloudflare-workers-primary-deploy.yml"
+          grep -q "UPSTREAM_CONCLUSION" "${workflow}"
+          grep -q "UPSTREAM_BRANCH" "${workflow}"
+          grep -q "wrangler versions upload" "${workflow}"
+          grep -q "wrangler versions deploy" "${workflow}"
+          grep -q "wrangler rollback" "${workflow}"
+          grep -q "workers/scripts/foresight-paths-m" "${workflow}"
+          grep -Fq '.result.deployments[0].versions' "${workflow}"
+          ! grep -Eq 'wrangler deploy .*--prod|wrangler deploy .*--secrets-file' "${workflow}"
+          grep -q 'PI_MAINNET_PAYMENTS_APPROVED.*false' wrangler.jsonc
+          grep -q 'PI_PAYMENTS_ENABLED.*false' wrangler.jsonc
+      - name: Validate Cloudflare daily usage reporter
+        run: bash -n scripts/report-cloudflare-worker-usage.sh
+      - name: Validate Cloudflare primary Worker exception reporter
+        run: bash -n scripts/report-cloudflare-worker-exceptions.sh
       - name: Validate Cloudflare runtime secret sync script
         run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Test Cloudflare secret packaging with synthetic fixtures
@@ -179,3 +218,17 @@ jobs:
             supabase/functions/pi-mainnet-indexer/index.ts
       - name: Production build
         run: npm run build
+
+      - name: Build Cloudflare Worker Preview artifacts for pull requests
+        if: github.event_name == 'pull_request'
+        run: npm run build:cloudflare
+
+      - name: Verify Cloudflare Worker Preview artifacts for pull requests
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .open-next/worker.js
+          test -d .open-next/assets
+          test -s .open-next/assets/_headers
+          test "$(find .open-next/assets -type f | wc -l)" -gt 0

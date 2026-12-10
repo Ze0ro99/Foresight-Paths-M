@@ -63,7 +63,7 @@ const SOURCE_NOTE: Record<ObservatorySourceKey, Record<'ar' | 'en', string>> = {
   nasaEonet: { ar: 'الأحداث الطبيعية المفتوحة من NASA', en: 'Open natural events from NASA' },
   nasaFirms: { ar: 'يتطلب سجلات FIRMS مؤكدة', en: 'Requires verified FIRMS records' },
   gdacs: { ar: 'يتطلب سجلات إنذار GDACS مؤكدة', en: 'Requires verified GDACS records' },
-  gdelt: { ar: 'أخبار منسوبة صراحةً إلى GDELT أو BBC', en: 'News explicitly attributed to GDELT or BBC' },
+  gdelt: { ar: 'أخبار منسوبة إلى GDELT أو ناشري RSS: BBC والجزيرة وDW وThe Guardian وNPR وFrance 24', en: 'News attributed to GDELT or RSS publishers: BBC, Al Jazeera, DW, The Guardian, NPR and France 24' },
   cisaKev: { ar: 'ثغرات مستغلة مؤكدة من CISA KEV', en: 'Known exploited vulnerabilities from CISA KEV' },
   who: { ar: 'أحداث صحية منسوبة إلى WHO', en: 'Events attributed to WHO' },
   cneos: { ar: 'بيانات الأجسام القريبة من الأرض من NASA', en: 'Near-Earth object data from NASA' },

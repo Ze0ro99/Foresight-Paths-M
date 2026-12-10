@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210'))
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -78,7 +78,8 @@ jobs:
                     "${PULL_REQUEST_HEAD_REF}" != "feat/guarded-openrouter-free-fallback" &&
                     "${PULL_REQUEST_HEAD_REF}" != "fix/pi-mainnet-proposal-rpc-throttle" &&
                     "${PULL_REQUEST_HEAD_REF}" != "fix/pi-mainnet-data-cache-staleness" &&
-                    "${PULL_REQUEST_HEAD_REF}" != "feat/neural4d-hermes-integration-20261210" ) ]]; then
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/neural4d-hermes-integration-20261210" &&
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/72h-release-notice-news-source-expansion" ) ]]; then
               echo "::notice::Skipping automatic Preview for an untrusted or unapproved pull request ref."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
@@ -229,7 +230,7 @@ jobs:
                 # through the same staged Production deploy path after CI passes.
                 NEEDS_DEPLOY=true
                 ;;
-              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler.jsonc|open-next.config.ts|vercel.json)
+              *.md|docs/*|tests/*|.github/workflows/*|AGENTS.md|wrangler*.jsonc|open-next.config.ts|vercel.json)
                 ;;
               *)
                 NEEDS_DEPLOY=true
