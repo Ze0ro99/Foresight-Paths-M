@@ -10,7 +10,7 @@
     "clean": "next clean",
     "test": "node --test tests/*.test.mjs",
     "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs",
-    "build:cloudflare": "opennextjs-cloudflare build"
+    "build:cloudflare": "npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
