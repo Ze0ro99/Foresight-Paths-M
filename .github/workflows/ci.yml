@@ -98,6 +98,8 @@ jobs:
           grep -q 'PI_PAYMENTS_ENABLED.*false' wrangler.jsonc
       - name: Validate Cloudflare daily usage reporter
         run: bash -n scripts/report-cloudflare-worker-usage.sh
+      - name: Validate Cloudflare primary Worker exception reporter
+        run: bash -n scripts/report-cloudflare-worker-exceptions.sh
       - name: Validate Cloudflare runtime secret sync script
         run: bash -n scripts/sync-vercel-secrets-to-cloudflare.sh
       - name: Test Cloudflare secret packaging with synthetic fixtures
