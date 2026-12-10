@@ -79,9 +79,14 @@ jobs:
               "Production build command: " + (.result.production_settings.build_command // "not returned"),
               "Production deploy command: " + (.result.production_settings.deploy_command // "not returned"),
               "Production root directory: " + (.result.production_settings.root_directory // "not returned"),
+              "Production build token configured: " + (((.result.production_settings.build_token_uuid // "") | length) > 0 | tostring),
+              "Production environment variable names: " + ((.result.production_settings.environment_variables // {}) | keys | join(",")),
               "Previews Base build command: " + (.result.previews_base_config.build_command // "not returned"),
               "Previews Base deploy command: " + (.result.previews_base_config.proposed_deploy_command // .result.previews_base_config.deploy_command // "not returned"),
               "Previews Base root directory: " + (.result.previews_base_config.root_directory // "not returned"),
+              "Previews Base build token configured: " + (((.result.previews_base_config.build_token_uuid // "") | length) > 0 | tostring),
+              "Previews Base environment variable names: " + ((.result.previews_base_config.environment_variables // {}) | keys | join(",")),
+              "Previews Base has CLOUDFLARE_API_TOKEN: " + ((.result.previews_base_config.environment_variables // {} | has("CLOUDFLARE_API_TOKEN")) | tostring),
               "Repository branch: " + (.result.git_repository.branch // "not returned"),
               "Connected repository: " + ((.result.git_repository.repo_name // "not returned") | tostring)
             ' "$config_response" >> "$summary"
@@ -123,7 +128,11 @@ jobs:
               "Target Preview auto-build: " + ((.result.auto_build // false) | tostring),
               "Target Preview build command: " + (.result.settings.build_command // "not returned"),
               "Target Preview deploy command: " + (.result.settings.deploy_command // "not returned"),
-              "Target Preview root directory: " + (.result.settings.root_directory // "not returned")
+              "Target Preview root directory: " + (.result.settings.root_directory // "not returned"),
+              "Target Preview build token configured: " + (((.result.settings.build_token_uuid // "") | length) > 0 | tostring),
+              "Target Preview environment variable names: " + ((.result.settings.environment_variables // {}) | keys | join(",")),
+              "Target Preview has CLOUDFLARE_API_TOKEN: " + ((.result.settings.environment_variables // {} | has("CLOUDFLARE_API_TOKEN")) | tostring),
+              "Target Preview has CLOUDFLARE_ACCOUNT_ID: " + ((.result.settings.environment_variables // {} | has("CLOUDFLARE_ACCOUNT_ID")) | tostring)
             ' "$preview_detail" >> "$summary"
           fi
 
