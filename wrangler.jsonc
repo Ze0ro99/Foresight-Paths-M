@@ -52,5 +52,23 @@
       "SUPABASE_SECRET_KEY",
       "GEMINI_API_KEY"
     ]
+  },
+  "previews": {
+    "vars": {
+      "PI_NETWORK": "Pi Testnet",
+      "PI_MAINNET_APP_ENABLED": "false",
+      "PI_SANDBOX_MODE": "true",
+      "NEXT_PUBLIC_PI_SANDBOX_MODE": "true",
+      "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-m-preview.workers.dev",
+      "SUPABASE_URL": "https://preview-disabled.supabase.co",
+      "NEXT_PUBLIC_SUPABASE_URL": "https://preview-disabled.supabase.co",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "preview-disabled",
+      "GEMINI_MODEL": "gemini-3.8-flash",
+      "PLATFORM_FEE_BPS": "0",
+      "PI_PAYMENTS_ENABLED": "false",
+      "PI_PAYMENT_INTENT_LEDGER_READY": "false",
+      "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
+      "PI_MAINNET_PAYMENTS_APPROVED": "false"
+    }
   }
 }
