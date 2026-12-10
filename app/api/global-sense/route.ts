@@ -197,15 +197,15 @@ export async function GET() {
     (cacheKeyKind === 'secret_key' || cacheKeyKind === 'legacy_service_role_jwt'));
   const publicCacheReady = publicCacheKey.startsWith('sb_publishable_');
   const cacheReady = Boolean(cacheBase && (elevatedCacheReady || publicCacheReady));
-  const cacheHeaders = elevatedCacheReady
+  const mapCacheRequestHeaders = elevatedCacheReady
     ? getSupabaseServerHeaders(cacheKey!)
     : publicCacheReady
       ? { apikey: publicCacheKey }
       : null;
-  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable || !gdacsAvailable) && cacheReady && cacheHeaders
+  const cachedRowsPromise = (!usgsAvailable || !eonetAvailable || !gdacsAvailable) && cacheReady && mapCacheRequestHeaders !== null
     ? fetchCachedHazards({
       baseUrl: cacheBase!,
-      headers: cacheHeaders,
+      headers: mapCacheRequestHeaders,
       maxAgeMs: CACHE_MAX_AGE_MS,
       timeoutMs: 1500,
     })
