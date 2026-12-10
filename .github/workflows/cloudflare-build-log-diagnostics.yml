@@ -39,7 +39,7 @@ jobs:
 
           if [[ -z "${CLOUDFLARE_ACCOUNT_ID:-}" || -z "${CLOUDFLARE_BUILDS_API_TOKEN:-}" ]]; then
             echo "Required Cloudflare Actions secrets are missing; no request was made." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -51,7 +51,7 @@ jobs:
           echo "Cloudflare token verification: HTTP ${verify_code}; success=${verify_success}" >> "$summary"
           if [[ "$verify_code" != "200" || "$verify_success" != "true" ]]; then
             echo "Token verification failed. The token value was not printed." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -59,14 +59,14 @@ jobs:
           echo "Worker Scripts API: HTTP ${scripts_code}" >> "$summary"
           if [[ "$scripts_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$scripts_response" >/dev/null; then
             echo "Unable to list Worker metadata with this token; build log access may still be available by UUID." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          script_tag="$(jq -r --arg name "$WORKER_NAME" '.result[] | select(.id == $name) | .tag' "$scripts_response" | head -n 1)"
+          script_tag="$(jq -r --arg name "$WORKER_NAME" '[.result[] | select(.id == $name) | .tag][0] // empty' "$scripts_response")"
           if [[ -z "$script_tag" || "$script_tag" == "null" ]]; then
             echo "Worker ${WORKER_NAME} was not found in the account metadata response." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "Worker identity resolved: ${WORKER_NAME} (tag present; tag omitted from report)." >> "$summary"
@@ -88,7 +88,7 @@ jobs:
           echo "Workers Builds list API: HTTP ${builds_code}" >> "$summary"
           if [[ "$builds_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$builds_response" >/dev/null; then
             echo "Unable to list recent builds for this Worker." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -129,7 +129,7 @@ jobs:
 
           if [[ -z "$build_uuid" ]]; then
             echo "No Cloudflare builds were found for branch ${TARGET_BRANCH}." >> "$summary"
-            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            cat "$summary"; cat "$summary" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
