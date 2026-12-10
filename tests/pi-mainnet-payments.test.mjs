@@ -182,7 +182,7 @@ test('Mainnet release readiness uses one service_role RPC and returns only aggre
   });
 
   assert.equal(calls, 1);
-  assert.match(requestedUrl, /rpc\\/pi_mainnet_release_readiness_snapshot$/);
+  assert.match(requestedUrl, /rpc\/pi_mainnet_release_readiness_snapshot$/);
   assert.deepEqual(snapshot, {
     subscriptionLedgerReady: true,
     creatorRightsRegistryReady: true,
