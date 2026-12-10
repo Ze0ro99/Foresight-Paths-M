@@ -105,8 +105,9 @@ test('global sense isolates providers and reports partial availability', async (
   assert.match(route, /Promise\.all\(\[/);
   assert.match(route, /fetchBoundedJson\(/);
   assert.match(route, /timeoutMs: 2500/);
-  assert.match(route, /pagesize: '30'/);
-  assert.match(route, /fetchBoundedJson\(gdacsUrl, \{ timeoutMs: 5500, maxResponseBytes: 3000000 \}\)/);
+  assert.match(route, /sourceClockMs - 7 \* 86400000/);
+  assert.match(route, /pagesize: '20'/);
+  assert.match(route, /fetchBoundedJson\(gdacsUrl, \{ timeoutMs: 7000, maxResponseBytes: 3000000 \}\)/);
   assert.match(route, /servedSourceCount > 0\s*\? 'partial'/);
   assert.match(route, /\[usgsAvailable, eonetAvailable, gdacsAvailable\]/);
   assert.match(route, /gdacs:\s*gdacsAvailable/);
