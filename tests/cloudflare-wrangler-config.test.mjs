@@ -93,7 +93,7 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   const worker = readFileSync(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
   assert.ok(worker.includes('export async function scheduled('));
   assert.ok(worker.includes('WORKER_SELF_REFERENCE'));
-  assert.ok(worker.includes("PI_SANDBOX_MODE === 'true'"));
-  assert.ok(worker.includes("PI_MAINNET_APP_ENABLED !== 'true'"));
+  assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
+  assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
   assert.ok(worker.includes('export default { fetch: handler.fetch }'));
 });
