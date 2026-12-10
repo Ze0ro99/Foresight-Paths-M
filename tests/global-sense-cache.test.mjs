@@ -26,6 +26,20 @@ test('reads only recent active source-attributed USGS and EONET cache rows', asy
       source_registry: { source_key: 'usgs-earthquakes' },
     },
     {
+      external_id: 'gdacs-1027449-16',
+      hazard_type: 'drought',
+      title: 'GDACS orange drought alert',
+      severity_label: 'GDACS ORANGE alert',
+      magnitude: null,
+      latitude: '17.822',
+      longitude: '-95.014',
+      location_label: 'Central America',
+      occurred_at: '2026-04-21T00:00:00.000Z',
+      observed_at: '2026-12-07T01:48:00.000Z',
+      source_url: 'https://www.gdacs.org/report.aspx?eventid=1027449&episodeid=16&eventtype=DR',
+      source_registry: { source_key: 'gdacs-global-disasters' },
+    },
+    {
       external_id: 'EONET_456',
       title: 'Example wildfire',
       severity_label: 'Unrated (NASA EONET)',
@@ -60,15 +74,17 @@ test('reads only recent active source-attributed USGS and EONET cache rows', asy
     },
   });
 
-  assert.equal(result.length, 2);
-  assert.deepEqual(result.map((item) => item.sourceKey), ['usgs-earthquakes', 'nasa-eonet']);
+  assert.equal(result.length, 3);
+  assert.deepEqual(result.map((item) => item.sourceKey), ['usgs-earthquakes', 'gdacs-global-disasters', 'nasa-eonet']);
   assert.equal(result[0].magnitude, 4.8);
   assert.equal(result[1].magnitude, null);
+  assert.equal(result[1].hazardType, 'drought');
+  assert.equal(result[1].severityLabel, 'GDACS ORANGE alert');
   assert.equal(captured.options.method, 'GET');
   assert.equal(captured.options.cache, 'no-store');
   assert.ok(captured.options.signal instanceof AbortSignal);
   assert.ok(captured.url.pathname.endsWith('/rest/v1/hazard_events'));
-  assert.equal(captured.url.searchParams.get('source_registry.source_key'), 'in.(usgs-earthquakes,nasa-eonet)');
+  assert.equal(captured.url.searchParams.get('source_registry.source_key'), 'in.(usgs-earthquakes,nasa-eonet,gdacs-global-disasters)');
   assert.ok(captured.url.searchParams.get('select').includes('source_registry!hazard_events_source_id_fkey!inner(source_key)'));
   assert.equal(captured.url.searchParams.get('status'), 'in.(active,updated)');
 });
@@ -89,6 +105,15 @@ test('rejects stale, future, malformed, and cross-provider cache rows', async ()
       external_id: 'bad-coordinates', title: 'Invalid coordinates', latitude: 91, longitude: 2,
       occurred_at: '2026-12-07T01:00:00.000Z', observed_at: '2026-12-07T01:50:00.000Z',
       source_url: 'https://eonet.gsfc.nasa.gov/event', source_registry: { source_key: 'nasa-eonet' },
+    },
+    {
+      external_id: 'gdacs-bad-host',
+      title: 'GDACS record with an untrusted report host',
+      latitude: 17.8, longitude: -95.0,
+      occurred_at: '2026-12-07T01:00:00.000Z',
+      observed_at: '2026-12-07T01:50:00.000Z',
+      source_url: 'https://example.com/fake-gdacs-report',
+      source_registry: { source_key: 'gdacs-global-disasters' },
     },
     {
       external_id: 'future-observation', title: 'Future observation', latitude: 1, longitude: 2,
@@ -136,5 +161,8 @@ test('global-sense route awaits cache results and never re-ingests cached observ
   assert.match(route, /toUsgsHazardPersistenceRows\(liveSignals, observedAt\)/);
   assert.match(route, /toEonetHazardPersistenceRows\(liveSignals, observedAt\)/);
   assert.match(route, /dataMode/);
+  assert.match(route, /!gdacsAvailable/);
+  assert.match(route, /cachedGdacsCount/);
+  assert.match(route, /cached_from_hazard_refresh/);
   assert.match(route, /oldestObservedAtUtc/);
 });
