@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { X, Sparkles, Radio, MapPinned, Activity } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
-const STORAGE_KEY = 'foresight-release-notice-2.0.20';
+const STORAGE_KEY = 'foresight-release-notice-2.0.21';
 const DISPLAY_MS = 72 * 60 * 60 * 1000;
 
 export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
