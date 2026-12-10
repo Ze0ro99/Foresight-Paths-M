@@ -1,6 +1,9 @@
 name: Cloudflare Preview Build Log Diagnostics (read-only)
 
 on:
+  push:
+    branches:
+      - diag/cloudflare-build-logs-20261209
   pull_request:
     branches:
       - main
@@ -15,7 +18,7 @@ concurrency:
 
 jobs:
   inspect:
-    if: github.event.pull_request.head.ref == 'diag/cloudflare-build-logs-20261209' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.event_name == 'push' && github.ref_name == 'diag/cloudflare-build-logs-20261209') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'diag/cloudflare-build-logs-20261209' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
