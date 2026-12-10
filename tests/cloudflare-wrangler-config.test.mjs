@@ -56,7 +56,7 @@ test('Cloudflare uses the pinned OpenNext build without changing the normal Next
   const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const packageLock = readJson('../package-lock.json');
   assert.equal(packageJson.scripts.build, 'next build');
-  assert.equal(packageJson.scripts['build:cloudflare'], 'opennextjs-cloudflare build');
+  assert.equal(packageJson.scripts['build:cloudflare'], 'npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build');
   assert.equal(packageJson.dependencies['@opennextjs/cloudflare'], '1.20.19');
   assert.equal(packageJson.dependencies.wrangler, '4.172.1');
   assert.equal(packageJson.devDependencies['@opennextjs/cloudflare'], undefined);
