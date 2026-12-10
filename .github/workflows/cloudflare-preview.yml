@@ -90,12 +90,12 @@ jobs:
           printf '%s\n' "${output}"
           # Wrangler prints human-readable progress before the final JSON document.
           # Start parsing at the first JSON object rather than piping the whole log to jq.
-          json_line="$(printf '%s\\n' "${output}" | awk '/^[[:space:]]*\\{$/ { print NR; exit }')"
+          json_line="$(printf '%s\n' "${output}" | awk '/^[[:space:]]*[{]$/ { print NR; exit }')"
           if [[ -z "${json_line}" ]]; then
             echo "::error::Wrangler Preview completed without a JSON deployment response."
             exit 1
           fi
-          json_output="$(printf '%s\\n' "${output}" | tail -n "+${json_line}")"
+          json_output="$(printf '%s\n' "${output}" | tail -n "+${json_line}")"
           preview_url="$(printf '%s' "${json_output}" | jq -er '.preview.urls[0]')"
           case "${preview_url}" in
             https://*.workers.dev) ;;
