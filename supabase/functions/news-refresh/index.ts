@@ -28,6 +28,15 @@ const RSS_SOURCE_KEY = "bbc-news-rss";
 const BBC_RSS_FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", name: "BBC News — World" },
   { url: "https://feeds.bbci.co.uk/news/technology/rss.xml", name: "BBC News — Technology" },
+  { url: "https://feeds.bbci.co.uk/news/business/rss.xml", name: "BBC News — Business" },
+  { url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", name: "BBC News — Science & Environment" },
+  { url: "https://feeds.bbci.co.uk/news/health/rss.xml", name: "BBC News — Health" },
+  { url: "https://feeds.bbci.co.uk/news/middle_east/rss.xml", name: "BBC News — Middle East" },
+  { url: "https://www.aljazeera.com/xml/rss/all.xml", name: "Al Jazeera — World" },
+  { url: "https://rss.dw.com/rdf/rss-en-all", name: "DW — English" },
+  { url: "https://www.theguardian.com/world/rss", name: "The Guardian — World" },
+  { url: "https://feeds.npr.org/1001/rss.xml", name: "NPR — News" },
+  { url: "https://www.france24.com/en/rss", name: "France 24 — English" },
 ];
 const MAX_BODY_BYTES = 1024;
 const CACHE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -294,16 +303,16 @@ async function fetchGdeltArticles(
 }
 
 
-async function fetchBbcRssArticles() {
+async function fetchMultiPublisherRssArticles() {
   const settled = await Promise.allSettled(BBC_RSS_FEEDS.map(async (feed) => {
     const response = await fetch(feed.url, {
       headers: { Accept: "application/rss+xml, application/xml, text/xml;q=0.9" },
       cache: "no-store",
       signal: AbortSignal.timeout(2800),
     });
-    if (!response.ok) throw new Error("BBC_RSS_HTTP_" + response.status);
+    if (!response.ok) throw new Error("NEWS_RSS_HTTP_" + response.status);
     const xml = await response.text();
-    if (xml.length > 1_000_000) throw new Error("BBC_RSS_RESPONSE_TOO_LARGE");
+    if (xml.length > 1_000_000) throw new Error("NEWS_RSS_RESPONSE_TOO_LARGE");
     return normalizeRssArticles(xml, Date.now(), feed.name, null);
   }));
 
@@ -443,7 +452,7 @@ Deno.serve(async (request: Request) => {
   const gdeltError = secondary?.error || primary.error || (selected.articles.length === 0 ? "GDELT_EMPTY_RESULT" : null);
   let rssUsed = false;
   if ((primary.error && secondary?.error) || selected.articles.length === 0) {
-    const rssArticles = await fetchBbcRssArticles();
+    const rssArticles = await fetchMultiPublisherRssArticles();
     if (rssArticles.length > 0) {
       selected = { articles: rssArticles, error: null, causeCode: null, httpStatus: 200 };
       rssUsed = true;
@@ -497,7 +506,7 @@ Deno.serve(async (request: Request) => {
       sourceError: rssUsed ? gdeltError : null,
       sourceCauseCode: null,
       sourceHttpStatus: responseStatus,
-      fallbackProvider: rssUsed ? "BBC News RSS" : null,
+      fallbackProvider: rssUsed ? "Multi-publisher RSS (BBC, Al Jazeera, DW, Guardian, NPR, France 24)" : null,
       staleFallback: false,
       articles,
     });
