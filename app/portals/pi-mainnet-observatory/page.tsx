@@ -29,7 +29,7 @@ const TEXT = {
     coverage: 'The first sync seeds a recent window, then follows new ledger activity. It is not a complete historical archive.',
     note: 'Proposals are generated from public indexed data. They are not audited contracts, confirmed alerts, investment advice, or permission to execute.',
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', suggestions: 'Suggested agent and contract work', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
-    source: 'Source', checked: 'Response generated', sourceSync: 'Source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
+    source: 'Source', checked: 'Response generated', sourceSync: 'Source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets', problem: 'Problem to solve', expectedOutput: 'Expected output', inputs: 'Required inputs', steps: 'Implementation outline', acceptance: 'Acceptance checks', access: 'Required access', scope: 'Evidence scope',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات وإنشاء مقترحات أولية مرتبطة بأدلة الشبكة.',
@@ -46,7 +46,7 @@ const TEXT = {
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تُنشأ المقترحات من بيانات عامة مفهرسة. وهي ليست عقوداً مدققة أو تنبيهات مؤكدة أو توصيات استثمارية أو إذناً بالتنفيذ.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', suggestions: 'اقتراحات وكلاء وعقود', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
-    source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة للمصدر', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
+    source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة للمصدر', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة', problem: 'المشكلة التي يعالجها المقترح', expectedOutput: 'المخرجات المتوقعة', inputs: 'المدخلات المطلوبة', steps: 'خطوات التنفيذ المقترحة', acceptance: 'شروط القبول والاختبار', access: 'الصلاحيات المطلوبة', scope: 'نطاق الأدلة',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -187,6 +187,13 @@ export default function PiMainnetObservatoryPage() {
                   <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-semibold text-cyan-100">{item.kind === 'agent' ? c.agent : c.contract}</span><span className="text-[10px] text-amber-200">{c.draft}</span></div>
                   <h4 className="mt-2 text-sm font-semibold text-white">{item.title}</h4>
                   <p className="mt-1 text-xs leading-5 text-slate-400">{item.evidence}</p>
+                  {item.problem && <p className="mt-2 text-xs leading-5 text-white/70"><strong>{c.problem}: </strong>{item.problem}</p>}
+                  {item.expectedOutput && <p className="mt-2 text-xs leading-5 text-white/70"><strong>{c.expectedOutput}: </strong>{item.expectedOutput}</p>}
+                  {item.requiredInputs?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.inputs}</p><ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-4 text-slate-500">{item.requiredInputs.map((value) => <li key={value}>{value}</li>)}</ul></div>}
+                  {item.implementationSteps?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.steps}</p><ol className="mt-1 list-decimal space-y-1 pl-4 text-[10px] leading-4 text-slate-400">{item.implementationSteps.map((value) => <li key={value}>{value}</li>)}</ol></div>}
+                  {item.acceptanceChecks?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.acceptance}</p><ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-4 text-slate-500">{item.acceptanceChecks.map((value) => <li key={value}>{value}</li>)}</ul></div>}
+                  {item.requiredAccess?.length > 0 && <p className="mt-2 text-[10px] leading-4 text-amber-100/70"><strong>{c.access}: </strong>{item.requiredAccess.join(' · ')}</p>}
+                  {item.evidenceScope && <p className="mt-2 text-[10px] leading-4 text-slate-500"><strong>{c.scope}: </strong>{item.evidenceScope}</p>}
                 </article>
               ))}
             </div>
