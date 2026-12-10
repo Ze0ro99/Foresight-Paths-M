@@ -365,6 +365,52 @@ jobs:
           console.log('Pi Mainnet heartbeat is read-only; no wallet or payment operation was called.');
           NODE
 
+      - name: Ensure the primary Worker has its public workers.dev endpoint
+        id: worker_subdomain
+        if: steps.credentials.outputs.ready == 'true' && steps.worker.outputs.exists == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          endpoint="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/foresight-paths-m/subdomain"
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Accept: application/json" "${endpoint}" \
+            --output "${RUNNER_TEMP}/primary-worker-subdomain.json"
+          jq -e '.success == true and (.result.enabled | type == "boolean")' \
+            "${RUNNER_TEMP}/primary-worker-subdomain.json" >/dev/null
+          enabled="$(jq -r '.result.enabled' "${RUNNER_TEMP}/primary-worker-subdomain.json")"
+          echo "Primary Worker workers.dev endpoint currently enabled: ${enabled}"
+          if [[ "${enabled}" != "true" ]]; then
+            printf '%s' '{"enabled":true}' > "${RUNNER_TEMP}/primary-worker-subdomain-request.json"
+            curl --fail --silent --show-error --location \
+              --request POST \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              --data-binary @"${RUNNER_TEMP}/primary-worker-subdomain-request.json" \
+              "${endpoint}" --output "${RUNNER_TEMP}/primary-worker-subdomain-update.json"
+            jq -e '.success == true and .result.enabled == true' \
+              "${RUNNER_TEMP}/primary-worker-subdomain-update.json" >/dev/null
+            echo "Enabled the primary Worker's workers.dev endpoint."
+          fi
+
+          # Confirm the stable URL is now routed before promoting a new version.
+          for path in / /api/health; do
+            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+              --connect-timeout 12 --max-time 45 \
+              -o "${RUNNER_TEMP}/primary-prepromotion-response" \
+              -w '%{http_code}' "https://foresight-paths-m.kamelkadah910.workers.dev${path}")" || code="000"
+            echo "Primary stable endpoint ${path}: HTTP ${code}"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::The primary workers.dev endpoint is still not serving ${path}; Production version promotion is blocked."
+              exit 1
+            fi
+          done
+          echo "Primary workers.dev endpoint is enabled and serving the current stable version."
+          echo "enabled=true" >> "${GITHUB_OUTPUT}"
+
       - name: Promote the exact smoke-tested primary Worker version to Mainnet
         if: steps.credentials.outputs.ready == 'true' && steps.worker.outputs.exists == 'true'
         env:
@@ -393,6 +439,7 @@ jobs:
               --connect-timeout 12 --max-time 45 \
               -o "${RUNNER_TEMP}/stable-mainnet-response" \
               -w '%{http_code}' "${WORKER_URL}${path}")" || code="000"
+            echo "Stable Mainnet endpoint ${path}: HTTP ${code}"
             if [[ "${code}" != "200" ]]; then
               failed_path="${path}"
               break
