@@ -285,7 +285,7 @@ jobs:
             --connect-timeout 12 --max-time 45 "${WORKER_URL}/" \
             --output "${RUNNER_TEMP}/candidate-home.html"
           grep -qi "Foresight Paths" "${RUNNER_TEMP}/candidate-home.html"
-          asset_path="$(grep -oE '/_next/static/[^" ]+\\.js' "${RUNNER_TEMP}/candidate-home.html" | head -n 1)"
+          asset_path="$(grep -oE '/_next/static/[^" ]+\.js' "${RUNNER_TEMP}/candidate-home.html" | head -n 1)"
           test -n "${asset_path}"
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
             --connect-timeout 12 --max-time 45 -D "${RUNNER_TEMP}/candidate-static.headers" \
