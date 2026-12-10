@@ -475,8 +475,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf .vercel/.env.production.local .vercel/.env*.local \
-          rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"
+          rm -f .vercel/.env.production.local .vercel/.env*.local \
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json" \
             "${RUNNER_TEMP}/foresight-paths-runtime-secrets.json.tmp" \
             "${RUNNER_TEMP}/primary-worker-check.json" \
@@ -492,3 +491,4 @@ jobs:
             "${RUNNER_TEMP}/candidate-readiness.json" \
             "${RUNNER_TEMP}/candidate-heartbeat.json" \
             "${RUNNER_TEMP}/stable-mainnet-response"
+          rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"
