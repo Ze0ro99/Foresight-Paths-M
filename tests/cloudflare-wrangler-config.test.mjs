@@ -29,12 +29,14 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_ODM5FyObpvsoo28oLBGwLw_9NdeCvZs');
   assert.equal(mainWorker.previews.services, undefined);
   assert.equal(mainWorker.services[0].service, 'foresight-paths-m');
+  assert.equal(mainWorker.assets.run_worker_first, false, 'static assets must bypass Worker invocation on the Free plan');
 });
 
 test('the existing Mainnet backup Worker configuration remains isolated and unchanged in identity', () => {
   assert.equal(backupWorker.name, 'foresight-paths-mainnet-backup');
   assert.equal(backupWorker.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev');
   assert.equal(backupWorker.services[0].service, 'foresight-paths-mainnet-backup');
+  assert.equal(backupWorker.assets.run_worker_first, false, 'backup static assets must bypass Worker invocation');
 });
 
 test('Cloudflare backup automation explicitly uses its dedicated Wrangler config', () => {
@@ -74,4 +76,15 @@ test('every pull request validates the OpenNext Cloudflare Worker artifact befor
   assert.match(ciWorkflow, /Build Cloudflare Worker Preview artifacts for pull requests[\s\S]*?if: github\.event_name == 'pull_request'[\s\S]*?run: npm run build:cloudflare/);
   assert.match(ciWorkflow, /test -s \.open-next\/worker\.js/);
   assert.match(ciWorkflow, /test -d \.open-next\/assets/);
+});
+
+test('Cloudflare static assets preserve security headers and cache immutable Next.js chunks', () => {
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.match(headers, /X-Content-Type-Options:\s*nosniff/i);
+  assert.match(headers, /Referrer-Policy:\s*strict-origin-when-cross-origin/i);
+  assert.match(headers, /Strict-Transport-Security:\s*max-age=63072000/i);
+  assert.match(headers, /\/\_next\/static\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i);
+  const middleware = readFileSync(new URL('../middleware.ts', import.meta.url), 'utf8');
+  assert.match(middleware, /_next\/static/);
+  assert.match(middleware, /_next\/image/);
 });
