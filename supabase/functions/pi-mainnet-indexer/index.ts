@@ -97,6 +97,7 @@ function supabaseUrl(base: string, path: string): URL {
 async function adminRequest(base: string, credential: SupabaseCredential, path: string, init: RequestInit = {}): Promise<unknown> {
   const requestUrl = supabaseUrl(base, path);
   let response: Response;
+  let raw = "";
   try {
     response = await fetch(requestUrl.toString(), {
       ...init,
@@ -104,6 +105,8 @@ async function adminRequest(base: string, credential: SupabaseCredential, path: 
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
+    if (!response.ok) throw new Error("SUPABASE_" + response.status);
+    if (response.status !== 204) raw = await response.text();
   } catch (error) {
     if (isAbortTimeout(error)) {
       // Log only the fixed REST resource/RPC name, never query values or credentials.
@@ -113,10 +116,7 @@ async function adminRequest(base: string, credential: SupabaseCredential, path: 
     }
     throw error;
   }
-  if (!response.ok) throw new Error("SUPABASE_" + response.status);
-  if (response.status === 204) return null;
-  const raw = await response.text();
-  if (!raw) return null;
+  if (response.status === 204 || !raw) return null;
   try {
     return JSON.parse(raw);
   } catch {
@@ -137,21 +137,21 @@ async function fetchHorizon(url: string): Promise<HorizonPage> {
   if (parsed.origin !== HORIZON_BASE || !["/transactions", "/operations", "/ledgers"].includes(parsed.pathname)) {
     throw new Error("HORIZON_URL_REJECTED");
   }
-  let response: Response;
+  let payload: unknown;
   try {
-    response = await fetch(parsed.toString(), {
+    const response = await fetch(parsed.toString(), {
       headers: { Accept: "application/hal+json, application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(7000),
     });
+    if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
+    payload = await response.json();
   } catch (error) {
     if (isAbortTimeout(error)) {
       throw new Error("HORIZON_REQUEST_TIMEOUT:" + parsed.pathname.slice(1).toUpperCase());
     }
     throw error;
   }
-  if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
-  const payload: unknown = await response.json();
   if (!isJsonRecord(payload) || !isJsonRecord(payload._embedded) || !Array.isArray(payload._embedded.records)) {
     throw new Error("HORIZON_INVALID_RESPONSE");
   }
