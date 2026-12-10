@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {classifyRequestTimeout} from '../supabase/functions/pi-mainnet-indexer/timeout-diagnostics.mjs';
 
 const indexerSource = await readFile(
   new URL('../supabase/functions/pi-mainnet-indexer/index.ts', import.meta.url),
