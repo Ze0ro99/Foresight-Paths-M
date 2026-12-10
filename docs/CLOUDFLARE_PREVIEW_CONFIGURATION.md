@@ -93,7 +93,7 @@ References:
 
 ## Release 2.0.21 build-failure follow-up — 10 December 2026
 
-The 2.0.21 Preview build for commit `5b15e5f3d89510f84aeb66de565f6a58969a5e00ad77fa01dca472d4a6144c7c` failed because Cloudflare's hosted install did not make the local CLI available. A first follow-up using `npx --yes` fetched the CLI but still failed to bundle `open-next.config.ts` because the imported `@opennextjs/cloudflare` package was absent from `node_modules`. The adapter and Wrangler peer are now moved to production dependencies, and the lockfile production dependency closure is updated. A fresh Cloudflare Preview build must confirm both the config import and `.open-next/worker.js` generation before this issue is considered fixed.
+The 2.0.21 Preview build for commit `5b15e5f3d89510f84aeb66de565f6a58969a5e00ad77fa01dca472d4a6144c7c` failed because Cloudflare's hosted install did not make the local CLI available. A first follow-up using `npx --yes` fetched the CLI but still failed to bundle `open-next.config.ts` because the imported `@opennextjs/cloudflare` package was absent from `node_modules`. The adapter and Wrangler peer are available as pinned direct dependencies, and `build:cloudflare` now explicitly runs `npm ci --include=dev` before invoking OpenNext. The latest Cloudflare Preview must confirm that the CLI and config import resolve, `.open-next/worker.js` and assets are generated, and the Preview command succeeds.
 
 Preview uses the dedicated development Supabase project and Pi Sandbox/Testnet mode. Mainnet payment and entitlement approval flags remain disabled in Preview. The scheduled-event runtime error is separate; this configuration does not invent an empty scheduled() handler for the OpenNext app Worker.
 
