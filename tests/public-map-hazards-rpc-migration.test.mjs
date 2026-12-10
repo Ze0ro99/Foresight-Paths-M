@@ -9,8 +9,8 @@ const migration = await readFile(
 
 test('public map RPC exposes only bounded source-attributed hazard fields', () => {
   const sql = migration.replace(/^\s*--.*$/gm, '');
-  assert.match(sql, /security\\s+invoker/i);
-  assert.doesNotMatch(sql, /security\\s+definer/i);
+  assert.match(sql, /security\s+invoker/i);
+  assert.doesNotMatch(sql, /security\s+definer/i);
   assert.match(sql, /set\s+search_path\s*=\s*''/i);
   assert.match(sql, /h\.observed_at\s*>=\s*now\(\)\s*-\s*interval\s+'6 hours'/i);
   assert.match(sql, /limit\s+50/i);
