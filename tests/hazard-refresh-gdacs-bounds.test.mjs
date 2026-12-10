@@ -20,4 +20,5 @@ test('GDACS scheduled refresh uses a bounded one-page request', () => {
   assert.match(source, /AbortSignal\.timeout\(4500\)/);
   assert.match(source, /normalizeGdacsFeatures\(collection\.features, Date\.now\(\), 20\)/);
   assert.match(source, /GDACS_RESPONSE_TOO_LARGE/);
+  assert.match(source, /result\.status === \"empty\"/);
 });
