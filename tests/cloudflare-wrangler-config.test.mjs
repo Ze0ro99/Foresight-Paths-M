@@ -50,8 +50,12 @@ test('Wrangler-only changes do not trigger a Vercel application deployment', () 
 
 test('Cloudflare uses the pinned OpenNext build without changing the normal Next.js build', () => {
   const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const packageLock = readJson('../package-lock.json');
   assert.equal(packageJson.scripts.build, 'next build');
   assert.equal(packageJson.scripts['build:cloudflare'], 'opennextjs-cloudflare build');
   assert.equal(packageJson.devDependencies['@opennextjs/cloudflare'], '1.20.19');
+  assert.equal(packageJson.devDependencies.wrangler, '4.172.1');
+  assert.equal(packageLock.packages[''].devDependencies.wrangler, '4.172.1');
+  assert.equal(packageLock.packages['node_modules/wrangler'].version, '4.172.1');
   assert.equal(packageJson.overrides.terser, '5.51.3');
 });
