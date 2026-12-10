@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { classifyRequestTimeout } from "./timeout-diagnostics.mjs";
 import {
   buildHorizonPageUrl,
   normalizeLedger,
@@ -34,10 +35,6 @@ function isPresent<T>(value: T | null): value is T {
 }
 function isJsonRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-function isAbortTimeout(error: unknown): boolean {
-  return error instanceof Error &&
-    (error.name === "TimeoutError" || error.name === "AbortError" || /signal timed out/i.test(error.message));
 }
 const buildPageUrl = buildHorizonPageUrl as unknown as (
   resource: HorizonResource,
@@ -112,7 +109,8 @@ async function adminRequest(base: string, credential: SupabaseCredential, path: 
       // Log only the fixed REST resource/RPC name, never query values or credentials.
       const pathParts = requestUrl.pathname.split("/").filter(Boolean);
       const operation = pathParts[pathParts.length - 1] || "UNKNOWN";
-      throw new Error("SUPABASE_REQUEST_TIMEOUT:" + operation.toUpperCase());
+      const timeoutCode = classifyRequestTimeout(error, "SUPABASE", operation);
+      if (timeoutCode) throw new Error(timeoutCode);
     }
     throw error;
   }
@@ -148,7 +146,8 @@ async function fetchHorizon(url: string): Promise<HorizonPage> {
     payload = await response.json();
   } catch (error) {
     if (isAbortTimeout(error)) {
-      throw new Error("HORIZON_REQUEST_TIMEOUT:" + parsed.pathname.slice(1).toUpperCase());
+      const timeoutCode = classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1));
+      if (timeoutCode) throw new Error(timeoutCode);
     }
     throw error;
   }
