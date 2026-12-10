@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: cloudflare-preview-build-log-diagnostics
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   inspect:
