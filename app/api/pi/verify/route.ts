@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getPiVerificationNote } from '@/lib/pi-verification-status.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
-import {
-  getCompletedMainnetPaymentEvidence,
-  isPiSubscriptionLedgerReady,
-} from '@/lib/pi-mainnet-payments.mjs';
+import { getMainnetReleaseReadinessSnapshot } from '@/lib/pi-mainnet-payments.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +15,10 @@ function noStore(body: unknown, status = 200) {
 
 export async function GET() {
   const readiness = getPiGatewayReadiness();
-  const paymentsEnabled = readiness.paymentsEnabled && await isPiSubscriptionLedgerReady();
+  const backendReadiness = await getMainnetReleaseReadinessSnapshot();
+  const paymentsEnabled = readiness.paymentsEnabled && backendReadiness.subscriptionLedgerReady;
   const paymentEvidence = paymentsEnabled
-    ? await getCompletedMainnetPaymentEvidence()
+    ? backendReadiness.paymentEvidence
     : { checked: false, verified: false, completedAt: null };
   return noStore({
     service: 'Pi identity',
