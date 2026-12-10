@@ -33,9 +33,9 @@ test('classifies DOMException and Error-shaped timeout failures without requirin
 test('uses the timeout classifier for fixed Supabase and Horizon resources', () => {
   assert.ok(indexerSource.includes('classifyRequestTimeout(error, "SUPABASE", operation)'));
   assert.ok(indexerSource.includes('classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1))'));
-  assert.match(indexerSource, /requestUrl\\.pathname/);
-  assert.match(indexerSource, /AbortSignal\\.timeout\\(8000\\)/);
-  assert.match(indexerSource, /AbortSignal\\.timeout\\(7000\\)/);
+  assert.ok(indexerSource.includes("requestUrl.pathname"));
+  assert.ok(indexerSource.includes("AbortSignal.timeout(8000)"));
+  assert.ok(indexerSource.includes("AbortSignal.timeout(7000)"));
 });
 
 test('records safe authorization and lease failure stages without exposing credentials', () => {
