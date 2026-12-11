@@ -75,7 +75,7 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
               status: 'stale',
               latestLedgerSequence: 30218941,
               totalResources: 2,
-              indexerResources: [{ resource: 'operations' }, { resource: 'transactions' }],
+              indexerResources: [{ resource: 'operations', status: 'healthy' }, { resource: 'transactions', status: 'healthy' }],
             },
             availability: {
               ledger: 'available',
