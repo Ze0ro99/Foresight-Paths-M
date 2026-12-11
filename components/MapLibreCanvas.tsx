@@ -427,7 +427,7 @@ export default function MapLibreCanvas({
           // where the OpenMapTiles source provides them. Natural Earth is used
           // at low zoom; OSM administrative lines are available at higher zoom.
           if (hasOpenMapTilesVectorSource(activeStyle)) {
-            for (const boundaryLayer of [...WORLD_BOUNDARY_LAYERS].reverse()) {
+            for (const boundaryLayer of WORLD_BOUNDARY_LAYERS) {
               map.addLayer(boundaryLayer as Record<string, unknown>, firstSymbolLayer);
             }
             setCountryBoundaryStatus('ready');
