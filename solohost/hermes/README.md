@@ -53,3 +53,20 @@ The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has
 ## Optional Foresight device pairing
 
 The optional pairing client starts only after you supply a one-time code from the Premium-gated Foresight Workbench, or after a device has already been paired. It stores an Ed25519 private key under the persistent local `hermes_home` volume and sends only its public key during enrollment. Later signed heartbeats are zero-compute-unit liveness records; they do not run tasks, earn PFOs, grant subscriptions, or prove useful compute. Only the public Supabase publishable key is permitted in SoloHost settings. Never enter a Supabase secret/service-role key, Pi access token, Pi wallet seed, or payment credential. Clear the one-time pairing code from SoloHost settings after pairing.
+
+
+## Two separate connection states
+
+**Public Foresight MCP does not require device pairing.** The Hermes MCP server connects outbound over HTTPS using the preconfigured URL and can read the allowlisted public datasets after the Hermes provider and MCP configuration are loaded. Pairing is a separate, optional step used only to display this local device's signed liveness in the authenticated Pioneer Workbench. A missing pairing must not be interpreted as an MCP transport failure.
+
+To register a local device:
+
+1. Sign in to the existing Mainnet Foresight app with Pi and open the authenticated Workbench.
+2. Use the Hermes device-pairing action to generate a single-use code. It expires after 30 minutes; do not share it or store it in source control.
+3. In this SoloHost app's settings, provide the Foresight Supabase publishable key (the value starts with sb_publishable_) and the one-time pairing code. The endpoint is preconfigured.
+4. Save and redeploy the SoloHost app once. The pairing client creates its Ed25519 key locally, enrolls the device, and then sends signed liveness heartbeats. Clear the one-time code from settings after successful pairing.
+5. Return to the authenticated Workbench and refresh the Hermes status. A device is considered live only after a recent signed heartbeat.
+
+The publishable key is used only by the device-side pairing client; it is not a service-role secret. Never substitute a Supabase secret key, Pi access token, wallet seed, or signing credential. If the one-time code is absent, the container does not start the pairing heartbeat process and the public MCP connector remains independently usable.
+
+A successful heartbeat proves only that the paired device can sign a liveness message. It does not prove model inference, task execution, useful compute, an active subscription, or PFO reward eligibility. Heartbeats remain zero-compute-unit events.
