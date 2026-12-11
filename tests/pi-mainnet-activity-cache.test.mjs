@@ -23,9 +23,15 @@ test('missing Supabase public configuration remains non-cacheable', () => {
   assert.match(route, /status: 'unconfigured'[\s\S]*?Cache-Control': 'no-store'/);
 });
 
-test('observatory fetch fan-out remains bounded to the explicit table allowlist', () => {
+test('observatory fetch fan-out uses cheap ledger/indexer and bounded sample reads', () => {
   assert.match(route, /const results = await Promise\.allSettled\(names\.map/);
-  for (const name of ['overview', 'windows', 'recent', 'flow', 'proposals', 'indexer']) {
+  for (const name of ['ledger', 'recent', 'flow', 'proposals', 'indexer']) {
     assert.match(route, new RegExp('\\b' + name + ':'));
   }
+  assert.doesNotMatch(route, /pi_chain_network_overview|pi_chain_activity_windows/);
+  assert.match(route, /windows: \[\]/);
+  assert.match(route, /deferred,?/);
+  assert.match(route, /latest_ledger_sequence: ledger\.sequence/);
+  assert.match(route, /transactions_24h: null/);
+  assert.match(route, /operations_24h: null/);
 });
