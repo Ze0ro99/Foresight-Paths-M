@@ -46,10 +46,10 @@ test('freshness is unknown when a required resource or timestamp is missing', ()
   ], now).status, 'unknown');
 });
 
-test('freshness rejects indexer timestamps more than thirty seconds in the future', () => {
+test('freshness rejects one required indexer timestamp too far in the future even when the other is current', () => {
   const result = buildPiMainnetDataFreshness([
     { resource: 'transactions', sync_status: 'healthy', last_synced_at: '2026-12-09T17:05:00.000Z' },
-    { resource: 'operations', sync_status: 'healthy', last_synced_at: '2026-12-09T17:04:55.000Z' },
+    { resource: 'operations', sync_status: 'healthy', last_synced_at: '2026-12-09T16:59:20.000Z' },
   ], now);
   assert.equal(result.status, 'unknown');
   assert.equal(result.sourceAgeSeconds, null);
