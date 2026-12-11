@@ -126,7 +126,9 @@ test('4D MCP snapshot is aggregate-only and keeps personal Hermes status private
   const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
   const snapshot = route.slice(route.indexOf("if (toolName === 'get_4d_observatory_snapshot')"), route.indexOf("const dataset = DATASETS"));
   assert.match(snapshot, /pi_chain_ledgers/);
-  assert.match(snapshot, /pi_chain_activity_windows/);
+  assert.doesNotMatch(snapshot, /readPublicDataset\('pi_chain_activity_windows'/);
+  assert.match(snapshot, /activityWindows: 'deferred'/);
+  assert.match(snapshot, /activityWindows: \[\]/);
   assert.match(snapshot, /pi_chain_indexer_status/);
   assert.match(snapshot, /Promise\.allSettled/);
   assert.match(snapshot, /availability/);
