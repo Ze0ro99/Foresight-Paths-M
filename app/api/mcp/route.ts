@@ -296,14 +296,14 @@ export async function POST(request: NextRequest) {
 
     if (toolName === 'get_4d_observatory_snapshot') {
       try {
-        const [ledgerResult, activityResult, indexerResult, sourceResult] = await Promise.allSettled([
+        // Keep public MCP reads bounded: the rolling activity-window view is deliberately
+        // deferred until it has a separately validated, low-cost read path.
+        const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
           readPublicDataset('pi_chain_ledgers', 'sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count', 'sequence.desc', 1, {}),
-          readPublicDataset('pi_chain_activity_windows', 'window_key,window_started_at,operation_count,payment_count,claimable_created_count,claimable_claimed_count,native_payment_volume,unique_senders,unique_receivers,last_activity_at', 'window_started_at.desc', 3, {}),
           readPublicDataset('pi_chain_indexer_status', 'resource,sync_status,last_synced_at,last_record_count,initial_window_seeded', 'resource.asc', 5, {}),
           readPublicDataset('source_registry', 'source_key,display_name,source_type,enabled,last_success_at,coverage_note', 'source_type.asc', 30, { enabled: 'eq.true' }),
         ]);
         const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
-        const activityRows = activityResult.status === 'fulfilled' ? activityResult.value : [];
         const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
         const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
         const indexerLastSyncedAt = indexerRows
@@ -320,7 +320,7 @@ export async function POST(request: NextRequest) {
         );
         const availability = {
           ledger: ledgerResult.status === 'fulfilled' && hasValidLedger ? 'available' : 'temporarily_unavailable',
-          activityWindows: activityResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          activityWindows: 'deferred',
           indexerStatus: indexerResult.status === 'fulfilled' && hasValidIndexerRows ? 'available' : 'temporarily_unavailable',
           sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
         };
@@ -361,18 +361,7 @@ export async function POST(request: NextRequest) {
         const syncFresh = indexerAgeSeconds !== null && Number.isFinite(indexerAgeSeconds) && indexerAgeSeconds >= -30 && indexerAgeSeconds <= 180;
         const indexStatus = resourcesHealthy && syncFresh ? 'live' : overview ? 'stale' : 'unavailable';
         const safeSequence = safeInteger(overview?.latest_ledger_sequence);
-        const safeWindows = activityRows.map((row) => ({
-          window: row.window_key,
-          startedAt: row.window_started_at,
-          operations: safeInteger(row.operation_count) ?? 0,
-          payments: safeInteger(row.payment_count) ?? 0,
-          claimableCreated: safeInteger(row.claimable_created_count) ?? 0,
-          claimableClaimed: safeInteger(row.claimable_claimed_count) ?? 0,
-          nativePaymentVolumePi: String(row.native_payment_volume ?? '0'),
-          uniqueSenders: safeInteger(row.unique_senders) ?? 0,
-          uniqueReceivers: safeInteger(row.unique_receivers) ?? 0,
-          lastActivityAt: row.last_activity_at || null,
-        }));
+
         return toolResult(body.id as string | number | null, {
           schema: 'foresight.neural4d.snapshot.v1',
           generatedAtUtc: new Date().toISOString(),
@@ -420,7 +409,7 @@ export async function POST(request: NextRequest) {
             successfulTransactions24h: safeInteger(overview?.successful_transactions_24h),
             operations24h: safeInteger(overview?.operations_24h),
             nativePaymentVolume24hPi: overview?.native_payment_volume_24h == null ? null : String(overview.native_payment_volume_24h),
-            activityWindows: safeWindows,
+            activityWindows: [],
             pulseMeasurement: 'requires two healthy samples with a positive ledger-sequence and timestamp delta',
           },
           derivedIndicators: {
