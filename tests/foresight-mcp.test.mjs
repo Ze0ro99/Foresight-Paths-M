@@ -130,6 +130,8 @@ test('4D MCP snapshot is aggregate-only and keeps personal Hermes status private
   assert.match(snapshot, /pi_chain_indexer_status/);
   assert.match(snapshot, /Promise\.allSettled/);
   assert.match(snapshot, /availability/);
+  assert.match(snapshot, /ledgerResult\.status === 'fulfilled' && ledgerRows\.length > 0/);
+  assert.match(snapshot, /indexerResult\.status === 'fulfilled' && indexerRows\.length > 0/);
   assert.doesNotMatch(snapshot, /pi_chain_network_overview/);
   assert.match(snapshot, /foresight\.neural4d\.snapshot\.v1/);
   assert.match(snapshot, /pairingStatus: 'private_to_authenticated_pioneer'/);
