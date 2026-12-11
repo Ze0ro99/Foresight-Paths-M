@@ -342,7 +342,6 @@ export async function POST(request: NextRequest) {
             : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Number.NaN;
           return Number.isSafeInteger(number) ? number : null;
         };
-        const overview = overviewRows[0] || null;
         const lastSyncedAt = overview?.indexer_last_synced_at || null;
         const syncTime = typeof lastSyncedAt === 'string' ? Date.parse(lastSyncedAt) : Number.NaN;
         const indexerAgeSeconds = Number.isFinite(syncTime) ? Math.floor((Date.now() - syncTime) / 1000) : null;
@@ -350,7 +349,8 @@ export async function POST(request: NextRequest) {
         const totalResources = safeInteger(overview?.total_resources) ?? 0;
         const resourcesHealthy = Boolean(
           overview && totalResources > 0 && healthyResources === totalResources &&
-          indexerRows.length === totalResources && indexerRows.every((row) => row.sync_status === 'healthy'),
+          indexerResult.status === 'fulfilled' && indexerRows.length === totalResources &&
+          indexerRows.every((row) => row.sync_status === 'healthy'),
         );
         const syncFresh = indexerAgeSeconds !== null && Number.isFinite(indexerAgeSeconds) && indexerAgeSeconds >= -30 && indexerAgeSeconds <= 180;
         const indexStatus = resourcesHealthy && syncFresh ? 'live' : overview ? 'stale' : 'unavailable';
