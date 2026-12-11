@@ -313,9 +313,9 @@ export async function POST(request: NextRequest) {
           .at(-1) || null;
         const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
         const availability = {
-          ledger: ledgerResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          ledger: ledgerResult.status === 'fulfilled' && ledgerRows.length > 0 ? 'available' : 'temporarily_unavailable',
           activityWindows: activityResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
-          indexerStatus: indexerResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          indexerStatus: indexerResult.status === 'fulfilled' && indexerRows.length > 0 ? 'available' : 'temporarily_unavailable',
           sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
         };
         const partial = Object.values(availability).some((value) => value !== 'available');
