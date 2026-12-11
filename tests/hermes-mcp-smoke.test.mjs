@@ -79,7 +79,7 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
             },
             availability: {
               ledger: 'available',
-              activityWindows: 'temporarily_unavailable',
+              activityWindows: 'deferred',
               indexerStatus: 'available',
               sourceRegistry: 'available',
             },
@@ -97,7 +97,7 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
   assert.equal(result.observatorySnapshotSchema, 'foresight.neural4d.snapshot.v1');
   assert.equal(result.piMainnetStatus, 'stale');
   assert.equal(result.degraded, true);
-  assert.equal(result.availability.activityWindows, 'temporarily_unavailable');
+  assert.equal(result.availability.activityWindows, 'deferred');
   assert.equal(result.sourceStatusRecords, 1);
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
@@ -213,7 +213,7 @@ test('smoke test rejects a snapshot without core ledger or indexer status', asyn
             partial: true,
             availability: {
               ledger: 'temporarily_unavailable',
-              activityWindows: 'temporarily_unavailable',
+              activityWindows: 'deferred',
               indexerStatus: 'temporarily_unavailable',
               sourceRegistry: 'available',
             },
