@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
+import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
 import type {
   AppLocale,
   ChokepointNode,
@@ -89,7 +90,10 @@ interface MapLibreMapLike {
   addControl(control: unknown, position?: string): void;
   addSource(id: string, source: Record<string, unknown>): void;
   addLayer(layer: Record<string, unknown>, beforeId?: string): void;
-  getStyle(): { layers?: Array<{ id: string; type: string }> };
+  getStyle(): {
+    layers?: Array<{ id: string; type: string }>;
+    sources?: Record<string, { type?: string }>;
+  };
   getSource(id: string): GeoJsonSourceLike | undefined;
   setLayoutProperty(layerId: string, name: string, value: unknown): void;
   easeTo(options: { center: [number, number]; zoom: number; duration?: number }): void;
@@ -216,6 +220,7 @@ export default function MapLibreCanvas({
   const hasLoadedRef = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [tileWarning, setTileWarning] = useState(false);
+  const [countryBoundaryStatus, setCountryBoundaryStatus] = useState<'ready' | 'fallback'>('fallback');
   const ar = locale === 'ar';
 
   const points = useMemo<FeatureCollection<PointFeature>>(() => {
@@ -415,7 +420,21 @@ export default function MapLibreCanvas({
 
           // NASA GIBS provides public satellite imagery. Place it beneath map labels
           // and above the vector basemap so labels and Foresight evidence remain legible.
-          const firstSymbolLayer = map.getStyle().layers?.find((layer) => layer.type === 'symbol')?.id;
+          const activeStyle = map.getStyle();
+          const firstSymbolLayer = activeStyle.layers?.find((layer) => layer.type === 'symbol')?.id;
+
+          // Strengthen admin-0 borders worldwide and reveal admin subdivisions
+          // where the OpenMapTiles source provides them. Natural Earth is used
+          // at low zoom; OSM administrative lines are available at higher zoom.
+          if (hasOpenMapTilesVectorSource(activeStyle)) {
+            for (const boundaryLayer of WORLD_BOUNDARY_LAYERS) {
+              map.addLayer(boundaryLayer as Record<string, unknown>, firstSymbolLayer);
+            }
+            setCountryBoundaryStatus('ready');
+          } else {
+            setCountryBoundaryStatus('fallback');
+          }
+
           map.addSource('fp-nasa-satellite-imagery', {
             type: 'raster',
             tiles: [NASA_GIBS_IMAGERY.tileUrl],
@@ -648,6 +667,18 @@ export default function MapLibreCanvas({
         <div className="mt-1 text-[10px] text-slate-400">
           OpenFreeMap · OpenMapTiles · OpenStreetMap
         </div>
+        {countryBoundaryStatus === 'ready' && (
+          <div className="mt-1 text-[10px] text-cyan-100">
+            {ar
+              ? 'حدود دول عالمية · تقسيمات إدارية عند التقريب · المناطق المتنازع عليها بخط متقطع'
+              : 'Global country borders · local subdivisions on zoom · disputed lines dashed'}
+          </div>
+        )}
+        {countryBoundaryStatus === 'fallback' && status === 'ready' && (
+          <div className="mt-1 text-[10px] text-amber-200">
+            {ar ? 'تعذر تحميل طبقة الحدود الإضافية؛ يظل نمط الخريطة الأساسي متاحاً.' : 'Enhanced border overlay unavailable; base map boundaries remain enabled.'}
+          </div>
+        )}
         {showSatelliteImagery && (
           <div className="mt-1 text-[10px] text-emerald-200">
             NASA GIBS · Terra/MODIS · latest available scene
@@ -682,6 +713,8 @@ export default function MapLibreCanvas({
         <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-amber-400" />{ar ? 'موقع مبلغ عنه' : 'Reported place'}</span>
         <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-rose-400" />{ar ? 'حدث' : 'Event'}</span>
         <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-violet-400" />{ar ? 'سيناريو' : 'Scenario'}</span>
+        <span className="inline-flex items-center gap-1"><i className="h-[2px] w-3 bg-cyan-300" />{ar ? 'حدود الدول' : 'Country borders'}</span>
+        <span className="inline-flex items-center gap-1"><i className="h-[2px] w-3 border-t border-dashed border-amber-300" />{ar ? 'حدود متنازع عليها' : 'Disputed boundaries'}</span>
       </div>
     </div>
   );

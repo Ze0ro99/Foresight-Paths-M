@@ -243,11 +243,11 @@ export default function FullScreenMapCanvas({
       }[locale] || selectedAfricanCountryData.nameEn)
     : '';
   const africaBordersLabel = ({
-    ar: 'حدود دول أفريقيا',
-    en: 'Africa borders',
-    fr: 'Frontières africaines',
-    id: 'Batas Afrika',
-    vi: 'Biên giới châu Phi',
+    ar: 'حدود أفريقيا (الوضع الكلاسيكي)',
+    en: 'Africa borders (classic fallback)',
+    fr: 'Frontières africaines (mode classique)',
+    id: 'Batas Afrika (mode klasik)',
+    vi: 'Biên giới châu Phi (chế độ cổ điển)',
   }[locale]);
   const lastEvent = events[events.length - 1] ?? null;
 
