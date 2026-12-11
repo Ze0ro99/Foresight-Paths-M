@@ -323,10 +323,17 @@ export async function POST(request: NextRequest) {
           typeof row?.resource === 'string' && row.resource.trim().length > 0 &&
           typeof row?.sync_status === 'string' && row.sync_status.trim().length > 0
         );
+        const requiredIndexerResources = ['operations', 'transactions'] as const;
+        const indexerResourceNames = indexerRows
+          .map((row) => typeof row?.resource === 'string' ? row.resource.trim() : '')
+          .filter((resource) => resource.length > 0);
+        const hasRequiredIndexerRows = indexerResourceNames.length === indexerRows.length &&
+          new Set(indexerResourceNames).size === indexerResourceNames.length &&
+          requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource));
         const availability = {
           ledger: ledgerResult.status === 'fulfilled' && hasValidLedger ? 'available' : 'temporarily_unavailable',
           activityWindows: 'deferred',
-          indexerStatus: indexerResult.status === 'fulfilled' && hasValidIndexerRows ? 'available' : 'temporarily_unavailable',
+          indexerStatus: indexerResult.status === 'fulfilled' && hasValidIndexerRows && hasRequiredIndexerRows ? 'available' : 'temporarily_unavailable',
           sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
         };
         const partial = Object.values(availability).some((value) => value !== 'available');
@@ -365,7 +372,8 @@ export async function POST(request: NextRequest) {
         const healthyResources = safeInteger(overview?.healthy_resources) ?? 0;
         const totalResources = safeInteger(overview?.total_resources) ?? 0;
         const resourcesHealthy = Boolean(
-          overview && totalResources > 0 && healthyResources === totalResources &&
+          overview && totalResources > 0 && hasRequiredIndexerRows &&
+          healthyResources === totalResources &&
           indexerResult.status === 'fulfilled' && indexerRows.length === totalResources &&
           indexerRows.every((row) => row.sync_status === 'healthy'),
         );
