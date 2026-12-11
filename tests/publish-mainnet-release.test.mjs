@@ -21,9 +21,11 @@ test('GitHub CLI release operations specify the repository without requiring che
 });
 
 test('release preparation keeps package, lockfile, and changelog version aligned', () => {
-  assert.equal(packageJson.version, '2.0.21');
+  assert.equal(packageJson.version, '2.0.22');
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
+  assert.match(changelog, /^## \[2\.0\.22\] — 2026-12-11/m);
+  assert.match(changelog, /^## \[2\.0\.21\] — 2026-12-10/m);
   assert.match(changelog, /^## \[2\.0\.20\] — 2026-12-08 \(candidate; depends on v2\.0\.19 integration PR\)/m);
   assert.match(changelog, /^## \[2\.0\.19\] — 2026-12-08/m);
   assert.match(changelog, /^## \[2\.0\.18\] — 2026-12-08/m);
