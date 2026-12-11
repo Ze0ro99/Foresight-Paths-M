@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/complete-portal-localization-and-service-health]
   push:
-    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos]
+    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos, fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211]
   workflow_dispatch:
 
 permissions:
@@ -209,7 +209,7 @@ jobs:
         if: |
           (github.event_name == 'pull_request' &&
            github.event.pull_request.head.repo.full_name == github.repository) ||
-          (github.event_name == 'push' && github.ref == 'refs/heads/main')
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'))
         run: |
           curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
           python3 /tmp/validate_solohost.py solohost/hermes
@@ -233,11 +233,11 @@ jobs:
         run: npm run build
 
       - name: Build Cloudflare Worker Preview artifacts for pull requests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         run: npm run build:cloudflare
 
       - name: Verify Cloudflare Worker Preview artifacts for pull requests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         shell: bash
         run: |
           set -euo pipefail
