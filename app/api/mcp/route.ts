@@ -306,11 +306,16 @@ export async function POST(request: NextRequest) {
         const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
         const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
         const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
-        const indexerLastSyncedAt = indexerRows
-          .map((row) => row.last_synced_at)
-          .filter((value) => typeof value === 'string' && Number.isFinite(Date.parse(value)))
-          .sort()
-          .at(-1) || null;
+        const indexerSyncTimes = indexerRows
+          .map((row) => {
+            const value = row?.last_synced_at;
+            if (typeof value !== 'string') return null;
+            const timestamp = Date.parse(value);
+            return Number.isFinite(timestamp) ? { value, timestamp } : null;
+          })
+          .filter((value): value is { value: string; timestamp: number } => value !== null)
+          .sort((left, right) => left.timestamp - right.timestamp);
+        const indexerLastSyncedAt = indexerSyncTimes.at(-1)?.value || null;
         const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
         const ledgerSequence = Number(ledgerRows[0]?.sequence);
         const hasValidLedger = Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0;
@@ -351,6 +356,12 @@ export async function POST(request: NextRequest) {
         const lastSyncedAt = overview?.indexer_last_synced_at || null;
         const syncTime = typeof lastSyncedAt === 'string' ? Date.parse(lastSyncedAt) : Number.NaN;
         const indexerAgeSeconds = Number.isFinite(syncTime) ? Math.floor((Date.now() - syncTime) / 1000) : null;
+        const resourceSyncAges = indexerRows.map((row) => {
+          const timestamp = typeof row?.last_synced_at === 'string'
+            ? Date.parse(row.last_synced_at)
+            : Number.NaN;
+          return Number.isFinite(timestamp) ? Math.floor((Date.now() - timestamp) / 1000) : null;
+        });
         const healthyResources = safeInteger(overview?.healthy_resources) ?? 0;
         const totalResources = safeInteger(overview?.total_resources) ?? 0;
         const resourcesHealthy = Boolean(
@@ -358,7 +369,7 @@ export async function POST(request: NextRequest) {
           indexerResult.status === 'fulfilled' && indexerRows.length === totalResources &&
           indexerRows.every((row) => row.sync_status === 'healthy'),
         );
-        const syncFresh = indexerAgeSeconds !== null && Number.isFinite(indexerAgeSeconds) && indexerAgeSeconds >= -30 && indexerAgeSeconds <= 180;
+        const syncFresh = resourceSyncAges.length > 0 && resourceSyncAges.every((age) => age !== null && age >= -30 && age <= 180);
         const indexStatus = resourcesHealthy && syncFresh ? 'live' : overview ? 'stale' : 'unavailable';
         const safeSequence = safeInteger(overview?.latest_ledger_sequence);
 
