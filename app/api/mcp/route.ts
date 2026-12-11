@@ -296,12 +296,45 @@ export async function POST(request: NextRequest) {
 
     if (toolName === 'get_4d_observatory_snapshot') {
       try {
-        const [overviewRows, activityRows, indexerRows, sourceRows] = await Promise.all([
-          readPublicDataset('pi_chain_network_overview', 'network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,indexer_last_synced_at,healthy_resources,total_resources', 'latest_ledger_sequence.desc', 1, {}),
+        const [ledgerResult, activityResult, indexerResult, sourceResult] = await Promise.allSettled([
+          readPublicDataset('pi_chain_ledgers', 'sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count', 'sequence.desc', 1, {}),
           readPublicDataset('pi_chain_activity_windows', 'window_key,window_started_at,operation_count,payment_count,claimable_created_count,claimable_claimed_count,native_payment_volume,unique_senders,unique_receivers,last_activity_at', 'window_started_at.desc', 3, {}),
           readPublicDataset('pi_chain_indexer_status', 'resource,sync_status,last_synced_at,last_record_count,initial_window_seeded', 'resource.asc', 5, {}),
           readPublicDataset('source_registry', 'source_key,display_name,source_type,enabled,last_success_at,coverage_note', 'source_type.asc', 30, { enabled: 'eq.true' }),
         ]);
+        const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
+        const activityRows = activityResult.status === 'fulfilled' ? activityResult.value : [];
+        const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
+        const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
+        const indexerLastSyncedAt = indexerRows
+          .map((row) => row.last_synced_at)
+          .filter((value) => typeof value === 'string' && Number.isFinite(Date.parse(value)))
+          .sort()
+          .at(-1) || null;
+        const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
+        const availability = {
+          ledger: ledgerResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          activityWindows: activityResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          indexerStatus: indexerResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+          sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+        };
+        const partial = Object.values(availability).some((value) => value !== 'available');
+        const overview = ledgerRows[0] ? {
+          network: 'Pi Mainnet',
+          latest_ledger_sequence: ledgerRows[0].sequence,
+          protocol_version: ledgerRows[0].protocol_version,
+          latest_ledger_closed_at: ledgerRows[0].closed_at,
+          latest_ledger_successful_transactions: ledgerRows[0].successful_transaction_count,
+          latest_ledger_failed_transactions: ledgerRows[0].failed_transaction_count,
+          latest_indexed_activity_at: null,
+          indexer_last_synced_at: indexerLastSyncedAt,
+          healthy_resources: healthyResourceCount,
+          total_resources: indexerRows.length,
+          transactions_24h: null,
+          successful_transactions_24h: null,
+          operations_24h: null,
+          native_payment_volume_24h: null,
+        } : null;
         const safeInteger = (value: unknown): number | null => {
           if (value === null || value === undefined || value === '') return null;
           const number = typeof value === 'number'
@@ -338,6 +371,8 @@ export async function POST(request: NextRequest) {
           schema: 'foresight.neural4d.snapshot.v1',
           generatedAtUtc: new Date().toISOString(),
           readOnly: true,
+          availability,
+          partial,
           axes: {
             x: { meaning: 'causal workflow stages, not proof of causation', stages: ['DETECTION', 'AUDIT', 'INVESTIGATION_ACH', 'SOLUTION_DRAFT'] },
             y: { meaning: 'bounded priority and heuristic risk; raw source values must be reviewed', metricAvailability: 'browser_derived_only' },
@@ -378,7 +413,7 @@ export async function POST(request: NextRequest) {
             transactions24h: safeInteger(overview?.transactions_24h),
             successfulTransactions24h: safeInteger(overview?.successful_transactions_24h),
             operations24h: safeInteger(overview?.operations_24h),
-            nativePaymentVolume24hPi: String(overview?.native_payment_volume_24h ?? '0'),
+            nativePaymentVolume24hPi: overview?.native_payment_volume_24h == null ? null : String(overview.native_payment_volume_24h),
             activityWindows: safeWindows,
             pulseMeasurement: 'requires two healthy samples with a positive ledger-sequence and timestamp delta',
           },
