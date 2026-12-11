@@ -191,6 +191,20 @@ export async function runMcpSmoke({
     throw new Error('MCP 4D observatory tool returned an unexpected or unsafe snapshot.');
   }
 
+  const piMainnet = snapshot?.piMainnet;
+  const latestLedgerSequence = Number(piMainnet?.latestLedgerSequence);
+  const totalResources = Number(piMainnet?.totalResources);
+  if (
+    !Number.isSafeInteger(latestLedgerSequence) ||
+    latestLedgerSequence <= 0 ||
+    !Number.isSafeInteger(totalResources) ||
+    totalResources <= 0 ||
+    !Array.isArray(piMainnet?.indexerResources) ||
+    piMainnet.indexerResources.length !== totalResources
+  ) {
+    throw new Error('MCP 4D observatory core Pi ledger/indexer data is empty or malformed.');
+  }
+
   const availabilityKeys = ['ledger', 'activityWindows', 'indexerStatus', 'sourceRegistry'];
   const availability = snapshot?.availability;
   if (
