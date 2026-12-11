@@ -15,7 +15,7 @@ test('activity timeline counts workspace events and source observations in six U
     events: [
       { timestamp: '2026-12-10T11:45:00.000Z' },
       { timestamp: '2026-12-10T06:15:00.000Z' },
-      { timestamp: '2026-12-09T12:01:00.000Z' },
+      { timestamp: '2026-12-09T11:59:00.000Z' },
     ],
     signals: [
       { observedAtIso: '2026-12-10T11:40:00.000Z', publishedAtIso: '2026-12-10T06:00:00.000Z' },
