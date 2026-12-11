@@ -136,6 +136,8 @@ test('4D MCP snapshot is aggregate-only and keeps personal Hermes status private
   assert.match(snapshot, /typeof row\?\.resource === 'string'/);
   assert.match(snapshot, /typeof row\?\.sync_status === 'string'/);
   assert.match(snapshot, /resourceSyncAges\.every\(\(age\) => age !== null && age >= -30 && age <= 180\)/);
+  assert.match(snapshot, /indexerSyncTimes\.at\(0\)/);
+  assert.doesNotMatch(snapshot, /indexerSyncTimes\.at\(-1\)/);
   assert.match(snapshot, /ledgerResult\.status === 'fulfilled' && hasValidLedger/);
   assert.match(snapshot, /indexerResult\.status === 'fulfilled' && hasValidIndexerRows/);
   assert.doesNotMatch(snapshot, /pi_chain_network_overview/);
