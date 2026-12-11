@@ -67,6 +67,16 @@ export async function GET() {
     typeof (row as Record<string, unknown>).sync_status === 'string' &&
     ((row as Record<string, unknown>).sync_status as string).trim().length > 0
   );
+  const requiredIndexerResources = ['operations', 'transactions'] as const;
+  const indexerResourceNames = indexerRows
+    .map((row) => typeof row === 'object' && row !== null && !Array.isArray(row)
+      ? (row as Record<string, unknown>).resource
+      : null)
+    .filter((resource): resource is string => typeof resource === 'string')
+    .map((resource) => resource.trim());
+  const hasRequiredIndexerRows = indexerResourceNames.length === indexerRows.length &&
+    new Set(indexerResourceNames).size === indexerResourceNames.length &&
+    requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource));
   const healthyResources = indexerRows.filter(
     (row) => typeof row === 'object' && row !== null && (row as Record<string, unknown>).sync_status === 'healthy',
   ).length;
@@ -80,6 +90,7 @@ export async function GET() {
   const indexerFresh = resourceSyncAges.length > 0 &&
     resourceSyncAges.every((age) => age !== null && age >= -30 && age <= 180);
   const indexerHealthy = hasValidIndexerRows &&
+    hasRequiredIndexerRows &&
     healthyResources === indexerRows.length &&
     indexerFresh;
   const overview = ledger && hasLedger
