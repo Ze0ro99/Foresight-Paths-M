@@ -199,7 +199,13 @@ export async function runMcpSmoke({
   ) {
     throw new Error('MCP 4D observatory tool omitted its per-source availability status.');
   }
+  if (availability.ledger !== 'available' || availability.indexerStatus !== 'available') {
+    throw new Error('MCP 4D observatory core Pi ledger/indexer data is unavailable.');
+  }
   const degraded = availabilityKeys.some((key) => availability[key] !== 'available');
+  if (snapshot.partial !== degraded) {
+    throw new Error('MCP 4D observatory partial flag does not match source availability.');
+  }
 
   return {
     ok: true,
