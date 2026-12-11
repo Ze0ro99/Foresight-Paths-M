@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { useSyncExternalStore } from 'react';
-import Link from 'next/link
-    deferredAnalytics: 'تم تأجيل نوافذ النشاط والتجميعات الكلية لـ24 ساعة مؤقتاً لتخفيف الضغط على قاعدة بيانات Mainnet. يظل آخر دفتر مفهرس والعينات الحديثة المحدودة متاحين.'';
+import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
@@ -47,7 +46,7 @@ const TEXT = {
     contracts: 'لا يوجد نشر للعقود الذكية', agents: 'لا يوجد تشغيل مستقل للوكلاء',
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تُنشأ المقترحات من بيانات عامة مفهرسة. وهي ليست عقوداً مدققة أو تنبيهات مؤكدة أو توصيات استثمارية أو إذناً بالتنفيذ.',
-    velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', suggestions: 'اقتراحات وكلاء وعقود', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
+    velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', suggestions: 'اقتراحات وكلاء وعقود', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', deferredAnalytics: 'تم تأجيل نوافذ النشاط والتجميعات الكلية لـ24 ساعة مؤقتاً لتخفيف الضغط على قاعدة بيانات Mainnet. يظل آخر دفتر مفهرس والعينات الحديثة المحدودة متاحين.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
     source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة للمصدر', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة', problem: 'المشكلة التي يعالجها المقترح', expectedOutput: 'المخرجات المتوقعة', inputs: 'المدخلات المطلوبة', steps: 'خطوات التنفيذ المقترحة', acceptance: 'شروط القبول والاختبار', access: 'الصلاحيات المطلوبة', scope: 'نطاق الأدلة',
   },
 };
