@@ -14,6 +14,7 @@ import type {
 import { getScenarioCopy } from '@/lib/i18n';
 import { computeSelectedRiskIndicators } from '@/lib/selected-risk-indicators.mjs';
 import { computeSelectedTemporalIndicators } from '@/lib/selected-risk-temporal.mjs';
+import ObservatoryCharts from '@/components/observatory/ObservatoryCharts';
 
 interface ObservatoryAnalyticsPanelProps {
   locale: AppLocale;
@@ -226,6 +227,7 @@ export default function ObservatoryAnalyticsPanel({
 }: ObservatoryAnalyticsPanelProps) {
   const copy = COPY[locale] ?? COPY.en;
   const counts = {
+    gdacs: globalSignals.filter((signal) => signal.source === 'GDACS').length,
     usgs: sourceCounts?.usgsCount ?? globalSignals.filter((signal) => signal.source === 'USGS_Seismic').length,
     eonet: sourceCounts?.eonetCount ?? globalSignals.filter((signal) => signal.source === 'NASA_EONET').length,
     osint: sourceCounts?.osintCount ?? globalSignals.filter((signal) => signal.source === 'OSINT_Relay').length,
@@ -312,6 +314,8 @@ export default function ObservatoryAnalyticsPanel({
             </article>
           ))}
         </div>
+
+        <ObservatoryCharts locale={locale} events={events} signals={globalSignals} />
 
         {selectedItem && (
           <section
@@ -515,6 +519,7 @@ export default function ObservatoryAnalyticsPanel({
             <div>
               <h3 className="text-sm font-bold text-white">{copy.sourceMix}</h3>
               <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">GDACS <strong className="ms-1 tabular-nums text-white">{numberText(counts.gdacs, locale)}</strong></span>
                 <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">USGS <strong className="ms-1 tabular-nums text-white">{numberText(counts.usgs, locale)}</strong></span>
                 <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">NASA EONET <strong className="ms-1 tabular-nums text-white">{numberText(counts.eonet, locale)}</strong></span>
                 <span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200">OSINT <strong className="ms-1 tabular-nums text-white">{numberText(counts.osint, locale)}</strong></span>
