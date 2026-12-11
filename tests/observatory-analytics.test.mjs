@@ -70,3 +70,32 @@ test('hazard category mix counts only recognized categories', () => {
     ['seismic', 2], ['natural_hazard', 1], ['cyber_infra', 0], ['maritime', 1],
   ]);
 });
+
+test('data quality summary measures timestamp and coordinate completeness without imputing missing values', async () => {
+  const { buildObservatoryDataQualitySummary } = await import('../lib/observatory-analytics.mjs');
+  const summary = buildObservatoryDataQualitySummary({
+    now,
+    signals: [
+      { source: 'GDACS', lat: 10, lng: 20, observedAtIso: '2026-12-10T11:00:00.000Z' },
+      { source: 'USGS_Seismic', lat: 91, lng: 20, publishedAtIso: 'invalid' },
+      { source: 'UNLISTED', lat: 10, lng: -181, publishedAtIso: '2026-12-10T10:00:00.000Z' },
+      { source: 'NASA_EONET', lat: 0, lng: 0, observedAtIso: '2026-12-10T12:01:00.000Z' },
+    ],
+  });
+  assert.equal(summary.signalCount, 4);
+  assert.equal(summary.timestampedSignalCount, 2);
+  assert.equal(summary.timestampCoveragePct, 50);
+  assert.equal(summary.coordinateValidSignalCount, 2);
+  assert.equal(summary.coordinateCompletenessPct, 50);
+  assert.equal(summary.recognizedSourceCount, 3);
+  assert.equal(summary.signalsWithin24h, 2);
+});
+
+test('data quality summary reports unavailable percentages for an empty snapshot', async () => {
+  const { buildObservatoryDataQualitySummary } = await import('../lib/observatory-analytics.mjs');
+  const summary = buildObservatoryDataQualitySummary({ signals: [] });
+  assert.equal(summary.signalCount, 0);
+  assert.equal(summary.timestampCoveragePct, null);
+  assert.equal(summary.coordinateCompletenessPct, null);
+  assert.equal(summary.recognizedSourceCount, 0);
+});
