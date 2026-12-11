@@ -39,13 +39,17 @@ test('the existing Mainnet backup Worker configuration remains isolated and unch
   assert.equal(backupWorker.assets.run_worker_first, false, 'backup static assets must bypass Worker invocation');
 });
 
+test('main and backup Workers redact query strings from Observability telemetry', () => {
+  assert.equal(mainWorker.observability.redact_query_string, true);
+  assert.equal(backupWorker.observability.redact_query_string, true);
+});
+
 test('Cloudflare backup automation explicitly uses its dedicated Wrangler config', () => {
   assert.match(backupWorkflow, /test -f wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /opennextjs-cloudflare build --config wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /wrangler secret list --config wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /wrangler deploy --config wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /wrangler versions upload --config wrangler\.mainnet-backup\.jsonc/);
-  assert.match(backupWorkflow, /wrangler versions deploy --config wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /wrangler versions deploy --config wrangler\.mainnet-backup\.jsonc/);
   assert.match(backupWorkflow, /\.vars \| to_entries\[\] \| \[\.key, \.value\] \| @tsv' wrangler\.mainnet-backup\.jsonc/);
 });
