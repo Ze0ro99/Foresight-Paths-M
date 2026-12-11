@@ -67,7 +67,19 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
         assert.deepEqual(request.params.arguments, {});
         return jsonResponse({
           jsonrpc: '2.0', id: request.id,
-          result: { isError: false, structuredContent: { ok: true, data: { schema: 'foresight.neural4d.snapshot.v1', safety: { walletSigning: false }, hermes: { availableToPublicMcp: false } } } },
+          result: { isError: false, structuredContent: { ok: true, data: {
+            schema: 'foresight.neural4d.snapshot.v1',
+            safety: { walletSigning: false },
+            hermes: { availableToPublicMcp: false },
+            piMainnet: { status: 'stale' },
+            availability: {
+              ledger: 'available',
+              activityWindows: 'temporarily_unavailable',
+              indexerStatus: 'available',
+              sourceRegistry: 'available',
+            },
+            partial: true,
+          } } },
         });
       }
     }
@@ -78,6 +90,9 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
   assert.equal(result.ok, true);
   assert.equal(result.toolCount, 9);
   assert.equal(result.observatorySnapshotSchema, 'foresight.neural4d.snapshot.v1');
+  assert.equal(result.piMainnetStatus, 'stale');
+  assert.equal(result.degraded, true);
+  assert.equal(result.availability.activityWindows, 'temporarily_unavailable');
   assert.equal(result.sourceStatusRecords, 1);
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
