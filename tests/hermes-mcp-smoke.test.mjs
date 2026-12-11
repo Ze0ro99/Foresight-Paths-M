@@ -168,6 +168,53 @@ test('smoke test rejects missing or unexpected MCP tools', async () => {
   await assert.rejects(runMcpSmoke({ fetchImpl }), /expected nine-tool read-only allowlist/);
 });
 
+test('smoke test rejects a snapshot without core ledger or indexer status', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet', version: '2.0.0' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
+    if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+      });
+    }
+    if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: {
+          isError: false,
+          structuredContent: { ok: true, data: {
+            schema: 'foresight.neural4d.snapshot.v1',
+            safety: { walletSigning: false },
+            hermes: { availableToPublicMcp: false },
+            partial: true,
+            availability: {
+              ledger: 'temporarily_unavailable',
+              activityWindows: 'temporarily_unavailable',
+              indexerStatus: 'temporarily_unavailable',
+              sourceRegistry: 'available',
+            },
+          } },
+        },
+      });
+    }
+    throw new Error('Unexpected MCP call');
+  };
+  await assert.rejects(runMcpSmoke({ fetchImpl }), /core Pi ledger\/indexer data is unavailable/);
+});
+
 test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {
   const workflow = await readFile(
     new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
