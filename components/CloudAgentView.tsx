@@ -586,7 +586,8 @@ export default function CloudAgentView({
               <div><p className="text-xs font-medium text-white">{device.device_label}</p><p className="mt-1 text-[10px] text-slate-400">{device.status} · {ar ? 'آخر نبضة' : 'Last heartbeat'}: {formatDate(device.last_seen_at, ar)}</p></div>
               {device.status === 'active' && <button type="button" onClick={() => void revokeHermesDevice(device.id)} disabled={Boolean(busy)} className="rounded-md border border-rose-400/30 px-3 py-1.5 text-[10px] font-semibold text-rose-200 disabled:opacity-40">{busy === 'hermes-revoke:' + device.id ? (ar ? 'جارٍ الإلغاء…' : 'Revoking…') : (ar ? 'إلغاء الربط' : 'Revoke')}</button>}
             </div>)}
-            {(!hermesRewards || (hermesRewards.devices || []).length === 0) && <p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-[11px] text-slate-500">{ar ? 'لا يوجد جهاز Hermes مقترن.' : 'No Hermes device is paired.'}</p>}
+            {hermesRewards && (hermesRewards.devices || []).length === 0 && <p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-[11px] text-slate-500">{ar ? 'لا يوجد جهاز Hermes مقترن.' : 'No Hermes device is paired.'}</p>}
+            {!hermesRewards && <p className="rounded-lg border border-dashed border-amber-300/20 p-4 text-center text-[11px] text-amber-200/80">{ar ? 'تعذر التحقق من حالة اقتران Hermes. حدّث مساحة العمل قبل اعتبار الجهاز غير مقترن.' : 'Hermes pairing status could not be checked. Refresh the workbench before treating the device as unpaired.'}</p>}
           </div>
         </div>}
       </section>
