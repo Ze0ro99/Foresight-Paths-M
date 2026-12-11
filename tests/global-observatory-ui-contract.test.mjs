@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const map = readFileSync(new URL('../components/MapLibreCanvas.tsx', import.meta.url), 'utf8');
+const boundaries = readFileSync(new URL('../lib/world-boundary-style.mjs', import.meta.url), 'utf8');
 const classic = readFileSync(new URL('../components/FullScreenMapCanvas.tsx', import.meta.url), 'utf8');
 const analytics = readFileSync(new URL('../components/ObservatoryAnalyticsPanel.tsx', import.meta.url), 'utf8');
 const charts = readFileSync(new URL('../components/observatory/ObservatoryCharts.tsx', import.meta.url), 'utf8');
@@ -10,9 +11,9 @@ const charts = readFileSync(new URL('../components/observatory/ObservatoryCharts
 test('MapLibre overlays global admin-0, local admin and disputed boundaries over the vector basemap', () => {
   assert.match(map, /WORLD_BOUNDARY_LAYERS/);
   assert.match(map, /hasOpenMapTilesVectorSource\(activeStyle\)/);
-  assert.match(map, /fp-world-country-boundaries/);
-  assert.match(map, /fp-world-administrative-subdivisions/);
-  assert.match(map, /fp-world-disputed-boundaries/);
+  assert.match(boundaries, /fp-world-country-boundaries/);
+  assert.match(boundaries, /fp-world-administrative-subdivisions/);
+  assert.match(boundaries, /fp-world-disputed-boundaries/);
   assert.match(map, /countryBoundaryStatus/);
 });
 
