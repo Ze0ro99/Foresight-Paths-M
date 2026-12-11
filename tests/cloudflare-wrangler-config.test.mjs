@@ -76,10 +76,14 @@ test('Cloudflare uses the pinned OpenNext build without changing the normal Next
 });
 
 
-test('every pull request validates the OpenNext Cloudflare Worker artifact before Preview handoff', () => {
-  assert.match(ciWorkflow, /Build Cloudflare Worker Preview artifacts for pull requests[\s\S]*?if: github\.event_name == 'pull_request'[\s\S]*?run: npm run build:cloudflare/);
-  assert.match(ciWorkflow, /test -s \.open-next\/worker\.js/);
+test('pull requests and the resilience branch build local OpenNext artifacts without enabling Preview deployment', () => {
+  assert.match(ciWorkflow, /Build OpenNext Worker artifacts locally \(no Preview deployment\)[\s\S]*?if: github\.event_name == 'pull_request' \|\| github\.ref == 'refs\/heads\/fix\/mainnet-heartbeat-mcp-resilience-open-tools-20261211'[\s\S]*?run: npm run build:cloudflare/);
+  assert.match(ciWorkflow, /Verify local OpenNext Worker artifacts[\s\S]*?test -s \.open-next\/worker\.js/);
   assert.match(ciWorkflow, /test -d \.open-next\/assets/);
+  assert.match(ciWorkflow, /test -s \.open-next\/assets\/_headers/);
+  assert.match(ciWorkflow, /wrangler deploy --outdir \.dry-run --dry-run/);
+  assert.ok(ciWorkflow.includes('match = re.search(r"Total Upload:\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(B|KiB|MiB|GiB)", output)'));
+  assert.ok(ciWorkflow.includes('limit = 64 * 1024**2'));
 });
 
 test('Cloudflare static assets preserve security headers and cache immutable Next.js chunks', () => {

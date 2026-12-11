@@ -9,6 +9,7 @@ import {
   createMcpJsonRpcError,
   createMcpRateLimiter,
   isValidJsonRpcId,
+  isValidJsonRpcMessage,
   normalizeForesightMcpArguments,
 } from '../lib/foresight-mcp.mjs';
 
@@ -85,6 +86,22 @@ test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
   assert.equal(createMcpJsonRpcError(7, -32601, 'Method not found.').error.code, -32601);
 });
 
+test('MCP accepts initialized as a notification without an id and requires ids for requests', () => {
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), true);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized', id: 1 }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'ping', id: 'ping-1' }), true);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'ping' }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'tools/list', id: {} }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '1.0', method: 'ping', id: 1 }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0' }), false);
+});
+
+test('MCP route uses method-aware JSON-RPC request and notification validation', async () => {
+  const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /isValidJsonRpcMessage\(body\)/);
+  assert.match(route, /status: 202/);
+});
+
 test('MCP category filters match the current Mainnet news catalogue', () => {
   assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'disasters' }).ok, false);
   assert.equal(normalizeForesightMcpArguments('get_global_news', { category: 'science' }).ok, true);
@@ -125,9 +142,24 @@ test('MCP catalog is a bounded, paginated public-draft-only dataset', async () =
 test('4D MCP snapshot is aggregate-only and keeps personal Hermes status private', async () => {
   const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
   const snapshot = route.slice(route.indexOf("if (toolName === 'get_4d_observatory_snapshot')"), route.indexOf("const dataset = DATASETS"));
-  assert.match(snapshot, /pi_chain_network_overview/);
-  assert.match(snapshot, /pi_chain_activity_windows/);
+  assert.match(snapshot, /pi_chain_ledgers/);
+  assert.doesNotMatch(snapshot, /readPublicDataset\('pi_chain_activity_windows'/);
+  assert.match(snapshot, /activityWindows: 'deferred'/);
+  assert.match(snapshot, /activityWindows: \[\]/);
   assert.match(snapshot, /pi_chain_indexer_status/);
+  assert.match(snapshot, /Promise\.allSettled/);
+  assert.match(snapshot, /availability/);
+  assert.match(snapshot, /Number\.isSafeInteger\(ledgerSequence\) && ledgerSequence > 0/);
+  assert.match(snapshot, /typeof row\?\.resource === 'string'/);
+  assert.match(snapshot, /typeof row\?\.sync_status === 'string'/);
+  assert.match(snapshot, /requiredIndexerResources = \['operations', 'transactions'\]/);
+  assert.match(snapshot, /hasRequiredIndexerRows/);
+  assert.match(snapshot, /resourceSyncAges\.every\(\(age\) => age !== null && age >= -30 && age <= 180\)/);
+  assert.match(snapshot, /indexerSyncTimes\.at\(0\)/);
+  assert.doesNotMatch(snapshot, /indexerSyncTimes\.at\(-1\)/);
+  assert.match(snapshot, /ledgerResult\.status === 'fulfilled' && hasValidLedger/);
+  assert.match(snapshot, /indexerResult\.status === 'fulfilled' && hasValidIndexerRows/);
+  assert.doesNotMatch(snapshot, /pi_chain_network_overview/);
   assert.match(snapshot, /foresight\.neural4d\.snapshot\.v1/);
   assert.match(snapshot, /pairingStatus: 'private_to_authenticated_pioneer'/);
   assert.doesNotMatch(snapshot, /hermes_runtime_(devices|receipts|attestations)/);

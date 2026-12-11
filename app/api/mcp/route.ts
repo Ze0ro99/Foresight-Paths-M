@@ -9,7 +9,7 @@ import {
   FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
   FORESIGHT_MCP_SERVER_INFO,
   FORESIGHT_MCP_TOOLS,
-  isValidJsonRpcId,
+  isValidJsonRpcMessage,
   normalizeForesightMcpArguments,
 } from '@/lib/foresight-mcp.mjs';
 
@@ -186,8 +186,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
 
   const body = parsed.value as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
-  if (body.jsonrpc !== '2.0' || typeof body.method !== 'string' || !isValidJsonRpcId(body.id)) {
-    return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request is required.'), 400);
+  if (!isValidJsonRpcMessage(body)) {
+    return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request or MCP notification is required.'), 400);
   }
 
   const requestedProtocol = request.headers.get('mcp-protocol-version');
@@ -296,12 +296,63 @@ export async function POST(request: NextRequest) {
 
     if (toolName === 'get_4d_observatory_snapshot') {
       try {
-        const [overviewRows, activityRows, indexerRows, sourceRows] = await Promise.all([
-          readPublicDataset('pi_chain_network_overview', 'network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,indexer_last_synced_at,healthy_resources,total_resources', 'latest_ledger_sequence.desc', 1, {}),
-          readPublicDataset('pi_chain_activity_windows', 'window_key,window_started_at,operation_count,payment_count,claimable_created_count,claimable_claimed_count,native_payment_volume,unique_senders,unique_receivers,last_activity_at', 'window_started_at.desc', 3, {}),
+        // Keep public MCP reads bounded: the rolling activity-window view is deliberately
+        // deferred until it has a separately validated, low-cost read path.
+        const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
+          readPublicDataset('pi_chain_ledgers', 'sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count', 'sequence.desc', 1, {}),
           readPublicDataset('pi_chain_indexer_status', 'resource,sync_status,last_synced_at,last_record_count,initial_window_seeded', 'resource.asc', 5, {}),
           readPublicDataset('source_registry', 'source_key,display_name,source_type,enabled,last_success_at,coverage_note', 'source_type.asc', 30, { enabled: 'eq.true' }),
         ]);
+        const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
+        const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
+        const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
+        const indexerSyncTimes = indexerRows
+          .map((row) => {
+            const value = row?.last_synced_at;
+            if (typeof value !== 'string') return null;
+            const timestamp = Date.parse(value);
+            return Number.isFinite(timestamp) ? { value, timestamp } : null;
+          })
+          .filter((value): value is { value: string; timestamp: number } => value !== null)
+          .sort((left, right) => left.timestamp - right.timestamp);
+        const indexerLastSyncedAt = indexerSyncTimes.at(0)?.value || null;
+        const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
+        const ledgerSequence = Number(ledgerRows[0]?.sequence);
+        const hasValidLedger = Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0;
+        const hasValidIndexerRows = indexerRows.length > 0 && indexerRows.every((row) =>
+          typeof row?.resource === 'string' && row.resource.trim().length > 0 &&
+          typeof row?.sync_status === 'string' && row.sync_status.trim().length > 0
+        );
+        const requiredIndexerResources = ['operations', 'transactions'] as const;
+        const indexerResourceNames = indexerRows
+          .map((row) => typeof row?.resource === 'string' ? row.resource.trim() : '')
+          .filter((resource) => resource.length > 0);
+        const hasRequiredIndexerRows = indexerResourceNames.length === indexerRows.length &&
+          new Set(indexerResourceNames).size === indexerResourceNames.length &&
+          requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource));
+        const availability = {
+          ledger: ledgerResult.status === 'fulfilled' && hasValidLedger ? 'available' : 'temporarily_unavailable',
+          activityWindows: 'deferred',
+          indexerStatus: indexerResult.status === 'fulfilled' && hasValidIndexerRows && hasRequiredIndexerRows ? 'available' : 'temporarily_unavailable',
+          sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
+        };
+        const partial = Object.values(availability).some((value) => value !== 'available');
+        const overview = ledgerRows[0] ? {
+          network: 'Pi Mainnet',
+          latest_ledger_sequence: ledgerRows[0].sequence,
+          protocol_version: ledgerRows[0].protocol_version,
+          latest_ledger_closed_at: ledgerRows[0].closed_at,
+          latest_ledger_successful_transactions: ledgerRows[0].successful_transaction_count,
+          latest_ledger_failed_transactions: ledgerRows[0].failed_transaction_count,
+          latest_indexed_activity_at: null,
+          indexer_last_synced_at: indexerLastSyncedAt,
+          healthy_resources: healthyResourceCount,
+          total_resources: indexerRows.length,
+          transactions_24h: null,
+          successful_transactions_24h: null,
+          operations_24h: null,
+          native_payment_volume_24h: null,
+        } : null;
         const safeInteger = (value: unknown): number | null => {
           if (value === null || value === undefined || value === '') return null;
           const number = typeof value === 'number'
@@ -309,35 +360,33 @@ export async function POST(request: NextRequest) {
             : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Number.NaN;
           return Number.isSafeInteger(number) ? number : null;
         };
-        const overview = overviewRows[0] || null;
         const lastSyncedAt = overview?.indexer_last_synced_at || null;
         const syncTime = typeof lastSyncedAt === 'string' ? Date.parse(lastSyncedAt) : Number.NaN;
         const indexerAgeSeconds = Number.isFinite(syncTime) ? Math.floor((Date.now() - syncTime) / 1000) : null;
+        const resourceSyncAges = indexerRows.map((row) => {
+          const timestamp = typeof row?.last_synced_at === 'string'
+            ? Date.parse(row.last_synced_at)
+            : Number.NaN;
+          return Number.isFinite(timestamp) ? Math.floor((Date.now() - timestamp) / 1000) : null;
+        });
         const healthyResources = safeInteger(overview?.healthy_resources) ?? 0;
         const totalResources = safeInteger(overview?.total_resources) ?? 0;
         const resourcesHealthy = Boolean(
-          overview && totalResources > 0 && healthyResources === totalResources &&
-          indexerRows.length === totalResources && indexerRows.every((row) => row.sync_status === 'healthy'),
+          overview && totalResources > 0 && hasRequiredIndexerRows &&
+          healthyResources === totalResources &&
+          indexerResult.status === 'fulfilled' && indexerRows.length === totalResources &&
+          indexerRows.every((row) => row.sync_status === 'healthy'),
         );
-        const syncFresh = indexerAgeSeconds !== null && Number.isFinite(indexerAgeSeconds) && indexerAgeSeconds >= -30 && indexerAgeSeconds <= 180;
+        const syncFresh = resourceSyncAges.length > 0 && resourceSyncAges.every((age) => age !== null && age >= -30 && age <= 180);
         const indexStatus = resourcesHealthy && syncFresh ? 'live' : overview ? 'stale' : 'unavailable';
         const safeSequence = safeInteger(overview?.latest_ledger_sequence);
-        const safeWindows = activityRows.map((row) => ({
-          window: row.window_key,
-          startedAt: row.window_started_at,
-          operations: safeInteger(row.operation_count) ?? 0,
-          payments: safeInteger(row.payment_count) ?? 0,
-          claimableCreated: safeInteger(row.claimable_created_count) ?? 0,
-          claimableClaimed: safeInteger(row.claimable_claimed_count) ?? 0,
-          nativePaymentVolumePi: String(row.native_payment_volume ?? '0'),
-          uniqueSenders: safeInteger(row.unique_senders) ?? 0,
-          uniqueReceivers: safeInteger(row.unique_receivers) ?? 0,
-          lastActivityAt: row.last_activity_at || null,
-        }));
+
         return toolResult(body.id as string | number | null, {
           schema: 'foresight.neural4d.snapshot.v1',
           generatedAtUtc: new Date().toISOString(),
           readOnly: true,
+          availability,
+          partial,
           axes: {
             x: { meaning: 'causal workflow stages, not proof of causation', stages: ['DETECTION', 'AUDIT', 'INVESTIGATION_ACH', 'SOLUTION_DRAFT'] },
             y: { meaning: 'bounded priority and heuristic risk; raw source values must be reviewed', metricAvailability: 'browser_derived_only' },
@@ -378,8 +427,8 @@ export async function POST(request: NextRequest) {
             transactions24h: safeInteger(overview?.transactions_24h),
             successfulTransactions24h: safeInteger(overview?.successful_transactions_24h),
             operations24h: safeInteger(overview?.operations_24h),
-            nativePaymentVolume24hPi: String(overview?.native_payment_volume_24h ?? '0'),
-            activityWindows: safeWindows,
+            nativePaymentVolume24hPi: overview?.native_payment_volume_24h == null ? null : String(overview.native_payment_volume_24h),
+            activityWindows: [],
             pulseMeasurement: 'requires two healthy samples with a positive ledger-sequence and timestamp delta',
           },
           derivedIndicators: {

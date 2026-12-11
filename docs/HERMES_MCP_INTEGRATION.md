@@ -64,3 +64,15 @@ The existing SoloHost package is in `solohost/hermes/`:
 - `README.md` — install and safety notes
 
 The package configures Hermes to connect outbound to this Foresight MCP endpoint. It does not reuse the Vercel `GEMINI_API_KEY`; the operator chooses a local model, supplies a dedicated Gemini key in SoloHost, or supplies a custom provider key. No Pi wallet or payment credentials are requested. The hosted app does not call the local dashboard, so no inbound tunnel is required.
+
+
+## Public MCP and private device pairing are different
+
+The public Foresight MCP connector does not require a Pioneer login or a paired device. It exposes only the allowlisted public read-only tools. Device pairing is optional and belongs to the authenticated Pioneer Workbench; it registers a local SoloHost Hermes device so its signed liveness can be shown to that Pioneer. The public MCP response must continue to report pairing as private and unavailable to public callers.
+
+A user who wants only Foresight news, hazards, public source records, or aggregate Pi telemetry can configure the MCP connector and skip pairing. A user who also wants their local device to appear in the private Workbench must generate the one-time, 30-minute pairing code while signed in with Pi, enter it into the SoloHost settings with the Supabase publishable key, save/redeploy, and then clear the pairing code. The local Ed25519 private key stays in the persistent Hermes volume. A signed heartbeat reports device liveness only: it is not task attestation, compute, a subscription, or an automatic PFO reward.
+
+
+## Related integration review
+
+See [the open-source tooling integration review](./OPEN_SOURCE_TOOLING_INTEGRATION_2026-12-11.md) for the decisions on FreeLLMAPI, day-trader-skill, ESLint Code Explorer and hermes-pi-dev, including the Mainnet safety boundaries.

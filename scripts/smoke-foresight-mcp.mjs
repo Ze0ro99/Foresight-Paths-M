@@ -191,6 +191,52 @@ export async function runMcpSmoke({
     throw new Error('MCP 4D observatory tool returned an unexpected or unsafe snapshot.');
   }
 
+  const piMainnet = snapshot?.piMainnet;
+  const latestLedgerSequence = Number(piMainnet?.latestLedgerSequence);
+  const totalResources = Number(piMainnet?.totalResources);
+  if (
+    !Number.isSafeInteger(latestLedgerSequence) ||
+    latestLedgerSequence <= 0 ||
+    !Number.isSafeInteger(totalResources) ||
+    totalResources <= 0 ||
+    !Array.isArray(piMainnet?.indexerResources) ||
+    piMainnet.indexerResources.length !== totalResources ||
+    piMainnet.indexerResources.some((resource) =>
+      !resource ||
+      typeof resource.resource !== 'string' ||
+      resource.resource.trim().length === 0 ||
+      typeof resource.status !== 'string' ||
+      resource.status.trim().length === 0
+    )
+  ) {
+    throw new Error('MCP 4D observatory core Pi ledger/indexer data is empty or malformed.');
+  }
+
+  const requiredIndexerResources = ['operations', 'transactions'];
+  const indexerResourceNames = piMainnet.indexerResources.map((resource) => resource.resource.trim());
+  if (
+    new Set(indexerResourceNames).size !== indexerResourceNames.length ||
+    !requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource))
+  ) {
+    throw new Error('MCP 4D observatory is missing a required core Pi indexer resource or contains duplicates.');
+  }
+
+  const availabilityKeys = ['ledger', 'activityWindows', 'indexerStatus', 'sourceRegistry'];
+  const availability = snapshot?.availability;
+  if (
+    !availability ||
+    availabilityKeys.some((key) => !['available', 'temporarily_unavailable', 'deferred'].includes(availability[key]))
+  ) {
+    throw new Error('MCP 4D observatory tool omitted its per-source availability status.');
+  }
+  if (availability.ledger !== 'available' || availability.indexerStatus !== 'available') {
+    throw new Error('MCP 4D observatory core Pi ledger/indexer data is unavailable.');
+  }
+  const degraded = availabilityKeys.some((key) => availability[key] !== 'available');
+  if (snapshot.partial !== degraded) {
+    throw new Error('MCP 4D observatory partial flag does not match source availability.');
+  }
+
   return {
     ok: true,
     endpoint: new URL(target).origin + new URL(target).pathname,
@@ -198,6 +244,9 @@ export async function runMcpSmoke({
     server: initializeResult.serverInfo.name,
     toolCount: tools.length,
     observatorySnapshotSchema: snapshot.schema,
+    piMainnetStatus: snapshot.piMainnet?.status || 'unavailable',
+    availability,
+    degraded,
     sourceStatusRecords: data.records.length,
     checkedAt: new Date().toISOString(),
   };

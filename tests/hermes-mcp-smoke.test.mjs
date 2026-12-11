@@ -67,7 +67,24 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
         assert.deepEqual(request.params.arguments, {});
         return jsonResponse({
           jsonrpc: '2.0', id: request.id,
-          result: { isError: false, structuredContent: { ok: true, data: { schema: 'foresight.neural4d.snapshot.v1', safety: { walletSigning: false }, hermes: { availableToPublicMcp: false } } } },
+          result: { isError: false, structuredContent: { ok: true, data: {
+            schema: 'foresight.neural4d.snapshot.v1',
+            safety: { walletSigning: false },
+            hermes: { availableToPublicMcp: false },
+            piMainnet: {
+              status: 'stale',
+              latestLedgerSequence: 30218941,
+              totalResources: 2,
+              indexerResources: [{ resource: 'operations', status: 'healthy' }, { resource: 'transactions', status: 'healthy' }],
+            },
+            availability: {
+              ledger: 'available',
+              activityWindows: 'deferred',
+              indexerStatus: 'available',
+              sourceRegistry: 'available',
+            },
+            partial: true,
+          } } },
         });
       }
     }
@@ -78,6 +95,9 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
   assert.equal(result.ok, true);
   assert.equal(result.toolCount, 9);
   assert.equal(result.observatorySnapshotSchema, 'foresight.neural4d.snapshot.v1');
+  assert.equal(result.piMainnetStatus, 'stale');
+  assert.equal(result.degraded, true);
+  assert.equal(result.availability.activityWindows, 'deferred');
   assert.equal(result.sourceStatusRecords, 1);
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
@@ -151,6 +171,160 @@ test('smoke test rejects missing or unexpected MCP tools', async () => {
   };
 
   await assert.rejects(runMcpSmoke({ fetchImpl }), /expected nine-tool read-only allowlist/);
+});
+
+test('smoke test rejects a snapshot without core ledger or indexer status', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet', version: '2.0.0' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
+    if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+      });
+    }
+    if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: {
+          isError: false,
+          structuredContent: { ok: true, data: {
+            schema: 'foresight.neural4d.snapshot.v1',
+            safety: { walletSigning: false },
+            hermes: { availableToPublicMcp: false },
+            piMainnet: {
+              status: 'unavailable',
+              latestLedgerSequence: 30218941,
+              totalResources: 2,
+              indexerResources: [{ resource: 'operations', status: 'healthy' }, { resource: 'transactions', status: 'healthy' }],
+            },
+            partial: true,
+            availability: {
+              ledger: 'temporarily_unavailable',
+              activityWindows: 'deferred',
+              indexerStatus: 'temporarily_unavailable',
+              sourceRegistry: 'available',
+            },
+          } },
+        },
+      });
+    }
+    throw new Error('Unexpected MCP call');
+  };
+  await assert.rejects(runMcpSmoke({ fetchImpl }), /core Pi ledger\/indexer data is unavailable/);
+});
+
+
+test('smoke test rejects empty core ledger/indexer rows even when requests return HTTP success', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'foresight-paths-mainnet', version: '2.0.0' },
+        },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
+    if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+      });
+    }
+    if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: {
+          isError: false,
+          structuredContent: { ok: true, data: {
+            schema: 'foresight.neural4d.snapshot.v1',
+            safety: { walletSigning: false },
+            hermes: { availableToPublicMcp: false },
+            piMainnet: { status: 'unavailable', latestLedgerSequence: null, totalResources: 0, indexerResources: [] },
+            partial: false,
+            availability: {
+              ledger: 'available',
+              activityWindows: 'available',
+              indexerStatus: 'available',
+              sourceRegistry: 'available',
+            },
+          } },
+        },
+      });
+    }
+    throw new Error('Unexpected MCP call');
+  };
+  await assert.rejects(
+    runMcpSmoke({ fetchImpl }),
+    /core Pi ledger\/indexer data is empty or malformed/,
+  );
+});
+
+test('smoke test rejects a snapshot missing a required core Pi indexer resource', async () => {
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    if (request.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { protocolVersion: MCP_PROTOCOL_VERSION, serverInfo: { name: 'foresight-paths-mainnet', version: '2.0.0' } },
+      });
+    }
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (request.method === 'ping') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: {} });
+    if (request.method === 'tools/list') return jsonResponse({ jsonrpc: '2.0', id: request.id, result: { tools: mockTools } });
+    if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+      });
+    }
+    if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
+      return jsonResponse({
+        jsonrpc: '2.0', id: request.id,
+        result: { isError: false, structuredContent: { ok: true, data: {
+          schema: 'foresight.neural4d.snapshot.v1',
+          safety: { walletSigning: false },
+          hermes: { availableToPublicMcp: false },
+          piMainnet: {
+            status: 'live',
+            latestLedgerSequence: 30218941,
+            totalResources: 1,
+            indexerResources: [{ resource: 'unrelated_resource', status: 'healthy' }],
+          },
+          availability: {
+            ledger: 'available',
+            activityWindows: 'deferred',
+            indexerStatus: 'available',
+            sourceRegistry: 'available',
+          },
+          partial: true,
+        } } },
+      });
+    }
+    throw new Error('Unexpected MCP call');
+  };
+  await assert.rejects(
+    runMcpSmoke({ fetchImpl }),
+    /missing a required core Pi indexer resource or contains duplicates/,
+  );
 });
 
 test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {
