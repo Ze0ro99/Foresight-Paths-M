@@ -315,7 +315,7 @@ export async function POST(request: NextRequest) {
           })
           .filter((value): value is { value: string; timestamp: number } => value !== null)
           .sort((left, right) => left.timestamp - right.timestamp);
-        const indexerLastSyncedAt = indexerSyncTimes.at(-1)?.value || null;
+        const indexerLastSyncedAt = indexerSyncTimes.at(0)?.value || null;
         const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
         const ledgerSequence = Number(ledgerRows[0]?.sequence);
         const hasValidLedger = Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0;
