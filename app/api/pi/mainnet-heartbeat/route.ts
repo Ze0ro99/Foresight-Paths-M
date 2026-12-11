@@ -4,9 +4,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+// Keep the 4D heartbeat lightweight. Rolling activity windows are loaded by
+// the Observatory's separately cached analytics endpoint, never on every pulse.
 const TABLES = {
-  overview: 'pi_chain_network_overview?select=latest_ledger_sequence,latest_ledger_closed_at,indexer_last_synced_at,healthy_resources,total_resources&limit=1',
-  windows: 'pi_chain_activity_windows?select=window_key,operation_count,last_activity_at&window_key=eq.15m&order=window_started_at.desc&limit=1',
+  ledger: 'pi_chain_ledgers?select=sequence,closed_at,protocol_version&order=sequence.desc&limit=1',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at&order=resource.asc',
 };
 
@@ -14,7 +15,7 @@ async function readTable(base: string, key: string, path: string) {
   const response = await fetch(base + '/rest/v1/' + path, {
     headers: { apikey: key, Accept: 'application/json' },
     cache: 'no-store',
-    signal: AbortSignal.timeout(7000),
+    signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error('INDEX_READ_' + response.status);
   const value: unknown = await response.json();
@@ -43,12 +44,30 @@ export async function GET() {
     else unavailable.push(names[index]);
   });
 
-  const overview = (data.overview?.[0] ?? null) as Record<string, unknown> | null;
-  const hasLedger = overview?.latest_ledger_sequence !== null && overview?.latest_ledger_sequence !== undefined;
+  const ledger = (data.ledger?.[0] ?? null) as Record<string, unknown> | null;
   const indexerRows = data.indexer ?? [];
-  const indexerHealthy = indexerRows.length > 0 && indexerRows.every(
+  const syncTimes = indexerRows
+    .map((row) => (row && typeof row === 'object' ? (row as Record<string, unknown>).last_synced_at : null))
+    .filter((value): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value)))
+    .sort();
+  const indexerLastSyncedAt = syncTimes.at(-1) ?? null;
+  const healthyResources = indexerRows.filter(
     (row) => typeof row === 'object' && row !== null && (row as Record<string, unknown>).sync_status === 'healthy',
-  );
+  ).length;
+  const overview = ledger
+    ? [{
+        latest_ledger_sequence: ledger.sequence,
+        latest_ledger_closed_at: ledger.closed_at,
+        protocol_version: ledger.protocol_version,
+        indexer_last_synced_at: indexerLastSyncedAt,
+        healthy_resources: healthyResources,
+        total_resources: indexerRows.length,
+      }]
+    : [];
+  const hasLedger = overview.length > 0 &&
+    overview[0].latest_ledger_sequence !== null &&
+    overview[0].latest_ledger_sequence !== undefined;
+  const indexerHealthy = indexerRows.length > 0 && healthyResources === indexerRows.length;
   const status = unavailable.length
     ? (hasLedger ? 'partial' : 'unavailable')
     : hasLedger && indexerHealthy
@@ -58,8 +77,9 @@ export async function GET() {
   return NextResponse.json({
     status,
     network: 'Pi Mainnet',
-    source: 'same-origin read-only index summary',
-    data,
+    source: 'same-origin read-only ledger and indexer summary',
+    data: { overview, windows: [], indexer: indexerRows },
+    deferred: ['activity_windows'],
     unavailable,
     fetchedAtUtc: new Date().toISOString(),
   }, { headers: { 'Cache-Control': 'no-store' } });
