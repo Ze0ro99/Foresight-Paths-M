@@ -259,7 +259,7 @@ jobs:
           from pathlib import Path
 
           output = Path(sys.argv[1]).read_text(errors="replace")
-          match = re.search(r"Total Upload:\s*([0-9]+(?:\\.[0-9]+)?)\\s*(B|KiB|MiB|GiB)", output)
+          match = re.search(r"Total Upload:\s*([0-9]+(?:\.[0-9]+)?)\s*(B|KiB|MiB|GiB)", output)
           if not match:
               raise SystemExit("Wrangler dry-run did not report a parseable Total Upload size.")
           amount = float(match.group(1))
