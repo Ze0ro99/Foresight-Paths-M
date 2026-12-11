@@ -212,6 +212,15 @@ export async function runMcpSmoke({
     throw new Error('MCP 4D observatory core Pi ledger/indexer data is empty or malformed.');
   }
 
+  const requiredIndexerResources = ['operations', 'transactions'];
+  const indexerResourceNames = piMainnet.indexerResources.map((resource) => resource.resource.trim());
+  if (
+    new Set(indexerResourceNames).size !== indexerResourceNames.length ||
+    !requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource))
+  ) {
+    throw new Error('MCP 4D observatory is missing a required core Pi indexer resource or contains duplicates.');
+  }
+
   const availabilityKeys = ['ledger', 'activityWindows', 'indexerStatus', 'sourceRegistry'];
   const availability = snapshot?.availability;
   if (
