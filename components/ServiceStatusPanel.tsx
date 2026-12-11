@@ -110,6 +110,9 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
     };
   }, [refresh]);
 
+  const services = payload?.services;
+  const checkedAt = payload?.checkedAtUtc ?? payload?.checkedAt;
+
   return (
     <section
       aria-labelledby="service-status-heading"
