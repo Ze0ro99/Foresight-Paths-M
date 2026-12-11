@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from 'next/link
+    deferredAnalytics: 'تم تأجيل نوافذ النشاط والتجميعات الكلية لـ24 ساعة مؤقتاً لتخفيف الضغط على قاعدة بيانات Mainnet. يظل آخر دفتر مفهرس والعينات الحديثة المحدودة متاحين.'';
 import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
@@ -12,7 +13,7 @@ import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } f
 type Row = Record<string, unknown>;
 type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; proposals?: Row[]; indexer?: Row[] };
 type DataFreshness = { status?: 'fresh' | 'stale' | 'partial' | 'unknown'; sourceLastSyncedAtUtc?: string | null; sourceAgeSeconds?: number | null; cacheMaxAgeSeconds?: number; staleWhileRevalidateSeconds?: number };
-type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[]; dataFreshness?: DataFreshness };
+type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[]; deferred?: string[]; dataFreshness?: DataFreshness };
 const TEXT = {
   en: {
     title: 'Pi Mainnet Chain Observatory', subtitle: 'Public ledger ingestion, transaction-flow analytics, and evidence-linked draft proposals.',
@@ -28,7 +29,8 @@ const TEXT = {
     contracts: 'No smart-contract deployment', agents: 'No autonomous agent execution',
     coverage: 'The first sync seeds a recent window, then follows new ledger activity. It is not a complete historical archive.',
     note: 'Proposals are generated from public indexed data. They are not audited contracts, confirmed alerts, investment advice, or permission to execute.',
-    velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', suggestions: 'Suggested agent and contract work', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
+    velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', suggestions: 'Suggested agent and contract work', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
+    deferredAnalytics: 'Rolling activity windows and 24-hour aggregate rollups are temporarily deferred while Mainnet database load is reduced. The latest ledger and bounded recent samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Source', checked: 'Response generated', sourceSync: 'Source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets', problem: 'Problem to solve', expectedOutput: 'Expected output', inputs: 'Required inputs', steps: 'Implementation outline', acceptance: 'Acceptance checks', access: 'Required access', scope: 'Evidence scope',
   },
   ar: {
@@ -52,6 +54,9 @@ const TEXT = {
 function fmt(value: unknown, locale: string) {
   const n = typeof value === 'number' ? value : Number(value ?? 0);
   return Number.isFinite(n) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n) : '—';
+}
+function fmtAvailable(value: unknown, locale: string) {
+  return value === null || value === undefined ? '—' : fmt(value, locale);
 }
 function pi(value: unknown, locale: string) {
   if (value === null || value === undefined) return '—';
@@ -139,7 +144,7 @@ export default function PiMainnetObservatoryPage() {
       {payload?.dataFreshness?.status === 'stale' && <div role="status" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{c.stale}</div>}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={c.latest} value={fmt(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
-        <Stat label={c.tx} value={fmt(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmt(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
+        <Stat label={c.tx} value={fmtAvailable(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmtAvailable(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
         <Stat label={c.volume} value={pi(overview.native_payment_volume_24h, dateLocale)} icon={ArrowUpRight} /><Stat label={c.last} value={date(overview.latest_indexed_activity_at, dateLocale)} icon={RefreshCw} />
         <Stat label={c.source} value="Pi Horizon" icon={Blocks} /><Stat label={c.status} value={indexer.length ? indexer.filter(x => x.sync_status === 'healthy').length + '/' + indexer.length : '—'} icon={Activity} />
       </section>
@@ -151,7 +156,7 @@ export default function PiMainnetObservatoryPage() {
           <div><div className="text-slate-500">{c.senders}</div><div className="mt-1 font-semibold">{fmt(row.unique_senders,dateLocale)}</div></div>
           <div><div className="text-slate-500">{c.receivers}</div><div className="mt-1 font-semibold">{fmt(row.unique_receivers,dateLocale)}</div></div>
         </div></div>)}
-        {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
+        {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : payload?.deferred?.includes('activity_windows') ? c.deferredAnalytics : c.none}</div>}
       </div></section>
       <section className="mt-8 rounded-2xl border border-cyan-300/15 bg-[#101722] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
