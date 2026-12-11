@@ -1,3 +1,17 @@
+## [2.0.23] — 2026-12-11
+
+### Improved
+- Replace Pi Mainnet heartbeat's expensive rolling-window and overview reads with bounded latest-ledger and indexer-status queries. Require both core indexer resources and validate freshness before reporting a live state.
+- Defer rolling activity windows and unavailable 24-hour aggregates explicitly instead of presenting stale or synthetic zero values. Keep the Observatory and network-insight recommendations aligned with partial-data availability.
+- Harden the public, nine-tool, read-only MCP endpoint for Streamable HTTP JSON-RPC notifications, including `notifications/initialized` without a request ID, while still requiring IDs for ordinary requests.
+- Clarify that public Hermes MCP access does not require private device pairing; keep signed device liveness and pairing status Pioneer-private.
+
+### Validation
+- Mainnet CI, dependency audit, lint, unit tests, SoloHost validation, TypeScript, Supabase Edge Function checks, and production build passed on the merged commit.
+- Vercel Production, Cloudflare primary Worker and Cloudflare backup Worker were staged, smoke-tested and promoted on the same commit; all three public `/api/health` endpoints returned HTTP 200.
+- Production MCP initialize, initialized notification, ping, tools/list and all nine bounded read-only tool calls passed.
+- No Supabase schema/data changes, payment activation, wallet signing, outgoing transfers, A2U, x402 settlement, autonomous agent execution or smart-contract deployment were enabled.
+
 ## [2.0.22] — 2026-12-11
 
 ### Added
