@@ -112,6 +112,8 @@ It is **not** a hosted cloud-agent runtime and is not connected to the Vercel ap
 
 See [SoloHost / Hermes readiness](docs/SOLOHOST_HERMES_READINESS.md).
 
+See [Open-source tooling integration review — 11 December 2026](docs/OPEN_SOURCE_TOOLING_INTEGRATION_2026-12-11.md) for the decisions on FreeLLMAPI, day-trader-skill, ESLint Code Explorer and hermes-pi-dev.
+
 See [Hermes local compute pilot readiness (Arabic)](docs/HERMES_PUBLIC_PILOT_READINESS_AR.md) before publishing the package.
 
 See [Pi Network compute-resource boundaries](docs/PI_COMPUTE_RESOURCE_BOUNDARIES.md) for the distinction between Pi's announced distributed-computing pilot, local device inference, and currently verified app capabilities.
