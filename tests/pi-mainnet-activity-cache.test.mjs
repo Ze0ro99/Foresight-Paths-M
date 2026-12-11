@@ -14,7 +14,7 @@ test('public Mainnet observatory reads use a short shared Next.js data-cache TTL
 });
 
 test('observatory response discloses source freshness separately from response time', () => {
-  assert.match(route, /buildPiMainnetDataFreshness\(data\.indexer \?\? \[\]\)/);
+  assert.match(route, /buildPiMainnetDataFreshness\(indexerRows\)/);
   assert.match(route, /dataFreshness,/);
   assert.match(route, /fetchedAtUtc: new Date\(\)\.toISOString\(\)/);
 });
