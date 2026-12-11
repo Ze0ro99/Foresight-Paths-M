@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { AppLocale, GlobalSensedSignal, LiveEvent } from '@/lib/types';
-import { buildObservatoryActivityBuckets, buildObservatoryCategoryMix, buildObservatorySourceMix } from '@/lib/observatory-analytics.mjs';
+import { buildObservatoryActivityBuckets, buildObservatoryCategoryMix, buildObservatoryDataQualitySummary, buildObservatorySourceMix } from '@/lib/observatory-analytics.mjs';
 
 type Props = { locale: AppLocale; events: LiveEvent[]; signals: GlobalSensedSignal[] };
 
@@ -12,6 +12,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activity: 'توزيع الطوابع الزمنية خلال 24 ساعة', events: 'سجلات مساحة العمل', signals: 'إشارات المصادر',
     activityNote: 'تُجمّع طوابع السجلات الزمنية الحالية في ست نوافذ UTC. لا تمثل سلسلة تاريخية مكتملة ولا معدل وقوع الحوادث.',
     source: 'توزيع الإشارات حسب المصدر', category: 'توزيع الإشارات حسب المجال', count: 'سجل', noData: 'لا توجد سجلات ضمن اللقطة الحالية.',
+    integrity: 'سلامة سجلات المصادر', timestampCoverage: 'اكتمال الطوابع الزمنية', coordinateCoverage: 'اكتمال الإحداثيات', sourceFamilies: 'عائلات المصادر المعروفة', fresh24h: 'إشارات مؤرخة خلال 24 ساعة', integrityNote: 'تقيس هذه المؤشرات اكتمال الحقول والطوابع في اللقطة الحالية، ولا تقيس مصداقية المصدر أو التغطية الجغرافية العالمية.',
     gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'زلازل', hazards: 'مخاطر طبيعية', cyber: 'سيبراني / بنية تحتية', maritime: 'بحري',
     sourceNote: 'عدد الإشارات المتاحة حالياً حسب مزود المصدر، وليس مقياساً لتغطية العالم أو موثوقية المصدر.',
     categoryNote: 'التصنيفات الموروثة من المصدر؛ قد تختلف مستويات التغطية والتحديث بين الفئات.',
@@ -21,6 +22,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activity: 'Timestamp distribution over 24 hours', events: 'Workspace records', signals: 'Source signals',
     activityNote: 'Current record timestamps are grouped into six UTC windows. This is not a complete historical series or an incident rate.',
     source: 'Signals by source', category: 'Signals by domain', count: 'records', noData: 'No records in the current snapshot.',
+    integrity: 'Source record integrity', timestampCoverage: 'Timestamp completeness', coordinateCoverage: 'Coordinate completeness', sourceFamilies: 'Recognized source families', fresh24h: 'Signals timestamped within 24h', integrityNote: 'Completeness checks describe fields and timestamps in the current snapshot, not source credibility or worldwide coverage.',
     gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Seismic', hazards: 'Natural hazards', cyber: 'Cyber / infrastructure', maritime: 'Maritime',
     sourceNote: 'Currently available signals by provider; this is not a measure of global coverage or source reliability.',
     categoryNote: 'Source-provided categories; update frequency and coverage may differ across domains.',
@@ -30,6 +32,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activity: 'Répartition des horodatages sur 24 heures', events: 'Dossiers de l’espace de travail', signals: 'Signaux des sources',
     activityNote: 'Les horodatages actuels sont regroupés en six fenêtres UTC. Il ne s’agit pas d’une série historique complète ni d’un taux d’incident.',
     source: 'Signaux par source', category: 'Signaux par domaine', count: 'dossiers', noData: 'Aucun dossier dans l’instantané actuel.',
+    integrity: 'Intégrité des dossiers sources', timestampCoverage: 'Complétude des horodatages', coordinateCoverage: 'Complétude des coordonnées', sourceFamilies: 'Familles de sources reconnues', fresh24h: 'Signaux horodatés sur 24 h', integrityNote: 'Ces contrôles décrivent les champs et horodatages de l’instantané, pas la crédibilité des sources ni la couverture mondiale.',
     gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Sismique', hazards: 'Risques naturels', cyber: 'Cyber / infrastructure', maritime: 'Maritime',
     sourceNote: 'Signaux actuellement disponibles par fournisseur; ce n’est pas une mesure de couverture mondiale ou de fiabilité.',
     categoryNote: 'Catégories fournies par les sources; fréquence de mise à jour et couverture variables.',
@@ -39,6 +42,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activity: 'Distribusi cap waktu selama 24 jam', events: 'Catatan ruang kerja', signals: 'Sinyal sumber',
     activityNote: 'Cap waktu catatan saat ini dikelompokkan ke enam jendela UTC. Ini bukan deret historis lengkap atau tingkat insiden.',
     source: 'Sinyal menurut sumber', category: 'Sinyal menurut domain', count: 'catatan', noData: 'Tidak ada catatan dalam snapshot saat ini.',
+    integrity: 'Integritas catatan sumber', timestampCoverage: 'Kelengkapan cap waktu', coordinateCoverage: 'Kelengkapan koordinat', sourceFamilies: 'Keluarga sumber yang dikenal', fresh24h: 'Sinyal dengan cap waktu 24 jam', integrityNote: 'Pemeriksaan ini menjelaskan kelengkapan bidang dan waktu pada snapshot saat ini, bukan kredibilitas sumber atau cakupan global.',
     gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Seismik', hazards: 'Bahaya alam', cyber: 'Siber / infrastruktur', maritime: 'Maritim',
     sourceNote: 'Sinyal yang tersedia saat ini menurut penyedia; bukan ukuran cakupan global atau keandalan sumber.',
     categoryNote: 'Kategori dari sumber; frekuensi pembaruan dan cakupan dapat berbeda.',
@@ -48,6 +52,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activity: 'Phân bố dấu thời gian trong 24 giờ', events: 'Bản ghi không gian làm việc', signals: 'Tín hiệu nguồn',
     activityNote: 'Dấu thời gian bản ghi hiện tại được nhóm thành sáu khoảng UTC. Đây không phải chuỗi lịch sử đầy đủ hay tỷ lệ sự cố.',
     source: 'Tín hiệu theo nguồn', category: 'Tín hiệu theo lĩnh vực', count: 'bản ghi', noData: 'Không có bản ghi trong ảnh chụp hiện tại.',
+    integrity: 'Tính toàn vẹn bản ghi nguồn', timestampCoverage: 'Mức đầy đủ dấu thời gian', coordinateCoverage: 'Mức đầy đủ tọa độ', sourceFamilies: 'Nhóm nguồn được nhận diện', fresh24h: 'Tín hiệu có dấu thời gian trong 24 giờ', integrityNote: 'Các kiểm tra này mô tả tính đầy đủ của trường dữ liệu và dấu thời gian trong ảnh chụp hiện tại, không đánh giá độ tin cậy nguồn hay độ bao phủ toàn cầu.',
     gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Địa chấn', hazards: 'Thiên tai', cyber: 'Mạng / hạ tầng', maritime: 'Hàng hải',
     sourceNote: 'Tín hiệu hiện có theo nhà cung cấp; không phải thước đo độ bao phủ toàn cầu hay độ tin cậy của nguồn.',
     categoryNote: 'Danh mục do nguồn cung cấp; tần suất cập nhật và độ bao phủ có thể khác nhau.',
@@ -83,6 +88,7 @@ function DistributionBars({ rows, locale, countLabel, emptyLabel }: { rows: Arra
 export default function ObservatoryCharts({ locale, events, signals }: Props) {
   const copy = COPY[locale] ?? COPY.en;
   const buckets = useMemo(() => buildObservatoryActivityBuckets({ events, signals, windowHours: 24, bucketCount: 6 }), [events, signals]);
+  const integrity = useMemo(() => buildObservatoryDataQualitySummary({ signals }), [signals]);
   const sources = useMemo(() => buildObservatorySourceMix(signals).map((item) => ({
     key: item.key, label: copy[SOURCE_LABEL[item.key] ?? item.key] ?? item.label, count: item.count,
   })), [signals, copy]);
@@ -104,6 +110,25 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
         <h3 className="text-sm font-bold text-white">{copy.title}</h3>
         <p className="mt-1 text-xs leading-5 text-slate-400">{copy.subtitle}</p>
       </header>
+      <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-xs font-bold text-slate-100">{copy.integrity}</h4>
+          <p className="text-[10px] text-slate-500">{copy.integrityNote}</p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
+          {[
+            { label: copy.timestampCoverage, value: integrity.timestampCoveragePct === null ? '—' : numberText(integrity.timestampCoveragePct, locale) + '%' },
+            { label: copy.coordinateCoverage, value: integrity.coordinateCompletenessPct === null ? '—' : numberText(integrity.coordinateCompletenessPct, locale) + '%' },
+            { label: copy.sourceFamilies, value: numberText(integrity.recognizedSourceCount, locale) + '/4' },
+            { label: copy.fresh24h, value: numberText(integrity.signalsWithin24h, locale) + '/' + numberText(integrity.signalCount, locale) },
+          ].map((item) => (
+            <div key={item.label} className="rounded-lg border border-white/10 bg-black/20 p-3">
+              <p className="text-[10px] leading-4 text-slate-400">{item.label}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums text-white">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5 xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
