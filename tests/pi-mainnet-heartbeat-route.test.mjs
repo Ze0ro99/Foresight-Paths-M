@@ -11,6 +11,8 @@ test('Pi heartbeat reads only the latest ledger and the small indexer-status vie
   assert.match(route, /deferred: \['activity_windows'\]/);
   assert.match(route, /Number\.isSafeInteger\(ledgerSequence\) && ledgerSequence > 0/);
   assert.match(route, /hasValidIndexerRows/);
+  assert.match(route, /requiredIndexerResources = \['operations', 'transactions'\]/);
+  assert.match(route, /hasRequiredIndexerRows/);
   assert.match(route, /resourceSyncAges\.every\(\(age\) => age !== null && age >= -30 && age <= 180\)/);
   assert.doesNotMatch(route, /pi_chain_network_overview|pi_chain_activity_windows|pi_chain_recent_activity|pi_chain_operations|transaction_hash|from_account|to_account/);
 });
