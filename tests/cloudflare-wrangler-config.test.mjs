@@ -82,8 +82,8 @@ test('pull requests and the resilience branch build local OpenNext artifacts wit
   assert.match(ciWorkflow, /test -d \.open-next\/assets/);
   assert.match(ciWorkflow, /test -s \.open-next\/assets\/_headers/);
   assert.match(ciWorkflow, /wrangler deploy --outdir \.dry-run --dry-run/);
-  assert.match(ciWorkflow, /Total Upload:\\s*\(\[0-9\]\+\(\?:\\\.\[0-9\]\+\)\?\)\\s*\(/);
-  assert.match(ciWorkflow, /64 \* 1024 \*\* 2/);
+  assert.ok(ciWorkflow.includes(String.raw\`match = re.search(r"Total Upload:\s*([0-9]+(?:\.[0-9]+)?)\s*(B|KiB|MiB|GiB)", output)\`));
+  assert.ok(ciWorkflow.includes('limit = 64 * 1024**2'));
 });
 
 test('Cloudflare static assets preserve security headers and cache immutable Next.js chunks', () => {
