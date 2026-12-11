@@ -312,10 +312,16 @@ export async function POST(request: NextRequest) {
           .sort()
           .at(-1) || null;
         const healthyResourceCount = indexerRows.filter((row) => row.sync_status === 'healthy').length;
+        const ledgerSequence = Number(ledgerRows[0]?.sequence);
+        const hasValidLedger = Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0;
+        const hasValidIndexerRows = indexerRows.length > 0 && indexerRows.every((row) =>
+          typeof row?.resource === 'string' && row.resource.trim().length > 0 &&
+          typeof row?.sync_status === 'string' && row.sync_status.trim().length > 0
+        );
         const availability = {
-          ledger: ledgerResult.status === 'fulfilled' && ledgerRows.length > 0 ? 'available' : 'temporarily_unavailable',
+          ledger: ledgerResult.status === 'fulfilled' && hasValidLedger ? 'available' : 'temporarily_unavailable',
           activityWindows: activityResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
-          indexerStatus: indexerResult.status === 'fulfilled' && indexerRows.length > 0 ? 'available' : 'temporarily_unavailable',
+          indexerStatus: indexerResult.status === 'fulfilled' && hasValidIndexerRows ? 'available' : 'temporarily_unavailable',
           sourceRegistry: sourceResult.status === 'fulfilled' ? 'available' : 'temporarily_unavailable',
         };
         const partial = Object.values(availability).some((value) => value !== 'available');
