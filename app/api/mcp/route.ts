@@ -9,7 +9,7 @@ import {
   FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS,
   FORESIGHT_MCP_SERVER_INFO,
   FORESIGHT_MCP_TOOLS,
-  isValidJsonRpcId,
+  isValidJsonRpcMessage,
   normalizeForesightMcpArguments,
 } from '@/lib/foresight-mcp.mjs';
 
@@ -186,8 +186,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
 
   const body = parsed.value as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
-  if (body.jsonrpc !== '2.0' || typeof body.method !== 'string' || !isValidJsonRpcId(body.id)) {
-    return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request is required.'), 400);
+  if (!isValidJsonRpcMessage(body)) {
+    return json(createMcpJsonRpcError(null, -32600, 'A valid JSON-RPC 2.0 request or MCP notification is required.'), 400);
   }
 
   const requestedProtocol = request.headers.get('mcp-protocol-version');

@@ -9,6 +9,7 @@ import {
   createMcpJsonRpcError,
   createMcpRateLimiter,
   isValidJsonRpcId,
+  isValidJsonRpcMessage,
   normalizeForesightMcpArguments,
 } from '../lib/foresight-mcp.mjs';
 
@@ -83,6 +84,22 @@ test('JSON-RPC ids reject objects, arrays, and non-finite numbers', () => {
   assert.equal(isValidJsonRpcId([]), false);
   assert.equal(isValidJsonRpcId(Number.NaN), false);
   assert.equal(createMcpJsonRpcError(7, -32601, 'Method not found.').error.code, -32601);
+});
+
+test('MCP accepts initialized as a notification without an id and requires ids for requests', () => {
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), true);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized', id: 1 }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'ping', id: 'ping-1' }), true);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'ping' }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0', method: 'tools/list', id: {} }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '1.0', method: 'ping', id: 1 }), false);
+  assert.equal(isValidJsonRpcMessage({ jsonrpc: '2.0' }), false);
+});
+
+test('MCP route uses method-aware JSON-RPC request and notification validation', async () => {
+  const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /isValidJsonRpcMessage\(body\)/);
+  assert.match(route, /status: 202/);
 });
 
 test('MCP category filters match the current Mainnet news catalogue', () => {
