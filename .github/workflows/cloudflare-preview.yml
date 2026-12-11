@@ -185,10 +185,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout the base Wrangler configuration
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
+      - name: Download default-branch Wrangler configuration (SHA-256-safe)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DEFAULT_BRANCH}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Unexpected default branch name."
+            exit 1
+          fi
+          archive="${RUNNER_TEMP}/foresight-default-branch.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/refs/heads/${DEFAULT_BRANCH}" \
+            --output "${archive}"
+          tar -xzf "${archive}" --no-same-owner --strip-components=1 -C "${GITHUB_WORKSPACE}"
+          rm -f "${archive}"
+          test -s wrangler.jsonc
       - name: Delete the closed pull-request Preview
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
