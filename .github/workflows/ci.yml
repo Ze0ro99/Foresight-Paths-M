@@ -232,11 +232,11 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Build Cloudflare Worker Preview artifacts for pull requests
+      - name: Build OpenNext Worker artifacts locally (no Preview deployment)
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         run: npm run build:cloudflare
 
-      - name: Verify Cloudflare Worker Preview artifacts for pull requests
+      - name: Verify local OpenNext Worker artifacts
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         shell: bash
         run: |
@@ -245,3 +245,29 @@ jobs:
           test -d .open-next/assets
           test -s .open-next/assets/_headers
           test "$(find .open-next/assets -type f | wc -l)" -gt 0
+
+      - name: Measure Wrangler Worker bundle without deployment
+        if: github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
+        shell: bash
+        run: |
+          set -euo pipefail
+          log_file="${RUNNER_TEMP}/wrangler-dry-run.log"
+          npx wrangler deploy --outdir .dry-run --dry-run 2>&1 | tee "${log_file}"
+          python - "${log_file}" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          output = Path(sys.argv[1]).read_text(errors="replace")
+          match = re.search(r"Total Upload:\s*([0-9]+(?:\\.[0-9]+)?)\\s*(B|KiB|MiB|GiB)", output)
+          if not match:
+              raise SystemExit("Wrangler dry-run did not report a parseable Total Upload size.")
+          amount = float(match.group(1))
+          unit = match.group(2)
+          multiplier = {"B": 1, "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3}[unit]
+          size = amount * multiplier
+          print(f"Uncompressed Worker bundle: {size / (1024**2):.2f} MiB")
+          limit = 64 * 1024**2
+          if size > limit:
+              raise SystemExit("Worker bundle exceeds Cloudflare's 64 MiB uncompressed limit.")
+          PY
