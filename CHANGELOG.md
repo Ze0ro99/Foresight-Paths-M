@@ -1,3 +1,14 @@
+## [2.0.22] — 2026-12-11
+
+### Added
+- Add global administrative boundary overlays to the OpenFreeMap / OpenMapTiles vector map: enhanced country outlines at world zoom, local administrative subdivisions at closer zooms, and dashed disputed-boundary styling. Keep the classic country-polygon fallback explicitly labelled as Africa-only.
+- Add descriptive Observatory charts for six UTC timestamp buckets, live signal distribution by source and signal domain, plus data-integrity indicators for timestamp and coordinate completeness, recognized provider families and records observed within 24 hours.
+- Add source and model interpretation notes that distinguish current snapshot counts and completeness metrics from historical incident rates, global geographic coverage, provider credibility and calibrated forecast probabilities.
+
+### Validation
+- Add deterministic unit and UI contract tests for boundary-layer configuration, MapLibre source guards, time-bucket aggregation, provider/category distributions and data completeness.
+- Verify exact-head CI, Cloudflare Preview, Vercel build, Cloudflare and Vercel staged Mainnet promotion, stable-domain smoke tests and Hermes MCP read-only production smoke.
+- No database schema or Supabase function changes; no wallet signing, transfers, contract deployment or payment activation.
 ## [2.0.21] — 2026-12-10
 
 ### Added
