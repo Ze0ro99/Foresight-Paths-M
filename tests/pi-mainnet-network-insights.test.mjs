@@ -50,6 +50,15 @@ test('keeps momentum unavailable when rolling-window data is missing', () => {
   assert.equal(result.shortWindowMomentumPct, null);
 });
 
+test('does not infer network pace or cite live windows when aggregate data is absent', () => {
+  const result = buildPiMainnetNetworkInsights({ windows: [], recent: [{ operation_type: 'payment' }] });
+  const monitor = result.recommendations.find((item) => item.title === 'Pi Ledger Velocity Monitor Agent');
+  assert.equal(result.velocity.length, 0);
+  assert.equal(result.shortWindowMomentumPct, null);
+  assert.match(monitor.evidence, /Design-only draft.*deferred/i);
+  assert.match(result.coverage.note, /unavailable.*deferred/i);
+});
+
 test('does not claim a complete archive or enable draft recommendations', () => {
   const result = buildPiMainnetNetworkInsights({ recent: [{ operation_type: 'payment' }] });
   assert.equal(result.coverage.completeHistoricalArchive, false);
