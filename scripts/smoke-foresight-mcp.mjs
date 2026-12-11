@@ -216,7 +216,7 @@ export async function runMcpSmoke({
   const availability = snapshot?.availability;
   if (
     !availability ||
-    availabilityKeys.some((key) => !['available', 'temporarily_unavailable'].includes(availability[key]))
+    availabilityKeys.some((key) => !['available', 'temporarily_unavailable', 'deferred'].includes(availability[key]))
   ) {
     throw new Error('MCP 4D observatory tool omitted its per-source availability status.');
   }
