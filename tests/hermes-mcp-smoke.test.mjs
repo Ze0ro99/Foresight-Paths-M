@@ -204,6 +204,12 @@ test('smoke test rejects a snapshot without core ledger or indexer status', asyn
             schema: 'foresight.neural4d.snapshot.v1',
             safety: { walletSigning: false },
             hermes: { availableToPublicMcp: false },
+            piMainnet: {
+              status: 'unavailable',
+              latestLedgerSequence: 30218941,
+              totalResources: 2,
+              indexerResources: [{ resource: 'operations', status: 'healthy' }, { resource: 'transactions', status: 'healthy' }],
+            },
             partial: true,
             availability: {
               ledger: 'temporarily_unavailable',
