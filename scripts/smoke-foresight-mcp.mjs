@@ -200,7 +200,14 @@ export async function runMcpSmoke({
     !Number.isSafeInteger(totalResources) ||
     totalResources <= 0 ||
     !Array.isArray(piMainnet?.indexerResources) ||
-    piMainnet.indexerResources.length !== totalResources
+    piMainnet.indexerResources.length !== totalResources ||
+    piMainnet.indexerResources.some((resource) =>
+      !resource ||
+      typeof resource.resource !== 'string' ||
+      resource.resource.trim().length === 0 ||
+      typeof resource.status !== 'string' ||
+      resource.status.trim().length === 0
+    )
   ) {
     throw new Error('MCP 4D observatory core Pi ledger/indexer data is empty or malformed.');
   }
