@@ -17,6 +17,8 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
   assert.equal(mainWorker.previews.vars.PI_NETWORK, 'Pi Testnet');
   assert.equal(mainWorker.previews.vars.PI_SANDBOX_MODE, 'true');
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_PI_SANDBOX_MODE, 'true');
+  assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-m.kamelkadah910.workers.dev');
+  assert.doesNotMatch(mainWorker.previews.vars.NEXT_PUBLIC_SITE_URL, /\.invalid$/);
   assert.equal(mainWorker.previews.vars.PI_PAYMENTS_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
   assert.equal(mainWorker.previews.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
