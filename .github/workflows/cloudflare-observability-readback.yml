@@ -1,0 +1,48 @@
+name: Cloudflare Observability Readback (read-only)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'verify/cloudflare-observability-readback-20261211'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read active Worker observability settings without changing them
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account identifier}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token}"
+          endpoint="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts"
+          for worker in foresight-paths-m foresight-paths-mainnet-backup; do
+            response="$(mktemp)"
+            code="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              -H "Accept: application/json" \
+              -o "${response}" -w '%{http_code}' \
+              "${endpoint}/${worker}/settings")"
+            if [[ "${code}" != "200" ]]; then
+              echo "::error::${worker} settings read returned HTTP ${code}; response body withheld."
+              rm -f "${response}"
+              exit 1
+            fi
+            jq -e '.success == true' "${response}" >/dev/null
+            redact="$(jq -r '.result.observability.redact_query_string // "missing"' "${response}")"
+            rm -f "${response}"
+            echo "${worker} redact_query_string=${redact}"
+            if [[ "${redact}" != "true" ]]; then
+              echo "::error::${worker} did not report redact_query_string=true."
+              exit 1
+            fi
+          done
+          echo "Both active Worker settings report query-string redaction enabled. No settings were modified."
