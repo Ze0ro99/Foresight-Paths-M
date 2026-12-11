@@ -191,6 +191,16 @@ export async function runMcpSmoke({
     throw new Error('MCP 4D observatory tool returned an unexpected or unsafe snapshot.');
   }
 
+  const availabilityKeys = ['ledger', 'activityWindows', 'indexerStatus', 'sourceRegistry'];
+  const availability = snapshot?.availability;
+  if (
+    !availability ||
+    availabilityKeys.some((key) => !['available', 'temporarily_unavailable'].includes(availability[key]))
+  ) {
+    throw new Error('MCP 4D observatory tool omitted its per-source availability status.');
+  }
+  const degraded = availabilityKeys.some((key) => availability[key] !== 'available');
+
   return {
     ok: true,
     endpoint: new URL(target).origin + new URL(target).pathname,
@@ -198,6 +208,9 @@ export async function runMcpSmoke({
     server: initializeResult.serverInfo.name,
     toolCount: tools.length,
     observatorySnapshotSchema: snapshot.schema,
+    piMainnetStatus: snapshot.piMainnet?.status || 'unavailable',
+    availability,
+    degraded,
     sourceStatusRecords: data.records.length,
     checkedAt: new Date().toISOString(),
   };
