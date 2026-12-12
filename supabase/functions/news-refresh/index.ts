@@ -43,6 +43,7 @@ const CACHE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const WHO_DON_REFRESH_INTERVAL_SECONDS = 1800;
 const NASA_CNEOS_REFRESH_INTERVAL_SECONDS = 21600;
+const OFFICIAL_SOURCE_TIMEOUT_MS = 10_000;
 const WHO_DON_URL = "https://www.who.int/api/hubs/diseaseoutbreaknews";
 
 function nasaCneosUrl() {
@@ -72,7 +73,7 @@ async function refreshOfficialNewsSource<T extends { id: string }>(
     const response = await fetch(endpoint, {
       headers: { Accept: "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(OFFICIAL_SOURCE_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(sourceKey.toUpperCase().replace(/-/g, "_") + "_UPSTREAM_HTTP_" + response.status);
     const raw = await response.text();
