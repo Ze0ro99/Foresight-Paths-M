@@ -119,5 +119,5 @@ test('normalizes expanded multi-publisher RSS fallback and keeps each publisher 
 test('supplemental WHO and NASA official feeds use a bounded extended fetch timeout', () => {
   const source = readFileSync(new URL('../supabase/functions/news-refresh/index.ts', import.meta.url), 'utf8');
   assert.match(source, /const OFFICIAL_SOURCE_TIMEOUT_MS = 10_000;/);
-  assert.match(source, /signal: AbortSignal\\.timeout\\(OFFICIAL_SOURCE_TIMEOUT_MS\\)/);
+  assert.ok(source.includes('signal: AbortSignal.timeout(OFFICIAL_SOURCE_TIMEOUT_MS),'));
 });
