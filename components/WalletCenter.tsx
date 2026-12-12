@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, ArrowDownLeft, ArrowUpRight, Clock3, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 
