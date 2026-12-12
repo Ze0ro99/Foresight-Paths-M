@@ -33,6 +33,6 @@ test('release notice is mounted on direct portal pages that do not use PortalFra
   ];
   for (const relativePath of directPortals) {
     const page = await readFile(new URL(relativePath, import.meta.url), 'utf8');
-    assert.match(page, /<ReleaseNotice72h locale=\\{locale\\} \\/>/, relativePath);
+    assert.match(page, /<ReleaseNotice72h locale=\{locale\} \/>/, relativePath);
   }
 });
