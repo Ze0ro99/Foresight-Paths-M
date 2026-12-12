@@ -8,6 +8,7 @@ import {
   piPlatformRequest,
   readPiPayment,
   recordPiSubscriptionPaymentIntent,
+  readPiSubscriptionPaymentIntent,
   recordPiSubscriptionNetworkFeeSnapshot,
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
@@ -73,8 +74,13 @@ export async function POST(request: NextRequest) {
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission was not granted. Authenticate again and approve the payments scope.' }, 403);
     }
+    const storedIntent = await readPiSubscriptionPaymentIntent({
+      uid: identity.user.uid,
+      paymentId,
+    });
+    const expectedWalletAddress = storedIntent?.receivingWalletAddress ?? config.walletAddress;
     const payment = await readPiPayment(paymentId, config);
-    const validation = validateMonthlyPayment(payment, identity.user.uid, config.walletAddress);
+    const validation = validateMonthlyPayment(payment, identity.user.uid, expectedWalletAddress);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'This payment is already completed. Refresh your subscription status instead of approving it again.' }, 409);
@@ -84,7 +90,7 @@ export async function POST(request: NextRequest) {
         uid: identity.user.uid,
         paymentId,
         status: 'approved',
-        walletAddress: config.walletAddress,
+        walletAddress: expectedWalletAddress,
         metadata: payment.metadata,
       });
       const networkFeeEstimate = await captureNetworkFeeEstimate(identity.user.uid, paymentId);
@@ -102,7 +108,7 @@ export async function POST(request: NextRequest) {
       uid: identity.user.uid,
       paymentId,
       status: 'approved',
-      walletAddress: config.walletAddress,
+      walletAddress: expectedWalletAddress,
       metadata: payment.metadata,
     });
     const networkFeeEstimate = await captureNetworkFeeEstimate(identity.user.uid, paymentId);
