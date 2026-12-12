@@ -6,7 +6,7 @@ const edge = await readFile(new URL('../supabase/functions/agent-workbench/index
 const ui = await readFile(new URL('../components/AgentMarketplacePanel.tsx', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261212084500_expanded_subscriber_agent_quotas.sql', import.meta.url), 'utf8');
 
-test('subscriber workbench quotas are consistently 100 runs per rolling day and 50 saved profiles', () => {
+test('subscriber workbench quotas are consistently 100 runs per 24-hour account window and 50 saved profiles', () => {
   assert.match(edge, /MAX_AGENT_RUNS_PER_24H = 100/);
   assert.match(edge, /MAX_SAVED_AGENTS_PER_SUBSCRIBER = 50/);
   assert.match(migration, /daily_count <= 100/);
