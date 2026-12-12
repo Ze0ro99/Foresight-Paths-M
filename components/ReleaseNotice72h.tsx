@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { Activity, Bot, MapPinned, Wallet, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
-const STORAGE_KEY = 'foresight-release-notice-2.0.26';
-const DISPLAY_MS = 72 * 60 * 60 * 1000;
+// Fixed campaign deadline prevents stale browser storage from hiding the notice.
+const CAMPAIGN_END_AT = Date.parse('2026-12-15T09:33:00Z');
 
 const COPY: Record<AppLocale, {
   title: string; duration: string; intro: string; gift: string; map: string;
@@ -79,28 +79,9 @@ export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    let hideTimer: number | undefined;
-    try {
-      const now = Date.now();
-      const dismissed = window.localStorage.getItem(STORAGE_KEY + ':dismissed');
-      const firstSeenRaw = window.localStorage.getItem(STORAGE_KEY + ':firstSeen');
-      const firstSeen = Number(firstSeenRaw);
-      const startedAt = Number.isFinite(firstSeen) && firstSeen > 0 ? firstSeen : now;
-      if (!firstSeenRaw || !Number.isFinite(firstSeen) || firstSeen <= 0) {
-        window.localStorage.setItem(STORAGE_KEY + ':firstSeen', String(now));
-      }
-      const remainingMs = Math.max(0, DISPLAY_MS - (now - startedAt));
-      if (dismissed === 'true' || remainingMs === 0) {
-        hideTimer = window.setTimeout(() => setVisible(false), 0);
-      } else {
-        hideTimer = window.setTimeout(() => setVisible(false), remainingMs);
-      }
-    } catch {
-      // Keep the announcement visible when browser storage is unavailable.
-    }
-    return () => {
-      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
-    };
+    const remainingMs = Math.max(0, CAMPAIGN_END_AT - Date.now());
+    const hideTimer = window.setTimeout(() => setVisible(false), remainingMs);
+    return () => window.clearTimeout(hideTimer);
   }, []);
 
   if (!visible) return null;
@@ -136,7 +117,7 @@ export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
           </nav>
           <p className="mt-3 text-[10px] leading-relaxed text-slate-400">{copy.caveat}</p>
         </div>
-        <button type="button" aria-label={copy.dismiss} onClick={() => { try { window.localStorage.setItem(STORAGE_KEY + ':dismissed', 'true'); } catch {} setVisible(false); }} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X size={18} /></button>
+        <button type="button" aria-label={copy.dismiss} onClick={() => setVisible(false)} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X size={18} /></button>
       </div>
     </aside>
   );
