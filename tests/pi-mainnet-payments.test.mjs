@@ -145,11 +145,12 @@ test('approved Mainnet payments keep their original receiving wallet across a wa
   assert.match(requestedUrl, /pi_subscription_payment_intents/);
   assert.match(requestedUrl, /payment_id=eq\.payment-12345678/);
   assert.match(requestedUrl, /owner_pi_uid=eq\.pi-user-123/);
-  assert.deepEqual(validateMonthlyPayment(validPayment, 'pi-user-123', currentWallet), {
+  const previouslyApprovedPayment = { ...validPayment, to_address: originalRecipient };
+  assert.deepEqual(validateMonthlyPayment(previouslyApprovedPayment, 'pi-user-123', currentWallet), {
     ok: false,
     error: 'The payment was sent to a wallet that is not configured for this app.',
   });
-  assert.deepEqual(validateMonthlyPayment({ ...validPayment, to_address: originalRecipient }, 'pi-user-123', intent.receivingWalletAddress), {
+  assert.deepEqual(validateMonthlyPayment(previouslyApprovedPayment, 'pi-user-123', intent.receivingWalletAddress), {
     ok: true,
     error: null,
   });
