@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
+import { initializePiSdk } from '@/lib/pi-sdk-client';
+
+type PiWalletAddressAuth = {
+  authenticate: (
+    scopes: string[],
+    onIncompletePaymentFound: (payment: unknown) => void,
+  ) => Promise<{ accessToken: string; user?: { uid?: string; username?: string; wallet_address?: string } }>;
+};
 
 type WalletData = {
   ok: boolean;
@@ -37,6 +45,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     premium: 'Premium access', active: 'Active', inactive: 'Not active', expires: 'Expires',
     controls: 'Safety controls', noSigning: 'Wallet signing: disabled', noTransfers: 'Transfers and withdrawals: disabled', noSettlement: 'PFO marketplace settlement: disabled',
     accountNotCreated: 'No internal balance row exists yet; balances below are shown as zero and no account was created by this read.',
+    connectPiWallet: 'Connect Pi Wallet address', disconnectPiWallet: 'Hide address', walletAddress: 'Your Pi public address', walletAddressUnavailable: 'Pi did not return a wallet address. Check your Pi Browser wallet setup and try again.', walletAddressError: 'Could not connect the Pi wallet address.', walletAddressConsent: 'This asks Pi Browser for your public wallet address only. The address stays in this page session and is not saved by Foresight.',
   },
   ar: {
     title: 'محفظة Foresight', subtitle: 'أرصدة حساب التطبيق الخاص بك، ودفتر المكافآت الداخلي، وإيصالات اشتراكات Pi.',
@@ -51,6 +60,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     premium: 'صلاحية Premium', active: 'نشط', inactive: 'غير نشط', expires: 'ينتهي',
     controls: 'ضوابط الأمان', noSigning: 'توقيع المحفظة: معطّل', noTransfers: 'التحويل والسحب: معطّلان', noSettlement: 'تسوية سوق PFO: معطّلة',
     accountNotCreated: 'لا يوجد صف رصيد داخلي لهذا الحساب حتى الآن؛ تُعرض الأرصدة بصفر ولم تُنشأ محفظة أو بيانات جديدة.',
+    connectPiWallet: 'ربط عنوان محفظة Pi', disconnectPiWallet: 'إخفاء العنوان', walletAddress: 'عنوان Pi العام', walletAddressUnavailable: 'لم يُرجع Pi عنوان محفظة. تحقق من إعداد محفظتك في Pi Browser ثم أعد المحاولة.', walletAddressError: 'تعذر ربط عنوان محفظة Pi.', walletAddressConsent: 'يطلب هذا الإجراء عنوان محفظتك العام فقط عبر Pi Browser. يبقى العنوان في جلسة الصفحة ولا تحفظه Foresight.',
   },
   fr: {
     title: 'Portefeuille Foresight', subtitle: 'Soldes privés du compte, comptabilité des récompenses internes et reçus d’abonnement Pi.',
@@ -64,6 +74,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     premium: 'Accès Premium', active: 'Actif', inactive: 'Inactif', expires: 'Expire',
     controls: 'Contrôles de sécurité', noSigning: 'Signature du portefeuille : désactivée', noTransfers: 'Transferts et retraits : désactivés', noSettlement: 'Règlement du marché PFO : désactivé',
     accountNotCreated: 'Aucune ligne de solde interne; les soldes affichés sont nuls et aucune donnée n’a été créée.',
+    connectPiWallet: 'Connecter l’adresse Pi', disconnectPiWallet: 'Masquer l’adresse', walletAddress: 'Adresse publique Pi', walletAddressUnavailable: 'Pi n’a pas fourni d’adresse de portefeuille. Vérifiez Pi Browser puis réessayez.', walletAddressError: 'Impossible de connecter l’adresse Pi.', walletAddressConsent: 'Cette action demande uniquement votre adresse publique dans Pi Browser. Elle reste dans cette session et Foresight ne l’enregistre pas.',
   },
   id: {
     title: 'Dompet Foresight', subtitle: 'Saldo akun privat, pencatatan hadiah internal, dan tanda terima langganan Pi.',
@@ -77,6 +88,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     premium: 'Akses Premium', active: 'Aktif', inactive: 'Tidak aktif', expires: 'Kedaluwarsa',
     controls: 'Kontrol keamanan', noSigning: 'Penandatanganan dompet: nonaktif', noTransfers: 'Transfer dan penarikan: nonaktif', noSettlement: 'Penyelesaian pasar PFO: nonaktif',
     accountNotCreated: 'Belum ada baris saldo internal; saldo ditampilkan nol dan tidak ada akun baru dibuat.',
+    connectPiWallet: 'Hubungkan alamat Pi Wallet', disconnectPiWallet: 'Sembunyikan alamat', walletAddress: 'Alamat publik Pi', walletAddressUnavailable: 'Pi tidak memberikan alamat dompet. Periksa Pi Browser lalu coba lagi.', walletAddressError: 'Alamat Pi Wallet tidak dapat dihubungkan.', walletAddressConsent: 'Tindakan ini hanya meminta alamat publik melalui Pi Browser. Alamat disimpan di sesi halaman ini dan tidak disimpan oleh Foresight.',
   },
   vi: {
     title: 'Ví Foresight', subtitle: 'Số dư tài khoản riêng, sổ thưởng nội bộ và biên nhận đăng ký Pi.',
@@ -90,6 +102,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     premium: 'Quyền Premium', active: 'Đang hoạt động', inactive: 'Không hoạt động', expires: 'Hết hạn',
     controls: 'Kiểm soát an toàn', noSigning: 'Ký ví: đã tắt', noTransfers: 'Chuyển và rút: đã tắt', noSettlement: 'Thanh toán thị trường PFO: đã tắt',
     accountNotCreated: 'Chưa có dòng số dư nội bộ; số dư hiển thị bằng không và không tạo dữ liệu mới.',
+    connectPiWallet: 'Kết nối địa chỉ Pi Wallet', disconnectPiWallet: 'Ẩn địa chỉ', walletAddress: 'Địa chỉ Pi công khai', walletAddressUnavailable: 'Pi không trả về địa chỉ ví. Hãy kiểm tra Pi Browser rồi thử lại.', walletAddressError: 'Không thể kết nối địa chỉ Pi Wallet.', walletAddressConsent: 'Thao tác này chỉ yêu cầu địa chỉ công khai qua Pi Browser. Địa chỉ chỉ tồn tại trong phiên trang và Foresight không lưu lại.',
   },
 };
 
@@ -111,6 +124,9 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [piWalletAddress, setPiWalletAddress] = useState('');
+  const [walletAddressBusy, setWalletAddressBusy] = useState(false);
+  const [walletAddressError, setWalletAddressError] = useState('');
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -149,6 +165,38 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       window.removeEventListener('foresight:analysis-history-updated', onSession);
     };
   }, [refresh]);
+
+  async function connectPiWalletAddress() {
+    setWalletAddressBusy(true);
+    setWalletAddressError('');
+    try {
+      if (!window.Pi) throw new Error(copy.walletAddressUnavailable);
+      await initializePiSdk();
+      const pi = window.Pi as unknown as PiWalletAddressAuth;
+      const auth = await pi.authenticate(['username', 'wallet_address'], () => {});
+      const address = auth.user?.wallet_address?.trim() || '';
+      if (!address || address.length > 128) throw new Error(copy.walletAddressUnavailable);
+
+      const sessionResponse = await fetch('/api/pi/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken: auth.accessToken }),
+        cache: 'no-store',
+      });
+      const sessionPayload = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
+      if (!sessionResponse.ok || sessionPayload.authenticated !== true) {
+        throw new Error(copy.walletAddressError);
+      }
+      setPiWalletAddress(address);
+      window.dispatchEvent(new Event('foresight:analysis-history-updated'));
+      await refresh();
+    } catch (reason) {
+      setWalletAddressError(reason instanceof Error ? reason.message : copy.walletAddressError);
+    } finally {
+      setWalletAddressBusy(false);
+    }
+  }
 
   const wallet = payload?.wallet;
   const ledger = payload?.ledger || [];
@@ -197,6 +245,22 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
             {!wallet.accountExists && <p className="mt-3 rounded-lg border border-white/10 p-3 text-xs text-slate-400">{copy.accountNotCreated}</p>}
             <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3 text-xs leading-6 text-amber-100">{copy.internal}</p>
             <p className="mt-2 rounded-lg border border-white/10 bg-white/[0.025] p-3 text-xs leading-6 text-slate-300"><ShieldCheck className="mr-2 inline h-4 w-4 text-cyan-200" aria-hidden="true" />{copy.custody}</p>
+            <article className="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.025] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-cyan-100">{copy.walletAddress}</p>
+                  <p className="mt-1 text-[10px] leading-5 text-slate-400">{copy.walletAddressConsent}</p>
+                </div>
+                <button type="button" onClick={() => {
+                  if (piWalletAddress) setPiWalletAddress('');
+                  else void connectPiWalletAddress();
+                }} disabled={walletAddressBusy} className="rounded-lg border border-cyan-300/25 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-50">
+                  {walletAddressBusy ? copy.loading : piWalletAddress ? copy.disconnectPiWallet : copy.connectPiWallet}
+                </button>
+              </div>
+              {piWalletAddress && <p className="mt-3 break-all rounded-lg bg-black/30 p-3 font-mono text-xs text-white">{piWalletAddress}</p>}
+              {walletAddressError && <p role="alert" className="mt-2 text-xs text-amber-200">{walletAddressError}</p>}
+            </article>
 
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <article className="rounded-xl border border-white/10 bg-black/20 p-4">
