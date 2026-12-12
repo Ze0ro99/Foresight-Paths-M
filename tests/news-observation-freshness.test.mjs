@@ -24,6 +24,8 @@ test('freshness uses the newest validated article observation, not the response 
   assert.equal(result.latestObservedAtUtc, new Date(NOW - 5 * 60 * 1000).toISOString());
   assert.equal(result.observationAgeSeconds, 300);
   assert.equal(result.observationFreshness, 'fresh');
+  assert.equal(result.source, 'Cached source feed');
+  assert.match(result.note, /shared refresh interval prevented a new upstream request/);
 });
 
 test('cached observations between 15 and 60 minutes are marked as aging', () => {
@@ -72,4 +74,20 @@ test('freshness uses the newest observation across the validated article list', 
   }, NOW);
   assert.equal(result.latestObservedAtUtc, new Date(NOW - 2 * 60 * 1000).toISOString());
   assert.equal(result.observationFreshness, 'fresh');
+});
+
+test('a persisted fresh GDELT response keeps its primary source attribution', () => {
+  const result = normalizeNewsRefreshPayload({
+    fetchedAtUtc: new Date(NOW).toISOString(),
+    status: 'ok',
+    persistence: 'persisted:1',
+    articles: [{
+      title: 'Fresh GDELT observation',
+      url: 'https://news.example.org/fresh-gdelt',
+      category: 'science',
+      observedAt: new Date(NOW - 30 * 1000).toISOString(),
+    }],
+  }, NOW);
+  assert.equal(result.source, 'GDELT DOC 2.0');
+  assert.equal(result.persistence, 'persisted:1');
 });
