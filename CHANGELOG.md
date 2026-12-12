@@ -1,3 +1,22 @@
+## [2.0.25] — 2026-12-12
+
+### Added
+- Add a private Foresight Wallet portal with Pi-session verification, read-only internal PFO/FPO balances, accounting-ledger history, completed Pi subscription receipts, and Premium entitlement status. Wallet data is queried server-side using the private Supabase key and scoped to the authenticated Pi UID.
+- Add an opt-in Pi public wallet-address connection using the Pi Browser `wallet_address` scope. The address remains in page memory only and is not stored by Foresight.
+- Expose all eight database-approved Mainnet read-only agent prototypes in the marketplace UI, including financial-distress media triage, global news topic coverage and source freshness audit. Keep market-risk forecasting hidden until a licensed market-data connector exists.
+- Increase server-enforced Premium workbench capacity to 100 read-only simulation runs per 24-hour account window, with a 10-second minimum interval, and up to 50 saved agent profiles. The limits are checked after the private Pi/Hermes entitlement gate and reported back to the subscriber UI.
+- Keep MapLibre as the default intelligence-map renderer and add a regression contract for the production map and Command Center 4D Neural Engine mount.
+
+### Safety and limits
+- Agent execution remains a Pioneer-triggered read-only simulation. External actions, autonomous execution, wallet signing, outgoing Pi transfers, withdrawals, on-chain PFO minting and marketplace PFO settlement remain disabled.
+- PFO/FPO wallet values remain internal application accounting units, not Pi balances or transferable on-chain tokens. No balances or ledger rows are seeded or modified.
+- The Pi wallet-address link is opt-in and session-only. No seed phrase/private key is collected, stored, or exposed; no transaction submission is implemented.
+- No Supabase subscription ledger, payment record, user wallet row or existing Pioneer data is modified by this release.
+
+### Validation
+- Exact-head Mainnet CI covers dependency audit, lint, unit/contract tests, TypeScript, Supabase Edge Function validation and production build.
+- Cloudflare Preview and staged Mainnet deployment must pass the standard smoke tests before promotion; GitHub Release publication remains gated on Vercel Production promotion and canonical-domain smoke tests.
+
 ## [2.0.24] — 2026-12-12
 
 ### Improved
