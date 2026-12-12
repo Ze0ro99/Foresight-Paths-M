@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
+const publicOverviewMigration = readFileSync(new URL('../supabase/migrations/20261212130000_pi_mainnet_public_24h_overview.sql', import.meta.url), 'utf8');
 
 test('fresh indexer status bypasses the data cache while aggregate totals use a five-minute cache', () => {
   assert.match(route, /cacheSeconds === null[\s\S]*?cache: 'no-store'/);
@@ -36,4 +37,15 @@ test('observatory reads a bounded 24-hour overview while keeping expensive short
   assert.match(route, /transactions_24h: aggregate\?\.transactions_24h \?\? null/);
   assert.match(route, /operations_24h: aggregate\?\.operations_24h \?\? null/);
   assert.match(route, /native_payment_volume_24h: aggregate\?\.native_payment_volume_24h \?\? null/);
+});
+
+test('public overview migration limits the invoker view to already-public chain tables', () => {
+  assert.match(publicOverviewMigration, /create or replace view public\\.pi_chain_public_24h_overview/);
+  assert.match(publicOverviewMigration, /with \\(security_invoker = true\\)/);
+  for (const table of ['pi_chain_transactions', 'pi_chain_operations', 'pi_chain_ledgers']) {
+    assert.match(publicOverviewMigration, new RegExp('public\\\\.' + table));
+  }
+  assert.doesNotMatch(publicOverviewMigration, /pi_chain_sync_state/);
+  assert.match(publicOverviewMigration, /revoke all on table public\\.pi_chain_public_24h_overview from public, anon, authenticated, service_role/);
+  assert.match(publicOverviewMigration, /grant select on table public\\.pi_chain_public_24h_overview to anon, authenticated, service_role/);
 });
