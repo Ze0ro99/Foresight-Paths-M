@@ -5,11 +5,12 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../components/ReleaseNotice72h.tsx', import.meta.url), 'utf8');
 const portalFrame = await readFile(new URL('../components/PortalFrame.tsx', import.meta.url), 'utf8');
 
-test('release notice schedules automatic dismissal at the remaining 72-hour deadline', () => {
-  assert.match(source, /const DISPLAY_MS = 72 \* 60 \* 60 \* 1000/);
-  assert.match(source, /const remainingMs = Math\.max\(0, DISPLAY_MS - \(now - startedAt\)\)/);
+test('release notice is visible until the fixed 72-hour campaign deadline', () => {
+  assert.match(source, /const CAMPAIGN_END_AT = Date\.parse\('2026-12-15T09:33:00Z'\)/);
+  assert.match(source, /const remainingMs = CAMPAIGN_END_AT - Date\.now\(\)/);
   assert.match(source, /window\.setTimeout\(\(\) => setVisible\(false\), remainingMs\)/);
   assert.match(source, /window\.clearTimeout\(hideTimer\)/);
+  assert.doesNotMatch(source, /localStorage|getItem\(|setItem\(/);
 });
 
 test('release notice is versioned for the recovery campaign and shown on shared portals', () => {
