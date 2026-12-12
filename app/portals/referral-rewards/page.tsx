@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { CheckCircle2, Copy, Gift, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
+import ReleaseNotice72h from '@/components/ReleaseNotice72h';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 
 type Reward = {
@@ -119,6 +120,7 @@ export default function ReferralRewardsPage() {
   return (
     <main className="min-h-screen bg-[#07070B] text-white">
       <GatewayNavigation locale={locale} />
+      <ReleaseNotice72h locale={locale} />
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir={ar ? 'rtl' : 'ltr'}>
         <header className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>

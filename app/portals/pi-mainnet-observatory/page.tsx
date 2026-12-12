@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, Bot, Code2, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
+import ReleaseNotice72h from '@/components/ReleaseNotice72h';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
@@ -129,6 +130,7 @@ export default function PiMainnetObservatoryPage() {
 
   return <main className="min-h-screen bg-[#07070B] text-white">
     <GatewayNavigation locale={locale} />
+      <ReleaseNotice72h locale={locale} />
     <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200"><Blocks className="h-4 w-4" /> Pi Network · Mainnet</div>

@@ -23,3 +23,16 @@ test('release notice is versioned for the recovery campaign and shown on shared 
   assert.match(source, /\/portals\/agent-marketplace/);
   assert.match(source, /\/portals\/wallet/);
 });
+
+test('release notice is mounted on direct portal pages that do not use PortalFrame', async () => {
+  const directPortals = [
+    '../app/portals/command-center/page.tsx',
+    '../app/portals/wallet/page.tsx',
+    '../app/portals/referral-rewards/page.tsx',
+    '../app/portals/pi-mainnet-observatory/page.tsx',
+  ];
+  for (const relativePath of directPortals) {
+    const page = await readFile(new URL(relativePath, import.meta.url), 'utf8');
+    assert.match(page, /<ReleaseNotice72h locale=\{locale\} \/>/, relativePath);
+  }
+});
