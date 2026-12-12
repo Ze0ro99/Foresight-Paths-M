@@ -43,13 +43,18 @@ type RentalPreview = {
 };
 type Proposal = { id: string; kind: 'agent' | 'smart_contract' | 'subscription'; title: string; summary: string; risk_label: string; status: string; created_at: string; votesFor: number; votesAgainst: number; myVote: 'for' | 'against' | null };
 type AgentRunResult = { run: { id: string; run_status: string; execution_mode: string; created_at: string }; result: { status?: string; summary?: string; findings?: Array<{ title?: string; summary?: string; description?: string }>; riskScore?: number | null; forecast?: unknown } };
+type WorkbenchQuota = {
+  savedAgents: { used: number; limit: number; remaining: number };
+  dailyRuns: { used: number; limit: number; remaining: number; cooldownUntil: string | null };
+  minimumIntervalSeconds: number;
+};
 
 const RUN_COPY: Record<AppLocale, Record<string, string>> = {
-  en: { title: 'Agent test bench', run: 'Run safe test', choose: 'Select an agent to test', safety: 'Read-only simulation. No external actions, signing, payments, or transfers.', empty: 'Create an approved agent first.', result: 'Latest test result', status: 'Status', findings: 'Findings', risk: 'Risk score', unavailable: 'Unavailable' },
-  ar: { title: 'مختبر اختبار الوكلاء', run: 'تشغيل اختبار آمن', choose: 'اختر وكيلاً للاختبار', safety: 'محاكاة للقراءة فقط. لا إجراءات خارجية أو توقيع أو دفع أو تحويل.', empty: 'أنشئ وكيلاً معتمداً أولاً.', result: 'أحدث نتيجة اختبار', status: 'الحالة', findings: 'النتائج', risk: 'درجة المخاطر', unavailable: 'غير متاح' },
-  fr: { title: 'Banc de test des agents', run: 'Lancer un test sûr', choose: 'Choisir un agent à tester', safety: 'Simulation en lecture seule. Aucune action externe, signature, paiement ou transfert.', empty: 'Créez d’abord un agent approuvé.', result: 'Dernier résultat', status: 'État', findings: 'Constats', risk: 'Score de risque', unavailable: 'Indisponible' },
-  id: { title: 'Meja uji agen', run: 'Jalankan uji aman', choose: 'Pilih agen untuk diuji', safety: 'Simulasi hanya-baca. Tidak ada tindakan eksternal, penandatanganan, pembayaran, atau transfer.', empty: 'Buat agen yang disetujui terlebih dahulu.', result: 'Hasil uji terbaru', status: 'Status', findings: 'Temuan', risk: 'Skor risiko', unavailable: 'Tidak tersedia' },
-  vi: { title: 'Bàn thử nghiệm tác nhân', run: 'Chạy kiểm tra an toàn', choose: 'Chọn tác nhân để kiểm tra', safety: 'Mô phỏng chỉ đọc. Không có hành động bên ngoài, ký, thanh toán hoặc chuyển tiền.', empty: 'Hãy tạo tác nhân được duyệt trước.', result: 'Kết quả kiểm tra gần nhất', status: 'Trạng thái', findings: 'Phát hiện', risk: 'Điểm rủi ro', unavailable: 'Không khả dụng' },
+  en: { title: 'Agent test bench', run: 'Run safe test', choose: 'Select an agent to test', safety: 'Read-only simulation. No external actions, signing, payments, or transfers.', empty: 'Create an approved agent first.', result: 'Latest test result', status: 'Status', findings: 'Findings', risk: 'Risk score', unavailable: 'Unavailable', quota: 'Premium usage allowance', daily: 'Runs per 24-hour account window', saved: 'Saved agent profiles', remaining: 'remaining', cooldown: 'Next run available' },
+  ar: { title: 'مختبر اختبار الوكلاء', run: 'تشغيل اختبار آمن', choose: 'اختر وكيلاً للاختبار', safety: 'محاكاة للقراءة فقط. لا إجراءات خارجية أو توقيع أو دفع أو تحويل.', empty: 'أنشئ وكيلاً معتمداً أولاً.', result: 'أحدث نتيجة اختبار', status: 'الحالة', findings: 'النتائج', risk: 'درجة المخاطر', unavailable: 'غير متاح', quota: 'حدود استخدام Premium', daily: 'التشغيلات خلال نافذة 24 ساعة', saved: 'ملفات الوكلاء المحفوظة', remaining: 'متبقية', cooldown: 'موعد التشغيل التالي' },
+  fr: { title: 'Banc de test des agents', run: 'Lancer un test sûr', choose: 'Choisir un agent à tester', safety: 'Simulation en lecture seule. Aucune action externe, signature, paiement ou transfert.', empty: 'Créez d’abord un agent approuvé.', result: 'Dernier résultat', status: 'État', findings: 'Constats', risk: 'Score de risque', unavailable: 'Indisponible', quota: 'Quota Premium', daily: 'Exécutions par fenêtre de 24 heures', saved: 'Profils d’agents enregistrés', remaining: 'restantes', cooldown: 'Prochaine exécution' },
+  id: { title: 'Meja uji agen', run: 'Jalankan uji aman', choose: 'Pilih agen untuk diuji', safety: 'Simulasi hanya-baca. Tidak ada tindakan eksternal, penandatanganan, pembayaran, atau transfer.', empty: 'Buat agen yang disetujui terlebih dahulu.', result: 'Hasil uji terbaru', status: 'Status', findings: 'Temuan', risk: 'Skor risiko', unavailable: 'Tidak tersedia', quota: 'Kuota Premium', daily: 'Jalankan per jendela 24 jam', saved: 'Profil agen tersimpan', remaining: 'tersisa', cooldown: 'Jalankan berikutnya' },
+  vi: { title: 'Bàn thử nghiệm tác nhân', run: 'Chạy kiểm tra an toàn', choose: 'Chọn tác nhân để kiểm tra', safety: 'Mô phỏng chỉ đọc. Không có hành động bên ngoài, ký, thanh toán hoặc chuyển tiền.', empty: 'Hãy tạo tác nhân được duyệt trước.', result: 'Kết quả kiểm tra gần nhất', status: 'Trạng thái', findings: 'Phát hiện', risk: 'Điểm rủi ro', unavailable: 'Không khả dụng', quota: 'Hạn mức Premium', daily: 'Lượt chạy trong cửa sổ 24 giờ', saved: 'Hồ sơ tác nhân đã lưu', remaining: 'còn lại', cooldown: 'Lượt chạy tiếp theo' },
 };
 function runText(locale: AppLocale, key: string) { return RUN_COPY[locale]?.[key] ?? RUN_COPY.en[key] ?? key; }
 
@@ -68,16 +73,23 @@ const CATEGORY: Record<string, string> = {
 };
 const MANIFESTS: Record<string, Record<string, unknown>> = {
   'cyber-threat-watch': { execution_mode: 'read_only', capabilities: ['read_cisa_kev', 'report_generation'], input_types: ['topic', 'region'], output_types: ['plain_report', 'recommendations'], data_sources: ['CISA_KEV'] },
-  'global-disaster-watch': { execution_mode: 'read_only', capabilities: ['read_hazards', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'map_signals'], data_sources: ['USGS', 'NASA_EONET'] },
-  'news-source-verifier': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'public_url'], output_types: ['plain_report', 'source_list'], data_sources: ['GDELT_DOC'] },
+  'global-disaster-watch': { execution_mode: 'read_only', capabilities: ['read_hazards', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'map_signals'], data_sources: ['USGS', 'NASA_EONET', 'GDACS'] },
+  'news-source-verifier': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'public_url'], output_types: ['plain_report', 'source_list'], data_sources: ['GDELT_DOC', 'MULTI_PUBLISHER_RSS'] },
   'public-health-watch': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'source_list', 'recommendations'], data_sources: ['WHO_DON'] },
   'space-anomaly-observer': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'time_window'], output_types: ['plain_report', 'source_list', 'map_signals'], data_sources: ['NASA_CNEOS_FIREBALLS'] },
+  'financial-distress-watch': { execution_mode: 'read_only', capabilities: ['read_news', 'report_generation'], input_types: ['topic', 'sector', 'time_window'], output_types: ['plain_report', 'source_list', 'research_recommendations'], data_sources: ['GDELT_DOC', 'MULTI_PUBLISHER_RSS'] },
+  'global-news-trend-watch': { execution_mode: 'read_only', capabilities: ['read_news', 'topic_grouping', 'report_generation'], input_types: ['topic', 'region', 'time_window'], output_types: ['plain_report', 'topic_coverage', 'source_list'], data_sources: ['GDELT_DOC', 'MULTI_PUBLISHER_RSS'] },
+  'source-freshness-auditor': { execution_mode: 'read_only', capabilities: ['read_source_registry', 'freshness_audit', 'report_generation'], input_types: ['source_family', 'time_window'], output_types: ['plain_report', 'source_freshness', 'recommendations'], data_sources: ['SOURCE_REGISTRY'] },
 };
 const CATEGORY_BY_TEMPLATE: Record<string, string> = {
-  'cyber-threat-watch': 'cybersecurity', 'global-disaster-watch': 'global_intelligence',
+  'cyber-threat-watch': 'cybersecurity',
+  'global-disaster-watch': 'global_intelligence',
   'news-source-verifier': 'research',
   'public-health-watch': 'global_intelligence',
   'space-anomaly-observer': 'research',
+  'financial-distress-watch': 'market_research',
+  'global-news-trend-watch': 'global_intelligence',
+  'source-freshness-auditor': 'research',
 };
 const COPY: Record<string, [string, string]> = {
   title: ['سوق الوكلاء', 'Agent marketplace'],
@@ -165,6 +177,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [rentalReceipts, setRentalReceipts] = useState<RentalReceipt[]>([]);
   const [rentalPreviews, setRentalPreviews] = useState<Record<string, RentalPreview>>({});
   const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
+  const [quota, setQuota] = useState<WorkbenchQuota | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [proposalKind, setProposalKind] = useState<Proposal['kind']>('agent');
   const [proposalTitle, setProposalTitle] = useState('');
@@ -203,6 +216,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         call(accessToken, 'marketplace_my_listings'),
       ]);
       setTemplates(boot.templates || []);
+      setQuota(boot.limits || null);
       setProposals(boot.proposals || []);
       setAgents(boot.agents || []);
       setListings(market.listings || []);
@@ -360,6 +374,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     try {
       const result = await call(token, 'run_agent', { agentId, locale });
       setRunResult(result as AgentRunResult);
+      if (result.limits) setQuota(result.limits as WorkbenchQuota);
       setNotice(t('simulationNotice', locale));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Agent test failed.');
@@ -690,6 +705,19 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
           <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
             <div className="mb-2 flex items-center gap-2"><Bot className="h-4 w-4 text-cyan-200" /><h3 className="text-sm font-bold text-white">{runText(locale, 'title')}</h3></div>
+            {quota && <div className="mb-3 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg border border-white/10 bg-black/25 p-2.5">
+                <p className="text-[10px] text-slate-400">{runText(locale, 'daily')}</p>
+                <p className="mt-1 text-sm font-semibold text-white tabular-nums">{quota.dailyRuns.used}/{quota.dailyRuns.limit}</p>
+                <p className="text-[10px] text-cyan-100/75">{quota.dailyRuns.remaining} {runText(locale, 'remaining')}</p>
+                {quota.dailyRuns.cooldownUntil && <p className="mt-1 text-[10px] text-slate-500">{runText(locale, 'cooldown')}: {new Date(quota.dailyRuns.cooldownUntil).toLocaleTimeString(locale)}</p>}
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/25 p-2.5">
+                <p className="text-[10px] text-slate-400">{runText(locale, 'saved')}</p>
+                <p className="mt-1 text-sm font-semibold text-white tabular-nums">{quota.savedAgents.used}/{quota.savedAgents.limit}</p>
+                <p className="text-[10px] text-cyan-100/75">{quota.savedAgents.remaining} {runText(locale, 'remaining')}</p>
+              </div>
+            </div>}
             <label className="mb-2 block text-xs text-slate-300">{runText(locale, 'choose')}</label>
             <select value={agentId} onChange={(event) => { setAgentId(event.target.value); setRunResult(null); }} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
               {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}

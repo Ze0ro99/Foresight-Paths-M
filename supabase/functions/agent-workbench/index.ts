@@ -83,8 +83,39 @@ async function getVotes(admin: any, proposalIds: string[], uid: string) {
   return { counts, myVotes };
 }
 
+const MAX_SAVED_AGENTS_PER_SUBSCRIBER = 50;
+const MAX_AGENT_RUNS_PER_24H = 100;
+
+function buildSubscriberWorkbenchLimits(savedAgentCount: number, runLimit: any) {
+  const now = Date.now();
+  const windowStartedAt = typeof runLimit?.daily_window_started_at === "string"
+    ? Date.parse(runLimit.daily_window_started_at)
+    : Number.NaN;
+  const windowActive = Number.isFinite(windowStartedAt) && windowStartedAt > now - 24 * 60 * 60 * 1000;
+  const usedRuns = windowActive ? Math.max(0, Math.min(MAX_AGENT_RUNS_PER_24H, Number(runLimit?.daily_count) || 0)) : 0;
+  const nextAllowedAtMs = typeof runLimit?.next_allowed_at === "string"
+    ? Date.parse(runLimit.next_allowed_at)
+    : Number.NaN;
+  return {
+    savedAgents: {
+      used: Math.max(0, savedAgentCount),
+      limit: MAX_SAVED_AGENTS_PER_SUBSCRIBER,
+      remaining: Math.max(0, MAX_SAVED_AGENTS_PER_SUBSCRIBER - savedAgentCount),
+    },
+    dailyRuns: {
+      used: usedRuns,
+      limit: MAX_AGENT_RUNS_PER_24H,
+      remaining: MAX_AGENT_RUNS_PER_24H - usedRuns,
+      cooldownUntil: Number.isFinite(nextAllowedAtMs) && nextAllowedAtMs > now
+        ? new Date(nextAllowedAtMs).toISOString()
+        : null,
+    },
+    minimumIntervalSeconds: 10,
+  };
+}
+
 async function bootstrap(admin: any, uid: string, username: string | null) {
-  const [templatesResult, agentsResult, runsResult, proposalsResult, subscriptionsResult] = await Promise.all([
+  const [templatesResult, agentsResult, runsResult, proposalsResult, subscriptionsResult, savedAgentCountResult, runLimitResult] = await Promise.all([
     admin.from("agent_templates")
       .select("template_key,name,description,category,capability_level,requires_external_credentials,safety_notes,mainnet_enabled")
       .order("category", { ascending: true }),
@@ -92,7 +123,7 @@ async function bootstrap(admin: any, uid: string, username: string | null) {
       .select("id,template_key,name,mission,status,created_at")
       .eq("owner_pi_uid", uid)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(MAX_SAVED_AGENTS_PER_SUBSCRIBER),
     admin.from("agent_runs")
       .select("id,agent_id,run_status,execution_mode,result,created_at")
       .eq("owner_pi_uid", uid)
@@ -107,8 +138,15 @@ async function bootstrap(admin: any, uid: string, username: string | null) {
       .eq("owner_pi_uid", uid)
       .order("created_at", { ascending: false })
       .limit(10),
+    admin.from("user_agents")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_pi_uid", uid),
+    admin.from("agent_run_limits")
+      .select("daily_count,daily_window_started_at,next_allowed_at")
+      .eq("owner_pi_uid", uid)
+      .maybeSingle(),
   ]);
-  if ([templatesResult, agentsResult, runsResult, proposalsResult, subscriptionsResult].some((item) => item.error)) {
+  if ([templatesResult, agentsResult, runsResult, proposalsResult, subscriptionsResult, savedAgentCountResult, runLimitResult].some((item) => item.error)) {
     throw new Error("workbench_bootstrap_read_failed");
   }
 
@@ -133,11 +171,12 @@ async function bootstrap(admin: any, uid: string, username: string | null) {
     recentRuns: runsResult.data || [],
     proposals,
     subscriptionPreviews: subscriptionsResult.data || [],
+    limits: buildSubscriberWorkbenchLimits(savedAgentCountResult.count ?? (agentsResult.data || []).length, runLimitResult.data),
     safety: {
       mode: "simulation",
       payments: "disabled",
       entitlements: "server_verified",
-      mainnet: "disabled",
+      mainnet: "read_only_simulation",
       externalActions: "disabled",
     },
   });
@@ -158,7 +197,7 @@ async function createAgent(admin: any, uid: string, body: Record<string, unknown
   if (templateResult.error || countResult.error) return json({ ok: false, error: "Agent catalogue is temporarily unavailable." }, 503);
   if (!templateResult.data) return json({ ok: false, error: "This agent template is not available." }, 404);
   if (!isMainnetReadOnlyAgentTemplate(templateResult.data)) return json({ ok: false, error: "This template is not enabled for the Mainnet read-only workbench." }, 403);
-  if ((countResult.count ?? 0) >= 20) return json({ ok: false, error: "The test workspace allows up to 20 saved agents per account." }, 429);
+  if ((countResult.count ?? 0) >= MAX_SAVED_AGENTS_PER_SUBSCRIBER) return json({ ok: false, error: "The subscriber workspace allows up to 50 saved agents per account." }, 429);
 
   const { data, error } = await admin.from("user_agents").insert({
     owner_pi_uid: uid,
@@ -505,12 +544,21 @@ async function runAgent(admin: any, uid: string, body: Record<string, unknown>) 
   }).select("id,run_status,execution_mode,created_at").single();
   if (runError || !run) return json({ ok: false, error: "The analysis completed but could not be saved to the run history." }, 503);
 
+  const [savedAgentCountResult, runLimitResult] = await Promise.all([
+    admin.from("user_agents").select("id", { count: "exact", head: true }).eq("owner_pi_uid", uid),
+    admin.from("agent_run_limits").select("daily_count,daily_window_started_at,next_allowed_at").eq("owner_pi_uid", uid).maybeSingle(),
+  ]);
+  const limits = savedAgentCountResult.error || runLimitResult.error
+    ? null
+    : buildSubscriberWorkbenchLimits(savedAgentCountResult.count ?? 0, runLimitResult.data);
+
   return json({
     ok: true,
     agent: { id: agent.id, name: displayName },
     rental: rentalEntitlementId ? { entitlementId: rentalEntitlementId, listingId: requestedListingId, runClaimed: true } : null,
     run,
     result: resultForStorage,
+    limits,
   });
 }
 async function createProposal(admin: any, uid: string, body: Record<string, unknown>) {

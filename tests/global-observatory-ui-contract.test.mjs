@@ -35,3 +35,10 @@ test('chart labels include the full source families and all signal domains', () 
   for (const label of ['GDACS', 'USGS', 'NASA EONET', 'OSINT']) assert.ok(charts.includes(label));
   for (const label of ['seismic', 'natural_hazard', 'cyber_infra', 'maritime']) assert.ok(charts.includes(label));
 });
+
+test('the global intelligence map enables the MapLibre vector map by default and preserves a classic fallback', () => {
+  assert.match(classic, /const \[mapLibreEnabled, setMapLibreEnabled\] = useState\(true\)/);
+  assert.match(classic, /\{mapLibreEnabled && \(/);
+  assert.match(classic, /<MapLibreCanvas/);
+  assert.match(classic, /onUseClassic=\{\(\) => setMapLibreEnabled\(false\)\}/);
+});
