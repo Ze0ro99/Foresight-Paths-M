@@ -6,6 +6,7 @@ const route = await readFile(new URL('../app/api/pi/wallet/route.ts', import.met
 const view = await readFile(new URL('../components/WalletCenter.tsx', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8');
 const page = await readFile(new URL('../app/portals/wallet/page.tsx', import.meta.url), 'utf8');
+const sdk = await readFile(new URL('../lib/pi-sdk-client.ts', import.meta.url), 'utf8');
 
 test('wallet API requires an encrypted Pi session and verifies the same UID through the Pi Platform', () => {
   assert.match(route, /openPiAppStudioSession/);
@@ -46,4 +47,15 @@ test('Wallet is available through localized application navigation', () => {
   assert.match(nav, /محفظة Foresight/);
   assert.match(page, /GatewayNavigation/);
   assert.match(page, /WalletCenter/);
+});
+
+
+test('Pi public wallet address is opt-in, session-only, and never triggers transaction signing', () => {
+  assert.match(view, /authenticate\(\['username', 'wallet_address'\]/);
+  assert.match(view, /setPiWalletAddress\(address\)/);
+  assert.match(view, /setPiWalletAddress\(''\)/);
+  assert.match(view, /foresight:analysis-history-updated/);
+  assert.match(view, /walletAddressConsent/);
+  assert.doesNotMatch(view, /submitTransaction|signTransaction|localStorage\.setItem|sessionStorage\.setItem/);
+  assert.match(sdk, /wallet_address\?: string/);
 });
