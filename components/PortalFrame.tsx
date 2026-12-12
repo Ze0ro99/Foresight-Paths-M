@@ -10,6 +10,7 @@ import { PORTAL_CHROME } from '@/lib/portal-i18n';
 import GatewayNavigation from './GatewayNavigation';
 import PortalGuideModal from './PortalGuideModal';
 import { PORTAL_GUIDE_UI } from '@/lib/portal-guide-i18n';
+import ReleaseNotice72h from './ReleaseNotice72h';
 
 interface PortalFrameProps {
   locale: AppLocale;
@@ -115,6 +116,7 @@ export default function PortalFrame({
       </header>
 
       <GatewayNavigation locale={locale} />
+      <ReleaseNotice72h locale={locale} />
 
       <main className="mx-auto w-full max-w-[1600px] px-3 pb-10 pt-5 sm:px-6 sm:pt-7">
         <div className="mb-5 rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-300/[0.07] via-white/[0.025] to-violet-300/[0.05] p-4 sm:p-6">
