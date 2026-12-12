@@ -7,7 +7,7 @@ const portalFrame = await readFile(new URL('../components/PortalFrame.tsx', impo
 
 test('release notice is visible until the fixed 72-hour campaign deadline', () => {
   assert.match(source, /const CAMPAIGN_END_AT = Date\.parse\('2026-12-15T09:33:00Z'\)/);
-  assert.match(source, /const remainingMs = CAMPAIGN_END_AT - Date\.now\(\)/);
+  assert.match(source, /const remainingMs = Math\.max\(0, CAMPAIGN_END_AT - Date\.now\(\)\)/);
   assert.match(source, /window\.setTimeout\(\(\) => setVisible\(false\), remainingMs\)/);
   assert.match(source, /window\.clearTimeout\(hideTimer\)/);
   assert.doesNotMatch(source, /localStorage|getItem\(|setItem\(/);
