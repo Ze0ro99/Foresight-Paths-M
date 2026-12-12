@@ -80,15 +80,12 @@ export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
 
   useEffect(() => {
     const remainingMs = CAMPAIGN_END_AT - Date.now();
-    if (remainingMs <= 0) {
-      setVisible(false);
-      return;
-    }
+    if (remainingMs <= 0) return;
     const hideTimer = window.setTimeout(() => setVisible(false), remainingMs);
     return () => window.clearTimeout(hideTimer);
   }, []);
 
-  if (!visible) return null;
+  if (!visible || Date.now() >= CAMPAIGN_END_AT) return null;
   const ar = locale === 'ar';
   const copy = COPY[locale] ?? COPY.en;
 
