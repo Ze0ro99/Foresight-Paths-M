@@ -72,8 +72,14 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Build the exact OpenNext Worker artifact
-        run: npm run build:cloudflare
+      - name: Build the exact OpenNext Worker artifact with its deterministic Preview origin
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          NEXT_PUBLIC_SITE_URL: https://pr-${{ github.event.pull_request.number }}-foresight-paths-m.kamelkadah910.workers.dev
+        run: |
+          set -euo pipefail
+          test -n "${PR_NUMBER}"
+          npm run build:cloudflare
 
       - name: Create or update isolated Cloudflare Preview
         id: deploy_preview

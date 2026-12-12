@@ -8,6 +8,7 @@ const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
 const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const previewWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-preview.yml', import.meta.url), 'utf8');
 
 test('main Cloudflare Worker has the expected identity and Preview configuration', () => {
   assert.equal(mainWorker.name, 'foresight-paths-m');
@@ -106,4 +107,10 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
   assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
   assert.ok(worker.includes('export default { fetch: handler.fetch, scheduled }'));
+});
+
+test('Cloudflare Preview builds use a valid deterministic per-PR canonical origin', () => {
+  assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-m.kamelkadah910.workers.dev');
+  assert.ok(previewWorkflow.includes('NEXT_PUBLIC_SITE_URL: https://pr-${{ github.event.pull_request.number }}-foresight-paths-m.kamelkadah910.workers.dev'));
+  assert.ok(previewWorkflow.includes('test -n "${PR_NUMBER}"'));
 });
