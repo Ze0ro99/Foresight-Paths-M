@@ -155,12 +155,13 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   }, [copy.unavailable]);
 
   useEffect(() => {
-    void refresh();
+    const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
     const onFocus = () => void refresh();
     const onSession = () => void refresh();
     window.addEventListener('focus', onFocus);
     window.addEventListener('foresight:analysis-history-updated', onSession);
     return () => {
+      window.clearTimeout(initialRefresh);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('foresight:analysis-history-updated', onSession);
     };
