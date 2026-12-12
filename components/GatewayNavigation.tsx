@@ -14,6 +14,7 @@ import {
   ChartColumn,
   Network,
   Gift,
+  Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -92,6 +93,12 @@ const GATEWAYS: Gateway[] = [
     href: '/portals/service-status',
     icon: Activity,
     label: { en: 'Service status', ar: 'حالة الخدمات', fr: 'État des services', id: 'Status layanan', vi: 'Trạng thái dịch vụ' },
+  },
+  {
+    id: 'wallet',
+    href: '/portals/wallet',
+    icon: Wallet,
+    label: { en: 'Foresight Wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' },
   },
 ];
 
