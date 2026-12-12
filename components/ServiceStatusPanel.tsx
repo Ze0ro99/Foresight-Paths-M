@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { PI_PROTOCOL_COPY, SERVICE_STATUS_COPY } from '@/lib/portal-i18n';
+import { shouldRefreshServiceStatus } from '@/lib/service-status-polling.mjs';
 
 type HealthPayload = {
   status?: string;
@@ -47,53 +48,65 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const refreshingRef = useRef(false);
 
   const refresh = useCallback(async () => {
+    if (!shouldRefreshServiceStatus(document.visibilityState, refreshingRef.current)) return;
+    refreshingRef.current = true;
     setRefreshing(true);
-    const [healthResult, protocolResult] = await Promise.allSettled([
-      fetch('/api/health', { cache: 'no-store', headers: { Accept: 'application/json' } })
-        .then(async (response) => {
-          const next = await response.json().catch(() => null) as HealthPayload | null;
-          if (!response.ok || !next || typeof next.services !== 'object' || next.services === null) {
-            throw new Error('HEALTH_RESPONSE_UNAVAILABLE');
-          }
-          return next;
-        }),
-      fetch('/api/pi/network-readiness', { cache: 'no-store', headers: { Accept: 'application/json' } })
-        .then(async (response) => {
-          const next = await response.json().catch(() => null) as ProtocolPayload | null;
-          if (!response.ok || !next?.ok || typeof next.latestLedger?.protocolVersion !== 'number') {
-            throw new Error('PI_PROTOCOL_RESPONSE_UNAVAILABLE');
-          }
-          return next;
-        }),
-    ]);
 
-    if (healthResult.status === 'fulfilled') {
-      setPayload(healthResult.value);
-      setError('');
-    } else {
-      setError(copy.refreshFailed);
+    try {
+      const [healthResult, protocolResult] = await Promise.allSettled([
+        fetch('/api/health', { cache: 'no-store', headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            const next = await response.json().catch(() => null) as HealthPayload | null;
+            if (!response.ok || !next || typeof next.services !== 'object' || next.services === null) {
+              throw new Error('HEALTH_RESPONSE_UNAVAILABLE');
+            }
+            return next;
+          }),
+        fetch('/api/pi/network-readiness', { cache: 'no-store', headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            const next = await response.json().catch(() => null) as ProtocolPayload | null;
+            if (!response.ok || !next?.ok || typeof next.latestLedger?.protocolVersion !== 'number') {
+              throw new Error('PI_PROTOCOL_RESPONSE_UNAVAILABLE');
+            }
+            return next;
+          }),
+      ]);
+
+      if (healthResult.status === 'fulfilled') {
+        setPayload(healthResult.value);
+        setError('');
+      } else {
+        setError(copy.refreshFailed);
+      }
+
+      if (protocolResult.status === 'fulfilled') {
+        setProtocol(protocolResult.value);
+        setProtocolUnavailable(false);
+      } else {
+        setProtocol(null);
+        setProtocolUnavailable(true);
+      }
+    } finally {
+      refreshingRef.current = false;
+      setLoading(false);
+      setRefreshing(false);
     }
-
-    if (protocolResult.status === 'fulfilled') {
-      setProtocol(protocolResult.value);
-      setProtocolUnavailable(false);
-    } else {
-      setProtocol(null);
-      setProtocolUnavailable(true);
-    }
-
-    setLoading(false);
-    setRefreshing(false);
   }, [copy.refreshFailed]);
 
   useEffect(() => {
-    const initial = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 60_000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+
+    refreshWhenVisible();
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
-      window.clearTimeout(initial);
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [refresh]);
 
