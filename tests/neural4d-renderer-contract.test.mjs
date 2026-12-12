@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const component = readFileSync(new URL('../components/observatory/Neural4DEngine.tsx', import.meta.url), 'utf8');
+const commandCenter = readFileSync(new URL('../components/observatory/CommandCenterCanvas.tsx', import.meta.url), 'utf8');
 
 test('Neural 4D renderer uses a real depth coordinate and perspective transform', () => {
   assert.match(component, /attribute vec3 aPosition/);
@@ -79,4 +80,10 @@ test('separate line and particle buffers rebind WebGL attributes before each dra
   assert.match(component, /bindAttributes\(lineShaders\.program, lineBuffer\)/);
   assert.match(component, /bindAttributes\(pointShaders\.program, pointBuffer\)/);
   assert.match(component, /uploadGeometry\(lineBuffer, lineData\)/);
+});
+
+
+test('Command Center mounts the live 4D renderer in its production page composition', () => {
+  assert.match(commandCenter, /import Neural4DEngine from '\.\/Neural4DEngine'/);
+  assert.match(commandCenter, /<Neural4DEngine telemetry=\{telemetry\} \/>/);
 });
