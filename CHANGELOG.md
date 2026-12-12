@@ -1,3 +1,14 @@
+## [2.0.24] — 2026-12-12
+
+### Improved
+- Pause Service Status health and Pi network-readiness polling while the browser tab is hidden; refresh on visibility return and prevent overlapping requests.
+- Give every Cloudflare pull-request Preview a deterministic, valid per-PR `workers.dev` canonical origin while preserving Testnet and Supabase Dev isolation.
+
+### Release scope
+- Includes the production Service Status polling improvement from #234 and the Preview-origin correction from #235.
+- No Supabase schema/data migration, Pi payment or entitlement change, wallet signing, outgoing transfer, A2U, x402 settlement, PFO settlement, autonomous agent action, or smart-contract deployment is introduced.
+- GitHub Release publication remains gated on exact-commit Mainnet CI, a successful Vercel Production promotion, and canonical-domain smoke tests.
+
 ## [2.0.23] — 2026-12-11
 
 ### Improved
