@@ -61,7 +61,9 @@ export async function GET(request: NextRequest) {
   const secret = process.env.PI_APP_SESSION_SECRET || '';
   if (secret.length < 32) return reply({ ok: false, error: 'Pi account sessions are not configured.' }, 503);
 
-  const encrypted = request.cookies.get(PI_APP_SESSION_COOKIE)?.value || '';
+  const encrypted = request.cookies.get(PI_APP_SESSION_COOKIE)?.value
+    || request.cookies.get('foresight_pi_oauth_session')?.value
+    || '';
   const session = openPiAppStudioSession(encrypted, secret);
   if (!session) return reply({ ok: false, authenticated: false, error: 'Sign in with Pi Browser to view your Foresight Wallet.' }, 401);
 
