@@ -7,6 +7,7 @@ import {
   getPiPaymentConfiguration,
   getCompletedMainnetPaymentEvidence,
   getMainnetReleaseReadinessSnapshot,
+  readPiSubscriptionPaymentIntent,
   validateMonthlyPayment,
 } from '../lib/pi-mainnet-payments.mjs';
 
@@ -94,8 +95,12 @@ test('approval and completion callbacks persist a private payment intent before 
 
   assert.match(approve, /recordPiSubscriptionPaymentIntent/);
   assert.match(approve, /status: 'approved'/);
+  assert.match(approve, /readPiSubscriptionPaymentIntent/);
+  assert.match(approve, /expectedWalletAddress/);
   assert.match(complete, /recordPiSubscriptionPaymentIntent/);
   assert.match(complete, /status: 'completed'/);
+  assert.match(complete, /readPiSubscriptionPaymentIntent/);
+  assert.match(complete, /storedIntent\.receivingWalletAddress/);
   assert.ok(complete.indexOf('const paymentIntent = await recordPiSubscriptionPaymentIntent') < complete.indexOf('const entitlement = await grantMonthlySubscription'));
   assert.match(migration, /create table if not exists public\.pi_subscription_payment_intents/i);
   assert.match(migration, /alter table public\.pi_subscription_payment_intents enable row level security/i);
@@ -104,6 +109,66 @@ test('approval and completion callbacks persist a private payment intent before 
   assert.match(migration, /txid text unique/i);
 });
 
+
+test('approved Mainnet payments keep their original receiving wallet across a wallet rotation', async () => {
+  const env = {
+    SUPABASE_URL: 'https://example-project.supabase.co',
+    SUPABASE_SECRET_KEY: 'sb_secret_test_key',
+  };
+  const originalRecipient = 'G' + 'B'.repeat(55);
+  let requestedUrl = '';
+  const intent = await readPiSubscriptionPaymentIntent({
+    uid: 'pi-user-123',
+    paymentId: 'payment-12345678',
+    env,
+    fetchImpl: async (url, options) => {
+      requestedUrl = String(url);
+      assert.equal(options.method, 'GET');
+      assert.equal(options.cache, 'no-store');
+      assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
+      return new Response(JSON.stringify([{
+        payment_id: 'payment-12345678',
+        owner_pi_uid: 'pi-user-123',
+        plan_key: 'monthly-30d',
+        amount_stroops: 1000,
+        receiving_wallet_address: originalRecipient,
+        payment_metadata: { ...PI_MONTHLY_PASS.metadata },
+        status: 'approved',
+      }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    },
+  });
+
+  const currentWallet = 'G' + 'A'.repeat(55);
+  assert.notEqual(originalRecipient, currentWallet);
+  assert.equal(intent.receivingWalletAddress, originalRecipient);
+  assert.equal(intent.status, 'approved');
+  assert.match(requestedUrl, /pi_subscription_payment_intents/);
+  assert.match(requestedUrl, /payment_id=eq\.payment-12345678/);
+  assert.match(requestedUrl, /owner_pi_uid=eq\.pi-user-123/);
+  const previouslyApprovedPayment = { ...validPayment, to_address: originalRecipient };
+  assert.deepEqual(validateMonthlyPayment(previouslyApprovedPayment, 'pi-user-123', currentWallet), {
+    ok: false,
+    error: 'The payment was sent to a wallet that is not configured for this app.',
+  });
+  assert.deepEqual(validateMonthlyPayment(previouslyApprovedPayment, 'pi-user-123', intent.receivingWalletAddress), {
+    ok: true,
+    error: null,
+  });
+});
+
+test('missing original approval intent is never replaced by the current app wallet', async () => {
+  const env = {
+    SUPABASE_URL: 'https://example-project.supabase.co',
+    SUPABASE_SECRET_KEY: 'sb_secret_test_key',
+  };
+  const intent = await readPiSubscriptionPaymentIntent({
+    uid: 'pi-user-123',
+    paymentId: 'payment-12345678',
+    env,
+    fetchImpl: async () => new Response('[]', { status: 200 }),
+  });
+  assert.equal(intent, null);
+});
 
 const evidenceEnv = {
   SUPABASE_URL: 'https://example-project.supabase.co',

@@ -8,6 +8,7 @@ import {
   piPlatformRequest,
   readPiPayment,
   recordPiSubscriptionPaymentIntent,
+  readPiSubscriptionPaymentIntent,
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -42,8 +43,16 @@ export async function POST(request: NextRequest) {
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission is required to complete this purchase.' }, 403);
     }
+    const storedIntent = await readPiSubscriptionPaymentIntent({
+      uid: identity.user.uid,
+      paymentId,
+    });
+    if (!storedIntent) {
+      return reply({ ok: false, error: 'No server-approved payment intent was found. Completion is blocked until the original payment approval is reconciled.' }, 409);
+    }
+    const expectedWalletAddress = storedIntent.receivingWalletAddress;
     let payment = await readPiPayment(paymentId, config);
-    const validation = validateMonthlyPayment(payment, identity.user.uid, config.walletAddress);
+    const validation = validateMonthlyPayment(payment, identity.user.uid, expectedWalletAddress);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
 
     const existingTxid = payment.transaction?.txid;
@@ -59,14 +68,14 @@ export async function POST(request: NextRequest) {
       payment = await readPiPayment(paymentId, config);
     }
 
-    const finalValidation = validateMonthlyPayment(payment, identity.user.uid, config.walletAddress);
+    const finalValidation = validateMonthlyPayment(payment, identity.user.uid, expectedWalletAddress);
     if (!finalValidation.ok) return reply({ ok: false, error: finalValidation.error }, 422);
     if (
       payment.status?.developer_completed !== true ||
       payment.status?.transaction_verified !== true ||
       payment.transaction?.verified !== true ||
       payment.transaction?.txid !== txid ||
-      payment.to_address !== config.walletAddress
+      payment.to_address !== expectedWalletAddress
     ) {
       throw new PiPaymentError('Pi has not yet confirmed the completed Mainnet transaction. No subscription time has been granted.', 409);
     }
@@ -76,7 +85,7 @@ export async function POST(request: NextRequest) {
       paymentId,
       status: 'completed',
       txid,
-      walletAddress: config.walletAddress,
+      walletAddress: expectedWalletAddress,
       metadata: payment.metadata,
     });
 
