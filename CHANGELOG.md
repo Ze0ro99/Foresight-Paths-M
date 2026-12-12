@@ -1,3 +1,19 @@
+## [2.0.26] — 2026-12-12
+
+### Added
+- Publish the localized 72-hour recovery and launch announcement in the main workspace and shared portal frame, covering the intelligence map, local 4D view, subscriber agent prototypes, usage limits, and wallet access in Arabic, English, French, Indonesian and Vietnamese.
+- Grant a one-time three-day recovery extension to every active, paid Pi Mainnet monthly entitlement eligible on 2026-12-12. Record each gift in a private idempotent audit table and update the associated payment receipt expiry.
+
+### Clarifications and safety
+- The recovery gift changes only the application entitlement expiry; it does not create a Pi payment, internal balance, token, transfer or withdrawal.
+- Agent workbench remains Pioneer-triggered read-only simulation with the existing Premium quota. External actions, wallet signing, outgoing Pi transfers, on-chain PFO minting and marketplace settlement remain disabled.
+- PFO/FPO wallet values remain internal application accounting units. No general Pi top-up, Pi-to-credit conversion, or in-app Pi transfer route is enabled in this release.
+- Global news and hazard coverage remains source-dependent and can be partial or delayed. Scenario indicators are exploratory heuristics, not statistically calibrated forecasts or guaranteed price/collapse predictions.
+
+### Validation
+- Verify the Mainnet gift audit records and corresponding subscription/payment expiry updates after the migration.
+- Validate source status and freshness on the live global-sense and intelligence-overview endpoints before release promotion.
+
 ## [2.0.25] — 2026-12-12
 
 ### Added
