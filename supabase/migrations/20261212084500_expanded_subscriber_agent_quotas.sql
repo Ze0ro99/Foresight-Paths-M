@@ -55,6 +55,6 @@ revoke all on function public.claim_agent_run_slot(text) from public, anon, auth
 grant execute on function public.claim_agent_run_slot(text) to service_role;
 
 comment on function public.claim_agent_run_slot(text) is
-  'Atomic subscriber workbench limiter: 100 simulation runs per rolling 24 hours and 10 second minimum interval. Called only by the server-side Edge Function after verifying a paid Pi or verified Hermes entitlement.';
+  'Atomic subscriber workbench limiter: 100 simulation runs per 24-hour account window and 10 second minimum interval. Called only by the server-side Edge Function after verifying a paid Pi or verified Hermes entitlement.';
 
 commit;
