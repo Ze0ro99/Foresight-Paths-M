@@ -14,7 +14,7 @@ test('release notice is visible until the fixed 72-hour campaign deadline', () =
 });
 
 test('release notice is versioned for the recovery campaign and shown on shared portals', () => {
-  assert.match(source, /foresight-release-notice-2\.0\.26/);
+  assert.match(source, /CAMPAIGN_END_AT = Date\.parse\('2026-12-15T09:33:00Z'\)/);
   assert.match(source, /3 days have been added/);
   assert.match(source, /أضفنا 3 أيام/);
   assert.match(source, /100 read-only simulation runs/);
