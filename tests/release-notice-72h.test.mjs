@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../components/ReleaseNotice72h.tsx', import.meta.url), 'utf8');
+const portalFrame = await readFile(new URL('../components/PortalFrame.tsx', import.meta.url), 'utf8');
 
 test('release notice schedules automatic dismissal at the remaining 72-hour deadline', () => {
   assert.match(source, /const DISPLAY_MS = 72 \* 60 \* 60 \* 1000/);
@@ -11,8 +12,14 @@ test('release notice schedules automatic dismissal at the remaining 72-hour dead
   assert.match(source, /window\.clearTimeout\(hideTimer\)/);
 });
 
-test('release notice persists first-seen and dismissed state per release version', () => {
-  assert.match(source, /foresight-release-notice-2\.0\.21/);
-  assert.match(source, /:firstSeen/);
-  assert.match(source, /:dismissed/);
+test('release notice is versioned for the recovery campaign and shown on shared portals', () => {
+  assert.match(source, /foresight-release-notice-2\.0\.26/);
+  assert.match(source, /3 days have been added/);
+  assert.match(source, /أضفنا 3 أيام/);
+  assert.match(source, /100 read-only simulation runs/);
+  assert.match(source, /PFO\/FPO are internal accounting units/);
+  assert.match(portalFrame, /<ReleaseNotice72h locale=\{locale\} \/>/);
+  assert.match(source, /\/portals\/command-center/);
+  assert.match(source, /\/portals\/agent-marketplace/);
+  assert.match(source, /\/portals\/wallet/);
 });
