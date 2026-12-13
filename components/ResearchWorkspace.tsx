@@ -72,6 +72,7 @@ export default function ResearchWorkspace() {
     () => true,
   );
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
+  const [isProMode, setIsProMode] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [apiNotice, setApiNotice] = useState<string | null>(null);
   const [redTeamNotes, setRedTeamNotes] = useState<RedTeamNote[]>([]);
@@ -100,6 +101,50 @@ export default function ResearchWorkspace() {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let requestInFlight = false;
+    const refreshEntitlement = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const response = await fetch('/api/pi/subscriptions/status', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(7000),
+        });
+        const state = await response.json().catch(() => null) as {
+          authenticated?: boolean;
+          active?: boolean;
+          features?: string[];
+        } | null;
+        const entitled = response.ok &&
+          state?.authenticated === true &&
+          state.active === true &&
+          Array.isArray(state.features) &&
+          state.features.includes('advanced_event_and_map_ai_analysis');
+        if (!cancelled) setIsProMode(entitled);
+      } catch {
+        if (!cancelled) setIsProMode(false);
+      } finally {
+        requestInFlight = false;
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void refreshEntitlement();
+    };
+    void refreshEntitlement();
+    window.addEventListener('focus', refreshEntitlement);
+    window.addEventListener('foresight:analysis-history-updated', refreshEntitlement);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', refreshEntitlement);
+      window.removeEventListener('foresight:analysis-history-updated', refreshEntitlement);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isSubscriptionOpen) return;
@@ -253,12 +298,12 @@ export default function ResearchWorkspace() {
   );
 
   const mapPresentation = useMemo(
-    () => getMapPresentation('simple', {
+    () => getMapPresentation(isProMode ? 'pro' : 'simple', {
       events: localizedEvents,
       forecasts,
       geodesicArcs,
     }),
-    [localizedEvents, forecasts, geodesicArcs]
+    [localizedEvents, forecasts, geodesicArcs, isProMode]
   );
 
   const platformMatrix = useMemo(
@@ -762,7 +807,7 @@ export default function ResearchWorkspace() {
       <main id="global-intelligence">
         <FullScreenMapCanvas
           locale={locale}
-          isProMode={false}
+          isProMode={isProMode}
           events={mapPresentation.events}
           forecasts={mapPresentation.forecasts}
           geodesicArcs={mapPresentation.geodesicArcs}
