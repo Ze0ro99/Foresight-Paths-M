@@ -28,7 +28,7 @@ test('reference price rises with trailing demand and workload, with bounded inpu
   assert.match(sql, /v_pricing\.price_pfos is distinct from v_final::bigint/);
 });
 
-test('rental burns buyer PFOs and credits creator in PFO accounting units, not another currency', async () => {
+test('rental burns buyer PFOs and credits creator in PFO accounting units, using only PFOs internal accounting', async () => {
   const sql = await read('supabase/migrations/20261206100000_fair_pfo_marketplace_hermes_rewards.sql');
   const rental = sql.slice(
     sql.indexOf('create or replace function public.process_marketplace_rental'),
@@ -44,7 +44,7 @@ test('rental burns buyer PFOs and credits creator in PFO accounting units, not a
   assert.match(rental, /on conflict \(pi_uid, idempotency_key\) do nothing/);
 });
 
-test('PFO accounting credits are separate from legacy schema and not withdrawable', async () => {
+test('PFO accounting credits are without secondary currency labels and not withdrawable', async () => {
   const sql = await read('supabase/migrations/20261206100000_fair_pfo_marketplace_hermes_rewards.sql');
   assert.match(sql, /add column if not exists pfo_accrued_earnings/);
   assert.match(sql, /add column if not exists pfo_accrued_delta/);
