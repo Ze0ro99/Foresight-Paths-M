@@ -16,7 +16,7 @@ const quoteModule = readFileSync(
   'utf8',
 );
 
-test('PFO and PFOs are scaled only as internal accounting units', () => {
+test('PFO scale conversion is internal-only and has no token symbol', () => {
   assert.equal(pfoUnitToPfos(1n), 10_000n);
 });
 
