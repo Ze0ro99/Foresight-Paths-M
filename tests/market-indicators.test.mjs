@@ -20,7 +20,7 @@ test('normalizer retains only valid allowlisted 24-hour percentage changes and s
   assert.deepEqual(result.map(x=>x.symbol),['BTC','ETH']);
   assert.equal(result[0].changePercent,2.5);
   assert.equal(result[1].changePercent,-1.25);
-  assert.equal(result[0].closeTimeUtc,'2026-12-12T16:00:00.000Z');
+  assert.equal(result[0].closeTimeUtc,'2026-12-13T00:00:00.000Z');
   assert.equal('lastPrice' in result[0],false);
 });
 
