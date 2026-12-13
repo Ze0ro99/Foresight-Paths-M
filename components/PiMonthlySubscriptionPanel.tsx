@@ -125,6 +125,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       });
       const payload = await response.json().catch(() => ({})) as PaymentEntitlement;
       setState(payload);
+      if (response.status === 401 || response.ok) window.dispatchEvent(new Event('foresight:entitlement-updated'));
       if (!response.ok && response.status !== 401) setError(copy.statusUnavailable);
       else setError('');
       return payload;
