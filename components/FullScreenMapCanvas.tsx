@@ -423,6 +423,7 @@ export default function FullScreenMapCanvas({
     filteredSignals,
     filterMode,
     copy.forecastTag,
+    copy.forecastModelNote,
     displayLayers.live_events,
     displayLayers.encrypted_maps,
     displayLayers.global_sensors,
