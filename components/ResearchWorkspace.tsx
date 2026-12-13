@@ -306,13 +306,39 @@ export default function ResearchWorkspace() {
     [analysisEvents, selectedEventId]
   );
 
+  // Public map forecasts are derived only from the currently returned, source-attributed
+  // global signals. The seeded scenario workspace and its extra geometry remain Pro-only.
+  const liveProbabilities = useMemo(
+    () => computeScenarioProbabilities(liveSignalEvents),
+    [liveSignalEvents]
+  );
+
+  const liveMathMetrics = useMemo(
+    () => computePiTrajectoryMetrics(
+      liveSignalEvents,
+      SEMIOTIC_MARKERS,
+      liveProbabilities,
+      locale
+    ),
+    [liveSignalEvents, liveProbabilities, locale]
+  );
+
+  const liveForecasts = useMemo(
+    () => liveSignalEvents.length > 0
+      ? generateNextForecasts(liveSignalEvents, liveProbabilities, liveMathMetrics, locale)
+      : [],
+    [liveSignalEvents, liveProbabilities, liveMathMetrics, locale]
+  );
+
   const mapPresentation = useMemo(
     () => getMapPresentation(isProMode ? 'pro' : 'simple', {
       events: analysisEvents,
       forecasts,
       geodesicArcs,
+      liveEvents: liveSignalEvents,
+      liveForecasts,
     }),
-    [analysisEvents, forecasts, geodesicArcs, isProMode]
+    [analysisEvents, forecasts, geodesicArcs, isProMode, liveSignalEvents, liveForecasts]
   );
 
   const platformMatrix = useMemo(
