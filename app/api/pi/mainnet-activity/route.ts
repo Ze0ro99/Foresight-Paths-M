@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
+import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
 import {
   buildPiMainnetDataFreshness,
   PI_MAINNET_DATA_CACHE_TTL_SECONDS,
@@ -11,7 +13,6 @@ const TABLES = {
   networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at&limit=1',
   recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
   flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
-  proposals: 'pi_chain_proposals?select=proposal_key,proposal_kind,title,summary,evidence,confidence,status,testnet_enabled,mainnet_enabled,execution_enabled,generated_at&status=in.(draft,review)&order=generated_at.desc&limit=12',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_error_code,last_record_count,initial_window_seeded&order=resource.asc',
 };
 const DEFERRED_DATASETS = ['activity_windows'];
@@ -75,6 +76,14 @@ export async function GET() {
     Number(overview[0].latest_ledger_sequence) > 0;
   const deferred = [...DEFERRED_DATASETS];
   const sharedCacheControl = `public, s-maxage=${PI_MAINNET_DATA_CACHE_TTL_SECONDS}, stale-while-revalidate=${PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS}`;
+  const generatedAtUtc = new Date().toISOString();
+  const rawNetworkInsights = buildPiMainnetNetworkInsights({
+    windows: data.windows ?? [],
+    flow: data.flow ?? [],
+    recent: recentRows,
+    generatedAtUtc,
+  });
+  const networkInsights = toPublicPiMainnetNetworkInsights(rawNetworkInsights, generatedAtUtc);
   const partial = unavailable.length > 0 || deferred.length > 0;
   return NextResponse.json({
     status: partial ? (hasLedger ? 'partial' : 'indexer_unavailable') : (hasLedger ? 'connected' : 'awaiting_indexer'),
@@ -84,13 +93,13 @@ export async function GET() {
       windows: [],
       recent: recentRows,
       flow: data.flow ?? [],
-      proposals: data.proposals ?? [],
       indexer: indexerRows,
     },
     unavailable,
     deferred,
-    fetchedAtUtc: new Date().toISOString(),
+    fetchedAtUtc: generatedAtUtc,
     dataFreshness,
+    networkInsights,
     coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync', fullHistoricalArchive: false, storesTransactionEnvelopes: false, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
