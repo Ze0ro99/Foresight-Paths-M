@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
 import {
@@ -18,12 +19,12 @@ const TABLES = {
 };
 const DEFERRED_DATASETS = ['activity_windows'];
 const AGGREGATE_CACHE_TTL_SECONDS = 300;
-async function readTable<T>(base: string, key: string, path: string, cacheSeconds: number | null = PI_MAINNET_DATA_CACHE_TTL_SECONDS): Promise<T[]> {
+async function readTable<T>(base: string, headers: Record<string, string>, path: string, cacheSeconds: number | null = PI_MAINNET_DATA_CACHE_TTL_SECONDS): Promise<T[]> {
   const cacheOptions = cacheSeconds === null
     ? { cache: 'no-store' as const }
     : { next: { revalidate: cacheSeconds, tags: ['pi-mainnet-observatory'] } };
   const response = await fetch(`${base}/rest/v1/${path}`, {
-    headers: { apikey: key, Accept: 'application/json' },
+    headers: { ...headers, Accept: 'application/json' },
     ...cacheOptions,
     signal: AbortSignal.timeout(7000),
   });
@@ -33,13 +34,20 @@ async function readTable<T>(base: string, key: string, path: string, cacheSecond
   return value as T[];
 }
 export async function GET() {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!base || !key) return NextResponse.json({ status: 'unconfigured', network: 'Pi Mainnet' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const base = getSupabaseServerUrl();
+  const key = getSupabaseServerKey();
+  const keyKind = key ? getSupabaseServerKeyKind(key) : 'missing';
+  if (!base || !key || (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt')) {
+    return NextResponse.json(
+      { status: 'unconfigured', errorCode: 'SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE', network: 'Pi Mainnet' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+  const headers = getSupabaseServerHeaders(key);
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
   const results = await Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
-    return [name, await readTable<unknown>(base, key, TABLES[name], cacheSeconds)] as const;
+    return [name, await readTable<unknown>(base, headers, TABLES[name], cacheSeconds)] as const;
   }));
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
