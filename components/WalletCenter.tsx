@@ -230,7 +230,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               {[
                 [copy.balance, amount(wallet.pfosBalance), 'PFOs'],
                 [copy.accrued, amount(wallet.accruedPfo), 'PFO'],
-                [copy.redeemable, amount(                [copy.approved, amount(wallet.approvedRewards), 'PFO'],
+                [copy.approved, amount(wallet.approvedRewards), 'PFO'],
                 [copy.locked, amount(wallet.lockedRewards), 'PFO'],
               ].map(([label, value, unit]) => (
                 <article key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
