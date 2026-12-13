@@ -20,7 +20,7 @@ const COPY = {
   en: {
     eyebrow: 'MARKET PULSE',
     title: 'Global market indicators',
-    description: '24-hour percentage movement for selected global digital assets; no currency-denominated quote is displayed.',
+    description: '24-hour spot-market movement (percentage only) for selected global digital assets; no currency-denominated quote is displayed.',
     updated: 'Market data updated',
     refreshing: 'Refreshing…',
     unavailable: 'Live market feed is temporarily unavailable.',
@@ -32,7 +32,7 @@ const COPY = {
   ar: {
     eyebrow: 'مؤشرات الأسواق',
     title: 'نبض الأسواق العالمية',
-    description: 'مؤشر التغير النسبي خلال 24 ساعة لأصول رقمية مختارة، دون عرض أسعار مسعّرة بعملات أخرى.',
+    description: 'تغيرات سوق التداول الفوري خلال 24 ساعة (نسب مئوية فقط) لأصول رقمية مختارة، دون عرض أسعار مسعّرة بعملات أخرى.',
     updated: 'آخر تحديث لبيانات السوق',
     refreshing: 'جارٍ التحديث…',
     unavailable: 'مصدر مؤشرات السوق غير متاح مؤقتاً.',
