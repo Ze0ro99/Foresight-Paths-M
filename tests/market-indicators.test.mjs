@@ -22,6 +22,7 @@ test('normalizer retains only valid allowlisted 24-hour percentage changes and s
   assert.equal(result[1].changePercent,-1.25);
   assert.equal(result[0].closeTimeUtc,'2026-12-13T00:00:00.000Z');
   assert.equal('lastPrice' in result[0],false);
+  assert.equal('pair' in result[0],false);
 });
 
 test('malformed provider responses fail closed', () => {
