@@ -1,6 +1,6 @@
-/** Internal app economy units. These are ledger/accounting units, not live Pi or FPO tokens. */
-export const PFOS_PER_FPO = 10_000n;
-export const FPO_BURN_RATE_BPS = 0n;
+/** PFO/PFOs are internal app-accounting units only, never Pi or blockchain tokens. */
+export const PFO_SUBUNITS_PER_UNIT = 10_000n;
+export const PFO_BURN_RATE_BPS = 0n;
 export const TREASURY_SPLIT_BPS = [2_500n, 2_500n, 2_500n, 2_500n] as const;
 export const CREATOR_DEFAULT_SHARE_BPS = 7_000n;
 export const BPS_DENOMINATOR = 10_000n;
