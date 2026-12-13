@@ -21,3 +21,14 @@ test('Pi app receipt provenance migration publishes only sanitized exact matches
   assert.doesNotMatch(sql, /select\s+[^;]*owner_pi_uid/is);
   assert.doesNotMatch(sql, /select\s+[^;]*p\.metadata/is);
 });
+
+test('receipt provenance view grants only public SELECT access after least-privilege migration', async () => {
+  const sql = await readFile(
+    new URL('../supabase/migrations/20261214110000_restrict_pi_receipt_provenance_view_grants.sql', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(sql, /revoke all privileges on table public\.pi_chain_verified_app_receipts from anon, authenticated/i);
+  assert.match(sql, /grant select on table public\.pi_chain_verified_app_receipts to anon, authenticated/i);
+  assert.doesNotMatch(sql, /grant\s+(insert|update|delete|truncate|references|trigger)\s+on\s+(table\s+)?public\.pi_chain_verified_app_receipts\s+to\s+(anon|authenticated)/i);
+});
