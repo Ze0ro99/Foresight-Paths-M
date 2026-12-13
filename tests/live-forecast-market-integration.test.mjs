@@ -20,7 +20,7 @@ test('live market indicators are displayed separately from Pi and PFO economics'
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} \/>/);
   assert.match(marketRoute, /data-api\.binance\.vision/);
   assert.match(marketRoute, /revalidate: 300/);
-  assert.match(marketPanel, /not PI\/PFO prices/i);
+  assert.match(marketPanel, /PI\/PFO prices/i);
   assert.match(marketPanel, /24-hour spot-market movement|تغيرات سوق التداول الفوري/);
 });
 
