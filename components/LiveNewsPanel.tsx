@@ -17,6 +17,9 @@ type Article = {
 };
 type Payload = {
   fetchedAtUtc: string;
+  latestObservedAtUtc?: string | null;
+  observationAgeSeconds?: number | null;
+  observationFreshness?: 'fresh' | 'aging' | 'stale' | 'unavailable';
   articles: Article[];
   note: string;
   source?: string;
@@ -46,9 +49,54 @@ const DATE_LOCALE: Record<AppLocale, string> = {
   vi: 'vi-VN',
 };
 
+const FRESHNESS_COPY: Record<AppLocale, {
+  latest: string;
+  fresh: string;
+  aging: string;
+  stale: string;
+  unavailable: string;
+}> = {
+  en: {
+    latest: 'Latest article observation',
+    fresh: 'Recent source observations',
+    aging: 'Observation data is aging',
+    stale: 'Observation data is stale',
+    unavailable: 'Observation age unavailable',
+  },
+  ar: {
+    latest: 'أحدث وقت لرصد مقال',
+    fresh: 'بيانات الرصد حديثة',
+    aging: 'بيانات الرصد بدأت تتقادم',
+    stale: 'بيانات الرصد قديمة',
+    unavailable: 'عمر بيانات الرصد غير متاح',
+  },
+  fr: {
+    latest: 'Dernière observation d’un article',
+    fresh: 'Observations récentes',
+    aging: 'Les observations commencent à dater',
+    stale: 'Les observations sont anciennes',
+    unavailable: 'Âge des observations indisponible',
+  },
+  id: {
+    latest: 'Pengamatan artikel terbaru',
+    fresh: 'Data pengamatan terbaru',
+    aging: 'Data pengamatan mulai usang',
+    stale: 'Data pengamatan sudah usang',
+    unavailable: 'Usia data pengamatan tidak tersedia',
+  },
+  vi: {
+    latest: 'Lần ghi nhận bài viết mới nhất',
+    fresh: 'Dữ liệu ghi nhận mới',
+    aging: 'Dữ liệu ghi nhận đang cũ đi',
+    stale: 'Dữ liệu ghi nhận đã cũ',
+    unavailable: 'Không có thông tin tuổi dữ liệu',
+  },
+};
+
 export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const language = resolvePortalLocale(locale);
   const copy = PORTAL_WIDGET_COPY[language].news;
+  const freshnessCopy = FRESHNESS_COPY[language];
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -96,6 +144,8 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
     day: 'numeric',
   });
 
+  const freshnessLabel = freshnessCopy[data?.observationFreshness ?? 'unavailable'];
+
   return (
     <section
       id="global-news"
@@ -134,11 +184,14 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
 
       {data && (
         <>
-          <p className="mb-3 text-[10px] text-white/45">
+          <p className="mb-1 text-[10px] text-white/45">
             {copy.articles}: {data.articles.length} · {new Date(data.fetchedAtUtc).toLocaleTimeString(DATE_LOCALE[language], {
               timeZone: 'UTC',
               timeZoneName: 'short',
             })} · UTC · {copy.partial} · {copy.storage}: {data.persistence ?? '—'}
+          </p>
+          <p className="mb-3 text-[10px] text-white/45">
+            {freshnessCopy.latest}: {data.latestObservedAtUtc ? `${formatDate(data.latestObservedAtUtc)} UTC` : '—'} · {freshnessLabel}
           </p>
           {groups.length === 0 ? (
             <p className="text-xs text-white/50">{copy.noArticles}</p>
