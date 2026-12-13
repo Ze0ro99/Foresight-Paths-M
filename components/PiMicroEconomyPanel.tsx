@@ -49,7 +49,7 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs marked for internal burn',
     creatorEarns: 'Creator PFO ledger entitlement',
     platformFee: 'Platform fee (PFO)',
-    burnedFpo: 'PFO burned',
+    burnedFpo: 'PFO units issued',
     noQuote: 'Enter valid non-negative whole numbers to calculate the preview.',
     integerHint: 'Whole numbers only. PFOs and PFOs are internal accounting units; no Pi equivalence or exchange rate is defined.',
     noPayment: 'This panel does not call Pi.createPayment or change any wallet balance.',
@@ -72,7 +72,7 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs المصنفة للحرق الداخلي',
     creatorEarns: 'استحقاق المبدع في سجل PFO',
     platformFee: 'رسوم المنصة (PFO)',
-    burnedFpo: 'PFO المحروق',
+    burnedFpo: 'وحدات PFO الصادرة',
     noQuote: 'أدخل أعداداً صحيحة غير سالبة وصالحة لحساب المعاينة.',
     integerHint: 'أعداد صحيحة فقط. وحدات PFO وPFO محاسبية داخلية؛ لا يوجد لها مكافئ معتمد بوحدة Pi أو سعر صرف.',
     noPayment: 'هذه اللوحة لا تستدعي Pi.createPayment ولا تغيّر أي رصيد في المحفظة.',
@@ -282,8 +282,8 @@ export default function PiMicroEconomyPanel({ locale }: { locale: AppLocale }) {
                 {[
                   { label: copy.charged, value: rentalQuote.totalPfosCharged },
                   { label: copy.burnedPfos, value: rentalQuote.pfosBurned },
-                  { label: copy.creatorEarns, value: rentalQuote.creatorFpoEntitlement },
-                  { label: copy.platformFee, value: rentalQuote.platformFeeFpo },
+                  { label: copy.creatorEarns, value: rentalQuote.creatorPfosEntitlement },
+                  { label: copy.platformFee, value: rentalQuote.platformFeePfos },
                   { label: copy.burnedFpo, value: rentalQuote.pfoUnitsIssued },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-3 border-b border-white/5 pb-2 text-sm last:border-0">
