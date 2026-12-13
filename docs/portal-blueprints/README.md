@@ -8,7 +8,7 @@ This is an extraction blueprint and build contract, not a claim that a remote Gi
 ## Platform-wide invariants
 - Pi Next Hackathon production is confirmed by owner as Pi Mainnet. The current Mainnet Vercel/Supabase app remains the production source of truth. Never route production receipts, active subscriptions, entitlements, wallet balances or app payments to Testnet.
 - Mainnet and Testnet need distinct Pi app registrations, environment secrets, API endpoints, Supabase projects and Vercel deployment targets. Testnet data is synthetic/isolated validation only.
-- Pi is the settlement currency. PFO and PFOs are internal accounting/points units, distinct from FPO and not on-chain tokens unless a future authorization, contract and migration explicitly prove otherwise.
+- Pi is the settlement currency. PFO/PFOs are internal application points only; they are not Pi, on-chain tokens, or transferable/redeemable assets. Historical storage identifiers do not define additional product units.
 - Existing Mainnet payment and entitlement rows are immutable history: never copy/re-key/backdate/delete/recreate them during extraction. Use auditable compensating ledger entries for any future correction.
 - Pi payment UI must show clear status: initiated, approved, completed, failed, expired. A client callback or approved intent is not proof of a completed payment; use official server-side approve/complete/read-back and idempotency.
 - No Pi wallet seed/private-key collection, user wallet signing, outgoing payout, transfer, smart-contract deployment, or x402 settlement unless separately reviewed, authorized and tested. Existing gates remain disabled.

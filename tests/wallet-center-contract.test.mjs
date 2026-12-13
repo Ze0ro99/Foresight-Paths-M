@@ -33,7 +33,7 @@ test('wallet response excludes payment IDs, transaction hashes and key material'
   assert.match(route, /signingEnabled: false/);
 });
 
-test('wallet UI distinguishes internal PFO/FPO accounting from Pi and offers only the existing explicit subscription checkout', () => {
+test('wallet UI distinguishes internal PFO/PFOs accounting from Pi and offers only the existing explicit subscription checkout', () => {
   assert.match(view, /internal application accounting units/i);
   assert.match(view, /not Pi/i);
   assert.match(view, /Pi Browser/i);

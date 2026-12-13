@@ -14,7 +14,7 @@ Each specialist portal owns its own UI, domain logic, tests, domain-specific mig
 
 | Repository | Product | Owns | Explicitly does not own |
 |---|---|---|---|
-| `pfo-wallet` | PFO Wallet | Pi wallet-facing UX, verified balance views, PFOs points ledger, legacy FPO accounting compatibility, wallet history, reconciliation views and point-use receipts | Pi signing keys, payment Server API key, subscriptions or the canonical Pi payment ledger |
+| `pfo-wallet` | PFO Wallet | Pi wallet-facing UX, verified balance views, PFOs points ledger, historical schema-field compatibility identifiers, wallet history, reconciliation views and point-use receipts | Pi signing keys, payment Server API key, subscriptions or the canonical Pi payment ledger |
 | `foresight-intelligence` | Global Intelligence Map | Map, global events, news observations, hazards, geospatial validation, market indicators, event analytics, forecast models and evidence/source registry | Claims of calibrated probabilities without backtesting; Pi wallet balances or payment records |
 | `foresight-link-sentinel` | Link & App Sentinel | Authorized URL/app analysis, dependency/configuration checks, vulnerability triage, evidence, safe remediation guidance and suggested defensive agents/contracts | Unauthorized exploitation, destructive testing, credential harvesting or autonomous external changes |
 | `foresight-scenario-studio` | Scenario & Idea Studio | Idea capture, scenario timelines (past/present/future), evidence-linked what-if analysis, no-code workflow composition, reusable agent/contract drafts and exports | Claiming model weights are real-world calibrated probabilities; automatic deployment of generated code/contracts |
@@ -56,8 +56,8 @@ Testnet is the feature-validation lane. Mainnet rollout is a separately approved
 
 - Pi is the payment/settlement currency where a Pi Network payment is approved and completed.
 - PFOs are application utility points under the existing internal ledger policy. They are not Pi, are not represented as an on-chain token, and must not be marketed as redeemable or freely transferable.
-- FPO is a legacy accounting denomination and must remain distinct from PFOs. Preserve existing field semantics and ledger history.
-- Display Pi, PFOs points and PFO/FPO accounting units in separate columns with unit labels. Never add or silently convert unlike units.
+- PFO/PFOs are the only application point units. Historical database column names retained for backward compatibility are storage identifiers only; they do not define another currency, point unit, balance, price or conversion.
+- Display Pi and PFO/PFOs application points with clear labels. Never present historical schema identifiers as a product unit or silently convert Pi and application points.
 - All payment values are stored/validated using integer stroops at the payment boundary; user-facing Pi formatting is presentation only.
 - Existing successful Pi receipts and active entitlements are immutable historical facts. Do not rewrite, delete, re-key, backdate, or migrate them as part of repository separation.
 - Approved-but-incomplete payment intents are not completed receipts and must not grant access.

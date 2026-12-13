@@ -22,7 +22,7 @@ const COPY: Record<AppLocale, {
     agents: 'الوكلاء: 8 قوالب لوكلاء البحث للمشتركين، حتى 100 تشغيل محاكاة آمن للقراءة فقط خلال 24 ساعة، و50 ملف وكيل محفوظًا.',
     wallet: 'المحفظة: عرض سجل الاستحقاقات وإيصالات Pi ووحدات المحاسبة الداخلية الخاصة بحسابك.',
     limits: 'تشغيل الوكلاء يتطلب تسجيل الدخول عبر Pi وعضوية مؤهلة. المحاكاة لا تنفذ معاملات أو إجراءات خارجية.',
-    caveat: 'تغطية الأخبار والأحداث قد تكون جزئية أو متأخرة. المخططات المستقبلية استكشافية وغير معايرة إحصائيًا، وليست تنبؤًا مؤكدًا أو توصية مالية أو إنذار طوارئ. أرصدة PFO/FPO محاسبية داخلية وليست Pi أو رموزًا قابلة للتحويل أو السحب حاليًا.',
+    caveat: 'تغطية الأخبار والأحداث قد تكون جزئية أو متأخرة. المخططات المستقبلية استكشافية وغير معايرة إحصائيًا، وليست تنبؤًا مؤكدًا أو توصية مالية أو إنذار طوارئ. أرصدة PFO/PFOs نقاط داخلية للتطبيق وليست Pi أو رموزًا قابلة للتحويل أو السحب حاليًا.',
     command: 'مركز القيادة', marketplace: 'سوق الوكلاء', openWallet: 'المحفظة', dismiss: 'إغلاق الإعلان',
   },
   en: {
@@ -34,7 +34,7 @@ const COPY: Record<AppLocale, {
     agents: 'Agents: 8 read-only research-agent templates for subscribers, up to 100 read-only simulation runs per 24-hour account window, and 50 saved agent profiles.',
     wallet: 'Wallet: view your entitlement history, Pi subscription receipts and private internal accounting units.',
     limits: 'Agent runs require Pi sign-in and an eligible membership. Simulations do not submit transactions or take external actions.',
-    caveat: 'News and event coverage can be partial or delayed. Forward-looking charts are exploratory and not statistically calibrated; they are not guaranteed predictions, financial advice or emergency alerts. PFO/FPO are internal accounting units, not Pi or currently transferable/withdrawable tokens.',
+    caveat: 'News and event coverage can be partial or delayed. Forward-looking charts are exploratory and not statistically calibrated; they are not guaranteed predictions, financial advice or emergency alerts. PFO/PFOs are internal application points, not Pi or currently transferable/withdrawable tokens.',
     command: 'Command Center', marketplace: 'Agent Marketplace', openWallet: 'Wallet', dismiss: 'Dismiss announcement',
   },
   fr: {
@@ -46,7 +46,7 @@ const COPY: Record<AppLocale, {
     agents: 'Agents : 8 modèles d’agents de recherche en lecture seule pour les abonnés, jusqu’à 100 simulations en lecture seule par fenêtre de 24 heures et 50 profils enregistrés.',
     wallet: 'Portefeuille : consultez vos droits, reçus d’abonnement Pi et unités comptables internes privées.',
     limits: 'Les exécutions exigent une connexion Pi et un abonnement admissible. Les simulations ne soumettent aucune transaction et n’effectuent aucune action externe.',
-    caveat: 'La couverture des actualités et événements peut être partielle ou différée. Les graphiques prospectifs sont exploratoires et non calibrés statistiquement ; ils ne constituent ni prédictions garanties, ni conseils financiers, ni alertes d’urgence. PFO/FPO sont des unités comptables internes, pas du Pi ni des jetons actuellement transférables ou retirables.',
+    caveat: 'La couverture des actualités et événements peut être partielle ou différée. Les graphiques prospectifs sont exploratoires et non calibrés statistiquement ; ils ne constituent ni prédictions garanties, ni conseils financiers, ni alertes d’urgence. PFO/PFOs sont des points internes à l’application, pas du Pi ni des jetons actuellement transférables ou retirables.',
     command: 'Centre de commande', marketplace: 'Marché des agents', openWallet: 'Portefeuille', dismiss: 'Fermer l’annonce',
   },
   id: {
@@ -58,7 +58,7 @@ const COPY: Record<AppLocale, {
     agents: 'Agen: 8 template agen riset hanya-baca untuk pelanggan, hingga 100 simulasi hanya-baca per jendela akun 24 jam dan 50 profil tersimpan.',
     wallet: 'Dompet: lihat riwayat hak akses, tanda terima langganan Pi, dan unit akuntansi internal privat.',
     limits: 'Jalankan agen memerlukan masuk dengan Pi dan keanggotaan yang memenuhi syarat. Simulasi tidak mengirim transaksi atau melakukan tindakan eksternal.',
-    caveat: 'Cakupan berita dan peristiwa dapat parsial atau terlambat. Grafik masa depan bersifat eksploratif dan belum dikalibrasi secara statistik; bukan prediksi terjamin, saran keuangan, atau peringatan darurat. PFO/FPO adalah unit akuntansi internal, bukan Pi atau token yang saat ini dapat ditransfer/ditarik.',
+    caveat: 'Cakupan berita dan peristiwa dapat parsial atau terlambat. Grafik masa depan bersifat eksploratif dan belum dikalibrasi secara statistik; bukan prediksi terjamin, saran keuangan, atau peringatan darurat. PFO/PFOs adalah poin internal aplikasi, bukan Pi atau token yang saat ini dapat ditransfer/ditarik.',
     command: 'Pusat Komando', marketplace: 'Pasar Agen', openWallet: 'Dompet', dismiss: 'Tutup pengumuman',
   },
   vi: {
@@ -70,7 +70,7 @@ const COPY: Record<AppLocale, {
     agents: 'Tác nhân: 8 mẫu tác nhân nghiên cứu chỉ đọc dành cho thuê bao, tối đa 100 lượt mô phỏng chỉ đọc trong cửa sổ tài khoản 24 giờ và 50 hồ sơ đã lưu.',
     wallet: 'Ví: xem lịch sử quyền lợi, biên nhận đăng ký Pi và đơn vị kế toán nội bộ riêng tư.',
     limits: 'Chạy tác nhân cần đăng nhập Pi và tư cách thành viên hợp lệ. Mô phỏng không gửi giao dịch hoặc thực hiện hành động bên ngoài.',
-    caveat: 'Phạm vi tin tức và sự kiện có thể chưa đầy đủ hoặc bị trễ. Biểu đồ tương lai mang tính khám phá và chưa được hiệu chuẩn thống kê; không phải dự báo chắc chắn, tư vấn tài chính hay cảnh báo khẩn cấp. PFO/FPO là đơn vị kế toán nội bộ, không phải Pi hoặc token hiện có thể chuyển/rút.',
+    caveat: 'Phạm vi tin tức và sự kiện có thể chưa đầy đủ hoặc bị trễ. Biểu đồ tương lai mang tính khám phá và chưa được hiệu chuẩn thống kê; không phải dự báo chắc chắn, tư vấn tài chính hay cảnh báo khẩn cấp. PFO/PFOs là điểm nội bộ của ứng dụng, không phải Pi hoặc token hiện có thể chuyển/rút.',
     command: 'Trung tâm chỉ huy', marketplace: 'Chợ tác nhân', openWallet: 'Ví', dismiss: 'Đóng thông báo',
   },
 };
