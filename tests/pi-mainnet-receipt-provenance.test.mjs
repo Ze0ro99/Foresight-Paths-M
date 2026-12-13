@@ -52,3 +52,17 @@ test('verified app receipt view is invoker-secure and readable only by the serve
   assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(route, /name === 'verifiedAppReceipts'\s*\?\s*serverHeaders\s*:\s*publicHeaders/);
 });
+
+test('receipt provenance view grants service_role SELECT only', async () => {
+  const sql = await readFile(
+    new URL('../supabase/migrations/20261213224100_pi_receipt_view_service_role_select_only.sql', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(sql, /revoke all privileges on table public\.pi_chain_verified_app_receipts\s+from service_role/i);
+  assert.match(sql, /grant select on table public\.pi_chain_verified_app_receipts\s+to service_role/i);
+  assert.doesNotMatch(
+    sql,
+    /grant\s+(insert|update|delete|truncate|references|trigger|maintain)\s+on\s+(table\s+)?public\.pi_chain_verified_app_receipts\s+to\s+service_role/i,
+  );
+});
