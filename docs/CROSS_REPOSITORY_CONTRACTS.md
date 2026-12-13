@@ -151,3 +151,21 @@ No service substitutes fabricated zeroes or synthetic observations for unavailab
 - Weekly leaderboard records are snapshots, not a mutable ranking table that can silently rewrite history.
 - Achievement badges have deterministic criteria and a versioned policy.
 - PFOs rewards are credited only through the wallet's approved internal ledger. No direct writes to balance projections are allowed.
+
+
+## 11. Shared experience, visual identity and accessibility
+
+All nine portals share one app-shell design contract; each repository may own its domain screens but must not invent a separate profile, locale, theme or navigation system.
+
+- **Professional portal icons:** use one consistent vector icon family and shared sizing/stroke tokens. Navigation icons use a 24×24 viewBox, consistent 1.75–2 px stroke, consistent corner language and aligned optical weight. Each portal gets a distinct semantic glyph and a matching label; never rely on color alone. Avoid mixing emoji, filled illustrations and unrelated icon libraries in the same navigation.
+- **Responsive behavior:** support narrow mobile portrait, mobile landscape, tablet and desktop. Use touch targets of at least 44×44 CSS pixels, safe-area insets, keyboard-visible focus, responsive tables/cards and no horizontal page overflow. The 4D view must offer a usable mobile fallback (2D/compact mode and accessible transaction list) instead of forcing a dense desktop canvas onto a phone.
+- **Theme settings:** provide system, light and dark; explicit user choice overrides device preference. Apply the same tokens to all portal routes and preserve contrast, focus and status colors in both themes.
+- **Language settings:** explicit user locale overrides the device locale; the device locale is the initial default. Support RTL layout for Arabic and LTR layout for English and other locales; translate labels, dates, numbers, empty/error states and accessible names consistently. Switching locale must not change ledger units or monetary values.
+- **Color semantics:** reserve 4D flow colors for the documented provenance classes (gold = verified Foresight app receipt only; turquoise/purple/green only when their origin rules are proven; red only for an authoritative restriction). Always pair the color with a legend, text label and non-color cue. Unknown origin is neutral/unclassified.
+- **Profiles and reputation:** the platform profile is the identity source. Portals may contribute verified activity signals; user reputation and agent/contract ratings stay separate. Badges, progress and weekly leaderboards expose their criteria and snapshot date and never publish private identity, wallet or message data.
+- **Ads:** provide an optional, non-blocking app-shell slot with user-safe placement and consent/availability handling. Pi ad-network monetization and rewarded credits remain disabled until Pi Core Team approval and server-side reward verification.
+- **Community translation:** store the original message as canonical content and display a separately labelled translated view in each recipient's chosen locale. If translation fails, preserve the original and the message ordering. The paid translation entitlement is separate from the Premium subscription; the proposed price is 10 stroops per day (0.000001 Pi) for 1–1,000 selected days, subject to validation that Pi accepts the amount and completion path.
+- **Moderation and teams:** public and private rooms need report, block/mute, anti-spam, moderator and appeal flows. Team revenue share is computed from an immutable eligible-member snapshot for each earning period and cannot be paid or labelled as settled before a verified Pi settlement path is approved.
+- **Legal entry points:** the app shell must expose the Whitepaper, Terms of Use, Privacy Policy, Community Rules, Intellectual Property/Creator Rights and Hosting/Marketplace terms. Policies must distinguish current capabilities from roadmap items and must not claim Pi Core Team approval without written evidence.
+
+Accessibility acceptance: keyboard navigation, visible focus, screen-reader labels, contrast in both themes, reduced-motion support, and no color-only status communication are required before a portal is considered ready for Mainnet integration.
