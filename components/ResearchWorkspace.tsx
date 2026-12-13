@@ -307,12 +307,12 @@ export default function ResearchWorkspace() {
   );
 
   const mapPresentation = useMemo(
-    () => getMapPresentation('simple', {
+    () => getMapPresentation(isProMode ? 'pro' : 'simple', {
       events: analysisEvents,
       forecasts,
       geodesicArcs,
     }),
-    [analysisEvents, forecasts, geodesicArcs]
+    [analysisEvents, forecasts, geodesicArcs, isProMode]
   );
 
   const platformMatrix = useMemo(
