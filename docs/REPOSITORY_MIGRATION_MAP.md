@@ -8,8 +8,8 @@
 
 - Repository: public Mainnet repository; default branch: `main`.
 - Default-branch tree: 727 paths; 54 SQL migration files.
-- Branch inventory: 261 branches.
-- Pull request inventory refreshed 13 December 2026: 259 PRs — 206 merged, 50 closed without merge, and 3 open (#258 architecture documentation, #259 agent activity flow, #260 privacy-safe Pi receipt provenance). Five closed PRs in the original baseline were marked draft.
+- Branch inventory: 266 branches.
+- Pull request inventory refreshed 13 December 2026: 261 PRs — 208 merged, 52 closed without merge, and 1 open (#262 privacy-safe Pi receipt provenance and gold-flow graph). Five closed PRs are marked draft.
 - Latest README snapshot on the default branch: v2.0.27, dated 13 December 2026.
 - Latest merged PR in the inspected range: #256, restoring entitled map forecasts and separating customer presentation from developer diagnostics.
 
@@ -75,14 +75,14 @@ No branch or closed PR should be deleted merely because its PR is closed. Curren
 | `feat/pi-pfo-topup-mainnet-20261212` | 0 / -13 commits | Behind main with no unique commits in the comparison; no cherry-pick required. |
 | `feat/subscriber-agents-wallet-and-quotas-20261212` | +28 / -33 commits | Wallet/quotas UI and API were subsequently integrated through merged #237; do not replay the stale branch wholesale. |
 
-The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. Mainnet currently has three open PRs: repository architecture #258, the isolated agent activity graph #259, and privacy-safe Pi receipt provenance/gold-flow #260.
+The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. The refreshed live PR inventory has one open Mainnet PR: #262, privacy-safe Pi receipt provenance and gold-flow. PR #261 (evidence-backed agent activity flow) and #258 (repository architecture) are merged; #259 and #260 are closed without merge.
 
 ### Testnet / hackathon branch and release inventory
 
-- `Ze0ro99/Foresight-Paths` currently has 42 branches and 40 PRs: 35 merged, 4 closed without merge and 1 open (#35).
+- `Ze0ro99/Foresight-Paths` currently has 43 branches and 41 PRs: 36 merged, 4 closed without merge and 1 open (#35).
 - #16 is a closed draft with older Docker, auth and payment gates; it depended on an older Testnet base and must not be restored wholesale. Later #33, #40 and #41 contain the newer verified-payment boundary and v1.0.2 read-only workbench baseline.
 - Open #35 is a dependency update whose actual patch also changes the Next.js version from 15.x to 16.x; keep it out of the release until the framework change is independently validated. The observed Vercel status for this branch previously returned a build-rate-limit failure.
-- The current Testnet Vercel production deployment is READY on the exact Testnet `main` SHA `b95b3055e87dba8fae4172542d2fc212c5fb59f2`. This is the existing v1.0.2 server baseline, not a new deployment from this audit.
+- The current `foresight-paths-observatory` Vercel production deployment is READY on `main` SHA `9220b0ea9f397908f0544d9e66f2ef0e1a71676d`. Its health endpoint reports payments and paid entitlements disabled and `piSandboxMode=false`; therefore confirm its actual Pi Developer Portal registration before treating the deployment as Testnet. It is not the confirmed Pi Next Mainnet production source.
 - The Testnet Supabase snapshot contains the private payment-intent and ledger tables, but the current counts for payment intents, ledger transactions, ledger entries, ledger accounts, user wallets, PFO economy entries, Hermes rewards and marketplace sales are all zero. A database schema being installed is not evidence that a payment was received or settled in Testnet.
 
 ### Mainnet payment and earnings evidence
@@ -141,3 +141,11 @@ Migration extraction must be additive and backward-compatible first. Use explici
 - [ ] Mainnet payment, rewards, signing, external execution and contract deployment default off.
 - [ ] Health, freshness, provenance, error state and rollback are observable.
 - [ ] Testnet acceptance evidence exists before Mainnet rollout.
+
+
+## Refreshed live GitHub inventory — 13 December 2026
+
+- Mainnet `Foresight-Paths-M`: 266 branches; 261 pull requests total (208 merged, 52 closed without merge, 1 open, 5 closed drafts).
+- `Foresight-Paths`: 43 branches; 41 pull requests total (36 merged, 4 closed without merge, 1 open, 1 closed draft).
+- Mainnet open PR: #262 only. Test repository open PR: #35 only. The branch/PR counts are a live snapshot and should be refreshed again before extracting code.
+- Pi Next Hackathon production is owner-confirmed as **Mainnet**. See `docs/REPOSITORY_DEPLOYMENT_BASELINE.md` for the live deployment mapping and Mainnet receipt/entitlement preservation rule.
