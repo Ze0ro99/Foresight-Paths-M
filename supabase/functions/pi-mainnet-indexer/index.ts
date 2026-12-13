@@ -271,6 +271,83 @@ async function syncResource(base: string, credential: SupabaseCredential, resour
   return { resource, recordsStored, pagesRead, lastPagingToken: cursor, latestLedgerSequence: maxLedger, bootstrapped: bootstrapping };
 }
 
+
+async function fetchHorizonTransaction(hash: string): Promise<HorizonRecord> {
+  if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error("HORIZON_TRANSACTION_HASH_REJECTED");
+  const url = new URL("/transactions/" + hash.toLowerCase(), HORIZON_BASE);
+  let payload: unknown;
+  try {
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/hal+json, application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
+    payload = await response.json();
+  } catch (error) {
+    const timeoutCode = classifyRequestTimeout(error, "HORIZON", "transaction");
+    if (timeoutCode) throw new Error(timeoutCode);
+    throw error;
+  }
+  if (!isJsonRecord(payload)) throw new Error("HORIZON_INVALID_TRANSACTION");
+  return payload as HorizonRecord;
+}
+
+/**
+ * Backfill provenance fingerprints for completed U2A receipts that predate the
+ * fingerprint columns. Only a bounded set of server-verified receipt hashes is
+ * requested. Raw memo text, signatures and transaction XDR are never persisted.
+ */
+async function syncAppReceiptProvenance(base: string, credential: SupabaseCredential) {
+  const paymentQuery = new URLSearchParams({
+    select: "txid",
+    network: "eq.Pi Network",
+    completed_at: "not.is.null",
+    txid: "not.is.null",
+    order: "completed_at.desc",
+    limit: "25",
+  });
+  const paymentRows = await adminRequest(
+    base, credential, "rest/v1/pi_subscription_payments?" + paymentQuery.toString(),
+  );
+  if (!Array.isArray(paymentRows)) throw new Error("RECEIPT_PROVENANCE_SOURCE_INVALID");
+
+  const hashes = [...new Set(paymentRows
+    .filter(isJsonRecord)
+    .map((row) => typeof row.txid === "string" ? row.txid.toLowerCase() : "")
+    .filter((hash) => /^[0-9a-f]{64}$/.test(hash)))].slice(0, 25);
+  if (!hashes.length) return { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0 };
+
+  const existingQuery = new URLSearchParams({
+    select: "hash,provenance_checked_at",
+    hash: "in.(" + hashes.join(",") + ")",
+  });
+  const existingRows = await adminRequest(
+    base, credential, "rest/v1/pi_chain_transactions?" + existingQuery.toString(),
+  );
+  if (!Array.isArray(existingRows)) throw new Error("RECEIPT_PROVENANCE_LOOKUP_INVALID");
+  const checked = new Set(existingRows.filter(isJsonRecord)
+    .filter((row) => typeof row.provenance_checked_at === "string")
+    .map((row) => typeof row.hash === "string" ? row.hash.toLowerCase() : ""));
+  const pendingHashes = hashes.filter((hash) => !checked.has(hash));
+  let refreshed = 0;
+  const batch = pendingHashes.slice(0, 10);
+
+  for (const hash of batch) {
+    const record = await fetchHorizonTransaction(hash);
+    const row = await normalizeTransaction(record);
+    if (!row || row.hash !== hash) throw new Error("RECEIPT_PROVENANCE_RECORD_MISMATCH");
+    await upsertRows(base, credential, "pi_chain_transactions", "hash", [row]);
+    refreshed += 1;
+  }
+
+  return {
+    receiptHashesScanned: hashes.length,
+    transactionsRefreshed: refreshed,
+    pending: Math.max(0, pendingHashes.length - refreshed),
+  };
+}
+
 async function syncLedgers(base: string, credential: SupabaseCredential): Promise<number | null> {
   const payload = await fetchHorizon(buildHorizonPageUrl("ledgers", { order: "desc", limit: 5 }));
   const rows: NormalizedLedger[] = payload._embedded.records
@@ -360,6 +437,15 @@ Deno.serve(async (request) => {
       }),
       syncLedgers(base, credential),
     ]);
+    let receiptProvenance = { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0 };
+    let receiptProvenanceStatus = "completed";
+    try {
+      receiptProvenance = await syncAppReceiptProvenance(base, credential);
+    } catch {
+      receiptProvenanceStatus = "failed";
+      console.warn("Pi Mainnet receipt provenance refresh did not complete.");
+    }
+
     let proposals = null;
     let draftProposalRefresh = "throttled";
     try {
@@ -397,6 +483,8 @@ Deno.serve(async (request) => {
       latestLedgerSequence,
       transactions,
       operations,
+      receiptProvenance,
+      receiptProvenanceStatus,
       draftProposalRowsUpdated: Number.isInteger(proposals) ? proposals : null,
       draftProposalRefresh,
       indexedAt: new Date().toISOString(),
