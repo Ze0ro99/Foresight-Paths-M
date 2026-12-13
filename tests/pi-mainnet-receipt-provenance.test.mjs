@@ -44,7 +44,7 @@ test('verified app receipt view is invoker-secure and readable only by the serve
     'utf8',
   );
 
-  assert.match(hardeningSql, /alter view public\.pi_chain_verified_app_receipts set \(security_invoker = true\)/i);
+  assert.match(hardeningSql, /alter view public\.pi_chain_verified_app_receipts\s+set \(security_invoker = true\)/i);
   assert.match(hardeningSql, /revoke all privileges on table public\.pi_chain_verified_app_receipts from public, anon, authenticated/i);
   assert.match(hardeningSql, /grant select on table public\.pi_chain_verified_app_receipts to service_role/i);
   assert.match(route, /getSupabaseServerKey\(\)/);
