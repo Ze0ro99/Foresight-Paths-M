@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
       wallet: {
         accountExists: Boolean(wallet),
         pfosBalance: validDecimal(wallet?.pfos_balance),
-                approvedRewards: validDecimal(wallet?.approved_prizes_rewards),
+        approvedRewards: validDecimal(wallet?.approved_prizes_rewards),
         lockedRewards: validDecimal(wallet?.fpo_locked),
         accruedPfo: validDecimal(wallet?.pfo_accrued_earnings),
         updatedAt: typeof wallet?.updated_at === 'string' ? wallet.updated_at : null,
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
       ledger: ledgerRows.map((row) => ({
         actionType: typeof row.action_type === 'string' ? row.action_type : 'accounting_entry',
         pfosDelta: validDecimal(row.pfos_delta),
-                approvedRewardsDelta: validDecimal(row.approved_rewards_delta),
+        approvedRewardsDelta: validDecimal(row.approved_rewards_delta),
         accruedPfoDelta: validDecimal(row.pfo_accrued_delta),
         createdAt: typeof row.created_at === 'string' ? row.created_at : null,
       })),
