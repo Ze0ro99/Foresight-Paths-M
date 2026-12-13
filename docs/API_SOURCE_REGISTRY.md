@@ -34,15 +34,15 @@ Audit snapshot: 13 December 2026, approximately 02:52 UTC. This file records the
 | GET /api/cyber/kev | CISA KEV cache | CISA catalogue records only; no synthetic fallback records. |
 | GET /api/market-indicators | External 24-hour market percentage movement | Seven allowlisted non-Pi symbols; PI/PFO price and application revenue claims are explicitly excluded. |
 | GET /api/pi/mainnet-activity | Public Pi Mainnet indexer snapshot and bounded public activity samples | Aggregate overview uses an invoker-secure public view. Internal snapshot, proposal plans and private records are excluded. 15m/1h activity windows are currently deferred. |
-| GET /api/pi/verify | Server-side Pi identity verification | Pi token verification is server-side; session secrets and validation credentials are never public. |
+| GET /api/pi/verify and POST /api/pi/verify | Verification status and server-side Pi identity-token verification | Pi token verification is server-side; session secrets and validation credentials are never public. |
 | GET /api/pi/subscriptions/status | Current authenticated Pi entitlement | Requires the current user's authenticated session; feature access is server-verified, not controlled only by UI mode. |
 | POST /api/pi/subscriptions/approve | Begin the one-off U2A Premium payment intent | Requires validated identity/payment details and explicit Pioneer wallet approval. A quote or intent alone is not a completed payment. |
 | POST /api/pi/subscriptions/complete | Complete/read back the U2A payment and grant the corresponding entitlement idempotently | Only Pi Platform-completed, read-back-verified payment receipts can grant the 30-day entitlement. |
-| GET /api/fees/quote and GET /api/subscriptions/quote | Fee/plan previews | Preview only; do not submit, sign, transfer or settle funds. |
+| POST /api/fees/quote and POST /api/subscriptions/quote | Fee/plan previews | Preview only; do not submit, sign, transfer or settle funds. |
 | GET /api/hermes/status | Current authenticated Hermes pairing/runtime status | Unauthenticated requests return signed-out/401 status; no background autonomous execution is implied. |
 | POST /api/cloud-agent/run | Hosted-agent request boundary | Fail-closed/read-only until a trusted, authenticated, bounded Hermes/SoloHost execution bridge is approved and available. |
-| POST /api/x402/mcp | x402-compatible MCP boundary | Settlement remains disabled; no paid settlement is implied. |
-| Supported /api/mcp methods | Read-only tool discovery and public bounded calls | Tool allowlist only; no wallet-signing, transfer, or untrusted command execution. |
+| GET and POST /api/x402/mcp | x402-compatible MCP boundary | Settlement remains disabled; no paid settlement is implied. |
+| OPTIONS, GET and POST /api/mcp | Read-only tool discovery and public bounded calls | Tool allowlist only; no wallet-signing, transfer, or untrusted command execution. |
 
 ## Forecast and map interpretation
 
