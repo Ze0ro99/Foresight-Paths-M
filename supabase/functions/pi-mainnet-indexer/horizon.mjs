@@ -64,7 +64,13 @@ export function normalizeLedger(record) {
   };
 }
 
-export function normalizeTransaction(record) {
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function normalizeTransaction(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) return null;
   const hash = safeString(record.hash ?? record.id, 64);
   const pagingToken = parsePagingToken(record.paging_token);
@@ -72,6 +78,31 @@ export function normalizeTransaction(record) {
   const ledgerSequence = safeInteger(record.ledger, 1);
   if (!hash || !HASH_RE.test(hash) || !pagingToken || !createdAt || ledgerSequence === null) return null;
   if (typeof record.successful !== "boolean") return null;
+
+  const allowedMemoTypes = new Set(["none", "text", "id", "hash", "return"]);
+  const rawMemoType = safeString(record.memo_type, 16)?.toLowerCase() ?? null;
+  const memoType = rawMemoType && allowedMemoTypes.has(rawMemoType) ? rawMemoType : null;
+  const memo = typeof record.memo === "string" && record.memo.length <= 128 ? record.memo : null;
+  const memoSha256 = memoType && memoType !== "none" && memo !== null
+    ? await sha256Hex(memoType + ":" + memo)
+    : null;
+
+  const rawSignatures = Array.isArray(record.signatures) ? record.signatures : [];
+  const signaturesValid = rawSignatures.length > 0
+    && rawSignatures.length <= 20
+    && rawSignatures.every((signature) =>
+      typeof signature === "string"
+      && signature.length >= 40
+      && signature.length <= 180
+      && /^[A-Za-z0-9+/_=-]+$/.test(signature)
+    );
+  const canonicalSignatures = signaturesValid
+    ? [...rawSignatures].sort()
+    : [];
+  const signaturesSha256 = canonicalSignatures.length > 0
+    ? await sha256Hex(canonicalSignatures.join("\n"))
+    : null;
+
   return {
     hash: hash.toLowerCase(),
     paging_token: pagingToken,
@@ -81,6 +112,11 @@ export function normalizeTransaction(record) {
     successful: record.successful,
     fee_charged_stroops: parsePagingToken(record.fee_charged),
     operation_count: safeInteger(record.operation_count) ?? 0,
+    memo_type: memoType,
+    memo_sha256: memoSha256,
+    signature_count: signaturesSha256 ? canonicalSignatures.length : 0,
+    signatures_sha256: signaturesSha256,
+    provenance_checked_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 }
