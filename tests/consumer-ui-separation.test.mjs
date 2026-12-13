@@ -7,14 +7,21 @@ const workspace = read('../components/ResearchWorkspace.tsx');
 const navigation = read('../components/GatewayNavigation.tsx');
 const portalRoute = read('../app/portals/[portal]/page.tsx');
 const portalRegistry = read('../lib/portal-i18n.ts');
+const statusPanel = read('../components/ServiceStatusPanel.tsx');
 const releaseNotice = read('../components/ReleaseNotice72h.tsx');
 const packageJson = JSON.parse(read('../package.json'));
 
-test('public consumer surfaces do not expose developer service-readiness diagnostics', () => {
-  assert.doesNotMatch(workspace, /ServiceStatusPanel|service-health/);
-  assert.doesNotMatch(navigation, /service-status|Service status|حالة الخدمات/);
-  assert.doesNotMatch(portalRoute, /ServiceStatusPanel|case ['"]service-status['"]/);
-  assert.doesNotMatch(portalRegistry, /^\s*['"]service-status['"]\s*:/m);
+test('consumer service status remains available as a concise summary, not an engineering workboard', () => {
+  assert.match(workspace, /<ServiceStatusPanel locale=\{locale\} \/>/);
+  assert.match(workspace, /id="service-health"/);
+  assert.match(navigation, /id: 'service-status'/);
+  assert.match(portalRoute, /case 'service-status'/);
+  assert.match(portalRegistry, /^\s*'service-status':/m);
+  assert.match(statusPanel, /copy\.summaryOperational/);
+  assert.match(statusPanel, /copy\.summarySetup/);
+  assert.match(statusPanel, /fetch\('\/api\/health'/);
+  assert.doesNotMatch(statusPanel, /SERVICE_ORDER\.map|copy\.serviceNames\[key\]|copy\.statuses\[value\]|pi-protocol-status-heading|protocolCopy\./);
+  assert.doesNotMatch(statusPanel, /A2U|x402|Soroban|wallet signing|draft_only/i);
 });
 
 test('the public release notice matches the package version and describes the available read-only agent templates', () => {
