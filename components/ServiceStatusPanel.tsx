@@ -11,7 +11,6 @@ type HealthPayload = {
   checkedAt?: string;
   checkedAtUtc?: string;
   services?: Record<string, string>;
-  note?: string;
 };
 
 type ProtocolPayload = {
@@ -19,25 +18,8 @@ type ProtocolPayload = {
   latestLedger?: {
     protocolVersion?: number;
     sequence?: string | null;
-    baseFeeStroops?: string | null;
   };
 };
-
-const SERVICE_ORDER = [
-  'application', 'piIdentity', 'dataBackend', 'aiAnalysis', 'aiModel', 'newsAndGlobalSignals',
-  'agents', 'smartContracts', 'payments', 'subscriptions', 'a2u', 'signing', 'transfers', 'x402Settlement',
-] as const;
-
-function statusTone(status: string): string {
-  if (status === 'ok' || status === 'mainnet_u2a_payment_recorded' || status === 'manual_monthly_pass_with_completed_record') return 'border-emerald-300/25 bg-emerald-300/[0.07] text-emerald-100';
-  if (status === 'configured_not_runtime_verified' || status === 'source_availability_varies' || status === 'manual_monthly_purchase_ready_for_verification') {
-    return 'border-amber-300/25 bg-amber-300/[0.07] text-amber-100';
-  }
-  if (status === 'disabled' || status === 'preview_only' || status === 'draft_only') {
-    return 'border-slate-300/15 bg-slate-300/[0.04] text-slate-300';
-  }
-  return 'border-rose-300/20 bg-rose-300/[0.06] text-rose-100';
-}
 
 export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
   const copy = SERVICE_STATUS_COPY[locale];
@@ -147,73 +129,47 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
       )}
 
       {payload && services && (
-        <>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
-              {payload.status === 'operational_with_restricted_features'
-                ? <CheckCircle2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                : <ShieldCheck className="h-4 w-4 text-amber-200" aria-hidden="true" />}
-              {payload.status === 'operational_with_restricted_features'
-                ? copy.summaryOperational
-                : copy.summarySetup}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+            {payload.status === 'operational_with_restricted_features'
+              ? <CheckCircle2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              : <ShieldCheck className="h-4 w-4 text-amber-200" aria-hidden="true" />}
+            {payload.status === 'operational_with_restricted_features'
+              ? copy.summaryOperational
+              : copy.summarySetup}
+          </span>
+          {checkedAt && (
+            <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+              {copy.checkedAt}: {new Date(checkedAt).toLocaleString(locale)}
             </span>
-            {checkedAt && (
-              <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
-                <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                {copy.checkedAt}: {new Date(checkedAt).toLocaleString(locale)}
+          )}
+        </div>
+      )}
+
+      <details className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        <summary id="pi-protocol-status-heading" className="cursor-pointer text-xs font-semibold text-slate-200">
+          {protocolCopy.heading}
+        </summary>
+        {protocol?.latestLedger?.protocolVersion !== undefined ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="rounded-md border border-violet-300/20 bg-violet-300/[0.07] px-2 py-1 text-xs font-semibold text-violet-100">
+              {protocolCopy.version(protocol.latestLedger.protocolVersion)}
+            </span>
+            {protocol.latestLedger.sequence && (
+              <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-slate-200">
+                {protocolCopy.ledger(protocol.latestLedger.sequence)}
               </span>
             )}
           </div>
-
-          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {SERVICE_ORDER.map((key) => {
-              const value = services[key];
-              if (typeof value !== 'string') return null;
-              const isModel = key === 'aiModel';
-              const label = copy.serviceNames[key] ?? key;
-              const status = isModel ? value : copy.statuses[value] ?? value.replaceAll('_', ' ');
-              return (
-                <article key={key} className="min-w-0 rounded-xl border border-white/10 bg-[#090D17] p-3">
-                  <p className="text-[11px] font-semibold text-slate-300">{label}</p>
-                  <p className={'mt-2 inline-flex max-w-full items-center rounded-md border px-2 py-1 text-xs font-semibold ' + (isModel ? 'border-violet-300/20 bg-violet-300/[0.06] text-violet-100' : statusTone(value))}>
-                    <span className="truncate">{status}</span>
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-
-          <section aria-labelledby="pi-protocol-status-heading" className="mt-4 rounded-xl border border-violet-300/15 bg-violet-300/[0.035] p-3">
-            <h3 id="pi-protocol-status-heading" className="text-xs font-bold text-violet-100">{protocolCopy.heading}</h3>
-            {protocol?.latestLedger?.protocolVersion !== undefined ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-md border border-violet-300/20 bg-violet-300/[0.07] px-2 py-1 text-xs font-semibold text-violet-100">
-                  {protocolCopy.version(protocol.latestLedger.protocolVersion)}
-                </span>
-                {protocol.latestLedger.sequence && (
-                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-slate-200">
-                    {protocolCopy.ledger(protocol.latestLedger.sequence)}
-                  </span>
-                )}
-                {protocol.latestLedger.baseFeeStroops && (
-                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-slate-200">
-                    {protocolCopy.baseFee(protocol.latestLedger.baseFeeStroops)}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p role="status" className="mt-2 text-xs text-amber-200">
-                {protocolUnavailable ? protocolCopy.unavailable : protocolCopy.loading}
-              </p>
-            )}
-            <p className="mt-3 text-[11px] leading-6 text-slate-300">{protocolCopy.note}</p>
-          </section>
-
-          <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.04] p-3 text-[11px] leading-6 text-amber-100/80">
-            {copy.note}
+        ) : (
+          <p role="status" className="mt-2 text-xs text-slate-400">
+            {protocolUnavailable ? protocolCopy.unavailable : protocolCopy.loading}
           </p>
-        </>
-      )}
+        )}
+        <p className="mt-3 text-[11px] leading-6 text-slate-400">{protocolCopy.note}</p>
+      </details>
+      <p className="mt-4 text-xs leading-6 text-slate-400">{copy.note}</p>
     </section>
   );
 }

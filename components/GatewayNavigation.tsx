@@ -92,7 +92,7 @@ const GATEWAYS: Gateway[] = [
     id: 'service-status',
     href: '/portals/service-status',
     icon: Activity,
-    label: { en: 'Service status', ar: 'حالة الخدمات', fr: 'État des services', id: 'Status layanan', vi: 'Trạng thái dịch vụ' },
+    label: { en: 'Platform status', ar: 'حالة المنصة', fr: 'État de la plateforme', id: 'Status platform', vi: 'Trạng thái nền tảng' },
   },
   {
     id: 'wallet',

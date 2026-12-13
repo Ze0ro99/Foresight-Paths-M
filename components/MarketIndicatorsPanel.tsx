@@ -5,7 +5,6 @@ import type { AppLocale } from '@/lib/types';
 
 type MarketItem = {
   symbol: string;
-  pair: string;
   changePercent: number;
   closeTimeUtc: string;
 };
@@ -21,25 +20,25 @@ const COPY = {
   en: {
     eyebrow: 'MARKET PULSE',
     title: 'Global market indicators',
-    description: '24-hour spot-market movement for selected liquid crypto pairs.',
+    description: '24-hour spot-market movement (percentage only) for selected global digital assets; no currency-denominated quote is displayed.',
     updated: 'Market data updated',
     refreshing: 'Refreshing…',
     unavailable: 'Live market feed is temporarily unavailable.',
     retry: 'Retry',
-    source: 'Source: Binance Spot public ticker',
-    disclaimer: 'These are external exchange percentage changes, not calibrated forecasts, PI/PFO prices, or application income.',
+    source: 'Source: external public market-movement feed',
+    disclaimer: 'Directional indicators only; not calibrated forecasts or PI/PFO prices, PFOs balances, or platform revenue.',
     stale: 'Last available update',
   },
   ar: {
     eyebrow: 'مؤشرات الأسواق',
     title: 'نبض الأسواق العالمية',
-    description: 'تغيرات سوق التداول الفوري خلال 24 ساعة لأصول مختارة عالية السيولة.',
+    description: 'تغيرات سوق التداول الفوري خلال 24 ساعة (نسب مئوية فقط) لأصول رقمية مختارة، دون عرض أسعار مسعّرة بعملات أخرى.',
     updated: 'آخر تحديث لبيانات السوق',
     refreshing: 'جارٍ التحديث…',
     unavailable: 'مصدر مؤشرات السوق غير متاح مؤقتاً.',
     retry: 'إعادة المحاولة',
-    source: 'المصدر: موجز Binance Spot العام',
-    disclaimer: 'هذه تغيرات نسبية لأسواق خارجية، وليست توقعات معايرة أو أسعاراً لـ PI/PFO أو إيرادات للتطبيق.',
+    source: 'المصدر: موجز عام لحركة الأسواق',
+    disclaimer: 'مؤشرات اتجاهية فقط؛ وليست توقعات معايرة أو أسعاراً لـ PI/PFO أو أرصدة PFOs أو إيرادات للمنصة.',
     stale: 'آخر تحديث متاح',
   },
 } as const;
@@ -168,7 +167,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
                     style={{ width: barWidth + '%' }}
                   />
                 </div>
-                <div className="mt-2 text-[9px] text-slate-500">{item.pair} · 24h</div>
+                <div className="mt-2 text-[9px] text-slate-500">{locale === 'ar' ? 'آخر 24 ساعة' : 'Last 24 hours'}</div>
               </div>
             );
           })}

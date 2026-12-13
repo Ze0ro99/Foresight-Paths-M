@@ -45,11 +45,11 @@ export async function GET() {
         status: 'connected',
         source: 'Binance Spot public 24-hour ticker',
         marketWindow: '24h',
-        quoteReference: 'USDT pairs on exchange',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
         markets,
-        disclaimer: 'External exchange market indicators only; not PI/PFO prices or application revenue.',
+        measurement: '24-hour percentage movement only',
+        disclaimer: 'Directional movement indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
       },
       {
         headers: {
