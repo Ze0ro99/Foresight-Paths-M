@@ -72,10 +72,10 @@ if ! jq -e '.success == true or .result.events.events != null or .result.events 
   exit 0
 fi
 
-EVENTS="$(jq -c '.result.events.events // .result.events // []' "${TMP_DIR}/response.json")"
+EVENTS="$(node scripts/filter-cloudflare-production-events.mjs < "${TMP_DIR}/response.json")"
 COUNT="$(jq 'length' <<< "${EVENTS}")"
 if [[ "${COUNT}" -eq 0 ]]; then
-  echo "No stored exception events were returned for the primary Worker in the last 24 hours."
+  echo "No stored Production exception events were returned for the primary Worker in the last 24 hours (PR preview traffic is excluded)."
   if [[ -n "${SUMMARY_FILE}" ]]; then
     printf '%s\n' "## Primary Worker exception diagnostics" "" "No stored exception events were returned in the last 24 hours." >> "${SUMMARY_FILE}"
   fi
@@ -113,5 +113,5 @@ REPORT="$(jq -r '
   echo "${REPORT}"
 } >> "${SUMMARY_FILE}"
 
-echo "Cloudflare primary Worker exception events returned: ${COUNT}"
+echo "Cloudflare primary Worker Production exception events returned: ${COUNT} (PR previews excluded)"
 echo "${REPORT}"
