@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calculateMicroActionQuote, calculateRentalSettlement, fpoToPfos } from '../lib/economy/quote.mjs';
+import { calculateMicroActionQuote, calculateRentalSettlement, pfoUnitToPfos } from '../lib/economy/quote.mjs';
 
 const migration = readFileSync(
   new URL('../supabase/migrations/20261205103000_pi_uid_micro_economy_ledger.sql', import.meta.url),
@@ -16,8 +16,8 @@ const quoteModule = readFileSync(
   'utf8',
 );
 
-test('FPO and PFO are scaled only as internal accounting units', () => {
-  assert.equal(fpoToPfos(1n), 10_000n);
+test('PFO and PFOs are scaled only as internal accounting units', () => {
+  assert.equal(pfoUnitToPfos(1n), 10_000n);
 });
 
 test('micro action quote allocates internal PFOs without producing a Pi-equivalent amount', () => {
@@ -36,12 +36,12 @@ test('micro-economy UI labels internal units and never renders a Pi or exchange-
 
 test('rental settlement burns PFOs internally, grants only creator rental entitlement, and never burns FPO', () => {
   const q = calculateRentalSettlement(100n, 7_000n);
-  assert.equal(q.totalPfosCharged, 1_000_000n);
-  assert.equal(q.pfosBurned, 1_000_000n);
-  assert.equal(q.creatorFpoEntitlement, 70n);
-  assert.equal(q.platformFeeFpo, 30n);
-  assert.equal(Object.values(q.treasury).reduce((a,b)=>a+b,0n), 300_000n);
-  assert.equal(q.fpoBurned, 0n);
+  assert.equal(q.totalPfosCharged, 100n);
+  assert.equal(q.pfosBurned, 100n);
+  assert.equal(q.creatorPfosEntitlement, 70n);
+  assert.equal(q.platformFeePfos, 30n);
+  assert.equal(Object.values(q.treasury).reduce((a,b)=>a+b,0n), 30n);
+  assert.equal(q.pfoUnitsIssued, 0n);
 });
 
 test('rental ledger binds Pi UID, listing version, and idempotency key atomically', () => {
