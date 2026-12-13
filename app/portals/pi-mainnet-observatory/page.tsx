@@ -193,13 +193,7 @@ export default function PiMainnetObservatoryPage() {
                   <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-semibold text-cyan-100">{item.kind === 'agent' ? c.agent : c.contract}</span><span className="text-[10px] text-amber-200">{c.draft}</span></div>
                   <h4 className="mt-2 text-sm font-semibold text-white">{item.title}</h4>
                   <p className="mt-1 text-xs leading-5 text-slate-400">{item.evidence}</p>
-                  {item.problem && <p className="mt-2 text-xs leading-5 text-white/70"><strong>{c.problem}: </strong>{item.problem}</p>}
-                  {item.expectedOutput && <p className="mt-2 text-xs leading-5 text-white/70"><strong>{c.expectedOutput}: </strong>{item.expectedOutput}</p>}
-                  {item.requiredInputs?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.inputs}</p><ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-4 text-slate-500">{item.requiredInputs.map((value) => <li key={value}>{value}</li>)}</ul></div>}
-                  {item.implementationSteps?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.steps}</p><ol className="mt-1 list-decimal space-y-1 pl-4 text-[10px] leading-4 text-slate-400">{item.implementationSteps.map((value) => <li key={value}>{value}</li>)}</ol></div>}
-                  {item.acceptanceChecks?.length > 0 && <div className="mt-2"><p className="text-[10px] font-semibold text-slate-300">{c.acceptance}</p><ul className="mt-1 list-disc space-y-1 pl-4 text-[10px] leading-4 text-slate-500">{item.acceptanceChecks.map((value) => <li key={value}>{value}</li>)}</ul></div>}
-                  {item.requiredAccess?.length > 0 && <p className="mt-2 text-[10px] leading-4 text-amber-100/70"><strong>{c.access}: </strong>{item.requiredAccess.join(' · ')}</p>}
-                  {item.evidenceScope && <p className="mt-2 text-[10px] leading-4 text-slate-500"><strong>{c.scope}: </strong>{item.evidenceScope}</p>}
+                  {/* Public Observatory shows concise analytical concepts only. Engineering workplans, required access, and acceptance checklists stay in maintainer workflows. */}
                 </article>
               ))}
             </div>
