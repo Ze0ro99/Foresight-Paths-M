@@ -46,12 +46,14 @@ type PaymentEdgeData = {
   latestTransactionHash: string | null;
   latestLedger: number | string | null;
   latestCreatedAt: string | null;
+  isVerifiedAppReceipt?: boolean;
 };
 type AccountNode = Node<AccountData, 'account'>;
 type PaymentEdge = Edge<PaymentEdgeData, 'transfer'>;
 
 type Props = {
   operations: Operation[];
+  verifiedAppReceipts?: Operation[];
   locale: AppLocale;
   fetchedAtUtc?: string;
 };
@@ -104,7 +106,8 @@ function TransferEdge({
     sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.25,
   });
   const count = data?.operationCount ?? 1;
-  const color = count >= 4 ? '#67e8f9' : '#a78bfa';
+  const verifiedApp = data?.isVerifiedAppReceipt === true;
+  const color = verifiedApp ? '#fbbf24' : count >= 4 ? '#67e8f9' : '#a78bfa';
   const duration = Math.max(1.4, Math.min(3.4, 3.4 - Math.log2(count + 1) * 0.35));
   return (
     <>
@@ -119,7 +122,7 @@ function TransferEdge({
       )}
       <EdgeLabelRenderer>
         <div
-          className="nodrag nopan pointer-events-none rounded-md border border-white/10 bg-[#080d18]/95 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-cyan-100 shadow-lg"
+          className={'nodrag nopan pointer-events-none rounded-md border bg-[#080d18]/95 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums shadow-lg ' + (verifiedApp ? 'border-amber-300/40 text-amber-200' : 'border-white/10 text-cyan-100')}
           style={{ position: 'absolute', transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
           {data?.transactionCount ?? 0} tx
@@ -132,12 +135,29 @@ function TransferEdge({
 const NODE_TYPES: NodeTypes = { account: AccountGraphNode };
 const EDGE_TYPES: EdgeTypes = { transfer: TransferEdge };
 
-export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUtc }: Props) {
+export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts = [], locale, fetchedAtUtc }: Props) {
   const ar = locale === 'ar';
+  const verifiedReceiptHashes = useMemo(() => new Set(
+    verifiedAppReceipts
+      .map((receipt) => typeof receipt.transaction_hash === 'string' ? receipt.transaction_hash.toLowerCase() : '')
+      .filter(Boolean),
+  ), [verifiedAppReceipts]);
   const network = useMemo(
-    () => buildPiNativePaymentNetwork(operations, { maxAccounts: 20, maxEdges: 36 }),
-    [operations],
+    () => buildPiNativePaymentNetwork(operations, {
+      maxAccounts: 20,
+      maxEdges: 36,
+      verifiedAppReceiptHashes: verifiedReceiptHashes,
+    }),
+    [operations, verifiedReceiptHashes],
   );
+  const memoFingerprintCount = verifiedAppReceipts.filter((receipt) =>
+    typeof receipt.memo_sha256 === 'string' && /^[a-f0-9]{64}$/.test(receipt.memo_sha256)
+  ).length;
+  const signatureFingerprintCount = verifiedAppReceipts.filter((receipt) =>
+    Number(receipt.signature_count) > 0
+    && typeof receipt.signatures_sha256 === 'string'
+    && /^[a-f0-9]{64}$/.test(receipt.signatures_sha256)
+  ).length;
   const initialNodes = useMemo<AccountNode[]>(() => {
     const count = network.accounts.length;
     return network.accounts.map((account, index) => {
@@ -175,27 +195,49 @@ export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUt
     }));
   }, [initialNodes, setNodes]);
 
-  const edges = useMemo<PaymentEdge[]>(() => network.edges.map((edge) => ({
-    id: edge.id,
-    source: 'account-' + edge.from,
-    sourceHandle: 'out',
-    target: 'account-' + edge.to,
-    targetHandle: 'in',
-    type: 'transfer',
-    markerEnd: { type: MarkerType.ArrowClosed, color: '#67e8f9' },
-    selectable: true,
-    deletable: false,
-    interactionWidth: 22,
-    data: {
-      operationCount: edge.operationCount,
-      transactionCount: edge.transactionCount,
-      nativePiVolume: edge.nativePiVolume,
-      amountRecords: edge.amountRecords,
-      latestTransactionHash: edge.latestTransactionHash,
-      latestLedger: edge.latestLedger,
-      latestCreatedAt: edge.latestCreatedAt,
-    },
-  })), [network.edges]);
+  const edges = useMemo<PaymentEdge[]>(() => network.edges.flatMap((edge) => {
+    const base = {
+      source: 'account-' + edge.from,
+      sourceHandle: 'out' as const,
+      target: 'account-' + edge.to,
+      targetHandle: 'in' as const,
+      type: 'transfer' as const,
+      deletable: false,
+      interactionWidth: 22,
+      data: {
+        operationCount: edge.operationCount,
+        transactionCount: edge.transactionCount,
+        nativePiVolume: edge.nativePiVolume,
+        amountRecords: edge.amountRecords,
+        latestTransactionHash: edge.latestTransactionHash,
+        latestLedger: edge.latestLedger,
+        latestCreatedAt: edge.latestCreatedAt,
+        isVerifiedAppReceipt: false,
+      },
+    };
+    const general: PaymentEdge = {
+      ...base,
+      id: edge.id,
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#67e8f9' },
+      selectable: true,
+    };
+    if (edge.verifiedAppOperationCount < 1) return [general];
+    const gold: PaymentEdge = {
+      ...base,
+      id: edge.id + '-verified-app-receipt',
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#fbbf24' },
+      selectable: false,
+      data: {
+        ...base.data,
+        operationCount: edge.verifiedAppOperationCount,
+        transactionCount: edge.verifiedAppTransactionCount,
+        nativePiVolume: edge.verifiedAppNativePiVolume,
+        amountRecords: edge.verifiedAppOperationCount,
+        isVerifiedAppReceipt: true,
+      },
+    };
+    return [general, gold];
+  }), [network.edges]);
 
   const selected = network.edges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const paymentLabel = ar ? 'عمليات الدفع الأصلية في العينة' : 'Native payment operations in sample';
@@ -223,7 +265,7 @@ export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUt
         </div>
       </header>
 
-      <div className="grid gap-3 border-b border-white/10 p-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 border-b border-white/10 p-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
           <div className="text-[10px] text-slate-400">{paymentLabel}</div>
           <div className="mt-1 text-xl font-bold tabular-nums text-white">{fmt(network.successfulNativePaymentOperations, locale)}</div>
@@ -235,6 +277,10 @@ export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUt
         <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
           <div className="text-[10px] text-slate-400">{ar ? 'الحسابات الظاهرة' : 'Accounts displayed'}</div>
           <div className="mt-1 text-xl font-bold tabular-nums text-white">{fmt(network.displayedAccounts, locale)}</div>
+        </div>
+        <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.035] p-3">
+          <div className="text-[10px] text-amber-100/70">{ar ? 'إيصالات تطبيق مطابقة في العينة' : 'Verified app receipts in sample'}</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-amber-200">{fmt(network.verifiedAppReceiptOperations, locale)}</div>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
           <div className="text-[10px] text-slate-400">{ar ? 'حجم Pi المعروف في العينة' : 'Known Pi volume in sample'}</div>
@@ -297,6 +343,15 @@ export default function PiTransactionFlowGraph({ operations, locale, fetchedAtUt
         ) : (
           <p className="text-xs text-slate-400">{ar ? 'اختر أحد الروابط المتحركة لعرض تفاصيل التحويلات المجمعة عليه.' : 'Select one of the moving links to inspect the payments aggregated on that route.'}</p>
         )}
+        <div className="flex flex-wrap items-center gap-3 text-[10px]">
+          <span className="inline-flex items-center gap-1.5 text-amber-200"><span className="h-1.5 w-5 rounded-full bg-amber-300" />{ar ? 'ذهبي: إيصال تطبيق مكتمل ومطابق' : 'Gold: completed, matched app receipt'}</span>
+          <span className="inline-flex items-center gap-1.5 text-cyan-200"><span className="h-1.5 w-5 rounded-full bg-cyan-300" />{ar ? 'سماوي/بنفسجي: نشاط Pi عام غير منسوب' : 'Cyan/violet: un-attributed public Pi activity'}</span>
+        </div>
+        <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.035] p-3 text-[10px] leading-5 text-slate-400">
+          {ar
+            ? 'لا يظهر الخيط الذهبي إلا عند تطابق إيصال Pi مكتمل من الخادم مع هاش معاملة ناجحة، وتوقيع مفهرس، ودفع Pi أصلي إلى عنوان الاستلام المحدد وبالمبلغ نفسه. بصمة المذكرة SHA-256 مساعدة عند وجود مذكرة؛ لا نخزن نص المذكرة أو التواقيع الخام. بصمات التواقيع: ' + fmt(signatureFingerprintCount, locale) + ' · بصمات المذكرات: ' + fmt(memoFingerprintCount, locale) + '.'
+            : 'Gold is shown only when a server-completed Pi receipt matches a successful transaction hash, indexed signature fingerprint, native Pi payment, exact receiving address and exact amount. The SHA-256 memo fingerprint is supplementary when a memo exists; raw memos and signatures are never stored. Signature fingerprints: ' + fmt(signatureFingerprintCount, locale) + ' · memo fingerprints: ' + fmt(memoFingerprintCount, locale) + '.'}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
           <span>{coverage}</span>
           <span className="inline-flex items-center gap-1"><RefreshCw className="h-3 w-3" /> {fmtDate(fetchedAtUtc ?? null, locale)}</span>
