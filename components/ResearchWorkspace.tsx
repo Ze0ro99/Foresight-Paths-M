@@ -597,7 +597,7 @@ export default function ResearchWorkspace() {
         // is out of quota or temporarily unreachable. It is deliberately not marked
         // as AI-analyzed and no premium entitlement check is bypassed.
         const nextList = [...events, baseEvent];
-        const nextProbs = computeScenarioProbabilities(nextList);
+        const nextProbs = computeScenarioProbabilities([...analysisEvents, baseEvent]);
         baseEvent.filmScene = generateFilmBeatFromEvent(
           baseEvent,
           nextProbs,
@@ -707,7 +707,7 @@ export default function ResearchWorkspace() {
           lat: 35.6762,
           lng: 139.6503,
           sourceName: String(
-            payload.analysis?.sourceName || 'Predictive Trajectory Unit'
+            payload.analysis?.sourceName || 'Hypothetical scenario model (not a verified source)'
           ),
           reliabilityGrade: 'B2',
           spofNode: String(
@@ -716,9 +716,9 @@ export default function ResearchWorkspace() {
               'Central Clearing Node'
           ),
           parentEventId: lastEvent?.id ?? null,
-          marketImpactBps: 30,
-          latencySpikeMs: 120,
-          disinfoVelocity: 40,
+          marketImpactBps: 0,
+          latencySpikeMs: 0,
+          disinfoVelocity: 0,
         },
         nextSequence,
         (lastEvent?.elapsedMinutes ?? 0) + 18,
@@ -864,11 +864,12 @@ export default function ResearchWorkspace() {
 
       <ProjectEconomicsPanel locale={locale} />
       <PFOPlanEconomicsPanel locale={locale} />
+      <MarketIndicatorsPanel locale={locale} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}
         eventCount={analysisEvents.length}
-        events={localizedEvents}
+        events={analysisEvents}
         globalSignals={globalSignals}
         forecasts={forecasts}
         selectedItem={selectedItem}
