@@ -96,12 +96,13 @@ test('network suggestions provide actionable, evidence-scoped agent and contract
   assert.match(contract.acceptanceChecks.join(' '), /No contract is signed/i);
 });
 
-test('Pi network portal renders implementation and acceptance detail without enabling execution', () => {
+test('Pi Mainnet portal keeps engineering workplans out of public copy without enabling execution', () => {
   const page = readFileSync(new URL('../app/portals/pi-mainnet-observatory/page.tsx', import.meta.url), 'utf8');
   for (const key of ['problem','expectedOutput','requiredInputs','implementationSteps','acceptanceChecks','requiredAccess','evidenceScope']) {
-    assert.match(page, new RegExp('item\\.' + key));
+    assert.doesNotMatch(page, new RegExp('item\\.' + key));
   }
   assert.match(page, /draft_only|DRAFT ONLY/);
   assert.match(page, /No smart-contract deployment|No autonomous agent execution/);
+  assert.match(page, /Public Observatory shows concise analytical concepts only/);
   assert.doesNotMatch(page, /submitTransaction|sendTransaction|invokeContract|signTransaction/);
-});
+});;
