@@ -20,7 +20,7 @@ test('consumer service status remains available as a concise summary, not an eng
   assert.match(statusPanel, /copy\.summaryOperational/);
   assert.match(statusPanel, /copy\.summarySetup/);
   assert.match(statusPanel, /fetch\('\/api\/health'/);
-  assert.doesNotMatch(statusPanel, /SERVICE_ORDER\.map|copy\.serviceNames\[key\]|copy\.statuses\[value\]|pi-protocol-status-heading|protocolCopy\./);
+  assert.doesNotMatch(statusPanel, /SERVICE_ORDER\.map|copy\.serviceNames\[key\]|copy\.statuses\[value\]/);\n  assert.match(statusPanel, /<details/);\n  assert.match(statusPanel, /protocolCopy\.version/);\n  assert.match(statusPanel, /protocolCopy\.ledger/);
   assert.doesNotMatch(statusPanel, /A2U|x402|Soroban|wallet signing|draft_only/i);
 });
 
