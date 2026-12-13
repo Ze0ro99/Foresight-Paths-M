@@ -10,7 +10,7 @@ test('wallet ledger is keyed to verified Pi UID, not Supabase auth UUID', () => 
   assert.match(migration, /unique\s*\(pi_uid,\s*idempotency_key\)/i);
 });
 
-test('PFO balance and creator FPO earnings are separate, and FPO burn is fixed to zero', () => {
+test('PFO balance and creator PFO accruals are internal, and legacy schema fields remain non-user-facing', () => {
   assert.match(migration, /pfos_balance bigint/i);
   assert.match(migration, /fpo_redeemable_earnings numeric\(30,8\)/i);
   assert.match(migration, /approved_prizes_rewards numeric\(30,8\)/i);
@@ -56,7 +56,7 @@ test('rental entitlements are version-bound, creator-consented, and service-role
   assert.match(migration, /alter table public\.agent_marketplace_rental_entitlements enable row level security/i);
 });
 
-test('approved internal PFO grants are distinct from FPO claims and not client-callable', () => {
+test('approved internal PFO grants are not blockchain token claims and not client-callable', () => {
   assert.match(migration, /create table if not exists public\.pi_economy_pfo_grants/i);
   assert.match(migration, /create or replace function public\.grant_approved_pfos_reward/i);
   assert.match(migration, /grant execute on function public\.grant_approved_pfos_reward\(text,bigint,text,text,text,uuid\) to service_role/i);
