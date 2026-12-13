@@ -132,7 +132,7 @@ test('rental allocation preview matches the database accounting split without fl
     creatorPfos: '7000',
     platformFeePfos: '3000',
     treasuryBucketEachPfos: '750',
-    totalPfosBurned: '10000',
+    totalPfosCharged: '10000',
     pfoUnitsIssued: '0',
   });
   assert.equal(formatPfos(allocation.creatorPfos), '7000');
