@@ -99,6 +99,13 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Observatorium rantai Pi Mainnet', description: 'Baca ledger, transaksi, dan operasi Mainnet publik; tinjau aktivitas, analisis berbasis bukti, serta draf agen dan kontrak.' },
     vi: { title: 'Đài quan sát chuỗi Pi Mainnet', description: 'Đọc sổ cái, giao dịch và thao tác Mainnet công khai; xem hoạt động, phân tích dựa trên bằng chứng và bản nháp tác nhân, hợp đồng.' },
   },
+  'service-status': {
+    en: { title: 'Platform status', description: 'A simple summary of core platform availability and the time of the latest check.' },
+    ar: { title: 'حالة المنصة', description: 'ملخص مبسط لتوافر الخدمات الأساسية في المنصة ووقت آخر فحص.' },
+    fr: { title: 'État de la plateforme', description: 'Un résumé simple de la disponibilité des services essentiels de la plateforme et de la dernière vérification.' },
+    id: { title: 'Status platform', description: 'Ringkasan sederhana ketersediaan layanan inti platform dan waktu pemeriksaan terakhir.' },
+    vi: { title: 'Trạng thái nền tảng', description: 'Tóm tắt đơn giản về khả năng hoạt động của các dịch vụ cốt lõi và thời điểm kiểm tra gần nhất.' },
+  },
 };
 
 export const SERVICE_STATUS_COPY: Record<AppLocale, {
@@ -117,7 +124,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
   statuses: Record<string, string>;
 }> = {
   en: {
-    heading: 'Live service readiness',
+    heading: 'Platform status',
     refresh: 'Refresh status',
     refreshing: 'Checking…',
     loading: 'Loading service status…',
@@ -125,9 +132,9 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     refreshFailed: 'Could not retrieve the current health response.',
     checkedAt: 'Last checked',
     model: 'AI model',
-    summaryOperational: 'Core application is responding; some optional capabilities remain restricted.',
-    summarySetup: 'Some required identity or platform setup is incomplete.',
-    note: 'A recorded Mainnet U2A status means the private server ledger contains a Pi Platform-completed and read-back-verified payment; it does not prove the current visitor session. Only the one-time 30-day U2A pass is enabled. A2U, wallet signing/transfers, PFO settlement and x402 remain disabled.',
+    summaryOperational: 'Core platform services and live data are available. Some tools require an eligible account.',
+    summarySetup: 'Some core services are temporarily unavailable. Please try again shortly.',
+    note: 'This is a brief availability summary, not a list of tasks for you to complete.',
     serviceNames: {
       application: 'Application', piIdentity: 'Pi identity', dataBackend: 'Data backend', aiAnalysis: 'AI analysis',
       aiModel: 'AI model', newsAndGlobalSignals: 'News and global signals', agents: 'Research agents',
@@ -142,7 +149,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
   ar: {
-    heading: 'جاهزية الخدمات المباشرة',
+    heading: 'حالة المنصة',
     refresh: 'تحديث الحالة',
     refreshing: 'جارٍ الفحص…',
     loading: 'جارٍ تحميل حالة الخدمات…',
@@ -150,9 +157,9 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     refreshFailed: 'تعذر جلب استجابة الصحة الحالية.',
     checkedAt: 'آخر فحص',
     model: 'نموذج الذكاء الاصطناعي',
-    summaryOperational: 'التطبيق الأساسي يستجيب؛ بعض الإمكانات الاختيارية ما زالت مقيدة.',
-    summarySetup: 'بعض إعدادات الهوية أو المنصة المطلوبة لم تكتمل.',
-    note: 'ظهور سجل U2A على Mainnet يعني أن سجل الخادم الخاص يحتوي دفعة أكملتها Pi Platform وأعاد الخادم قراءتها والتحقق منها؛ لكنه لا يثبت جلسة الزائر الحالي. المنتج المفعّل هو دفعة U2A واحدة لمدة 30 يوماً. تظل A2U وتوقيعات وتحويلات المحافظ وتسوية PFO وx402 معطلة.',
+    summaryOperational: 'الخدمات الأساسية والبيانات المباشرة متاحة. بعض الأدوات تتطلب حساباً مؤهلاً.',
+    summarySetup: 'بعض الخدمات الأساسية غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.',
+    note: 'هذا ملخص مبسط لتوافر المنصة، وليس قائمة مهام مطلوبة من المستخدم.',
     serviceNames: {
       application: 'التطبيق', piIdentity: 'هوية Pi', dataBackend: 'خلفية البيانات', aiAnalysis: 'تحليل الذكاء الاصطناعي',
       aiModel: 'نموذج الذكاء الاصطناعي', newsAndGlobalSignals: 'الأخبار والإشارات العالمية', agents: 'وكلاء البحث',
@@ -167,7 +174,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
   fr: {
-    heading: 'Disponibilité des services',
+    heading: 'État de la plateforme',
     refresh: 'Actualiser',
     refreshing: 'Vérification…',
     loading: 'Chargement de l’état des services…',
@@ -175,9 +182,9 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     refreshFailed: 'Impossible de récupérer l’état de santé actuel.',
     checkedAt: 'Dernière vérification',
     model: 'Modèle IA',
-    summaryOperational: 'L’application principale répond ; certaines fonctions facultatives restent limitées.',
-    summarySetup: 'Une partie de la configuration de l’identité ou de la plateforme est incomplète.',
-    note: 'Un statut U2A Mainnet enregistré signifie que le registre privé contient un paiement achevé par Pi Platform et relu/vérifié par le serveur ; cela ne prouve pas la session du visiteur actuel. Seul le pass U2A ponctuel de 30 jours est activé. A2U, signatures/transferts de portefeuille, règlement PFO et x402 restent désactivés.',
+    summaryOperational: 'Les services essentiels et les données en direct sont disponibles. Certains outils nécessitent un compte éligible.',
+    summarySetup: 'Certains services essentiels sont temporairement indisponibles. Veuillez réessayer bientôt.',
+    note: 'Ce résumé indique la disponibilité de la plateforme ; il ne s’agit pas d’une liste de tâches pour l’utilisateur.',
     serviceNames: {
       application: 'Application', piIdentity: 'Identité Pi', dataBackend: 'Backend de données', aiAnalysis: 'Analyse IA',
       aiModel: 'Modèle IA', newsAndGlobalSignals: 'Actualités et signaux mondiaux', agents: 'Agents de recherche',
@@ -192,7 +199,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
   id: {
-    heading: 'Kesiapan layanan langsung',
+    heading: 'Status platform',
     refresh: 'Perbarui status',
     refreshing: 'Memeriksa…',
     loading: 'Memuat status layanan…',
@@ -200,9 +207,9 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     refreshFailed: 'Tidak dapat mengambil respons kesehatan terbaru.',
     checkedAt: 'Terakhir diperiksa',
     model: 'Model AI',
-    summaryOperational: 'Aplikasi inti merespons; beberapa kemampuan opsional masih dibatasi.',
-    summarySetup: 'Sebagian konfigurasi identitas atau platform yang diperlukan belum selesai.',
-    note: 'Status U2A Mainnet tercatat berarti ledger privat server menyimpan pembayaran yang telah diselesaikan Pi Platform dan dibaca ulang/diverifikasi oleh server; ini tidak membuktikan sesi pengunjung saat ini. Hanya pass U2A satu kali selama 30 hari yang aktif. A2U, tanda tangan/transfer dompet, penyelesaian PFO dan x402 tetap dinonaktifkan.',
+    summaryOperational: 'Layanan inti platform dan data langsung tersedia. Beberapa alat memerlukan akun yang memenuhi syarat.',
+    summarySetup: 'Beberapa layanan inti sementara tidak tersedia. Silakan coba lagi sebentar.',
+    note: 'Ringkasan ini menunjukkan ketersediaan platform, bukan daftar tugas yang harus diselesaikan pengguna.',
     serviceNames: {
       application: 'Aplikasi', piIdentity: 'Identitas Pi', dataBackend: 'Backend data', aiAnalysis: 'Analisis AI',
       aiModel: 'Model AI', newsAndGlobalSignals: 'Berita dan sinyal global', agents: 'Agen riset',
@@ -217,7 +224,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
   vi: {
-    heading: 'Mức sẵn sàng dịch vụ trực tiếp',
+    heading: 'Trạng thái nền tảng',
     refresh: 'Làm mới trạng thái',
     refreshing: 'Đang kiểm tra…',
     loading: 'Đang tải trạng thái dịch vụ…',
@@ -225,9 +232,9 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     refreshFailed: 'Không thể lấy phản hồi tình trạng hiện tại.',
     checkedAt: 'Kiểm tra lần cuối',
     model: 'Mô hình AI',
-    summaryOperational: 'Ứng dụng lõi đang phản hồi; một số tính năng tùy chọn vẫn bị giới hạn.',
-    summarySetup: 'Một số cấu hình danh tính hoặc nền tảng bắt buộc chưa hoàn tất.',
-    note: 'Trạng thái U2A Mainnet đã ghi nhận nghĩa là sổ riêng của máy chủ có khoản thanh toán đã được Pi Platform hoàn tất và máy chủ đọc lại/xác minh; điều này không chứng minh phiên của khách truy cập hiện tại. Chỉ gói U2A một lần trong 30 ngày được bật. A2U, ký/chuyển ví, thanh toán PFO và x402 vẫn bị tắt.',
+    summaryOperational: 'Các dịch vụ cốt lõi và dữ liệu trực tiếp đều khả dụng. Một số công cụ yêu cầu tài khoản đủ điều kiện.',
+    summarySetup: 'Một số dịch vụ cốt lõi tạm thời không khả dụng. Vui lòng thử lại sau.',
+    note: 'Đây là bản tóm tắt tình trạng nền tảng, không phải danh sách nhiệm vụ dành cho người dùng.',
     serviceNames: {
       application: 'Ứng dụng', piIdentity: 'Danh tính Pi', dataBackend: 'Backend dữ liệu', aiAnalysis: 'Phân tích AI',
       aiModel: 'Mô hình AI', newsAndGlobalSignals: 'Tin tức và tín hiệu toàn cầu', agents: 'Tác nhân nghiên cứu',
