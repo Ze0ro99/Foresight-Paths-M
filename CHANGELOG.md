@@ -21,7 +21,7 @@
 ### Clarifications and safety
 - The recovery gift changes only the application entitlement expiry; it does not create a Pi payment, internal balance, token, transfer or withdrawal.
 - Agent workbench remains Pioneer-triggered read-only simulation with the existing Premium quota. External actions, wallet signing, outgoing Pi transfers, on-chain PFO minting and marketplace settlement remain disabled.
-- PFO/FPO wallet values remain internal application accounting units. No general Pi top-up, Pi-to-credit conversion, or in-app Pi transfer route is enabled in this release.
+- PFO/PFOs wallet values remain internal application accounting units. No general Pi top-up, Pi-to-credit conversion, or in-app Pi transfer route is enabled in this release.
 - Global news and hazard coverage remains source-dependent and can be partial or delayed. Scenario indicators are exploratory heuristics, not statistically calibrated forecasts or guaranteed price/collapse predictions.
 
 ### Validation
@@ -31,7 +31,7 @@
 ## [2.0.25] — 2026-12-12
 
 ### Added
-- Add a private Foresight Wallet portal with Pi-session verification, read-only internal PFO/FPO balances, accounting-ledger history, completed Pi subscription receipts, and Premium entitlement status. Wallet data is queried server-side using the private Supabase key and scoped to the authenticated Pi UID.
+- Add a private Foresight Wallet portal with Pi-session verification, read-only internal PFO/PFOs balances, accounting-ledger history, completed Pi subscription receipts, and Premium entitlement status. Wallet data is queried server-side using the private Supabase key and scoped to the authenticated Pi UID.
 - Add an opt-in Pi public wallet-address connection using the Pi Browser `wallet_address` scope. The address remains in page memory only and is not stored by Foresight.
 - Expose all eight database-approved Mainnet read-only agent prototypes in the marketplace UI, including financial-distress media triage, global news topic coverage and source freshness audit. Keep market-risk forecasting hidden until a licensed market-data connector exists.
 - Increase server-enforced Premium workbench capacity to 100 read-only simulation runs per 24-hour account window, with a 10-second minimum interval, and up to 50 saved agent profiles. The limits are checked after the private Pi/Hermes entitlement gate and reported back to the subscriber UI.
@@ -39,7 +39,7 @@
 
 ### Safety and limits
 - Agent execution remains a Pioneer-triggered read-only simulation. External actions, autonomous execution, wallet signing, outgoing Pi transfers, withdrawals, on-chain PFO minting and marketplace PFO settlement remain disabled.
-- PFO/FPO wallet values remain internal application accounting units, not Pi balances or transferable on-chain tokens. No balances or ledger rows are seeded or modified.
+- PFO/PFOs wallet values remain internal application accounting units, not Pi balances or transferable on-chain tokens. No balances or ledger rows are seeded or modified.
 - The Pi wallet-address link is opt-in and session-only. No seed phrase/private key is collected, stored, or exposed; no transaction submission is implemented.
 - No Supabase subscription ledger, payment record, user wallet row or existing Pioneer data is modified by this release.
 
@@ -171,7 +171,7 @@
 - Mainnet release commit `1d53997acadd6c0b259878f624db92ef450b6faef38bbc6d7b95e1de4b58163a` passed exact-head CI run #1089, Vercel Production workflow #912, Cloudflare backup workflow #188, and Hermes read-only Production smoke #19.
 - Vercel Production deployment `dpl_8fcPuGCEx3QoT6PHqPXPmrmyowJc` is READY at `https://foresight-paths-mainnet.vercel.app`; canonical post-promotion smoke checks returned HTTP 200 for `/`, `/privacy`, `/api/health`, `/api/news`, `/api/intelligence/overview`, `/api/global-sense`, `/validation-key.txt`, `/api/pi/verify`, and `/api/pi/feature-readiness`.
 - Cloudflare backup Worker version `42586d15-d86d-45ba-9565-ac1141ec4343` was candidate-tested, promoted to 100%, and passed the stable Worker route smoke tests at `https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev`.
-- No Supabase schema/data changes were required. No Pi payment, wallet signing/transfer, A2U, PFO/FPO settlement, x402 settlement, native recurring subscription, or autonomous agent execution flags were enabled by this release.
+- No Supabase schema/data changes were required. No Pi payment, wallet signing/transfer, A2U, PFO/PFOs settlement, x402 settlement, native recurring subscription, or autonomous agent execution flags were enabled by this release.
 
 ## [2.0.16] — 2026-12-08
 
@@ -183,7 +183,7 @@
 ### Improved
 - Refresh the PiOS/Mainnet readiness and payment release documents using the current production hostname and the live ledger counts.
 - Keep the paid monthly product clearly described as a one-time 0.0001 Pi / 30-day U2A pass with manual renewal; native recurring contracts are not enabled on Mainnet.
-- Keep A2U, wallet transfers, marketplace settlement, x402 settlement, and PFO/FPO issuance/redemption disabled until separately approved and end-to-end tested.
+- Keep A2U, wallet transfers, marketplace settlement, x402 settlement, and PFO/PFOs issuance/redemption disabled until separately approved and end-to-end tested.
 
 ### Operations and limits
 - Mainnet commit `a14b826fe3ad7c854e9cee225f6bf3e7963bf022ca3562f3616c69777a39cce5` passed CI, Hermes MCP Production Smoke, Vercel staged/canonical route smoke, and Cloudflare backup Worker candidate/stable smoke.
@@ -340,7 +340,7 @@
 - PFO point burning and separate creator PFO accounting credits, plus price history and a Hermes progress panel.
 
 ### Safety
-- Pi U2A checkout, FPO minting/withdrawal, Hermes awards, and smart-contract asset trading remain disabled or unavailable pending their separate release gates.
+- Pi U2A checkout, blockchain token issuance/withdrawal, Hermes awards, and smart-contract asset trading remain disabled or unavailable pending their separate release gates.
 - The current workload measure is a bounded data-processing proxy, not a physical CPU/GPU or energy meter.
 
 
@@ -359,4 +359,4 @@
 ### Operations
 - Verified Mainnet CI, Vercel staged production smoke tests and promotion, and Cloudflare backup Worker candidate tests and promotion at 100% traffic.
 - Pi Mainnet payments remain disabled pending a valid approved Incoming Multisig app wallet and a real Pi Browser U2A verification.
-- Hermes PFO rewards remain disabled pending approved reward parameters and trusted external runtime attestation. No FPO awards are created by Hermes.
+- Hermes PFO rewards remain disabled pending approved reward parameters and trusted external runtime attestation. No PFO rewards are created by Hermes.
