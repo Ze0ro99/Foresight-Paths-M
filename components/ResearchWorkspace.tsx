@@ -66,6 +66,7 @@ export default function ResearchWorkspace() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
+  const [isProMode, setIsProMode] = useState(false);
   const onboardingCompleted = useSyncExternalStore(
     () => () => {},
     () => { try { return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'; } catch { return true; } },
@@ -206,6 +207,45 @@ export default function ResearchWorkspace() {
     };
   }, [autoSenseEnabled]);
 
+  useEffect(() => {
+    let mounted = true;
+    const refreshEntitlement = async () => {
+      try {
+        const response = await fetch('/api/pi/subscriptions/status', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+        });
+        const payload = await response.json().catch(() => ({})) as {
+          authenticated?: boolean;
+          active?: boolean;
+          features?: string[];
+        };
+        if (!mounted) return;
+        if (response.status === 401 || response.ok) {
+          setIsProMode(
+            response.ok &&
+            payload.authenticated === true &&
+            payload.active === true &&
+            Array.isArray(payload.features) &&
+            payload.features.includes('advanced_event_and_map_ai_analysis')
+          );
+        }
+      } catch {
+        // Preserve the last verified entitlement during transient network failures.
+      }
+    };
+
+    void refreshEntitlement();
+    window.addEventListener('foresight:entitlement-updated', refreshEntitlement);
+    window.addEventListener('focus', refreshEntitlement);
+    return () => {
+      mounted = false;
+      window.removeEventListener('foresight:entitlement-updated', refreshEntitlement);
+      window.removeEventListener('focus', refreshEntitlement);
+    };
+  }, []);
+
   const localizedEvents = useMemo(
     () => events.map((e) => localizeEvent(e, locale)),
     [events, locale]
@@ -253,12 +293,12 @@ export default function ResearchWorkspace() {
   );
 
   const mapPresentation = useMemo(
-    () => getMapPresentation('simple', {
+    () => getMapPresentation(isProMode ? 'pro' : 'simple', {
       events: localizedEvents,
       forecasts,
       geodesicArcs,
     }),
-    [localizedEvents, forecasts, geodesicArcs]
+    [localizedEvents, forecasts, geodesicArcs, isProMode]
   );
 
   const platformMatrix = useMemo(
@@ -762,7 +802,7 @@ export default function ResearchWorkspace() {
       <main id="global-intelligence">
         <FullScreenMapCanvas
           locale={locale}
-          isProMode={false}
+          isProMode={isProMode}
           events={mapPresentation.events}
           forecasts={mapPresentation.forecasts}
           geodesicArcs={mapPresentation.geodesicArcs}
