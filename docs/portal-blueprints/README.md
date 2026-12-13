@@ -51,5 +51,11 @@ Platform shell owns Pi identity/payment/entitlements/profile/locale/theme/ads/le
 | `hermes-hosting` | User-controlled Hermes runtime and BYO-agent hosting on personal devices | Hermes runtime integration |
 | `foresight-community` | Community chat, recipient-language translation, teams, collaboration and creator revenue sharing | platform profile/locale contracts |
 
+## Shared brand and reusable source matrix
+
+- [`BRAND_SYSTEM.md`](./BRAND_SYSTEM.md) is the mandatory visual contract for every portal. It preserves the original Mainnet palette and typography.
+- [`REUSE_MATRIX.md`](./REUSE_MATRIX.md) maps existing Mainnet components and owner-accessible free-first repositories, including license and security restrictions.
+- [`EXTRACTION_INVENTORY.md`](./EXTRACTION_INVENTORY.md) stages the nine independent portal targets and verified Mainnet source map.
+
 ## Provisioning gate
 GitHub connector currently has no repository-create operation. These blueprints must be copied into newly provisioned repositories after GitHub repo creation; do not call the subfolders in this host repository independent repos. All nine agent/task briefs are posted on the Vercel General board under `dev/foresight-portal-extraction`.
