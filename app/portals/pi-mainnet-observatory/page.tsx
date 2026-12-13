@@ -182,7 +182,15 @@ export default function PiMainnetObservatoryPage() {
         </div>
         <div className="mt-5 rounded-xl border border-white/10 bg-black/20 p-4">
           <h3 className="text-sm font-semibold text-white">{c.layers}</h3>
-          <p className="mt-2 text-xs leading-5 text-slate-400">{networkInsights.coverage.note}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {networkInsights.recentOperationLayers.map((layer) => (
+              <span key={layer.id} className="rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300">
+                {layerLabels[layer.id] ?? layer.id}: {fmt(layer.count, dateLocale)} · {fmtRate(layer.percentage, dateLocale)}%
+              </span>
+            ))}
+            {!networkInsights.recentOperationLayers.length && <span className="text-xs text-slate-500">{c.none}</span>}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-slate-400">{networkInsights.coverage.note}</p>
           <p className="mt-2 text-[11px] leading-5 text-slate-500">{fmt(networkInsights.coverage.recentOperationRecords, dateLocale)} {c.layers.toLowerCase()} · {fmt(networkInsights.nodeSample.flowRecords, dateLocale)} {c.nodes.toLowerCase()} · {fmt(networkInsights.nodeSample.uniqueNodes, dateLocale)} {c.senders.toLowerCase()}</p>
         </div>
         {reportMessage && <p role="status" className="mt-3 text-xs text-cyan-100/80">{reportMessage}</p>}
