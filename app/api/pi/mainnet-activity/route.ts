@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
+import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
 import {
   buildPiMainnetDataFreshness,
   PI_MAINNET_DATA_CACHE_TTL_SECONDS,
@@ -8,16 +10,20 @@ export const runtime = 'nodejs';
 
 const TABLES = {
   ledger: 'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
+  networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at&limit=1',
   recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
   flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
-  proposals: 'pi_chain_proposals?select=proposal_key,proposal_kind,title,summary,evidence,confidence,status,testnet_enabled,mainnet_enabled,execution_enabled,generated_at&status=in.(draft,review)&order=generated_at.desc&limit=12',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_error_code,last_record_count,initial_window_seeded&order=resource.asc',
 };
-const DEFERRED_DATASETS = ['activity_windows', 'overview_24h_rollups'];
-async function readTable<T>(base: string, key: string, path: string): Promise<T[]> {
+const DEFERRED_DATASETS = ['activity_windows'];
+const AGGREGATE_CACHE_TTL_SECONDS = 300;
+async function readTable<T>(base: string, key: string, path: string, cacheSeconds: number | null = PI_MAINNET_DATA_CACHE_TTL_SECONDS): Promise<T[]> {
+  const cacheOptions = cacheSeconds === null
+    ? { cache: 'no-store' as const }
+    : { next: { revalidate: cacheSeconds, tags: ['pi-mainnet-observatory'] } };
   const response = await fetch(`${base}/rest/v1/${path}`, {
     headers: { apikey: key, Accept: 'application/json' },
-    next: { revalidate: PI_MAINNET_DATA_CACHE_TTL_SECONDS, tags: ['pi-mainnet-observatory'] },
+    ...cacheOptions,
     signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) throw new Error('SUPABASE_READ_' + response.status);
@@ -30,7 +36,10 @@ export async function GET() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ status: 'unconfigured', network: 'Pi Mainnet' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const results = await Promise.allSettled(names.map(async (name) => [name, await readTable<unknown>(base, key, TABLES[name])] as const));
+  const results = await Promise.allSettled(names.map(async (name) => {
+    const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
+    return [name, await readTable<unknown>(base, key, TABLES[name], cacheSeconds)] as const;
+  }));
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
@@ -42,18 +51,20 @@ export async function GET() {
   const indexerRows = data.indexer ?? [];
   const recentRows = data.recent ?? [];
   const dataFreshness = buildPiMainnetDataFreshness(indexerRows);
-  const overview = ledger ? [{
+  const aggregate = (data.networkOverview?.[0] ?? null) as Record<string, unknown> | null;
+  if (!unavailable.includes('networkOverview') && !aggregate) unavailable.push('networkOverview');
+  const overview = ledger || aggregate ? [{
     network: 'Pi Mainnet',
-    latest_ledger_sequence: ledger.sequence,
-    protocol_version: ledger.protocol_version,
-    latest_ledger_closed_at: ledger.closed_at,
-    latest_ledger_successful_transactions: ledger.successful_transaction_count,
-    latest_ledger_failed_transactions: ledger.failed_transaction_count,
-    transactions_24h: null,
-    successful_transactions_24h: null,
-    operations_24h: null,
-    native_payment_volume_24h: null,
-    latest_indexed_activity_at: (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
+    latest_ledger_sequence: ledger?.sequence ?? aggregate?.latest_ledger_sequence ?? null,
+    protocol_version: ledger?.protocol_version ?? aggregate?.protocol_version ?? null,
+    latest_ledger_closed_at: ledger?.closed_at ?? aggregate?.latest_ledger_closed_at ?? null,
+    latest_ledger_successful_transactions: ledger?.successful_transaction_count ?? aggregate?.latest_ledger_successful_transactions ?? null,
+    latest_ledger_failed_transactions: ledger?.failed_transaction_count ?? aggregate?.latest_ledger_failed_transactions ?? null,
+    transactions_24h: aggregate?.transactions_24h ?? null,
+    successful_transactions_24h: aggregate?.successful_transactions_24h ?? null,
+    operations_24h: aggregate?.operations_24h ?? null,
+    native_payment_volume_24h: aggregate?.native_payment_volume_24h ?? null,
+    latest_indexed_activity_at: aggregate?.latest_indexed_activity_at ?? (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
     indexer_last_synced_at: dataFreshness.sourceLastSyncedAtUtc,
     healthy_resources: indexerRows.filter((row) =>
       row && typeof row === 'object' && (row as Record<string, unknown>).sync_status === 'healthy'
@@ -64,23 +75,31 @@ export async function GET() {
     Number.isSafeInteger(Number(overview[0].latest_ledger_sequence)) &&
     Number(overview[0].latest_ledger_sequence) > 0;
   const deferred = [...DEFERRED_DATASETS];
+  const generatedAtUtc = new Date().toISOString();
+  const rawNetworkInsights = buildPiMainnetNetworkInsights({
+    windows: data.windows ?? [],
+    flow: data.flow ?? [],
+    recent: recentRows,
+    generatedAtUtc,
+  });
+  const networkInsights = toPublicPiMainnetNetworkInsights(rawNetworkInsights, generatedAtUtc);
   const sharedCacheControl = `public, s-maxage=${PI_MAINNET_DATA_CACHE_TTL_SECONDS}, stale-while-revalidate=${PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS}`;
   const partial = unavailable.length > 0 || deferred.length > 0;
   return NextResponse.json({
     status: partial ? (hasLedger ? 'partial' : 'indexer_unavailable') : (hasLedger ? 'connected' : 'awaiting_indexer'),
-    network: 'Pi Mainnet', source: 'Pi Mainnet indexed ledger and bounded recent samples',
+    network: 'Pi Mainnet', source: 'Pi Mainnet indexed ledger and cached 24-hour overview',
     data: {
       overview,
       windows: [],
       recent: recentRows,
       flow: data.flow ?? [],
-      proposals: data.proposals ?? [],
       indexer: indexerRows,
     },
     unavailable,
     deferred,
-    fetchedAtUtc: new Date().toISOString(),
+    fetchedAtUtc: generatedAtUtc,
     dataFreshness,
+    networkInsights,
     coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync', fullHistoricalArchive: false, storesTransactionEnvelopes: false, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
