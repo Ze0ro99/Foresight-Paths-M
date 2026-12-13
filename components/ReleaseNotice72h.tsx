@@ -14,7 +14,7 @@ const COPY: Record<AppLocale, {
   command: string; marketplace: string; openWallet: string; dismiss: string;
 }> = {
   ar: {
-    title: 'إطلاق تحديث Foresight Paths 2.0.27',
+    title: 'إطلاق تحديث Foresight Paths 2.0.28',
     duration: 'إعلان لمدة 72 ساعة',
     intro: 'تحديث جديد للمرصد وبوابات المجتمع، مع تحسين وضوح مصادر البيانات وحدود التحليل.',
     gift: 'هدية اعتذار: أضفنا 3 أيام إلى اشتراك Premium لكل مشترك Pi مدفوع كان اشتراكه نشطًا وقت حملة التعويض.',
@@ -26,7 +26,7 @@ const COPY: Record<AppLocale, {
     command: 'مركز القيادة', marketplace: 'سوق الوكلاء', openWallet: 'المحفظة', dismiss: 'إغلاق الإعلان',
   },
   en: {
-    title: 'Foresight Paths 2.0.27 is live',
+    title: 'Foresight Paths 2.0.28 is live',
     duration: '72-hour announcement',
     intro: 'A new observatory and community-portal update, with clearer data-source status and analysis limits.',
     gift: 'Service-recovery gift: 3 days have been added to every paid Pi Premium subscription that was active during the recovery campaign.',
@@ -38,7 +38,7 @@ const COPY: Record<AppLocale, {
     command: 'Command Center', marketplace: 'Agent Marketplace', openWallet: 'Wallet', dismiss: 'Dismiss announcement',
   },
   fr: {
-    title: 'Foresight Paths 2.0.27 est disponible',
+    title: 'Foresight Paths 2.0.28 est disponible',
     duration: 'Annonce pendant 72 heures',
     intro: 'Mise à jour de l’observatoire et des portails communautaires, avec un état des sources et des limites d’analyse plus clair.',
     gift: 'Geste de service : 3 jours ont été ajoutés à chaque abonnement Pi Premium payant qui était actif pendant la campagne de compensation.',
@@ -50,7 +50,7 @@ const COPY: Record<AppLocale, {
     command: 'Centre de commande', marketplace: 'Marché des agents', openWallet: 'Portefeuille', dismiss: 'Fermer l’annonce',
   },
   id: {
-    title: 'Foresight Paths 2.0.27 telah tersedia',
+    title: 'Foresight Paths 2.0.28 telah tersedia',
     duration: 'Pengumuman 72 jam',
     intro: 'Pembaruan observatorium dan portal komunitas dengan status sumber data serta batas analisis yang lebih jelas.',
     gift: 'Hadiah pemulihan layanan: 3 hari ditambahkan ke setiap langganan Pi Premium berbayar yang aktif selama kampanye pemulihan.',
@@ -62,7 +62,7 @@ const COPY: Record<AppLocale, {
     command: 'Pusat Komando', marketplace: 'Pasar Agen', openWallet: 'Dompet', dismiss: 'Tutup pengumuman',
   },
   vi: {
-    title: 'Foresight Paths 2.0.27 đã ra mắt',
+    title: 'Foresight Paths 2.0.28 đã ra mắt',
     duration: 'Thông báo trong 72 giờ',
     intro: 'Cập nhật đài quan sát và cổng cộng đồng, làm rõ trạng thái nguồn dữ liệu và giới hạn phân tích.',
     gift: 'Quà tri ân do gián đoạn dịch vụ: thêm 3 ngày cho mỗi gói Pi Premium trả phí còn hiệu lực trong chiến dịch bù đắp.',
