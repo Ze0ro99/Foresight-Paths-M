@@ -26,7 +26,7 @@ const COPY = {
     unavailable: 'Live market feed is temporarily unavailable.',
     retry: 'Retry',
     source: 'Source: external public market-movement feed',
-    disclaimer: 'Directional indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
+    disclaimer: 'Directional indicators only; not calibrated forecasts or PI/PFO prices, PFOs balances, or platform revenue.',
     stale: 'Last available update',
   },
   ar: {
@@ -38,7 +38,7 @@ const COPY = {
     unavailable: 'مصدر مؤشرات السوق غير متاح مؤقتاً.',
     retry: 'إعادة المحاولة',
     source: 'المصدر: موجز عام لحركة الأسواق',
-    disclaimer: 'مؤشرات اتجاهية فقط؛ وليست أسعاراً أو أرصدة لـ Pi أو PFO أو PFOs ولا إيرادات للمنصة.',
+    disclaimer: 'مؤشرات اتجاهية فقط؛ وليست توقعات معايرة أو أسعاراً لـ PI/PFO أو أرصدة PFOs أو إيرادات للمنصة.',
     stale: 'آخر تحديث متاح',
   },
 } as const;
