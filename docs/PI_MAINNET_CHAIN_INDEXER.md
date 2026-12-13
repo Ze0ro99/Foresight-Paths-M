@@ -43,3 +43,8 @@ These are draft research artifacts, not executable agents or deployed contracts.
 - This indexer never submits, signs, approves or modifies blockchain transactions.
 - API route: `/api/pi/mainnet-activity`.
 - Portal: `/portals/pi-mainnet-observatory`.
+
+
+## Verified application receipt provenance
+
+The `pi_chain_verified_app_receipts` view is an invoker-secure projection. Its source payment and payment-intent tables remain private, and only the server-side Mainnet activity route reads the projection with the server-only Supabase secret/service-role credential; all other public observatory read projections continue to use the publishable key. The browser publishable key has no direct access to the view. The route exposes only the bounded, allowlisted chain and fingerprint fields needed by the observatory; it never returns payment IDs, Pi user IDs, raw memo contents, signatures or XDR. This access boundary does not sign or submit transactions and does not change payment or entitlement state.
