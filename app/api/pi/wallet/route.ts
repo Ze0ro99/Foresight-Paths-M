@@ -85,12 +85,12 @@ export async function GET(request: NextRequest) {
 
     const [walletRows, ledgerRows, paymentsRows, entitlement] = await Promise.all([
       readRows<Record<string, unknown>>(base, headers, 'user_wallets', new URLSearchParams({
-        select: 'pfos_balance,fpo_redeemable_earnings,approved_prizes_rewards,fpo_locked,pfo_accrued_earnings,updated_at',
+        select: 'pfos_balance,approved_prizes_rewards,fpo_locked,pfo_accrued_earnings,updated_at',
         pi_uid: owner,
         limit: '1',
       })),
       readRows<Record<string, unknown>>(base, headers, 'pi_economy_ledger', new URLSearchParams({
-        select: 'action_type,pfos_delta,fpo_redeemable_delta,approved_rewards_delta,pfo_accrued_delta,created_at',
+        select: 'action_type,pfos_delta,approved_rewards_delta,pfo_accrued_delta,created_at',
         pi_uid: owner,
         order: 'created_at.desc',
         limit: '50',
@@ -118,7 +118,6 @@ export async function GET(request: NextRequest) {
       wallet: {
         accountExists: Boolean(wallet),
         pfosBalance: validDecimal(wallet?.pfos_balance),
-        fpoRedeemableEarnings: validDecimal(wallet?.fpo_redeemable_earnings),
         approvedRewards: validDecimal(wallet?.approved_prizes_rewards),
         lockedRewards: validDecimal(wallet?.fpo_locked),
         accruedPfo: validDecimal(wallet?.pfo_accrued_earnings),
@@ -135,7 +134,6 @@ export async function GET(request: NextRequest) {
       ledger: ledgerRows.map((row) => ({
         actionType: typeof row.action_type === 'string' ? row.action_type : 'accounting_entry',
         pfosDelta: validDecimal(row.pfos_delta),
-        fpoRedeemableDelta: validDecimal(row.fpo_redeemable_delta),
         approvedRewardsDelta: validDecimal(row.approved_rewards_delta),
         accruedPfoDelta: validDecimal(row.pfo_accrued_delta),
         createdAt: typeof row.created_at === 'string' ? row.created_at : null,

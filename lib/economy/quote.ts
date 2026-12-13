@@ -1,101 +1,34 @@
-import {
-  BPS_DENOMINATOR,
-  PFOS_PER_FPO,
-  TREASURY_BUCKETS,
-  type TreasuryBucket,
-  assertNonNegativeInteger,
-} from './constants';
+import { BPS_DENOMINATOR, TREASURY_BUCKETS, type TreasuryBucket, assertNonNegativeInteger } from './constants';
 
-export type MicroActionQuote = {
-  action: string;
-  costPfos: bigint;
-  treasury: Record<TreasuryBucket, bigint>;
-};
-
+export type MicroActionQuote = { action: string; costPfos: bigint; treasury: Record<TreasuryBucket, bigint>; };
 export type RentalSettlementQuote = {
-  rentalPriceFpo: bigint;
-  totalPfosCharged: bigint;
-  pfosBurned: bigint;
-  creatorShareBps: bigint;
-  creatorFpoEntitlement: bigint;
-  platformFeeFpo: bigint;
-  treasury: Record<TreasuryBucket, bigint>;
-  fpoBurned: bigint;
+  rentalPricePfos: bigint; totalPfosCharged: bigint; pfosBurned: bigint; creatorShareBps: bigint;
+  creatorPfosEntitlement: bigint; platformFeePfos: bigint;
+  treasury: Record<TreasuryBucket, bigint>; pfoUnitsIssued: bigint;
 };
-
-/** Allocate integer units across four equal treasury buckets without losing remainders. */
 function splitFourEqual(amount: bigint): Record<TreasuryBucket, bigint> {
   assertNonNegativeInteger(amount, 'amount');
-  const count = BigInt(TREASURY_BUCKETS.length);
-  const base = amount / count;
-  const remainder = amount % count;
+  const count = BigInt(TREASURY_BUCKETS.length), base = amount / count, remainder = amount % count;
   const allocation = {} as Record<TreasuryBucket, bigint>;
-
-  TREASURY_BUCKETS.forEach((bucket, index) => {
-    allocation[bucket] = base + (BigInt(index) < remainder ? 1n : 0n);
-  });
-
+  TREASURY_BUCKETS.forEach((bucket,index)=>{ allocation[bucket]=base+(BigInt(index)<remainder?1n:0n); });
   return allocation;
 }
-
-/** Quote only; no payment, balance mutation, token issuance or transfer occurs. */
 export function calculateMicroActionQuote(action: string, costPfos: bigint): MicroActionQuote {
-  if (typeof action !== 'string' || !action.trim() || action.length > 80) {
-    throw new RangeError('action must be 1-80 characters');
-  }
-  assertNonNegativeInteger(costPfos, 'costPfos');
-
-  return {
-    action,
-    costPfos,
-    treasury: splitFourEqual(costPfos),
-  };
+  if (typeof action !== 'string' || !action.trim() || action.length > 80) throw new RangeError('action must be 1-80 characters');
+  assertNonNegativeInteger(costPfos,'costPfos');
+  return { action,costPfos,treasury:splitFourEqual(costPfos) };
 }
-
-/** Simulates internal PFOs consumption and the creator's FPO ledger entitlement only. */
-export function calculateRentalSettlement(
-  rentalPriceFpo: bigint,
-  creatorShareBps: bigint,
-): RentalSettlementQuote {
-  assertNonNegativeInteger(rentalPriceFpo, 'rentalPriceFpo');
-  if (creatorShareBps < 0n || creatorShareBps > BPS_DENOMINATOR) {
-    throw new RangeError('creatorShareBps must be between 0 and 10000');
-  }
-
-  const totalPfosCharged = rentalPriceFpo * PFOS_PER_FPO;
-  const creatorFpoEntitlement = (rentalPriceFpo * creatorShareBps) / BPS_DENOMINATOR;
-  const platformFeeFpo = rentalPriceFpo - creatorFpoEntitlement;
-  const platformFeePfos = totalPfosCharged - (creatorFpoEntitlement * PFOS_PER_FPO);
-
-  return {
-    rentalPriceFpo,
-    totalPfosCharged,
-    pfosBurned: totalPfosCharged,
-    creatorShareBps,
-    creatorFpoEntitlement,
-    platformFeeFpo,
-    treasury: splitFourEqual(platformFeePfos),
-    // FPO is an entitlement unit in this preview; it is not burned or transferred.
-    fpoBurned: 0n,
-  };
+/** PFO/PFOs internal-unit preview only; no payment, balance mutation or token action. */
+export function calculateRentalSettlement(rentalPricePfos: bigint, creatorShareBps: bigint): RentalSettlementQuote {
+  assertNonNegativeInteger(rentalPricePfos,'rentalPricePfos');
+  if (creatorShareBps<0n || creatorShareBps>BPS_DENOMINATOR) throw new RangeError('creatorShareBps must be between 0 and 10000');
+  const creatorPfosEntitlement=rentalPricePfos*creatorShareBps/BPS_DENOMINATOR;
+  const platformFeePfos=rentalPricePfos-creatorPfosEntitlement;
+  return { rentalPricePfos,totalPfosCharged:rentalPricePfos,pfosBurned:rentalPricePfos,creatorShareBps,creatorPfosEntitlement,platformFeePfos,treasury:splitFourEqual(platformFeePfos),pfoUnitsIssued:0n };
 }
-
 export function formatIntegerUnits(value: bigint, decimals: number): string {
-  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
-    throw new RangeError('decimals must be 0-18');
-  }
-
-  const sign = value < 0n ? '-' : '';
-  const absolute = value < 0n ? -value : value;
-  const scale = 10n ** BigInt(decimals);
-  const whole = absolute / scale;
-  const fraction = (absolute % scale).toString().padStart(decimals, '0').replace(/0+$/, '');
-
-  return fraction ? `${sign}${whole}.${fraction}` : `${sign}${whole}`;
+  if (!Number.isInteger(decimals)||decimals<0||decimals>18) throw new RangeError('decimals must be 0-18');
+  const sign=value<0n?'-':'',absolute=value<0n?-value:value,scale=10n**BigInt(decimals);
+  const whole=absolute/scale,fraction=(absolute%scale).toString().padStart(decimals,'0').replace(/0+$/,'');
+  return fraction?sign+whole+'.'+fraction:sign+whole;
 }
-
-export function fpoToPfos(fpo: bigint): bigint {
-  assertNonNegativeInteger(fpo, 'fpo');
-  return fpo * PFOS_PER_FPO;
-}
-

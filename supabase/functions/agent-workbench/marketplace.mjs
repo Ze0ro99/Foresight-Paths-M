@@ -94,14 +94,11 @@ export function parsePfos(value) {
   }
 }
 
-export function formatPfosAsFpo(value) {
+export function formatPfos(value) {
   const parsed = parsePfos(value);
   if (parsed === null) return null;
   const amount = BigInt(parsed);
-  const whole = amount / 10000n;
-  const remainder = amount % 10000n;
-  if (remainder === 0n) return whole.toString();
-  return whole.toString() + '.' + remainder.toString().padStart(4, '0').replace(/0+$/, '');
+  return amount.toString();
 }
 
 export function parseCreatorShareBps(value) {

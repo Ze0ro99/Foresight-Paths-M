@@ -8,6 +8,8 @@ The product aims to help users discover information, assess ideas, import/export
 
 ## PFO is the internal utility unit — not Pi
 
+**Naming rule:** PFO is the singular internal unit and PFOs is plural. There is no FPO symbol, no FPO blockchain asset, and no FPO token issuance. Do not create or advertise a Stellar/Pi asset under code FPO. PFO/PFOs stay internal application-accounting units unless a separate, explicitly approved future product decision changes that boundary.
+
 PFO/PFOs are an internal application economy unit and must not be described as Pi cryptocurrency, a Pi Mainnet token, a stablecoin, or a free reward token.
 
 The intended future PFO journey:
@@ -15,7 +17,7 @@ The intended future PFO journey:
 2. The verified Pi payment is reconciled against a dedicated order and internal ledger; only then does the server credit PFOs.
 3. User allocates PFOs to agent creation, capabilities, compute/workflow services and marketplace rentals/sales.
 4. PFOs are consumed/accounted for as internal application utility, never represented as a Pi wallet balance.
-5. A future PiDEX-related tokenization/mint commitment is separate and must follow the published rules only after the relevant Mainnet token/DEX/AMM/Launchpad functionality is actually available and reviewed.
+5. No blockchain token is part of the current PFO/PFOs economy. Any future token product would require a separate explicit product decision and cannot use the FPO name or be conflated with these internal units.
 6. Future PFO withdrawal/redemption is intended to be funded from realized platform earnings—such as agent sales, rentals, smart-contract services and subscriptions—not from a guaranteed fixed exchange rate, unconditional cash value or promised yield.
 
 **Current payment boundary:** Production U2A checkout is configured and enabled for one app-defined Premium pass only: 0.0001 Pi for 30 days, manually renewed. Server-side approval, completion/read-back and idempotent intent/entitlement ledgers are in place. The production readiness endpoint reports checkout enabled, but the first real Pioneer Pi Browser transaction has not yet been independently observed in this audit. This Premium purchase does not credit PFOs. A separate PFO top-up checkout, fixed Pi-to-PFO conversion rate and ledger grant path are not implemented/enabled. Do not claim PFO purchase, on-chain mint, PiDEX listing, redemption or cash-out is live.
@@ -64,7 +66,7 @@ For creators: package work into reusable products and monetize through actual sa
 - Pi Horizon is a read-only ledger/fee observation surface used here for fee estimates. It cannot authorize/complete U2A payments or execute compute jobs; payment approval uses the Pi Platform API, while compute requires Hermes/SoloHost runtime workers and trusted task attestation.
 - No secrets, wallet seed phrases, private keys, or server API keys belong in client code, README examples, logs, or public repositories.
 - Do not issue PFO for fabricated tasks, self-asserted compute, repeated receipts, heartbeats, or unverified code execution.
-- Future token minting and redemption require explicit legal, economic, technical, and PiDEX readiness review; no fixed price or guaranteed yield is implied.
+- PFO/PFOs are internal units only. No FPO token minting, blockchain transfer, redemption, or cash-out is part of this application.
 - Smart contracts require audit, deployment evidence, and clear owner rights before they can be listed as live marketplace assets.
 
 ## Current state / release gates

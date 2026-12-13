@@ -28,7 +28,7 @@ test('reference price rises with trailing demand and workload, with bounded inpu
   assert.match(sql, /v_pricing\.price_pfos is distinct from v_final::bigint/);
 });
 
-test('rental burns buyer PFOs and credits creator in PFO accounting units, not FPO', async () => {
+test('rental burns buyer PFOs and credits creator in PFO accounting units, using only PFOs internal accounting', async () => {
   const sql = await read('supabase/migrations/20261206100000_fair_pfo_marketplace_hermes_rewards.sql');
   const rental = sql.slice(
     sql.indexOf('create or replace function public.process_marketplace_rental'),
@@ -44,7 +44,7 @@ test('rental burns buyer PFOs and credits creator in PFO accounting units, not F
   assert.match(rental, /on conflict \(pi_uid, idempotency_key\) do nothing/);
 });
 
-test('PFO accounting credits are separate from legacy FPO and not withdrawable', async () => {
+test('PFO accounting credits are without secondary currency labels and not withdrawable', async () => {
   const sql = await read('supabase/migrations/20261206100000_fair_pfo_marketplace_hermes_rewards.sql');
   assert.match(sql, /add column if not exists pfo_accrued_earnings/);
   assert.match(sql, /add column if not exists pfo_accrued_delta/);
@@ -82,7 +82,8 @@ test('the user interface exposes both price modes and only displays independent 
   assert.match(market, /Algorithmic price|algorithmicPricing/);
   assert.match(market, /Effective price is auto-capped at 115%/);
   assert.match(market, /pfo_accrued_earnings/);
-  assert.doesNotMatch(market, /formatPfosAsFpo|creator_fpo_earnings|claimableFpo/);
+  assert.match(market, /formatPfos\(allocation\.creatorPfos\)/);
+  assert.doesNotMatch(market, /formatScaledFpo|creator_fpo_earnings|claimablePfo/);
   assert.match(cloud, /hermes_rewards_status/);
   assert.match(cloud, /independent attestor/i);
   assert.match(cloud, /Disabled pending approval/);

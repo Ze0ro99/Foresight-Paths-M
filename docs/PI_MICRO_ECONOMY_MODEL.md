@@ -3,11 +3,9 @@
 ## Units and boundaries
 
 - 1 Pi = 10,000,000 Stroops.
-- 1 Pi = 10,000 FPO.
-- 1 FPO = 10,000 PFOs.
-- 1 Pi = 100,000,000 PFOs.
+- Planning-only Pi-to-PFO estimate: 1 Pi = 100,000,000 PFOs. This is not an enabled checkout, exchange rate, or ledger credit.
 - This marketplace uses integer PFOs as internal application points. PFOs are not Pi, are not a Stellar asset, and are not transferable between wallets on-chain.
-- FPO is a separate legacy accounting denomination. New marketplace creator earnings are **PFO accounting credits**, not FPO earnings. Existing FPO ledger fields are preserved for older records and independent future approvals.
+- PFO/PFOs are the only economy-unit names. There is no FPO currency, token, blockchain asset, or independent denomination. Legacy database column names are implementation history only and must not be exposed as currency labels; existing rows are not converted or rewritten by this documentation change.
 
 ## PFO marketplace pricing
 
@@ -47,9 +45,9 @@ A successful rental runs in one Postgres transaction:
 6. Allocate the remaining platform fee to four PFO-denominated internal buckets.
 7. Create the rental entitlement and write the ledger receipt.
 
-Default creator share remains 70%; the listing owner can choose a value from 0% through 100%. The conversion used for creator-accounting presentation is 10,000 consumed PFO points = 1 internal PFO accounting unit. It is an accounting scale only; it does not mint a blockchain asset or create a claim to withdraw Pi. The remaining 30% platform share (at the 70% default) is split equally between four internal buckets: operations/compute, locked-liquidity allocation, community rewards, and research/development. Those are accounting allocations, not actual Stellar reserves or escrow.
+Default creator share remains 70%; the listing owner can choose a value from 0% through 100%. The conversion used for creator-accounting presentation is All creator earnings and platform allocations are kept directly in integer PFOs; no secondary currency denomination is used. It is an accounting scale only; it does not mint a blockchain asset or create a claim to withdraw Pi. The remaining 30% platform share (at the 70% default) is split equally between four internal buckets: operations/compute, locked-liquidity allocation, community rewards, and research/development. Those are accounting allocations, not actual Stellar reserves or escrow.
 
-PFO point balances are burned on marketplace use. Creator earnings are added to `user_wallets.pfo_accrued_earnings`; they are not added to `fpo_redeemable_earnings`. On-chain minting and withdrawals remain disabled. Existing FPO balances and historic FPO ledger entries are not converted or rewritten.
+PFO point balances are burned on marketplace use. Creator earnings are added to `user_wallets.pfo_accrued_earnings`; they remain internal PFO accounting credits and are not withdrawable. On-chain minting and withdrawals remain disabled. Legacy internal records are not converted or rewritten.
 
 ## Identity, access, and replay safety
 
