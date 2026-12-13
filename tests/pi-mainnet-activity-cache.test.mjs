@@ -27,10 +27,12 @@ test('missing Supabase public configuration remains non-cacheable', () => {
 
 test('observatory reads a bounded 24-hour overview while keeping expensive short windows deferred', () => {
   assert.match(route, /const results = await Promise\.allSettled\(names\.map/);
-  for (const name of ['ledger', 'networkOverview', 'recent', 'flow', 'proposals', 'indexer']) {
+  for (const name of ['ledger', 'networkOverview', 'recent', 'flow', 'indexer']) {
     assert.match(route, new RegExp('\\b' + name + ':'));
   }
   assert.match(route, /networkOverview: 'pi_chain_public_24h_overview/);
+  assert.doesNotMatch(route, /pi_chain_proposals|proposals:/);
+  assert.match(route, /toPublicPiMainnetNetworkInsights/);
   assert.doesNotMatch(route, /pi_chain_activity_windows/);
   assert.match(route, /windows: \[\]/);
   assert.match(route, /const DEFERRED_DATASETS = \['activity_windows'\]/);
