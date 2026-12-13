@@ -113,7 +113,7 @@ function date(value: string | null | undefined, locale: AppLocale) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString(locale === 'ar' ? 'ar' : locale);
 }
-function delta(rows: Array<{ pfosDelta: string; legacyRemovedDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string }>) {
+function delta(rows: Array<{ pfosDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string }>) {
   return rows.map((row) => [row.pfosDelta, row.approvedRewardsDelta, row.accruedPfoDelta].map(amount).filter((v) => v !== '0'));
 }
 
