@@ -147,6 +147,7 @@ export interface FullUiCopy {
   mapHintOr: string;
   mapHintForecasts: string;
   mapHintPost: string;
+  forecastModelNote: string;
   feedHeader: string;
   feedLegend: string;
   backToMap: string;
@@ -246,6 +247,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     mapHintOr: 'أو',
     mapHintForecasts: 'توقع قادم',
     mapHintPost: 'أو إحداثي عالمي/مشفر لعرض السيناريو الكامل بالتفصيل',
+    forecastModelNote: 'النسب المعروضة أوزان سيناريوهات استدلالية وليست احتمالات واقعية معايرة.',
     feedHeader: 'التدفق العالمي الموحّد والخرائط المشفرة والتوقعات (اضغط لعرض السيناريو الكامل)',
     feedLegend: 'خطوط متصلة: أخبار فعلية · متقطعة: مسارات متوقعة · ماسية: خرائط مشفرة',
     backToMap: 'عودة للخريطة',
@@ -343,6 +345,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     mapHintOr: 'or',
     mapHintForecasts: 'upcoming forecast',
     mapHintPost: 'or global/encrypted node on the map to inspect the full scenario',
+    forecastModelNote: 'Displayed percentages are heuristic scenario weights, not calibrated real-world probabilities.',
     feedHeader: 'Unified Global Feed, Encrypted Nodes & Forecasts (Click for Full Scenario)',
     feedLegend: 'Solid arcs: live events · Dashed arcs: forecasts · Diamonds: encrypted map',
     backToMap: 'Back to Map',
@@ -440,6 +443,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     mapHintOr: 'ou',
     mapHintForecasts: 'scénario prévu',
     mapHintPost: 'ou nœud mondial/chiffré pour inspecter l’analyse complète',
+    forecastModelNote: 'Les pourcentages affichés sont des pondérations heuristiques de scénarios, pas des probabilités réelles calibrées.',
     feedHeader: 'Flux Mondial Unifié, Nœuds Chiffrés & Prévisions (Cliquer pour détails)',
     feedLegend: 'Lignes pleines : faits réels · Pointillés : prévisions · Losanges : cartes chiffrées',
     backToMap: 'Retour à la carte',
@@ -537,6 +541,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     mapHintOr: 'atau',
     mapHintForecasts: 'proyeksi mendatang',
     mapHintPost: 'atau simpul global/terenkripsi di peta untuk melihat skenario lengkap',
+    forecastModelNote: 'Persentase yang ditampilkan adalah bobot skenario heuristik, bukan probabilitas dunia nyata yang terkalibrasi.',
     feedHeader: 'Aliran Global Terpadu, Simpul Terenkripsi & Proyeksi (Klik untuk Detail)',
     feedLegend: 'Garis utuh: kejadian nyata · Putus-putus: proyeksi · Berlian: peta sandi',
     backToMap: 'Kembali ke Peta',
@@ -634,6 +639,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     mapHintOr: 'hoặc',
     mapHintForecasts: 'dự báo sắp tới',
     mapHintPost: 'hoặc nút toàn cầu/mã hóa trên bản đồ để xem trọn kịch bản',
+    forecastModelNote: 'Các tỷ lệ hiển thị là trọng số kịch bản theo heuristic, không phải xác suất thực tế đã được hiệu chỉnh.',
     feedHeader: 'Luồng Toàn Cầu Hợp Nhất, Nút Mã Hóa & Dự Báo (Nhấn Để Xem Kịch Bản)',
     feedLegend: 'Đường liền: sự kiện thật · Nét đứt: dự báo · Hình thoi: bản đồ mã hóa',
     backToMap: 'Quay Lại Bản Đồ',

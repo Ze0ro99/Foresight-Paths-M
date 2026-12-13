@@ -368,12 +368,12 @@ export default function FullScreenMapCanvas({
             fc.projectedCoords.lng
           );
           const label = `${copy.forecastTag} ${fc.projectedCoords.city}`;
-          const sublabel = `${fc.horizonLabel} · ${fc.probability}%`;
+          const sublabel = `${fc.horizonLabel} · ≈${fc.probability}%`;
           placeItem({
             item: { kind: 'forecast', id: fc.id },
             label,
             sublabel,
-            ariaLabel: `${label}: ${sublabel}`,
+            ariaLabel: `${label}: ${sublabel}. ${copy.forecastModelNote}`,
             trueX: pt.x,
             trueY: pt.y,
             accentColor: SCENARIO_META[fc.targetScenario].color,
@@ -1294,6 +1294,7 @@ export default function FullScreenMapCanvas({
               {copy.mapHintOr}{' '}
               <span className="font-bold text-[#C084FC]">{copy.mapHintForecasts}</span>{' '}
               {copy.mapHintPost}
+              <span className="mt-1 block text-[10px] font-normal text-violet-200/80">{copy.forecastModelNote}</span>
             </div>
           </div>
         )}
@@ -1423,7 +1424,7 @@ export default function FullScreenMapCanvas({
                       {copy.forecastTag} {fc.projectedCoords.city}
                     </span>
                     <span className="font-latin-math font-bold text-[#C084FC]">
-                      {fc.horizonLabel} · {fc.probability}%
+                      {fc.horizonLabel} · ≈{fc.probability}%
                     </span>
                   </div>
                   <div className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-white">

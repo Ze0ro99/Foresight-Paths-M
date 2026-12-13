@@ -1,3 +1,17 @@
+## [2.0.27] — 2026-12-13
+
+### Improved
+- Mark map forecast percentages as approximate heuristic scenario weights and show an explicit uncalibrated-model disclaimer in all five supported application languages.
+- Add a maintained source registry for the external feeds, public APIs, application endpoints and data-safety boundaries used by Mainnet.
+
+### Safety and scope
+- Live source observations remain distinct from model-generated scenario branches; displayed scenario weights are not calibrated real-world probabilities.
+- Binance 24-hour indicators remain external exchange movements only, not PI/PFO prices or application revenue.
+- No payment, transfer, wallet signing, A2U payout, x402 settlement, PFO/PFOs issuance or settlement, autonomous agent action, or smart-contract deployment is enabled by this update.
+
+### Validation
+- Run the exact-head Mainnet CI and staged Vercel / Cloudflare production deployment gates before publishing the release.
+
 ## [2.0.26] — 2026-12-12
 
 ### Added

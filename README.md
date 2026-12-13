@@ -88,7 +88,7 @@ Counts are point-in-time operational observations, not service-level guarantees.
 - Advanced Mode is not access control. Protect privileged APIs and private rows independently of UI visibility.
 - Keep secrets and project operations away from user-facing responses. Do not expose Vercel environment metadata, Supabase admin details, internal error stacks, or private user records.
 
-See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release checklist](docs/MAINNET_RELEASE_CHECKLIST.md), and [privacy policy](app/privacy/page.tsx).
+See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release checklist](docs/MAINNET_RELEASE_CHECKLIST.md), [API source registry](docs/API_SOURCE_REGISTRY.md), and [privacy policy](app/privacy/page.tsx).
 
 ## Payments, fees, and subscriptions
 
