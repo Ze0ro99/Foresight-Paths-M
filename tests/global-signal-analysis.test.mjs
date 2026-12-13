@@ -23,7 +23,7 @@ const signal = (overrides = {}) => ({
   ...overrides,
 });
 
-test('global source observations become timestamped scenario inputs', () => {
+test('global source observations become chronological timestamped scenario inputs', () => {
   const [event] = createForecastEventsFromSignals([signal()]);
   assert.equal(event.id, 'global-signal-event-001');
   assert.equal(event.sourceName, 'USGS_Seismic');
@@ -34,7 +34,7 @@ test('global source observations become timestamped scenario inputs', () => {
   assert.equal(event.marketImpactBps, 0);
   assert.equal(event.latencySpikeMs, 0);
   assert.equal(event.disinfoVelocity, 0);
-  assert.equal(event.elapsedMinutes, 60);
+  assert.equal(event.elapsedMinutes, 0);
   assert.equal(event.timestamp, '2026-12-13T00:00:00.000Z');
 });
 
@@ -50,6 +50,14 @@ test('source tiers and categories remain explicit without inventing BGP or causa
   assert.equal(event.bgpAnomalyFlag, false);
   assert.ok(event.achEvidence.cyber_attack.polarity === 'neutral');
   assert.match(event.redTeamCounter, /no causal attribution/i);
+});
+
+test('signal inputs are chronologically ordered before building the scenario timeline', () => {
+  const older = signal({id:'older',publishedAtIso:'2026-12-12T23:00:00.000Z'});
+  const newer = signal({id:'newer',publishedAtIso:'2026-12-13T00:00:00.000Z'});
+  const events = createForecastEventsFromSignals([newer, older]);
+  assert.deepEqual(events.map(event=>event.id), ['global-signal-older','global-signal-newer']);
+  assert.deepEqual(events.map(event=>event.elapsedMinutes), [0, 60]);
 });
 
 test('invalid coordinates or timestamps are excluded from analytical inputs', () => {
