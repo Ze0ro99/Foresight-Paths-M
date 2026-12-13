@@ -9,7 +9,7 @@
 - Repository: public Mainnet repository; default branch: `main`.
 - Default-branch tree: 727 paths; 54 SQL migration files.
 - Branch inventory: 261 branches.
-- Pull request inventory refreshed 13 December 2026: 258 PRs — 206 merged, 50 closed without merge, and 2 open (#258 architecture documentation, #259 agent activity flow). Five closed PRs in the original baseline were marked draft.
+- Pull request inventory refreshed 13 December 2026: 259 PRs — 206 merged, 50 closed without merge, and 3 open (#258 architecture documentation, #259 agent activity flow, #260 privacy-safe Pi receipt provenance). Five closed PRs in the original baseline were marked draft.
 - Latest README snapshot on the default branch: v2.0.27, dated 13 December 2026.
 - Latest merged PR in the inspected range: #256, restoring entitled map forecasts and separating customer presentation from developer diagnostics.
 
@@ -75,7 +75,7 @@ No branch or closed PR should be deleted merely because its PR is closed. Curren
 | `feat/pi-pfo-topup-mainnet-20261212` | 0 / -13 commits | Behind main with no unique commits in the comparison; no cherry-pick required. |
 | `feat/subscriber-agents-wallet-and-quotas-20261212` | +28 / -33 commits | Wallet/quotas UI and API were subsequently integrated through merged #237; do not replay the stale branch wholesale. |
 
-The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. Mainnet currently has only two open PRs: this repository-architecture PR #258 and the isolated agent activity graph PR #259.
+The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. Mainnet currently has three open PRs: repository architecture #258, the isolated agent activity graph #259, and privacy-safe Pi receipt provenance/gold-flow #260.
 
 ### Testnet / hackathon branch and release inventory
 
