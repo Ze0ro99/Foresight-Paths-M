@@ -20,14 +20,13 @@ type WalletData = {
   wallet?: {
     accountExists: boolean;
     pfosBalance: string;
-    legacyRemoved: string;
     approvedRewards: string;
     lockedRewards: string;
     accruedPfo: string;
     updatedAt: string | null;
   };
   membership?: { active: boolean; status: string; source: string | null; planKey: string | null; startedAt: string | null; expiresAt: string | null };
-  ledger?: Array<{ actionType: string; pfosDelta: string; legacyRemovedDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string; createdAt: string | null }>;
+  ledger?: Array<{ actionType: string; pfosDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string; createdAt: string | null }>;
   payments?: Array<{ network: string; planKey: string; amountPi: string | null; completedAt: string | null; expiresAt: string | null }>;
 };
 
@@ -36,7 +35,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     title: 'Foresight Wallet', subtitle: 'Your private app-account balances, internal reward accounting and Pi subscription receipts.',
     refresh: 'Refresh', signedOut: 'Sign in with Pi Browser to view your private wallet account.',
     loading: 'Loading private wallet…', unavailable: 'Wallet data is temporarily unavailable.',
-    balance: 'PFO account balance', accrued: 'Accrued PFO credits', redeemable: 'Recorded PFO credits', approved: 'Approved rewards', locked: 'Locked accounting credits',
+    balance: 'PFO account balance', accrued: 'Accrued PFO credits', redeemable: 'Accrued PFOs', approved: 'Approved rewards', locked: 'Locked accounting credits',
     internal: 'PFO/PFOs amounts are internal application accounting units. They are not Pi, are not on-chain tokens and cannot currently be transferred or withdrawn.',
     custody: 'Foresight does not hold your Pi wallet seed or private keys. Your personal Pi Wallet remains in Pi Browser.',
     noLedger: 'No wallet ledger entries are recorded for this account yet.',
@@ -51,7 +50,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     title: 'محفظة Foresight', subtitle: 'أرصدة حساب التطبيق الخاص بك، ودفتر المكافآت الداخلي، وإيصالات اشتراكات Pi.',
     refresh: 'تحديث', signedOut: 'سجّل الدخول عبر Pi Browser لعرض محفظتك الخاصة.',
     loading: 'جارٍ تحميل بيانات المحفظة الخاصة…', unavailable: 'بيانات المحفظة غير متاحة مؤقتاً.',
-    balance: 'رصيد حساب PFO', accrued: 'أرصدة PFO المتراكمة', redeemable: 'أرصدة PFO المسجلة', approved: 'المكافآت المعتمدة', locked: 'الأرصدة المحاسبية المقفلة',
+    balance: 'رصيد حساب PFO', accrued: 'أرصدة PFO المتراكمة', redeemable: 'PFOs المتراكمة', approved: 'المكافآت المعتمدة', locked: 'الأرصدة المحاسبية المقفلة',
     internal: 'قيم PFO/PFOs وحدات محاسبية داخل التطبيق فقط؛ وليست Pi أو رموزاً على السلسلة، ولا يمكن تحويلها أو سحبها حالياً.',
     custody: 'لا تحتفظ Foresight بعبارة استرداد محفظة Pi أو مفاتيحك الخاصة. تبقى محفظتك الشخصية داخل Pi Browser.',
     noLedger: 'لا توجد قيود محفظة مسجلة لهذا الحساب بعد.',
@@ -66,7 +65,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     title: 'Portefeuille Foresight', subtitle: 'Soldes privés du compte, comptabilité des récompenses internes et reçus d’abonnement Pi.',
     refresh: 'Actualiser', signedOut: 'Connectez-vous avec Pi Browser pour consulter votre compte privé.',
     loading: 'Chargement du portefeuille privé…', unavailable: 'Les données du portefeuille sont temporairement indisponibles.',
-    balance: 'Solde PFO du compte', accrued: 'Crédits PFO cumulés', redeemable: 'Crédits PFO enregistrés', approved: 'Récompenses approuvées', locked: 'Crédits comptables bloqués',
+    balance: 'Solde PFO du compte', accrued: 'Crédits PFO cumulés', redeemable: 'PFOs cumulés', approved: 'Récompenses approuvées', locked: 'Crédits comptables bloqués',
     internal: 'Les montants PFO/PFOs sont des unités comptables internes à l’application. Ce ne sont pas des Pi ni des jetons sur chaîne; retraits et transferts restent désactivés.',
     custody: 'Foresight ne conserve pas votre phrase secrète ni vos clés Pi. Votre portefeuille personnel reste dans Pi Browser.',
     noLedger: 'Aucune écriture de portefeuille enregistrée.', history: 'Écritures récentes', action: 'Écriture', amount: 'Variation', time: 'Date',
@@ -115,7 +114,7 @@ function date(value: string | null | undefined, locale: AppLocale) {
   return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString(locale === 'ar' ? 'ar' : locale);
 }
 function delta(rows: Array<{ pfosDelta: string; legacyRemovedDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string }>) {
-  return rows.map((row) => [row.pfosDelta, row.legacyRemovedDelta, row.approvedRewardsDelta, row.accruedPfoDelta].map(amount).filter((v) => v !== '0'));
+  return rows.map((row) => [row.pfosDelta, row.approvedRewardsDelta, row.accruedPfoDelta].map(amount).filter((v) => v !== '0'));
 }
 
 export default function WalletCenter({ locale }: { locale: AppLocale }) {
@@ -227,12 +226,11 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
 
         {payload && wallet && (
           <>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
                 [copy.balance, amount(wallet.pfosBalance), 'PFOs'],
                 [copy.accrued, amount(wallet.accruedPfo), 'PFO'],
-                [copy.redeemable, amount(wallet.legacyRemoved), 'PFO'],
-                [copy.approved, amount(wallet.approvedRewards), 'PFO'],
+                [copy.redeemable, amount(                [copy.approved, amount(wallet.approvedRewards), 'PFO'],
                 [copy.locked, amount(wallet.lockedRewards), 'PFO'],
               ].map(([label, value, unit]) => (
                 <article key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
