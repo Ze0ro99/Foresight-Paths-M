@@ -96,12 +96,52 @@ test('network suggestions provide actionable, evidence-scoped agent and contract
   assert.match(contract.acceptanceChecks.join(' '), /No contract is signed/i);
 });
 
-test('Pi network portal renders implementation and acceptance detail without enabling execution', () => {
+test('consumer UI receives only allowlisted Mainnet aggregate fields', async () => {
+  const { readFileSync } = await import('node:fs');
   const page = readFileSync(new URL('../app/portals/pi-mainnet-observatory/page.tsx', import.meta.url), 'utf8');
-  for (const key of ['problem','expectedOutput','requiredInputs','implementationSteps','acceptanceChecks','requiredAccess','evidenceScope']) {
-    assert.match(page, new RegExp('item\\.' + key));
+  const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /buildPiMainnetNetworkInsights|implementationSteps|acceptanceChecks|requiredAccess|evidenceScope|proposals/);
+  assert.match(route, /buildPiMainnetNetworkInsights/);
+  assert.match(route, /toPublicPiMainnetNetworkInsights/);
+  assert.match(route, /networkInsights,/);
+  assert.doesNotMatch(route, /pi_chain_proposals|proposals:/);
+  assert.doesNotMatch(route, /submitTransaction|sendTransaction|invokeContract|signTransaction/);
+});
+
+test('public projection strips internal implementation plans and unknown fields from report output', async () => {
+  const { toPublicPiMainnetNetworkInsights } = await import('../lib/pi-mainnet-network-public-insights.mjs');
+  const projected = toPublicPiMainnetNetworkInsights({
+    velocity: [{ window: '15m', operations: 60, payments: 20, nativePaymentVolume: 8, operationsPerMinute: 4, secret: 'drop' }],
+    shortWindowMomentumPct: 15,
+    recentOperationLayers: [{ id: 'payments', count: 4, percentage: 100, implementationSteps: ['drop'] }],
+    nodeSample: { flowRecords: 2, uniqueSenders: 1, uniqueReceivers: 2, uniqueNodes: 3, accountIds: ['drop'] },
+    coverage: { recentOperationRecords: 4, flowRecords: 2, completeHistoricalArchive: true, note: 'private note' },
+    recommendations: [{
+      title: 'internal proposal', problem: 'private problem', implementationSteps: ['private task'],
+      acceptanceChecks: ['internal test'], requiredAccess: ['admin'], status: 'draft_only',
+    }],
+    report: { recommendations: ['private'], requiredAccess: ['private'] },
+  }, '2026-12-12T00:00:00.000Z');
+
+  assert.equal(projected.shortWindowMomentumPct, 15);
+  assert.equal(projected.velocity[0].operations, 60);
+  assert.equal(projected.nodeSample.uniqueNodes, 3);
+  assert.equal(projected.coverage.completeHistoricalArchive, false);
+  assert.match(projected.coverage.note, /bounded recent samples/i);
+  const serialized = JSON.stringify(projected);
+  for (const privateField of ['implementationSteps','acceptanceChecks','requiredAccess','private problem','internal proposal','accountIds','secret']) {
+    assert.equal(serialized.includes(privateField), false, privateField + ' leaked into public projection');
   }
-  assert.match(page, /draft_only|DRAFT ONLY/);
-  assert.match(page, /No smart-contract deployment|No autonomous agent execution/);
-  assert.doesNotMatch(page, /submitTransaction|sendTransaction|invokeContract|signTransaction/);
+  assert.equal(projected.report.network, 'Pi Mainnet');
+  assert.equal(projected.report.generatedAtUtc, '2026-12-12T00:00:00.000Z');
+});
+
+test('Pi map forecast layers are enabled only after a verified active subscription feature entitlement', () => {
+  const workspace = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
+  assert.match(workspace, /state\?\.authenticated === true/);
+  assert.match(workspace, /state\.active === true/);
+  assert.match(workspace, /features\.includes\('advanced_event_and_map_ai_analysis'\)/);
+  assert.match(workspace, /getMapPresentation\(isProMode \? 'pro' : 'simple'/);
+  assert.match(workspace, /isProMode=\{isProMode\}/);
+  assert.doesNotMatch(workspace, /isProMode=\{false\}/);
 });
