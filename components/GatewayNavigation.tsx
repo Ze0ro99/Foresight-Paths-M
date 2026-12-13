@@ -89,6 +89,12 @@ const GATEWAYS: Gateway[] = [
     label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' },
   },
   {
+    id: 'service-status',
+    href: '/portals/service-status',
+    icon: Activity,
+    label: { en: 'Platform status', ar: 'حالة المنصة', fr: 'État de la plateforme', id: 'Status platform', vi: 'Trạng thái nền tảng' },
+  },
+  {
     id: 'wallet',
     href: '/portals/wallet',
     icon: Wallet,
