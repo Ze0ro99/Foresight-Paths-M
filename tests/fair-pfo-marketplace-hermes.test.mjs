@@ -82,7 +82,8 @@ test('the user interface exposes both price modes and only displays independent 
   assert.match(market, /Algorithmic price|algorithmicPricing/);
   assert.match(market, /Effective price is auto-capped at 115%/);
   assert.match(market, /pfo_accrued_earnings/);
-  assert.doesNotMatch(market, /formatPfos|creator_fpo_earnings|claimablePfo/);
+  assert.match(market, /formatPfos\(allocation\.creatorPfos\)/);
+  assert.doesNotMatch(market, /formatScaledFpo|creator_fpo_earnings|claimablePfo/);
   assert.match(cloud, /hermes_rewards_status/);
   assert.match(cloud, /independent attestor/i);
   assert.match(cloud, /Disabled pending approval/);
