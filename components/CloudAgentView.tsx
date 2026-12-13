@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AppLocale, GlobalSensedSignal } from '@/lib/types';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
+import AgentActivityFlowGraph from '@/components/observatory/AgentActivityFlowGraph';
 
 type PiAuthResponse = {
   accessToken: string;
@@ -606,6 +607,8 @@ export default function CloudAgentView({
           <div className="mt-2 text-2xl font-bold tabular-nums text-white">{proposals.length}</div>
         </div>
       </section>
+
+      <AgentActivityFlowGraph runs={recentRuns} agents={agents} locale={locale} />
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="rounded-xl border border-white/10 bg-[#10111b] p-4">
