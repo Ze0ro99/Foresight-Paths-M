@@ -21,11 +21,16 @@ test('observatory response discloses source freshness separately from response t
   assert.match(route, /fetchedAtUtc: generatedAtUtc/);
 });
 
-test('missing elevated Supabase server credentials remain non-cacheable', () => {
-  assert.match(route, /getSupabaseServerKey\(\)/);
-  assert.match(route, /getSupabaseServerKeyKind\(key\)/);
+test('missing public Supabase configuration remains non-cacheable', () => {
+  assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(route, /status: 'unconfigured'[\s\S]*?Cache-Control': 'no-store'/);
-  assert.doesNotMatch(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+});
+
+test('only verified receipt provenance uses the server-only Supabase key', () => {
+  assert.match(route, /const serverKey = getSupabaseServerKey\(\)/);
+  assert.match(route, /getSupabaseServerHeaders\(serverKey\)/);
+  assert.match(route, /name === 'verifiedAppReceipts' \? serverHeaders : publicHeaders/);
+  assert.match(route, /SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE/);
 });
 
 test('observatory reads a bounded 24-hour overview while keeping expensive short windows deferred', () => {

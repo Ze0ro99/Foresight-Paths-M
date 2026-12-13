@@ -35,19 +35,26 @@ async function readTable<T>(base: string, headers: Record<string, string>, path:
 }
 export async function GET() {
   const base = getSupabaseServerUrl();
-  const key = getSupabaseServerKey();
-  const keyKind = key ? getSupabaseServerKeyKind(key) : 'missing';
-  if (!base || !key || (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt')) {
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const serverKey = getSupabaseServerKey();
+  const serverKeyKind = serverKey ? getSupabaseServerKeyKind(serverKey) : 'missing';
+  const serverHeaders = serverKey &&
+    (serverKeyKind === 'secret_key' || serverKeyKind === 'legacy_service_role_jwt')
+      ? getSupabaseServerHeaders(serverKey)
+      : null;
+  if (!base || !publishableKey) {
     return NextResponse.json(
-      { status: 'unconfigured', errorCode: 'SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE', network: 'Pi Mainnet' },
+      { status: 'unconfigured', network: 'Pi Mainnet' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
-  const headers = getSupabaseServerHeaders(key);
+  const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
   const results = await Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
-    return [name, await readTable<unknown>(base, headers, TABLES[name], cacheSeconds)] as const;
+    const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
+    if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
+    return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
   }));
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
