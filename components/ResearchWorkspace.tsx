@@ -46,6 +46,7 @@ import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
 import ReleaseNotice72h from './ReleaseNotice72h';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
+import ServiceStatusPanel from './ServiceStatusPanel';
 import AnalysisHistoryPanel from './AnalysisHistoryPanel';
 import LinkScannerPanel from './LinkScannerPanel';
 import ProjectEconomicsPanel from './ProjectEconomicsPanel';
@@ -908,6 +909,10 @@ export default function ResearchWorkspace() {
         coverageNote={senseCoverageNote}
         sourceCounts={senseSourceCounts}
       />
+
+      <section id="service-health" className="mx-4 my-4 md:mx-6">
+        <ServiceStatusPanel locale={locale} />
+      </section>
 
       <AnalysisHistoryPanel locale={locale} />
 
