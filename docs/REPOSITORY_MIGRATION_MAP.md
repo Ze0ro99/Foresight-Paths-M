@@ -9,7 +9,7 @@
 - Repository: public Mainnet repository; default branch: `main`.
 - Default-branch tree: 727 paths; 54 SQL migration files.
 - Branch inventory: 261 branches.
-- Pull request inventory: 256 PRs across all three API pages: 206 merged, 50 closed without merge, 0 open. Five closed PRs were marked draft.
+- Pull request inventory refreshed 13 December 2026: 258 PRs — 206 merged, 50 closed without merge, and 2 open (#258 architecture documentation, #259 agent activity flow). Five closed PRs in the original baseline were marked draft.
 - Latest README snapshot on the default branch: v2.0.27, dated 13 December 2026.
 - Latest merged PR in the inspected range: #256, restoring entitled map forecasts and separating customer presentation from developer diagnostics.
 
@@ -60,6 +60,43 @@ The full branch inventory contains 261 branch refs. The following closed/unmerge
 | #159 | Pi transaction neural graph | Closed/unmerged; compare with current Mainnet's later graph and privacy/security corrections |
 
 No branch or closed PR should be deleted merely because its PR is closed. Current `main` remains the release source until a destination repository has a tested replacement.
+
+
+## 4A. Refreshed feature and deployment audit — 13 December 2026
+
+### Mainnet feature branches checked against the current `main`
+
+| Branch | Compared with current main | Finding / disposition |
+|---|---:|---|
+| `feat/live-global-forecast-and-market-indicators-20261213` | +15 / -8 commits | Its market-indicator route, panel and signal analysis already exist on current main; the merged #248 and later map/forecast work are the current baseline. Do not merge the branch wholesale. |
+| `feat/independent-portals` | +6 / -280 commits | The portal frame and navigation concepts are already present on main; this branch is substantially stale and does not create independent GitHub repositories. |
+| `feat/integrated-observatory-economy-governance-v2.0.19` | +34 / -68 commits | Neural 4D, cyber playbooks, Agent Contract Studio, marketplace and economics components are already represented in main and later merged PRs. Preserve only a future file-level delta proven to be missing. |
+| `feat/agent-marketplace-pfo-sales` | +28 / -174 commits | Sales/rights/pricing migration and domain code are already represented in the main schema and service. Live sale/rental/earnings data is still zero in the current Mainnet database snapshot. |
+| `feat/pi-pfo-topup-mainnet-20261212` | 0 / -13 commits | Behind main with no unique commits in the comparison; no cherry-pick required. |
+| `feat/subscriber-agents-wallet-and-quotas-20261212` | +28 / -33 commits | Wallet/quotas UI and API were subsequently integrated through merged #237; do not replay the stale branch wholesale. |
+
+The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. Mainnet currently has only two open PRs: this repository-architecture PR #258 and the isolated agent activity graph PR #259.
+
+### Testnet / hackathon branch and release inventory
+
+- `Ze0ro99/Foresight-Paths` currently has 42 branches and 40 PRs: 35 merged, 4 closed without merge and 1 open (#35).
+- #16 is a closed draft with older Docker, auth and payment gates; it depended on an older Testnet base and must not be restored wholesale. Later #33, #40 and #41 contain the newer verified-payment boundary and v1.0.2 read-only workbench baseline.
+- Open #35 is a dependency update whose actual patch also changes the Next.js version from 15.x to 16.x; keep it out of the release until the framework change is independently validated. The observed Vercel status for this branch previously returned a build-rate-limit failure.
+- The current Testnet Vercel production deployment is READY on the exact Testnet `main` SHA `b95b3055e87dba8fae4172542d2fc212c5fb59f2`. This is the existing v1.0.2 server baseline, not a new deployment from this audit.
+- The Testnet Supabase snapshot contains the private payment-intent and ledger tables, but the current counts for payment intents, ledger transactions, ledger entries, ledger accounts, user wallets, PFO economy entries, Hermes rewards and marketplace sales are all zero. A database schema being installed is not evidence that a payment was received or settled in Testnet.
+
+### Mainnet payment and earnings evidence
+
+- Mainnet currently records 9 completed U2A subscription receipts (1,000 stroops each) and 17 intents (9 completed, 8 approved). These are subscription purchases, not marketplace earnings.
+- The 9 receipts have 9 distinct transaction hashes; only 2 hashes currently match a successful operation in the rolling chain-indexer table. The current chain operations table has no memo or signature columns. A matching hash alone is not enough to identify an app-internal settlement; require the successful operation, expected receiving address, asset and amount, plus the server-verified completed Pi receipt.
+- Current Mainnet counts are zero for marketplace sales, rental entitlements, rental intents, PFO economy ledger entries and Hermes reward receipts. All wallet rows currently show zero positive PFOs balances, PFO-accrued earnings, redeemable FPO earnings and approved rewards.
+- No payout/withdrawal table or A2U payout service is present in the inspected Mainnet schema/API registry. Therefore sale/rental-derived withdrawals remain disabled. Subscription revenue must never be re-labelled as Pioneer earnings.
+
+### Release-safe visual separation
+
+- The Pi transaction graph is for network/receipt activity and must not represent all network traffic as Foresight-owned traffic.
+- Gold threads are reserved for app-owned receipts that pass the full evidence join described above. Unmatched hashes and records with missing memo/signature evidence remain unclassified/neutral.
+- Agent activity is a separate graph sourced from persisted workbench `agent_runs` records. It must show stored timestamps and execution modes, and must not imply continuous autonomous execution when only saved analysis runs exist. The new implementation is tracked in PR #259.
 
 ## 5. Database migration ownership
 
