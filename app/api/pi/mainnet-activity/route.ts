@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 
 const TABLES = {
   ledger: 'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
-  networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at&limit=1',
+  networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,snapshot_refreshed_at_utc&limit=1',
   recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
   flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
   proposals: 'pi_chain_proposals?select=proposal_key,proposal_kind,title,summary,evidence,confidence,status,testnet_enabled,mainnet_enabled,execution_enabled,generated_at&status=in.(draft,review)&order=generated_at.desc&limit=12',
@@ -64,6 +64,7 @@ export async function GET() {
     operations_24h: aggregate?.operations_24h ?? null,
     native_payment_volume_24h: aggregate?.native_payment_volume_24h ?? null,
     latest_indexed_activity_at: aggregate?.latest_indexed_activity_at ?? (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
+    overview_snapshot_refreshed_at_utc: aggregate?.snapshot_refreshed_at_utc ?? null,
     indexer_last_synced_at: dataFreshness.sourceLastSyncedAtUtc,
     healthy_resources: indexerRows.filter((row) =>
       row && typeof row === 'object' && (row as Record<string, unknown>).sync_status === 'healthy'
