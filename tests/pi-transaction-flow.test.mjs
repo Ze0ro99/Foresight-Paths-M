@@ -85,3 +85,26 @@ test('invalid, missing and non-finite amounts do not affect the native Pi volume
   assert.equal(graph.amountRecords, 1);
   assert.equal(graph.edges[0].amountRecords, 1);
 });
+
+
+test('gold thread metadata is attached only to explicit verified receipt hashes', () => {
+  const rows = [
+    payment('1', 'G-SENDER', 'G-RECEIVER', '0.0001', 'tx-verified'),
+    payment('2', 'G-SENDER', 'G-RECEIVER', '4.5', 'tx-ordinary'),
+    payment('3', 'G-OTHER', 'G-RECEIVER', '0.0001', 'tx-verified'),
+  ];
+  const graph = buildPiNativePaymentNetwork(rows, {
+    verifiedAppReceiptHashes: new Set(['TX-VERIFIED']),
+  });
+
+  assert.equal(graph.verifiedAppReceiptOperations, 2);
+  assert.equal(graph.verifiedAppReceiptVolumePi, 0.0002);
+  assert.equal(graph.edges.length, 2);
+  const sharedRoute = graph.edges.find((edge) => edge.from === 'G-SENDER');
+  assert.equal(sharedRoute.operationCount, 2);
+  assert.equal(sharedRoute.verifiedAppOperationCount, 1);
+  assert.equal(sharedRoute.verifiedAppTransactionCount, 1);
+  assert.equal(sharedRoute.verifiedAppNativePiVolume, 0.0001);
+  const otherRoute = graph.edges.find((edge) => edge.from === 'G-OTHER');
+  assert.equal(otherRoute.verifiedAppOperationCount, 1);
+});
