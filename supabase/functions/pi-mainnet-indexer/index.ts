@@ -232,7 +232,7 @@ async function syncResource(base: string, credential: SupabaseCredential, resour
       return left < right ? -1 : left > right ? 1 : 0;
     });
     const normalized: NormalizedRow[] = resource === "transactions"
-      ? ordered.map((record) => normalizeTransaction(record) as NormalizedRow | null).filter(isPresent)
+      ? (await Promise.all(ordered.map((record) => normalizeTransaction(record) as Promise<NormalizedRow | null>))).filter(isPresent)
       : ordered.map((record) => normalizeOperation(record) as NormalizedRow | null).filter(isPresent);
     if (normalized.length !== records.length) throw new Error("HORIZON_RECORD_VALIDATION_FAILED");
 
