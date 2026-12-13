@@ -58,10 +58,14 @@ test('MapLibre errors automatically return users to the classic map', () => {
   assert.match(map, /Unable to load the MapLibre runtime/);
 });
 
-test('consumer navigation hides the unverified advanced scenario preview and keeps event creation available', () => {
+test('consumer navigation hides manual advanced-mode controls and gates premium map layers by verified entitlement', () => {
   assert.doesNotMatch(topNav, /onToggleProMode|advancedMode|SlidersHorizontal|isProMode/);
   assert.match(topNav, /onOpenAddEvent/);
-  assert.match(workspace, /getMapPresentation\('simple'/);
+  assert.match(workspace, /getMapPresentation\(isProMode \? 'pro' : 'simple'/);
   assert.match(workspace, /onOpenAddEvent=\{\(\) => setIsAddModalOpen\(true\)\}/);
-  assert.doesNotMatch(workspace, /setIsProMode|Scenario preview notice|Advanced scenario preview/);
+  assert.match(workspace, /const \[isProMode, setIsProMode\] = useState\(false\)/);
+  assert.match(workspace, /payload\.authenticated === true/);
+  assert.match(workspace, /payload\.active === true/);
+  assert.match(workspace, /isProMode=\{isProMode\}/);
+  assert.doesNotMatch(workspace, /isProMode=\{false\}|Scenario preview notice|Advanced scenario preview/);
 });
