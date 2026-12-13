@@ -62,8 +62,8 @@ test('normalizes confirmed public payment operations with exact decimal strings'
   assert.equal(Object.hasOwn(row, 'envelope_xdr'), false);
 });
 
-test('rejects incomplete or malformed Horizon objects and validates cursors', () => {
-  assert.equal(normalizeTransaction({ hash: 'bad' }), null);
+test('rejects incomplete or malformed Horizon objects and validates cursors', async () => {
+  assert.equal(await normalizeTransaction({ hash: 'bad' }), null);
   assert.equal(normalizeOperation({ id: 'not-a-token' }), null);
   assert.equal(normalizeLedger({ sequence: -1 }), null);
   assert.equal(parsePagingToken('1.2'), null);
@@ -71,8 +71,8 @@ test('rejects incomplete or malformed Horizon objects and validates cursors', ()
   assert.equal(parsePagingToken('129490940397096961'), '129490940397096961');
 });
 
-test('normalizes transaction metadata and never copies transaction envelope data', () => {
-  const row = normalizeTransaction({
+test('normalizes transaction metadata and fingerprints memo/signatures without copying raw values', async () => {
+  const row = await normalizeTransaction({
     hash: 'd'.repeat(64),
     paging_token: '129490940397096960',
     ledger: 30149459,
@@ -81,11 +81,33 @@ test('normalizes transaction metadata and never copies transaction envelope data
     successful: true,
     fee_charged: '100000',
     operation_count: 1,
+    memo_type: 'text',
+    memo: 'foresight-test-receipt',
     envelope_xdr: 'must-not-be-copied',
-    signatures: ['must-not-be-copied'],
+    signatures: ['A'.repeat(88), 'B'.repeat(88)],
   });
   assert.equal(row.fee_charged_stroops, '100000');
   assert.equal(row.successful, true);
-  assert.equal(Object.hasOwn(row, 'envelope_xdr'), false);
+  assert.equal(row.memo_type, 'text');
+  assert.match(row.memo_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(row.signature_count, 2);
+  assert.match(row.signatures_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(typeof row.provenance_checked_at, 'string');
+  assert.equal(Object.hasOwn(row, 'memo'), false);
   assert.equal(Object.hasOwn(row, 'signatures'), false);
+  assert.equal(Object.hasOwn(row, 'envelope_xdr'), false);
+  
+  const noMemo = await normalizeTransaction({
+    hash: 'e'.repeat(64),
+    paging_token: '129490940397096961',
+    ledger: 30149460,
+    created_at: '2026-12-07T21:57:49Z',
+    successful: true,
+    memo_type: 'none',
+    memo: '',
+    signatures: ['C'.repeat(88)],
+  });
+  assert.equal(noMemo.memo_sha256, null);
+  assert.equal(noMemo.memo_type, 'none');
+  assert.equal(noMemo.signature_count, 1);
 });

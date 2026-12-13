@@ -13,6 +13,7 @@ const TABLES = {
   networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,snapshot_refreshed_at_utc&limit=1',
   recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
   flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
+  verifiedAppReceipts: 'pi_chain_verified_app_receipts?select=transaction_hash,ledger_sequence,created_at,source_account,from_account,to_account,asset_type,amount,memo_type,memo_sha256,signature_count,signatures_sha256&order=created_at.desc&limit=100',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_error_code,last_record_count,initial_window_seeded&order=resource.asc',
 };
 const DEFERRED_DATASETS = ['activity_windows'];
@@ -94,6 +95,7 @@ export async function GET() {
       windows: [],
       recent: recentRows,
       flow: data.flow ?? [],
+      verifiedAppReceipts: data.verifiedAppReceipts ?? [],
       indexer: indexerRows,
     },
     unavailable,
@@ -101,7 +103,7 @@ export async function GET() {
     fetchedAtUtc: generatedAtUtc,
     dataFreshness,
     networkInsights,
-    coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync', fullHistoricalArchive: false, storesTransactionEnvelopes: false, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
+    coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync', fullHistoricalArchive: false, storesTransactionEnvelopes: false, storesRawTransactionMemos: false, storesRawTransactionSignatures: false, storesFingerprintOnlyTransactionProvenance: true, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
     'Vercel-CDN-Cache-Control': sharedCacheControl,
