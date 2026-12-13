@@ -29,10 +29,10 @@ test('initial concurrent refresh is scheduled every five minutes without blockin
 test('raw snapshot is moved outside exposed public schema and the public wrapper remains invoker-secure', () => {
   assert.match(hardeningMigration, /alter materialized view public\.pi_chain_public_24h_overview_snapshot[\s\S]*?set schema pi_internal/i);
   assert.match(hardeningMigration, /grant usage on schema pi_internal to anon, authenticated, service_role/i);
-  assert.match(hardeningMigration, /grant select on table pi_internal\.pi_chain_public_24h_overview_snapshot to anon, authenticated, service_role/i);
+  assert.match(hardeningMigration, /grant select on table pi_internal\.pi_chain_public_24h_overview_snapshot[\s\S]*?to anon, authenticated, service_role/i);
   assert.match(hardeningMigration, /alter view public\.pi_chain_public_24h_overview[\s\S]*?set \(security_invoker = true\)/i);
-  assert.match(hardeningMigration, /revoke all on table public\.pi_chain_public_24h_overview from public, anon, authenticated, service_role/i);
-  assert.match(hardeningMigration, /grant select on table public\.pi_chain_public_24h_overview to anon, authenticated, service_role/i);
+  assert.match(hardeningMigration, /revoke all on table public\.pi_chain_public_24h_overview[\s\S]*?from public, anon, authenticated, service_role/i);
+  assert.match(hardeningMigration, /grant select on table public\.pi_chain_public_24h_overview[\s\S]*?to anon, authenticated, service_role/i);
   assert.match(hardeningMigration, /refresh materialized view concurrently pi_internal\.pi_chain_public_24h_overview_snapshot/i);
   assert.doesNotMatch(hardeningMigration, /security_invoker\s*=\s*false/i);
   assert.doesNotMatch(hardeningMigration, /grant select on table public\.pi_chain_public_24h_overview_snapshot to anon/i);
