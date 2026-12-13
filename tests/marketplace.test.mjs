@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calculateRentalAllocation, formatScaledFpo } from '../lib/pi-micro-economy.mjs';
+import { calculateRentalAllocation, formatPfos } from '../lib/pi-micro-economy.mjs';
 import {
   formatStroopsAsPi,
   isMarketplaceUuid,
@@ -129,18 +129,18 @@ test('rental allocation preview matches the database accounting split without fl
   assert.deepEqual(allocation, {
     pricePfos: '10000',
     creatorShareBps: 7000,
-    creatorFpoScaled10: '7000000000',
-    platformFeeFpoScaled10: '3000000000',
-    treasuryBucketEachFpoScaled10: '750000000',
+    creatorPfos: '7000',
+    platformFeePfos: '3000',
+    treasuryBucketEachPfos: '750',
     totalPfosBurned: '10000',
-    totalFpoBurned: '0',
+    pfoUnitsIssued: '0',
   });
-  assert.equal(formatScaledFpo(allocation.creatorFpoScaled10), '0.7');
-  assert.equal(formatScaledFpo(allocation.platformFeeFpoScaled10), '0.3');
-  assert.equal(formatScaledFpo(allocation.treasuryBucketEachFpoScaled10), '0.075');
+  assert.equal(formatPfos(allocation.creatorPfos), '7000');
+  assert.equal(formatPfos(allocation.platformFeePfos), '3000');
+  assert.equal(formatPfos(allocation.treasuryBucketEachPfos), '750');
   assert.equal(
-    BigInt(allocation.treasuryBucketEachFpoScaled10) * 4n,
-    BigInt(allocation.platformFeeFpoScaled10),
+    BigInt(allocation.treasuryBucketEachPfos) * 4n,
+    BigInt(allocation.platformFeePfos),
   );
 });
 
@@ -149,8 +149,8 @@ test('rental allocation preview validates creator percentage bounds and integer 
   assert.equal(calculateRentalAllocation('10.5', 7000), null);
   assert.equal(calculateRentalAllocation('10', -1), null);
   assert.equal(calculateRentalAllocation('10', 10001), null);
-  assert.equal(calculateRentalAllocation('10', 0).creatorFpoScaled10, '0');
-  assert.equal(calculateRentalAllocation('10', 10000).platformFeeFpoScaled10, '0');
+  assert.equal(calculateRentalAllocation('10', 0).creatorPfos, '0');
+  assert.equal(calculateRentalAllocation('10', 10000).platformFeePfos, '0');
 });
 
 test('marketplace UI saves a preview-only rental intent separately from guarded PFO settlement', () => {
