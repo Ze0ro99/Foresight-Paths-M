@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
 const migration = readFileSync(
   new URL('../supabase/migrations/20261213020000_pi_mainnet_public_24h_snapshot.sql', import.meta.url),
   'utf8',
@@ -34,4 +35,9 @@ test('Data API exposes only the bounded aggregate snapshot and invoker-secure wr
 test('snapshot migration does not mutate any chain or economy ledger', () => {
   assert.doesNotMatch(migration, /^\s*(insert|update|delete|truncate|drop)\s+into?\s+public\.(pi_chain_|pi_economy_|agent_marketplace_)/im);
   assert.doesNotMatch(migration, /pi_chain_sync_state|wallet_sign|send_transaction|pfo_grant/i);
+});
+
+test('Mainnet activity API requests and returns the snapshot freshness marker', () => {
+  assert.match(route, /snapshot_refreshed_at_utc/);
+  assert.match(route, /overview_snapshot_refreshed_at_utc/);
 });
