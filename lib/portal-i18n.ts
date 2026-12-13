@@ -99,13 +99,6 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Observatorium rantai Pi Mainnet', description: 'Baca ledger, transaksi, dan operasi Mainnet publik; tinjau aktivitas, analisis berbasis bukti, serta draf agen dan kontrak.' },
     vi: { title: 'Đài quan sát chuỗi Pi Mainnet', description: 'Đọc sổ cái, giao dịch và thao tác Mainnet công khai; xem hoạt động, phân tích dựa trên bằng chứng và bản nháp tác nhân, hợp đồng.' },
   },
-  'service-status': {
-    en: { title: 'Service status', description: 'A transparent view of application, data, AI, Pi identity, and financial-feature readiness. Configuration is not the same as a successful live end-to-end test.' },
-    ar: { title: 'حالة الخدمات', description: 'لوحة شفافة لحالة التطبيق والبيانات والذكاء الاصطناعي وهوية Pi وجاهزية الميزات المالية. وجود الإعدادات لا يعني نجاح اختبار تشغيلي كامل.' },
-    fr: { title: 'État des services', description: 'Vue transparente de l’application, des données, de l’IA, de l’identité Pi et des fonctions financières. Une configuration ne prouve pas la réussite d’un test réel de bout en bout.' },
-    id: { title: 'Status layanan', description: 'Tampilan transparan untuk aplikasi, data, AI, identitas Pi, dan kesiapan fitur keuangan. Konfigurasi belum berarti pengujian langsung menyeluruh berhasil.' },
-    vi: { title: 'Trạng thái dịch vụ', description: 'Theo dõi minh bạch trạng thái ứng dụng, dữ liệu, AI, danh tính Pi và mức sẵn sàng của tính năng tài chính. Có cấu hình không đồng nghĩa đã vượt qua kiểm thử thực tế toàn trình.' },
-  },
 };
 
 export const SERVICE_STATUS_COPY: Record<AppLocale, {
