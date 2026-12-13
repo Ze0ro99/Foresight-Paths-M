@@ -73,10 +73,10 @@ Use explicit typed units. Do not store ambiguous `balance`, `points` or `value` 
 - `pi_stroops`: integer amount used for Pi payment accounting.
 - `pfos_points`: integer internal application points.
 - `pfo_accounting_units`: internal PFO accounting denomination.
-- `fpo_legacy_units`: legacy FPO accounting denomination.
 
 Rules:
-- No implicit conversion between Pi, PFOs, PFO and FPO.
+- No implicit conversion between Pi and PFO/PFOs application points.
+- Historical database-column identifiers retained for compatibility are not exposed as cross-repository currency or balance fields.
 - No client-side balance increments.
 - Every point credit/debit has an append-only ledger row, reason code, source event, policy version and idempotency key.
 - The balance is a projection of ledger entries, not an editable source of truth.

@@ -35,7 +35,7 @@ Therefore:
 
 - Pi is the native payment unit where a valid approved Pi payment is used.
 - PFOs remain internal application points under the current repository accounting policy unless a separate approved token implementation exists.
-- PFO/FPO internal accounting units are not Pi and must not be presented as a tradable on-chain asset.
+- PFO/PFOs internal application points are not Pi and must not be presented as a tradable on-chain asset.
 - Do not display an implicit exchange value, promise redemption, or treat the internal accounting ratio as a live Pi market price.
 - Reward, rental and sales flows remain off until funding, owner consent, idempotency, reconciliation, refund/cancellation and release controls are approved.
 - Existing balances and completed payment/entitlement history are immutable; resolve errors with compensating ledger entries.

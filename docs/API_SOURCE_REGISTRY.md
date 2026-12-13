@@ -53,7 +53,7 @@ The global-sense feeds supply timestamped observations; the scenario engine conv
 - The current Production Premium product is one app-defined 0.0001 Pi / 30-day U2A pass with manual renewal. It is not native recurring subscription billing.
 - U2A checkout requires the Pioneer to authorize and sign in Pi Wallet; the application does not use an app-side hot wallet signer to complete the checkout.
 - A2U payouts, outgoing wallet transfers, app-side signing, x402 settlement, PFO/PFOs issuance/top-ups/redemption, and paid marketplace sale/rental settlement remain disabled.
-- PFO/FPO values are internal application accounting units, not Pi cryptocurrency or transferable on-chain assets.
+- PFO/PFOs values are internal application points, not Pi cryptocurrency or transferable on-chain assets.
 - Agent and Soroban catalogue entries are drafts/references; only bounded Pioneer-triggered read-only simulations are enabled. No autonomous external action, smart-contract compilation/signing/deployment or arbitrary script execution is advertised as live.
 - Never put API keys, session secrets, validation keys, service-role keys, wallet seeds or private signing material in this document, browser code, public logs or Git history.
 

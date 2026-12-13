@@ -9,6 +9,8 @@ const portalRoute = read('../app/portals/[portal]/page.tsx');
 const portalRegistry = read('../lib/portal-i18n.ts');
 const statusPanel = read('../components/ServiceStatusPanel.tsx');
 const releaseNotice = read('../components/ReleaseNotice72h.tsx');
+const creatorRights = read('../components/CreatorRightsPanel.tsx');
+const portalGuide = read('../lib/portal-guide-i18n.ts');
 const packageJson = JSON.parse(read('../package.json'));
 
 test('consumer service status remains available as a concise summary, not an engineering workboard', () => {
@@ -32,5 +34,13 @@ test('the public release notice matches the package version and describes the av
   assert.match(releaseNotice, /Foresight Paths 2\.0\.27/);
   assert.doesNotMatch(releaseNotice, /2\.0\.26|prototype agents|نماذج أولية|prototypes/);
   assert.match(releaseNotice, /100 read-only simulation runs/);
-  assert.match(releaseNotice, /PFO\/FPO are internal accounting units/);
+  assert.match(releaseNotice, /PFO\/PFOs are internal application points/);
+});
+
+
+test('consumer-facing rights and marketplace guide copy use PFO/PFOs only', () => {
+  assert.doesNotMatch(releaseNotice, /\bFPO\b/i);
+  assert.doesNotMatch(creatorRights, /\bFPO\b/i);
+  assert.doesNotMatch(portalGuide, /\bFPO\b/i);
+  assert.match(creatorRights, /PFO\/PFOs issuance/);
 });

@@ -89,7 +89,7 @@ The current Mainnet tree contains the separate consumer map/forecast presentatio
 
 - Mainnet currently records 9 completed U2A subscription receipts (1,000 stroops each) and 17 intents (9 completed, 8 approved). These are subscription purchases, not marketplace earnings.
 - The 9 receipts have 9 distinct transaction hashes; only 2 hashes currently match a successful operation in the rolling chain-indexer table. The current chain operations table has no memo or signature columns. A matching hash alone is not enough to identify an app-internal settlement; require the successful operation, expected receiving address, asset and amount, plus the server-verified completed Pi receipt.
-- Current Mainnet counts are zero for marketplace sales, rental entitlements, rental intents, PFO economy ledger entries and Hermes reward receipts. All wallet rows currently show zero positive PFOs balances, PFO-accrued earnings, redeemable FPO earnings and approved rewards.
+- Current Mainnet counts are zero for marketplace sales, rental entitlements, rental intents, PFO economy ledger entries and Hermes reward receipts. All wallet rows currently show zero positive PFOs balances, PFO-accrued earnings, legacy-named compatibility-column values and approved rewards.
 - No payout/withdrawal table or A2U payout service is present in the inspected Mainnet schema/API registry. Therefore sale/rental-derived withdrawals remain disabled. Subscription revenue must never be re-labelled as Pioneer earnings.
 
 ### Release-safe visual separation
@@ -105,7 +105,7 @@ Do not copy all 54 Supabase migrations into every repository.
 Assign one owner per domain, then move migrations through a controlled extraction plan:
 
 - Platform host: Pi identity, payment intents/receipts, subscription entitlements, cross-portal profile/session and global settings.
-- Wallet: wallet display projections and internal PFOs/FPO accounting. The canonical payment receipt remains platform-owned.
+- Wallet: wallet display projections and internal PFO/PFOs point accounting. The canonical payment receipt remains platform-owned.
 - Intelligence: normalized event/news observations, source registry, forecast evidence, cached market indicators.
 - 4D: Pi index cursor, operation metadata, public activity aggregates and retention, subject to current Mainnet source-of-truth controls.
 - Agent Economy: catalogue, creator ownership/permissions, listing/pricing, rental entitlement and PFO accounting; settlement remains disabled until independent release gate.

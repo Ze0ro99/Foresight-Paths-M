@@ -32,7 +32,7 @@ The policy values (1 PFO/unit, daily caps 50/1,000, and 100 completed tasks for 
 
 ## Reward symbol clarification
 
-Hermes' proposed internal reward unit is **PFOs** (PFO point / PFO points). PFOs are application utility points, not Pi cryptocurrency, a Stellar token, a cash balance, or a guaranteed redeemable asset. The programme does not award a separate FPO symbol/token and does not implement Pi or token minting, transfers, or withdrawals. Completing 100 independently verified tasks may grant an application subscription entitlement for three months only after the reward programme is approved and enabled; it does not issue Pi or guarantee monetary value.
+Hermes' proposed internal reward unit is **PFOs** (PFO point / PFO points). PFOs are application utility points, not Pi cryptocurrency, a Stellar token, a cash balance, or a guaranteed redeemable asset. The programme issues no external asset or on-chain token and does not implement Pi payments, token minting, transfers, or withdrawals. Completing 100 independently verified tasks may grant an application subscription entitlement for three months only after the reward programme is approved and enabled; it does not issue Pi or guarantee monetary value.
 
 ## User progress view
 
@@ -51,4 +51,4 @@ The SoloHost Hermes package can use Foresight's read-only MCP interface for publ
 
 ## Production release gates
 
-Do not enable Hermes awards until a trusted external attestation provider is connected, verified tasks and units can be reconciled, replay/forgery tests pass, rate limits are observed, and the owner records an explicit approval. Do not enable Pi checkout or FPO minting/withdrawal through Hermes. The migration must be reviewed, merged, and applied before the new progress panel can return production status.
+Do not enable Hermes awards until a trusted external attestation provider is connected, verified tasks and units can be reconciled, replay/forgery tests pass, rate limits are observed, and the owner records an explicit approval. Do not enable Pi checkout, external token issuance, or withdrawals through Hermes. The migration must be reviewed, merged, and applied before the new progress panel can return production status.
