@@ -49,5 +49,6 @@ test('verified app receipt view is invoker-secure and readable only by the serve
   assert.match(hardeningSql, /grant select on table public\.pi_chain_verified_app_receipts\s+to service_role/i);
   assert.match(route, /getSupabaseServerKey\(\)/);
   assert.match(route, /getSupabaseServerHeaders\(serverKey\)/);
-  assert.doesNotMatch(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(route, /name === 'verifiedAppReceipts'\s*\?\s*serverHeaders\s*:\s*publicHeaders/);
 });
