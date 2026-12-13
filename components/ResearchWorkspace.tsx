@@ -53,6 +53,8 @@ import ProjectEconomicsPanel from './ProjectEconomicsPanel';
 import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
+import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
+import MarketIndicatorsPanel from './MarketIndicatorsPanel';
 
 export default function ResearchWorkspace() {
   const router = useRouter();
@@ -251,59 +253,71 @@ export default function ResearchWorkspace() {
     [events, locale]
   );
 
+  const liveSignalEvents = useMemo(
+    () => createForecastEventsFromSignals(globalSignals).map((event) => localizeEvent(event, locale)),
+    [globalSignals, locale]
+  );
+
+  const analysisEvents = useMemo(() => {
+    if (liveSignalEvents.length === 0) return localizedEvents;
+    const seedIds = new Set(SEED_EVENTS.map((seed) => seed.id));
+    const authoredEvents = localizedEvents.filter((event) => !seedIds.has(event.id));
+    return [...liveSignalEvents, ...authoredEvents];
+  }, [liveSignalEvents, localizedEvents]);
+
   const probabilities = useMemo(
-    () => computeScenarioProbabilities(localizedEvents),
-    [localizedEvents]
+    () => computeScenarioProbabilities(analysisEvents),
+    [analysisEvents]
   );
 
   const mathMetrics = useMemo(
     () =>
       computePiTrajectoryMetrics(
-        localizedEvents,
+        analysisEvents,
         SEMIOTIC_MARKERS,
         probabilities,
         locale
       ),
-    [localizedEvents, probabilities, locale]
+    [analysisEvents, probabilities, locale]
   );
 
   const forecasts = useMemo(
-    () => generateNextForecasts(localizedEvents, probabilities, mathMetrics, locale),
-    [localizedEvents, probabilities, mathMetrics, locale]
+    () => generateNextForecasts(analysisEvents, probabilities, mathMetrics, locale),
+    [analysisEvents, probabilities, mathMetrics, locale]
   );
 
   const achRankings = useMemo(
-    () => evaluateACHMatrix(localizedEvents, locale),
-    [localizedEvents, locale]
+    () => evaluateACHMatrix(analysisEvents, locale),
+    [analysisEvents, locale]
   );
 
   const selectedEventId =
-    selectedItem?.kind === 'event'
+    selectedItem?.kind === 'event' && analysisEvents.some((event) => event.id === selectedItem.id)
       ? selectedItem.id
-      : localizedEvents[localizedEvents.length - 1]?.id ?? null;
+      : analysisEvents[analysisEvents.length - 1]?.id ?? null;
 
   const trajectoryGraph = useMemo(
-    () => buildTrajectoryGraph(localizedEvents, selectedEventId, forecasts, locale),
-    [localizedEvents, selectedEventId, forecasts, locale]
+    () => buildTrajectoryGraph(analysisEvents, selectedEventId, forecasts, locale),
+    [analysisEvents, selectedEventId, forecasts, locale]
   );
 
   const geodesicArcs = useMemo(
-    () => computeGeodesicArcs(localizedEvents, selectedEventId),
-    [localizedEvents, selectedEventId]
+    () => computeGeodesicArcs(analysisEvents, selectedEventId),
+    [analysisEvents, selectedEventId]
   );
 
   const mapPresentation = useMemo(
     () => getMapPresentation('simple', {
-      events: localizedEvents,
+      events: analysisEvents,
       forecasts,
       geodesicArcs,
     }),
-    [localizedEvents, forecasts, geodesicArcs]
+    [analysisEvents, forecasts, geodesicArcs]
   );
 
   const platformMatrix = useMemo(
-    () => computePlatformImpactMatrix(localizedEvents, locale),
-    [localizedEvents, locale]
+    () => computePlatformImpactMatrix(analysisEvents, locale),
+    [analysisEvents, locale]
   );
 
   const selectedDossier = useMemo(() => {
@@ -328,9 +342,12 @@ export default function ResearchWorkspace() {
           )
         : null;
     }
+    const dossierEvents = analysisEvents.some((event) => event.id === selectedItem.id)
+      ? analysisEvents
+      : localizedEvents;
     return buildFullScenarioDossier(
       selectedItem,
-      localizedEvents,
+      dossierEvents,
       forecasts,
       probabilities,
       achRankings,
@@ -341,6 +358,7 @@ export default function ResearchWorkspace() {
     selectedItem,
     globalSignals,
     localizedEvents,
+    analysisEvents,
     forecasts,
     probabilities,
     achRankings,
@@ -565,7 +583,7 @@ export default function ResearchWorkspace() {
           mode: 'analyze',
           locale,
           event: baseEvent,
-          contextEvents: localizedEvents,
+          contextEvents: analysisEvents,
           mathMetrics,
         }),
       });
@@ -625,7 +643,7 @@ export default function ResearchWorkspace() {
           mode: 'analyze',
           locale,
           event: target,
-          contextEvents: localizedEvents.filter((e) => e.id !== target.id),
+          contextEvents: analysisEvents.filter((e) => e.id !== target.id),
           mathMetrics,
         }),
       });
@@ -660,7 +678,7 @@ export default function ResearchWorkspace() {
         body: JSON.stringify({
           mode: 'simulate_next',
           locale,
-          contextEvents: localizedEvents,
+          contextEvents: analysisEvents,
           mathMetrics,
         }),
       });
@@ -676,7 +694,7 @@ export default function ResearchWorkspace() {
       }
 
       const nextSequence = events.length + 1;
-      const lastEvent = localizedEvents[localizedEvents.length - 1];
+      const lastEvent = analysisEvents[analysisEvents.length - 1];
       const skeleton = buildDeterministicEventAnalysis(
         {
           title: String(payload.analysis?.title || 'Projected Live Event'),
@@ -831,7 +849,7 @@ export default function ResearchWorkspace() {
 
       <CommandCenterCanvas
         locale={locale}
-        events={localizedEvents}
+        events={analysisEvents}
         signals={globalSignals}
         selectedItem={selectedItem}
         senseSourceStatus={senseSourceStatus ?? undefined}
@@ -849,7 +867,7 @@ export default function ResearchWorkspace() {
 
       <ObservatoryAnalyticsPanel
         locale={locale}
-        eventCount={localizedEvents.length}
+        eventCount={analysisEvents.length}
         events={localizedEvents}
         globalSignals={globalSignals}
         forecasts={forecasts}
