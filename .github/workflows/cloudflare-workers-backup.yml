@@ -234,7 +234,7 @@ jobs:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --config wrangler.mainnet-backup.jsonc --keep-vars --secrets-file "${RUNTIME_SECRETS_FILE}" \
+          npx wrangler deploy --config wrangler.mainnet-backup.jsonc  --secrets-file "${RUNTIME_SECRETS_FILE}" \
             --message "Initial Mainnet backup Worker bootstrap SHA-256 ${TARGET_SHA}"
 
       - name: Upload isolated candidate Worker version
@@ -251,7 +251,6 @@ jobs:
           set -euo pipefail
           rm -f "$WRANGLER_OUTPUT_FILE_PATH"
           npx wrangler versions upload --config wrangler.mainnet-backup.jsonc \
-            --keep-vars \
             --secrets-file "${RUNTIME_SECRETS_FILE}" \
             --preview-alias candidate \
             --message "Candidate Mainnet build ${TARGET_SHA}"

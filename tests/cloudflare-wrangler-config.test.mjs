@@ -6,6 +6,7 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url
 const mainWorker = readJson('../wrangler.jsonc');
 const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
+const primaryWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-primary-deploy.yml', import.meta.url), 'utf8');
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
 const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const previewWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-preview.yml', import.meta.url), 'utf8');
@@ -14,6 +15,7 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
   assert.equal(mainWorker.name, 'foresight-paths-m');
   assert.equal(mainWorker.main, 'cloudflare-worker.ts');
   assert.equal(mainWorker.triggers, undefined);
+  assert.equal(mainWorker.keep_vars, false, 'only committed Wrangler vars may be deployed');
   assert.equal(mainWorker.previews.vars.PI_MAINNET_APP_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_NETWORK, 'Pi Testnet');
   assert.equal(mainWorker.previews.vars.PI_SANDBOX_MODE, 'true');
@@ -35,9 +37,15 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
 
 test('the existing Mainnet backup Worker configuration remains isolated and unchanged in identity', () => {
   assert.equal(backupWorker.name, 'foresight-paths-mainnet-backup');
+  assert.equal(backupWorker.keep_vars, false, 'backup dashboard-only vars must not persist');
   assert.equal(backupWorker.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev');
   assert.equal(backupWorker.services[0].service, 'foresight-paths-mainnet-backup');
   assert.equal(backupWorker.assets.run_worker_first, false, 'backup static assets must bypass Worker invocation');
+});
+
+test('main and backup deployments do not retain dashboard-only plaintext variables', () => {
+  assert.doesNotMatch(primaryWorkflow, /--keep-vars/);
+  assert.doesNotMatch(backupWorkflow, /--keep-vars/);
 });
 
 test('main and backup Workers redact query strings from Observability telemetry', () => {
