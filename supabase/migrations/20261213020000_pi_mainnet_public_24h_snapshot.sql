@@ -54,7 +54,8 @@ select
 from tx_stats t
 cross join op_stats o
 left join latest_activity a on true
-left join latest_ledger l on true;
+left join latest_ledger l on true
+with data;
 
 create unique index pi_chain_public_24h_overview_snapshot_network_uidx
   on public.pi_chain_public_24h_overview_snapshot (network);
