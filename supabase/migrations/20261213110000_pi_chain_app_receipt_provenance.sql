@@ -44,6 +44,22 @@ create index if not exists pi_chain_transactions_provenance_pending_idx
   on public.pi_chain_transactions (provenance_checked_at)
   where provenance_checked_at is null;
 
+-- Keep the new fingerprints private on the base chain table. Existing public
+-- observatory views only need the legacy columns below; the sanitized receipt
+-- view is the only public surface that returns proof fingerprints.
+revoke select on public.pi_chain_transactions from anon, authenticated;
+grant select (
+  hash,
+  paging_token,
+  ledger_sequence,
+  created_at,
+  source_account,
+  successful,
+  fee_charged_stroops,
+  operation_count,
+  updated_at
+) on public.pi_chain_transactions to anon, authenticated;
+
 create index if not exists pi_subscription_payments_txid_provenance_idx
   on public.pi_subscription_payments (txid)
   where txid is not null and completed_at is not null;
