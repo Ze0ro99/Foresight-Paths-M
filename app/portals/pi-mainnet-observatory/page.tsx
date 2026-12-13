@@ -117,7 +117,7 @@ export default function PiMainnetObservatoryPage() {
   const indexer = data?.indexer ?? [];
   const networkInsights: PublicNetworkInsights = payload?.networkInsights ?? {
     velocity: [], shortWindowMomentumPct: null, recentOperationLayers: [],
-    nodeSample: { flowRecords: 0, uniqueSenders: 0, uniqueReceivers: 0, uniqueNodes: 0, },
+    nodeSample: { flowRecords: 0, uniqueSenders: 0, uniqueReceivers: 0, uniqueNodes: 0, scope: 'recent_flow_sample_only' },
     coverage: { recentOperationRecords: 0, flowRecords: 0, completeHistoricalArchive: false, note: 'Network analytics are not yet available.' },
     report: {},
   };
