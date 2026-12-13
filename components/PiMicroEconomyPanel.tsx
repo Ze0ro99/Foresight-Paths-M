@@ -26,7 +26,6 @@ const COPY: Record<AppLocale, {
   burnedPfos: string;
   creatorEarns: string;
   platformFee: string;
-  burnedFpo: string;
   noQuote: string;
   integerHint: string;
   noPayment: string;
@@ -49,7 +48,6 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs marked for internal burn',
     creatorEarns: 'Creator PFO ledger entitlement',
     platformFee: 'Platform fee (PFO)',
-    burnedFpo: 'PFO units issued',
     noQuote: 'Enter valid non-negative whole numbers to calculate the preview.',
     integerHint: 'Whole numbers only. PFOs and PFOs are internal accounting units; no Pi equivalence or exchange rate is defined.',
     noPayment: 'This panel does not call Pi.createPayment or change any wallet balance.',
@@ -72,7 +70,6 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs المصنفة للحرق الداخلي',
     creatorEarns: 'استحقاق المبدع في سجل PFO',
     platformFee: 'رسوم المنصة (PFO)',
-    burnedFpo: 'وحدات PFO الصادرة',
     noQuote: 'أدخل أعداداً صحيحة غير سالبة وصالحة لحساب المعاينة.',
     integerHint: 'أعداد صحيحة فقط. وحدات PFO وPFO محاسبية داخلية؛ لا يوجد لها مكافئ معتمد بوحدة Pi أو سعر صرف.',
     noPayment: 'هذه اللوحة لا تستدعي Pi.createPayment ولا تغيّر أي رصيد في المحفظة.',
@@ -95,7 +92,6 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs marqués pour brûlage interne',
     creatorEarns: 'Droit PFO du créateur au registre',
     platformFee: 'Frais de plateforme (PFO)',
-    burnedFpo: 'PFO brûlé',
     noQuote: 'Saisissez des entiers non négatifs valides pour calculer l’aperçu.',
     integerHint: 'Entiers uniquement. Les PFO et PFO sont des unités comptables internes, sans équivalence Pi ni taux de change.',
     noPayment: 'Ce panneau n’appelle pas Pi.createPayment et ne modifie aucun solde de portefeuille.',
@@ -118,7 +114,6 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs yang ditandai untuk pembakaran internal',
     creatorEarns: 'Hak PFO kreator pada ledger',
     platformFee: 'Biaya platform (PFO)',
-    burnedFpo: 'PFO dibakar',
     noQuote: 'Masukkan bilangan bulat non-negatif yang valid untuk menghitung pratinjau.',
     integerHint: 'Bilangan bulat saja. PFO dan PFO adalah unit akuntansi internal tanpa nilai ekuivalen Pi atau kurs.',
     noPayment: 'Panel ini tidak memanggil Pi.createPayment dan tidak mengubah saldo dompet.',
@@ -141,7 +136,6 @@ const COPY: Record<AppLocale, {
     burnedPfos: 'PFOs được đánh dấu đốt nội bộ',
     creatorEarns: 'Quyền nhận PFO trong sổ cái của nhà sáng tạo',
     platformFee: 'Phí nền tảng (PFO)',
-    burnedFpo: 'PFO đã đốt',
     noQuote: 'Nhập số nguyên không âm hợp lệ để tính bản xem trước.',
     integerHint: 'Chỉ dùng số nguyên. PFO và PFO là đơn vị kế toán nội bộ, không có quy đổi sang Pi hoặc tỷ giá.',
     noPayment: 'Bảng này không gọi Pi.createPayment và không thay đổi số dư ví.',
@@ -284,7 +278,6 @@ export default function PiMicroEconomyPanel({ locale }: { locale: AppLocale }) {
                   { label: copy.burnedPfos, value: rentalQuote.pfosBurned },
                   { label: copy.creatorEarns, value: rentalQuote.creatorPfosEntitlement },
                   { label: copy.platformFee, value: rentalQuote.platformFeePfos },
-                  { label: copy.burnedFpo, value: rentalQuote.pfoUnitsIssued },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-3 border-b border-white/5 pb-2 text-sm last:border-0">
                     <dt className="text-slate-400">{row.label}</dt>
