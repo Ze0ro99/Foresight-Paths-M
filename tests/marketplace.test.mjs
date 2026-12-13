@@ -9,7 +9,7 @@ import {
   parsePiToStroops,
   parseStroops,
   parsePfos,
-  formatPfosAsFpo,
+  formatPfos,
   parseCreatorShareBps,
   isPfoMarketplaceSettlementEnabled,
 } from '../supabase/functions/agent-workbench/marketplace.mjs';
@@ -78,9 +78,9 @@ test('parses internal PFO listing prices as bounded positive integers',()=>{
   assert.equal(parsePfos('1.0'),null);
   assert.equal(parsePfos('01'),null);
   assert.equal(parsePfos('9223372036854775808'),null);
-  assert.equal(formatPfosAsFpo('10000'),'1');
-  assert.equal(formatPfosAsFpo('10001'),'1.0001');
-  assert.equal(formatPfosAsFpo('invalid'),null);
+  assert.equal(formatPfos('10000'),'10000');
+  assert.equal(formatPfos('10001'),'10001');
+  assert.equal(formatPfos('invalid'),null);
 });
 
 test('accepts creator share only as an integer percentage and converts it to basis points',()=>{
