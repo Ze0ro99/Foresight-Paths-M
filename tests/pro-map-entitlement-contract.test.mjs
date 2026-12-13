@@ -11,6 +11,7 @@ test('premium map layers follow verified server-side Pi entitlement, not a hard-
   assert.match(workspace, /payload\.authenticated === true/);
   assert.match(workspace, /payload\.active === true/);
   assert.match(workspace, /advanced_event_and_map_ai_analysis/);
+  assert.match(workspace, /getMapPresentation\(isProMode \? 'pro' : 'simple'/);
   assert.match(workspace, /isProMode=\{isProMode\}/);
   assert.doesNotMatch(workspace, /isProMode=\{false\}/);
 });
