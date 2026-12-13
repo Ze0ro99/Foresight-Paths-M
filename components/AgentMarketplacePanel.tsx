@@ -5,7 +5,7 @@ import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { AlertCircle, BadgeCheck, Bot, CheckCircle2, Download, FileUp, LockKeyhole, Plus, RefreshCw, Shield, ShoppingBag, Sparkles, Store, Tag, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
-import { calculateRentalAllocation, formatScaledFpo, parsePfos } from '@/lib/pi-micro-economy.mjs';
+import { calculateRentalAllocation, formatPfos, parsePfos } from '@/lib/pi-micro-economy.mjs';
 import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/lib/agent-bundle.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
@@ -169,7 +169,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [salePricingMode, setSalePricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
   const [salePrice, setSalePrice] = useState('100');
   const [creatorSharePercent, setCreatorSharePercent] = useState('70');
-  const [wallet, setWallet] = useState<{ pfos_balance: string; pfo_accrued_earnings: string; fpo_redeemable_earnings: string; approved_prizes_rewards: string; claimable_mainnet_fpo: string; fpo_minting_enabled: boolean; withdrawal_enabled: boolean } | null>(null);
+  const [wallet, setWallet] = useState<{ pfos_balance: string; pfo_accrued_earnings: string; approved_prizes_rewards: string } | null>(null);
   const [economyAvailable, setEconomyAvailable] = useState<boolean | null>(null);
   const [marketplaceSettlementEnabled, setMarketplaceSettlementEnabled] = useState(false);
   const [period, setPeriod] = useState('per_run');
@@ -783,9 +783,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   {allocation && <div className="mt-3 rounded-lg border border-cyan-300/10 bg-cyan-300/[0.025] p-3">
                     <p className="text-[10px] font-semibold text-cyan-100">{t('rentalSplit', locale)} · {item.pricePfos} PFOs</p>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                      <div><p className="text-slate-500">{t('creatorAccrual', locale)}</p><p className="mt-1 font-semibold text-white">{formatScaledFpo(allocation.creatorFpoScaled10)} FPO</p></div>
-                      <div><p className="text-slate-500">{t('platformAllocation', locale)}</p><p className="mt-1 font-semibold text-white">{formatScaledFpo(allocation.platformFeeFpoScaled10)} FPO</p></div>
-                      <div className="col-span-2"><p className="text-slate-500">{t('bucketEach', locale)}</p><p className="mt-1 font-semibold text-white">{formatScaledFpo(allocation.treasuryBucketEachFpoScaled10)} FPO × 4</p></div>
+                      <div><p className="text-slate-500">{t('creatorAccrual', locale)}</p><p className="mt-1 font-semibold text-white">{formatPfos(allocation.creatorPfos)} PFOs</p></div>
+                      <div><p className="text-slate-500">{t('platformAllocation', locale)}</p><p className="mt-1 font-semibold text-white">{formatPfos(allocation.platformFeePfos)} PFOs</p></div>
+                      <div className="col-span-2"><p className="text-slate-500">{t('bucketEach', locale)}</p><p className="mt-1 font-semibold text-white">{formatPfos(allocation.treasuryBucketEachPfos)} PFOs × 4</p></div>
                     </div>
                     <p className="mt-2 text-[10px] leading-4 text-slate-500">{t('previewNoCharge', locale)}</p>
                   </div>}
@@ -853,7 +853,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           </div>
 
           <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><p className="flex items-center gap-2 text-xs font-semibold text-amber-100"><Shield className="h-4 w-4" />{t('noPayment', locale)}</p></div>
-          {rentalReceipts.map((item, index) => <div key={item.entitlement_id || item.id || item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p className="font-semibold text-white">{item.title || 'Rented agent'} · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_pfo_earnings || '—'} PFO · Platform allocation: {item.platform_fee_pfo || '—'} PFO</p><p className="mt-1 text-slate-400">{item.billing_period || 'rental'}{item.expires_at ? ' · until ' + new Date(item.expires_at).toLocaleString(locale) : ''}</p><p className="mt-1 text-amber-200/80">No FPO minting or withdrawal has occurred.</p><button type="button" onClick={() => void runRentedAgent(item)} disabled={!token || !item.listing_id || Boolean(busy)} className="mt-2 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'run-rental:' + item.listing_id ? t('loading', locale) : t('runRented', locale)}</button></div>)}
+          {rentalReceipts.map((item, index) => <div key={item.entitlement_id || item.id || item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p className="font-semibold text-white">{item.title || 'Rented agent'} · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_pfo_earnings || '—'} PFO · Platform allocation: {item.platform_fee_pfo || '—'} PFO</p><p className="mt-1 text-slate-400">{item.billing_period || 'rental'}{item.expires_at ? ' · until ' + new Date(item.expires_at).toLocaleString(locale) : ''}</p><p className="mt-1 text-amber-200/80">PFO/PFOs are internal app units; no blockchain asset, minting, or withdrawal exists.</p><button type="button" onClick={() => void runRentedAgent(item)} disabled={!token || !item.listing_id || Boolean(busy)} className="mt-2 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'run-rental:' + item.listing_id ? t('loading', locale) : t('runRented', locale)}</button></div>)}
         </div>
       </div>
     </section>
