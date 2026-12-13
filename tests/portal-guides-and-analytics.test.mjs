@@ -53,7 +53,7 @@ test('the observatory exposes existing model metrics with explicit non-live inte
   assert.match(analytics, /globalSignals\.length/);
   assert.match(workspace, /<ObservatoryAnalyticsPanel/);
   assert.match(workspace, /platformImpact=\{platformMatrix\}/);
-  assert.match(workspace, /events=\{localizedEvents\}/);
+  assert.match(workspace, /events=\{analysisEvents\}/);
   assert.match(workspace, /forecasts=\{forecasts\}/);
   assert.match(workspace, /selectedItem=\{selectedItem\}/);
   assert.match(workspace, /onSelectItem=\{setSelectedItem\}/);
