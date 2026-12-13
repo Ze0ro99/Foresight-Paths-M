@@ -13,6 +13,7 @@ import LinkScannerPanel from '@/components/LinkScannerPanel';
 import LiveNewsPanel from '@/components/LiveNewsPanel';
 import PortalFrame from '@/components/PortalFrame';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
+import ServiceStatusPanel from '@/components/ServiceStatusPanel';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -51,6 +52,9 @@ export default function PortalRoutePage() {
       break;
     case 'subscription-quote-preview':
       content = <PiMonthlySubscriptionPanel locale={locale} />;
+      break;
+    case 'service-status':
+      content = <ServiceStatusPanel locale={locale} />;
       break;
     default:
       content = (
