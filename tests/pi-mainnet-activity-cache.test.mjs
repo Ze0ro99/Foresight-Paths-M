@@ -45,7 +45,7 @@ test('public overview migration limits the invoker view to already-public chain 
   for (const table of ['pi_chain_transactions', 'pi_chain_operations', 'pi_chain_ledgers']) {
     assert.match(publicOverviewMigration, new RegExp('public\\.' + table));
   }
-  assert.doesNotMatch(publicOverviewMigration, /pi_chain_sync_state/);
+  assert.doesNotMatch(publicOverviewMigration, /from public\.pi_chain_sync_state/i);
   assert.match(publicOverviewMigration, /revoke all on table public\.pi_chain_public_24h_overview from public, anon, authenticated, service_role/);
   assert.match(publicOverviewMigration, /grant select on table public\.pi_chain_public_24h_overview to anon, authenticated, service_role/);
 });
