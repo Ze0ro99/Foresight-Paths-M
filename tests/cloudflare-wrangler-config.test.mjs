@@ -130,3 +130,13 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
   assert.ok(previewWorkflow.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(previewWorkflow.includes("github.event_name == 'pull_request'"));
 });
+
+
+test('portal workstream merges are excluded from automatic Mainnet Production deployments', () => {
+  const portalReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')";
+  assert.ok(vercelWorkflow.includes(portalReleaseGuard));
+  assert.ok(primaryWorkflow.includes(portalReleaseGuard));
+  assert.ok(backupWorkflow.includes(portalReleaseGuard));
+  assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
+  assert.ok(backupWorkflow.includes("github.event.workflow_run.event == 'push'"));
+});
