@@ -167,16 +167,19 @@ function syncSources(registry) {
   }
 }
 
-const registry = loadRegistry();
-if (process.argv.includes('--validate-only')) {
-  process.stdout.write(JSON.stringify({ valid: true, network: registry.destination.network, destination: registry.destination.repository, portals: registry.portals.length }) + '\n');
-} else if (process.argv.includes('--verify')) {
-  verifyManifest(registry);
-  process.stdout.write('Portal snapshot manifest and all nine checksums are valid.\n');
-} else {
-  try { syncSources(registry); }
-  catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : 'Portal source sync failed.') + '\n');
-    process.exitCode = 1;
+const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectExecution) {
+  const registry = loadRegistry();
+  if (process.argv.includes('--validate-only')) {
+    process.stdout.write(JSON.stringify({ valid: true, network: registry.destination.network, destination: registry.destination.repository, portals: registry.portals.length }) + '\n');
+  } else if (process.argv.includes('--verify')) {
+    verifyManifest(registry);
+    process.stdout.write('Portal snapshot manifest and all nine checksums are valid.\n');
+  } else {
+    try { syncSources(registry); }
+    catch (error) {
+      process.stderr.write((error instanceof Error ? error.message : 'Portal source sync failed.') + '\n');
+      process.exitCode = 1;
+    }
   }
 }
