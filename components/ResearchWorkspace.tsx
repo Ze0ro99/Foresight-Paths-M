@@ -865,6 +865,7 @@ export default function ResearchWorkspace() {
           geodesicArcs={mapPresentation.geodesicArcs}
           globalSignals={globalSignals}
           lastSenseUtc={lastSenseUtc}
+          sourceStatus={senseSourceStatus}
           isSensingNow={isSensingNow}
           autoSenseEnabled={autoSenseEnabled}
           onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}

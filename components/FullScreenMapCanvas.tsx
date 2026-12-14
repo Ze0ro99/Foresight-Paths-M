@@ -36,6 +36,7 @@ import {
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
+import MapCommandPanels from './MapCommandPanels';
 import type { EvidenceMapPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
@@ -64,6 +65,7 @@ interface FullScreenMapCanvasProps {
   geodesicArcs: GeodesicArc[];
   globalSignals: GlobalSensedSignal[];
   lastSenseUtc: string | null;
+  sourceStatus?: Record<string, string> | null;
   isSensingNow: boolean;
   autoSenseEnabled: boolean;
   onToggleAutoSense: () => void;
@@ -183,6 +185,7 @@ export default function FullScreenMapCanvas({
   geodesicArcs,
   globalSignals,
   lastSenseUtc,
+  sourceStatus,
   isSensingNow,
   autoSenseEnabled,
   onToggleAutoSense,
@@ -837,6 +840,19 @@ export default function FullScreenMapCanvas({
 
       {/* Main Full-Screen Interactive Multi-Layer World Map */}
       <div className="relative flex-1 w-full overflow-hidden bg-[#07070B]">
+        <div className="flex h-full min-h-0 min-w-0" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+          <MapCommandPanels
+            side="zone"
+            locale={locale}
+            events={events}
+            forecasts={forecasts}
+            signals={globalSignals}
+            sourceStatus={sourceStatus}
+            lastSenseUtc={lastSenseUtc}
+            selectedItem={selectedItem}
+            onSelectItem={onSelectItem}
+          />
+          <div className="relative min-w-0 flex-1 overflow-hidden">
         <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} renderSvgMarkers={!mapLibreEnabled} onMapPointsChange={setEvidencePoints} />
         <div
           dir="ltr"
@@ -1299,6 +1315,19 @@ export default function FullScreenMapCanvas({
             </div>
           </div>
         )}
+          </div>
+          <MapCommandPanels
+            side="inspector"
+            locale={locale}
+            events={events}
+            forecasts={forecasts}
+            signals={globalSignals}
+            sourceStatus={sourceStatus}
+            lastSenseUtc={lastSenseUtc}
+            selectedItem={selectedItem}
+            onSelectItem={onSelectItem}
+          />
+        </div>
       </div>
 
       {/* Bottom Docked Interactive Feed: Observed Events + Live Global Sensors + Encrypted Nodes + Forecasts */}
