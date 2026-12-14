@@ -117,7 +117,11 @@ export default function ResearchWorkspace() {
   const handleSenseNow = async () => {
     setIsSensingNow(true);
     try {
-      const res = await fetch('/api/global-sense');
+      const res = await fetch('/api/global-sense', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
       if (res.ok) {
         const data = (await res.json()) as {
           fetchedAtUtc: string;
@@ -145,7 +149,11 @@ export default function ResearchWorkspace() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/global-sense');
+        const res = await fetch('/api/global-sense', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
         if (!res.ok) return;
         const data = (await res.json()) as {
           fetchedAtUtc: string;
@@ -177,7 +185,11 @@ export default function ResearchWorkspace() {
       if (document.visibilityState !== 'visible' || refreshInFlight) return;
       refreshInFlight = true;
       try {
-        const res = await fetch('/api/global-sense');
+        const res = await fetch('/api/global-sense', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
         if (!res.ok) return;
         const data = (await res.json()) as {
           fetchedAtUtc: string;
