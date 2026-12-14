@@ -97,3 +97,12 @@ test('unit test discovery includes every nested portal branch contract test', ()
   const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs "tests/**/*.test.mjs"');
 });
+
+test('portal branch exporter uses the repository native SHA-256 object format', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/portal-branch-export.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('git init --object-format=sha256'));
+  assert.ok(workflow.includes('GITHUB_REF#refs/heads/'));
+  assert.ok(workflow.includes('ACTUAL_SHA'));
+  assert.ok(workflow.includes('gh workflow run cloudflare-preview.yml'));
+  assert.ok(!workflow.includes('actions/checkout@v4'));
+});
