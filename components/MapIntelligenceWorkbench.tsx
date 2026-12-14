@@ -18,7 +18,7 @@ type Props = {
 
 const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; observations: string; forecasts: string; risk: string;
-  fresh: string; stale: string; unavailable: string; refreshed: string; poll: string;
+  fresh: string; stale: string; cached: string; unavailable: string; refreshed: string; poll: string;
   emptySignals: string; emptyForecasts: string; source: string; observed: string; severity: string;
   horizon: string; modelWeight: string; complement: string; disclaimer: string;
   categories: Record<string, string>; sources: Record<string, string>;
@@ -28,7 +28,7 @@ const COPY: Record<AppLocale, {
     eyebrow: 'LIVE MAP INTELLIGENCE', title: 'Map signal desk',
     subtitle: 'Source-attributed observations, scenario branches and coverage controls linked to the map.',
     observations: 'Observations', forecasts: 'Forecasts', risk: 'Risk families',
-    fresh: 'Fresh feed response', stale: 'Feed response is stale', unavailable: 'No successful refresh recorded',
+    fresh: 'Fresh feed response', stale: 'Feed response is stale', cached: 'Cached observation (not live)', unavailable: 'No successful refresh recorded',
     refreshed: 'Last fetch (UTC)', poll: 'Refresh target: 90 seconds · upstream timing varies',
     emptySignals: 'No valid geolocated observations are available from the connected feeds.',
     emptyForecasts: 'No scenario branches are available for the current source set.',
@@ -45,7 +45,7 @@ const COPY: Record<AppLocale, {
     eyebrow: 'استخبارات الخريطة المباشرة', title: 'مركز إشارات الخريطة',
     subtitle: 'رصد منسوب إلى مصادره، وفروع سيناريوهات، ومتابعة التغطية المرتبطة بالخريطة.',
     observations: 'الرصد', forecasts: 'التنبؤات', risk: 'عائلات المخاطر',
-    fresh: 'استجابة المصادر حديثة', stale: 'استجابة المصادر قديمة', unavailable: 'لا يوجد تحديث ناجح مسجل',
+    fresh: 'استجابة المصادر حديثة', stale: 'استجابة المصادر قديمة', cached: 'بيانات مخزنة (ليست مباشرة)', unavailable: 'لا يوجد تحديث ناجح مسجل',
     refreshed: 'آخر جلب (UTC)', poll: 'التحديث المستهدف: 90 ثانية · توقيت المصادر يختلف',
     emptySignals: 'لا توجد حاليًا ملاحظات جغرافية صالحة من المصادر المتصلة.',
     emptyForecasts: 'لا توجد فروع سيناريوهات لمجموعة المصادر الحالية.',
@@ -62,7 +62,7 @@ const COPY: Record<AppLocale, {
     eyebrow: 'INTELLIGENCE CARTOGRAPHIQUE', title: 'Centre des signaux',
     subtitle: 'Observations attribuées aux sources, scénarios et état de couverture liés à la carte.',
     observations: 'Observations', forecasts: 'Prévisions', risk: 'Familles de risques',
-    fresh: 'Flux récent', stale: 'Flux obsolète', unavailable: 'Aucune actualisation réussie',
+    fresh: 'Flux récent', stale: 'Flux obsolète', cached: 'Observation en cache (non directe)', unavailable: 'Aucune actualisation réussie',
     refreshed: 'Dernière lecture (UTC)', poll: 'Actualisation cible : 90 s · délais amont variables',
     emptySignals: 'Aucune observation géolocalisée valide provenant des flux connectés.',
     emptyForecasts: 'Aucun scénario disponible pour les sources actuelles.',
@@ -79,7 +79,7 @@ const COPY: Record<AppLocale, {
     eyebrow: 'INTELIJEN PETA LANGSUNG', title: 'Pusat sinyal peta',
     subtitle: 'Observasi bersumber, cabang skenario, dan cakupan data yang terhubung ke peta.',
     observations: 'Observasi', forecasts: 'Prakiraan', risk: 'Kelompok risiko',
-    fresh: 'Umpan terbaru', stale: 'Umpan kedaluwarsa', unavailable: 'Belum ada pembaruan berhasil',
+    fresh: 'Umpan terbaru', stale: 'Umpan kedaluwarsa', cached: 'Observasi cache (bukan langsung)', unavailable: 'Belum ada pembaruan berhasil',
     refreshed: 'Pengambilan terakhir (UTC)', poll: 'Target pembaruan: 90 detik · waktu sumber bervariasi',
     emptySignals: 'Tidak ada observasi berkoordinat valid dari umpan yang terhubung.',
     emptyForecasts: 'Tidak ada cabang skenario untuk kumpulan sumber saat ini.',
@@ -96,7 +96,7 @@ const COPY: Record<AppLocale, {
     eyebrow: 'TRÍ TUỆ BẢN ĐỒ TRỰC TIẾP', title: 'Trung tâm tín hiệu bản đồ',
     subtitle: 'Quan sát có nguồn, nhánh kịch bản và tình trạng bao phủ dữ liệu liên kết với bản đồ.',
     observations: 'Quan sát', forecasts: 'Dự báo', risk: 'Nhóm rủi ro',
-    fresh: 'Nguồn dữ liệu mới', stale: 'Nguồn dữ liệu đã cũ', unavailable: 'Chưa ghi nhận lần cập nhật thành công',
+    fresh: 'Nguồn dữ liệu mới', stale: 'Nguồn dữ liệu đã cũ', cached: 'Quan sát đã lưu đệm (không trực tiếp)', unavailable: 'Chưa ghi nhận lần cập nhật thành công',
     refreshed: 'Lần lấy dữ liệu cuối (UTC)', poll: 'Mục tiêu làm mới: 90 giây · thời gian nguồn thay đổi',
     emptySignals: 'Không có quan sát địa lý hợp lệ từ các nguồn đã kết nối.',
     emptyForecasts: 'Không có nhánh kịch bản cho tập nguồn hiện tại.',
@@ -135,7 +135,7 @@ function numberLabel(value: number, locale: AppLocale, digits = 0) {
 
 function sourceStateLabel(value: string, copy: typeof COPY[AppLocale]) {
   if (value === 'ok') return copy.connected;
-  if (value === 'cached') return copy.stale;
+  if (value === 'cached') return copy.cached;
   if (value === 'unavailable') return copy.unavailable;
   return '—';
 }
