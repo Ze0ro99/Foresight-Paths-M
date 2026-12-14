@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
@@ -144,10 +144,28 @@ export default function MapIntelligenceWorkbench({
   locale, signals, forecasts, lastSenseUtc, sourceStatus, coverageNote, onSelectItem,
 }: Props) {
   const [tab, setTab] = useState<DeskTab>('observations');
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const copy = COPY[locale];
+
+  useEffect(() => {
+    const refreshClock = () => setClockNow(Date.now());
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshClock();
+    }, 30_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshClock();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', refreshClock);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', refreshClock);
+    };
+  }, []);
   const snapshot = useMemo(() => buildMapIntelligenceSnapshot({
-    signals, forecasts, sourceStatus: sourceStatus ?? {}, lastSenseUtc,
-  }), [signals, forecasts, sourceStatus, lastSenseUtc]);
+    signals, forecasts, sourceStatus: sourceStatus ?? {}, lastSenseUtc, now: clockNow,
+  }), [signals, forecasts, sourceStatus, lastSenseUtc, clockNow]);
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
   const freshnessText = snapshot.freshness === 'fresh'
     ? copy.fresh
