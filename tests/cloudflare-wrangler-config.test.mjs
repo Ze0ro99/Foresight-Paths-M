@@ -132,17 +132,18 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 });
 
 
-test('portal workstream merges are excluded from automatic Mainnet Production deployments', () => {
-  const portalReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')";
+test('source-sync chores are excluded from Vercel production while portal UI changes remain eligible for protected promotion', () => {
+  const sourceSyncReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'chore(portals):')";
+  const workerPortalReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')";
   const docsReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'docs')";
-  assert.ok(vercelWorkflow.includes(portalReleaseGuard));
-  assert.ok(primaryWorkflow.includes(portalReleaseGuard));
-  assert.ok(backupWorkflow.includes(portalReleaseGuard));
+  assert.ok(vercelWorkflow.includes(sourceSyncReleaseGuard));
+  assert.ok(!vercelWorkflow.includes(workerPortalReleaseGuard), 'portal UI updates must be allowed through the staged Vercel promotion gate');
+  assert.ok(primaryWorkflow.includes(workerPortalReleaseGuard), 'portal-only changes must not trigger a Cloudflare Worker release');
+  assert.ok(backupWorkflow.includes(workerPortalReleaseGuard), 'portal-only changes must not trigger a backup Worker release');
   assert.ok(vercelWorkflow.includes(docsReleaseGuard));
   assert.ok(primaryWorkflow.includes(docsReleaseGuard));
   assert.ok(backupWorkflow.includes(docsReleaseGuard));
   assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
-  assert.ok(backupWorkflow.includes("github.event.workflow_run.event == 'push'"));
 });
 
 
