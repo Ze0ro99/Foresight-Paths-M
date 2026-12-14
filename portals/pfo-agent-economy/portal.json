@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "pfo-agent-economy",
+  "name": "PFO Agent Economy",
+  "lifecycle": "scaffold",
+  "sourceStatus": "existing",
+  "scope": "Agent and contract catalog, creator metadata, reputation, sandbox and future Pi checkout contracts.",
+  "sourceOfTruth": "Ze0ro99/Foresight-Paths-M",
+  "sourceBranch": "main",
+  "sourcePaths": [
+    "components/AgentCatalogPage.tsx",
+    "components/AgentMarketplacePanel.tsx",
+    "components/AgentContractStudioPortal.tsx",
+    "supabase/functions/agent-workbench/**"
+  ],
+  "integration": {
+    "branch": "portal/pfo-agent-economy",
+    "modulePath": "portals/pfo-agent-economy",
+    "testPath": "tests/portals/pfo-agent-economy",
+    "targetBranch": "main",
+    "exportMechanism": "tracked-draft-pull-request",
+    "automaticMerge": false,
+    "productionDeployment": false,
+    "exactHeadPreview": true
+  },
+  "environment": {
+    "productionNetwork": "Pi Mainnet",
+    "testNetwork": "Pi Testnet",
+    "testnetIsolation": "separate-app-credentials-backend-and-synthetic-data"
+  },
+  "economy": {
+    "settlement": "Pi through parent-owned server-verified checkout only",
+    "pfoPfos": "internal-non-transferable-points",
+    "checkoutOwner": "parent-platform",
+    "existingPaymentRecordsMutable": false,
+    "pointTransfersEnabled": false,
+    "payoutsEnabled": false
+  },
+  "costPolicy": {
+    "paidDependenciesAllowed": false,
+    "paidApisAllowed": false,
+    "useExistingFreeTiers": true,
+    "offlineFallbackRequired": true
+  },
+  "guardrails": [
+    "Draft listings are not represented as tested products",
+    "No marketplace payouts or PFO/PFOs settlement",
+    "No agent execution without explicit review and permission scope"
+  ],
+  "futureRepository": {
+    "candidateName": "pfo-agent-economy",
+    "created": false,
+    "historyPreservationRequired": true
+  }
+}
