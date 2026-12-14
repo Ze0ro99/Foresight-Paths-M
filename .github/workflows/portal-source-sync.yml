@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: portal-source-sync-${ github.repository }
+  group: portal-source-sync-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +36,7 @@ jobs:
 
       - name: Require read-only access to all nine private repositories
         env:
-          PORTAL_SYNC_READ_TOKEN: ${ secrets.PORTAL_SYNC_READ_TOKEN }
+          PORTAL_SYNC_READ_TOKEN: ${{ secrets.PORTAL_SYNC_READ_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -47,12 +47,12 @@ jobs:
 
       - name: Snapshot the current portal main branches
         env:
-          PORTAL_SYNC_READ_TOKEN: ${ secrets.PORTAL_SYNC_READ_TOKEN }
+          PORTAL_SYNC_READ_TOKEN: ${{ secrets.PORTAL_SYNC_READ_TOKEN }}
         run: node scripts/sync-portal-sources.mjs
 
       - name: Open or update a review-only PR
         env:
-          GH_TOKEN: ${ github.token }
+          GH_TOKEN: ${{ github.token }}
           SYNC_BRANCH: sync/portal-source-snapshots
         shell: bash
         run: |
