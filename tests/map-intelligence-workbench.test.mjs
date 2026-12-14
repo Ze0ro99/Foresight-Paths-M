@@ -116,3 +116,12 @@ test('map desk labels evidence limits, cached data and calibrated-probability bo
   assert.match(componentSource, /cached: 'Cached observation \(not live\)'/);
   assert.match(componentSource, /No verified global fear\/sentiment index is connected/);
 });
+
+
+test('map desk refreshes freshness clock without polling when hidden', () => {
+  assert.match(componentSource, /window\.setInterval\([\s\S]{0,160}30_000/);
+  assert.match(componentSource, /document\.visibilityState === 'visible'/);
+  assert.match(componentSource, /document\.addEventListener\('visibilitychange'/);
+  assert.match(componentSource, /window\.addEventListener\('focus'/);
+  assert.match(componentSource, /now: clockNow/);
+});
