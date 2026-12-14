@@ -1,17 +1,17 @@
 # Repository Split — Source Migration Map
 
-**Inventory snapshot:** 13 December 2026.  
+**Inventory snapshot:** 14 December 2026.  
 **Source:** `Ze0ro99/Foresight-Paths-M`, default branch `main`.  
 **Purpose:** map current implementation to the nine specialist repositories without losing provenance or changing production behavior.
 
 ## 1. Source repository inventory
 
 - Repository: public Mainnet repository; default branch: `main`.
-- Default-branch tree: 727 paths; 54 SQL migration files.
-- Branch inventory: 266 branches.
-- Pull request inventory refreshed 13 December 2026: 261 PRs — 208 merged, 52 closed without merge, and 1 open (#262 privacy-safe Pi receipt provenance and gold-flow graph). Five closed PRs are marked draft.
-- Latest README snapshot on the default branch: v2.0.27, dated 13 December 2026.
-- Latest merged PR in the inspected range: #256, restoring entitled map forecasts and separating customer presentation from developer diagnostics.
+- Default-branch tree: 757 paths (641 files); 58 SQL migration files.
+- Branch inventory: 276 branches (verified across three API pages: 100 + 100 + 76).
+- Pull request inventory refreshed 14 December 2026: 270 PRs — 217 merged, 52 closed without merge, and 1 open (#271 release 2.0.28). Five closed PRs are marked draft.
+- Latest README snapshot on the default branch: v2.0.27, dated 13 December 2026; PR #271 prepares v2.0.28 but remains unmerged.
+- Latest merged PR: #270, restricting the Pi receipt provenance view to SELECT-only service-role access. Main HEAD: `e9c7993ba228ae762c26a41c02916e080a996822f8ea203f6c5720af5dd8b19c`.
 
 The inventory above is a point-in-time repository listing. A branch being present does not mean its code is production-ready. A closed, unmerged PR is not treated as merged. Preserve all source refs until every relevant path has a verified destination and a replacement test passes.
 
@@ -44,7 +44,7 @@ Portals integrate with these host APIs rather than duplicating them. The host mu
 
 ## 4. Branch and closed-PR preservation queue
 
-The full branch inventory contains 261 branch refs. The following closed/unmerged PRs are especially relevant to the split and require review at extraction time:
+The full branch inventory contains 276 branch refs. The following closed/unmerged PRs are especially relevant to the split and require review at extraction time:
 
 | PR | Topic | Migration treatment |
 |---|---|---|
@@ -75,7 +75,7 @@ No branch or closed PR should be deleted merely because its PR is closed. Curren
 | `feat/pi-pfo-topup-mainnet-20261212` | 0 / -13 commits | Behind main with no unique commits in the comparison; no cherry-pick required. |
 | `feat/subscriber-agents-wallet-and-quotas-20261212` | +28 / -33 commits | Wallet/quotas UI and API were subsequently integrated through merged #237; do not replay the stale branch wholesale. |
 
-The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. The refreshed live PR inventory has one open Mainnet PR: #262, privacy-safe Pi receipt provenance and gold-flow. PR #261 (evidence-backed agent activity flow) and #258 (repository architecture) are merged; #259 and #260 are closed without merge.
+The current Mainnet tree contains the separate consumer map/forecast presentation, market indicators, the Pi transaction graph, Neural 4D engine, Cyber Defense Playbooks, Agent Contract Studio, Agent Marketplace, wallet components and the bounded read-only MCP boundary. Closed/unmerged #249 and #247 were superseded by subsequent map/security merges; #192, #194–#198, #197, #156 and #159 remain provenance sources but are not release candidates to merge wholesale. The 14 December PR inventory has one open Mainnet PR: #271 (release 2.0.28); it is not merged. PR #270 (receipt-view privilege reduction), #269 (invoker-secure receipt provenance), #263 (nine portal blueprints) and #258 (cross-repository contracts) are merged. PR #128 is closed without merge; #129 is merged. PR #259 and #260 remain closed without merge.
 
 ### Testnet / hackathon branch and release inventory
 
@@ -143,9 +143,32 @@ Migration extraction must be additive and backward-compatible first. Use explici
 - [ ] Testnet acceptance evidence exists before Mainnet rollout.
 
 
-## Refreshed live GitHub inventory — 13 December 2026
+## Refreshed live GitHub inventory — 14 December 2026
 
-- Mainnet `Foresight-Paths-M`: 266 branches; 261 pull requests total (208 merged, 52 closed without merge, 1 open, 5 closed drafts).
+- Mainnet `Foresight-Paths-M`: 276 branches; 270 pull requests total (217 merged, 52 closed without merge, 1 open, 5 closed drafts); `main` tree contains 757 entries / 641 files.
 - `Foresight-Paths`: 43 branches; 41 pull requests total (36 merged, 4 closed without merge, 1 open, 1 closed draft).
-- Mainnet open PR: #262 only. Test repository open PR: #35 only. The branch/PR counts are a live snapshot and should be refreshed again before extracting code.
+- Mainnet open PR: #271 only (`chore(release): prepare Foresight Paths v2.0.28`); it is not a destination-repository provisioning PR. Testnet repository counts below are retained as the 13 December snapshot, not re-verified in this pass.
 - Pi Next Hackathon production is owner-confirmed as **Mainnet**. See `docs/REPOSITORY_DEPLOYMENT_BASELINE.md` for the live deployment mapping and Mainnet receipt/entitlement preservation rule.
+
+
+## 8. Independent repository provisioning status — 14 December 2026
+
+The nine proposed destinations are confirmed in the merged blueprint set, but none is present in the 51 repositories returned by the connected owner-scoped GitHub repository listing. Names remain proposed targets, not created repositories:
+
+| Target repository | Scope | Provisioning status |
+|---|---|---|
+| `pfo-wallet` | Wallet presentation and internal points projection; central Pi payment authority remains in the host | Not created |
+| `foresight-intelligence` | Global map, events, news, market indicators and evidence-based forecasts | Not created |
+| `foresight-link-sentinel` | Passive URL/app inspection and defensive remediation guidance | Not created |
+| `foresight-scenario-studio` | Ideas, evidence-linked scenarios, no-code compositions and draft exports | Not created |
+| `pi-neural-4d-observatory` | Read-only Pi chain activity and provenance-aware 4D visualization | Not created |
+| `pfo-agent-economy` | Agent/contract catalogue, reviews, reputation and gated internal-points projections | Not created |
+| `foresight-cyber-defense` | Defensive playbooks, KEV intelligence, PQC readiness and audited contract-hosting lifecycle | Not created |
+| `hermes-hosting` | User-owned Hermes/local agent runtime onboarding and health | Not created |
+| `foresight-community` | Chat, translation, teams, moderation and auditable collaboration accounting | Not created |
+
+The connected GitHub action set in this execution exposes repository read, branch, file, commit and pull-request operations, but no remote `create repository` operation; the runtime also has no authenticated GitHub CLI session. Therefore no remote repository has been created in this pass. Do not substitute unrelated repositories, SARAVIA, or a hosting project for a GitHub repository.
+
+No Vercel projects or new Supabase projects have been created for these targets. Create/link a Vercel project only after its exact repository exists. Keep the current Mainnet Supabase project as the authoritative Mainnet data plane until separate, explicitly provisioned Testnet resources are verified. New database/project creation may incur cost and must be cost-checked before proceeding.
+
+No application code, payment records, receipts, wallets, subscriptions, entitlements, balances, rewards, contracts, secrets, or production settings were moved or changed. Source modules remain in `Foresight-Paths-M` until each destination has a validated import, CI, Testnet acceptance and rollback plan.
