@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "foresight-scenario-studio",
+  "name": "Foresight Scenario Studio",
+  "lifecycle": "scaffold",
+  "sourceStatus": "existing",
+  "scope": "Versioned ideas, source-linked assumptions, scenario comparison and draft-only no-code workflows.",
+  "sourceOfTruth": "Ze0ro99/Foresight-Paths-M",
+  "sourceBranch": "main",
+  "sourcePaths": [
+    "components/FilmScenarioView.tsx",
+    "components/ScenarioDetailDrawer.tsx",
+    "components/AgentContractStudioPortal.tsx",
+    "app/api/analyze-event/**"
+  ],
+  "integration": {
+    "branch": "portal/foresight-scenario-studio",
+    "modulePath": "portals/foresight-scenario-studio",
+    "testPath": "tests/portals/foresight-scenario-studio",
+    "targetBranch": "main",
+    "exportMechanism": "tracked-draft-pull-request",
+    "automaticMerge": false,
+    "productionDeployment": false,
+    "exactHeadPreview": true
+  },
+  "environment": {
+    "productionNetwork": "Pi Mainnet",
+    "testNetwork": "Pi Testnet",
+    "testnetIsolation": "separate-app-credentials-backend-and-synthetic-data"
+  },
+  "economy": {
+    "settlement": "Pi through parent-owned server-verified checkout only",
+    "pfoPfos": "internal-non-transferable-points",
+    "checkoutOwner": "parent-platform",
+    "existingPaymentRecordsMutable": false,
+    "pointTransfersEnabled": false,
+    "payoutsEnabled": false
+  },
+  "costPolicy": {
+    "paidDependenciesAllowed": false,
+    "paidApisAllowed": false,
+    "useExistingFreeTiers": true,
+    "offlineFallbackRequired": true
+  },
+  "guardrails": [
+    "No guaranteed predictions",
+    "Preserve evidence and model provenance",
+    "Agent and contract outputs remain drafts until human review"
+  ],
+  "futureRepository": {
+    "candidateName": "foresight-scenario-studio",
+    "created": false,
+    "historyPreservationRequired": true
+  }
+}
