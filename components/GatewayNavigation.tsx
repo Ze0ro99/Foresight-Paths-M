@@ -15,6 +15,7 @@ import {
   Network,
   Gift,
   Wallet,
+  Layers,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -99,6 +100,12 @@ const GATEWAYS: Gateway[] = [
     href: '/portals/wallet',
     icon: Wallet,
     label: { en: 'Foresight Wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' },
+  },
+  {
+    id: 'portal-network',
+    href: '/portals',
+    icon: Layers,
+    label: { en: 'Portal network', ar: 'شبكة البوابات', fr: 'Réseau de portails', id: 'Jaringan portal', vi: 'Mạng cổng' },
   },
 ];
 
