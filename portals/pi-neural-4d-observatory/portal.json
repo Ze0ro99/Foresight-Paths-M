@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "pi-neural-4d-observatory",
+  "name": "Pi Neural 4D Observatory",
+  "lifecycle": "scaffold",
+  "sourceStatus": "existing",
+  "scope": "Pi Mainnet telemetry and provenance-aware 4D rendering with accessible 2D fallbacks.",
+  "sourceOfTruth": "Ze0ro99/Foresight-Paths-M",
+  "sourceBranch": "main",
+  "sourcePaths": [
+    "components/observatory/Neural4DEngine.tsx",
+    "components/observatory/PiTransactionFlowGraph.tsx",
+    "components/observatory/NeuralFilamentsCanvas.tsx",
+    "supabase/functions/pi-mainnet-indexer/**"
+  ],
+  "integration": {
+    "branch": "portal/pi-neural-4d-observatory",
+    "modulePath": "portals/pi-neural-4d-observatory",
+    "testPath": "tests/portals/pi-neural-4d-observatory",
+    "targetBranch": "main",
+    "exportMechanism": "tracked-draft-pull-request",
+    "automaticMerge": false,
+    "productionDeployment": false,
+    "exactHeadPreview": true
+  },
+  "environment": {
+    "productionNetwork": "Pi Mainnet",
+    "testNetwork": "Pi Testnet",
+    "testnetIsolation": "separate-app-credentials-backend-and-synthetic-data"
+  },
+  "economy": {
+    "settlement": "Pi through parent-owned server-verified checkout only",
+    "pfoPfos": "internal-non-transferable-points",
+    "checkoutOwner": "parent-platform",
+    "existingPaymentRecordsMutable": false,
+    "pointTransfersEnabled": false,
+    "payoutsEnabled": false
+  },
+  "costPolicy": {
+    "paidDependenciesAllowed": false,
+    "paidApisAllowed": false,
+    "useExistingFreeTiers": true,
+    "offlineFallbackRequired": true
+  },
+  "guardrails": [
+    "Unknown provenance stays neutral",
+    "Heartbeat is not compute capacity",
+    "No identity inference from wallet addresses"
+  ],
+  "futureRepository": {
+    "candidateName": "pi-neural-4d-observatory",
+    "created": false,
+    "historyPreservationRequired": true
+  }
+}
