@@ -4,28 +4,44 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open same-repository portal pull request number
+        required: true
+        type: string
+      head_sha:
+        description: Exact 64-character SHA-256 branch head to preview
+        required: true
+        type: string
 
 permissions:
   contents: read
   pull-requests: write
 
 concurrency:
-  group: cloudflare-preview-pr-${{ github.event.pull_request.number }}
+  group: cloudflare-preview-pr-${{ github.event.pull_request.number || inputs.pr_number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   preview:
     if: >-
-      github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event_name == 'pull_request' &&
+       github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - name: Verify trusted same-repository PR and deployment credentials
         shell: bash
         env:
-          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+          GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -33,6 +49,22 @@ jobs:
           if [[ "${PR_HEAD_REPO}" != "${REPOSITORY}" ]]; then
             echo "::error::Cloudflare credentials are never used for forked pull requests."
             exit 1
+          fi
+          if [[ ! "${PR_NUMBER}" =~ ^[0-9]+$ || ! "${PR_HEAD_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Preview request needs a numeric PR number and exact SHA-256 commit."
+            exit 1
+          fi
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            pr_payload="$(gh api "repos/${REPOSITORY}/pulls/${PR_NUMBER}")"
+            actual_head_repo="$(jq -r '.head.repo.full_name // empty' <<< "${pr_payload}")"
+            actual_head_ref="$(jq -r '.head.ref // empty' <<< "${pr_payload}")"
+            actual_head_sha="$(jq -r '.head.sha // empty' <<< "${pr_payload}")"
+            actual_base="$(jq -r '.base.ref // empty' <<< "${pr_payload}")"
+            actual_state="$(jq -r '.state // empty' <<< "${pr_payload}")"
+            if [[ "${actual_head_repo}" != "${REPOSITORY}" || "${actual_base}" != "main" || "${actual_state}" != "open" || "${actual_head_ref}" != portal/* || "${actual_head_sha}" != "${PR_HEAD_SHA}" ]]; then
+              echo "::error::Manual Preview is restricted to an open same-repository portal/* PR at the exact requested SHA."
+              exit 1
+            fi
           fi
           for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
             if [[ -z "${!name:-}" ]]; then
@@ -46,8 +78,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           set -euo pipefail
           if [[ ! "${PR_HEAD_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
@@ -74,8 +106,8 @@ jobs:
 
       - name: Build the exact OpenNext Worker artifact with its deterministic Preview origin
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          NEXT_PUBLIC_SITE_URL: https://pr-${{ github.event.pull_request.number }}-foresight-paths-m.kamelkadah910.workers.dev
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          NEXT_PUBLIC_SITE_URL: https://pr-${{ github.event.pull_request.number || inputs.pr_number }}-foresight-paths-m.kamelkadah910.workers.dev
         run: |
           set -euo pipefail
           test -n "${PR_NUMBER}"
@@ -87,8 +119,8 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
         run: |
           set -euo pipefail
           npx wrangler whoami
@@ -166,8 +198,8 @@ jobs:
       - name: Publish the Preview URL on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
           PREVIEW_URL: ${{ steps.deploy_preview.outputs.preview_url }}
         run: |
           set -euo pipefail
@@ -186,6 +218,7 @@ jobs:
 
   cleanup:
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
