@@ -13,10 +13,12 @@ test('release notice is visible until the fixed 72-hour campaign deadline', () =
   assert.doesNotMatch(source, /localStorage|getItem\(|setItem\(/);
 });
 
-test('release notice is versioned for the recovery campaign and shown on shared portals', () => {
+test('release notice is versioned, honest about community scope, and shown on shared portals', () => {
   assert.match(source, /CAMPAIGN_END_AT = Date\.parse\('2026-12-15T09:33:00Z'\)/);
-  assert.match(source, /3 days have been added/);
-  assert.match(source, /أضفنا 3 أيام/);
+  assert.match(source, /does not add Premium days/);
+  assert.match(source, /لا يضيف هذا الإعلان أيامًا/);
+  assert.match(source, /community and chat features remain planned/);
+  assert.doesNotMatch(source, /3 days have been added|أضفنا 3 أيام|3 jours ont été ajoutés/);
   assert.match(source, /100 read-only simulation runs/);
   assert.match(source, /PFO\/PFOs are internal application points/);
   assert.match(portalFrame, /<ReleaseNotice72h locale=\{locale\} \/>/);

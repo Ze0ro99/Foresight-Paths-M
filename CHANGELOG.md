@@ -1,3 +1,30 @@
+## [2.0.28] — 2026-12-14
+
+### Added
+- Add evidence-backed Pi and agent activity provenance to the Mainnet Observatory, using bounded public samples and privacy-preserving receipt fingerprints.
+- Add nine independent portal extraction blueprints, shared UI/brand rules, source-reuse inventory, and cross-repository platform contracts. The destination repositories remain pending separate provisioning.
+
+### Improved
+- Keep public Simple Mode maps source-backed and distinguish observed events from approximate, uncalibrated scenario weights; keep Pro-only workspace data behind the server-verified entitlement path.
+- Add an evidence-backed activity flow graph and keep public Observatory output limited to bounded, privacy-safe fields.
+- Standardize consumer-facing economy terminology on Pi, PFO and PFOs; PFO/PFOs remain internal accounting units, not transferable on-chain assets.
+- Exclude Cloudflare Preview events from Mainnet Production exception reporting.
+- Keep the Mainnet production and backup Worker releases staged from the same reviewed source commit.
+
+### Security
+- Make the verified Pi receipt provenance view invoker-secure and inaccessible directly to anon and authenticated.
+- Restrict the view's service_role grant to SELECT only, and query it only from the server-side Mainnet activity route using the validated server-only Supabase credential.
+- Retain only receipt/transaction provenance fingerprints in the public projection; raw memo text, raw signatures, transaction envelope data and private Pioneer identifiers are not exposed.
+
+### Financial and operational boundaries
+- Pi checkout remains the one-time 30-day U2A pass at 0.0001 Pi with manual renewal; it is not native recurring billing.
+- A2U payouts, app-side wallet signing, outgoing transfers, x402 settlement, PFO/PFOs grants/top-ups/transfers/redemption, marketplace settlement and token issuance remain disabled.
+- Agent Workbench remains Pioneer-triggered read-only simulation; external actions and wallet signing remain disabled. Smart contracts remain draft-only.
+- Observatory coverage is a recent rolling window plus cursor sync, not a complete historical archive. The 15-minute and 1-hour activity windows remain deferred. Public 24-hour chain totals are network activity, not Foresight revenue.
+
+### Validation
+- This release candidate must pass exact-head Mainnet CI, Cloudflare Preview, staged Vercel Production deployment, Primary/Backup Worker smoke tests and canonical-domain health checks before publication.
+
 ## [2.0.27] — 2026-12-13
 
 ### Improved
