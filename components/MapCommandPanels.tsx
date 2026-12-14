@@ -17,7 +17,43 @@ type Props = {
   onSelectItem: (item: SelectedMapItem) => void;
 };
 
-const COPY: Record<AppLocale, Record<string, any>> = {
+type PanelCopy = {
+  zoneEyebrow: string;
+  zoneTitle: string;
+  overview: string;
+  signals: string;
+  events: string;
+  branches: string;
+  coverage: string;
+  responding: string;
+  workspaceEvents: string;
+  alertEyebrow: string;
+  alertTitle: string;
+  latestSignals: string;
+  selected: string;
+  selectHint: string;
+  source: string;
+  category: string;
+  observed: string;
+  location: string;
+  sourceSeverity: string;
+  evidenceTier: string;
+  reliability: string;
+  horizon: string;
+  modelWeight: string;
+  heuristic: string;
+  trigger: string;
+  openSource: string;
+  noEvents: string;
+  noSignals: string;
+  live: string;
+  cached: string;
+  unavailable: string;
+  unknown: string;
+  categories: Record<string, string>;
+};
+
+const COPY: Record<AppLocale, PanelCopy> = {
   en: {
     zoneEyebrow: 'SITUATION ROOM', zoneTitle: 'Zone monitor', overview: 'Workspace overview',
     signals: 'Source signals', events: 'Workspace events', branches: 'Scenario branches',
@@ -106,7 +142,7 @@ function formatUtc(value: string | null | undefined, locale: AppLocale) {
   }).format(timestamp);
 }
 
-function statusLabel(status: string | undefined, copy: Record<string, any>) {
+function statusLabel(status: string | undefined, copy: PanelCopy) {
   if (status === 'ok') return copy.live;
   if (status === 'cached') return copy.cached;
   if (status === 'unavailable') return copy.unavailable;
