@@ -18,7 +18,7 @@ concurrency:
 jobs:
   deploy:
     # Try the isolated backup after successful Mainnet CI. Credential and runtime-secret checks run before any Cloudflare write.
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && !startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
