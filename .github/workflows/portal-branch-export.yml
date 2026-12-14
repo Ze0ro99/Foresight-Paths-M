@@ -19,12 +19,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout exact portal branch head
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
+      - name: Initialize native SHA-256 checkout and fetch exact portal branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          REF="${GITHUB_REF#refs/heads/}"
+          git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
+          ACTUAL_SHA="$(git rev-parse FETCH_HEAD)"
+          if [[ "${ACTUAL_SHA}" != "${GITHUB_SHA}" ]]; then
+            echo "::error::Portal branch changed during checkout; expected ${GITHUB_SHA}, received ${ACTUAL_SHA}."
+            exit 1
+          fi
+          git checkout --detach FETCH_HEAD
 
       - name: Validate portal ownership and path isolation
         id: scope
