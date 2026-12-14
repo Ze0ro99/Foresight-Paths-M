@@ -1,0 +1,91 @@
+name: Sync nine specialist portal source snapshots
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: portal-source-sync-${ github.repository }
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the Mainnet parent application
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate mapping and safety tests
+        run: |
+          node scripts/sync-portal-sources.mjs --validate-only
+          node --test tests/portal-source-sync.test.mjs
+
+      - name: Require read-only access to all nine private repositories
+        env:
+          PORTAL_SYNC_READ_TOKEN: ${ secrets.PORTAL_SYNC_READ_TOKEN }
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$PORTAL_SYNC_READ_TOKEN" ]]; then
+            echo "::error::Add PORTAL_SYNC_READ_TOKEN to Actions secrets. It needs Contents: Read access to the nine specialist repositories only."
+            exit 1
+          fi
+
+      - name: Snapshot the current portal main branches
+        env:
+          PORTAL_SYNC_READ_TOKEN: ${ secrets.PORTAL_SYNC_READ_TOKEN }
+        run: node scripts/sync-portal-sources.mjs
+
+      - name: Open or update a review-only PR
+        env:
+          GH_TOKEN: ${ github.token }
+          SYNC_BRANCH: sync/portal-source-snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$SYNC_BRANCH" origin/main
+          git add integrations/portal-sources
+          if git diff --cached --quiet; then
+            echo "All nine source snapshots already match the current Mainnet parent branch."
+            exit 0
+          fi
+          git commit -m "chore(portals): sync nine specialist source snapshots"
+          git push --force origin "$SYNC_BRANCH"
+          body_file="$RUNNER_TEMP/portal-sync-pr.md"
+          cat > "$body_file" <<'EOF'
+          ## Automated portal source snapshot update
+
+          This PR imports immutable, checksum-verified source archives from the nine specialist repositories listed in config/portal-repositories.json.
+
+          - Source branch: main in each specialist repository.
+          - Application target: this Mainnet repository's main branch.
+          - No source archive is executed, installed, or loaded into the application.
+          - Runtime integration, dependency reconciliation, UI routing, auth/session handoff, and end-to-end tests remain separate review gates.
+          - No production deployment, database migration, secret change, Pi payment, entitlement, wallet, or PFO/PFOs ledger mutation is performed.
+          - No automatic merge is enabled.
+          EOF
+          existing_pr="$(gh pr list --base main --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$existing_pr" ]]; then
+            gh pr edit "$existing_pr" --title "chore(portals): update nine specialist source snapshots" --body-file "$body_file"
+            echo "Updated existing review PR #$existing_pr."
+          else
+            gh pr create --base main --head "$SYNC_BRANCH" \
+              --title "chore(portals): update nine specialist source snapshots" \
+              --body-file "$body_file"
+          fi
