@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -90,4 +91,9 @@ test('the 4D observatory maps to the actual observatory component directory', ()
   assert.ok(observatory.sourcePaths.includes('components/observatory/Neural4DEngine.tsx'));
   assert.ok(observatory.sourcePaths.includes('components/observatory/PiTransactionFlowGraph.tsx'));
   assert.ok(observatory.sourcePaths.includes('components/observatory/NeuralFilamentsCanvas.tsx'));
+});
+
+test('unit test discovery includes every nested portal branch contract test', () => {
+  const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(packageJson.scripts.test, 'node --test');
 });
