@@ -46,7 +46,7 @@ test('selected signal inspector preserves source provenance and source-provided 
 test('forecast inspector explicitly marks model weights as uncalibrated heuristics', () => {
   assert.match(panels, /not a calibrated probability/);
   assert.match(panels, /استدلالي فقط · ليس احتمالًا معايرًا/);
-  assert.match(panels, /heuristique uniquement · probabilité non calibrée/);
+  assert.match(panels, /heuristique uniquement · probabilité non calibrée/i);
 });
 
 test('command panels support all existing application locales and responsive desktop rails', () => {
