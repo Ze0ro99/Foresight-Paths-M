@@ -24,7 +24,7 @@ The machine-readable registry is `config/portal-workstreams.json`. The portal mo
 
 1. Work only on the portal's own `portal/<id>` branch.
 2. Place implementation and configuration under its `portals/<id>/` module directory, and tests under `tests/portals/<id>/`.
-3. A push runs the full Mainnet CI validation workflow against that exact branch SHA, including tests, lint, type-check, Next.js build and OpenNext Worker artifact verification.
+3. A push runs the full Mainnet CI validation workflow against that exact branch SHA, including tests, lint, type-check, Next.js build and OpenNext Worker artifact verification. The root unit-test command is dependency-free `node --test`, which also discovers tests nested under each portal's `tests/portals/<id>/` path.
 4. The portal export workflow validates branch ownership and changed-path boundaries, then creates or reopens a **draft pull request to `main`**. Further commits on the same branch update that PR.
 5. The export workflow requests a Cloudflare Preview for the exact PR number and 64-character SHA-256 commit. The Preview workflow verifies that the PR is open, targets `main`, belongs to this repository and is still at the requested exact head.
 6. A maintainer reviews the implementation and CI/Preview evidence, then merges the PR deliberately. There is no automatic merge. Integration PRs use the `feat(portal...)` title prefix, which makes Vercel and both Cloudflare Mainnet deployment workflows skip automatic Production promotion; a separate protected `workflow_dispatch` is required for Production.
