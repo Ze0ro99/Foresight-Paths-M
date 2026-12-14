@@ -140,3 +140,32 @@ test('portal workstream merges are excluded from automatic Mainnet Production de
   assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
   assert.ok(backupWorkflow.includes("github.event.workflow_run.event == 'push'"));
 });
+
+
+test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
+  const expressionFor = (source) => source.match(/^\\s+if:\\s*(.*)$/m)?.[1] || '';
+  const isBalanced = (expression) => {
+    let depth = 0;
+    let inSingleQuotedString = false;
+    for (const character of expression) {
+      if (character === "'") {
+        inSingleQuotedString = !inSingleQuotedString;
+        continue;
+      }
+      if (inSingleQuotedString) continue;
+      if (character === '(') depth += 1;
+      if (character === ')') {
+        depth -= 1;
+        if (depth < 0) return false;
+      }
+    }
+    return depth === 0 && !inSingleQuotedString;
+  };
+  for (const [name, source] of [
+    ['Vercel', vercelWorkflow],
+    ['Cloudflare primary', primaryWorkflow],
+    ['Cloudflare backup', backupWorkflow],
+  ]) {
+    assert.ok(isBalanced(expressionFor(source)), name + ' deployment condition has unbalanced parentheses or quotes');
+  }
+});
