@@ -86,7 +86,7 @@ test('Cloudflare uses the pinned OpenNext build without changing the normal Next
 
 
 test('pull requests and the resilience branch build local OpenNext artifacts without enabling Preview deployment', () => {
-  assert.match(ciWorkflow, /Build OpenNext Worker artifacts locally \(no Preview deployment\)[\s\S]*?if: github\.event_name == 'pull_request' \|\| github\.ref == 'refs\/heads\/fix\/mainnet-heartbeat-mcp-resilience-open-tools-20261211'[\s\S]*?run: npm run build:cloudflare/);
+  assert.match(ciWorkflow, /Build OpenNext Worker artifacts locally \(no Preview deployment\)[\s\S]*?if: github\.event_name == 'pull_request' \|\| startsWith\(github\.ref, 'refs\/heads\/portal\/'\) \|\| github\.ref == 'refs\/heads\/fix\/mainnet-heartbeat-mcp-resilience-open-tools-20261211'[\s\S]*?run: npm run build:cloudflare/);
   assert.match(ciWorkflow, /Verify local OpenNext Worker artifacts[\s\S]*?test -s \.open-next\/worker\.js/);
   assert.match(ciWorkflow, /test -d \.open-next\/assets/);
   assert.match(ciWorkflow, /test -s \.open-next\/assets\/_headers/);
@@ -119,6 +119,14 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
 
 test('Cloudflare Preview builds use a valid deterministic per-PR canonical origin', () => {
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-m.kamelkadah910.workers.dev');
-  assert.ok(previewWorkflow.includes('NEXT_PUBLIC_SITE_URL: https://pr-${{ github.event.pull_request.number }}-foresight-paths-m.kamelkadah910.workers.dev'));
+  assert.match(previewWorkflow, /NEXT_PUBLIC_SITE_URL: https:\/\/pr-\$\{\{ github\.event\.pull_request\.number \|\| inputs\.pr_number \}\}-foresight-paths-m\.kamelkadah910\.workers\.dev/);
   assert.ok(previewWorkflow.includes('test -n "${PR_NUMBER}"'));
+  assert.ok(previewWorkflow.includes('workflow_dispatch:'));
+  assert.ok(previewWorkflow.includes('actual_head_repo'));
+  assert.ok(previewWorkflow.includes('actual_head_sha'));
+  assert.ok(previewWorkflow.includes('actual_head_ref'));
+  assert.ok(previewWorkflow.includes('actual_base'));
+  assert.ok(previewWorkflow.includes('actual_state'));
+  assert.ok(previewWorkflow.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(previewWorkflow.includes("github.event_name == 'pull_request'"));
 });
