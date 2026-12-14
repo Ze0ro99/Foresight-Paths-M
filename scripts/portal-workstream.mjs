@@ -22,7 +22,7 @@ export function resolvePortalWorkstream(branch, config = loadPortalWorkstreams()
 
 function normalizeRepositoryPath(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
-  const path = value.trim().replaceAll('\\\\', '/');
+  const path = value.trim().replaceAll('\\', '/');
   if (path.startsWith('/') || /^[A-Za-z]:/.test(path)) return null;
   const segments = path.split('/');
   if (segments.some((segment) => segment === '..' || segment === '.')) return null;
