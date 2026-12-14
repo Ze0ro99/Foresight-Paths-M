@@ -95,5 +95,5 @@ test('the 4D observatory maps to the actual observatory component directory', ()
 
 test('unit test discovery includes every nested portal branch contract test', () => {
   const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(packageJson.scripts.test, 'node --test');
+  assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs "tests/**/*.test.mjs"');
 });
