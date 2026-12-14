@@ -8,7 +8,10 @@ const piAuthRoute = await readFile(new URL('../app/api/pi/auth/route.ts', import
 const piOAuthRoute = await readFile(new URL('../app/api/pi/oauth-auth/route.ts', import.meta.url), 'utf8');
 
 test('Cloudflare backup runs for workflow events, then explicitly gates on successful Mainnet CI', () => {
-  assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'workflow_run'/);
+  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(workflow.includes("github.event.workflow_run.event == 'push'"));
+  assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
+  assert.ok(workflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')"));
   assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?UPSTREAM_CONCLUSION/);
   assert.match(workflow, /steps\.upstream\.outputs\.ready == 'true'/);
   assert.doesNotMatch(workflow, /CLOUDFLARE_BACKUP_DEPLOY_ENABLED/);
