@@ -180,7 +180,7 @@ export default function MapCommandPanels({
     <aside
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       aria-label={isZone ? copy.zoneTitle : copy.alertTitle}
-      className={'hidden xl:flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-[#090B14]/95 backdrop-blur-xl ' + (
+      className={'hidden lg:flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-[#090B14]/95 backdrop-blur-xl ' + (
         isZone ? 'w-[250px] border-e border-[#29264D]' : 'w-[292px] border-s border-[#29264D]'
       )}
     >
