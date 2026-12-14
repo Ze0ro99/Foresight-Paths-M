@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Clock3, Globe2, Radio, Sparkles, TrendingUp } from 'lucide-react';
+import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
 
@@ -22,7 +22,7 @@ const COPY: Record<AppLocale, {
   emptySignals: string; emptyForecasts: string; source: string; observed: string; severity: string;
   horizon: string; modelWeight: string; complement: string; disclaimer: string;
   categories: Record<string, string>; sources: Record<string, string>;
-  noFearIndex: string; healthCaveat: string; sourceCoverage: string; partial: string; connected: string;
+  noFearIndex: string; healthCaveat: string; sourceCoverage: string; partial: string; connected: string; observationCountLabel: string;
 }> = {
   en: {
     eyebrow: 'LIVE MAP INTELLIGENCE', title: 'Map signal desk',
@@ -39,7 +39,7 @@ const COPY: Record<AppLocale, {
     sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'OSINT relay' },
     noFearIndex: 'No verified global fear/sentiment index is connected. This desk shows observed signal counts, not an invented fear score.',
     healthCaveat: 'Public-health coverage currently comes through categorized news; no dedicated, validated outbreak-alert feed is represented in this map snapshot.',
-    sourceCoverage: 'Source coverage', partial: 'Partial', connected: 'Connected',
+    sourceCoverage: 'Source coverage', partial: 'Partial', connected: 'Connected', observationCountLabel: 'observations',
   },
   ar: {
     eyebrow: 'استخبارات الخريطة المباشرة', title: 'مركز إشارات الخريطة',
@@ -56,7 +56,7 @@ const COPY: Record<AppLocale, {
     sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'OSINT' },
     noFearIndex: 'لا يوجد مؤشر خوف أو معنويات عالمي موثق متصل حاليًا. يعرض المركز أعداد الإشارات المرصودة ولا يخترع مؤشر خوف.',
     healthCaveat: 'تغطية الصحة العامة تأتي حاليًا عبر تصنيفات الأخبار؛ لا يمثل هذا العرض موجزًا متخصصًا ومتحققًا لتنبيهات تفشي الأمراض.',
-    sourceCoverage: 'تغطية المصادر', partial: 'جزئية', connected: 'متصل',
+    sourceCoverage: 'تغطية المصادر', partial: 'جزئية', connected: 'متصل', observationCountLabel: 'إشارات مرصودة',
   },
   fr: {
     eyebrow: 'INTELLIGENCE CARTOGRAPHIQUE', title: 'Centre des signaux',
@@ -73,7 +73,7 @@ const COPY: Record<AppLocale, {
     sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'Relais OSINT' },
     noFearIndex: 'Aucun indice mondial vérifié de peur/sentiment n’est connecté. Seuls les nombres de signaux observés sont affichés.',
     healthCaveat: 'La santé publique est actuellement couverte par les catégories de nouvelles ; aucun flux dédié et validé d’alertes épidémiques n’est représenté ici.',
-    sourceCoverage: 'Couverture des sources', partial: 'Partielle', connected: 'Connecté',
+    sourceCoverage: 'Couverture des sources', partial: 'Partielle', connected: 'Connecté', observationCountLabel: 'observations',
   },
   id: {
     eyebrow: 'INTELIJEN PETA LANGSUNG', title: 'Pusat sinyal peta',
@@ -90,7 +90,7 @@ const COPY: Record<AppLocale, {
     sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'Relay OSINT' },
     noFearIndex: 'Belum ada indeks ketakutan/sentimen global terverifikasi yang terhubung. Panel menampilkan jumlah sinyal, bukan skor rekaan.',
     healthCaveat: 'Cakupan kesehatan publik saat ini berasal dari kategori berita; belum ada umpan peringatan wabah khusus yang tervalidasi.',
-    sourceCoverage: 'Cakupan sumber', partial: 'Parsial', connected: 'Terhubung',
+    sourceCoverage: 'Cakupan sumber', partial: 'Parsial', connected: 'Terhubung', observationCountLabel: 'observasi',
   },
   vi: {
     eyebrow: 'TRÍ TUỆ BẢN ĐỒ TRỰC TIẾP', title: 'Trung tâm tín hiệu bản đồ',
@@ -107,7 +107,7 @@ const COPY: Record<AppLocale, {
     sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'OSINT relay' },
     noFearIndex: 'Chưa có chỉ số sợ hãi/tâm lý toàn cầu đã xác minh được kết nối. Bảng chỉ hiển thị số tín hiệu quan sát.',
     healthCaveat: 'Y tế công cộng hiện được bao phủ qua danh mục tin tức; bản đồ chưa có nguồn cảnh báo bùng phát dịch chuyên biệt đã xác thực.',
-    sourceCoverage: 'Độ bao phủ nguồn', partial: 'Một phần', connected: 'Đã kết nối',
+    sourceCoverage: 'Độ bao phủ nguồn', partial: 'Một phần', connected: 'Đã kết nối', observationCountLabel: 'tín hiệu quan sát',
   },
 };
 
@@ -261,7 +261,7 @@ export default function MapIntelligenceWorkbench({
                     <Icon className="h-4 w-4 text-violet-200" aria-hidden="true" />
                   </div>
                   <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">{numberLabel(count, locale)}</p>
-                  <p className="mt-1 text-[10px] text-slate-500">{copy.sourceCoverage}: {count > 0 ? copy.connected : '—'}</p>
+                  <p className="mt-1 text-[10px] text-slate-500">{copy.observationCountLabel}</p>
                 </div>
               );
             })}
