@@ -49,3 +49,7 @@ The branch-first approach is deliberately reversible: each portal can remain a m
 ## 5. Current status
 
 These branches begin as isolated workstream scaffolds. The existing application features listed in each `docs/portal-blueprints/*.md` file remain in their current source paths until each extraction is implemented and tested. A branch or manifest is not evidence that a full standalone portal is complete.
+
+## 6. Verified source ownership
+
+Eight workstreams map to source files that are present on the current `main` snapshot. Their exact paths are recorded in `config/portal-workstreams.json`, including the actual `components/observatory/` directory for the 4D renderer. The ninth workstream, Foresight Community, is explicitly marked `planned` with no claimed existing application source files; community chat, teams, translation entitlements and revenue sharing still require implementation and security review.
