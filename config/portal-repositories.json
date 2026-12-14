@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "destination": {
+    "network": "mainnet",
+    "repository": "Ze0ro99/Foresight-Paths-M",
+    "applicationUrl": "https://foresight-paths-mainnet.vercel.app",
+    "supabaseProject": "zbnhrfndkonltgvwsiev",
+    "productionWritesAllowed": false,
+    "paymentAuthority": "central-mainnet-platform"
+  },
+  "synchronization": {
+    "sourceBranch": "main",
+    "mode": "read-only-source-snapshot-pr",
+    "cadenceHours": 6,
+    "autoMerge": false,
+    "productionDeploy": false,
+    "executeImportedSource": false,
+    "archiveRoot": "integrations/portal-sources",
+    "exclusions": [
+      ".git",
+      ".env*",
+      "node_modules",
+      ".next",
+      ".vercel",
+      ".turbo",
+      "coverage",
+      "dist",
+      "build",
+      "*.pem",
+      "*.key",
+      "*.p12",
+      "*.pfx",
+      "id_rsa",
+      "id_ed25519"
+    ]
+  },
+  "portals": [
+    {
+      "id": "pfo-wallet",
+      "repository": "PFO-wallet",
+      "branch": "main",
+      "deploymentUrl": "https://pfo-wallet-portal-8jmzrh8ep-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "foresight-intelligence",
+      "repository": "Foresight-intelligence",
+      "branch": "main",
+      "deploymentUrl": "https://foresight-intelligence-portal-nxlz61h6h-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "foresight-link-sentinel",
+      "repository": "Foresight-link-sentinel",
+      "branch": "main",
+      "deploymentUrl": "https://foresight-link-sentinel-portal-kus83ae9m-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "foresight-scenario-studio",
+      "repository": "Foresight-scenario-studio",
+      "branch": "main",
+      "deploymentUrl": "https://foresight-scenario-studio-portal-60z8x3sfo-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "pi-neural-4d-observatory",
+      "repository": "Pi-neural-4d-observatory",
+      "branch": "main",
+      "deploymentUrl": "https://pi-neural-4d-observatory-portal-8yb1herjo-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "pfo-agent-economy",
+      "repository": "PFO-agent-economy",
+      "branch": "main",
+      "deploymentUrl": "https://pfo-agent-economy-portal-3y50pmgb2-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "foresight-cyber-defense",
+      "repository": "Foresight-cyber-defense",
+      "branch": "main",
+      "deploymentUrl": "https://foresight-cyber-defense-portal-m3kzwadrj-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "hermes-hosting",
+      "repository": "Hermes-hosting",
+      "branch": "main",
+      "deploymentUrl": "https://hermes-hosting-portal-qhdznib6x-ze0ro99s-projects.vercel.app"
+    },
+    {
+      "id": "foresight-community",
+      "repository": "Foresight-community",
+      "branch": "main",
+      "deploymentUrl": "https://foresight-community-portal-a6bcdtvzr-ze0ro99s-projects.vercel.app"
+    }
+  ]
+}
