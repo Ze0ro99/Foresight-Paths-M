@@ -17,7 +17,12 @@ test('registry defines nine unique portal branches and scoped module directories
   for (const portal of registry.portals) {
     assert.equal(portal.branch, `portal/${portal.id}`);
     assert.ok(portal.blueprint.startsWith('docs/portal-blueprints/'));
-    assert.ok(portal.sourcePaths.length > 0);
+    if (portal.sourceStatus === 'existing') {
+      assert.ok(portal.sourcePaths.length > 0);
+    } else {
+      assert.equal(portal.sourceStatus, 'planned');
+      assert.deepEqual(portal.sourcePaths, []);
+    }
   }
 });
 
@@ -71,4 +76,18 @@ test('export PR body keeps payment authority centralized and disables automatic 
   assert.match(body, /Auto-merge and Production deployment are disabled/);
   assert.match(body, /PFO\/PFOs remain internal points/);
   assert.match(body, /Existing Mainnet receipts/);
+});
+
+test('community is identified as planned rather than an existing application module', () => {
+  const community = registry.portals.find((portal) => portal.id === 'foresight-community');
+  assert.equal(community.sourceStatus, 'planned');
+  assert.deepEqual(community.sourcePaths, []);
+  assert.ok(community.guardrails.some((item) => item.includes('Community chat and teams are planned work')));
+});
+
+test('the 4D observatory maps to the actual observatory component directory', () => {
+  const observatory = registry.portals.find((portal) => portal.id === 'pi-neural-4d-observatory');
+  assert.ok(observatory.sourcePaths.includes('components/observatory/Neural4DEngine.tsx'));
+  assert.ok(observatory.sourcePaths.includes('components/observatory/PiTransactionFlowGraph.tsx'));
+  assert.ok(observatory.sourcePaths.includes('components/observatory/NeuralFilamentsCanvas.tsx'));
 });
