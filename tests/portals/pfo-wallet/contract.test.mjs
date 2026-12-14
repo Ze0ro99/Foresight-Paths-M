@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const portal = JSON.parse(readFileSync(new URL('../../../../portals/pfo-wallet/portal.json', import.meta.url), 'utf8'));
+const portal = JSON.parse(readFileSync(new URL('../../../portals/pfo-wallet/portal.json', import.meta.url), 'utf8'));
 
 test('PFO Wallet keeps its parent integration and deployment contract', () => {
   assert.equal(portal.id, "pfo-wallet");
