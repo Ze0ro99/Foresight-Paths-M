@@ -106,3 +106,9 @@ test('portal branch exporter uses the repository native SHA-256 object format', 
   assert.ok(workflow.includes('gh workflow run cloudflare-preview.yml'));
   assert.ok(!workflow.includes('actions/checkout@v4'));
 });
+
+test('portal export compares branch and main trees without requiring a merge base', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/portal-branch-export.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('git diff --name-only "origin/main HEAD"'));
+  assert.ok(!workflow.includes('origin/main...HEAD'));
+});
