@@ -55,6 +55,7 @@ import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
 import MarketIndicatorsPanel from './MarketIndicatorsPanel';
+import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
 
 export default function ResearchWorkspace() {
   const router = useRouter();
@@ -872,6 +873,16 @@ export default function ResearchWorkspace() {
           hasMoreSeedEvents={remainingSeedEvents.length > 0}
         />
       </main>
+
+      <MapIntelligenceWorkbench
+        locale={locale}
+        signals={globalSignals}
+        forecasts={mapPresentation.forecasts}
+        lastSenseUtc={lastSenseUtc}
+        sourceStatus={senseSourceStatus}
+        coverageNote={senseCoverageNote}
+        onSelectItem={setSelectedItem}
+      />
 
       <CommandCenterCanvas
         locale={locale}
