@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const portal = JSON.parse(readFileSync(new URL('../../../../portals/foresight-link-sentinel/portal.json', import.meta.url), 'utf8'));
+const portal = JSON.parse(readFileSync(new URL('../../../portals/foresight-link-sentinel/portal.json', import.meta.url), 'utf8'));
 
 test('Foresight Link Sentinel keeps its parent integration and deployment contract', () => {
   assert.equal(portal.id, "foresight-link-sentinel");
