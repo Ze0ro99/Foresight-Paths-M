@@ -15,6 +15,7 @@ test('Cloudflare backup runs for workflow events, then explicitly gates on succe
   assert.ok(workflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'docs')"));
   assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?UPSTREAM_CONCLUSION/);
   assert.ok(workflow.includes('UPSTREAM_EVENT'));
+  assert.ok(workflow.includes('  actions: read'));
   assert.ok(workflow.includes('GITHUB_REF_NAME') && workflow.includes('!= "main"'));
   assert.ok(workflow.includes('/actions/workflows/ci.yml/runs?branch=main&head_sha='));
   assert.ok(workflow.includes('ci_conclusion'));
