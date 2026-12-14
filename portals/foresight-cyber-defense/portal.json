@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "foresight-cyber-defense",
+  "name": "Foresight Cyber Defense",
+  "lifecycle": "scaffold",
+  "sourceStatus": "existing",
+  "scope": "Source-backed KEV monitoring, defensive playbooks, PQC readiness evidence and staged hosting designs.",
+  "sourceOfTruth": "Ze0ro99/Foresight-Paths-M",
+  "sourceBranch": "main",
+  "sourcePaths": [
+    "components/CyberDefensePlaybooks.tsx",
+    "supabase/functions/cisa-kev-refresh/**"
+  ],
+  "integration": {
+    "branch": "portal/foresight-cyber-defense",
+    "modulePath": "portals/foresight-cyber-defense",
+    "testPath": "tests/portals/foresight-cyber-defense",
+    "targetBranch": "main",
+    "exportMechanism": "tracked-draft-pull-request",
+    "automaticMerge": false,
+    "productionDeployment": false,
+    "exactHeadPreview": true
+  },
+  "environment": {
+    "productionNetwork": "Pi Mainnet",
+    "testNetwork": "Pi Testnet",
+    "testnetIsolation": "separate-app-credentials-backend-and-synthetic-data"
+  },
+  "economy": {
+    "settlement": "Pi through parent-owned server-verified checkout only",
+    "pfoPfos": "internal-non-transferable-points",
+    "checkoutOwner": "parent-platform",
+    "existingPaymentRecordsMutable": false,
+    "pointTransfersEnabled": false,
+    "payoutsEnabled": false
+  },
+  "costPolicy": {
+    "paidDependenciesAllowed": false,
+    "paidApisAllowed": false,
+    "useExistingFreeTiers": true,
+    "offlineFallbackRequired": true
+  },
+  "guardrails": [
+    "No unsupported quantum-safe claims",
+    "No production contract deployment",
+    "Least privilege and tenant isolation are mandatory"
+  ],
+  "futureRepository": {
+    "candidateName": "foresight-cyber-defense",
+    "created": false,
+    "historyPreservationRequired": true
+  }
+}
