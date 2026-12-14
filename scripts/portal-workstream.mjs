@@ -96,7 +96,11 @@ function runCli(argv) {
     if (!result.valid) process.exitCode = 1;
     return;
   }
-  throw new Error('Usage: portal-workstream.mjs <describe|validate> <portal/slug> [changed paths...]');
+  if (action === 'body') {
+    process.stdout.write(buildPortalExportBody(resolvePortalWorkstream(branch)));
+    return;
+  }
+  throw new Error('Usage: portal-workstream.mjs <describe|validate|body> <portal/slug> [changed paths...]');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
