@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "foresight-community",
+  "name": "Foresight Community",
+  "lifecycle": "planned",
+  "sourceStatus": "planned",
+  "scope": "Community spaces, original-preserving translation, teams, moderation and transparent contribution snapshots.",
+  "sourceOfTruth": "Ze0ro99/Foresight-Paths-M",
+  "sourceBranch": "main",
+  "sourcePaths": [],
+  "integration": {
+    "branch": "portal/foresight-community",
+    "modulePath": "portals/foresight-community",
+    "testPath": "tests/portals/foresight-community",
+    "targetBranch": "main",
+    "exportMechanism": "tracked-draft-pull-request",
+    "automaticMerge": false,
+    "productionDeployment": false,
+    "exactHeadPreview": true
+  },
+  "environment": {
+    "productionNetwork": "Pi Mainnet",
+    "testNetwork": "Pi Testnet",
+    "testnetIsolation": "separate-app-credentials-backend-and-synthetic-data"
+  },
+  "economy": {
+    "settlement": "Pi through parent-owned server-verified checkout only",
+    "pfoPfos": "internal-non-transferable-points",
+    "checkoutOwner": "parent-platform",
+    "existingPaymentRecordsMutable": false,
+    "pointTransfersEnabled": false,
+    "payoutsEnabled": false
+  },
+  "costPolicy": {
+    "paidDependenciesAllowed": false,
+    "paidApisAllowed": false,
+    "useExistingFreeTiers": true,
+    "offlineFallbackRequired": true
+  },
+  "guardrails": [
+    "No public chat before moderation and policy gates pass",
+    "Translation remains a separate optional product proposal",
+    "No private data in public rankings or revenue snapshots",
+    "Community chat and teams are planned work; do not claim they are live until moderation, privacy, translation and team-revenue controls are implemented and tested."
+  ],
+  "futureRepository": {
+    "candidateName": "foresight-community",
+    "created": false,
+    "historyPreservationRequired": true
+  }
+}
