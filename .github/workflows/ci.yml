@@ -4,7 +4,12 @@ on:
   pull_request:
     branches: [main, feat/complete-portal-localization-and-service-health]
   push:
-    branches: [main, feat/mainnet-independent-foundation, feat/pi-micro-economy-fpo-pfos, fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211]
+    branches:
+      - main
+      - feat/mainnet-independent-foundation
+      - feat/pi-micro-economy-fpo-pfos
+      - fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211
+      - 'portal/**'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +44,8 @@ jobs:
               ".github/workflows/mainnet-public-reachability.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
-              ".github/workflows/hermes-mcp-production-smoke.yml"
+              ".github/workflows/hermes-mcp-production-smoke.yml",
+              ".github/workflows/portal-branch-export.yml"
             ]
             files.each do |file|
               YAML.parse_file(file)
@@ -51,7 +57,8 @@ jobs:
               ".github/workflows/cloudflare-preview.yml",
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
-              ".github/workflows/hermes-mcp-production-smoke.yml"
+              ".github/workflows/hermes-mcp-production-smoke.yml",
+              ".github/workflows/portal-branch-export.yml"
             ].each do |file|
               workflow = YAML.load_file(file)
               workflow.fetch("jobs", {}).each_value do |job|
@@ -233,7 +240,7 @@ jobs:
         run: npm run build
 
       - name: Build OpenNext Worker artifacts locally (no Preview deployment)
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
+        if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/portal/') || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         run: npm run build:cloudflare
 
       - name: Verify local OpenNext Worker artifacts
