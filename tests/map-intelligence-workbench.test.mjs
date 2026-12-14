@@ -39,7 +39,7 @@ test('map snapshot orders valid observations by observation time and counts sour
     ],
     now: Date.parse('2026-12-14T09:30:00.000Z'),
     lastSenseUtc: '2026-12-14T09:29:00.000Z',
-    sourceStatus: { USGS_Seismic: 'ok', GDACS: 'cached' },
+    sourceStatus: { usgs: 'ok', gdacs: 'cached' },
   });
   assert.deepEqual(snapshot.signals.map((item) => item.id), ['newer', 'older']);
   assert.equal(snapshot.categoryCounts.seismic, 1);
@@ -91,4 +91,28 @@ test('feed freshness reflects the 90-second poll plus CDN cache budget', () => {
   });
   assert.equal(fresh.freshness, 'fresh');
   assert.equal(stale.freshness, 'stale');
+});
+
+import { readFileSync } from 'node:fs';
+
+const workspaceSource = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
+const componentSource = readFileSync(new URL('../components/MapIntelligenceWorkbench.tsx', import.meta.url), 'utf8');
+
+test('map intelligence desk is mounted with the same live signals and forecasts as the map', () => {
+  assert.match(workspaceSource, /<MapIntelligenceWorkbench/);
+  assert.match(workspaceSource, /signals=\{globalSignals\}/);
+  assert.match(workspaceSource, /forecasts=\{mapPresentation\.forecasts\}/);
+  assert.match(workspaceSource, /onSelectItem=\{setSelectedItem\}/);
+});
+
+test('map desk labels evidence limits, cached data and calibrated-probability boundary in all locales', () => {
+  for (const text of [
+    'أوزان السيناريوهات استدلالية وغير معايرة.',
+    'Scenario weights are heuristic and uncalibrated.',
+    'Les poids sont heuristiques et non calibrés.',
+    'Bobot skenario bersifat heuristik dan belum terkalibrasi.',
+    'Trọng số kịch bản mang tính heuristic và chưa được hiệu chỉnh.',
+  ]) assert.ok(componentSource.includes(text), 'missing locale disclaimer: ' + text);
+  assert.match(componentSource, /cached: 'Cached observation \(not live\)'/);
+  assert.match(componentSource, /No verified global fear\/sentiment index is connected/);
 });
