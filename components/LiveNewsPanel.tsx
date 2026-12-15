@@ -104,7 +104,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/news', { cache: 'no-store' });
+      const response = await fetch('/api/news', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('NEWS_FEED_UNAVAILABLE');
       const payload = (await response.json()) as Payload;
       if (!Array.isArray(payload.articles) || typeof payload.fetchedAtUtc !== 'string') {
