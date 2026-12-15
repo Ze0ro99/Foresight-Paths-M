@@ -29,3 +29,4 @@ If the article-cache read succeeds but the optional source-registry query fails 
 
 ## Stacked pull-request validation
 The Mainnet CI and Cloudflare Preview workflows include the `fix/news-*` base-branch pattern so this diagnostics hardening PR can be validated while stacked on the cache-first news PR. The preview workflow uses the same-repository PR SHA and remains a Worker Preview only; the Mainnet deployment workflow continues to run only from the protected `main` branch.
+The `fix/news-*` branch family is included in both pull-request and push validation filters. This ensures stacked changes receive CI and a Cloudflare Worker Preview when their head branch is updated.
