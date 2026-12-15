@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
-import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
-import { getPiPaymentConfiguration, PiPaymentError } from '@/lib/pi-mainnet-payments.mjs';
+import { PiPaymentError } from '@/lib/pi-mainnet-payments.mjs';
 import {
   isLinkInspectionPaymentEnabled,
   isPiServiceUsageLedgerReady,
@@ -16,24 +15,20 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  if (!isLinkInspectionPaymentEnabled()) {
-    return reply({ ok: false, error: 'Paid link inspection is not enabled for this deployment.' }, 503);
-  }
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
+  const token = request.headers.get('authorization')?.match(/^Bearer\\s+(\\S{20,8192})$/i)?.[1];
   if (!token) return reply({ ok: false, error: 'Sign in with Pi to check available inspection credits.' }, 401);
 
   try {
-    const readiness = getPiGatewayReadiness();
-    const config = getPiPaymentConfiguration();
-    if (!readiness.paymentsEnabled || !config.configured || !(await isPiServiceUsageLedgerReady())) {
+    if (!(await isPiServiceUsageLedgerReady())) {
       throw new PiPaymentError('The Link Sentinel payment ledger is not ready.', 503);
     }
     const identity = await exchangePiAccessToken(token);
-    if (!identity.scopes.includes('payments')) {
-      return reply({ ok: false, error: 'The Pi payments permission is required to use Link Sentinel credits.' }, 403);
-    }
     const credits = await listAvailablePiServiceUsageCredits({ uid: identity.user.uid });
-    return reply({ ok: true, credits });
+    return reply({
+      ok: true,
+      credits,
+      purchaseEnabled: isLinkInspectionPaymentEnabled(),
+    });
   } catch (error) {
     const status = error instanceof PiPaymentError
       ? error.status
