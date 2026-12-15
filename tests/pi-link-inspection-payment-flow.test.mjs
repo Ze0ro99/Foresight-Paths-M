@@ -76,6 +76,7 @@ test('the new service remains hard-disabled until an explicit deployment flag is
   assert.match(approve, /isLinkInspectionPaymentEnabled\(\)/);
   const credits = read('app/api/pi/services/link-inspection/credits/route.ts');
   assert.match(credits, /purchaseEnabled: isLinkInspectionPaymentEnabled\(\)/);
+  assert.match(credits, /Bearer\\s\+\\(\\S\{20,8192\}\\)/);
   const complete = read('app/api/pi/services/link-inspection/complete/route.ts');
   assert.doesNotMatch(complete, /isLinkInspectionPaymentEnabled/);
 });
