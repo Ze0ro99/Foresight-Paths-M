@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
-import { consumePiServiceUsageCredit, isLinkInspectionPaymentEnabled } from '@/lib/pi-service-payments.mjs';
+import { consumePiServiceUsageCredit } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
