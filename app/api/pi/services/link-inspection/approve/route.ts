@@ -23,16 +23,12 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
 
-async function getReadyPaymentConfiguration() {
+async function getReadyPaymentGateway() {
   const gateway = getLinkInspectionPaymentGateway();
-  if (
-    !isLinkInspectionPaymentEnabled() ||
-    !gateway.ready ||
-    !(await isPiServiceUsageLedgerReady())
-  ) {
+  if (!isLinkInspectionPaymentEnabled() || !gateway.ready || !(await isPiServiceUsageLedgerReady(gateway.env))) {
     throw new PiPaymentError('The Link Sentinel payment service is not ready. No payment was approved.', 503);
   }
-  return gateway.config;
+  return gateway;
 }
 
 export async function POST(request: NextRequest) {
@@ -46,19 +42,20 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const config = await getReadyPaymentConfiguration();
+    const gateway = await getReadyPaymentGateway();
+    const config = gateway.config;
     const identity = await exchangePiAccessToken(token);
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission is required for Link Sentinel.' }, 403);
     }
 
-    const storedIntent = await readPiServicePaymentIntent({ uid: identity.user.uid, paymentId });
+    const storedIntent = await readPiServicePaymentIntent({ uid: identity.user.uid, paymentId, env: gateway.env, product: gateway.product });
     if (storedIntent?.status === 'completed') {
       return reply({ ok: false, error: 'This link-inspection payment is already completed. Start a new inspection payment.' }, 409);
     }
 
     const payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId, gateway.network, gateway.product);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'The payment is already completed. Reconcile its existing receipt before starting another inspection.' }, 409);
@@ -81,6 +78,9 @@ export async function POST(request: NextRequest) {
       status: 'approved',
       walletAddress: config.walletAddress,
       metadata: payment.metadata,
+      env: gateway.env,
+      product: gateway.product,
+      network: gateway.network,
     });
     return reply({
       ok: true,
