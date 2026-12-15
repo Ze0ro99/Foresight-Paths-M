@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
-import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import {
-  getPiPaymentConfiguration,
   PiPaymentError,
   piPlatformRequest,
   readPiPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import {
-  isLinkInspectionPaymentEnabled,
+  getLinkInspectionPaymentGateway,
   isPiServiceUsageLedgerReady,
   PI_LINK_INSPECTION,
   readPiServicePaymentIntent,
@@ -25,17 +23,11 @@ function reply(body: unknown, status = 200) {
 }
 
 async function getReadyPaymentConfiguration() {
-  const readiness = getPiGatewayReadiness();
-  const config = getPiPaymentConfiguration();
-  if (
-    !isLinkInspectionPaymentEnabled() ||
-    !readiness.paymentsEnabled ||
-    !config.configured ||
-    !(await isPiServiceUsageLedgerReady())
-  ) {
+  const gateway = getLinkInspectionPaymentGateway();
+  if (!gateway.ready || !(await isPiServiceUsageLedgerReady())) {
     throw new PiPaymentError('The Link Sentinel payment service is not ready. No scan credit was issued.', 503);
   }
-  return config;
+  return gateway.config;
 }
 
 export async function POST(request: NextRequest) {
@@ -62,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
     const expectedWalletAddress = storedIntent.receivingWalletAddress;
     let payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
 
     const existingTxid = payment.transaction?.txid;
@@ -78,7 +70,7 @@ export async function POST(request: NextRequest) {
       payment = await readPiPayment(paymentId, config);
     }
 
-    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress);
+    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId);
     if (!finalValidation.ok) return reply({ ok: false, error: finalValidation.error }, 422);
     if (
       payment.status?.developer_completed !== true ||
