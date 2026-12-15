@@ -12,7 +12,7 @@ test('public news responses are CDN cached only when a usable feed is available'
   assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180'/);
   assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180'/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
-  assert.match(route, /return jsonResponse\(normalized, 200\)/);
+  assert.match(route, /return jsonResponse\(payload, 200\)/);
 });
 
 test('global-sense caches only successful or partial public observations', async () => {
@@ -20,7 +20,7 @@ test('global-sense caches only successful or partial public observations', async
   assert.match(route, /const responseStatus = status === 'unavailable' \? 503 : 200/);
   assert.match(route, /const cacheHeaders(?:: Record<string, string>)? = responseStatus === 200/);
   assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'/);
-  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180'/);
+  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
   assert.match(route, /headers: cacheHeaders/);
   assert.match(route, /status: responseStatus/);
@@ -31,8 +31,13 @@ test('public news cache reads remain bounded and retain observation freshness me
     readFile(NEWS, 'utf8'),
     readFile(GLOBAL, 'utf8'),
   ]);
-  assert.match(newsRoute, /functions\/v1\/news-refresh/);
-  assert.match(newsRoute, /AbortSignal\.timeout\(EDGE_TIMEOUT_MS\)/);
+  assert.ok(newsRoute.includes('/rest/v1/news_items'));
+  assert.ok(newsRoute.includes('/rest/v1/source_registry'));
+  assert.ok(newsRoute.includes('NEWS_CACHE_TIMEOUT_MS = 3500'));
+  assert.ok(newsRoute.includes('SOURCE_REGISTRY_TIMEOUT_MS = 1500'));
+  assert.ok(newsRoute.includes('AbortSignal.timeout'));
+  assert.ok(newsRoute.includes('CACHE_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000'));
+  assert.ok(!newsRoute.includes('/functions/v1/news-refresh'));
   assert.match(globalRoute, /timeoutMs: 2500/);
   assert.match(globalRoute, /oldestObservedAtUtc/);
   assert.match(globalRoute, /cachedUsgsCount/);
