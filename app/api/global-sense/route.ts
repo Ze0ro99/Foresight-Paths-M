@@ -6,6 +6,7 @@ import { fetchCachedHazards } from '@/lib/global-sense-cache.mjs';
 import { GlobalSensedSignal } from '@/lib/types';
 import {
   normalizeUsgsFeatures,
+  normalizeEmscFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
   toUsgsHazardPersistenceRows,
@@ -84,6 +85,14 @@ export async function GET() {
     pagenumber: '1',
   });
   const gdacsUrl = 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString();
+  const emscParams = new URLSearchParams({
+    format: 'json',
+    limit: '20',
+    minmagnitude: '4.5',
+    orderby: 'time',
+    starttime: new Date(sourceClockMs - 48 * 60 * 60 * 1000).toISOString(),
+  });
+  const emscUrl = 'https://www.seismicportal.eu/fdsnws/event/1/query?' + emscParams.toString();
   const fetchGdacsFeed = async () => {
     const appFeed = await fetchBoundedJson(GDACS_APP_FEED_URL, {
       timeoutMs: 3500,
@@ -110,7 +119,7 @@ export async function GET() {
       provider: 'unavailable' as const,
     };
   };
-  const [usgsResult, eonetResult, gdacsResult] = await Promise.all([
+  const [usgsResult, eonetResult, gdacsResult, emscResult] = await Promise.all([
     fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
@@ -120,6 +129,7 @@ export async function GET() {
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
     fetchGdacsFeed(),
+    fetchBoundedJson(emscUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past 24 hours).
@@ -152,6 +162,60 @@ export async function GET() {
       );
     }
     usgsCount = features.length;
+  }
+
+  // EMSC is an auxiliary earthquake catalogue. Keep its status independent
+  // from the three core feeds and suppress likely duplicates against USGS
+  // instead of presenting two provider rows as two separate incidents.
+  let emscCount = 0;
+  let emscUniqueCount = 0;
+  let emscMatchedCount = 0;
+  const emscFeatures = emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
+    && Array.isArray((emscResult.data as { features?: unknown }).features)
+    ? normalizeEmscFeatures((emscResult.data as { features: unknown[] }).features, sourceClockMs, 20)
+    : [];
+  if (emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
+    && Array.isArray((emscResult.data as { features?: unknown }).features)) {
+    emscCount = emscFeatures.length;
+    const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+      const radians = (value: number) => value * Math.PI / 180;
+      const dLat = radians(lat2 - lat1);
+      const dLon = radians(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+    for (const event of emscFeatures) {
+      const matchedUsgs = liveSignals.some((signal) => {
+        if (signal.source !== 'USGS_Seismic') return false;
+        const usgsTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
+        const emscTime = Date.parse(event.observedAt);
+        return Number.isFinite(usgsTime)
+          && Math.abs(usgsTime - emscTime) <= 15 * 60 * 1000
+          && Math.abs(signal.magnitudeOrSeverity - event.magnitude) <= 0.5
+          && distanceKm(signal.lat, signal.lng, event.lat, event.lng) <= 100;
+      });
+      if (matchedUsgs) {
+        emscMatchedCount += 1;
+        continue;
+      }
+      liveSignals.push(enrichGlobalSignal({
+        id: `emsc-${event.id}`,
+        source: 'EMSC_Seismic',
+        category: 'seismic',
+        title: event.title,
+        locationName: event.place,
+        lat: event.lat,
+        lng: event.lng,
+        magnitudeOrSeverity: event.magnitude,
+        severityLabel: `M${event.magnitude.toFixed(1)} · EMSC`,
+        publishedAtIso: event.observedAt,
+        occurredAtIso: event.observedAt,
+        observedAtIso: new Date(sourceClockMs).toISOString(),
+        url: event.url,
+      }));
+      emscUniqueCount += 1;
+    }
   }
 
   // NASA EONET open natural-hazard events. Failure is isolated from USGS.
@@ -325,9 +389,13 @@ export async function GET() {
       usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
       nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
       gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
+      emsc: emscResult.ok && emscCount >= 0 ? 'ok' : 'unavailable',
     },
-    sourceErrors: { gdacs: gdacsResult.ok ? null : gdacsResult.reason },
-    sourceProviders: { gdacs: gdacsResult.provider },
+    sourceErrors: {
+      gdacs: gdacsResult.ok ? null : gdacsResult.reason,
+      emsc: emscResult.ok ? null : emscResult.reason,
+    },
+    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON' },
     fetchedAtUtc: observedAt,
     cache: {
       used: cachedSignals.length > 0,
@@ -337,11 +405,14 @@ export async function GET() {
     persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
-      'Live map observations come from source-attributed USGS, NASA EONET and current GDACS GeoJSON point feeds. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
+      'Live map observations come from source-attributed USGS, NASA EONET and current GDACS GeoJSON point feeds. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
       gdacsCount: gdacsCount + cachedGdacsCount,
+      emscCount,
+      emscUniqueCount,
+      emscMatchedCount,
       cachedUsgsCount,
       cachedEonetCount,
       cachedGdacsCount,
