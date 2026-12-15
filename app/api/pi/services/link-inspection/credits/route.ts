@@ -15,7 +15,7 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\\s+(\\S{20,8192})$/i)?.[1];
+  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
   if (!token) return reply({ ok: false, error: 'Sign in with Pi to check available inspection credits.' }, 401);
 
   try {
