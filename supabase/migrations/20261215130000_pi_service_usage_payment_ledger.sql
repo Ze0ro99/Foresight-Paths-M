@@ -160,10 +160,9 @@ begin
     return jsonb_build_object('ok', false, 'status', 'not_completed', 'idempotent', false);
   end if;
 
+  -- A paid credit is strictly single-use. Even the same request ID must not
+  -- cause the scanner to execute again after the first reservation.
   if v_existing.consumed_at is not null then
-    if v_existing.consumed_request_id = p_request_id then
-      return jsonb_build_object('ok', true, 'status', 'already_consumed', 'idempotent', true);
-    end if;
     return jsonb_build_object('ok', false, 'status', 'already_consumed', 'idempotent', false);
   end if;
 
