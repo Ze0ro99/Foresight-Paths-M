@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
+import { consumePiServiceUsageCredit, isLinkInspectionPaymentEnabled } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
@@ -52,14 +53,32 @@ export async function POST(request:NextRequest){
   if(declaredLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
   let rawBody:string;try{rawBody=await request.text();}catch{return jsonError('The request body could not be read.',400);}
   if(new TextEncoder().encode(rawBody).byteLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
-  let body:{url?:unknown};try{body=JSON.parse(rawBody) as {url?:unknown};}catch{return jsonError('Send a valid JSON object containing a URL.',400);}
+  let body:{url?:unknown;paymentId?:unknown;requestId?:unknown};try{body=JSON.parse(rawBody) as {url?:unknown;paymentId?:unknown;requestId?:unknown};}catch{return jsonError('Send a valid JSON object containing a URL and completed Pi payment reference.',400);}
   if(typeof body.url!=='string'||body.url.trim().length===0)return jsonError('Enter the public application URL you want to inspect.',400);
+  const paymentId=typeof body.paymentId==='string'?body.paymentId.trim():'';
+  const requestId=typeof body.requestId==='string'?body.requestId.trim():'';
+  if(!/^[A-Za-z0-9_-]{8,160}$/.test(paymentId))return jsonError('A completed Pi link-inspection payment is required.',402);
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return jsonError('A valid inspection request identifier is required.',400);
 
   const uid=await verifyPioneer(token);
   if(!uid)return jsonError('Pi could not verify this session. Sign in again and retry.',401);
   const slot=await consumeInspectionSlot(uid);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
+
+  try{
+    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId});
+    if(!credit.ok){
+      const status=credit.status==='already_consumed'?409:402;
+      const message=credit.status==='already_consumed'
+        ?'This Pi payment has already been used for a link inspection.'
+        :'The Pi payment is not completed or does not include an available link-inspection credit.';
+      return jsonError(message,status);
+    }
+  }catch(error){
+    const status=error instanceof Error&&'status' in error&&typeof error.status==='number'?error.status:503;
+    return jsonError('The completed Pi payment could not be verified. No target request was made.',status);
+  }
 
   try{
     const report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
