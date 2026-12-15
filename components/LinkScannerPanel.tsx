@@ -371,9 +371,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         setMessage(locale === 'ar' ? 'يتم استخدام رصيد فحص مدفوع سابقاً...' : 'Using your previously completed inspection credit...');
         await runPaidInspection(existingCredit.paymentId, requestId, accessToken);
       } else {
+        if (creditsPayload.purchaseEnabled !== true) throw new Error(copy.purchaseUnavailable);
+        if (feeQuote.status !== 'available') throw new Error(copy.feeQuoteUnavailable);
         setMessage(locale === 'ar'
-          ? 'افتح محفظة Pi لتأكيد دفع 0.00005 Pi لهذا الفحص.'
-          : 'Confirm the 0.00005 Pi payment in Pi Wallet for this inspection.');
+          ? 'افتح محفظة Pi لتأكيد دفع 0.00005 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
+          : 'Confirm the 0.00005 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
         await startPaidInspection(accessToken, requestId);
       }
     } catch (error) {
