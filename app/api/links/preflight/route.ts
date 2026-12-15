@@ -4,6 +4,7 @@ import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { validatePublicUrlTarget, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { getLinkInspectionRuntimeConfig } from '@/lib/pi-service-payments.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,17 +15,17 @@ function reply(body: unknown, status = 200, headers?: HeadersInit) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private', ...headers } });
 }
 
-function getSupabaseConfig() {
-  const base = getSupabaseServerUrl();
-  const key = getSupabaseServerKey();
+function getSupabaseConfig(env: Record<string, string | undefined>) {
+  const base = getSupabaseServerUrl(env);
+  const key = getSupabaseServerKey(env);
   const keyKind = getSupabaseServerKeyKind(key);
   if (!base || !key || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) ||
       (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt')) return null;
   return { base: base.replace(/\/$/, ''), key };
 }
 
-async function consumePreflightSlot(uid: string) {
-  const config = getSupabaseConfig();
+async function consumePreflightSlot(uid: string, env: Record<string, string | undefined>) {
+  const config = getSupabaseConfig(env);
   if (!config) return null;
   const subjectHash = createHash('sha256').update('foresight-paths:url-preflight:v1:' + uid).digest('hex');
   try {
@@ -63,8 +64,9 @@ export async function POST(request: NextRequest) {
   if (!url) return reply({ ok: false, error: 'Enter the public application URL you want to inspect.' }, 400);
 
   try {
+    const runtimeConfig = getLinkInspectionRuntimeConfig();
     const identity = await exchangePiAccessToken(token);
-    const slot = await consumePreflightSlot(identity.user.uid);
+    const slot = await consumePreflightSlot(identity.user.uid, runtimeConfig.env);
     if (!slot) return reply({ ok: false, error: 'The secure target-validation quota is unavailable. No target request was made.' }, 503);
     if (!slot.allowed) {
       return reply({ ok: false, error: 'Too many target validations. Please retry after the indicated interval.' }, 429, {
