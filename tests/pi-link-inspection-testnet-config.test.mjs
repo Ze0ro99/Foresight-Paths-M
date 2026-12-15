@@ -37,6 +37,7 @@ test('Testnet payment gateway fails closed until every isolated gate and credent
     NEXT_PUBLIC_PI_NETWORK: 'Pi Testnet',
     PI_SANDBOX_MODE: 'false',
     NEXT_PUBLIC_PI_SANDBOX_MODE: 'false',
+    PI_DIRECT_TESTNET_ENABLED: 'true',
     PI_TESTNET_APP_ENABLED: 'true',
     PI_TESTNET_PAYMENTS_ENABLED: 'true',
     PI_TESTNET_PAYMENTS_APPROVED: 'true',
@@ -54,6 +55,14 @@ test('Testnet payment gateway fails closed until every isolated gate and credent
   assert.equal(ready.config.apiKey, 'testnet-platform-key');
   assert.equal(ready.config.network, 'Pi Testnet');
 
+  const sandboxReady = getLinkInspectionPaymentGateway({
+    ...base,
+    PI_SANDBOX_MODE: 'true',
+    NEXT_PUBLIC_PI_SANDBOX_MODE: 'true',
+    PI_DIRECT_TESTNET_ENABLED: 'false',
+  });
+  assert.equal(sandboxReady.ready, true);
+
   // Pausing new sales must not disable reconciliation of an already-approved Testnet payment.
   const salesPaused = getLinkInspectionPaymentGateway({ ...base, PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'false' });
   assert.equal(salesPaused.ready, true);
@@ -64,6 +73,9 @@ test('Testnet payment gateway fails closed until every isolated gate and credent
     NEXT_PUBLIC_PI_LINK_INSPECTION_APP_KEY: 'foresight-paths-mainnet',
   });
   assert.equal(mismatch.ready, false);
+
+  const directWithoutApproval = getLinkInspectionPaymentGateway({ ...base, PI_DIRECT_TESTNET_ENABLED: 'false' });
+  assert.equal(directWithoutApproval.ready, false);
 
   const noTestnetSecret = getLinkInspectionPaymentGateway({
     ...base,
@@ -100,4 +112,12 @@ test('payment validator accepts only the selected Pi network and product metadat
   };
   assert.equal(validateLinkInspectionPayment(payment, 'pi-user-testnet', wallet, payment.identifier, 'Pi Testnet', product).ok, true);
   assert.equal(validateLinkInspectionPayment(payment, 'pi-user-testnet', wallet, payment.identifier, 'Pi Network', product).ok, false);
+});
+
+
+test('Pi SDK initialization follows the public Sandbox setting instead of forcing Mainnet mode', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../lib/pi-sdk-client.ts', import.meta.url), 'utf8');
+  assert.match(source, /process\.env\.NEXT_PUBLIC_PI_SANDBOX_MODE === 'true'/);
+  assert.match(source, /window\.Pi\.init\(\{ version: '2\.0', sandbox \}\)/);
 });
