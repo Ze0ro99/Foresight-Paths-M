@@ -15,7 +15,7 @@ function reply(body: unknown, status = 200, headers?: HeadersInit) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private', ...headers } });
 }
 
-function getSupabaseConfig(env: Record<string, string | undefined>) {
+function getSupabaseConfig(env: NodeJS.ProcessEnv) {
   const base = getSupabaseServerUrl(env);
   const key = getSupabaseServerKey(env);
   const keyKind = getSupabaseServerKeyKind(key);
