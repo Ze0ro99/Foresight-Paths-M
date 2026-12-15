@@ -330,6 +330,19 @@ export interface ScenarioStageStep {
   timeframe: string;
 }
 
+export interface GlobalSignalSourceEvidence {
+  provider: string;
+  recordId: string;
+  /** Source-supplied timestamp; not necessarily the wall-clock time the item was published. */
+  sourceTimestamp: string | null;
+  /** Event occurrence time, included only when distinct from the source timestamp. */
+  eventTimestamp: string | null;
+  /** Time this feed snapshot recorded the observation, included only when distinct. */
+  observedAt: string | null;
+  /** Validated HTTPS URL to the original provider record. */
+  url: string | null;
+}
+
 export interface FullScenarioDossier {
   kind: 'event' | 'forecast' | 'global_signal' | 'encrypted_node';
   id: string;
@@ -354,6 +367,7 @@ export interface FullScenarioDossier {
   filmScene: FilmSceneBeat;
   sourceEvent?: LiveEvent;
   sourceForecast?: ForecastBranch;
+  sourceEvidence?: GlobalSignalSourceEvidence;
 }
 
 export interface GematriaResult {
