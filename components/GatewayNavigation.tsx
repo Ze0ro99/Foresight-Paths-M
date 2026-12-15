@@ -155,7 +155,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
         {GATEWAYS.map(({ id, href, icon: Icon, label }, index) => {
           const active =
             href === '/'
-              ? pathname === '/'
+              ? pathname === '/' && activeHash === 'global-intelligence'
               : href.startsWith('/#')
                 ? pathname === '/' && activeHash === href.split('#')[1]
                 : pathname === href || pathname.startsWith(href + '/');
