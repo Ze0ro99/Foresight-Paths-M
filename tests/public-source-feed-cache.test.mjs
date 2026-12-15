@@ -10,7 +10,7 @@ test('public news responses are CDN cached only when a usable feed is available'
   assert.match(route, /const cacheable = status === 200/);
   assert.match(route, /\.status !== 'unavailable'/);
   assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180'/);
-  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'/);
+  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180'/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
   assert.match(route, /return jsonResponse\(normalized, 200\)/);
 });
@@ -20,7 +20,7 @@ test('global-sense caches only successful or partial public observations', async
   assert.match(route, /const responseStatus = status === 'unavailable' \? 503 : 200/);
   assert.match(route, /const cacheHeaders(?:: Record<string, string>)? = responseStatus === 200/);
   assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'/);
-  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'/);
+  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180'/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
   assert.match(route, /headers: cacheHeaders/);
   assert.match(route, /status: responseStatus/);
