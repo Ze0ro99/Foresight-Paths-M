@@ -165,7 +165,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) {
-      throw new Error(typeof data.error === 'string' ? data.error.slice(0, 240) : copy.paymentFailed);
+      throw new Error(typeof data.error === 'string' ? data.error.slice(0, 240) : copy.inspectFailed);
     }
     return data;
   };
@@ -211,7 +211,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
               ? 'تم اعتماد طلب الدفع خادمياً. أكمل التأكيد في محفظة Pi.'
               : 'Payment approved by the server. Confirm it in Pi Wallet.');
           } catch (error) {
-            finish(() => reject(error instanceof Error ? error : new Error(copy.paymentFailed)));
+            finish(() => reject(error instanceof Error ? error : new Error(copy.inspectFailed)));
           }
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
@@ -228,7 +228,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         onCancel: () => finish(() => reject(new Error(
           locale === 'ar' ? 'تم إلغاء الدفع؛ لم يتم تنفيذ الفحص.' : 'Payment cancelled; no inspection was performed.'
         ))),
-        onError: () => finish(() => reject(new Error(copy.paymentFailed))),
+        onError: () => finish(() => reject(new Error(copy.inspectFailed))),
       });
     });
   };
@@ -317,7 +317,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       });
       const creditsPayload = await creditsResponse.json().catch(() => ({}));
       if (!creditsResponse.ok || creditsPayload.ok !== true) {
-        throw new Error(typeof creditsPayload.error === 'string' ? creditsPayload.error : copy.paymentFailed);
+        throw new Error(typeof creditsPayload.error === 'string' ? creditsPayload.error : copy.inspectFailed);
       }
       const availableCredits = Array.isArray(creditsPayload.credits) ? creditsPayload.credits : [];
       const existingCredit = availableCredits.find((credit: { paymentId?: unknown }) =>
