@@ -18,8 +18,9 @@ test('target validation happens before Pi checkout and makes no HTTP request to 
   const panel = read('components/LinkScannerPanel.tsx');
   const preflight = panel.indexOf("fetch('/api/links/preflight'");
   const creditLookup = panel.indexOf("fetch('/api/pi/services/link-inspection/credits'");
-  const paymentStart = panel.indexOf('window.Pi!.createPayment');
+  const paymentStart = panel.indexOf('await startPaidInspection(accessToken, requestId)');
   assert.ok(preflight >= 0 && creditLookup > preflight && paymentStart > creditLookup);
+  assert.match(panel, /window\.Pi!\.createPayment/);
   const route = read('app/api/links/preflight/route.ts');
   assert.match(route, /validatePublicUrlTarget/);
   assert.doesNotMatch(route, /inspectPublicUrl\(/);
