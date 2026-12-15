@@ -19,6 +19,9 @@ test('release notice is versioned, honest about community scope, and shown on sh
   assert.match(source, /لا يضيف هذا الإعلان أيامًا/);
   assert.match(source, /community and chat features remain planned/);
   assert.doesNotMatch(source, /3 days have been added|أضفنا 3 أيام|3 jours ont été ajoutés/);
+  assert.match(source, /Foresight Paths 2\.0\.30/);
+  assert.match(source, /auxiliary EMSC seismic feed/);
+  assert.match(source, /6-hour, 24-hour and 7-day analytics/);
   assert.match(source, /100 read-only simulation runs/);
   assert.match(source, /PFO\/PFOs are internal application points/);
   assert.match(source, /not proof of causality or network traffic/);
