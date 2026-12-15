@@ -72,7 +72,7 @@ test('Pi public address is masked by default and offers explicit show, hide, and
   assert.match(view, /const \[showWalletAddress, setShowWalletAddress\] = useState\(false\)/);
   assert.match(view, /piWalletAddress\.slice\(0, 8\)/);
   assert.match(view, /setShowWalletAddress\(\(visible\) => !visible\)/);
-  assert.match(view, /navigator\.clipboard\?\.writeText\(piWalletAddress\)/);
+  assert.match(view, /await navigator\\.clipboard\\.writeText\\(piWalletAddress\\)/);
   assert.match(view, /copy\.copyAddress/);
   assert.match(view, /copy\.addressCopied/);
   assert.match(view, /copy\.addressCopyError/);
