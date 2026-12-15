@@ -13,8 +13,10 @@ type PiAuth = { accessToken: string; user?: { username?: string; uid?: string } 
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
 const LINK_INSPECTION_AMOUNT_PI = 0.00005;
 const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
+const LINK_INSPECTION_NETWORK = process.env.NEXT_PUBLIC_PI_NETWORK || 'Pi Network';
 const LINK_INSPECTION_METADATA = {
-  app: 'foresight-paths-mainnet',
+  app: process.env.NEXT_PUBLIC_PI_LINK_INSPECTION_APP_KEY ||
+    (LINK_INSPECTION_NETWORK === 'Pi Testnet' ? 'foresight-paths-testnet' : 'foresight-paths-mainnet'),
   productKey: 'link-inspection',
   serviceKey: 'link-inspection',
   schemaVersion: 1,
