@@ -590,7 +590,11 @@ export function normalizeSourceEvidenceUrl(value: unknown): string | null {
   try {
     const parsed = new URL(value.trim());
     const hostname = parsed.hostname.toLowerCase();
-    const isIpv4Literal = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname);
+    const ipParts = hostname.split('.');
+    const isIpv4Literal = ipParts.length === 4 && ipParts.every((part) => {
+      const value = Number(part);
+      return part.length > 0 && Number.isInteger(value) && value >= 0 && value <= 255;
+    });
     if (
       parsed.protocol !== 'https:' ||
       !hostname ||
