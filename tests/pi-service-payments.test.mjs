@@ -70,6 +70,30 @@ test('service payment readiness does not require Premium entitlement-ledger flag
   assert.equal(gateway.config.entitlementLedgerEnabled, false);
 });
 
+test('rejects a Pi payment DTO whose identifier differs from the requested payment', () => {
+  assert.equal(validateLinkInspectionPayment(payment, 'pi-user-link-123', wallet, 'different-payment-123').ok, false);
+});
+
+test('service payment readiness does not depend on Premium entitlement-ledger switches', () => {
+  const gateway = getLinkInspectionPaymentGateway({
+    PI_NETWORK: 'Pi Network',
+    PI_SANDBOX_MODE: 'false',
+    NEXT_PUBLIC_PI_SANDBOX_MODE: 'false',
+    PI_MAINNET_APP_ENABLED: 'true',
+    PI_APP_SESSION_SECRET: 's'.repeat(40),
+    PI_APP_VALIDATION_KEY: 'test-validation-key',
+    PI_MAINNET_PAYMENTS_ENABLED: 'true',
+    PI_MAINNET_PAYMENTS_APPROVED: 'true',
+    PI_API_KEY: 'pi-test-api-key',
+    PI_APP_WALLET_ADDRESS: wallet,
+    SUPABASE_URL: env.SUPABASE_URL,
+    SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY,
+  });
+  assert.equal(gateway.ready, true);
+  assert.equal(gateway.config.configured, false);
+  assert.equal(gateway.config.entitlementLedgerEnabled, false);
+});
+
 test('reads an approved one-time service payment only for its owner and exact product', async () => {
   let requestedUrl = '';
   const intent = await readPiServicePaymentIntent({
