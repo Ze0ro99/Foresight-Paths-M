@@ -4,6 +4,7 @@ import {
   getLinkInspectionPaymentGateway,
   getLinkInspectionRuntimeConfig,
   validateLinkInspectionPayment,
+  isLinkInspectionPaymentEnabled,
 } from '../lib/pi-service-payments.mjs';
 
 const wallet = 'G' + 'T'.repeat(55);
@@ -52,6 +53,11 @@ test('Testnet payment gateway fails closed until every isolated gate and credent
   assert.equal(ready.network, 'Pi Testnet');
   assert.equal(ready.config.apiKey, 'testnet-platform-key');
   assert.equal(ready.config.network, 'Pi Testnet');
+
+  // Pausing new sales must not disable reconciliation of an already-approved Testnet payment.
+  const salesPaused = getLinkInspectionPaymentGateway({ ...base, PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'false' });
+  assert.equal(salesPaused.ready, true);
+  assert.equal(isLinkInspectionPaymentEnabled({ ...base, PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'false' }), false);
 
   const mismatch = getLinkInspectionPaymentGateway({
     ...base,
