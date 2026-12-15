@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildMapIntelligenceSnapshot,
+  formatMapFeedAge,
   MAP_SIGNAL_FRESHNESS_BUDGET_MS,
 } from '../lib/map-intelligence-workbench.mjs';
 
@@ -136,4 +137,31 @@ test('map desk refreshes freshness clock without polling when hidden', () => {
   assert.match(componentSource, /document\.addEventListener\('visibilitychange'/);
   assert.match(componentSource, /window\.addEventListener\('focus'/);
   assert.match(componentSource, /now: clockNow/);
+});
+
+
+test('map feed check age is localized and rejects missing or invalid ages', () => {
+  assert.equal(formatMapFeedAge(45, 'en-US'), '45 seconds ago');
+  assert.equal(formatMapFeedAge(120, 'en-US'), '2 minutes ago');
+  assert.equal(formatMapFeedAge(7200, 'en-US'), '2 hours ago');
+  assert.equal(formatMapFeedAge(172800, 'en-US'), '2 days ago');
+  assert.equal(formatMapFeedAge(Number.NaN, 'en-US'), null);
+  assert.equal(formatMapFeedAge(-1, 'en-US'), null);
+  assert.match(formatMapFeedAge(120, 'ar-JO'), /قبل/);
+});
+
+test('map desk displays the feed-check age and names unknown source state explicitly in every locale', () => {
+  for (const text of [
+    'عمر آخر فحص للمصادر',
+    'Age of source check',
+    'Âge du dernier contrôle des sources',
+    'Usia pemeriksaan sumber',
+    'Thời gian từ lần kiểm tra nguồn',
+  ]) assert.ok(componentSource.includes(text), 'missing source-age locale: ' + text);
+  for (const text of ['غير معروف', 'Unknown', 'Inconnu', 'Tidak diketahui', 'Không xác định']) {
+    assert.ok(componentSource.includes(text), 'missing unknown-state locale: ' + text);
+  }
+  assert.match(componentSource, /formatMapFeedAge/);
+  assert.match(componentSource, /snapshot\.ageSeconds/);
+  assert.match(componentSource, /return copy\.sourceUnknown/);
 });

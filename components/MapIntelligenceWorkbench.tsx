@@ -19,6 +19,7 @@ type Props = {
 const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; observations: string; forecasts: string; risk: string;
   fresh: string; stale: string; cached: string; unavailable: string; refreshed: string; poll: string;
+  feedAge: string; ageUnavailable: string; sourceUnknown: string;
   emptySignals: string; emptyForecasts: string; source: string; observed: string; severity: string;
   horizon: string; modelWeight: string; complement: string; disclaimer: string;
   categories: Record<string, string>; sources: Record<string, string>;
@@ -30,6 +31,7 @@ const COPY: Record<AppLocale, {
     observations: 'Observations', forecasts: 'Forecasts', risk: 'Risk families',
     fresh: 'Fresh feed response', stale: 'Feed response is stale', cached: 'Cached observation (not live)', unavailable: 'No successful refresh recorded',
     refreshed: 'Last fetch (UTC)', poll: 'Refresh target: 90 seconds · upstream timing varies',
+    feedAge: 'Age of source check', ageUnavailable: 'Age unavailable', sourceUnknown: 'Unknown',
     emptySignals: 'No valid geolocated observations are available from the connected feeds.',
     emptyForecasts: 'No scenario branches are available for the current source set.',
     source: 'Source', observed: 'Observed', severity: 'Source severity',
@@ -47,6 +49,7 @@ const COPY: Record<AppLocale, {
     observations: 'الرصد', forecasts: 'التنبؤات', risk: 'عائلات المخاطر',
     fresh: 'استجابة المصادر حديثة', stale: 'استجابة المصادر قديمة', cached: 'بيانات مخزنة (ليست مباشرة)', unavailable: 'لا يوجد تحديث ناجح مسجل',
     refreshed: 'آخر جلب (UTC)', poll: 'التحديث المستهدف: 90 ثانية · توقيت المصادر يختلف',
+    feedAge: 'عمر آخر فحص للمصادر', ageUnavailable: 'العمر غير متاح', sourceUnknown: 'غير معروف',
     emptySignals: 'لا توجد حاليًا ملاحظات جغرافية صالحة من المصادر المتصلة.',
     emptyForecasts: 'لا توجد فروع سيناريوهات لمجموعة المصادر الحالية.',
     source: 'المصدر', observed: 'وقت الرصد', severity: 'شدة المصدر',
@@ -64,6 +67,7 @@ const COPY: Record<AppLocale, {
     observations: 'Observations', forecasts: 'Prévisions', risk: 'Familles de risques',
     fresh: 'Flux récent', stale: 'Flux obsolète', cached: 'Observation en cache (non directe)', unavailable: 'Aucune actualisation réussie',
     refreshed: 'Dernière lecture (UTC)', poll: 'Actualisation cible : 90 s · délais amont variables',
+    feedAge: 'Âge du dernier contrôle des sources', ageUnavailable: 'Âge indisponible', sourceUnknown: 'Inconnu',
     emptySignals: 'Aucune observation géolocalisée valide provenant des flux connectés.',
     emptyForecasts: 'Aucun scénario disponible pour les sources actuelles.',
     source: 'Source', observed: 'Observé', severity: 'Gravité source',
@@ -81,6 +85,7 @@ const COPY: Record<AppLocale, {
     observations: 'Observasi', forecasts: 'Prakiraan', risk: 'Kelompok risiko',
     fresh: 'Umpan terbaru', stale: 'Umpan kedaluwarsa', cached: 'Observasi cache (bukan langsung)', unavailable: 'Belum ada pembaruan berhasil',
     refreshed: 'Pengambilan terakhir (UTC)', poll: 'Target pembaruan: 90 detik · waktu sumber bervariasi',
+    feedAge: 'Usia pemeriksaan sumber', ageUnavailable: 'Usia tidak tersedia', sourceUnknown: 'Tidak diketahui',
     emptySignals: 'Tidak ada observasi berkoordinat valid dari umpan yang terhubung.',
     emptyForecasts: 'Tidak ada cabang skenario untuk kumpulan sumber saat ini.',
     source: 'Sumber', observed: 'Diamati', severity: 'Tingkat sumber',
@@ -98,6 +103,7 @@ const COPY: Record<AppLocale, {
     observations: 'Quan sát', forecasts: 'Dự báo', risk: 'Nhóm rủi ro',
     fresh: 'Nguồn dữ liệu mới', stale: 'Nguồn dữ liệu đã cũ', cached: 'Quan sát đã lưu đệm (không trực tiếp)', unavailable: 'Chưa ghi nhận lần cập nhật thành công',
     refreshed: 'Lần lấy dữ liệu cuối (UTC)', poll: 'Mục tiêu làm mới: 90 giây · thời gian nguồn thay đổi',
+    feedAge: 'Thời gian từ lần kiểm tra nguồn', ageUnavailable: 'Không có thông tin tuổi', sourceUnknown: 'Không xác định',
     emptySignals: 'Không có quan sát địa lý hợp lệ từ các nguồn đã kết nối.',
     emptyForecasts: 'Không có nhánh kịch bản cho tập nguồn hiện tại.',
     source: 'Nguồn', observed: 'Thời điểm quan sát', severity: 'Mức độ từ nguồn',
@@ -137,7 +143,7 @@ function sourceStateLabel(value: string, copy: typeof COPY[AppLocale]) {
   if (value === 'ok') return copy.connected;
   if (value === 'cached') return copy.cached;
   if (value === 'unavailable') return copy.unavailable;
-  return '—';
+  return copy.sourceUnknown;
 }
 
 export default function MapIntelligenceWorkbench({
@@ -172,6 +178,9 @@ export default function MapIntelligenceWorkbench({
     : snapshot.freshness === 'stale'
       ? copy.stale
       : copy.unavailable;
+  const feedAgeLabel = snapshot.ageSeconds === null
+    ? copy.ageUnavailable
+    : formatMapFeedAge(snapshot.ageSeconds, locale === 'ar' ? 'ar-JO' : locale);
   const freshnessTone = snapshot.freshness === 'fresh'
     ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100'
     : snapshot.freshness === 'stale'
@@ -191,9 +200,13 @@ export default function MapIntelligenceWorkbench({
             <span className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             {freshnessText}
           </span>
-          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-300">
-            <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-            {snapshot.lastSenseUtc ? dateLabel(snapshot.lastSenseUtc, locale) : '—'}
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-300"
+            aria-label={`${copy.refreshed}: ${snapshot.lastSenseUtc ? dateLabel(snapshot.lastSenseUtc, locale) : copy.ageUnavailable}; ${copy.feedAge}: ${feedAgeLabel}`}>
+            <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate">{snapshot.lastSenseUtc ? `${dateLabel(snapshot.lastSenseUtc, locale)} UTC` : copy.ageUnavailable}</span>
+              <span className="text-[9px] text-slate-400">{copy.feedAge}: {feedAgeLabel}</span>
+            </span>
           </span>
         </div>
       </header>
