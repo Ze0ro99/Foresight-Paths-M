@@ -28,7 +28,7 @@ const COPY: Record<AppLocale, {
   en: {
     title: 'Foresight Paths 2.0.29 is live',
     duration: '72-hour announcement',
-    intro: 'The Mainnet global situation room now uses a dark vector basemap, clearer clustered observations and selected-event emphasis, with map-safe visual links between related events.',
+    intro: 'The Mainnet global situation room now uses a dark vector basemap, clearer clustered observations and selected-event emphasis, with map-safe visual links between related events; community and chat features remain planned.',
     notice: 'Subscription notice: this announcement does not add Premium days or change payment history. Any approved adjustment will appear in the expiry date after it is applied.',
     map: 'Relationship paths are visual links only—not proof of causality or network traffic. Source attribution and the classic-map fallback remain available.',
     agents: 'Agents: 8 read-only research-agent templates for subscribers, up to 100 read-only simulation runs per 24-hour account window, and 50 saved agent profiles.',
