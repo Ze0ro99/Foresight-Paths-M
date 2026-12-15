@@ -23,7 +23,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activityNote: 'Current record timestamps are grouped into six UTC windows. This is not a complete historical series or an incident rate.',
     source: 'Signals by source', category: 'Signals by domain', count: 'records', noData: 'No records in the current snapshot.',
     integrity: 'Source record integrity', timestampCoverage: 'Timestamp completeness', coordinateCoverage: 'Coordinate completeness', sourceFamilies: 'Recognized source families', fresh24h: 'Signals timestamped within 24h', integrityNote: 'Completeness checks describe fields and timestamps in the current snapshot, not source credibility or worldwide coverage.',
-    gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Seismic', hazards: 'Natural hazards', cyber: 'Cyber / infrastructure', maritime: 'Maritime',
+    gdacs: 'GDACS', usgs: 'USGS', emsc: 'EMSC', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'Seismic', hazards: 'Natural hazards', cyber: 'Cyber / infrastructure', maritime: 'Maritime',
     sourceNote: 'Currently available signals by provider; this is not a measure of global coverage or source reliability.',
     categoryNote: 'Source-provided categories; update frequency and coverage may differ across domains.',
   },
