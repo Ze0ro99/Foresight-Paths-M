@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
-import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
+import { buildMapIntelligenceSnapshot, formatMapFeedAge } from '@/lib/map-intelligence-workbench.mjs';
 
 type DeskTab = 'observations' | 'forecasts' | 'risk';
 type Props = {
