@@ -130,6 +130,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
 
 const SOURCES = [
   { id: 'USGS_Seismic', statusKey: 'usgs', label: 'USGS' },
+  { id: 'EMSC_Seismic', statusKey: 'emsc', label: 'EMSC' },
   { id: 'NASA_EONET', statusKey: 'nasaEonet', label: 'NASA EONET' },
   { id: 'GDACS', statusKey: 'gdacs', label: 'GDACS' },
   { id: 'OSINT_Relay', statusKey: 'osint', label: 'OSINT relay' },
@@ -216,7 +217,7 @@ export default function MapCommandPanels({
           <section className="border-b border-white/[0.08] px-3.5 py-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">{copy.coverage}</h3>
-              <span className="text-[9px] text-slate-500">{copy.responding}: {SOURCES.filter((row) => sourceStatus?.[row.statusKey] === 'ok').length}/4</span>
+              <span className="text-[9px] text-slate-500">{copy.responding}: {SOURCES.filter((row) => sourceStatus?.[row.statusKey] === 'ok').length}/5</span>
             </div>
             <div className="space-y-2">
               {SOURCES.map((row) => {
@@ -226,7 +227,9 @@ export default function MapCommandPanels({
                   <div key={row.id} className="flex items-center justify-between gap-2 text-[10px]">
                     <span className="flex min-w-0 items-center gap-2 text-slate-300">
                       <span className={'h-1.5 w-1.5 shrink-0 rounded-full ' + statusTone(status)} aria-hidden="true" />
-                      <span className="truncate">{row.label}</span>
+                      <span className="truncate">{row.id === 'EMSC_Seismic'
+                        ? (locale === 'ar' ? 'EMSC · مصدر مساعد' : locale === 'fr' ? 'EMSC · auxiliaire' : locale === 'id' ? 'EMSC · katalog bantu' : locale === 'vi' ? 'EMSC · danh mục phụ' : 'EMSC · auxiliary')
+                        : row.label}</span>
                     </span>
                     <span className="shrink-0 font-mono tabular-nums text-slate-400">{count} · {statusLabel(status, copy)}</span>
                   </div>

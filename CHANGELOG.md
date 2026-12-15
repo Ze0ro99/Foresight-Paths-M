@@ -1,3 +1,25 @@
+## [2.0.30] — 2026-12-15
+
+### Added
+- Add an interactive intelligence HUD over the Mainnet MapLibre map, showing live snapshot counts, source health, and recent geolocated observations with click-through to the event inspector.
+- Add the auxiliary EMSC SeismicPortal FDSN feed with exact-host allow-listing, 2.5-second request timeout, 1 MB response bound, coordinate/time/magnitude validation, and conservative duplicate suppression against USGS.
+- Add 6-hour, 24-hour and 7-day interactive analytics windows, with clickable time buckets and source/category distributions linked to the map inspector.
+- Organize the nine specialist portals into Intelligence & Analysis, Security & Defense, Wallet & Economy, and Operations & Community, and show feature maturity separately from deployment availability.
+
+### Improved
+- Add EMSC to the neural source graph, animated signal filaments, source-mix indicators, Obsidian Canvas telemetry and map source-coverage panels.
+- Preserve source evidence classifications separately from symbolic Pi/Gematria overlays.
+- Keep the EMSC catalogue marked auxiliary rather than independent corroboration; suppress likely duplicate earthquake observations against USGS.
+
+### Research and safety
+- Document SpiderFoot as optional, passive defensive OSINT for authorized scope only; it is not a natural-disaster feed and is not deployed or run by this release.
+- Document Firecrawl as optional, budget-bounded research discovery rather than a live map polling dependency. NASA FIRMS remains optional until its free MAP_KEY is supplied.
+- Global coverage remains partial and source-dependent. Publisher/RSS/GDELT stories without verified coordinates are not plotted at guessed locations. Scenario weights remain heuristic, not calibrated forecasts.
+
+### Validation and financial scope
+- Verify exact-head Mainnet CI, 861 unit tests, TypeScript, Hermes validator, Supabase Edge Functions, production build, OpenNext artifacts, isolated Cloudflare Preview, and staged Vercel/Cloudflare Primary/Backup deployments.
+- No Supabase schema/data, Pi payments, subscriptions, entitlements, wallet signing, A2U, outgoing transfers, PFO/PFOs settlement or issuance, x402 settlement, or smart-contract execution changed.
+
 ## [2.0.29] — 2026-12-15
 
 ### Improved

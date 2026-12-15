@@ -35,6 +35,13 @@ test('zone monitor reports observed counts and feed state rather than invented r
   assert.doesNotMatch(panels, /fear index|global fear score|risk score/i);
 });
 
+test('zone monitor includes EMSC as a fifth auxiliary source and counts unique plotted events', () => {
+  assert.match(panels, /id: 'EMSC_Seismic', statusKey: 'emsc'/);
+  assert.match(panels, /length}\/5/);
+  assert.match(panels, /EMSC · auxiliary/);
+  assert.match(panels, /EMSC · مصدر مساعد/);
+});
+
 test('selected signal inspector preserves source provenance and source-provided severity', () => {
   assert.match(panels, /selectedSignal\.source/);
   assert.match(panels, /selectedSignal\.severityLabel/);
