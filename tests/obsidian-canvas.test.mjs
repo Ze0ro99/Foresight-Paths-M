@@ -154,6 +154,15 @@ test('dynamic neural graph uses an interactive React Flow canvas without fabrica
 });
 
 
+test('neural source graph includes EMSC as an auxiliary catalogue with dedicated source note', () => {
+  const graph = graphSource;
+  assert.match(graph, /'usgs', 'emsc', 'nasaEonet'/);
+  assert.match(graph, /emsc: \{ ar:/);
+  assert.match(graph, /not independent confirmation/);
+  assert.match(graph, /index < 5/);
+  assert.match(graph, /\[0, 1, 2, 3, 4\]/);
+});
+
 test('expanded multi-publisher RSS providers contribute to Observatory news source coverage', () => {
   assert.deepEqual(Array.from(mapper.OBSERVATORY_NEWS_SOURCE_DOMAINS), ['gdeltproject.org', 'bbc.co.uk', 'bbc.com', 'aljazeera.com', 'dw.com', 'theguardian.com', 'npr.org', 'france24.com']);
   for (const alias of ['multi-publisher rss fallback', 'al jazeera', 'deutsche welle', 'the guardian', 'npr', 'france 24']) assert.ok(Array.from(mapper.OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES).includes(alias), 'missing alias ' + alias);
