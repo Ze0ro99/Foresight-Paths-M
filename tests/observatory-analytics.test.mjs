@@ -54,10 +54,10 @@ test('activity timeline handles exact end boundary and invalid options safely', 
 
 test('source mix returns stable provider ordering and ignores unknown providers', () => {
   const result = buildObservatorySourceMix([
-    { source: 'GDACS' }, { source: 'GDACS' }, { source: 'USGS_Seismic' }, { source: 'UNKNOWN' },
+    { source: 'GDACS' }, { source: 'GDACS' }, { source: 'USGS_Seismic' }, { source: 'EMSC_Seismic' }, { source: 'UNKNOWN' },
   ]);
   assert.deepEqual(result.map((entry) => [entry.key, entry.count]), [
-    ['GDACS', 2], ['USGS_Seismic', 1], ['NASA_EONET', 0], ['OSINT_Relay', 0],
+    ['GDACS', 2], ['USGS_Seismic', 1], ['EMSC_Seismic', 1], ['NASA_EONET', 0], ['OSINT_Relay', 0],
   ]);
 });
 
@@ -87,7 +87,7 @@ test('data quality summary measures timestamp and coordinate completeness withou
   assert.equal(summary.timestampCoveragePct, 50);
   assert.equal(summary.coordinateValidSignalCount, 2);
   assert.equal(summary.coordinateCompletenessPct, 50);
-  assert.equal(summary.recognizedSourceCount, 3);
+  assert.equal(summary.recognizedSourceCount, 4);
   assert.equal(summary.signalsWithin24h, 2);
 });
 
