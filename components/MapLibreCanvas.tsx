@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
+import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
 import type {
   AppLocale,
   ChokepointNode,
+  GeodesicArc,
   EncryptedMapNode,
   ForecastBranch,
   GlobalSensedSignal,
@@ -45,6 +47,7 @@ interface PointProperties {
   timestamp: string;
   url: string;
   selectedKind: string;
+  selected: boolean;
 }
 
 interface PointFeature {
@@ -53,10 +56,25 @@ interface PointFeature {
   properties: PointProperties;
 }
 
+type LineGeometry =
+  | { type: 'LineString'; coordinates: [number, number][] }
+  | { type: 'MultiLineString'; coordinates: [number, number][][] };
+
 interface LineFeature {
   type: 'Feature';
-  geometry: { type: 'LineString'; coordinates: [number, number][] };
-  properties: { id: string; name: string; status: string; capacityTbps: number };
+  geometry: LineGeometry;
+  properties: {
+    id: string;
+    layer: 'cable' | 'trajectory';
+    name: string;
+    status: string;
+    capacityTbps?: number;
+    highlighted?: boolean;
+    distanceKm?: number;
+    propagationSpeedKmPerHour?: number;
+    fromEventId?: string;
+    toEventId?: string;
+  };
 }
 
 interface FeatureCollection<TFeature> {
@@ -122,7 +140,9 @@ interface Props {
   locale: AppLocale;
   events: LiveEvent[];
   forecasts: ForecastBranch[];
+  geodesicArcs: GeodesicArc[];
   signals: GlobalSensedSignal[];
+  selectedItem: SelectedMapItem | null;
   encryptedNodes: EncryptedMapNode[];
   subseaCables: SubseaCableSpan[];
   chokepoints: ChokepointNode[];
@@ -193,7 +213,9 @@ export default function MapLibreCanvas({
   locale,
   events,
   forecasts,
+  geodesicArcs,
   signals,
+  selectedItem,
   encryptedNodes,
   subseaCables,
   chokepoints,
@@ -216,6 +238,7 @@ export default function MapLibreCanvas({
   const localeRef = useRef(locale);
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
   const linesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
+  const trajectoryLinesRef = useRef<FeatureCollection<LineFeature>>(emptyLineCollection());
   const satelliteImageryRef = useRef(showSatelliteImagery);
   const hasLoadedRef = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -242,7 +265,18 @@ export default function MapLibreCanvas({
       features.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
-        properties: { id, kind, title, detail, source, tier, timestamp, url, selectedKind },
+        properties: {
+          id,
+          kind,
+          title,
+          detail,
+          source,
+          tier,
+          timestamp,
+          url,
+          selectedKind,
+          selected: Boolean(selectedKind && selectedItem?.kind === selectedKind && selectedItem.id === id),
+        },
       });
     };
 
@@ -289,7 +323,7 @@ export default function MapLibreCanvas({
         signal.locationName + ' · ' + signal.severityLabel,
         signal.source,
         signal.epistemicTier,
-        signal.publishedAtIso,
+        signal.observedAtIso || signal.occurredAtIso || signal.publishedAtIso,
         signal.url || '',
         'global_signal',
       ));
@@ -351,6 +385,7 @@ export default function MapLibreCanvas({
     showInfrastructure,
     showSymbolic,
     filterMode,
+    selectedItem,
   ]);
 
   const lines = useMemo<FeatureCollection<LineFeature>>(() => ({
@@ -366,6 +401,7 @@ export default function MapLibreCanvas({
       },
       properties: {
         id: cable.id,
+        layer: 'cable' as const,
         name: cable.name,
         status: cable.status,
         capacityTbps: cable.capacityTbps,
@@ -373,14 +409,44 @@ export default function MapLibreCanvas({
     })) : [],
   }), [subseaCables, showInfrastructure]);
 
+  const trajectoryLines = useMemo<FeatureCollection<LineFeature>>(() => {
+    const features: LineFeature[] = [];
+    if (showEvents && (filterMode === 'all' || filterMode === 'events')) {
+      for (const arc of geodesicArcs) {
+        const segments = buildGreatCircleSegments(arc.fromCoords, arc.toCoords, 36) as [number, number][][];
+        if (!segments.length) continue;
+        const geometry: LineGeometry = segments.length === 1
+          ? { type: 'LineString', coordinates: segments[0] }
+          : { type: 'MultiLineString', coordinates: segments };
+        features.push({
+          type: 'Feature',
+          geometry,
+          properties: {
+            id: arc.id,
+            layer: 'trajectory',
+            name: 'Parent-to-child event relationship',
+            status: arc.highlighted ? 'selected' : 'observed',
+            highlighted: arc.highlighted,
+            distanceKm: arc.distanceKm,
+            propagationSpeedKmPerHour: arc.propagationSpeedKmPerHour,
+            fromEventId: arc.fromEventId,
+            toEventId: arc.toEventId,
+          },
+        });
+      }
+    }
+    return { type: 'FeatureCollection', features };
+  }, [geodesicArcs, showEvents, filterMode]);
+
   useEffect(() => {
     onSelectItemRef.current = onSelectItem;
     onUseClassicRef.current = onUseClassic;
     localeRef.current = locale;
     pointsRef.current = points;
     linesRef.current = lines;
+    trajectoryLinesRef.current = trajectoryLines;
     satelliteImageryRef.current = showSatelliteImagery;
-  }, [onSelectItem, onUseClassic, locale, points, lines, showSatelliteImagery]);
+  }, [onSelectItem, onUseClassic, locale, points, lines, trajectoryLines, showSatelliteImagery]);
 
   useEffect(() => {
     let disposed = false;
@@ -394,7 +460,7 @@ export default function MapLibreCanvas({
 
         map = new runtime.Map({
           container: containerRef.current,
-          style: 'https://tiles.openfreemap.org/styles/liberty',
+          style: 'https://tiles.openfreemap.org/styles/dark',
           center,
           zoom,
           minZoom: 1,
@@ -454,6 +520,37 @@ export default function MapLibreCanvas({
             },
           }, firstSymbolLayer);
 
+          map.addSource('fp-event-trajectories', {
+            type: 'geojson',
+            data: trajectoryLinesRef.current,
+          });
+          map.addLayer({
+            id: 'fp-event-trajectories-glow',
+            type: 'line',
+            source: 'fp-event-trajectories',
+            filter: ['==', ['get', 'layer'], 'trajectory'],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': ['case', ['boolean', ['get', 'highlighted'], false], '#FB7185', '#38BDF8'],
+              'line-width': ['case', ['boolean', ['get', 'highlighted'], false], 9, 6],
+              'line-blur': 3.5,
+              'line-opacity': ['case', ['boolean', ['get', 'highlighted'], false], 0.3, 0.18],
+            },
+          }, firstSymbolLayer);
+          map.addLayer({
+            id: 'fp-event-trajectories-core',
+            type: 'line',
+            source: 'fp-event-trajectories',
+            filter: ['==', ['get', 'layer'], 'trajectory'],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': ['case', ['boolean', ['get', 'highlighted'], false], '#FDA4AF', '#7DD3FC'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.9, 4, 1.6, 8, 2.5],
+              'line-dasharray': [2.4, 1.4],
+              'line-opacity': ['case', ['boolean', ['get', 'highlighted'], false], 0.92, 0.48],
+            },
+          }, firstSymbolLayer);
+
           map.addSource('fp-map-points', {
             type: 'geojson',
             data: pointsRef.current,
@@ -462,15 +559,27 @@ export default function MapLibreCanvas({
             clusterRadius: 46,
           });
           map.addLayer({
+            id: 'fp-map-clusters-glow',
+            type: 'circle',
+            source: 'fp-map-points',
+            filter: ['has', 'point_count'],
+            paint: {
+              'circle-color': ['step', ['get', 'point_count'], '#38BDF8', 25, '#A78BFA', 100, '#FB7185'],
+              'circle-radius': ['step', ['get', 'point_count'], 25, 32, 40],
+              'circle-blur': 2.2,
+              'circle-opacity': 0.2,
+            },
+          });
+          map.addLayer({
             id: 'fp-map-clusters',
             type: 'circle',
             source: 'fp-map-points',
             filter: ['has', 'point_count'],
             paint: {
               'circle-color': ['step', ['get', 'point_count'], '#2563EB', 25, '#7C3AED', 100, '#BE123C'],
-              'circle-radius': ['step', ['get', 'point_count'], 16, 25, 20, 100, 26],
-              'circle-stroke-color': '#E2E8F0',
-              'circle-stroke-width': 1.25,
+              'circle-radius': ['step', ['get', 'point_count'], 14, 25, 18, 100, 23],
+              'circle-stroke-color': '#BAE6FD',
+              'circle-stroke-width': 1.4,
               'circle-opacity': 0.9,
             },
           });
@@ -485,6 +594,33 @@ export default function MapLibreCanvas({
               'text-size': 11,
             },
             paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#172554', 'text-halo-width': 1 },
+          });
+          map.addLayer({
+            id: 'fp-map-points-glow',
+            type: 'circle',
+            source: 'fp-map-points',
+            filter: ['!', ['has', 'point_count']],
+            paint: {
+              'circle-color': [
+                'match',
+                ['get', 'kind'],
+                'verified', '#22D3EE',
+                'reported', '#F59E0B',
+                'event', '#FB7185',
+                'signal', '#FBBF24',
+                'forecast', '#C084FC',
+                'encrypted_node', '#A78BFA',
+                'chokepoint', '#F97316',
+                '#CBD5E1',
+              ],
+              'circle-radius': [
+                'case',
+                ['boolean', ['get', 'selected'], false], 17,
+                ['match', ['get', 'kind'], 'signal', 12, 'event', 12, 'chokepoint', 11, 9],
+              ],
+              'circle-blur': 2.1,
+              'circle-opacity': ['case', ['boolean', ['get', 'selected'], false], 0.38, 0.2],
+            },
           });
           map.addLayer({
             id: 'fp-map-points',
@@ -504,25 +640,47 @@ export default function MapLibreCanvas({
                 'chokepoint', '#F97316',
                 '#CBD5E1',
               ],
-              'circle-radius': ['match', ['get', 'kind'], 'verified', 7, 'reported', 7, 'chokepoint', 6, 5],
-              'circle-stroke-color': '#07070B',
-              'circle-stroke-width': 1.6,
-              'circle-opacity': 0.95,
+              'circle-radius': [
+                'case',
+                ['boolean', ['get', 'selected'], false], 7.5,
+                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 4.4],
+              ],
+              'circle-stroke-color': [
+                'case',
+                ['boolean', ['get', 'selected'], false],
+                '#FFFFFF',
+                '#07111F',
+              ],
+              'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 2.4, 1.45],
+              'circle-opacity': 0.98,
             },
           });
 
           map.addSource('fp-cable-lines', { type: 'geojson', data: linesRef.current });
           map.addLayer({
+            id: 'fp-cable-lines-glow',
+            type: 'line',
+            source: 'fp-cable-lines',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': ['match', ['get', 'status'], 'elevated_watch', '#F59E0B', '#22D3EE'],
+              'line-width': 5,
+              'line-blur': 2.4,
+              'line-opacity': 0.16,
+            },
+          }, firstSymbolLayer);
+          map.addLayer({
             id: 'fp-cable-lines',
             type: 'line',
             source: 'fp-cable-lines',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
-              'line-color': ['match', ['get', 'status'], 'elevated_watch', '#F59E0B', '#22D3EE'],
-              'line-width': 1.7,
-              'line-dasharray': [2, 2],
-              'line-opacity': 0.78,
+              'line-color': ['match', ['get', 'status'], 'elevated_watch', '#FBBF24', '#67E8F9'],
+              'line-width': 1.25,
+              'line-dasharray': [2, 1.6],
+              'line-opacity': 0.72,
             },
-          });
+          }, firstSymbolLayer);
 
           map.on('click', 'fp-map-clusters', (event) => {
             const feature = event.features?.[0];
@@ -542,6 +700,19 @@ export default function MapLibreCanvas({
                 }
               },
             );
+          });
+
+          map.on('click', 'fp-event-trajectories-core', (event) => {
+            const properties = event.features?.[0]?.properties;
+            const toEventId = String(properties?.toEventId || '');
+            if (toEventId) onSelectItemRef.current({ kind: 'event', id: toEventId });
+          });
+
+          map.on('mouseenter', 'fp-event-trajectories-core', () => {
+            if (map && containerRef.current) containerRef.current.style.cursor = 'pointer';
+          });
+          map.on('mouseleave', 'fp-event-trajectories-core', () => {
+            if (containerRef.current) containerRef.current.style.cursor = '';
           });
 
           map.on('click', 'fp-map-points', (event) => {
@@ -650,6 +821,10 @@ export default function MapLibreCanvas({
   }, [lines, status]);
 
   useEffect(() => {
+    mapRef.current?.getSource('fp-event-trajectories')?.setData(trajectoryLines);
+  }, [trajectoryLines, status]);
+
+  useEffect(() => {
     mapRef.current?.easeTo({ center, zoom, duration: 650 });
   }, [center, zoom]);
 
@@ -657,12 +832,12 @@ export default function MapLibreCanvas({
     ? (ar ? 'جارٍ تحميل محرك الخريطة...' : 'Loading vector map engine…')
     : status === 'error'
       ? (ar ? 'تعذر تحميل MapLibre أو إنشاء سياق WebGL.' : 'MapLibre could not load or initialize WebGL.')
-      : (ar ? 'خريطة متجهية تفاعلية' : 'Interactive vector basemap');
+      : (ar ? 'خريطة موقف عالمية داكنة وتفاعلية' : 'Dark interactive global situation map');
 
   return (
-    <div className="absolute inset-0 z-[1] overflow-hidden bg-[#0B1220]" dir="ltr">
+    <div data-testid="maplibre-situation-map" className="absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
       <div ref={containerRef} className="absolute inset-0 h-full w-full" aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'} />
-      <div className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,320px)] rounded-lg border border-white/15 bg-[#07131B]/90 px-3 py-2 text-[11px] text-slate-100 shadow-lg backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
         <div className="font-semibold">{statusText}</div>
         <div className="mt-1 text-[10px] text-slate-400">
           OpenFreeMap · OpenMapTiles · OpenStreetMap
@@ -708,13 +883,15 @@ export default function MapLibreCanvas({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-2 rounded-md border border-white/10 bg-[#07131B]/90 px-2.5 py-2 text-[9px] text-slate-200 shadow-lg backdrop-blur">
-        <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-cyan-300" />{ar ? 'مطابقة مصدرية' : 'Source match'}</span>
-        <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-amber-400" />{ar ? 'موقع مبلغ عنه' : 'Reported place'}</span>
-        <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-rose-400" />{ar ? 'حدث' : 'Event'}</span>
-        <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-violet-400" />{ar ? 'سيناريو' : 'Scenario'}</span>
-        <span className="inline-flex items-center gap-1"><i className="h-[2px] w-3 bg-cyan-300" />{ar ? 'حدود الدول' : 'Country borders'}</span>
-        <span className="inline-flex items-center gap-1"><i className="h-[2px] w-3 border-t border-dashed border-amber-300" />{ar ? 'حدود متنازع عليها' : 'Disputed boundaries'}</span>
+      <div aria-label={ar ? 'مفتاح طبقات الخريطة' : 'Map layer legend'} className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(94%,720px)] flex-wrap gap-x-3 gap-y-1.5 rounded-xl border border-white/10 bg-[#06101D]/90 px-3 py-2.5 text-[9px] text-slate-200 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#67E8F9]" />{ar ? 'مطابقة مصدرية' : 'Source match'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FBBF24]" />{ar ? 'موقع مبلغ عنه' : 'Reported place'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_#FB7185]" />{ar ? 'حدث مرصود' : 'Observed event'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-400 shadow-[0_0_8px_#C084FC]" />{ar ? 'فرع سيناريو' : 'Scenario branch'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 rounded bg-sky-300 shadow-[0_0_7px_#38BDF8]" />{ar ? 'ارتباط حدث (ليس سببية)' : 'Event relation (not causality)'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 border-t border-dashed border-amber-300" />{ar ? 'نقاط ربط كابل بحري' : 'Subsea cable endpoints'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 bg-cyan-300/70" />{ar ? 'حدود الدول' : 'Country borders'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 border-t border-dashed border-amber-300/70" />{ar ? 'حدود متنازع عليها' : 'Disputed boundaries'}</span>
       </div>
     </div>
   );
