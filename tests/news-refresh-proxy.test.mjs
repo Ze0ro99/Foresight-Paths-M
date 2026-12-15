@@ -99,13 +99,13 @@ test('transport failures use a stable error code and never expose raw upstream t
 
 test('API route reads public cached Supabase tables without invoking the refresh function', async () => {
   const route = await readFile(new URL('../app/api/news/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /rest\\/v1\\/news_items/);
-  assert.match(route, /rest\\/v1\\/source_registry/);
+  assert.ok(route.includes('/rest/v1/news_items'));
+  assert.ok(route.includes('/rest/v1/source_registry'));
   assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(route, /method: 'GET'/);
   assert.match(route, /NEWS_CACHE_TIMEOUT_MS/);
-  assert.match(route, /AbortSignal\\.timeout/);
-  assert.doesNotMatch(route, /functions\\/v1\\/news-refresh/);
+  assert.ok(route.includes('AbortSignal.timeout'));
+  assert.ok(!route.includes('/functions/v1/news-refresh'));
   assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
-  assert.doesNotMatch(route, /api\\.gdeltproject\\.org/);
+  assert.ok(!route.includes('api.gdeltproject.org'));
 });
