@@ -53,7 +53,7 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   const migration = read('supabase/migrations/20261215130000_pi_service_usage_payment_ledger.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 500\)/);
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
-  assert.match(migration, /txid text unique/);
+  assert.match(migration, /txid text unique/);\n  assert.doesNotMatch(migration, /references public\\.user_wallets/);\n  assert.doesNotMatch(migration, /insert into public\\.user_wallets/);
   assert.match(migration, /alter table public\.pi_service_payment_intents enable row level security/i);
   assert.match(migration, /revoke all on public\.pi_service_payment_intents from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant select on public\.pi_service_payment_intents to service_role/i);
@@ -68,6 +68,6 @@ test('the new service remains hard-disabled until an explicit deployment flag is
   const preflight = read('app/api/links/preflight/route.ts');
   const approve = read('app/api/pi/services/link-inspection/approve/route.ts');
   assert.match(envExample, /PI_LINK_INSPECTION_PAYMENTS_ENABLED=false/);
-  assert.match(preflight, /PI_LINK_INSPECTION_PAYMENTS_ENABLED !== 'true'/);
+  assert.doesNotMatch(preflight, /PI_LINK_INSPECTION_PAYMENTS_ENABLED/);
   assert.match(approve, /isLinkInspectionPaymentEnabled\(\)/);
 });
