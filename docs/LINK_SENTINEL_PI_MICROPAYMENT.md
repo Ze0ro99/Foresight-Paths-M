@@ -36,7 +36,7 @@ The Pi API key and Supabase privileged key remain server-side only. No browser s
 The feature is fail-closed. \`PI_LINK_INSPECTION_PAYMENTS_ENABLED\` must remain \`false\` until all of the following are complete:
 
 - Apply this additive migration to the isolated Testnet database first; run the Testnet Pi SDK approval/completion/credit-consumption flow using a distinct Testnet app registration and credentials.
-- **Current limitation:** this branch's payment validator and gateway readiness are Mainnet-specific (`network = Pi Network` and Mainnet payment approval flags). It does not yet provide a Testnet payment adapter. A separately configured Testnet adapter and isolated Testnet project/schema are required before the Testnet amount-acceptance test; do not enable this Mainnet flow on Testnet or weaken the network check.
+- **Testnet adapter status:** the branch now resolves a separate `Pi Testnet` runtime using Testnet-prefixed API, wallet, and Supabase credentials; it requires an independently registered Testnet app, matching client/server metadata app key, explicit Testnet enablement gates, and `network = Pi Testnet` verification. It never falls back to Mainnet credentials when `PI_NETWORK=Pi Testnet`. The isolated Testnet database schema must be provisioned and reviewed in the designated Testnet project/repository; no Testnet payment rows or credentials are stored in this Mainnet repository. The adapter remains fail-closed until all Testnet values and the Testnet ledger are present.
 - Verify the exact 500-stroop amount is accepted in the Testnet Pi Wallet and the payment DTO reports the expected network, owner, direction, amount, memo, metadata and recipient.
 - Test approval retry, completion retry, cancelled payment, wrong amount, wrong wallet, wrong Pi UID, Mainnet/Testnet mismatch, duplicate txid, concurrent use and replay of a consumed payment.
 - Confirm the Testnet scan starts only after completion, and that existing Premium entitlement/receipt paths remain unchanged.
@@ -52,3 +52,12 @@ No Mainnet payment flag, Pi app registration, wallet, service-role key, existing
 - \`POST /api/pi/services/link-inspection/complete\`: complete and read back Pi payment, then create the service credit.
 - \`GET /api/pi/services/link-inspection/credits\`: list only the authenticated Pioneer’s completed, unconsumed Link Sentinel credits.
 - \`POST /api/links/analyze\`: requires \`url\`, \`paymentId\` and a UUID \`requestId\`; consumes one credit before the target request.
+
+
+## Testnet runtime isolation
+
+For a Testnet deployment, use a distinct Pi Developer Portal registration with App Network set to Pi Testnet, its own Server API Key and app wallet, a distinct HTTPS App URL, and a dedicated Testnet Supabase project. Pi documents that an app's network is fixed at registration and recommends separate Mainnet and Testnet apps.
+
+Required Testnet variables are listed in `.env.example` with empty/false defaults. Set `PI_NETWORK=Pi Testnet`, `NEXT_PUBLIC_PI_NETWORK=Pi Testnet`, and `NEXT_PUBLIC_PI_SANDBOX_MODE=false` only in the isolated Testnet deployment. Keep `PI_TESTNET_LINK_INSPECTION_APP_KEY` and `NEXT_PUBLIC_PI_LINK_INSPECTION_APP_KEY` identical. The server requires `PI_TESTNET_APP_ENABLED`, `PI_TESTNET_PAYMENTS_ENABLED`, `PI_TESTNET_PAYMENTS_APPROVED`, and `PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED` to be explicitly true, plus valid Testnet API, wallet, and elevated Testnet Supabase credentials.
+
+The existing Mainnet migration under `supabase/migrations` intentionally remains Mainnet-only. Provision the equivalent Testnet-only schema in the designated Testnet project/repository before attempting a Testnet payment. Do not apply the Mainnet migration to a Testnet database, and do not apply a Testnet schema to Mainnet. This code change does not configure app registration, upload secrets, alter either database, or enable either payment flag.
