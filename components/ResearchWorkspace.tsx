@@ -162,7 +162,7 @@ export default function ResearchWorkspace() {
           fetchedAtUtc: string;
           coverageNote?: string;
           sourceStatus?: Record<string, string>;
-          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; osintCount?: number };
+          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
         if (!cancelled && Array.isArray(data.signals)) {
@@ -198,7 +198,7 @@ export default function ResearchWorkspace() {
           fetchedAtUtc: string;
           coverageNote?: string;
           sourceStatus?: Record<string, string>;
-          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; osintCount?: number };
+          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
         if (Array.isArray(data.signals)) {
@@ -844,7 +844,7 @@ export default function ResearchWorkspace() {
                 ? (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok' && senseSourceStatus?.emsc === 'ok'
                   ? 'تغطية المصادر: جميع المصادر المباشرة متاحة'
                   : 'تغطية المصادر: جزئية')
-                : (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok'
+                : (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok' && senseSourceStatus?.emsc === 'ok'
                   ? 'Source coverage: all connected live feeds available'
                   : 'Source coverage: partial')}
             </p>
