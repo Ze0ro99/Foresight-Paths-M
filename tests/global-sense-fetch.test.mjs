@@ -53,6 +53,23 @@ test('rejects non-HTTPS and non-allow-listed hosts before making a request', asy
   assert.equal(called, false);
 });
 
+test('allows the official EMSC SeismicPortal FDSN endpoint but rejects lookalike hosts', async () => {
+  let capturedUrl = '';
+  const result = await fetchBoundedJson(
+    'https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=2&minmagnitude=4.5',
+    {
+      fetchImpl: async (url) => {
+        capturedUrl = url;
+        return jsonResponse({ type: 'FeatureCollection', features: [] });
+      },
+    },
+  );
+  const lookalike = await fetchBoundedJson('https://seismicportal.eu.attacker.example/fdsnws/event/1/query');
+  assert.equal(result.ok, true);
+  assert.match(capturedUrl, /^https:\/\/www\.seismicportal\.eu\//);
+  assert.equal(lookalike.reason, 'host_not_allowed');
+});
+
 test('converts provider timeouts into a bounded source failure', async () => {
   const result = await fetchBoundedJson(
     'https://eonet.gsfc.nasa.gov/api/v3/events',
