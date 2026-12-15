@@ -33,7 +33,7 @@ test('scan endpoint requires and consumes one owner-scoped completed credit befo
   assert.ok(consume >= 0 && inspect > consume);
   assert.match(route, /paymentId/);
   assert.match(route, /requestId/);
-  assert.match(route, /if\(!isLinkInspectionPaymentEnabled\(\)\)/);
+  assert.doesNotMatch(route, /isLinkInspectionPaymentEnabled/);
 });
 
 test('server approval and completion independently validate exact Mainnet U2A payment details', () => {
@@ -45,7 +45,7 @@ test('server approval and completion independently validate exact Mainnet U2A pa
   assert.match(complete, /readPiServicePaymentIntent/);
   assert.match(complete, /developer_completed/);
   assert.match(complete, /transaction_verified/);
-  assert.match(complete, /transaction\.verified/);
+  assert.match(complete, /transaction\?\.verified/);
   assert.match(complete, /recordPiServicePaymentIntent/);
 });
 
@@ -53,7 +53,9 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   const migration = read('supabase/migrations/20261215130000_pi_service_usage_payment_ledger.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 500\)/);
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
-  assert.match(migration, /txid text unique/);\n  assert.doesNotMatch(migration, /references public\\.user_wallets/);\n  assert.doesNotMatch(migration, /insert into public\\.user_wallets/);
+  assert.match(migration, /txid text unique/);
+  assert.doesNotMatch(migration, /references public\\.user_wallets/);
+  assert.doesNotMatch(migration, /insert into public\\.user_wallets/);
   assert.match(migration, /alter table public\.pi_service_payment_intents enable row level security/i);
   assert.match(migration, /revoke all on public\.pi_service_payment_intents from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant select on public\.pi_service_payment_intents to service_role/i);
