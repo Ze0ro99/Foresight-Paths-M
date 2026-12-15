@@ -77,7 +77,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     alertEyebrow: 'مراقبة الإشارات', alertTitle: 'الإشارات الواردة', latestSignals: 'أحدث الملاحظات',
     selected: 'الاستخبارات المحددة', selectHint: 'اختر علامة على الخريطة أو إشارة لفحص المصدر والموقع وسياق الأدلة.',
     source: 'المصدر', emsc: 'EMSC SeismicPortal', category: 'عائلة الإشارة', observed: 'وقت الرصد (UTC)', location: 'الموقع',
-    sourceSeverity: 'شدة المصدر', evidenceTier: 'درجة الأدلة', reliability: 'تصنيف الموثوقية',
+    sourceSeverity: 'شدة المصدر', evidenceTier: 'درجة الدليل من المصدر', symbolicOverlay: 'الطبقة الرمزية المشتقة', reliability: 'تصنيف الموثوقية',
     horizon: 'أفق السيناريو', modelWeight: 'وزن النموذج', heuristic: 'استدلالي فقط · ليس احتمالًا معايرًا',
     trigger: 'شرط التفعيل', openSource: 'فتح سجل المصدر', noEvents: 'لا توجد أحداث لمساحة العمل في العرض الحالي.',
     noSignals: 'لا توجد ملاحظات صالحة من المصادر حتى الآن.', live: 'يستجيب', cached: 'مخزن مؤقتًا',
