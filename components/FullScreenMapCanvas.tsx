@@ -1281,6 +1281,8 @@ export default function FullScreenMapCanvas({
             locale={locale}
             events={events}
             forecasts={forecasts}
+            geodesicArcs={geodesicArcs}
+            selectedItem={selectedItem}
             signals={filteredSignals}
             encryptedNodes={ENCRYPTED_MAP_NODES}
             subseaCables={SUBSEA_CABLES}
