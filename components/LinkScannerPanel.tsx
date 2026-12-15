@@ -419,6 +419,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2.5">
         <span className="text-xs text-white/65">{locale === 'ar' ? 'رسوم فحص الرابط لكل استخدام' : 'Link inspection price per use'}</span>
         <strong className="text-sm font-bold tabular-nums text-violet-100">0.00005 Pi</strong>
+        <p className="basis-full text-[10px] leading-5 text-white/45">
+          {locale === 'ar'
+            ? 'كل دفعة تمنح محاولة فحص واحدة. إذا تعذر الوصول إلى الهدف بعد الدفع، فلا يُعاد الرصيد تلقائياً.'
+            : 'Each payment grants one inspection attempt. If the target becomes unavailable after payment, the credit is not automatically refunded.'}
+        </p>
       </div>
       <form onSubmit={inspect} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="application-url" className="sr-only">{copy.applicationUrl}</label>
