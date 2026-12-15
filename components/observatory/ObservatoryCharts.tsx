@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
-import type { AppLocale, GlobalSensedSignal, LiveEvent } from '@/lib/types';
+import { useMemo, useState } from 'react';
+import type { AppLocale, GlobalSensedSignal, LiveEvent, SelectedMapItem } from '@/lib/types';
 import { buildObservatoryActivityBuckets, buildObservatoryCategoryMix, buildObservatoryDataQualitySummary, buildObservatorySourceMix } from '@/lib/observatory-analytics.mjs';
 
-type Props = { locale: AppLocale; events: LiveEvent[]; signals: GlobalSensedSignal[] };
+type Props = { locale: AppLocale; events: LiveEvent[]; signals: GlobalSensedSignal[]; onSelectItem: (item: SelectedMapItem) => void };
 
 const COPY: Record<AppLocale, Record<string, string>> = {
   ar: {
@@ -66,28 +66,39 @@ function numberText(value: number, locale: AppLocale) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 }
 
-function DistributionBars({ rows, locale, countLabel, emptyLabel }: { rows: Array<{ key: string; label: string; count: number }>; locale: AppLocale; countLabel: string; emptyLabel: string }) {
+function DistributionBars({ rows, locale, countLabel, emptyLabel, onSelect, selectedKey }: { rows: Array<{ key: string; label: string; count: number }>; locale: AppLocale; countLabel: string; emptyLabel: string; onSelect: (key: string) => void; selectedKey: string | null }) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   if (total === 0) return <p className="py-5 text-center text-xs text-slate-500">{emptyLabel}</p>;
-  return <div className="mt-4 space-y-3">
+  return <div className="mt-4 space-y-2">
     {rows.map((row) => (
-      <div key={row.key}>
-        <div className="mb-1 flex items-center justify-between gap-3 text-xs">
+      <button
+        key={row.key}
+        type="button"
+        onClick={() => onSelect(row.key)}
+        aria-pressed={selectedKey === row.key}
+        className={`block w-full rounded-lg p-2 text-start transition focus-visible:outline-2 focus-visible:outline-cyan-300 ${selectedKey === row.key ? 'bg-cyan-300/10 ring-1 ring-cyan-200/35' : 'hover:bg-white/[0.04]'}`}
+      >
+        <span className="mb-1 flex items-center justify-between gap-3 text-xs">
           <span className="min-w-0 truncate font-medium text-slate-200">{row.label}</span>
           <span className="shrink-0 font-bold tabular-nums text-white">{numberText(row.count, locale)} <span className="font-normal text-slate-500">{countLabel}</span></span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-cyan-300 transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, row.count / max * 100))}%` }} />
-        </div>
-      </div>
+        </span>
+        <span className="block h-2 overflow-hidden rounded-full bg-white/10">
+          <span className="block h-full rounded-full bg-cyan-300 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(0, Math.min(100, row.count / max * 100))}%` }} />
+        </span>
+      </button>
     ))}
   </div>;
 }
 
-export default function ObservatoryCharts({ locale, events, signals }: Props) {
+export default function ObservatoryCharts({ locale, events, signals, onSelectItem }: Props) {
   const copy = COPY[locale] ?? COPY.en;
-  const buckets = useMemo(() => buildObservatoryActivityBuckets({ events, signals, windowHours: 24, bucketCount: 6 }), [events, signals]);
+  const [windowHours, setWindowHours] = useState<6 | 24 | 168>(24);
+  const [selectedSource, setSelectedSource] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const buckets = useMemo(() => buildObservatoryActivityBuckets({
+    events, signals, windowHours, bucketCount: windowHours === 168 ? 7 : 6,
+  }), [events, signals, windowHours]);
   const integrity = useMemo(() => buildObservatoryDataQualitySummary({ signals }), [signals]);
   const sources = useMemo(() => buildObservatorySourceMix(signals).map((item) => ({
     key: item.key, label: copy[SOURCE_LABEL[item.key] ?? item.key] ?? item.label, count: item.count,
@@ -103,6 +114,12 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
   const barWidth = 20;
   const formatHour = (iso: string) => new Intl.DateTimeFormat(locale, { hour: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(iso));
   const hasActivity = buckets.some((bucket) => bucket.workspaceEvents > 0 || bucket.externalSignals > 0);
+  const chooseSignal = (predicate: (signal: GlobalSensedSignal) => boolean) => {
+    const match = [...signals]
+      .filter(predicate)
+      .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))[0];
+    if (match) onSelectItem({ kind: 'global_signal', id: match.id });
+  };
 
   return (
     <section aria-label={copy.title} className="space-y-3">
@@ -133,6 +150,14 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5 xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h4 className="text-sm font-bold text-slate-100">{copy.activity}</h4><p className="mt-1 text-[11px] text-slate-400">{copy.activityNote}</p></div>
+            <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/20 p-1" role="group" aria-label={locale === 'ar' ? 'الفترة الزمنية للرسم' : 'Chart time range'}>
+              {([6, 24, 168] as const).map((hours) => (
+                <button key={hours} type="button" onClick={() => setWindowHours(hours)} aria-pressed={windowHours === hours}
+                  className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${windowHours === hours ? 'bg-cyan-300/15 text-cyan-100' : 'text-slate-400 hover:text-white'}`}>
+                  {hours === 168 ? '7D' : `${hours}H`}
+                </button>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-3 text-[10px] text-slate-300">
               <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-cyan-300" />{copy.events}</span>
               <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-violet-300" />{copy.signals}</span>
@@ -151,9 +176,31 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
                   const center = 42 + groupWidth * (index + 0.5);
                   const eventH = bucket.workspaceEvents / maximum * chartHeight;
                   const signalH = bucket.externalSignals / maximum * chartHeight;
-                  return <g key={bucket.startUtc}>
-                    <rect x={center - barWidth - 2} y={chartBottom - eventH} width={barWidth} height={eventH} rx="3" fill="#67E8F9" />
-                    <rect x={center + 2} y={chartBottom - signalH} width={barWidth} height={signalH} rx="3" fill="#C4B5FD" />
+                  const bucketSignal = [...signals]
+                    .filter((signal) => {
+                      const time = Date.parse(signal.observedAtIso || signal.occurredAtIso || signal.publishedAtIso);
+                      return Number.isFinite(time) && time >= Date.parse(bucket.startUtc) && time <= Date.parse(bucket.endUtc);
+                    })
+                    .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))[0];
+                  const bucketEvent = [...events]
+                    .filter((event) => {
+                      const time = Date.parse(event.timestamp);
+                      return Number.isFinite(time) && time >= Date.parse(bucket.startUtc) && time <= Date.parse(bucket.endUtc);
+                    })
+                    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
+                  const selectable = Boolean(bucketSignal || bucketEvent);
+                  const activateBucket = () => {
+                    if (bucketSignal) onSelectItem({ kind: 'global_signal', id: bucketSignal.id });
+                    else if (bucketEvent) onSelectItem({ kind: 'event', id: bucketEvent.id });
+                  };
+                  return <g key={bucket.startUtc} role="button" tabIndex={selectable ? 0 : -1}
+                    aria-label={locale === 'ar' ? `اختيار سجلات الفترة ${formatHour(bucket.startUtc)}` : `Select records in bucket ${formatHour(bucket.startUtc)} UTC`}
+                    aria-disabled={!selectable} onClick={activateBucket}
+                    onKeyDown={(event) => { if (selectable && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); activateBucket(); } }}
+                    className={selectable ? 'cursor-pointer outline-none focus-visible:opacity-75' : undefined}>
+                    <rect x={center - barWidth - 2} y={chartBottom - eventH} width={barWidth} height={Math.max(1, eventH)} rx="3" fill="#67E8F9" opacity={0.85} />
+                    <rect x={center + 2} y={chartBottom - signalH} width={barWidth} height={Math.max(1, signalH)} rx="3" fill="#C4B5FD" opacity={0.9} />
+                    {selectable && <rect x={center - barWidth - 5} y={chartTop} width={barWidth * 2 + 10} height={chartHeight + 25} rx="5" fill="transparent" stroke="#67E8F9" strokeOpacity="0.0" />}
                     <text x={center} y="164" textAnchor="middle" fill="#CBD5E1" fontSize="10">{formatHour(bucket.startUtc)}</text>
                   </g>;
                 })}
@@ -166,12 +213,12 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
           <h4 className="text-sm font-bold text-slate-100">{copy.source}</h4>
           <p className="mt-1 text-[11px] leading-5 text-slate-400">{copy.sourceNote}</p>
-          <DistributionBars rows={sources} locale={locale} countLabel={copy.count} emptyLabel={copy.noData} />
+          <DistributionBars rows={sources} locale={locale} countLabel={copy.count} emptyLabel={copy.noData} selectedKey={selectedSource} onSelect={(key) => { setSelectedSource(key); chooseSignal((signal) => signal.source === key); }} />
         </article>
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
           <h4 className="text-sm font-bold text-slate-100">{copy.category}</h4>
           <p className="mt-1 text-[11px] leading-5 text-slate-400">{copy.categoryNote}</p>
-          <DistributionBars rows={categories} locale={locale} countLabel={copy.count} emptyLabel={copy.noData} />
+          <DistributionBars rows={categories} locale={locale} countLabel={copy.count} emptyLabel={copy.noData} selectedKey={selectedCategory} onSelect={(key) => { setSelectedCategory(key); chooseSignal((signal) => signal.category === key); }} />
         </article>
       </div>
     </section>
