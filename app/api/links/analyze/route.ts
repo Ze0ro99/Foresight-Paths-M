@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
-import { consumePiServiceUsageCredit } from '@/lib/pi-service-payments.mjs';
+import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
@@ -15,8 +15,8 @@ const RATE_WINDOW_SECONDS=60;
 function jsonError(error:string,status:number,headers?:HeadersInit){
   return NextResponse.json({ok:false,error},{status,headers:{'Cache-Control':'no-store',...headers}});
 }
-function getSupabaseConfig(){
-  const base=getSupabaseServerUrl(),key=getSupabaseServerKey();
+function getSupabaseConfig(env:Record<string,string | undefined>){
+  const base=getSupabaseServerUrl(env),key=getSupabaseServerKey(env);
   if(!base||!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return null;
   const keyKind = getSupabaseServerKeyKind(key);
   if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
@@ -30,8 +30,8 @@ async function verifyPioneer(token:string):Promise<string|null>{
     return typeof user.uid==='string'&&user.uid.length>0&&user.uid.length<=160?user.uid:null;
   }catch{return null;}
 }
-async function consumeInspectionSlot(uid:string):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
-  const config=getSupabaseConfig();if(!config)return null;
+async function consumeInspectionSlot(uid:string,env:Record<string,string | undefined>):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
+  const config=getSupabaseConfig(env);if(!config)return null;
   const subjectHash=createHash('sha256').update('foresight-paths:url-inspection:v1:'+uid).digest('hex');
   const headers:Record<string,string>={...getSupabaseServerHeaders(config.key),'Content-Type':'application/json',Accept:'application/json'};
   try{
@@ -60,14 +60,15 @@ export async function POST(request:NextRequest){
   if(!/^[A-Za-z0-9_-]{8,160}$/.test(paymentId))return jsonError('A completed Pi link-inspection payment is required.',402);
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return jsonError('A valid inspection request identifier is required.',400);
 
+  const runtimeConfig=getLinkInspectionRuntimeConfig();
   const uid=await verifyPioneer(token);
   if(!uid)return jsonError('Pi could not verify this session. Sign in again and retry.',401);
-  const slot=await consumeInspectionSlot(uid);
+  const slot=await consumeInspectionSlot(uid,runtimeConfig.env);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
 
   try{
-    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId});
+    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId,env:runtimeConfig.env});
     if(!credit.ok){
       const status=credit.status==='already_consumed'?409:402;
       const message=credit.status==='already_consumed'
