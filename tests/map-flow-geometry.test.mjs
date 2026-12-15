@@ -34,6 +34,22 @@ test("antimeridian crossings split into map-safe segments rather than drawing ac
   }
 });
 
+test("exact antipodal endpoints use a deterministic spherical great-circle path", () => {
+  const segments = buildGreatCircleSegments(
+    { lat: 0, lng: 0 },
+    { lat: 0, lng: 180 },
+    32,
+  );
+  assert.equal(segments.length, 1);
+  assert.equal(segments[0].length, 33);
+  assert.ok(Math.abs(segments[0][0][0]) < 1e-6);
+  assert.ok(Math.abs(segments[0][0][1]) < 1e-6);
+  assert.ok(Math.abs(Math.abs(segments[0].at(-1)[0]) - 180) < 1e-6);
+  assert.ok(Math.abs(segments[0].at(-1)[1]) < 1e-6);
+  assert.ok(segments[0].some(point => Math.abs(point[1]) > 80));
+  assert.ok(segments[0].every(point => Number.isFinite(point[0]) && Number.isFinite(point[1])));
+});
+
 test("geometry rejects missing or out-of-range coordinates", () => {
   assert.deepEqual(buildGreatCircleSegments(null, { lat: 0, lng: 0 }), []);
   assert.deepEqual(buildGreatCircleSegments({ lat: 91, lng: 0 }, { lat: 0, lng: 0 }), []);
