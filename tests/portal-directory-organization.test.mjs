@@ -19,3 +19,29 @@ test('portal directory separates deployment state from feature maturity', () => 
   assert.match(page, /الدردشة والتعاون قيد التطوير/);
   assert.match(page, /لا تتغير هنا محفظة Pi أو المدفوعات أو الاشتراكات/);
 });
+
+
+test('Mainnet directory exposes the first-party in-app gateways separately from the nine independent portal deployments', () => {
+  assert.match(page, /بوابات داخل التطبيق الرئيسي/);
+  for (const href of [
+    "href: '/'",
+    "href: '/portals/command-center'",
+    "href: '/portals/pi-mainnet-observatory'",
+    "href: '/portals/service-status'",
+    "href: '/#global-news'",
+    "href: '/#observatory-analytics'",
+    "href: '/#link-analyzer'",
+    "href: '/portals/cyber-defense'",
+    "href: '/portals/agent-marketplace'",
+    "href: '/portals/agent-contract-studio'",
+    "href: '/portals/wallet'",
+    "href: '/portals/referral-rewards'",
+  ]) {
+    assert.ok(page.includes(href), 'missing internal portal route ' + href);
+  }
+  assert.match(page, /فتح داخل المرصد/);
+  assert.match(page, /الشراء الإنتاجي معطل حالياً/);
+  assert.match(page, /قراءة فقط · لا توقيع أو تحويل أو سحب/);
+  assert.match(page, /التسوية معطلة/);
+  assert.equal((page.match(/target="_blank"/g) || []).length, 9);
+});
