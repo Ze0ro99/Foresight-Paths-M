@@ -10,6 +10,19 @@ import { estimatePlanEconomics } from '@/lib/plan-economics.mjs';
 import PlanEconomicsEstimator from '@/components/PlanEconomicsEstimator';
 
 type PiAuth = { accessToken: string; user?: { username?: string; uid?: string } };
+type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
+const LINK_INSPECTION_AMOUNT_PI = 0.00005;
+const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
+const LINK_INSPECTION_METADATA = {
+  app: 'foresight-paths-mainnet',
+  productKey: 'link-inspection',
+  serviceKey: 'link-inspection',
+  schemaVersion: 1,
+};
+function isLinkInspectionPayment(payment: IncompletePiPayment | null): payment is IncompletePiPayment {
+  return payment?.metadata?.productKey === LINK_INSPECTION_METADATA.productKey &&
+    payment.metadata?.serviceKey === LINK_INSPECTION_METADATA.serviceKey;
+}
 type InspectorPi = NonNullable<Window['Pi']> & {
   authenticate: (scopes: string[], onIncompletePaymentFound?: (payment: unknown) => void) => Promise<PiAuth>;
 };
@@ -143,6 +156,83 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     };
   }, [copy.browserRequired, copy.sdkInitFailed, sandboxMode]);
 
+  const postPiPayment = async (path: string, token: string, payload: Record<string, unknown>) => {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) {
+      throw new Error(typeof data.error === 'string' ? data.error.slice(0, 240) : copy.paymentFailed);
+    }
+    return data;
+  };
+
+  const runPaidInspection = async (paymentId: string, requestId: string, token: string) => {
+    const response = await fetch('/api/links/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ url: url.trim(), paymentId, requestId }),
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload.ok !== true) {
+      const retryAfter = response.headers.get('retry-after');
+      const serverError = typeof payload.error === 'string' ? payload.error.trim().slice(0, 240) : '';
+      throw new Error(serverError || copy.inspectFailed + (retryAfter ? copy.retryAfter + retryAfter + ' seconds.' : ''));
+    }
+    setReport(payload.report as InspectionReport);
+    setMessage(locale === 'ar'
+      ? 'اكتمل الفحص. تكلفة الاستخدام: 0.00005 Pi.'
+      : 'Inspection completed. Usage charge: 0.00005 Pi.');
+  };
+
+  const startPaidInspection = async (token: string, requestId: string) => {
+    if (!window.Pi) throw new Error(copy.piBrowserFirst);
+    await new Promise<void>((resolve, reject) => {
+      let finished = false;
+      let completionStarted = false;
+      const finish = (callback: () => void) => {
+        if (finished) return;
+        finished = true;
+        callback();
+      };
+      window.Pi!.createPayment({
+        amount: LINK_INSPECTION_AMOUNT_PI,
+        memo: LINK_INSPECTION_MEMO,
+        metadata: LINK_INSPECTION_METADATA,
+      }, {
+        onReadyForServerApproval: async (paymentId: string) => {
+          try {
+            await postPiPayment('/api/pi/services/link-inspection/approve', token, { paymentId });
+            setMessage(locale === 'ar'
+              ? 'تم اعتماد طلب الدفع خادمياً. أكمل التأكيد في محفظة Pi.'
+              : 'Payment approved by the server. Confirm it in Pi Wallet.');
+          } catch (error) {
+            finish(() => reject(error instanceof Error ? error : new Error(copy.paymentFailed)));
+          }
+        },
+        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+          if (completionStarted) return;
+          completionStarted = true;
+          try {
+            await postPiPayment('/api/pi/services/link-inspection/complete', token, { paymentId, txid });
+            await runPaidInspection(paymentId, requestId, token);
+            finish(resolve);
+          } catch (error) {
+            finish(() => reject(error instanceof Error ? error : new Error(copy.inspectFailed)));
+          }
+        },
+        onCancel: () => finish(() => reject(new Error(
+          locale === 'ar' ? 'تم إلغاء الدفع؛ لم يتم تنفيذ الفحص.' : 'Payment cancelled; no inspection was performed.'
+        ))),
+        onError: () => finish(() => reject(new Error(copy.paymentFailed))),
+      });
+    });
+  };
+
   const signIn = async () => {
     const pi = window.Pi as InspectorPi | undefined;
     if (!pi || !sdkReady) {
@@ -152,7 +242,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     setBusy(true);
     setMessage('');
     try {
-      const auth = await pi.authenticate(['username']);
+      let incompletePayment: IncompletePiPayment | null = null;
+      const auth = await pi.authenticate(['username', 'payments'], (payment: unknown) => {
+        const candidate = payment as IncompletePiPayment;
+        if (isLinkInspectionPayment(candidate)) incompletePayment = candidate;
+      });
       const verified = await fetch('/api/pi/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.accessToken },
@@ -162,9 +256,19 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       if (!verified.ok || identity.verified !== true) throw new Error(copy.loginFailed);
       setAccessToken(auth.accessToken);
       setUsername(identity.user?.username || auth.user?.username || 'Pioneer');
-      setMessage(copy.verified + ' ' + (identity.user?.username || auth.user?.username || 'Pioneer'));
-    } catch {
-      setMessage(copy.loginFailed);
+      if (incompletePayment?.identifier && incompletePayment.transaction?.txid) {
+        await postPiPayment('/api/pi/services/link-inspection/complete', auth.accessToken, {
+          paymentId: incompletePayment.identifier,
+          txid: incompletePayment.transaction.txid,
+        });
+        setMessage(locale === 'ar'
+          ? 'تمت تسوية دفعة فحص غير مكتملة. رصيد الفحص متاح للاستخدام.'
+          : 'An interrupted inspection payment was reconciled. Its scan credit is available.');
+      } else {
+        setMessage(copy.verified + ' ' + (identity.user?.username || auth.user?.username || 'Pioneer'));
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : copy.loginFailed);
     } finally {
       setBusy(false);
     }
@@ -172,28 +276,54 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
 
   const inspect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!accessToken || !url.trim()) return;
+    if (!accessToken || !url.trim() || busy) return;
     setBusy(true);
     setMessage('');
     setReport(null);
     setRoadmap(null);
     setIdeasError('');
     try {
-      const response = await fetch('/api/links/analyze', {
+      const preflight = await fetch('/api/links/preflight', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
         body: JSON.stringify({ url: url.trim() }),
+        cache: 'no-store',
       });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload.ok !== true) {
-        const retryAfter = response.headers.get('retry-after');
-        const serverError = typeof payload.error === 'string' ? payload.error.trim().slice(0, 240) : '';
-        setMessage(serverError || copy.inspectFailed + (retryAfter ? copy.retryAfter + retryAfter + ' seconds.' : ''));
-        return;
+      const preflightPayload = await preflight.json().catch(() => ({}));
+      if (!preflight.ok || preflightPayload.ok !== true) {
+        throw new Error(typeof preflightPayload.error === 'string' ? preflightPayload.error : copy.inspectFailed);
       }
-      setReport(payload.report as InspectionReport);
-    } catch {
-      setMessage(copy.inspectFailed);
+
+      if (!window.crypto?.randomUUID) throw new Error(
+        locale === 'ar' ? 'تعذر إنشاء معرّف آمن للفحص على هذا الجهاز.' : 'This device cannot create a secure inspection request ID.'
+      );
+      const requestId = window.crypto.randomUUID();
+
+      const creditsResponse = await fetch('/api/pi/services/link-inspection/credits', {
+        method: 'GET',
+        headers: { Authorization: 'Bearer ' + accessToken },
+        cache: 'no-store',
+      });
+      const creditsPayload = await creditsResponse.json().catch(() => ({}));
+      if (!creditsResponse.ok || creditsPayload.ok !== true) {
+        throw new Error(typeof creditsPayload.error === 'string' ? creditsPayload.error : copy.paymentFailed);
+      }
+      const availableCredits = Array.isArray(creditsPayload.credits) ? creditsPayload.credits : [];
+      const existingCredit = availableCredits.find((credit: { paymentId?: unknown }) =>
+        typeof credit?.paymentId === 'string' && /^[A-Za-z0-9_-]{8,160}$/.test(credit.paymentId)
+      );
+
+      if (existingCredit) {
+        setMessage(locale === 'ar' ? 'يتم استخدام رصيد فحص مدفوع سابقاً...' : 'Using your previously completed inspection credit...');
+        await runPaidInspection(existingCredit.paymentId, requestId, accessToken);
+      } else {
+        setMessage(locale === 'ar'
+          ? 'افتح محفظة Pi لتأكيد دفع 0.00005 Pi لهذا الفحص.'
+          : 'Confirm the 0.00005 Pi payment in Pi Wallet for this inspection.');
+        await startPaidInspection(accessToken, requestId);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : copy.inspectFailed);
     } finally {
       setBusy(false);
     }
@@ -275,6 +405,10 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       </div>
 
       {sdkError && <p className="mt-3 text-xs text-amber-200/80">{sdkError}</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2.5">
+        <span className="text-xs text-white/65">{locale === 'ar' ? 'رسوم فحص الرابط لكل استخدام' : 'Link inspection price per use'}</span>
+        <strong className="text-sm font-bold tabular-nums text-violet-100">0.00005 Pi</strong>
+      </div>
       <form onSubmit={inspect} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="application-url" className="sr-only">{copy.applicationUrl}</label>
         <div className="relative min-w-0 flex-1">
