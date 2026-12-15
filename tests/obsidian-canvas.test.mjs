@@ -139,6 +139,7 @@ test('identical telemetry creates a deterministic canvas graph', () => {
 });
 
 const graphSource = await readFile(new URL('../components/observatory/DynamicNeuralGraph.tsx', import.meta.url), 'utf8');
+const filamentsSource = await readFile(new URL('../components/observatory/NeuralFilamentsCanvas.tsx', import.meta.url), 'utf8');
 
 test('dynamic neural graph uses an interactive React Flow canvas without fabricated data', () => {
   assert.ok(graphSource.includes("from '@xyflow/react'"));
@@ -154,13 +155,16 @@ test('dynamic neural graph uses an interactive React Flow canvas without fabrica
 });
 
 
-test('neural source graph includes EMSC as an auxiliary catalogue with dedicated source note', () => {
-  const graph = graphSource;
-  assert.match(graph, /'usgs', 'emsc', 'nasaEonet'/);
-  assert.match(graph, /emsc: \{ ar:/);
-  assert.match(graph, /not independent confirmation/);
-  assert.match(graph, /index < 5/);
-  assert.match(graph, /\[0, 1, 2, 3, 4\]/);
+test('neural source graph and animated filaments include EMSC as an auxiliary catalogue', () => {
+  assert.match(graphSource, /'usgs', 'emsc', 'nasaEonet'/);
+  assert.match(graphSource, /emsc: \{ ar:/);
+  assert.match(graphSource, /not independent confirmation/);
+  assert.match(graphSource, /index < 5/);
+  assert.match(graphSource, /\[0, 1, 2, 3, 4\]/);
+  assert.match(filamentsSource, /'usgs', 'emsc', 'nasaEonet'/);
+  assert.match(filamentsSource, /emsc: '#A78BFA'/);
+  assert.match(filamentsSource, /sourceIndex < 5/);
+  assert.match(filamentsSource, /const ROWS = \[0\.10, 0\.30, 0\.50, 0\.70, 0\.90\]/);
 });
 
 test('expanded multi-publisher RSS providers contribute to Observatory news source coverage', () => {
