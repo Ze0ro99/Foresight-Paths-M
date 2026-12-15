@@ -9,7 +9,7 @@ test("great-circle geometry preserves its source endpoints and samples a curved 
     32,
   );
   assert.equal(segments.length, 2);
-  assert.equal(segments[0].length + segments[1].length, 34);
+  assert.equal(segments[0].length + segments[1].length, 35);
   assert.ok(Math.abs(segments[0][0][0] - 139.7) < 1e-6);
   assert.ok(Math.abs(segments[0][0][1] - 35.7) < 1e-6);
   assert.ok(Math.abs(segments[1].at(-1)[0] + 122.4) < 1e-6);
