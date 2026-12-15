@@ -104,7 +104,7 @@ const COPY: Record<AppLocale, {
     horizon: 'Khung thời gian', modelWeight: 'Trọng số mô hình', complement: 'Trọng số bổ sung',
     disclaimer: 'Trọng số kịch bản mang tính heuristic và chưa được hiệu chỉnh. Giá trị bổ sung là phần còn lại của trọng số mô hình, không phải xác suất thực tế đã hiệu chỉnh.',
     categories: { seismic: 'Địa chấn', natural_hazard: 'Thiên tai', cyber_infra: 'An ninh mạng / hạ tầng', maritime: 'Hàng hải' },
-    sources: { USGS_Seismic: 'USGS', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'OSINT relay' },
+    sources: { USGS_Seismic: 'USGS', EMSC_Seismic: 'EMSC', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', OSINT_Relay: 'OSINT relay' },
     noFearIndex: 'Chưa có chỉ số sợ hãi/tâm lý toàn cầu đã xác minh được kết nối. Bảng chỉ hiển thị số tín hiệu quan sát.',
     healthCaveat: 'Y tế công cộng hiện được bao phủ qua danh mục tin tức; bản đồ chưa có nguồn cảnh báo bùng phát dịch chuyên biệt đã xác thực.',
     sourceCoverage: 'Độ bao phủ nguồn', partial: 'Một phần', connected: 'Đã kết nối', observationCountLabel: 'tín hiệu quan sát',
