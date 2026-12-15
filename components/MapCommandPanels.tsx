@@ -119,7 +119,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     alertEyebrow: 'GIÁM SÁT TÍN HIỆU', alertTitle: 'Tín hiệu đến', latestSignals: 'Quan sát mới nhất',
     selected: 'Thông tin đã chọn', selectHint: 'Chọn điểm đánh dấu hoặc tín hiệu để xem nguồn, vị trí và ngữ cảnh bằng chứng.',
     source: 'Nguồn', emsc: 'EMSC SeismicPortal', category: 'Nhóm tín hiệu', observed: 'Thời điểm quan sát (UTC)', location: 'Vị trí',
-    sourceSeverity: 'Mức độ từ nguồn', evidenceTier: 'Cấp độ bằng chứng', reliability: 'Nhãn độ tin cậy',
+    sourceSeverity: 'Mức độ từ nguồn', evidenceTier: 'Cấp độ bằng chứng nguồn', symbolicOverlay: 'Lớp biểu tượng suy diễn', reliability: 'Nhãn độ tin cậy',
     horizon: 'Khung thời gian kịch bản', modelWeight: 'Trọng số mô hình', heuristic: 'Chỉ mang tính heuristic · không phải xác suất đã hiệu chỉnh',
     trigger: 'Điều kiện kích hoạt', openSource: 'Mở bản ghi nguồn', noEvents: 'Không có sự kiện không gian làm việc trong chế độ xem hiện tại.',
     noSignals: 'Chưa có quan sát nguồn hợp lệ.', live: 'Đang phản hồi', cached: 'Đã lưu đệm',
