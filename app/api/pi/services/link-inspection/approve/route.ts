@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
-import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import {
-  getPiPaymentConfiguration,
   PiPaymentError,
   piPlatformRequest,
   readPiPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import {
   isLinkInspectionPaymentEnabled,
+  getLinkInspectionPaymentGateway,
   isPiServiceUsageLedgerReady,
   PI_LINK_INSPECTION,
   readPiServicePaymentIntent,
@@ -25,17 +24,15 @@ function reply(body: unknown, status = 200) {
 }
 
 async function getReadyPaymentConfiguration() {
-  const readiness = getPiGatewayReadiness();
-  const config = getPiPaymentConfiguration();
+  const gateway = getLinkInspectionPaymentGateway();
   if (
     !isLinkInspectionPaymentEnabled() ||
-    !readiness.paymentsEnabled ||
-    !config.configured ||
+    !gateway.ready ||
     !(await isPiServiceUsageLedgerReady())
   ) {
     throw new PiPaymentError('The Link Sentinel payment service is not ready. No payment was approved.', 503);
   }
-  return config;
+  return gateway.config;
 }
 
 export async function POST(request: NextRequest) {
@@ -61,7 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     const payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'The payment is already completed. Reconcile its existing receipt before starting another inspection.' }, 409);
