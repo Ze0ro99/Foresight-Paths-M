@@ -8,13 +8,13 @@ test("great-circle geometry preserves its source endpoints and samples a curved 
     { lat: 37.8, lng: -122.4 },
     32,
   );
-  assert.equal(segments.length, 1);
-  assert.equal(segments[0].length, 33);
+  assert.equal(segments.length, 2);
+  assert.equal(segments[0].length + segments[1].length, 34);
   assert.ok(Math.abs(segments[0][0][0] - 139.7) < 1e-6);
   assert.ok(Math.abs(segments[0][0][1] - 35.7) < 1e-6);
-  assert.ok(Math.abs(segments[0].at(-1)[0] + 122.4) < 1e-6);
-  assert.ok(Math.abs(segments[0].at(-1)[1] - 37.8) < 1e-6);
-  assert.ok(segments[0].some(point => Math.abs(point[1] - 35.7) > 0.25));
+  assert.ok(Math.abs(segments[1].at(-1)[0] + 122.4) < 1e-6);
+  assert.ok(Math.abs(segments[1].at(-1)[1] - 37.8) < 1e-6);
+  assert.ok(segments.some(segment => segment.some(point => Math.abs(point[1] - 35.7) > 0.25)));
 });
 
 test("antimeridian crossings split into map-safe segments rather than drawing across the globe", () => {
