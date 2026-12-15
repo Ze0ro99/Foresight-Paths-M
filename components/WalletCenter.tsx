@@ -270,7 +270,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               ].map(([label, value, unit]) => (
                 <article key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
                   <p className="text-[10px] leading-5 text-slate-400">{label}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white" aria-label={showBalances ? String(value) + ' ' + String(unit) : copy.hideBalances}>{showBalances ? value : '••••••'}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-white" aria-label={showBalances ? String(value) + ' ' + String(unit) : copy.showBalances}>{showBalances ? value : '••••••'}</p>
                   <p className="text-[10px] text-cyan-100/70">{unit}</p>
                 </article>
               ))}
