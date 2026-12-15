@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PI_LINK_INSPECTION,
+  PI_LINK_INSPECTION,\n  getLinkInspectionPaymentGateway,
   validateLinkInspectionPayment,
   readPiServicePaymentIntent,
   recordPiServicePaymentIntent,
@@ -43,6 +43,30 @@ test('rejects wrong amount, direction, network, user, memo, product metadata and
   assert.equal(validateLinkInspectionPayment({ ...payment, metadata: { ...payment.metadata, productKey: 'monthly-30d' } }, 'pi-user-link-123', wallet).ok, false);
   assert.equal(validateLinkInspectionPayment({ ...payment, to_address: 'G' + 'B'.repeat(55) }, 'pi-user-link-123', wallet).ok, false);
   assert.equal(validateLinkInspectionPayment({ ...payment, status: { ...payment.status, cancelled: true } }, 'pi-user-link-123', wallet).ok, false);
+});
+
+test('rejects a Pi payment DTO whose identifier differs from the requested payment', () => {
+  assert.equal(validateLinkInspectionPayment(payment, 'pi-user-link-123', wallet, 'different-payment-123').ok, false);
+});
+
+test('service payment readiness does not require Premium entitlement-ledger flags', () => {
+  const gateway = getLinkInspectionPaymentGateway({
+    PI_NETWORK: 'Pi Network',
+    PI_SANDBOX_MODE: 'false',
+    NEXT_PUBLIC_PI_SANDBOX_MODE: 'false',
+    PI_MAINNET_APP_ENABLED: 'true',
+    PI_APP_SESSION_SECRET: 's'.repeat(40),
+    PI_APP_VALIDATION_KEY: 'test-validation-key',
+    PI_MAINNET_PAYMENTS_ENABLED: 'true',
+    PI_MAINNET_PAYMENTS_APPROVED: 'true',
+    PI_API_KEY: 'pi-test-api-key',
+    PI_APP_WALLET_ADDRESS: wallet,
+    SUPABASE_URL: env.SUPABASE_URL,
+    SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY,
+  });
+  assert.equal(gateway.ready, true);
+  assert.equal(gateway.config.configured, false);
+  assert.equal(gateway.config.entitlementLedgerEnabled, false);
 });
 
 test('reads an approved one-time service payment only for its owner and exact product', async () => {
