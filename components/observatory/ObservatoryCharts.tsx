@@ -13,7 +13,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     activityNote: 'تُجمّع طوابع السجلات الزمنية الحالية في ست نوافذ UTC. لا تمثل سلسلة تاريخية مكتملة ولا معدل وقوع الحوادث.',
     source: 'توزيع الإشارات حسب المصدر', category: 'توزيع الإشارات حسب المجال', count: 'سجل', noData: 'لا توجد سجلات ضمن اللقطة الحالية.',
     integrity: 'سلامة سجلات المصادر', timestampCoverage: 'اكتمال الطوابع الزمنية', coordinateCoverage: 'اكتمال الإحداثيات', sourceFamilies: 'عائلات المصادر المعروفة', fresh24h: 'إشارات مؤرخة خلال 24 ساعة', integrityNote: 'تقيس هذه المؤشرات اكتمال الحقول والطوابع في اللقطة الحالية، ولا تقيس مصداقية المصدر أو التغطية الجغرافية العالمية.',
-    gdacs: 'GDACS', usgs: 'USGS', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'زلازل', hazards: 'مخاطر طبيعية', cyber: 'سيبراني / بنية تحتية', maritime: 'بحري',
+    gdacs: 'GDACS', usgs: 'USGS', emsc: 'EMSC', nasa: 'NASA EONET', osint: 'OSINT', seismic: 'زلازل', hazards: 'مخاطر طبيعية', cyber: 'سيبراني / بنية تحتية', maritime: 'بحري',
     sourceNote: 'عدد الإشارات المتاحة حالياً حسب مزود المصدر، وليس مقياساً لتغطية العالم أو موثوقية المصدر.',
     categoryNote: 'التصنيفات الموروثة من المصدر؛ قد تختلف مستويات التغطية والتحديث بين الفئات.',
   },
@@ -59,7 +59,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
   },
 };
 
-const SOURCE_LABEL: Record<string, string> = { GDACS: 'gdacs', USGS_Seismic: 'usgs', NASA_EONET: 'nasa', OSINT_Relay: 'osint' };
+const SOURCE_LABEL: Record<string, string> = { GDACS: 'gdacs', USGS_Seismic: 'usgs', EMSC_Seismic: 'emsc', NASA_EONET: 'nasa', OSINT_Relay: 'osint' };
 const CATEGORY_LABEL: Record<string, string> = { seismic: 'seismic', natural_hazard: 'hazards', cyber_infra: 'cyber', maritime: 'maritime' };
 
 function numberText(value: number, locale: AppLocale) {
@@ -119,7 +119,7 @@ export default function ObservatoryCharts({ locale, events, signals }: Props) {
           {[
             { label: copy.timestampCoverage, value: integrity.timestampCoveragePct === null ? '—' : numberText(integrity.timestampCoveragePct, locale) + '%' },
             { label: copy.coordinateCoverage, value: integrity.coordinateCompletenessPct === null ? '—' : numberText(integrity.coordinateCompletenessPct, locale) + '%' },
-            { label: copy.sourceFamilies, value: numberText(integrity.recognizedSourceCount, locale) + '/4' },
+            { label: copy.sourceFamilies, value: numberText(integrity.recognizedSourceCount, locale) + '/5' },
             { label: copy.fresh24h, value: numberText(integrity.signalsWithin24h, locale) + '/' + numberText(integrity.signalCount, locale) },
           ].map((item) => (
             <div key={item.label} className="rounded-lg border border-white/10 bg-black/20 p-3">
