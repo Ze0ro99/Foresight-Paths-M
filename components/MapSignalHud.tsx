@@ -37,7 +37,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     <aside
       dir={ar ? 'rtl' : 'ltr'}
       aria-label={ar ? 'مؤشرات استخبارات الخريطة' : 'Map intelligence indicators'}
-      className="pointer-events-auto absolute right-3 top-3 z-[12] hidden w-[min(28vw,292px)] max-h-[min(52vh,390px)] overflow-y-auto rounded-xl border border-cyan-200/15 bg-[#06101D]/90 p-3 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:block"
+      className="pointer-events-auto absolute right-3 top-12 z-[12] w-[min(52vw,292px)] min-w-[156px] max-h-[min(42vh,350px)] overflow-y-auto rounded-xl border border-cyan-200/15 bg-[#06101D]/90 p-2.5 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:top-3 sm:w-[min(28vw,292px)] sm:p-3"
       data-testid="map-intelligence-hud"
     >
       <div className="flex items-center justify-between gap-2">
@@ -90,7 +90,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
         </div>
       </div>
 
-      <div className="mt-3 border-t border-white/10 pt-2.5">
+      <div className="mt-3 border-t border-white/10 pt-2.5 max-sm:hidden">
         <p className="mb-2 text-[10px] font-semibold text-slate-200">{ar ? 'أحدث الوقائع الجغرافية' : 'LATEST GEOLOCATED SIGNALS'}</p>
         {latest.length ? (
           <div className="space-y-1.5">
@@ -115,7 +115,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
           </p>
         )}
       </div>
-      <p className="mt-2 text-[9px] leading-4 text-slate-500">
+      <p className="mt-2 text-[9px] leading-4 text-slate-500 max-sm:hidden">
         {ar ? 'المؤشرات تصف البيانات المتاحة الآن؛ لا تمثل تغطية عالمية كاملة أو تنبؤًا معايرًا.' : 'Snapshot indicators only; not complete global coverage or calibrated forecasts.'}
       </p>
     </aside>
