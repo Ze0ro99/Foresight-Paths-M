@@ -43,6 +43,19 @@ test('selected signal inspector preserves source provenance and source-provided 
   assert.match(panels, /rel="noreferrer"/);
 });
 
+test('MapLibre intelligence overlay is bound to the active filtered feed and map selection', () => {
+  assert.match(mapCanvas, /<MapSignalHud/);
+  assert.match(mapCanvas, /signals={filteredSignals}/);
+  assert.match(mapCanvas, /sourceStatus={sourceStatus}/);
+  assert.match(mapCanvas, /onSelectItem={onSelectItem}/);
+  const hud = readFileSync(new URL('../components/MapSignalHud.tsx', import.meta.url), 'utf8');
+  assert.match(hud, /USGS/);
+  assert.match(hud, /EMSC/);
+  assert.match(hud, /NASA EONET/);
+  assert.match(hud, /GDACS/);
+  assert.match(hud, /kind: 'global_signal'/);
+});
+
 test('forecast inspector explicitly marks model weights as uncalibrated heuristics', () => {
   assert.match(panels, /not a calibrated probability/);
   assert.match(panels, /استدلالي فقط · ليس احتمالًا معايرًا/);

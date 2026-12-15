@@ -1,0 +1,123 @@
+'use client';
+
+import { Activity, Clock3, Radio, ShieldCheck } from 'lucide-react';
+import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
+
+type Props = {
+  locale: AppLocale;
+  signals: GlobalSensedSignal[];
+  lastSenseUtc: string | null;
+  sourceStatus?: Record<string, string> | null;
+  onSelectItem: (item: SelectedMapItem) => void;
+};
+
+const SOURCE_ROWS = [
+  { key: 'usgs', label: 'USGS', color: '#67E8F9' },
+  { key: 'emsc', label: 'EMSC', color: '#A78BFA' },
+  { key: 'nasaEonet', label: 'NASA EONET', color: '#FBBF24' },
+  { key: 'gdacs', label: 'GDACS', color: '#FB7185' },
+] as const;
+
+function timeLabel(value: string | null, locale: AppLocale) {
+  if (!value || !Number.isFinite(Date.parse(value))) return locale === 'ar' ? 'غير متاح' : 'Not available';
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(value)) + ' UTC';
+}
+
+export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStatus, onSelectItem }: Props) {
+  const ar = locale === 'ar';
+  const latest = [...signals]
+    .filter((signal) => Number.isFinite(Date.parse(signal.occurredAtIso || signal.publishedAtIso)))
+    .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))
+    .slice(0, 3);
+  const total = signals.length;
+  const seismic = signals.filter((signal) => signal.category === 'seismic').length;
+  const natural = signals.filter((signal) => signal.category === 'natural_hazard').length;
+
+  return (
+    <aside
+      dir={ar ? 'rtl' : 'ltr'}
+      aria-label={ar ? 'مؤشرات استخبارات الخريطة' : 'Map intelligence indicators'}
+      className="pointer-events-auto absolute right-3 top-12 z-[12] w-[min(52vw,292px)] min-w-[156px] max-h-[min(42vh,350px)] overflow-y-auto rounded-xl border border-cyan-200/15 bg-[#06101D]/90 p-2.5 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:top-3 sm:w-[min(28vw,292px)] sm:p-3"
+      data-testid="map-intelligence-hud"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-50 motion-safe:animate-ping" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-300" />
+          </span>
+          <p className="text-[10px] font-bold tracking-[0.16em] text-cyan-100">{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
+        </div>
+        <span className="inline-flex items-center gap-1 text-[9px] text-slate-400"><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}</span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        {[
+          { label: ar ? 'الإشارات' : 'Signals', value: total, icon: Radio },
+          { label: ar ? 'زلازل' : 'Seismic', value: seismic, icon: Activity },
+          { label: ar ? 'كوارث' : 'Hazards', value: natural, icon: ShieldCheck },
+        ].map((metric) => (
+          <div key={metric.label} className="rounded-lg border border-white/10 bg-white/[0.045] p-2">
+            <div className="flex items-center justify-between gap-1 text-slate-400">
+              <span className="text-[9px]">{metric.label}</span>
+              <metric.icon className="h-3 w-3" />
+            </div>
+            <p className="mt-1 text-lg font-semibold tabular-nums text-white">{metric.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-[10px] font-semibold text-slate-200">{ar ? 'حالة المصادر' : 'SOURCE STATUS'}</p>
+          <span className="text-[9px] text-slate-500">{ar ? 'تحديث مستقل' : 'Provider health'}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          {SOURCE_ROWS.map((source) => {
+            const status = sourceStatus?.[source.key] ?? 'unknown';
+            const online = status === 'ok' || status === 'live';
+            const cached = status === 'cached';
+            return (
+              <div key={source.key} className="flex min-w-0 items-center gap-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: source.color }} />
+                <span className="truncate text-[10px] text-slate-300">{source.label}</span>
+                <span className={`ms-auto text-[9px] ${online ? 'text-emerald-300' : cached ? 'text-amber-300' : 'text-slate-500'}`}>
+                  {online ? (ar ? 'مباشر' : 'LIVE') : cached ? (ar ? 'مخزن' : 'CACHE') : '—'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-3 border-t border-white/10 pt-2.5 max-sm:hidden">
+        <p className="mb-2 text-[10px] font-semibold text-slate-200">{ar ? 'أحدث الوقائع الجغرافية' : 'LATEST GEOLOCATED SIGNALS'}</p>
+        {latest.length ? (
+          <div className="space-y-1.5">
+            {latest.map((signal) => (
+              <button
+                key={signal.id}
+                type="button"
+                onClick={() => onSelectItem({ kind: 'global_signal', id: signal.id })}
+                className="group w-full rounded-lg border border-white/[0.07] bg-black/20 p-2 text-start transition hover:border-cyan-200/35 hover:bg-cyan-300/[0.07] focus-visible:outline-2 focus-visible:outline-cyan-300"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[10px] font-semibold text-white">{signal.title}</span>
+                  <span className="shrink-0 text-[9px] text-cyan-200">{signal.source === 'EMSC_Seismic' ? 'EMSC' : signal.source === 'USGS_Seismic' ? 'USGS' : signal.source === 'NASA_EONET' ? 'NASA' : signal.source}</span>
+                </span>
+                <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName} · {timeLabel(signal.occurredAtIso || signal.publishedAtIso, locale)}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-dashed border-white/10 px-2 py-3 text-center text-[10px] text-slate-500">
+            {ar ? 'لا توجد إشارات جغرافية حالية.' : 'No geolocated observations in this snapshot.'}
+          </p>
+        )}
+      </div>
+      <p className="mt-2 text-[9px] leading-4 text-slate-500 max-sm:hidden">
+        {ar ? 'المؤشرات تصف البيانات المتاحة الآن؛ لا تمثل تغطية عالمية كاملة أو تنبؤًا معايرًا.' : 'Snapshot indicators only; not complete global coverage or calibrated forecasts.'}
+      </p>
+    </aside>
+  );
+}

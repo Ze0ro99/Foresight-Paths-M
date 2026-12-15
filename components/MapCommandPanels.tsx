@@ -33,11 +33,13 @@ type PanelCopy = {
   selected: string;
   selectHint: string;
   source: string;
+  emsc: string;
   category: string;
   observed: string;
   location: string;
   sourceSeverity: string;
   evidenceTier: string;
+  symbolicOverlay: string;
   reliability: string;
   horizon: string;
   modelWeight: string;
@@ -60,8 +62,8 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Source coverage', responding: 'Responding', workspaceEvents: 'Research timeline',
     alertEyebrow: 'SIGNAL MONITOR', alertTitle: 'Incoming signals', latestSignals: 'Latest observations',
     selected: 'Selected intelligence', selectHint: 'Select a marker or signal to inspect its source, location and evidence context.',
-    source: 'Source', category: 'Signal family', observed: 'Observed (UTC)', location: 'Location',
-    sourceSeverity: 'Source severity', evidenceTier: 'Evidence tier', reliability: 'Reliability label',
+    source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Signal family', observed: 'Observed (UTC)', location: 'Location',
+    sourceSeverity: 'Source severity', evidenceTier: 'Source evidence tier', symbolicOverlay: 'Symbolic overlay', reliability: 'Reliability label',
     horizon: 'Scenario horizon', modelWeight: 'Model weight', heuristic: 'Heuristic only · not a calibrated probability',
     trigger: 'Trigger condition', openSource: 'Open source record', noEvents: 'No workspace events are available in the current view.',
     noSignals: 'No valid source observations are available yet.', live: 'Responding', cached: 'Cached',
@@ -74,8 +76,8 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'تغطية المصادر', responding: 'يستجيب', workspaceEvents: 'التسلسل البحثي',
     alertEyebrow: 'مراقبة الإشارات', alertTitle: 'الإشارات الواردة', latestSignals: 'أحدث الملاحظات',
     selected: 'الاستخبارات المحددة', selectHint: 'اختر علامة على الخريطة أو إشارة لفحص المصدر والموقع وسياق الأدلة.',
-    source: 'المصدر', category: 'عائلة الإشارة', observed: 'وقت الرصد (UTC)', location: 'الموقع',
-    sourceSeverity: 'شدة المصدر', evidenceTier: 'درجة الأدلة', reliability: 'تصنيف الموثوقية',
+    source: 'المصدر', emsc: 'EMSC SeismicPortal', category: 'عائلة الإشارة', observed: 'وقت الرصد (UTC)', location: 'الموقع',
+    sourceSeverity: 'شدة المصدر', evidenceTier: 'درجة الدليل من المصدر', symbolicOverlay: 'الطبقة الرمزية المشتقة', reliability: 'تصنيف الموثوقية',
     horizon: 'أفق السيناريو', modelWeight: 'وزن النموذج', heuristic: 'استدلالي فقط · ليس احتمالًا معايرًا',
     trigger: 'شرط التفعيل', openSource: 'فتح سجل المصدر', noEvents: 'لا توجد أحداث لمساحة العمل في العرض الحالي.',
     noSignals: 'لا توجد ملاحظات صالحة من المصادر حتى الآن.', live: 'يستجيب', cached: 'مخزن مؤقتًا',
@@ -88,8 +90,8 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Couverture des sources', responding: 'Disponible', workspaceEvents: 'Chronologie de recherche',
     alertEyebrow: 'MONITEUR DE SIGNAUX', alertTitle: 'Signaux entrants', latestSignals: 'Dernières observations',
     selected: 'Renseignement sélectionné', selectHint: 'Sélectionnez un marqueur ou un signal pour examiner sa source, son lieu et ses preuves.',
-    source: 'Source', category: 'Famille du signal', observed: 'Observé (UTC)', location: 'Lieu',
-    sourceSeverity: 'Gravité source', evidenceTier: 'Niveau de preuve', reliability: 'Indice de fiabilité',
+    source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Famille du signal', observed: 'Observé (UTC)', location: 'Lieu',
+    sourceSeverity: 'Gravité source', evidenceTier: 'Niveau de preuve de la source', symbolicOverlay: 'Superposition symbolique', reliability: 'Indice de fiabilité',
     horizon: 'Horizon du scénario', modelWeight: 'Poids du modèle', heuristic: 'Heuristique uniquement · probabilité non calibrée',
     trigger: 'Condition de déclenchement', openSource: 'Ouvrir la source', noEvents: 'Aucun événement de travail dans la vue actuelle.',
     noSignals: 'Aucune observation valide disponible pour le moment.', live: 'Disponible', cached: 'En cache',
@@ -102,8 +104,8 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Cakupan sumber', responding: 'Merespons', workspaceEvents: 'Linimasa riset',
     alertEyebrow: 'MONITOR SINYAL', alertTitle: 'Sinyal masuk', latestSignals: 'Observasi terbaru',
     selected: 'Intelijen terpilih', selectHint: 'Pilih penanda atau sinyal untuk memeriksa sumber, lokasi, dan konteks bukti.',
-    source: 'Sumber', category: 'Kelompok sinyal', observed: 'Diamati (UTC)', location: 'Lokasi',
-    sourceSeverity: 'Tingkat sumber', evidenceTier: 'Tingkat bukti', reliability: 'Label keandalan',
+    source: 'Sumber', emsc: 'EMSC SeismicPortal', category: 'Kelompok sinyal', observed: 'Diamati (UTC)', location: 'Lokasi',
+    sourceSeverity: 'Tingkat sumber', evidenceTier: 'Tingkat bukti sumber', symbolicOverlay: 'Lapisan simbolik', reliability: 'Label keandalan',
     horizon: 'Horizon skenario', modelWeight: 'Bobot model', heuristic: 'Heuristik saja · bukan probabilitas terkalibrasi',
     trigger: 'Kondisi pemicu', openSource: 'Buka sumber', noEvents: 'Tidak ada peristiwa ruang kerja dalam tampilan ini.',
     noSignals: 'Belum ada observasi sumber yang valid.', live: 'Merespons', cached: 'Tersimpan',
@@ -116,8 +118,8 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Mức độ bao phủ nguồn', responding: 'Đang phản hồi', workspaceEvents: 'Dòng thời gian nghiên cứu',
     alertEyebrow: 'GIÁM SÁT TÍN HIỆU', alertTitle: 'Tín hiệu đến', latestSignals: 'Quan sát mới nhất',
     selected: 'Thông tin đã chọn', selectHint: 'Chọn điểm đánh dấu hoặc tín hiệu để xem nguồn, vị trí và ngữ cảnh bằng chứng.',
-    source: 'Nguồn', category: 'Nhóm tín hiệu', observed: 'Thời điểm quan sát (UTC)', location: 'Vị trí',
-    sourceSeverity: 'Mức độ từ nguồn', evidenceTier: 'Cấp độ bằng chứng', reliability: 'Nhãn độ tin cậy',
+    source: 'Nguồn', emsc: 'EMSC SeismicPortal', category: 'Nhóm tín hiệu', observed: 'Thời điểm quan sát (UTC)', location: 'Vị trí',
+    sourceSeverity: 'Mức độ từ nguồn', evidenceTier: 'Cấp độ bằng chứng nguồn', symbolicOverlay: 'Lớp biểu tượng suy diễn', reliability: 'Nhãn độ tin cậy',
     horizon: 'Khung thời gian kịch bản', modelWeight: 'Trọng số mô hình', heuristic: 'Chỉ mang tính heuristic · không phải xác suất đã hiệu chỉnh',
     trigger: 'Điều kiện kích hoạt', openSource: 'Mở bản ghi nguồn', noEvents: 'Không có sự kiện không gian làm việc trong chế độ xem hiện tại.',
     noSignals: 'Chưa có quan sát nguồn hợp lệ.', live: 'Đang phản hồi', cached: 'Đã lưu đệm',
@@ -312,11 +314,13 @@ export default function MapCommandPanels({
 
                 {selectedSignal && (
                   <div className="mt-3 space-y-2 text-[10px]">
-                    <Detail label={copy.source} value={selectedSignal.source} />
+                    <Detail label={copy.source} value={selectedSignal.source === 'EMSC_Seismic' ? copy.emsc : selectedSignal.source} />
                     <Detail label={copy.category} value={copy.categories[selectedSignal.category] || selectedSignal.category} />
                     <Detail label={copy.location} value={selectedSignal.locationName} />
                     <Detail label={copy.sourceSeverity} value={selectedSignal.severityLabel} />
                     <Detail label={copy.observed} value={formatUtc(selectedTime, locale)} />
+                    <Detail label={copy.evidenceTier} value={selectedSignal.epistemicTier} />
+                    {selectedSignal.overlayEpistemicTier && <Detail label={copy.symbolicOverlay} value={selectedSignal.overlayEpistemicTier} />}
                     <Detail label="Coordinates" value={selectedSignal.lat.toFixed(3) + ', ' + selectedSignal.lng.toFixed(3)} />
                     {selectedSignal.url && <a href={selectedSignal.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-cyan-300/20 px-2.5 py-2 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-300/[0.07]">
                       {copy.openSource}<ExternalLink className="h-3 w-3" aria-hidden="true" />

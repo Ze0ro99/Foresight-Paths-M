@@ -26,9 +26,21 @@ test('global map consumes validated GDACS point events as a third independent so
   assert.match(types, /'GDACS'/);
 });
 
+test('EMSC is an independently reported auxiliary catalogue with bounded requests and duplicate suppression', () => {
+  assert.match(route, /normalizeEmscFeatures/);
+  assert.match(route, /seismicportal\.eu\/fdsnws\/event\/1\/query/);
+  assert.match(route, /timeoutMs:\s*2500,\s*maxResponseBytes:\s*1000000/);
+  assert.match(route, /emscMatchedCount/);
+  assert.match(route, /15 \* 60 \* 1000/);
+  assert.match(route, /distanceKm\(signal\.lat, signal\.lng, event\.lat, event\.lng\) <= 100/);
+  assert.match(route, /EMSC is not treated as independent corroboration/);
+  assert.match(types, /'EMSC_Seismic'/);
+});
+
 test('Observatory exposes GDACS coverage while publisher news stays outside the geospatial map', () => {
   assert.match(workspace, /gdacsCount/);
   assert.match(commandCenter, /signal\.source === 'GDACS'/);
+  assert.match(commandCenter, /signal\.source === 'EMSC_Seismic'/);
   assert.match(commandCenter, /key === 'gdacs'/);
   assert.match(route, /GDELT and publisher RSS remain in the news\/evidence layer and are not assigned guessed coordinates/);
   assert.match(route, /magnitudeOrSeverity:\s*0/);

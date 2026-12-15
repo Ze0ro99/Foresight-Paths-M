@@ -47,6 +47,14 @@ test('all public portals, including service status, are reachable from gateway n
   assert.match(files.workspace, /role="dialog"/);
 });
 
+test('section-aware navigation schedules its initial measurement and highlights anchor sections', () => {
+  assert.match(files.nav, /window\.requestAnimationFrame\(updateActiveSection\)/);
+  assert.match(files.nav, /window\.addEventListener\('scroll'/);
+  assert.match(files.nav, /window\.addEventListener\('hashchange'/);
+  assert.match(files.nav, /activeHash === href\.split\('#'\)\[1\]/);
+  assert.doesNotMatch(files.nav, /setActiveHash\(''\);/);
+});
+
 test('service status reads the public health contract without exposing credentials', () => {
   assert.match(files.status, /fetch\('\/api\/health'/);
   assert.match(files.status, /cache: 'no-store'/);

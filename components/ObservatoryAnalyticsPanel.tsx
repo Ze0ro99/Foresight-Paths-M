@@ -315,7 +315,7 @@ export default function ObservatoryAnalyticsPanel({
           ))}
         </div>
 
-        <ObservatoryCharts locale={locale} events={events} signals={globalSignals} />
+        <ObservatoryCharts locale={locale} events={events} signals={globalSignals} onSelectItem={onSelectItem} />
 
         {selectedItem && (
           <section

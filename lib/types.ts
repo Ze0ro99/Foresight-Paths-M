@@ -452,7 +452,7 @@ export type RegionViewKey = 'global' | 'africa' | 'mena' | 'europe' | 'americas'
 
 export interface GlobalSensedSignal {
   id: string;
-  source: 'USGS_Seismic' | 'NASA_EONET' | 'GDACS' | 'OSINT_Relay';
+  source: 'USGS_Seismic' | 'EMSC_Seismic' | 'NASA_EONET' | 'GDACS' | 'OSINT_Relay';
   category: 'seismic' | 'natural_hazard' | 'cyber_infra' | 'maritime';
   title: string;
   locationName: string;
@@ -471,6 +471,8 @@ export interface GlobalSensedSignal {
   nearestEncryptedId: string;
   distanceToEncryptedKm: number;
   epistemicTier: EpistemicTier;
+  /** Symbolic status of derived Pi/Gematria overlays; separate from the source event evidence tier. */
+  overlayEpistemicTier?: EpistemicTier;
 }
 
 export interface EncryptedMapNode {

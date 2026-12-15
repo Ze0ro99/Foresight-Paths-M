@@ -36,6 +36,7 @@ import {
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
+import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
 import type { EvidenceMapPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
@@ -1298,6 +1299,16 @@ export default function FullScreenMapCanvas({
             zoom={mapLibreZoom}
             onSelectItem={onSelectItem}
             onUseClassic={() => setMapLibreEnabled(false)}
+          />
+        )}
+
+        {mapLibreEnabled && (
+          <MapSignalHud
+            locale={locale}
+            signals={filteredSignals}
+            lastSenseUtc={lastSenseUtc}
+            sourceStatus={sourceStatus}
+            onSelectItem={onSelectItem}
           />
         )}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -111,7 +111,37 @@ const GATEWAYS: Gateway[] = [
 
 export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const pathname = usePathname();
+  const [activeHash, setActiveHash] = useState('global-intelligence');
   const chrome = PORTAL_CHROME[locale];
+
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const ids = ['global-intelligence', 'global-news', 'observatory-analytics', 'link-analyzer', 'service-health'];
+    const updateActiveSection = () => {
+      const visible = ids
+        .map((id) => document.getElementById(id))
+        .filter((element): element is HTMLElement => Boolean(element))
+        .map((element) => ({ id: element.id, top: element.getBoundingClientRect().top }))
+        .filter((item) => item.top <= 190)
+        .sort((a, b) => b.top - a.top);
+      setActiveHash(visible[0]?.id ?? 'global-intelligence');
+    };
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (ids.includes(hash)) setActiveHash(hash);
+      updateActiveSection();
+    };
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onHashChange);
+    const initialFrame = window.requestAnimationFrame(updateActiveSection);
+    return () => {
+      window.cancelAnimationFrame(initialFrame);
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onHashChange);
+    };
+  }, [pathname]);
 
   return (
     <nav
@@ -120,17 +150,18 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
       className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto">
-        {GATEWAYS.map(({ id, href, icon: Icon, label }) => {
+        {GATEWAYS.map(({ id, href, icon: Icon, label }, index) => {
           const active =
             href === '/'
-              ? pathname === '/'
+              ? pathname === '/' && activeHash === 'global-intelligence'
               : href.startsWith('/#')
-                ? false
+                ? pathname === '/' && activeHash === href.split('#')[1]
                 : pathname === href || pathname.startsWith(href + '/');
 
           return (
+            <React.Fragment key={id}>
+            {(index === 4 || index === 8) && <span aria-hidden="true" className="mx-1 my-1 h-7 w-px shrink-0 self-center bg-white/15" />}
             <Link
-              key={id}
               href={href}
               aria-current={active ? 'page' : undefined}
               className={
@@ -142,6 +173,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
               <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-200" aria-hidden="true" />
               <span>{label[locale]}</span>
             </Link>
+            </React.Fragment>
           );
         })}
       </div>

@@ -1,5 +1,6 @@
 export type ObservatorySourceKey =
   | 'usgs'
+  | 'emsc'
   | 'nasaEonet'
   | 'nasaFirms'
   | 'gdacs'
@@ -79,6 +80,7 @@ export const OBSERVATORY_NEWS_SOURCE_REGISTRY_ALIASES = [
 
 export const OBSERVATORY_SOURCE_LABELS: Record<ObservatorySourceKey, string> = {
   usgs: 'USGS Earthquakes',
+  emsc: 'EMSC SeismicPortal',
   nasaEonet: 'NASA EONET',
   nasaFirms: 'NASA FIRMS',
   gdacs: 'GDACS',
@@ -90,6 +92,7 @@ export const OBSERVATORY_SOURCE_LABELS: Record<ObservatorySourceKey, string> = {
 
 const SOURCE_ORDER: ObservatorySourceKey[] = [
   'usgs',
+  'emsc',
   'nasaEonet',
   'nasaFirms',
   'gdacs',
@@ -109,7 +112,7 @@ function clamp(value: number, min = 0, max = 1): number {
  * calibrated probabilities, medical assessments, market indicators, or Pi
  * Network measurements.
  *
- * Hπ: normalized Shannon entropy of the eight-source count distribution.
+ * Hπ: normalized Shannon entropy of the nine-source count distribution.
  *     H = -Σ(pᵢ ln pᵢ) / ln(8), bounded to [0, 1].
  * Rnext: 0.40 × normalized disinformation input peak
  *      + 0.35 × disputed-evidence ratio
@@ -241,6 +244,7 @@ export function exportToObsidianJsonCanvas(
 
   const sourcePositions: Record<ObservatorySourceKey, { x: number; y: number; side: 'left' | 'right' }> = {
     usgs: { x: 20, y: 20, side: 'right' },
+    emsc: { x: 20, y: 820, side: 'right' },
     nasaEonet: { x: 20, y: 220, side: 'right' },
     nasaFirms: { x: 20, y: 420, side: 'right' },
     gdacs: { x: 20, y: 620, side: 'right' },

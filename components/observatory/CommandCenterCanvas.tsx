@@ -49,11 +49,12 @@ type SenseState = {
 };
 
 const SOURCE_KEYS: ObservatorySourceKey[] = [
-  'usgs', 'nasaEonet', 'nasaFirms', 'gdacs', 'gdelt', 'cisaKev', 'who', 'cneos',
+  'usgs', 'emsc', 'nasaEonet', 'nasaFirms', 'gdacs', 'gdelt', 'cisaKev', 'who', 'cneos',
 ];
 
 const SOURCE_MATCHERS: Record<ObservatorySourceKey, string[]> = {
   usgs: ['usgs', 'earthquake'],
+  emsc: ['emsc', 'seismicportal'],
   nasaEonet: ['eonet', 'nasa eonet'],
   nasaFirms: ['firms', 'fire information for resource management'],
   gdacs: ['gdacs', 'global disaster alert'],
@@ -262,6 +263,7 @@ function createTelemetry(
   }
   const sourceCounts: Record<ObservatorySourceKey, number> = {
     usgs: signals.filter((signal) => signal.source === 'USGS_Seismic').length,
+    emsc: signals.filter((signal) => signal.source === 'EMSC_Seismic').length,
     nasaEonet: signals.filter((signal) => signal.source === 'NASA_EONET').length,
     nasaFirms: domainCount.nasaFirms || 0,
     gdacs: signals.filter((signal) => signal.source === 'GDACS').length,
@@ -276,7 +278,7 @@ function createTelemetry(
     const apiStatus = sense?.sourceStatus?.[key === 'nasaEonet' ? 'nasaEonet' : key];
     const registryEntry = registry.find((row) => matchesSource(row, key));
     const registryPresent = Boolean(registryEntry && registryEntry.enabled !== false);
-    if (key === 'usgs' || key === 'nasaEonet' || key === 'gdacs') {
+    if (key === 'usgs' || key === 'emsc' || key === 'nasaEonet' || key === 'gdacs') {
       sourceStatus[key] = apiStatus === 'ok'
         ? 'live'
         : apiStatus === 'cached'
