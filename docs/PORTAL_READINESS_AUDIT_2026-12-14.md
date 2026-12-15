@@ -72,3 +72,43 @@ A2U payouts, marketplace Pi settlement, PFO/PFOs top-ups/redemption/token issuan
 ## Audit boundaries
 
 This audit used repository source/README inspection, GitHub Actions results, Vercel deployment and environment metadata (without decrypting secrets), Supabase project/schema/advisor checks and aggregate-only financial counts. It did not modify code, database rows, payment settings, secrets, Pi Developer Portal registrations, Worker versions or production deployments. Feature behavior that requires a Pi Browser user session or a signed Pi transaction was not claimed as tested.
+
+
+## Production re-verification addendum — 15 December 2026
+
+This addendum supersedes the earlier production-host deployment SHA and payment snapshot above where newer values are stated. The original 14 December audit remains preserved as historical context.
+
+### Mainnet application and release
+
+- Current `main`: `f191a1e4c0cc8a1329afadf700733034cd529cef628c40ed1036cb946c48cc4a`.
+- Current production release: `v2.0.29`.
+- Latest Vercel production deployment for this commit reports `READY`.
+- The refreshed MapLibre dark-vector situation-room map and five-language release notice are included.
+- PR #283 (map refresh) and PR #284 (v2.0.29 release metadata) are merged. PR #279 (this audit document) remains open at time of this update.
+
+### Payment and entitlement re-check (aggregate-only)
+
+- Pi Mainnet / `monthly-30d`: **12 completed payment records**, across **12 unique payers**.
+- Total paid: **12,000 stroops = 0.0012 Pi** at 0.0001 Pi per purchase.
+- **12 active and currently unexpired paid entitlements**; all have source `pi_paid`.
+- Latest recorded expiry: `2027-01-13 12:33:41.855804 UTC`.
+- Last payment in this group: `2026-12-14 12:33:41.855804 UTC`.
+- These values were obtained with aggregate SQL only. No payment IDs, txids, Pioneer UIDs, balances, entitlement rows or gifts were altered.
+
+### Supabase linter findings
+
+The current project issue scan completed across security, performance and health. It returned informational findings, including 18 RLS-enabled tables without policies and 33 unused-index candidates. RLS-without-policy commonly means direct client access is denied by default; it is not automatically an exposure. Review each table's intended access path (service-only, privileged RPC, or authenticated user policy) before changing policies. Do not add permissive policies simply to clear the lint warning. Unused-index reports are usage snapshots, not proof that an index is safe to drop; validate query plans and workload first.
+
+### Current live global-signal coverage
+
+The production map's latest checked global feed reported USGS 8, NASA EONET 6 and GDACS 12 observations at capture time, with **partial coverage**. These are dynamic counts, not fixed guarantees. News RSS/GDELT records without trustworthy coordinates are not plotted at guessed locations; OSINT relay remains unavailable in that check. Forecast weights remain heuristic and uncalibrated.
+
+### Next safe implementation priorities
+
+1. Refresh this readiness audit against all nine independent portal repositories and their live deployment SHAs; preserve the honest distinction between READY hosting and completed product features.
+2. Complete authenticated portal-to-host identity and entitlement read paths using least-privilege, versioned APIs; keep the host as sole payment authority.
+3. Improve map feed freshness/coverage indicators, source health and graceful fallback; do not invent geocoordinates, risk values or causal/network-traffic paths.
+4. Add integration and replay/idempotency tests for completed U2A payment verification and subscription entitlement reconciliation without editing historical payment rows.
+5. Continue feature work in isolated PRs with exact-head CI, preview smoke, read-only Mainnet verification, and explicit rollback evidence.
+
+No Mainnet payment, entitlement, wallet signing, transfer, A2U, marketplace settlement, PFO/PFOs issuance or x402 activation is authorized by this audit update.
