@@ -161,3 +161,32 @@ test('cached RSS articles remain healthy when GDELT has a newer successful refre
   assert.equal(payload.sourceError, null);
   assert.equal(payload.fallbackProvider, null);
 });
+
+test('cached articles remain available but source status is partial when diagnostics are unavailable', () => {
+  const rows = [{
+    external_id: 'cached-without-diagnostics',
+    source_id: 'source-rss',
+    category: 'politics',
+    title: 'Cached publisher update',
+    canonical_url: 'https://www.bbc.com/news/world-cache-only',
+    observed_at: recent,
+    published_at: '2026-12-15T15:40:00.000Z',
+    metadata: { provider: 'BBC News RSS', source_name: 'BBC News — World' },
+  }];
+
+  const payload = buildCachedNewsRefreshPayload(rows, [], now, {
+    sourceDiagnosticsUnavailable: true,
+  });
+
+  assert.equal(payload.status, 'partial');
+  assert.equal(payload.sourceError, 'NEWS_SOURCE_STATUS_UNAVAILABLE');
+  assert.equal(payload.persistence, 'served_cache');
+  assert.equal(payload.articles.length, 1);
+  assert.equal(payload.articles[0].title, 'Cached publisher update');
+});
+
+test('route marks missing enabled source rows as unavailable diagnostics without dropping news', async () => {
+  const route = await readFile(new URL('../app/api/news/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /sourceResult\.status === 'rejected' \|\| sourceRows\.length === 0/);
+  assert.match(route, /sourceDiagnosticsUnavailable/);
+});
