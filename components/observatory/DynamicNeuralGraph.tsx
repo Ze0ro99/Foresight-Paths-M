@@ -171,14 +171,14 @@ function CoreGraphNode({ data }: NodeProps<CoreFlowNode>) {
           className="!h-[8px] !w-[8px] !border-2 !border-violet-100 !bg-violet-400"
         />
       ))}
-      {[0, 1, 2, 3].map((index) => (
+      {[0, 1, 2, 3, 4].map((index) => (
         <Handle
           key={'right-' + index}
           type="target"
           position={Position.Right}
           id={'right-' + index}
           isConnectable={false}
-          style={{ top: (20 + index * 20) + '%' }}
+          style={{ top: (16 + index * 17) + '%' }}
           className="!h-[8px] !w-[8px] !border-2 !border-violet-100 !bg-violet-400"
         />
       ))}
