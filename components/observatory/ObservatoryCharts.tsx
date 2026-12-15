@@ -194,7 +194,7 @@ export default function ObservatoryCharts({ locale, events, signals, onSelectIte
                     else if (bucketEvent) onSelectItem({ kind: 'event', id: bucketEvent.id });
                   };
                   return <g key={bucket.startUtc} role="button" tabIndex={selectable ? 0 : -1}
-                    aria-label={locale === 'ar' ? `اختيار سجلات الفترة ${formatHour(bucket.startUtc)}` : `Select records in bucket ${formatHour(bucket.startUtc)} UTC`}
+                    aria-label={locale === 'ar' ? `اختيار سجلات الفترة ${windowHours === 168 ? new Date(bucket.startUtc).toLocaleDateString(locale, { weekday: 'short', day: '2-digit' }) : formatHour(bucket.startUtc)}` : `Select records in bucket ${formatHour(bucket.startUtc)} UTC`}
                     aria-disabled={!selectable} onClick={activateBucket}
                     onKeyDown={(event) => { if (selectable && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); activateBucket(); } }}
                     className={selectable ? 'cursor-pointer outline-none focus-visible:opacity-75' : undefined}>
