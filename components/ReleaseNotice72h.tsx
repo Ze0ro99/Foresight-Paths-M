@@ -6,7 +6,7 @@ import { Activity, Bot, MapPinned, Wallet, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
 // Fixed campaign deadline prevents stale browser storage from hiding the notice.
-const CAMPAIGN_END_AT = Date.parse('2026-12-18T03:35:00Z');
+const CAMPAIGN_END_AT = Date.parse('2026-12-18T03:55:00Z');
 
 const COPY: Record<AppLocale, {
   title: string; duration: string; intro: string; notice: string; map: string;
