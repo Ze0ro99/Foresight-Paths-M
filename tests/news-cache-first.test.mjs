@@ -63,9 +63,9 @@ test('cached news response preserves RSS, WHO and NASA publisher attribution and
   assert.equal(payload.articles.length, 3);
   assert.equal(payload.observationFreshness, 'fresh');
   assert.equal(payload.latestObservedAtUtc, recent);
-  assert.equal(payload.articles.find((article) => article.id === 'rss-1').source, 'BBC News — World');
-  assert.equal(payload.articles.find((article) => article.id === 'who-1').source, 'WHO Disease Outbreak News');
-  assert.equal(payload.articles.find((article) => article.id === 'nasa-1').source, 'NASA/JPL CNEOS Fireball Data API');
+  assert.equal(payload.articles.find((article) => article.url === 'https://www.bbc.com/news/world-1').source, 'BBC News — World');
+  assert.equal(payload.articles.find((article) => article.url === 'https://www.who.int/emergencies/diseaseoutbreaknews/item/example').source, 'WHO Disease Outbreak News');
+  assert.equal(payload.articles.find((article) => article.url === 'https://cneos.jpl.nasa.gov/fireballs/').source, 'NASA/JPL CNEOS Fireball Data API');
   assert.equal(payload.articles.find((article) => article.id === 'rss-1').publishedAt, '2026-12-15T15:40:00.000Z');
   assert.equal(payload.articles.find((article) => article.id === 'rss-1').observedAt, recent);
 });
