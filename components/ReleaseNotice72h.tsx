@@ -6,7 +6,7 @@ import { Activity, Bot, MapPinned, Wallet, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
 // Fixed campaign deadline prevents stale browser storage from hiding the notice.
-const CAMPAIGN_END_AT = Date.parse('2026-12-15T09:33:00Z');
+const CAMPAIGN_END_AT = Date.parse('2026-12-18T10:00:00Z');
 
 const COPY: Record<AppLocale, {
   title: string; duration: string; intro: string; notice: string; map: string;
@@ -14,11 +14,11 @@ const COPY: Record<AppLocale, {
   command: string; marketplace: string; openWallet: string; dismiss: string;
 }> = {
   ar: {
-    title: 'إطلاق تحديث Foresight Paths 2.0.28',
+    title: 'إطلاق تحديث Foresight Paths 2.0.29',
     duration: 'إعلان لمدة 72 ساعة',
-    intro: 'تحديث للمرصد وتحسينات في بنية البوابات ومسارات التكامل؛ ميزات المجتمع والدردشة لا تزال قيد التخطيط.',
+    intro: 'تحديث غرفة الموقف العالمية بخريطة متجهية داكنة، وعلامات مجمّعة أوضح، ومسارات جغرافية للعلاقات المرصودة بين الأحداث.',
     notice: 'تنويه الاشتراك: لا يضيف هذا الإعلان أيامًا إلى Premium ولا يغيّر سجل الدفع. ستظهر أي تسوية معتمدة في تاريخ الانتهاء بعد تنفيذها.',
-    map: 'الخريطة الاستخباراتية: بيانات آنية من المصادر المتصلة، ومخطط 4D محلي لعرض العلاقات الزمنية والتحليلية.',
+    map: 'مسارات العلاقات تمثيل بصري لروابط الأحداث المسجلة فقط، وليست دليلًا على السببية أو حركة مرور الشبكة. تبقى نسب المصادر والخريطة الكلاسيكية الاحتياطية متاحة.',
     agents: 'الوكلاء: 8 قوالب لوكلاء البحث للمشتركين، حتى 100 تشغيل محاكاة آمن للقراءة فقط خلال 24 ساعة، و50 ملف وكيل محفوظًا.',
     wallet: 'المحفظة: عرض سجل الاستحقاقات وإيصالات Pi ووحدات المحاسبة الداخلية الخاصة بحسابك.',
     limits: 'تشغيل الوكلاء يتطلب تسجيل الدخول عبر Pi وعضوية مؤهلة. المحاكاة لا تنفذ معاملات أو إجراءات خارجية.',
@@ -26,11 +26,11 @@ const COPY: Record<AppLocale, {
     command: 'مركز القيادة', marketplace: 'سوق الوكلاء', openWallet: 'المحفظة', dismiss: 'إغلاق الإعلان',
   },
   en: {
-    title: 'Foresight Paths 2.0.28 is live',
+    title: 'Foresight Paths 2.0.29 is live',
     duration: '72-hour announcement',
-    intro: 'An observatory update and improvements to the portal integration foundation; community and chat features remain planned.',
+    intro: 'The Mainnet global situation room now uses a dark vector basemap, clearer clustered observations and selected-event emphasis, with map-safe visual links between related events; community and chat features remain planned.',
     notice: 'Subscription notice: this announcement does not add Premium days or change payment history. Any approved adjustment will appear in the expiry date after it is applied.',
-    map: 'Intelligence map: live observations from connected sources and a local 4D view of temporal and analytical relationships.',
+    map: 'Relationship paths are visual links only—not proof of causality or network traffic. Source attribution and the classic-map fallback remain available.',
     agents: 'Agents: 8 read-only research-agent templates for subscribers, up to 100 read-only simulation runs per 24-hour account window, and 50 saved agent profiles.',
     wallet: 'Wallet: view your entitlement history, Pi subscription receipts and private internal accounting units.',
     limits: 'Agent runs require Pi sign-in and an eligible membership. Simulations do not submit transactions or take external actions.',
@@ -38,11 +38,11 @@ const COPY: Record<AppLocale, {
     command: 'Command Center', marketplace: 'Agent Marketplace', openWallet: 'Wallet', dismiss: 'Dismiss announcement',
   },
   fr: {
-    title: 'Foresight Paths 2.0.28 est disponible',
+    title: 'Foresight Paths 2.0.29 est disponible',
     duration: 'Annonce pendant 72 heures',
-    intro: 'Mise à jour de l’observatoire et amélioration de l’infrastructure d’intégration des portails ; les fonctions communautaires et la discussion restent planifiées.',
+    intro: 'La salle de situation mondiale Mainnet adopte un fond vectoriel sombre, des observations regroupées plus lisibles et des liens cartographiques entre événements associés.',
     notice: 'Information sur l’abonnement : cet avis n’ajoute aucun jour à Premium et ne modifie pas l’historique de paiement. Tout ajustement approuvé apparaîtra dans la date d’expiration après son application.',
-    map: 'Carte de renseignement : observations en direct des sources connectées et vue 4D locale des relations temporelles et analytiques.',
+    map: 'Les liens sont uniquement visuels : ils ne prouvent ni causalité ni trafic réseau. L’attribution des sources et la carte classique de secours sont conservées.',
     agents: 'Agents : 8 modèles d’agents de recherche en lecture seule pour les abonnés, jusqu’à 100 simulations en lecture seule par fenêtre de 24 heures et 50 profils enregistrés.',
     wallet: 'Portefeuille : consultez vos droits, reçus d’abonnement Pi et unités comptables internes privées.',
     limits: 'Les exécutions exigent une connexion Pi et un abonnement admissible. Les simulations ne soumettent aucune transaction et n’effectuent aucune action externe.',
@@ -50,11 +50,11 @@ const COPY: Record<AppLocale, {
     command: 'Centre de commande', marketplace: 'Marché des agents', openWallet: 'Portefeuille', dismiss: 'Fermer l’annonce',
   },
   id: {
-    title: 'Foresight Paths 2.0.28 telah tersedia',
+    title: 'Foresight Paths 2.0.29 telah tersedia',
     duration: 'Pengumuman 72 jam',
-    intro: 'Pembaruan observatorium dan peningkatan fondasi integrasi portal; fitur komunitas dan obrolan masih dalam tahap perencanaan.',
+    intro: 'Ruang situasi global Mainnet kini memakai peta vektor gelap, penanda berkelompok yang lebih jelas, dan jalur visual untuk hubungan antarperistiwa.',
     notice: 'Informasi langganan: pengumuman ini tidak menambahkan hari Premium atau mengubah riwayat pembayaran. Penyesuaian yang disetujui akan terlihat pada tanggal kedaluwarsa setelah diterapkan.',
-    map: 'Peta intelijen: pengamatan langsung dari sumber terhubung dan tampilan 4D lokal untuk hubungan temporal dan analitis.',
+    map: 'Jalur relasi hanya visual—bukan bukti sebab-akibat atau lalu lintas jaringan. Atribusi sumber dan peta klasik cadangan tetap tersedia.',
     agents: 'Agen: 8 template agen riset hanya-baca untuk pelanggan, hingga 100 simulasi hanya-baca per jendela akun 24 jam dan 50 profil tersimpan.',
     wallet: 'Dompet: lihat riwayat hak akses, tanda terima langganan Pi, dan unit akuntansi internal privat.',
     limits: 'Jalankan agen memerlukan masuk dengan Pi dan keanggotaan yang memenuhi syarat. Simulasi tidak mengirim transaksi atau melakukan tindakan eksternal.',
@@ -62,11 +62,11 @@ const COPY: Record<AppLocale, {
     command: 'Pusat Komando', marketplace: 'Pasar Agen', openWallet: 'Dompet', dismiss: 'Tutup pengumuman',
   },
   vi: {
-    title: 'Foresight Paths 2.0.28 đã ra mắt',
+    title: 'Foresight Paths 2.0.29 đã ra mắt',
     duration: 'Thông báo trong 72 giờ',
-    intro: 'Cập nhật đài quan sát và cải thiện nền tảng tích hợp cổng; các tính năng cộng đồng và trò chuyện vẫn đang được lên kế hoạch.',
+    intro: 'Phòng tình huống toàn cầu Mainnet có bản đồ vector tối, cụm quan sát rõ hơn và các đường liên kết hiển thị giữa những sự kiện có quan hệ.',
     notice: 'Thông tin đăng ký: thông báo này không cộng thêm ngày Premium và không thay đổi lịch sử thanh toán. Mọi điều chỉnh đã được phê duyệt sẽ hiển thị trong ngày hết hạn sau khi áp dụng.',
-    map: 'Bản đồ tình báo: quan sát trực tiếp từ các nguồn đã kết nối và chế độ xem 4D cục bộ về quan hệ thời gian và phân tích.',
+    map: 'Các đường liên kết chỉ mang tính trực quan—không chứng minh quan hệ nhân quả hay lưu lượng mạng. Quy nguồn và bản đồ cổ điển dự phòng vẫn được giữ lại.',
     agents: 'Tác nhân: 8 mẫu tác nhân nghiên cứu chỉ đọc dành cho thuê bao, tối đa 100 lượt mô phỏng chỉ đọc trong cửa sổ tài khoản 24 giờ và 50 hồ sơ đã lưu.',
     wallet: 'Ví: xem lịch sử quyền lợi, biên nhận đăng ký Pi và đơn vị kế toán nội bộ riêng tư.',
     limits: 'Chạy tác nhân cần đăng nhập Pi và tư cách thành viên hợp lệ. Mô phỏng không gửi giao dịch hoặc thực hiện hành động bên ngoài.',

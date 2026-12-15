@@ -1,3 +1,15 @@
+## [2.0.29] — 2026-12-15
+
+### Improved
+- Refresh the Mainnet global situation-room map with OpenFreeMap's dark vector basemap, higher-contrast observation markers and clusters, and clearer selected-event emphasis.
+- Render great-circle paths only for existing parent-to-child event relationships, split antimeridian crossings safely, and keep relationship lines explicitly non-causal and distinct from subsea-cable reference layers.
+- Improve the responsive proportions of the three-column zone monitor, map canvas and event inspector while preserving source attribution and the classic-map fallback.
+
+### Validation and scope
+- Add deterministic geometry coverage for dateline crossings, antipodal endpoints, invalid coordinates and bounded sampling, plus map-presentation regression tests.
+- Verify Mainnet CI, lint, unit tests, TypeScript, Supabase Edge Functions, Next.js Production build, OpenNext Worker artifacts, isolated Cloudflare Preview, and staged Vercel/Cloudflare Production smoke tests.
+- No Pi payments, subscriptions, entitlement records, wallet signing, outgoing transfers, PFO/PFOs accounting, Supabase schema/data, or runtime secrets were changed by this map release.
+
 ## [2.0.28] — 2026-12-14
 
 ### Added
