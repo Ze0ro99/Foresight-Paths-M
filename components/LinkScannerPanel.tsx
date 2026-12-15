@@ -140,6 +140,42 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     expectedMonthlyUnits: Number(expectedMonthlyUnits),
   });
 
+
+  useEffect(() => {
+    let cancelled = false;
+    const validPiAmount = (value: unknown): value is string =>
+      typeof value === 'string' && /^(?:0|[1-9]\\d*)(?:\\.\\d{1,7})?$/.test(value);
+    void fetch('/api/fees/quote', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amountPi: '0.00005' }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    }).then(async (response) => {
+      const payload = await response.json().catch(() => null);
+      const networkFee = payload?.networkFee;
+      if (
+        !response.ok ||
+        payload?.ok !== true ||
+        networkFee?.status !== 'available' ||
+        !validPiAmount(networkFee.estimatePi) ||
+        !validPiAmount(networkFee.totalUserOutlayPi)
+      ) {
+        throw new Error('fee quote unavailable');
+      }
+      if (!cancelled) setFeeQuote({
+        status: 'available',
+        networkFeePi: networkFee.estimatePi,
+        totalUserOutlayPi: networkFee.totalUserOutlayPi,
+        lastLedger: typeof networkFee.lastLedger === 'string' ? networkFee.lastLedger : null,
+      });
+    }).catch(() => {
+      if (!cancelled) setFeeQuote({ status: 'unavailable' });
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     let active = true;
     let attempts = 0;
