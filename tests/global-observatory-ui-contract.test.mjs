@@ -7,6 +7,7 @@ const boundaries = readFileSync(new URL('../lib/world-boundary-style.mjs', impor
 const classic = readFileSync(new URL('../components/FullScreenMapCanvas.tsx', import.meta.url), 'utf8');
 const analytics = readFileSync(new URL('../components/ObservatoryAnalyticsPanel.tsx', import.meta.url), 'utf8');
 const charts = readFileSync(new URL('../components/observatory/ObservatoryCharts.tsx', import.meta.url), 'utf8');
+const workspace = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 
 test('MapLibre overlays global admin-0, local admin and disputed boundaries over the vector basemap', () => {
   assert.match(map, /WORLD_BOUNDARY_LAYERS/);
@@ -37,10 +38,10 @@ test('chart labels include the full source families and all signal domains', () 
 });
 
 test('global source coverage headline and counts include the EMSC feed health and deduplication summary', () => {
-  assert.match(classic, /senseSourceStatus\?\.emsc === 'ok'/);
-  assert.match(classic, /emscUniqueCount/);
-  assert.match(classic, /emscMatchedCount/);
-  assert.match(classic, /EMSC/);
+  assert.match(workspace, /senseSourceStatus\?\.emsc === 'ok'/);
+  assert.match(workspace, /emscUniqueCount/);
+  assert.match(workspace, /emscMatchedCount/);
+  assert.match(workspace, /EMSC/);
 });
 
 test('analytics charts provide time-window controls and source/category drilldown callbacks', () => {
