@@ -28,7 +28,7 @@ test("event relation lines are explicitly distinguished from real-world network 
   assert.match(mapLibre, /ارتباط حدث \(ليس سببية\)/);
   assert.match(mapLibre, /Subsea cable endpoints/);
   assert.match(mapLibre, /نقاط ربط كابل بحري/);
-  assert.match(geometry, /not proof that one event caused the other/);
+  assert.match(geometry, /not evidence that one event caused the other/);
 });
 
 test("dense observation layers use clustering, halo glows and selected-node emphasis", () => {
