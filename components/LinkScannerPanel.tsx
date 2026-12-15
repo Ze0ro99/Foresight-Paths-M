@@ -22,7 +22,8 @@ const LINK_INSPECTION_METADATA = {
   schemaVersion: 1,
 };
 function isLinkInspectionPayment(payment: IncompletePiPayment | null): boolean {
-  return payment?.metadata?.productKey === LINK_INSPECTION_METADATA.productKey &&
+  return payment?.metadata?.app === LINK_INSPECTION_METADATA.app &&
+    payment.metadata?.productKey === LINK_INSPECTION_METADATA.productKey &&
     payment.metadata?.serviceKey === LINK_INSPECTION_METADATA.serviceKey;
 }
 type InspectorPi = NonNullable<Window['Pi']> & {
