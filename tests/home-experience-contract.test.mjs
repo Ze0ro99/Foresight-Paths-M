@@ -49,7 +49,8 @@ test('live operational service status is visible on the home page', () => {
 
 test('URL scanner preserves actionable API errors instead of replacing them with a generic failure', () => {
   assert.match(scanner, /typeof payload\.error === 'string'/);
-  assert.match(scanner, /setMessage\(serverError \|\| copy\.inspectFailed/);
+  assert.match(scanner, /throw new Error\(serverError \|\| copy\.inspectFailed/);
+  assert.match(scanner, /setMessage\(error instanceof Error \? error\.message : copy\.inspectFailed\)/);
   assert.match(scanner, /setIdeasError\(cause instanceof Error \? cause\.message/);
 });
 
