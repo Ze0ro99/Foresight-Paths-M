@@ -115,10 +115,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const chrome = PORTAL_CHROME[locale];
 
   useEffect(() => {
-    if (pathname !== '/') {
-      setActiveHash('');
-      return;
-    }
+    if (pathname !== '/') return;
     const ids = ['global-intelligence', 'global-news', 'observatory-analytics', 'link-analyzer', 'service-health'];
     const updateActiveSection = () => {
       const visible = ids
@@ -137,8 +134,9 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     window.addEventListener('scroll', updateActiveSection, { passive: true });
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('popstate', onHashChange);
-    updateActiveSection();
+    const initialFrame = window.requestAnimationFrame(updateActiveSection);
     return () => {
+      window.cancelAnimationFrame(initialFrame);
       window.removeEventListener('scroll', updateActiveSection);
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('popstate', onHashChange);
