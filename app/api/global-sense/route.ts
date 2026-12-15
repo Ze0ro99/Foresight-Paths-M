@@ -170,12 +170,12 @@ export async function GET() {
   let emscCount = 0;
   let emscUniqueCount = 0;
   let emscMatchedCount = 0;
-  const emscFeatures = emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
-    && Array.isArray((emscResult.data as { features?: unknown }).features)
+  const emscAvailable = emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
+    && Array.isArray((emscResult.data as { features?: unknown }).features);
+  const emscFeatures = emscAvailable
     ? normalizeEmscFeatures((emscResult.data as { features: unknown[] }).features, sourceClockMs, 20)
     : [];
-  if (emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
-    && Array.isArray((emscResult.data as { features?: unknown }).features)) {
+  if (emscAvailable) {
     emscCount = emscFeatures.length;
     const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
       const radians = (value: number) => value * Math.PI / 180;
@@ -389,11 +389,11 @@ export async function GET() {
       usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
       nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
       gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
-      emsc: emscResult.ok && emscCount >= 0 ? 'ok' : 'unavailable',
+      emsc: emscAvailable ? 'ok' : 'unavailable',
     },
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
-      emsc: emscResult.ok ? null : emscResult.reason,
+      emsc: emscAvailable ? null : emscResult.ok ? 'invalid_feature_collection' : emscResult.reason,
     },
     sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON' },
     fetchedAtUtc: observedAt,
