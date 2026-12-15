@@ -24,6 +24,7 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.equal(packageJson.version, '2.0.30');
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
+  assert.match(changelog, /^## \[2\.0\.30\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.29\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.28\] — 2026-12-14/m);
   assert.match(changelog, /^## \[2\.0\.27\] — 2026-12-13/m);
