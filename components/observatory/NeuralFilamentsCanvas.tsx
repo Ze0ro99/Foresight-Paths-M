@@ -31,12 +31,13 @@ type Props = {
 };
 
 const SOURCE_ORDER: ObservatorySourceKey[] = [
-  'usgs', 'nasaEonet', 'nasaFirms', 'gdacs',
+  'usgs', 'emsc', 'nasaEonet', 'nasaFirms', 'gdacs',
   'gdelt', 'cisaKev', 'who', 'cneos',
 ];
 
 const SOURCE_COLORS: Record<ObservatorySourceKey, string> = {
   usgs: '#38BDF8',
+  emsc: '#A78BFA',
   nasaEonet: '#00E5FF',
   nasaFirms: '#F97316',
   gdacs: '#F59E0B',
@@ -46,7 +47,7 @@ const SOURCE_COLORS: Record<ObservatorySourceKey, string> = {
   cneos: '#60A5FA',
 };
 
-const ROWS = [0.13, 0.37, 0.63, 0.87];
+const ROWS = [0.10, 0.30, 0.50, 0.70, 0.90];
 
 function seeded(index: number): number {
   const value = Math.sin((index + 1) * 127.1 + 311.7) * 43758.5453;
@@ -100,8 +101,8 @@ function buildFilaments(telemetry: ObservatoryTelemetry): Filament[] {
     // Density is logarithmically scaled for visual clarity, not one thread per record.
     const threadCount = sourceFilamentCount(count, status);
     if (threadCount === 0) return;
-    const side = sourceIndex < 4 ? 'left' : 'right';
-    const row = ROWS[sourceIndex % 4];
+    const side = sourceIndex < 5 ? 'left' : 'right';
+    const row = ROWS[sourceIndex % 5];
     for (let item = 0; item < threadCount; item += 1) {
       const jitter = (seeded(index + 11) - 0.5) * 0.17;
       const targetJitter = (seeded(index + 29) - 0.5) * 0.22;
