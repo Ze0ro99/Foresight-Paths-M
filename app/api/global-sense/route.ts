@@ -348,8 +348,33 @@ export async function GET() {
     url: row.sourceUrl,
   }));
 
-  const signals = [...liveSignals, ...cachedSignals]
-    .sort((a, b) => a.ageHours - b.ageHours);
+  const mergedSignals = [...liveSignals, ...cachedSignals];
+  const radians = (value: number) => value * Math.PI / 180;
+  const mergedDistanceKm = (a: GlobalSensedSignal, b: GlobalSensedSignal) => {
+    const dLat = radians(b.lat - a.lat);
+    const dLng = radians(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2
+      + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+  const signals = mergedSignals.filter((signal) => {
+    if (signal.source !== 'EMSC_Seismic') return true;
+    const isCachedUspsDuplicate = mergedSignals.some((candidate) => {
+      if (candidate.source !== 'USGS_Seismic') return false;
+      const aTime = Date.parse(candidate.occurredAtIso || candidate.publishedAtIso);
+      const bTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
+      return Number.isFinite(aTime) && Number.isFinite(bTime)
+        && Math.abs(aTime - bTime) <= 15 * 60 * 1000
+        && Math.abs(candidate.magnitudeOrSeverity - signal.magnitudeOrSeverity) <= 0.5
+        && mergedDistanceKm(candidate, signal) <= 100;
+    });
+    if (isCachedUspsDuplicate) {
+      emscMatchedCount += 1;
+      emscUniqueCount = Math.max(0, emscUniqueCount - 1);
+      return false;
+    }
+    return true;
+  }).sort((a, b) => a.ageHours - b.ageHours);
 
 
 
