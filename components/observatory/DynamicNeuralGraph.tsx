@@ -54,12 +54,13 @@ type CoreFlowNode = Node<CoreNodeData, 'core'>;
 type GraphNode = SourceFlowNode | CoreFlowNode;
 
 const SOURCE_ORDER: ObservatorySourceKey[] = [
-  'usgs', 'nasaEonet', 'nasaFirms', 'gdacs',
+  'usgs', 'emsc', 'nasaEonet', 'nasaFirms', 'gdacs',
   'gdelt', 'cisaKev', 'who', 'cneos',
 ];
 
 const SOURCE_NOTE: Record<ObservatorySourceKey, Record<'ar' | 'en', string>> = {
   usgs: { ar: 'الزلازل المرصودة ضمن التغذية الحالية', en: 'Earthquakes returned by the current feed' },
+  emsc: { ar: 'فهرس زلزالي مساعد من EMSC؛ لا يُعد تأكيداً مستقلاً', en: 'Auxiliary EMSC seismic catalogue; not independent confirmation' },
   nasaEonet: { ar: 'الأحداث الطبيعية المفتوحة من NASA', en: 'Open natural events from NASA' },
   nasaFirms: { ar: 'يتطلب سجلات FIRMS مؤكدة', en: 'Requires verified FIRMS records' },
   gdacs: { ar: 'يتطلب سجلات إنذار GDACS مؤكدة', en: 'Requires verified GDACS records' },
@@ -92,8 +93,8 @@ function buildNodes(
   );
 
   const sourceNodes: SourceFlowNode[] = SOURCE_ORDER.map((key, index) => {
-    const side = index < 4 ? 'left' : 'right';
-    const row = index % 4;
+    const side = index < 5 ? 'left' : 'right';
+    const row = index % 5;
     const status = localStatus(telemetry.sourceStatus[key]);
 
     return {
@@ -159,14 +160,14 @@ function CoreGraphNode({ data }: NodeProps<CoreFlowNode>) {
 
   return (
     <div className="relative flex h-full w-full flex-col justify-center rounded-2xl border border-violet-300/40 bg-[#15102A]/[0.98] p-5 text-center shadow-[0_0_45px_rgba(168,85,247,0.2)]">
-      {[0, 1, 2, 3].map((index) => (
+      {[0, 1, 2, 3, 4].map((index) => (
         <Handle
           key={'left-' + index}
           type="target"
           position={Position.Left}
           id={'left-' + index}
           isConnectable={false}
-          style={{ top: (20 + index * 20) + '%' }}
+          style={{ top: (16 + index * 17) + '%' }}
           className="!h-[8px] !w-[8px] !border-2 !border-violet-100 !bg-violet-400"
         />
       ))}
@@ -244,8 +245,8 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
   }, [initialNodes, setNodes]);
 
   const edges = useMemo(() => SOURCE_ORDER.map((key, index) => {
-    const side = index < 4 ? 'left' : 'right';
-    const row = index % 4;
+    const side = index < 5 ? 'left' : 'right';
+    const row = index % 5;
     return {
       id: 'edge-' + key + '-to-core',
       source: 'source-' + key,
