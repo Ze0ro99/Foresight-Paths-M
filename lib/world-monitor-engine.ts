@@ -375,9 +375,11 @@ export function enrichGlobalSignal(raw: {
     piResonanceIndex,
     nearestEncryptedId: nearestNode.id,
     distanceToEncryptedKm: Math.round(minKm),
-    // The source event may be documented, but this derived Gematria/Pi/map overlay is symbolic,
-    // not evidence of causation, prediction, or a verified relationship to the event.
-    epistemicTier: 'symbolic',
+    // The source event is documented by its provider record. The separate
+    // Pi/Gematria resonance overlay remains symbolic and must never be treated
+    // as causal evidence, a calibrated prediction, or a measured network value.
+    epistemicTier: 'documented',
+    overlayEpistemicTier: 'symbolic',
   };
 }
 
