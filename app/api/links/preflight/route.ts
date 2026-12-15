@@ -55,9 +55,6 @@ async function consumePreflightSlot(uid: string) {
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.PI_LINK_INSPECTION_PAYMENTS_ENABLED !== 'true') {
-    return reply({ ok: false, error: 'Paid link inspection is not enabled for this deployment yet.' }, 503);
-  }
   const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
   if (!token) return reply({ ok: false, error: 'Sign in with Pi before validating an inspection target.' }, 401);
   const parsed = await readBoundedJsonObject(request, 4096);
