@@ -47,6 +47,7 @@ async function consumeInspectionSlot(uid:string):Promise<{allowed:boolean;retryA
   }catch{return null;}
 }
 export async function POST(request:NextRequest){
+  if(!isLinkInspectionPaymentEnabled())return jsonError('Paid link inspection is not enabled for this deployment yet.',503);
   const authorization=request.headers.get('authorization')||'',token=authorization.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
   if(!token)return jsonError('Sign in with Pi Browser before inspecting an application URL.',401);
   const declaredLength=Number(request.headers.get('content-length')||'0');
