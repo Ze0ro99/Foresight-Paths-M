@@ -186,22 +186,8 @@ set search_path = ''
 as $function$
   select
     pg_catalog.to_regclass('public.pi_service_payment_intents') is not null
-    and exists (
-      select 1 from pg_catalog.pg_proc p
-      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public'
-        and p.proname = 'record_pi_service_payment_intent'
-        and pg_catalog.pg_get_function_identity_arguments(p.oid) =
-          'p_pi_uid text, p_payment_id text, p_status text, p_txid text, p_wallet_address text, p_metadata jsonb'
-    )
-    and exists (
-      select 1 from pg_catalog.pg_proc p
-      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public'
-        and p.proname = 'consume_pi_service_usage_credit'
-        and pg_catalog.pg_get_function_identity_arguments(p.oid) =
-          'p_pi_uid text, p_payment_id text, p_service_key text, p_request_id uuid'
-    );
+    and pg_catalog.to_regprocedure('public.record_pi_service_payment_intent(text,text,text,text,text,jsonb)') is not null
+    and pg_catalog.to_regprocedure('public.consume_pi_service_usage_credit(text,text,text,uuid)') is not null;
 $function$;
 
 revoke all on function public.pi_service_usage_ledger_ready() from public, anon, authenticated;
