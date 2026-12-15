@@ -91,6 +91,7 @@ test('reads an approved one-time service payment only for its owner and exact pr
         payment_id: payment.identifier,
         owner_pi_uid: 'pi-user-link-123',
         service_key: 'link-inspection',
+        network: 'Pi Network',
         amount_stroops: 500,
         receiving_wallet_address: wallet,
         payment_metadata: { ...PI_LINK_INSPECTION.metadata },
