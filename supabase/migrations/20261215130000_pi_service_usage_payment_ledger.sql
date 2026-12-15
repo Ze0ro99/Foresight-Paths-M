@@ -4,7 +4,7 @@
 
 create table if not exists public.pi_service_payment_intents (
   payment_id text primary key check (length(payment_id) between 8 and 160),
-  owner_pi_uid text not null references public.user_wallets(pi_uid) on delete restrict,
+  owner_pi_uid text not null check (length(btrim(owner_pi_uid)) between 3 and 160),
   service_key text not null check (service_key = 'link-inspection'),
   amount_stroops bigint not null check (amount_stroops = 500),
   network text not null check (network = 'Pi Network'),
@@ -64,9 +64,6 @@ begin
   end if;
 
   if p_status = 'approved' then
-    insert into public.user_wallets(pi_uid) values (p_pi_uid)
-    on conflict (pi_uid) do nothing;
-
     insert into public.pi_service_payment_intents(
       payment_id, owner_pi_uid, service_key, amount_stroops, network,
       receiving_wallet_address, payment_metadata, status
