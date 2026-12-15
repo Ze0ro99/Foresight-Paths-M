@@ -40,6 +40,7 @@ test('EMSC is an independently reported auxiliary catalogue with bounded request
 test('Observatory exposes GDACS coverage while publisher news stays outside the geospatial map', () => {
   assert.match(workspace, /gdacsCount/);
   assert.match(commandCenter, /signal\.source === 'GDACS'/);
+  assert.match(commandCenter, /signal\.source === 'EMSC_Seismic'/);
   assert.match(commandCenter, /key === 'gdacs'/);
   assert.match(route, /GDELT and publisher RSS remain in the news\/evidence layer and are not assigned guessed coordinates/);
   assert.match(route, /magnitudeOrSeverity:\s*0/);
