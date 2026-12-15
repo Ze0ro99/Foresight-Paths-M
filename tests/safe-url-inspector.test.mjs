@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectPublicUrl,isPublicIpAddress,UrlInspectionError,validateHttpUrl} from '../lib/safe-url-inspector.mjs';
+import {inspectPublicUrl,isPublicIpAddress,UrlInspectionError,validateHttpUrl,validatePublicUrlTarget} from '../lib/safe-url-inspector.mjs';
 
 const publicLookup=async()=>[{address:'93.184.216.34',family:4}];
 const htmlResponse=(overrides={})=>({
@@ -104,4 +104,40 @@ test('reports an HTTP failure without including remote HTML or sensitive query d
  assert.equal('body' in report,false);
  assert.equal(serialized.includes('upstream private response body'),false);
  assert.equal(serialized.includes('token=hidden'),false);
+});
+
+
+test('preflight resolves public DNS without sending an HTTP request or returning IP addresses', async () => {
+ let requests = 0;
+ const target = await validatePublicUrlTarget('https://example.com/path?token=do-not-return', {
+  lookup: publicLookup,
+  request: async () => { requests += 1; return htmlResponse(); },
+ });
+ assert.deepEqual(target, {
+  requestedHost: 'example.com',
+  protocol: 'https',
+  port: '443',
+  resolvedAddressCount: 1,
+  httpRequestMade: false,
+ });
+ assert.equal(requests, 0);
+ assert.equal(JSON.stringify(target).includes('93.184.216.34'), false);
+ assert.equal(JSON.stringify(target).includes('do-not-return'), false);
+});
+
+test('preflight rejects a hostname resolving to a private address before any HTTP request', async () => {
+ let requests = 0;
+ await assert.rejects(validatePublicUrlTarget('https://example.com', {
+  lookup: async () => [{ address: '10.0.0.8', family: 4 }],
+  request: async () => { requests += 1; return htmlResponse(); },
+ }), (error) => error instanceof UrlInspectionError && error.code === 'NON_PUBLIC_ADDRESS');
+ assert.equal(requests, 0);
+});
+
+test('preflight rejects unsupported protocols before DNS lookup', async () => {
+ let lookups = 0;
+ await assert.rejects(validatePublicUrlTarget('file:///etc/passwd', {
+  lookup: async () => { lookups += 1; return publicLookup(); },
+ }), (error) => error instanceof UrlInspectionError && error.code === 'UNSUPPORTED_PROTOCOL');
+ assert.equal(lookups, 0);
 });
