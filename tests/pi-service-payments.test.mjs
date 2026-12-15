@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PI_LINK_INSPECTION,\n  getLinkInspectionPaymentGateway,
+  PI_LINK_INSPECTION,
+  getLinkInspectionPaymentGateway,
   validateLinkInspectionPayment,
   readPiServicePaymentIntent,
   recordPiServicePaymentIntent,
