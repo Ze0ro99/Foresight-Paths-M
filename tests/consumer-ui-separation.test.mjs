@@ -30,8 +30,8 @@ test('consumer service status remains available as a concise summary, not an eng
 });
 
 test('the public release notice matches the package version and describes the available read-only agent templates', () => {
-  assert.equal(packageJson.version, '2.0.28');
-  assert.match(releaseNotice, /Foresight Paths 2\.0\.28/);
+  assert.equal(packageJson.version, '2.0.29');
+  assert.match(releaseNotice, /Foresight Paths 2\.0.29/);
   assert.doesNotMatch(releaseNotice, /2\.0\.26|prototype agents|نماذج أولية|prototypes/);
   assert.match(releaseNotice, /100 read-only simulation runs/);
   assert.match(releaseNotice, /PFO\/PFOs are internal application points/);
