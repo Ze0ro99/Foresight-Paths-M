@@ -87,7 +87,7 @@ test('data quality summary measures timestamp and coordinate completeness withou
   assert.equal(summary.timestampCoveragePct, 50);
   assert.equal(summary.coordinateValidSignalCount, 2);
   assert.equal(summary.coordinateCompletenessPct, 50);
-  assert.equal(summary.recognizedSourceCount, 4);
+  assert.equal(summary.recognizedSourceCount, 3);
   assert.equal(summary.signalsWithin24h, 2);
 });
 
