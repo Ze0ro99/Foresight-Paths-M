@@ -31,8 +31,8 @@ test('public news cache reads remain bounded and retain observation freshness me
     readFile(NEWS, 'utf8'),
     readFile(GLOBAL, 'utf8'),
   ]);
-  assert.ok(newsRoute.includes('/rest/v1/news_items'));
-  assert.ok(newsRoute.includes('/rest/v1/source_registry'));
+  assert.ok(newsRoute.includes("'/rest/v1/'") && newsRoute.includes("'news_items'"));
+  assert.ok(newsRoute.includes("'/rest/v1/'") && newsRoute.includes("'source_registry'"));
   assert.ok(newsRoute.includes('NEWS_CACHE_TIMEOUT_MS = 3500'));
   assert.ok(newsRoute.includes('SOURCE_REGISTRY_TIMEOUT_MS = 1500'));
   assert.ok(newsRoute.includes('AbortSignal.timeout'));
