@@ -91,6 +91,9 @@ export default function ResearchWorkspace() {
     usgsCount?: number;
     eonetCount?: number;
     gdacsCount?: number;
+    emscCount?: number;
+    emscUniqueCount?: number;
+    emscMatchedCount?: number;
     osintCount?: number;
   } | null>(null);
   const [senseSourceStatus, setSenseSourceStatus] = useState<Record<string, string> | null>(null);
@@ -127,7 +130,7 @@ export default function ResearchWorkspace() {
           fetchedAtUtc: string;
           coverageNote?: string;
           sourceStatus?: Record<string, string>;
-          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; osintCount?: number };
+          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
         if (Array.isArray(data.signals)) {
@@ -838,7 +841,7 @@ export default function ResearchWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-white/90">
               {locale === 'ar'
-                ? (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok'
+                ? (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok' && senseSourceStatus?.emsc === 'ok'
                   ? 'تغطية المصادر: جميع المصادر المباشرة متاحة'
                   : 'تغطية المصادر: جزئية')
                 : (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok'
@@ -847,7 +850,7 @@ export default function ResearchWorkspace() {
             </p>
             {senseSourceCounts && (
               <p aria-live="polite" className="tabular-nums">
-                USGS {senseSourceCounts.usgsCount ?? 0} · NASA EONET {senseSourceCounts.eonetCount ?? 0} · GDACS {senseSourceCounts.gdacsCount ?? 0}
+                USGS {senseSourceCounts.usgsCount ?? 0} · NASA EONET {senseSourceCounts.eonetCount ?? 0} · GDACS {senseSourceCounts.gdacsCount ?? 0} · EMSC {senseSourceCounts.emscUniqueCount ?? 0} mapped / {senseSourceCounts.emscCount ?? 0} feed ({senseSourceCounts.emscMatchedCount ?? 0} matched)
               </p>
             )}
           </div>
