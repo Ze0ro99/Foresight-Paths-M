@@ -144,7 +144,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   useEffect(() => {
     let cancelled = false;
     const validPiAmount = (value: unknown): value is string =>
-      typeof value === 'string' && /^(?:0|[1-9]\\d*)(?:\\.\\d{1,7})?$/.test(value);
+      typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
     void fetch('/api/fees/quote', {
       method: 'POST',
       credentials: 'same-origin',
