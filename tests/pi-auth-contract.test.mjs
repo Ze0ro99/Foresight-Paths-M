@@ -12,11 +12,11 @@ test('loads official Pi SDK before application hydration with a request nonce', 
   assert.doesNotMatch(layout, /next\/font\/google/);
 });
 
-test('awaits Pi SDK v2 initialization explicitly outside Sandbox', async () => {
+test('awaits Pi SDK v2 initialization using the configured Sandbox mode', async () => {
   const sdk = await read('../lib/pi-sdk-client.ts');
   assert.match(sdk, /await initialization/);
-  assert.match(sdk, /init\(\{ version: '2\.0', sandbox: false \}\)/);
-  assert.match(sdk, /sandbox: false/);
+  assert.match(sdk, /const sandbox = process\.env\.NEXT_PUBLIC_PI_SANDBOX_MODE === 'true'/);
+  assert.match(sdk, /init\(\{ version: '2\.0', sandbox \}\)/);
 });
 
 test('App Studio sign-in requests username only and submits only the access token', async () => {
