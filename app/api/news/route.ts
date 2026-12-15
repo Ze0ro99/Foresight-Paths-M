@@ -76,6 +76,13 @@ async function readPublicRows(
       : 'NEWS_SOURCE_STATUS_HTTP_' + response.status);
   }
 
+  const declaredLength = Number(response.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_RESPONSE_TOO_LARGE'
+      : 'NEWS_SOURCE_STATUS_RESPONSE_TOO_LARGE');
+  }
+
   const raw = await response.text();
   if (new TextEncoder().encode(raw).byteLength > maxBytes) {
     throw new Error(table === 'news_items'
