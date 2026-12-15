@@ -39,6 +39,7 @@ type PanelCopy = {
   location: string;
   sourceSeverity: string;
   evidenceTier: string;
+  symbolicOverlay: string;
   reliability: string;
   horizon: string;
   modelWeight: string;
@@ -62,7 +63,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     alertEyebrow: 'SIGNAL MONITOR', alertTitle: 'Incoming signals', latestSignals: 'Latest observations',
     selected: 'Selected intelligence', selectHint: 'Select a marker or signal to inspect its source, location and evidence context.',
     source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Signal family', observed: 'Observed (UTC)', location: 'Location',
-    sourceSeverity: 'Source severity', evidenceTier: 'Evidence tier', reliability: 'Reliability label',
+    sourceSeverity: 'Source severity', evidenceTier: 'Source evidence tier', symbolicOverlay: 'Symbolic overlay', reliability: 'Reliability label',
     horizon: 'Scenario horizon', modelWeight: 'Model weight', heuristic: 'Heuristic only · not a calibrated probability',
     trigger: 'Trigger condition', openSource: 'Open source record', noEvents: 'No workspace events are available in the current view.',
     noSignals: 'No valid source observations are available yet.', live: 'Responding', cached: 'Cached',
@@ -90,7 +91,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     alertEyebrow: 'MONITEUR DE SIGNAUX', alertTitle: 'Signaux entrants', latestSignals: 'Dernières observations',
     selected: 'Renseignement sélectionné', selectHint: 'Sélectionnez un marqueur ou un signal pour examiner sa source, son lieu et ses preuves.',
     source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Famille du signal', observed: 'Observé (UTC)', location: 'Lieu',
-    sourceSeverity: 'Gravité source', evidenceTier: 'Niveau de preuve', reliability: 'Indice de fiabilité',
+    sourceSeverity: 'Gravité source', evidenceTier: 'Niveau de preuve de la source', symbolicOverlay: 'Superposition symbolique', reliability: 'Indice de fiabilité',
     horizon: 'Horizon du scénario', modelWeight: 'Poids du modèle', heuristic: 'Heuristique uniquement · probabilité non calibrée',
     trigger: 'Condition de déclenchement', openSource: 'Ouvrir la source', noEvents: 'Aucun événement de travail dans la vue actuelle.',
     noSignals: 'Aucune observation valide disponible pour le moment.', live: 'Disponible', cached: 'En cache',
@@ -104,7 +105,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     alertEyebrow: 'MONITOR SINYAL', alertTitle: 'Sinyal masuk', latestSignals: 'Observasi terbaru',
     selected: 'Intelijen terpilih', selectHint: 'Pilih penanda atau sinyal untuk memeriksa sumber, lokasi, dan konteks bukti.',
     source: 'Sumber', emsc: 'EMSC SeismicPortal', category: 'Kelompok sinyal', observed: 'Diamati (UTC)', location: 'Lokasi',
-    sourceSeverity: 'Tingkat sumber', evidenceTier: 'Tingkat bukti', reliability: 'Label keandalan',
+    sourceSeverity: 'Tingkat sumber', evidenceTier: 'Tingkat bukti sumber', symbolicOverlay: 'Lapisan simbolik', reliability: 'Label keandalan',
     horizon: 'Horizon skenario', modelWeight: 'Bobot model', heuristic: 'Heuristik saja · bukan probabilitas terkalibrasi',
     trigger: 'Kondisi pemicu', openSource: 'Buka sumber', noEvents: 'Tidak ada peristiwa ruang kerja dalam tampilan ini.',
     noSignals: 'Belum ada observasi sumber yang valid.', live: 'Merespons', cached: 'Tersimpan',
@@ -318,6 +319,8 @@ export default function MapCommandPanels({
                     <Detail label={copy.location} value={selectedSignal.locationName} />
                     <Detail label={copy.sourceSeverity} value={selectedSignal.severityLabel} />
                     <Detail label={copy.observed} value={formatUtc(selectedTime, locale)} />
+                    <Detail label={copy.evidenceTier} value={selectedSignal.epistemicTier} />
+                    {selectedSignal.overlayEpistemicTier && <Detail label={copy.symbolicOverlay} value={selectedSignal.overlayEpistemicTier} />}
                     <Detail label="Coordinates" value={selectedSignal.lat.toFixed(3) + ', ' + selectedSignal.lng.toFixed(3)} />
                     {selectedSignal.url && <a href={selectedSignal.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-cyan-300/20 px-2.5 py-2 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-300/[0.07]">
                       {copy.openSource}<ExternalLink className="h-3 w-3" aria-hidden="true" />
