@@ -60,6 +60,7 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   assert.match(migration, /grant execute on function public\.record_pi_service_payment_intent[\s\S]*to service_role/i);
   assert.match(migration, /grant execute on function public\.consume_pi_service_usage_credit[\s\S]*to service_role/i);
   assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
+  assert.match(migration, /if v_existing\.consumed_at is not null then[\\s\\S]*?return jsonb_build_object\('ok', false, 'status', 'already_consumed'/i);
 });
 
 test('the new service remains hard-disabled until an explicit deployment flag is enabled', () => {
