@@ -142,7 +142,7 @@ test('a single RSS publisher is not mislabeled as a multi-publisher fallback', (
   assert.equal(payload.fallbackProvider, 'BBC News RSS');
 });
 
-test('cached RSS articles are not called a GDELT fallback after a newer GDELT success', () => {
+test('cached RSS articles remain healthy when GDELT has a newer successful refresh', () => {
   const rows = [{
     external_id: 'rss-with-gdelt-ok',
     source_id: 'source-rss',
@@ -157,7 +157,7 @@ test('cached RSS articles are not called a GDELT fallback after a newer GDELT su
     { id: 'source-rss', source_key: 'bbc-news-rss', last_success_at: recent, last_error_at: null, last_error_code: null },
     { id: 'source-gdelt', source_key: 'gdelt-doc', last_success_at: recent, last_error_at: '2026-12-15T15:00:00.000Z', last_error_code: 'GDELT_TimeoutError' },
   ], now);
-  assert.equal(payload.status, 'partial');
+  assert.equal(payload.status, 'ok');
   assert.equal(payload.sourceError, null);
   assert.equal(payload.fallbackProvider, null);
 });
