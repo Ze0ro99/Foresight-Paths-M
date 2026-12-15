@@ -30,7 +30,7 @@ async function verifyPioneer(token:string):Promise<string|null>{
     return typeof user.uid==='string'&&user.uid.length>0&&user.uid.length<=160?user.uid:null;
   }catch{return null;}
 }
-async function consumeInspectionSlot(uid:string,env:Record<string,string | undefined>):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
+async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
   const config=getSupabaseConfig(env);if(!config)return null;
   const subjectHash=createHash('sha256').update('foresight-paths:url-inspection:v1:'+uid).digest('hex');
   const headers:Record<string,string>={...getSupabaseServerHeaders(config.key),'Content-Type':'application/json',Accept:'application/json'};
