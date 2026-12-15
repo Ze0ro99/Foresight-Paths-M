@@ -30,7 +30,7 @@ test('preserves BBC RSS attribution, summary, and publisher publication time', (
   assert.equal(payload.articles[0].publishedAt, '2026-12-02T11:30:00.000Z');
   assert.equal(payload.articles[0].observedAt, '2026-12-02T12:00:00.000Z');
   assert.equal(payload.articles[0].summary, 'Officials issued new guidance.');
-  assert.match(payload.note, /publication time and our observation time are shown separately/);
+  assert.match(payload.note, /Publisher publication time and observation time are shown separately/);
 });
 
 test('preserves historical publisher dates and ranks archived records by their real publication time', () => {
