@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildMapIntelligenceSnapshot,
   formatMapFeedAge,
+  getMapFeedAgeSeconds,
   MAP_SIGNAL_FRESHNESS_BUDGET_MS,
 } from '../lib/map-intelligence-workbench.mjs';
 
@@ -110,6 +111,7 @@ import { readFileSync } from 'node:fs';
 
 const workspaceSource = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 const componentSource = readFileSync(new URL('../components/MapIntelligenceWorkbench.tsx', import.meta.url), 'utf8');
+const hudSource = readFileSync(new URL('../components/MapSignalHud.tsx', import.meta.url), 'utf8');
 
 test('map intelligence desk is mounted with the same live signals and forecasts as the map', () => {
   assert.match(workspaceSource, /<MapIntelligenceWorkbench/);
@@ -164,4 +166,34 @@ test('map desk displays the feed-check age and names unknown source state explic
   assert.match(componentSource, /formatMapFeedAge/);
   assert.match(componentSource, /snapshot\.ageSeconds/);
   assert.match(componentSource, /return copy\.sourceUnknown/);
+});
+
+
+test('map source-check age rejects invalid and implausibly future timestamps', () => {
+  const now = Date.parse('2026-12-16T00:00:00.000Z');
+  assert.equal(getMapFeedAgeSeconds('2026-12-15T23:55:00.000Z', now), 300);
+  assert.equal(getMapFeedAgeSeconds('2026-12-16T00:02:00.000Z', now), 0);
+  assert.equal(getMapFeedAgeSeconds('2026-12-16T00:06:00.000Z', now), null);
+  assert.equal(getMapFeedAgeSeconds('invalid', now), null);
+  assert.equal(getMapFeedAgeSeconds(null, now), null);
+});
+
+test('map overlay displays live source-check age and explicit source health in all locales', () => {
+  for (const text of [
+    'Age of source check',
+    'عمر آخر فحص للمصادر',
+    'Âge du dernier contrôle',
+    'Usia pemeriksaan sumber',
+    'Thời gian từ lần kiểm tra',
+  ]) assert.ok(hudSource.includes(text), 'missing HUD age locale: ' + text);
+  for (const text of ['Unknown', 'غير معروف', 'Inconnu', 'Tidak diketahui', 'Không xác định']) {
+    assert.ok(hudSource.includes(text), 'missing HUD unknown locale: ' + text);
+  }
+  assert.match(hudSource, /getMapFeedAgeSeconds/);
+  assert.match(hudSource, /formatMapFeedAge/);
+  assert.match(hudSource, /window.setInterval/);
+  assert.match(hudSource, /document.visibilityState === 'visible'/);
+  assert.match(hudSource, /sourceStatus?.[source.key]/);
+  assert.match(hudSource, /status === 'unavailable'/);
+  assert.match(hudSource, /status === 'cached'/);
 });
