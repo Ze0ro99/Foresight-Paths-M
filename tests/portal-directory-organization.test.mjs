@@ -43,5 +43,5 @@ test('Mainnet directory exposes the first-party in-app gateways separately from 
   assert.match(page, /الشراء الإنتاجي معطل حالياً/);
   assert.match(page, /قراءة فقط · لا توقيع أو تحويل أو سحب/);
   assert.match(page, /التسوية معطلة/);
-  assert.equal((page.match(/target="_blank"/g) || []).length, 9);
+  assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 9);
 });
