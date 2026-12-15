@@ -181,7 +181,7 @@ export default function MapCommandPanels({
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       aria-label={isZone ? copy.zoneTitle : copy.alertTitle}
       className={'hidden lg:flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-[#090B14]/95 backdrop-blur-xl ' + (
-        isZone ? 'w-[250px] border-e border-[#29264D]' : 'w-[292px] border-s border-[#29264D]'
+        isZone ? 'w-[clamp(258px,25vw,318px)] border-e border-[#293B52]' : 'w-[clamp(270px,23vw,310px)] border-s border-[#293B52]'
       )}
     >
       {isZone ? (
@@ -273,7 +273,7 @@ export default function MapCommandPanels({
             <p className="mt-1 text-[10px] text-slate-500">{copy.latestSignals} · {formatUtc(lastSenseUtc, locale)}</p>
           </header>
 
-          <section className="max-h-[48%] min-h-[150px] overflow-y-auto border-b border-white/[0.08] p-2.5">
+          <section className="max-h-[44%] min-h-[128px] overflow-y-auto border-b border-white/[0.08] p-2.5">
             {recentSignals.length ? (
               <div className="space-y-1.5">
                 {recentSignals.map((signal) => {
