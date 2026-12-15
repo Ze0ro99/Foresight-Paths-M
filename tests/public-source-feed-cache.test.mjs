@@ -9,7 +9,7 @@ test('public news responses are CDN cached only when a usable feed is available'
   const route = await readFile(NEWS, 'utf8');
   assert.match(route, /const cacheable = status === 200/);
   assert.match(route, /\.status !== 'unavailable'/);
-  assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'/);
+  assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180'/);
   assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
   assert.match(route, /return jsonResponse\(normalized, 200\)/);
@@ -26,7 +26,7 @@ test('global-sense caches only successful or partial public observations', async
   assert.match(route, /status: responseStatus/);
 });
 
-test('public feed caching does not remove bounded source refresh or cache-freshness metadata', async () => {
+test('public news cache reads remain bounded and retain observation freshness metadata', async () => {
   const [newsRoute, globalRoute] = await Promise.all([
     readFile(NEWS, 'utf8'),
     readFile(GLOBAL, 'utf8'),
