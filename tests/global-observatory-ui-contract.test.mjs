@@ -36,6 +36,13 @@ test('chart labels include the full source families and all signal domains', () 
   for (const label of ['seismic', 'natural_hazard', 'cyber_infra', 'maritime']) assert.ok(charts.includes(label));
 });
 
+test('global source coverage headline and counts include the EMSC feed health and deduplication summary', () => {
+  assert.match(classic, /senseSourceStatus\?\.emsc === 'ok'/);
+  assert.match(classic, /emscUniqueCount/);
+  assert.match(classic, /emscMatchedCount/);
+  assert.match(classic, /EMSC/);
+});
+
 test('analytics charts provide time-window controls and source/category drilldown callbacks', () => {
   assert.match(charts, /setWindowHours/);
   assert.match(charts, /aria-pressed={windowHours === hours}/);
