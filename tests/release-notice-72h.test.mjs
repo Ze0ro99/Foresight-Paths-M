@@ -6,7 +6,7 @@ const source = await readFile(new URL('../components/ReleaseNotice72h.tsx', impo
 const portalFrame = await readFile(new URL('../components/PortalFrame.tsx', import.meta.url), 'utf8');
 
 test('release notice is visible until the fixed 72-hour campaign deadline', () => {
-  assert.match(source, /const CAMPAIGN_END_AT = Date\.parse\('2026-12-18T10:00:00Z'\)/);
+  assert.match(source, /const CAMPAIGN_END_AT = Date\.parse\('2026-12-18T03:35:00Z'\)/);
   assert.match(source, /const remainingMs = Math\.max\(0, CAMPAIGN_END_AT - Date\.now\(\)\)/);
   assert.match(source, /window\.setTimeout\(\(\) => setVisible\(false\), remainingMs\)/);
   assert.match(source, /window\.clearTimeout\(hideTimer\)/);
@@ -14,7 +14,7 @@ test('release notice is visible until the fixed 72-hour campaign deadline', () =
 });
 
 test('release notice is versioned, honest about community scope, and shown on shared portals', () => {
-  assert.match(source, /CAMPAIGN_END_AT = Date\.parse\('2026-12-18T10:00:00Z'\)/);
+  assert.match(source, /CAMPAIGN_END_AT = Date\.parse\('2026-12-18T03:35:00Z'\)/);
   assert.match(source, /does not add Premium days/);
   assert.match(source, /لا يضيف هذا الإعلان أيامًا/);
   assert.match(source, /community and chat features remain planned/);
