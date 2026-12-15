@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Link Sentinel checkout discloses the exact 0.00005 Pi per-use price', () => {
+  const panel = read('components/LinkScannerPanel.tsx');
+  assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00005/);
+  assert.match(panel, /amount:\s*LINK_INSPECTION_AMOUNT_PI/);
+  assert.match(panel, /0\.00005 Pi/);
+  assert.match(panel, /authenticate\(\['username', 'payments'\]/);
+});
+
+test('target validation happens before Pi checkout and makes no HTTP request to the target', () => {
+  const panel = read('components/LinkScannerPanel.tsx');
+  const preflight = panel.indexOf("fetch('/api/links/preflight'");
+  const creditLookup = panel.indexOf("fetch('/api/pi/services/link-inspection/credits'");
+  const paymentStart = panel.indexOf('window.Pi!.createPayment');
+  assert.ok(preflight >= 0 && creditLookup > preflight && paymentStart > creditLookup);
+  const route = read('app/api/links/preflight/route.ts');
+  assert.match(route, /validatePublicUrlTarget/);
+  assert.doesNotMatch(route, /inspectPublicUrl\(/);
+  const inspector = read('lib/safe-url-inspector.mjs');
+  assert.match(inspector, /export async function validatePublicUrlTarget/);
+  assert.match(inspector, /httpRequestMade: false/);
+});
+
+test('scan endpoint requires and consumes one owner-scoped completed credit before target inspection', () => {
+  const route = read('app/api/links/analyze/route.ts');
+  const consume = route.indexOf('consumePiServiceUsageCredit');
+  const inspect = route.indexOf('inspectPublicUrl(body.url');
+  assert.ok(consume >= 0 && inspect > consume);
+  assert.match(route, /paymentId/);
+  assert.match(route, /requestId/);
+});
+
+test('server approval and completion independently validate exact Mainnet U2A payment details', () => {
+  const approve = read('app/api/pi/services/link-inspection/approve/route.ts');
+  const complete = read('app/api/pi/services/link-inspection/complete/route.ts');
+  assert.match(approve, /validateLinkInspectionPayment/);
+  assert.match(approve, /developer_approved/);
+  assert.match(approve, /recordPiServicePaymentIntent/);
+  assert.match(complete, /readPiServicePaymentIntent/);
+  assert.match(complete, /developer_completed/);
+  assert.match(complete, /transaction_verified/);
+  assert.match(complete, /transaction\.verified/);
+  assert.match(complete, /recordPiServicePaymentIntent/);
+});
+
+test('per-use ledger is separate from Premium and restricted to server-side functions', () => {
+  const migration = read('supabase/migrations/20261215130000_pi_service_usage_payment_ledger.sql');
+  assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 500\)/);
+  assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
+  assert.match(migration, /txid text unique/);
+  assert.match(migration, /alter table public\.pi_service_payment_intents enable row level security/i);
+  assert.match(migration, /revoke all on public\.pi_service_payment_intents from public, anon, authenticated, service_role/i);
+  assert.match(migration, /grant select on public\.pi_service_payment_intents to service_role/i);
+  assert.match(migration, /grant execute on function public\.record_pi_service_payment_intent[\s\S]*to service_role/i);
+  assert.match(migration, /grant execute on function public\.consume_pi_service_usage_credit[\s\S]*to service_role/i);
+  assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
+});
+
+test('the new service remains hard-disabled until an explicit deployment flag is enabled', () => {
+  const envExample = read('.env.example');
+  const preflight = read('app/api/links/preflight/route.ts');
+  const approve = read('app/api/pi/services/link-inspection/approve/route.ts');
+  assert.match(envExample, /PI_LINK_INSPECTION_PAYMENTS_ENABLED=false/);
+  assert.match(preflight, /PI_LINK_INSPECTION_PAYMENTS_ENABLED !== 'true'/);
+  assert.match(approve, /isLinkInspectionPaymentEnabled\(\)/);
+});
