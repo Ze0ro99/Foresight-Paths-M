@@ -5,7 +5,8 @@ export type LinkScannerCopy = {
   browserRequired: string; sdkInitFailed: string; piBrowserFirst: string; verified: string; signInRequired: string;
   signIn: string; signedIn: string; verifying: string; inspectFailed: string; retryAfter: string;
   inspectTitle: string; description: string; passiveCheck: string; applicationUrl: string;
-  inspecting: string; inspect: string; servicePrice: string; networkFeeEstimate: string; estimatedTotal: string;\n  feeQuoteLoading: string; feeQuoteUnavailable: string; networkFeeNote: string; feeEstimateLedger: string; purchaseUnavailable: string; result: string; reachable: string; httpError: string;
+  inspecting: string; inspect: string; servicePrice: string; networkFeeEstimate: string; estimatedTotal: string;
+  feeQuoteLoading: string; feeQuoteUnavailable: string; networkFeeNote: string; feeEstimateLedger: string; purchaseUnavailable: string; result: string; reachable: string; httpError: string;
   transport: string; https: string; frameProtection: string; viewport: string; piIndicators: string;
   privacyPolicy: string; redirects: string; recommendations: string; aiRoadmap: string;
   aiDisclaimer: string; generateRoadmap: string; generating: string; priorityFixes: string;
