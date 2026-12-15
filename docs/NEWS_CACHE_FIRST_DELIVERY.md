@@ -23,3 +23,6 @@ The existing active Supabase cron job remains the source-refresh owner and conti
 ## Data and payment safety
 
 This change reads only public, RLS-protected news and enabled source-registry rows. It does not add a table, migration, write path, secret, payment callback, subscription operation, wallet operation, or entitlement change. Production deployment and any database modification remain separate owner-approved steps.
+
+## Diagnostics degradation
+If the article-cache read succeeds but the optional source-registry query fails or returns no enabled source rows, the API still serves the cached articles. It now reports `status=partial` with `NEWS_SOURCE_STATUS_UNAVAILABLE` instead of implying all source health is confirmed. The article list is not replaced with an empty response, and the scheduled refresh process is not changed.
