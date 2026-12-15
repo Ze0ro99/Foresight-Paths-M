@@ -242,10 +242,12 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     setBusy(true);
     setMessage('');
     try {
-      let incompletePayment: IncompletePiPayment | null = null;
+      const incompletePayment: { value: IncompletePiPayment | null } = { value: null };
       const auth = await pi.authenticate(['username', 'payments'], (payment: unknown) => {
         const candidate = payment as IncompletePiPayment;
-        if (isLinkInspectionPayment(candidate)) incompletePayment = candidate;
+        if (isLinkInspectionPayment(candidate) || candidate.metadata?.planKey === 'monthly-30d') {
+          incompletePayment.value = candidate;
+        }
       });
       const verified = await fetch('/api/pi/verify', {
         method: 'POST',
@@ -256,14 +258,23 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       if (!verified.ok || identity.verified !== true) throw new Error(copy.loginFailed);
       setAccessToken(auth.accessToken);
       setUsername(identity.user?.username || auth.user?.username || 'Pioneer');
-      if (incompletePayment?.identifier && incompletePayment.transaction?.txid) {
+      const interrupted = incompletePayment.value;
+      if (interrupted?.identifier && interrupted.transaction?.txid && isLinkInspectionPayment(interrupted)) {
         await postPiPayment('/api/pi/services/link-inspection/complete', auth.accessToken, {
-          paymentId: incompletePayment.identifier,
-          txid: incompletePayment.transaction.txid,
+          paymentId: interrupted.identifier,
+          txid: interrupted.transaction.txid,
         });
         setMessage(locale === 'ar'
           ? 'تمت تسوية دفعة فحص غير مكتملة. رصيد الفحص متاح للاستخدام.'
           : 'An interrupted inspection payment was reconciled. Its scan credit is available.');
+      } else if (interrupted?.identifier && interrupted.transaction?.txid && interrupted.metadata?.planKey === 'monthly-30d') {
+        await postPiPayment('/api/pi/subscriptions/complete', auth.accessToken, {
+          paymentId: interrupted.identifier,
+          txid: interrupted.transaction.txid,
+        });
+        setMessage(locale === 'ar'
+          ? 'تمت تسوية دفعة الاشتراك غير المكتملة.'
+          : 'An interrupted Premium subscription payment was reconciled.');
       } else {
         setMessage(copy.verified + ' ' + (identity.user?.username || auth.user?.username || 'Pioneer'));
       }
