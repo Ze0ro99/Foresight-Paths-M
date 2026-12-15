@@ -33,6 +33,7 @@ type PanelCopy = {
   selected: string;
   selectHint: string;
   source: string;
+  emsc: string;
   category: string;
   observed: string;
   location: string;
@@ -60,7 +61,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Source coverage', responding: 'Responding', workspaceEvents: 'Research timeline',
     alertEyebrow: 'SIGNAL MONITOR', alertTitle: 'Incoming signals', latestSignals: 'Latest observations',
     selected: 'Selected intelligence', selectHint: 'Select a marker or signal to inspect its source, location and evidence context.',
-    source: 'Source', category: 'Signal family', observed: 'Observed (UTC)', location: 'Location',
+    source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Signal family', observed: 'Observed (UTC)', location: 'Location',
     sourceSeverity: 'Source severity', evidenceTier: 'Evidence tier', reliability: 'Reliability label',
     horizon: 'Scenario horizon', modelWeight: 'Model weight', heuristic: 'Heuristic only · not a calibrated probability',
     trigger: 'Trigger condition', openSource: 'Open source record', noEvents: 'No workspace events are available in the current view.',
@@ -74,7 +75,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'تغطية المصادر', responding: 'يستجيب', workspaceEvents: 'التسلسل البحثي',
     alertEyebrow: 'مراقبة الإشارات', alertTitle: 'الإشارات الواردة', latestSignals: 'أحدث الملاحظات',
     selected: 'الاستخبارات المحددة', selectHint: 'اختر علامة على الخريطة أو إشارة لفحص المصدر والموقع وسياق الأدلة.',
-    source: 'المصدر', category: 'عائلة الإشارة', observed: 'وقت الرصد (UTC)', location: 'الموقع',
+    source: 'المصدر', emsc: 'EMSC SeismicPortal', category: 'عائلة الإشارة', observed: 'وقت الرصد (UTC)', location: 'الموقع',
     sourceSeverity: 'شدة المصدر', evidenceTier: 'درجة الأدلة', reliability: 'تصنيف الموثوقية',
     horizon: 'أفق السيناريو', modelWeight: 'وزن النموذج', heuristic: 'استدلالي فقط · ليس احتمالًا معايرًا',
     trigger: 'شرط التفعيل', openSource: 'فتح سجل المصدر', noEvents: 'لا توجد أحداث لمساحة العمل في العرض الحالي.',
@@ -88,7 +89,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     coverage: 'Couverture des sources', responding: 'Disponible', workspaceEvents: 'Chronologie de recherche',
     alertEyebrow: 'MONITEUR DE SIGNAUX', alertTitle: 'Signaux entrants', latestSignals: 'Dernières observations',
     selected: 'Renseignement sélectionné', selectHint: 'Sélectionnez un marqueur ou un signal pour examiner sa source, son lieu et ses preuves.',
-    source: 'Source', category: 'Famille du signal', observed: 'Observé (UTC)', location: 'Lieu',
+    source: 'Source', emsc: 'EMSC SeismicPortal', category: 'Famille du signal', observed: 'Observé (UTC)', location: 'Lieu',
     sourceSeverity: 'Gravité source', evidenceTier: 'Niveau de preuve', reliability: 'Indice de fiabilité',
     horizon: 'Horizon du scénario', modelWeight: 'Poids du modèle', heuristic: 'Heuristique uniquement · probabilité non calibrée',
     trigger: 'Condition de déclenchement', openSource: 'Ouvrir la source', noEvents: 'Aucun événement de travail dans la vue actuelle.',
@@ -312,7 +313,7 @@ export default function MapCommandPanels({
 
                 {selectedSignal && (
                   <div className="mt-3 space-y-2 text-[10px]">
-                    <Detail label={copy.source} value={selectedSignal.source} />
+                    <Detail label={copy.source} value={selectedSignal.source === 'EMSC_Seismic' ? copy.emsc : selectedSignal.source} />
                     <Detail label={copy.category} value={copy.categories[selectedSignal.category] || selectedSignal.category} />
                     <Detail label={copy.location} value={selectedSignal.locationName} />
                     <Detail label={copy.sourceSeverity} value={selectedSignal.severityLabel} />
