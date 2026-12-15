@@ -24,7 +24,7 @@ function getSupabaseConfig(env: NodeJS.ProcessEnv) {
   return { base: base.replace(/\/$/, ''), key };
 }
 
-async function consumePreflightSlot(uid: string, env: Record<string, string | undefined>) {
+async function consumePreflightSlot(uid: string, env: NodeJS.ProcessEnv) {
   const config = getSupabaseConfig(env);
   if (!config) return null;
   const subjectHash = createHash('sha256').update('foresight-paths:url-preflight:v1:' + uid).digest('hex');
