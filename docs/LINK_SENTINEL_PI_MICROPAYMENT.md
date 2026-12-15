@@ -36,6 +36,7 @@ The Pi API key and Supabase privileged key remain server-side only. No browser s
 The feature is fail-closed. \`PI_LINK_INSPECTION_PAYMENTS_ENABLED\` must remain \`false\` until all of the following are complete:
 
 - Apply this additive migration to the isolated Testnet database first; run the Testnet Pi SDK approval/completion/credit-consumption flow using a distinct Testnet app registration and credentials.
+- **Current limitation:** this branch's payment validator and gateway readiness are Mainnet-specific (`network = Pi Network` and Mainnet payment approval flags). It does not yet provide a Testnet payment adapter. A separately configured Testnet adapter and isolated Testnet project/schema are required before the Testnet amount-acceptance test; do not enable this Mainnet flow on Testnet or weaken the network check.
 - Verify the exact 500-stroop amount is accepted in the Testnet Pi Wallet and the payment DTO reports the expected network, owner, direction, amount, memo, metadata and recipient.
 - Test approval retry, completion retry, cancelled payment, wrong amount, wrong wallet, wrong Pi UID, Mainnet/Testnet mismatch, duplicate txid, concurrent use and replay of a consumed payment.
 - Confirm the Testnet scan starts only after completion, and that existing Premium entitlement/receipt paths remain unchanged.
