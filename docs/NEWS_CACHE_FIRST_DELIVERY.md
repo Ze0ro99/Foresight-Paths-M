@@ -12,7 +12,7 @@ The public `GET /api/news` route previously invoked the `news-refresh` Supabase 
 - Source diagnostics are best-effort: if `source_registry` cannot be read, cached articles are still returned.
 - Publisher publication timestamps remain separate from source observation timestamps.
 - RSS publisher names, WHO Disease Outbreak News, and NASA/JPL CNEOS labels are preserved at the API normalization boundary.
-- When GDELT has a newer recorded error while RSS cache rows are available, the API returns `status=partial`, retains the GDELT error code, and identifies the multi-publisher RSS fallback.
+- When GDELT has a newer recorded error while RSS cache rows are available, the API returns `status=partial` and retains the GDELT error code. It labels results `Multi-publisher RSS` only when at least two distinct publishers are represented; a single BBC feed is labelled `BBC News RSS`.
 - An empty cache is an explicit `unavailable` payload; no synthetic articles are generated.
 - A failed cache read returns a bounded 503 response and a safe error code.
 
