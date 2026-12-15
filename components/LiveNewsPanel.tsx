@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatNewsObservationAge, getNewsObservationState } from '@/lib/news-observability.mjs';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
 
@@ -24,7 +25,7 @@ type Payload = {
   note: string;
   source?: string;
   fallbackProvider?: string | null;
-  status?: string;
+  status?: 'ok' | 'partial' | 'unavailable';
   persistence?: string;
   sourceError?: string | null;
 };
@@ -100,6 +101,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [clockNow, setClockNow] = useState(() => Date.now());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -128,6 +130,38 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    const refreshClock = () => setClockNow(Date.now());
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshClock();
+    }, 30000);
+    document.addEventListener('visibilitychange', refreshClock);
+    window.addEventListener('focus', refreshClock);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshClock);
+      window.removeEventListener('focus', refreshClock);
+    };
+  }, []);
+
+  const observation = useMemo(
+    () => getNewsObservationState(data?.latestObservedAtUtc ?? null, clockNow),
+    [data?.latestObservedAtUtc, clockNow],
+  );
+  const observationAgeLabel = observation.ageSeconds === null
+    ? copy.ageUnavailable
+    : formatNewsObservationAge(observation.ageSeconds, DATE_LOCALE[language]);
+  const sourceStatusLabel = data?.status === 'ok'
+    ? copy.sourceHealthy
+    : data?.status === 'partial'
+      ? copy.sourcePartial
+      : copy.sourceUnavailable;
+  const sourceStatusTone = data?.status === 'ok'
+    ? 'text-emerald-200'
+    : data?.status === 'partial'
+      ? 'text-amber-200'
+      : 'text-slate-400';
+
   const groups = CATEGORIES
     .map((category) => ({
       key: category,
@@ -142,9 +176,10 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
     minute: '2-digit',
     month: 'short',
     day: 'numeric',
+    year: 'numeric',
   });
 
-  const freshnessLabel = freshnessCopy[data?.observationFreshness ?? 'unavailable'];
+  const freshnessLabel = freshnessCopy[observation.freshness];
 
   return (
     <section
@@ -174,8 +209,9 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
 
       {error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
       {data?.sourceError && (
-        <p role="status" className="mb-2 text-xs text-amber-200">
-          {data.fallbackProvider ? copy.sourceFallback : copy.sourceStatus}
+        <p role="status" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-amber-200">
+          <span>{data.fallbackProvider ? copy.sourceFallback : copy.sourceStatus}</span>
+          <code className="rounded bg-amber-200/10 px-1.5 py-0.5 text-[10px]">{data.sourceError}</code>
         </p>
       )}
       {data?.status === 'unavailable' && data.articles.length === 0 && (
@@ -184,14 +220,24 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
 
       {data && (
         <>
-          <p className="mb-1 text-[10px] text-white/45">
-            {copy.articles}: {data.articles.length} · {new Date(data.fetchedAtUtc).toLocaleTimeString(DATE_LOCALE[language], {
+          <p className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-white/45">
+            <span>{copy.articles}: {data.articles.length}</span>
+            <span aria-hidden="true">·</span>
+            <span>{copy.apiRead}: {new Date(data.fetchedAtUtc).toLocaleTimeString(DATE_LOCALE[language], {
               timeZone: 'UTC',
               timeZoneName: 'short',
-            })} · UTC · {copy.partial} · {copy.storage}: {data.persistence ?? '—'}
+            })} UTC</span>
+            <span aria-hidden="true">·</span>
+            <span className={sourceStatusTone}>{sourceStatusLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>{copy.storage}: {data.persistence ?? '—'}</span>
           </p>
-          <p className="mb-3 text-[10px] text-white/45">
-            {freshnessCopy.latest}: {data.latestObservedAtUtc ? `${formatDate(data.latestObservedAtUtc)} UTC` : '—'} · {freshnessLabel}
+          <p className="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-white/45">
+            <span>{freshnessCopy.latest}: {data.latestObservedAtUtc ? `${formatDate(data.latestObservedAtUtc)} UTC` : '—'}</span>
+            <span aria-hidden="true">·</span>
+            <span>{copy.latestAge}: {observationAgeLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>{freshnessLabel}</span>
           </p>
           {groups.length === 0 ? (
             <p className="text-xs text-white/50">{copy.noArticles}</p>

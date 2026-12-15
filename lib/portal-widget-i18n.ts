@@ -6,6 +6,8 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
     refresh: string; refreshing: string; failed: string; sourceFallback: string;
     sourceStatus: string; unavailable: string; noSynthetic: string; articles: string;
     partial: string; storage: string; published: string; observed: string;
+    sourceHealthy: string; sourcePartial: string; sourceUnavailable: string;
+    apiRead: string; latestAge: string; ageUnavailable: string;
     noPublisherDate: string; noArticles: string; sourceLanguage: string; coverageNote: string;
     categories: Record<string, string>;
   };
@@ -38,7 +40,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       sourceStatus: 'Source status requires attention.', unavailable: 'News sources are currently unavailable.',
       noSynthetic: 'No synthetic stories are created when sources are unavailable.',
       articles: 'Articles', partial: 'Partial coverage', storage: 'Storage', published: 'Published',
-      observed: 'Observed', noPublisherDate: 'Publisher date unavailable', noArticles: 'No articles are available.',
+      sourceHealthy: 'No current source error reported', sourcePartial: 'Partial source status', sourceUnavailable: 'Source status unavailable',
+      apiRead: 'Cache read', latestAge: 'Latest observation age', ageUnavailable: 'Age unavailable',
+      observed: 'Recorded', noPublisherDate: 'Publisher date unavailable', noArticles: 'No articles are available.',
       sourceLanguage: 'Publisher headline and summary are kept in their original source language.',
       coverageNote: 'Coverage depends on upstream publisher availability and is not exhaustive or guaranteed real-time.',
       categories: {
@@ -99,7 +103,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       sourceStatus: 'حالة المصدر تحتاج إلى مراجعة.', unavailable: 'مصادر الأخبار غير متاحة حالياً.',
       noSynthetic: 'لا ننشئ أخباراً بديلة أو وهمية عند تعذر المصادر.',
       articles: 'المقالات', partial: 'تغطية جزئية', storage: 'الحفظ', published: 'نُشر',
-      observed: 'رُصد', noPublisherDate: 'تاريخ النشر غير متاح', noArticles: 'لا توجد مقالات متاحة.',
+      sourceHealthy: 'لا يوجد خطأ مصدر مسجل حالياً', sourcePartial: 'حالة المصادر جزئية', sourceUnavailable: 'حالة المصادر غير متاحة',
+      apiRead: 'قراءة الذاكرة المؤقتة', latestAge: 'عمر أحدث رصد', ageUnavailable: 'العمر غير متاح',
+      observed: 'سُجل', noPublisherDate: 'تاريخ النشر غير متاح', noArticles: 'لا توجد مقالات متاحة.',
       sourceLanguage: 'نُبقي العنوان والملخص بلغة المصدر الأصلية حفاظاً على دقة الاقتباس.',
       coverageNote: 'تعتمد التغطية على توافر المصادر الخارجية؛ وهي ليست شاملة ولا مضمونة التحديث الفوري.',
       categories: {
@@ -160,7 +166,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       sourceStatus: 'La source nécessite une vérification.', unavailable: 'Les sources d’actualités sont actuellement indisponibles.',
       noSynthetic: 'Aucun article fictif n’est créé lorsque les sources sont indisponibles.',
       articles: 'Articles', partial: 'Couverture partielle', storage: 'Stockage', published: 'Publié',
-      observed: 'Observé', noPublisherDate: 'Date de publication indisponible', noArticles: 'Aucun article disponible.',
+      sourceHealthy: 'Aucune erreur de source récente signalée', sourcePartial: 'État partiel des sources', sourceUnavailable: 'État des sources indisponible',
+      apiRead: 'Lecture du cache', latestAge: 'Âge de la dernière observation', ageUnavailable: 'Âge indisponible',
+      observed: 'Enregistré', noPublisherDate: 'Date de publication indisponible', noArticles: 'Aucun article disponible.',
       sourceLanguage: 'Les titres et résumés des éditeurs restent dans leur langue d’origine.',
       coverageNote: 'La couverture dépend de la disponibilité des éditeurs et n’est ni exhaustive ni garantie en temps réel.',
       categories: {
@@ -221,7 +229,9 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       sourceStatus: 'Status sumber perlu diperiksa.', unavailable: 'Sumber berita saat ini tidak tersedia.',
       noSynthetic: 'Tidak ada berita buatan ketika sumber tidak tersedia.',
       articles: 'Artikel', partial: 'Cakupan parsial', storage: 'Penyimpanan', published: 'Diterbitkan',
-      observed: 'Diamati', noPublisherDate: 'Tanggal penerbitan tidak tersedia', noArticles: 'Tidak ada artikel yang tersedia.',
+      sourceHealthy: 'Tidak ada kesalahan sumber terbaru yang dilaporkan', sourcePartial: 'Status sumber parsial', sourceUnavailable: 'Status sumber tidak tersedia',
+      apiRead: 'Pembacaan cache', latestAge: 'Usia observasi terbaru', ageUnavailable: 'Usia tidak tersedia',
+      observed: 'Dicatat', noPublisherDate: 'Tanggal penerbitan tidak tersedia', noArticles: 'Tidak ada artikel yang tersedia.',
       sourceLanguage: 'Judul dan ringkasan penerbit dipertahankan dalam bahasa sumber aslinya.',
       coverageNote: 'Cakupan bergantung pada ketersediaan penerbit dan tidak lengkap atau dijamin waktu nyata.',
       categories: {
@@ -282,6 +292,8 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       sourceStatus: 'Nguồn cần được kiểm tra.', unavailable: 'Các nguồn tin hiện không khả dụng.',
       noSynthetic: 'Không tạo tin giả định khi nguồn không khả dụng.',
       articles: 'Bài viết', partial: 'Phạm vi một phần', storage: 'Lưu trữ', published: 'Đã đăng',
+      sourceHealthy: 'Không ghi nhận lỗi nguồn gần đây', sourcePartial: 'Trạng thái nguồn một phần', sourceUnavailable: 'Trạng thái nguồn không khả dụng',
+      apiRead: 'Đọc bộ nhớ đệm', latestAge: 'Tuổi của lần ghi nhận mới nhất', ageUnavailable: 'Không có thông tin tuổi',
       observed: 'Được ghi nhận', noPublisherDate: 'Không có ngày xuất bản', noArticles: 'Không có bài viết khả dụng.',
       sourceLanguage: 'Tiêu đề và tóm tắt của nhà xuất bản được giữ nguyên ngôn ngữ nguồn.',
       coverageNote: 'Phạm vi phụ thuộc vào khả năng cung cấp của nguồn, không đầy đủ và không bảo đảm thời gian thực.',
