@@ -18,7 +18,7 @@ const mapper = moduleSandbox.module.exports;
 
 function telemetry(overrides = {}) {
   const sources = {
-    usgs: 8, nasaEonet: 4, nasaFirms: 0, gdacs: 0,
+    usgs: 8, emsc: 2, nasaEonet: 4, nasaFirms: 0, gdacs: 0,
     gdelt: 0, cisaKev: 0, who: 0, cneos: 0,
   };
   const sourceStatus = Object.fromEntries(Object.keys(sources).map((key) => [key, 'unknown']));
@@ -67,10 +67,20 @@ test('derived indicators stay within documented bounds', () => {
   assert.ok(result.metrics.rNext >= 0 && result.metrics.rNext <= 1);
 });
 
+test('command-center source catalogue recognizes EMSC and includes it in normalized entropy', () => {
+  assert.equal(mapper.OBSERVATORY_SOURCE_LABELS.emsc, 'EMSC SeismicPortal');
+  const derived = mapper.deriveObservatoryTelemetry(telemetry({ sources: {
+    usgs: 4, emsc: 4, nasaEonet: 0, nasaFirms: 0, gdacs: 0, gdelt: 0, cisaKev: 0, who: 0, cneos: 0,
+  } }));
+  assert.ok(derived.metrics.entropyHpi > 0);
+  const document = mapper.exportToObsidianJsonCanvas(derived);
+  assert.ok(document.nodes.some((node) => node.id === 'source-emsc'));
+});
+
 test('zero source counts produce finite neutral indicators', () => {
   const input = telemetry({
     sources: {
-      usgs: 0, nasaEonet: 0, nasaFirms: 0, gdacs: 0,
+      usgs: 0, emsc: 0, nasaEonet: 0, nasaFirms: 0, gdacs: 0,
       gdelt: 0, cisaKev: 0, who: 0, cneos: 0,
     },
     recentSignalCount: 0,
