@@ -464,7 +464,7 @@ export default function FullScreenMapCanvas({
   const oppMeridianX = ((sweep.oppositeLng + 180) / 360) * MAP_W;
 
   return (
-    <div className="relative flex h-[calc(100vh-3.5rem)] min-h-[580px] w-full flex-col bg-[#07070B]">
+    <div className="fp-map-viewport relative flex w-full flex-col bg-[#07070B]">
       {isProMode && (
         <div role="status" className="border-b border-violet-400/20 bg-violet-950/40 px-3 py-2 text-center text-[11px] text-violet-100">
           {locale === 'ar'
@@ -602,7 +602,7 @@ export default function FullScreenMapCanvas({
             </select>
           </div>
 
-          <div className="hidden md:flex items-center gap-1 rounded border border-[#2B2856] bg-[#0C0D16] p-0.5">
+          <div className="flex items-center gap-1 rounded border border-[#2B2856] bg-[#0C0D16] p-0.5">
             <button
               type="button"
               onClick={() => setZoomMult((z) => Math.min(2.4, Number((z + 0.3).toFixed(2))))}
