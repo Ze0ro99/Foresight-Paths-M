@@ -19,12 +19,18 @@ const LINK_INSPECTION_METADATA = {
   serviceKey: 'link-inspection',
   schemaVersion: 1,
 };
-function isLinkInspectionPayment(payment: IncompletePiPayment | null): payment is IncompletePiPayment {
+function isLinkInspectionPayment(payment: IncompletePiPayment | null): boolean {
   return payment?.metadata?.productKey === LINK_INSPECTION_METADATA.productKey &&
     payment.metadata?.serviceKey === LINK_INSPECTION_METADATA.serviceKey;
 }
 type InspectorPi = NonNullable<Window['Pi']> & {
   authenticate: (scopes: string[], onIncompletePaymentFound?: (payment: unknown) => void) => Promise<PiAuth>;
+};
+type LinkInspectionFeeQuote = {
+  status: 'loading' | 'available' | 'unavailable';
+  networkFeePi?: string;
+  totalUserOutlayPi?: string;
+  lastLedger?: string | null;
 };
 type InspectionReport = {
   status: 'reachable' | 'http_error';
@@ -118,6 +124,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [roadmap, setRoadmap] = useState<AiRoadmap | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [ideasError, setIdeasError] = useState('');
+  const [feeQuote, setFeeQuote] = useState<LinkInspectionFeeQuote>({ status: 'loading' });
   const [economicsCurrency, setEconomicsCurrency] = useState<'USD' | 'PFO'>('USD');
   const [initialInvestment, setInitialInvestment] = useState('1000');
   const [monthlyFixedCost, setMonthlyFixedCost] = useState('150');
@@ -451,6 +458,30 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
           {busy ? copy.inspecting : copy.inspect}
         </button>
       </form>
+
+
+      <div className="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <p className="text-[10px] text-white/50">{copy.servicePrice}</p>
+            <p className="mt-1 text-sm font-bold text-white">0.00005 Pi</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-white/50">{copy.networkFeeEstimate}</p>
+            <p className="mt-1 text-sm font-semibold text-white">
+              {feeQuote.status === 'loading' ? copy.feeQuoteLoading : feeQuote.status === 'available' ? feeQuote.networkFeePi + ' Pi' : copy.feeQuoteUnavailable}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] text-white/50">{copy.estimatedTotal}</p>
+            <p className="mt-1 text-sm font-semibold text-white">
+              {feeQuote.status === 'available' ? feeQuote.totalUserOutlayPi + ' Pi' : '—'}
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-[10px] leading-5 text-white/55">{copy.networkFeeNote}</p>
+        {feeQuote.lastLedger && <p className="mt-1 text-[10px] text-white/40">{copy.feeEstimateLedger}: {feeQuote.lastLedger}</p>}
+      </div>
 
       {message && <p role="status" className="mt-3 text-sm text-cyan-100/80">{message}</p>}
 
