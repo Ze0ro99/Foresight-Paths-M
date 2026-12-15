@@ -471,6 +471,8 @@ export interface GlobalSensedSignal {
   nearestEncryptedId: string;
   distanceToEncryptedKm: number;
   epistemicTier: EpistemicTier;
+  /** Symbolic status of derived Pi/Gematria overlays; separate from the source event evidence tier. */
+  overlayEpistemicTier?: EpistemicTier;
 }
 
 export interface EncryptedMapNode {
