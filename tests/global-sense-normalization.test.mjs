@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeUsgsFeatures,
+  normalizeEmscFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
   summarizeGdacsFeatures,
@@ -90,6 +91,38 @@ test('USGS text is sanitized and unsafe source URLs are omitted', () => {
   assert.equal(record.title, 'M 4.8 Example event');
   assert.equal(record.place, 'Global Seismic Zone');
   assert.equal(record.url, undefined);
+});
+
+test('normalizes EMSC FDSN GeoJSON while preserving provider metadata and source time', () => {
+  const [record] = normalizeEmscFeatures([{
+    type: 'Feature',
+    id: '20261215_0000025',
+    geometry: { type: 'Point', coordinates: [125.3333, 5.4061, -77.8] },
+    properties: {
+      time: '2026-11-30T09:55:00.000Z',
+      mag: 4.7,
+      flynn_region: 'MINDANAO, PHILIPPINES',
+      source_catalog: 'EMSC-RTS',
+      auth: 'NEIC',
+      magtype: 'mb',
+    },
+  }], now);
+  assert.equal(record.id, '20261215_0000025');
+  assert.equal(record.magnitude, 4.7);
+  assert.equal(record.lat, 5.4061);
+  assert.equal(record.lng, 125.3333);
+  assert.equal(record.observedAt, recent);
+  assert.equal(record.catalog, 'EMSC-RTS');
+  assert.equal(record.author, 'NEIC');
+});
+
+test('rejects EMSC records with invalid coordinates, future/stale timestamps, or magnitudes', () => {
+  assert.deepEqual(normalizeEmscFeatures([
+    { id: 'bad-coordinate', geometry: { coordinates: [181, 10] }, properties: { time: recent, mag: 4.8 } },
+    { id: 'future', geometry: { coordinates: [10, 20] }, properties: { time: '2026-11-30T10:10:00.000Z', mag: 4.8 } },
+    { id: 'stale', geometry: { coordinates: [10, 20] }, properties: { time: '2026-11-28T00:00:00.000Z', mag: 4.8 } },
+    { id: 'bad-magnitude', geometry: { coordinates: [10, 20] }, properties: { time: recent, mag: 99 } },
+  ], now), []);
 });
 
 test('normalizes NASA EONET and selects the newest valid geometry timestamp', () => {
