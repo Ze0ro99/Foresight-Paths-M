@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
       payment = await readPiPayment(paymentId, config);
     }
 
-    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId);
+    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, gateway.product);
     if (!finalValidation.ok) return reply({ ok: false, error: finalValidation.error }, 422);
     if (
       payment.status?.developer_completed !== true ||
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       payment.transaction?.txid !== txid ||
       payment.to_address !== expectedWalletAddress
     ) {
-      throw new PiPaymentError('Pi has not confirmed the completed Mainnet transaction. No inspection credit was issued.', 409);
+      throw new PiPaymentError('Pi has not confirmed the completed transaction on the selected network. No inspection credit was issued.', 409);
     }
 
     const intent = await recordPiServicePaymentIntent({
