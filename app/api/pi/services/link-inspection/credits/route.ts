@@ -5,6 +5,7 @@ import {
   isLinkInspectionPaymentEnabled,
   isPiServiceUsageLedgerReady,
   listAvailablePiServiceUsageCredits,
+  getLinkInspectionRuntimeConfig,
 } from '@/lib/pi-service-payments.mjs';
 
 export const runtime = 'nodejs';
@@ -19,11 +20,12 @@ export async function GET(request: NextRequest) {
   if (!token) return reply({ ok: false, error: 'Sign in with Pi to check available inspection credits.' }, 401);
 
   try {
-    if (!(await isPiServiceUsageLedgerReady())) {
+    const runtimeConfig = getLinkInspectionRuntimeConfig();
+    if (!(await isPiServiceUsageLedgerReady(runtimeConfig.env))) {
       throw new PiPaymentError('The Link Sentinel payment ledger is not ready.', 503);
     }
     const identity = await exchangePiAccessToken(token);
-    const credits = await listAvailablePiServiceUsageCredits({ uid: identity.user.uid });
+    const credits = await listAvailablePiServiceUsageCredits({ uid: identity.user.uid, env: runtimeConfig.env, product: runtimeConfig.product });
     return reply({
       ok: true,
       credits,
