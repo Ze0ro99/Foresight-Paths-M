@@ -49,6 +49,18 @@ test('map snapshot orders valid observations by observation time and counts sour
   assert.equal(snapshot.sourceStatus.GDACS, 'cached');
 });
 
+test('map snapshot recognizes EMSC seismic observations and exposes independent source health', () => {
+  const snapshot = buildMapIntelligenceSnapshot({
+    signals: [signal({ id: 'emsc-1', source: 'EMSC_Seismic' })],
+    sourceStatus: { emsc: 'ok' },
+    now: Date.parse('2026-12-14T09:30:00.000Z'),
+    lastSenseUtc: '2026-12-14T09:29:00.000Z',
+  });
+  assert.equal(snapshot.observationCount, 1);
+  assert.equal(snapshot.sourceCounts.EMSC_Seismic, 1);
+  assert.equal(snapshot.sourceStatus.EMSC_Seismic, 'ok');
+});
+
 test('map snapshot rejects unlocated, invalid-time, unknown-source and invalid-category records', () => {
   const snapshot = buildMapIntelligenceSnapshot({
     signals: [
