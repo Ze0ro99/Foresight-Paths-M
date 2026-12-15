@@ -15,7 +15,7 @@ const RATE_WINDOW_SECONDS=60;
 function jsonError(error:string,status:number,headers?:HeadersInit){
   return NextResponse.json({ok:false,error},{status,headers:{'Cache-Control':'no-store',...headers}});
 }
-function getSupabaseConfig(env:Record<string,string | undefined>){
+function getSupabaseConfig(env:NodeJS.ProcessEnv){
   const base=getSupabaseServerUrl(env),key=getSupabaseServerKey(env);
   if(!base||!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return null;
   const keyKind = getSupabaseServerKeyKind(key);
