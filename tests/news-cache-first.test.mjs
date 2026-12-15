@@ -22,6 +22,19 @@ test('cached news response preserves RSS, WHO and NASA publisher attribution and
       metadata: { provider: 'BBC News RSS', source_name: 'BBC News — World' },
     },
     {
+      external_id: 'aljazeera-1',
+      source_id: 'source-rss',
+      category: 'conflict',
+      title: 'Publisher report: regional security update',
+      summary: 'A second publisher report.',
+      canonical_url: 'https://www.aljazeera.com/news/2026/12/15/security-update',
+      language_code: 'en',
+      source_country: null,
+      published_at: '2026-12-15T15:35:00.000Z',
+      observed_at: recent,
+      metadata: { provider: 'BBC News RSS', source_name: 'Al Jazeera — World' },
+    },
+    {
       external_id: 'who-1',
       source_id: 'source-who',
       category: 'health',
@@ -60,10 +73,11 @@ test('cached news response preserves RSS, WHO and NASA publisher attribution and
   assert.equal(payload.persistence, 'served_cache');
   assert.equal(payload.fallbackProvider, 'Multi-publisher RSS');
   assert.equal(payload.sourceError, 'GDELT_TimeoutError');
-  assert.equal(payload.articles.length, 3);
+  assert.equal(payload.articles.length, 4);
   assert.equal(payload.observationFreshness, 'fresh');
   assert.equal(payload.latestObservedAtUtc, recent);
   assert.equal(payload.articles.find((article) => article.url === 'https://www.bbc.com/news/world-1').source, 'BBC News — World');
+  assert.equal(payload.articles.find((article) => article.url === 'https://www.aljazeera.com/news/2026/12/15/security-update').source, 'Al Jazeera — World');
   assert.equal(payload.articles.find((article) => article.url === 'https://www.who.int/emergencies/diseaseoutbreaknews/item/example').source, 'WHO Disease Outbreak News');
   assert.equal(payload.articles.find((article) => article.url === 'https://cneos.jpl.nasa.gov/fireballs/').source, 'NASA/JPL CNEOS Fireball Data API');
   assert.equal(payload.articles.find((article) => article.url === 'https://www.bbc.com/news/world-1').publishedAt, '2026-12-15T15:40:00.000Z');
@@ -107,4 +121,22 @@ test('public news route reads the existing REST cache and does not synchronously
   assert.match(route, /AbortSignal\.timeout/);
   assert.match(route, /Promise\.allSettled/);
   assert.doesNotMatch(route, /\/functions\/v1\/news-refresh/);
+});
+
+test('a single RSS publisher is not mislabeled as a multi-publisher fallback', () => {
+  const rows = [{
+    external_id: 'bbc-only',
+    source_id: 'source-rss',
+    category: 'science',
+    title: 'BBC science report',
+    canonical_url: 'https://www.bbc.com/news/science-1',
+    observed_at: recent,
+    published_at: '2026-12-15T15:30:00.000Z',
+    metadata: { provider: 'BBC News RSS', source_name: 'BBC News — Science' },
+  }];
+  const payload = buildCachedNewsRefreshPayload(rows, [
+    { id: 'source-rss', source_key: 'bbc-news-rss', last_success_at: recent, last_error_at: null, last_error_code: null },
+  ], now);
+  assert.equal(payload.status, 'partial');
+  assert.equal(payload.fallbackProvider, 'BBC News RSS');
 });
