@@ -33,6 +33,7 @@ test('scan endpoint requires and consumes one owner-scoped completed credit befo
   assert.ok(consume >= 0 && inspect > consume);
   assert.match(route, /paymentId/);
   assert.match(route, /requestId/);
+  assert.match(route, /if\(!isLinkInspectionPaymentEnabled\(\)\)/);
 });
 
 test('server approval and completion independently validate exact Mainnet U2A payment details', () => {
