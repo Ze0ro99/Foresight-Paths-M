@@ -22,12 +22,12 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
 
-async function getReadyPaymentConfiguration() {
+async function getReadyPaymentGateway() {
   const gateway = getLinkInspectionPaymentGateway();
-  if (!gateway.ready || !(await isPiServiceUsageLedgerReady())) {
+  if (!gateway.ready || !(await isPiServiceUsageLedgerReady(gateway.env))) {
     throw new PiPaymentError('The Link Sentinel payment service is not ready. No scan credit was issued.', 503);
   }
-  return gateway.config;
+  return gateway;
 }
 
 export async function POST(request: NextRequest) {
@@ -42,19 +42,20 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const config = await getReadyPaymentConfiguration();
+    const gateway = await getReadyPaymentGateway();
+    const config = gateway.config;
     const identity = await exchangePiAccessToken(token);
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission is required to complete Link Sentinel checkout.' }, 403);
     }
 
-    const storedIntent = await readPiServicePaymentIntent({ uid: identity.user.uid, paymentId });
+    const storedIntent = await readPiServicePaymentIntent({ uid: identity.user.uid, paymentId, env: gateway.env, product: gateway.product });
     if (!storedIntent) {
       return reply({ ok: false, error: 'No server-approved Link Sentinel payment intent was found. Completion is blocked.' }, 409);
     }
     const expectedWalletAddress = storedIntent.receivingWalletAddress;
     let payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, gateway.product);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
 
     const existingTxid = payment.transaction?.txid;
@@ -89,6 +90,9 @@ export async function POST(request: NextRequest) {
       txid,
       walletAddress: expectedWalletAddress,
       metadata: payment.metadata,
+      env: gateway.env,
+      product: gateway.product,
+      network: gateway.network,
     });
 
     return reply({
