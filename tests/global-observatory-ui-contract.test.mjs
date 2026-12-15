@@ -23,7 +23,7 @@ test('classic fallback labels African-only country borders honestly', () => {
 });
 
 test('observatory dashboard wires activity, source and hazard charts to live snapshot inputs', () => {
-  assert.match(analytics, /<ObservatoryCharts locale=\{locale\} events=\{events\} signals=\{globalSignals\} \/>/);
+  assert.match(analytics, /<ObservatoryCharts locale=\{locale\} events=\{events\} signals=\{globalSignals\} onSelectItem=\{onSelectItem\} \/>/);
   assert.match(charts, /buildObservatoryActivityBuckets/);
   assert.match(charts, /buildObservatorySourceMix/);
   assert.match(charts, /buildObservatoryCategoryMix/);
@@ -32,8 +32,16 @@ test('observatory dashboard wires activity, source and hazard charts to live sna
 });
 
 test('chart labels include the full source families and all signal domains', () => {
-  for (const label of ['GDACS', 'USGS', 'NASA EONET', 'OSINT']) assert.ok(charts.includes(label));
+  for (const label of ['GDACS', 'USGS', 'EMSC', 'NASA EONET', 'OSINT']) assert.ok(charts.includes(label));
   for (const label of ['seismic', 'natural_hazard', 'cyber_infra', 'maritime']) assert.ok(charts.includes(label));
+});
+
+test('analytics charts provide time-window controls and source/category drilldown callbacks', () => {
+  assert.match(charts, /setWindowHours/);
+  assert.match(charts, /aria-pressed={windowHours === hours}/);
+  assert.match(charts, /onSelect\(row\.key\)/);
+  assert.match(charts, /onSelectItem\(\{ kind: 'global_signal'/);
+  assert.match(analytics, /onSelectItem=\{onSelectItem\}/);
 });
 
 test('the global intelligence map enables the MapLibre vector map by default and preserves a classic fallback', () => {
