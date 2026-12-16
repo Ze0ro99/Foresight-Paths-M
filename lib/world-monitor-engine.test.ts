@@ -173,7 +173,7 @@ test('global signal dossier does not duplicate identical event and source timest
   );
   assert.equal(dossier.sourceEvidence?.sourceTimestamp, timestamp);
   assert.equal(dossier.sourceEvidence?.eventTimestamp, null);
-  assert.equal(dossier.sourceEvidence?.observedAt, null);
+  assert.equal(dossier.sourceEvidence?.observationTimestamp, null);
   assert.equal(dossier.sourceEvidence?.url, null);
 });
 

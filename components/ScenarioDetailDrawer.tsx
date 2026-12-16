@@ -262,7 +262,7 @@ export default function ScenarioDetailDrawer({
                 {[
                   { label: evidenceCopy.sourceTime, value: formatEvidenceTimestamp(sourceEvidence.sourceTimestamp, locale) },
                   { label: evidenceCopy.eventTime, value: formatEvidenceTimestamp(sourceEvidence.eventTimestamp, locale) },
-                  { label: evidenceCopy.observedAt, value: formatEvidenceTimestamp(sourceEvidence.observationTimestamp, locale) },
+                  { label: evidenceCopy.observationTime, value: formatEvidenceTimestamp(sourceEvidence.observationTimestamp, locale) },
                 ].filter((item) => item.value).map((item) => (
                   <div key={item.label} className="min-w-0">
                     <dt className="text-[10px] text-[#94A3B8]">{item.label}</dt>
