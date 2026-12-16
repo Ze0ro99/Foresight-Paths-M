@@ -179,7 +179,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       setPiWalletAddress(address);
       setShowWalletAddress(false);
       setWalletAddressCopied(false);
-      window.dispatchEvent(new Event('foresight:pi-session-updated'));
+      window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: true } }));
       await refresh();
     } catch (reason) {
       setWalletAddressError(reason instanceof Error ? reason.message : copy.walletAddressError);
