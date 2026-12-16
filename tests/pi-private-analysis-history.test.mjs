@@ -58,13 +58,14 @@ test('analysis history uses only the verified session UID after entitlement chec
   const historyRoute = await readFile(new URL('../app/api/pi/analysis-history/route.ts', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../supabase/migrations/20261206200000_private_pi_analysis_history.sql', import.meta.url), 'utf8');
 
-  assert.ok(route.indexOf('verifiedUid !== session.uid') < route.indexOf('getPiMonthlyEntitlement(session.uid)'));
-  assert.ok(route.indexOf('getPiMonthlyEntitlement(session.uid)') < route.indexOf('persistPiAnalysisHistory({'));
-  assert.match(route, /uid: session\.uid/);
+  assert.ok(route.indexOf('getPiRequestIdentity(req)') < route.indexOf('getPiMonthlyEntitlement(uid)'));
+  assert.ok(route.indexOf('getPiMonthlyEntitlement(uid)') < route.indexOf('persistPiAnalysisHistory({'));
+  assert.match(route, /const uid = identity\.user\.uid/);
+  assert.match(route, /uid: uid/);
   assert.match(route, /rawBody,/);
-  assert.match(historyRoute, /verifiedUid !== session\.uid/);
-  assert.match(historyRoute, /getPiMonthlyEntitlement\(session\.uid\)/);
-  assert.match(historyRoute, /listPiAnalysisHistory\(\{ uid: session\.uid, limit \}\)/);
+  assert.match(historyRoute, /getPiRequestIdentity\(req\)/);
+  assert.match(historyRoute, /getPiMonthlyEntitlement\(uid\)/);
+  assert.match(historyRoute, /listPiAnalysisHistory\(\{ uid, limit \}\)/);
 
   assert.match(migration, /create schema if not exists private/i);
   assert.match(migration, /enable row level security/i);
@@ -89,5 +90,7 @@ test('private history UI is localized and refreshes after Pi authentication and 
   for (const locale of ['en:', 'ar:', 'fr:', 'id:', 'vi:']) assert.ok(panel.includes(locale));
   assert.match(workspace, /<AnalysisHistoryPanel locale=\{locale\} \/>/);
   assert.equal((workspace.match(/foresight:analysis-history-updated/g) || []).length, 3);
-  assert.match(subscription, /window\.dispatchEvent\(new Event\('foresight:analysis-history-updated'\)\)/);
+  const sessionProvider = await readFile(new URL('../components/auth/PiSessionProvider.tsx', import.meta.url), 'utf8');
+  assert.match(sessionProvider, /foresight:pi-session-updated/);
+  assert.match(panel, /foresight:pi-session-updated/);
 });
