@@ -53,9 +53,9 @@ test('runtime credentials are injected from Vercel and the backup hostname owns 
 
 test('Pi app and OAuth session cookies are host-only, so the workers.dev backup keeps an independent key', () => {
   const appCookieOptions = piAuthRoute.match(/response\.cookies\.set\(PI_APP_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
-  const oauthCookieOptions = piOAuthRoute.match(/response\.cookies\.set\(PI_OAUTH_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
+  const oauthCookieOptions = piOAuthRoute.match(/response\.cookies\.set\(PI_APP_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
   assert.ok(appCookieOptions.length > 0, 'Pi app session cookie options exist');
-  assert.ok(oauthCookieOptions.length > 0, 'Pi OAuth session cookie options exist');
+  assert.ok(oauthCookieOptions.length > 0, 'OAuth sign-in writes the canonical application session cookie');
   assert.doesNotMatch(appCookieOptions, /domain\s*:/);
   assert.doesNotMatch(oauthCookieOptions, /domain\s*:/);
 });
