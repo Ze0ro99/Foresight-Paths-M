@@ -25,7 +25,7 @@ test('freshness uses the newest validated article observation, not the response 
   assert.equal(result.observationAgeSeconds, 300);
   assert.equal(result.observationFreshness, 'fresh');
   assert.equal(result.source, 'Cached source feed');
-  assert.match(result.note, /shared refresh interval prevented a new upstream request/);
+  assert.match(result.note, /Scheduled source refresh runs independently/);
 });
 
 test('cached observations between 15 and 60 minutes are marked as aging', () => {

@@ -97,12 +97,15 @@ test('transport failures use a stable error code and never expose raw upstream t
   assert.equal(result.persistence, 'skipped_source_unavailable');
 });
 
-test('API route proxies only to the fixed Supabase Edge Function with a public key', async () => {
+test('API route reads public cached Supabase tables without invoking the refresh function', async () => {
   const route = await readFile(new URL('../app/api/news/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /functions\/v1\/news-refresh/);
+  assert.ok(route.includes("'/rest/v1/'") && route.includes("'news_items'"));
+  assert.ok(route.includes("'/rest/v1/'") && route.includes("'source_registry'"));
   assert.match(route, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(route, /method:\s*'POST'/);
-  assert.match(route, /body:\s*'\{\}'/);
-  assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.doesNotMatch(route, /api\.gdeltproject\.org/);
+  assert.match(route, /method: 'GET'/);
+  assert.match(route, /NEWS_CACHE_TIMEOUT_MS/);
+  assert.ok(route.includes('AbortSignal.timeout'));
+  assert.ok(!route.includes('/functions/v1/news-refresh'));
+  assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
+  assert.ok(!route.includes('api.gdeltproject.org'));
 });

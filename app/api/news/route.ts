@@ -2,15 +2,24 @@ import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
 import {
   createUnavailableNewsPayload,
-  normalizeNewsRefreshPayload,
 } from '@/lib/news-refresh-response.mjs';
+import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 20;
+export const maxDuration = 8;
 
 const SUPABASE_URL_PATTERN = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i;
-const EDGE_TIMEOUT_MS = 16000;
-const MAX_EDGE_RESPONSE_BYTES = 256 * 1024;
+const NEWS_CACHE_TIMEOUT_MS = 3500;
+const SOURCE_REGISTRY_TIMEOUT_MS = 1500;
+const MAX_NEWS_RESPONSE_BYTES = 256 * 1024;
+const MAX_SOURCE_RESPONSE_BYTES = 32 * 1024;
+const CACHE_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
+
+type SupabasePublicConfig = {
+  url: string;
+  key: string;
+  keyKind: string;
+};
 
 function jsonResponse(payload: unknown, status = 200) {
   const cacheable = status === 200 &&
@@ -18,74 +27,130 @@ function jsonResponse(payload: unknown, status = 200) {
     (payload as { status?: unknown }).status !== 'unavailable';
   const headers: Record<string, string> = cacheable
     ? {
-        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
-        'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180',
       }
     : { 'Cache-Control': 'no-store' };
   return NextResponse.json(payload, { status, headers });
 }
 
-function getPublicSupabaseConfig() {
+function getPublicSupabaseConfig(): SupabasePublicConfig | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? '';
   if (!SUPABASE_URL_PATTERN.test(url) || !key) return null;
 
   const keyKind = getSupabaseServerKeyKind(key);
   if (keyKind !== 'publishable_key' && keyKind !== 'legacy_anon_jwt') return null;
-  return { url, key };
+  return { url: url.replace(/\/$/, ''), key, keyKind };
 }
 
+function getPublicHeaders(config: SupabasePublicConfig): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: config.key,
+    Accept: 'application/json',
+  };
+  // Legacy anon JWTs carry the Postgres role in Authorization. New sb_publishable
+  // keys are opaque and must be sent only as apikey.
+  if (config.keyKind === 'legacy_anon_jwt') {
+    headers.Authorization = 'Bearer ' + config.key;
+  }
+  return headers;
+}
+
+async function readPublicRows(
+  config: SupabasePublicConfig,
+  table: 'news_items' | 'source_registry',
+  query: URLSearchParams,
+  timeoutMs: number,
+  maxBytes: number,
+) {
+  const response = await fetch(config.url + '/rest/v1/' + table + '?' + query.toString(), {
+    method: 'GET',
+    headers: getPublicHeaders(config),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_READ_HTTP_' + response.status
+      : 'NEWS_SOURCE_STATUS_HTTP_' + response.status);
+  }
+
+  const declaredLength = Number(response.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_RESPONSE_TOO_LARGE'
+      : 'NEWS_SOURCE_STATUS_RESPONSE_TOO_LARGE');
+  }
+
+  const raw = await response.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_RESPONSE_TOO_LARGE'
+      : 'NEWS_SOURCE_STATUS_RESPONSE_TOO_LARGE');
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_INVALID_RESPONSE'
+      : 'NEWS_SOURCE_STATUS_INVALID_RESPONSE');
+  }
+  if (!Array.isArray(payload)) {
+    throw new Error(table === 'news_items'
+      ? 'NEWS_CACHE_INVALID_RESPONSE'
+      : 'NEWS_SOURCE_STATUS_INVALID_RESPONSE');
+  }
+  return payload;
+}
+
+function safeFailureCode(error: unknown) {
+  if (error instanceof Error && error.name === 'TimeoutError') return 'NEWS_CACHE_READ_TIMEOUT';
+  if (error instanceof Error && /^[A-Z0-9_:-]{1,80}$/.test(error.message)) return error.message;
+  return 'NEWS_CACHE_READ_FAILED';
+}
+
+/**
+ * Serve the already-ingested public feed. The five-minute Supabase cron job
+ * remains responsible for source refreshes; a visitor request must never wait
+ * for GDELT or publisher RSS network calls.
+ */
 export async function GET() {
   const config = getPublicSupabaseConfig();
   if (!config) {
     return jsonResponse(createUnavailableNewsPayload('SUPABASE_PUBLIC_CONFIG_MISSING'), 503);
   }
 
-  try {
-    const response = await fetch(`${config.url}/functions/v1/news-refresh`, {
-      method: 'POST',
-      headers: {
-        apikey: config.key,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: '{}',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(EDGE_TIMEOUT_MS),
-    });
+  const now = Date.now();
+  const newsQuery = new URLSearchParams({
+    select: 'external_id,category,title,summary,canonical_url,language_code,source_country,published_at,observed_at,metadata,source_id',
+    observed_at: 'gte.' + new Date(now - CACHE_LOOKBACK_MS).toISOString(),
+    order: 'observed_at.desc',
+    limit: '50',
+  });
+  const sourceQuery = new URLSearchParams({
+    select: 'id,source_key,last_success_at,last_error_at,last_error_code',
+    source_key: 'in.(gdelt-doc,bbc-news-rss,who-disease-outbreak-news,nasa-cneos-fireballs)',
+    enabled: 'eq.true',
+    limit: '8',
+  });
 
-    const declaredLength = Number(response.headers.get('content-length') ?? '0');
-    if (declaredLength > MAX_EDGE_RESPONSE_BYTES) {
-      return jsonResponse(createUnavailableNewsPayload('NEWS_REFRESH_RESPONSE_TOO_LARGE'), 503);
-    }
+  const [newsResult, sourceResult] = await Promise.allSettled([
+    readPublicRows(config, 'news_items', newsQuery, NEWS_CACHE_TIMEOUT_MS, MAX_NEWS_RESPONSE_BYTES),
+    readPublicRows(config, 'source_registry', sourceQuery, SOURCE_REGISTRY_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
+  ]);
 
-    const raw = await response.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_EDGE_RESPONSE_BYTES) {
-      return jsonResponse(createUnavailableNewsPayload('NEWS_REFRESH_RESPONSE_TOO_LARGE'), 503);
-    }
-
-    let edgePayload: unknown;
-    try {
-      edgePayload = JSON.parse(raw);
-    } catch {
-      return jsonResponse(createUnavailableNewsPayload('NEWS_REFRESH_INVALID_RESPONSE'), 503);
-    }
-
-    const normalized = normalizeNewsRefreshPayload(edgePayload);
-    if (!normalized) {
-      return jsonResponse(createUnavailableNewsPayload('NEWS_REFRESH_INVALID_RESPONSE'), 503);
-    }
-
-    // The Edge Function intentionally returns 503 when no fresh or cached
-    // articles exist. Preserve its explicit source status in the payload so
-    // the existing UI can render the unavailable state without a false error.
-    return jsonResponse(normalized, 200);
-  } catch (error) {
-    const name = error instanceof Error ? error.name : '';
-    const code = name === 'TimeoutError' || name === 'AbortError'
-      ? 'NEWS_REFRESH_TIMEOUT'
-      : 'NEWS_REFRESH_UNAVAILABLE';
-    console.warn('Supabase news-refresh Edge Function request failed', { code });
+  if (newsResult.status === 'rejected') {
+    const code = safeFailureCode(newsResult.reason);
+    console.warn('Public news cache read failed', { code });
     return jsonResponse(createUnavailableNewsPayload(code), 503);
   }
+
+  // Source diagnostics are useful context, but their temporary unavailability
+  // must not make already-readable news disappear.
+  const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
+  const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now);
+  return jsonResponse(payload, 200);
 }
