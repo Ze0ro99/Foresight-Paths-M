@@ -67,6 +67,7 @@ export async function POST(request:NextRequest){
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
 
+  const targetHash=createHash('sha256').update(body.url.trim()).digest('hex');
   let report;
   try{
     // Inspect before consuming the paid credit. Failed/unsafe/timed-out scans must
@@ -84,7 +85,7 @@ export async function POST(request:NextRequest){
   }
 
   try{
-    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId,env:runtimeConfig.env});
+    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
     if(!credit.ok){
       const status=credit.status==='already_consumed'?409:402;
       const message=credit.status==='already_consumed'
