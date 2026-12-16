@@ -314,9 +314,11 @@ export default function CloudAgentView({
   });
 
   useEffect(() => {
-    if (piSessionStatus === 'authenticated') {
-      void refreshSessionRef.current();
-    } else if (piSessionStatus === 'unauthenticated') {
+    if (piSessionStatus === 'authenticated') void refreshSessionRef.current();
+  }, [piSessionStatus]);
+
+  useEffect(() => {
+    const clearPrivateState = () => {
       setTemplates([]);
       setAgents([]);
       setRecentRuns([]);
@@ -325,8 +327,10 @@ export default function CloudAgentView({
       setHermesRewards(null);
       setHermesPairingCode(null);
       setLatestResult(null);
-    }
-  }, [piSessionStatus]);
+    };
+    window.addEventListener('foresight:pi-session-updated', clearPrivateState);
+    return () => window.removeEventListener('foresight:pi-session-updated', clearPrivateState);
+  }, []);
 
   const createAgent = async (event: React.FormEvent) => {
     event.preventDefault();
