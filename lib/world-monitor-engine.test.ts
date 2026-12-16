@@ -146,7 +146,7 @@ test('global signal dossier preserves source, event and feed observation timesta
     recordId: 'usgs-us7000source-proof',
     sourceTimestamp: '2026-12-16T10:00:00.000Z',
     eventTimestamp: '2026-12-16T09:58:00.000Z',
-    observedAt: '2026-12-16T10:02:00.000Z',
+    observationTimestamp: '2026-12-16T10:02:00.000Z',
     url: 'https://earthquake.usgs.gov/earthquakes/eventpage/us7000source-proof',
   });
 });
@@ -187,6 +187,7 @@ test('source evidence links only permit safe HTTPS public hostnames', () => {
   assert.equal(normalizeSourceEvidenceUrl('data:text/html,hello'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://user:pass@example.org/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://localhost/event'), null);
+  assert.equal(normalizeSourceEvidenceUrl('https://intranet/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://127.0.0.1/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('not-a-url'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://' + 'a'.repeat(2049) + '.example/event'), null);
@@ -198,7 +199,7 @@ test('scenario drawer renders provenance timestamps and links the original HTTPS
   assert.match(drawer, /dossier\.sourceEvidence/);
   assert.match(drawer, /sourceEvidence\.sourceTimestamp/);
   assert.match(drawer, /sourceEvidence\.eventTimestamp/);
-  assert.match(drawer, /sourceEvidence\.observedAt/);
+  assert.match(drawer, /sourceEvidence\.observationTimestamp/);
   assert.match(drawer, /href=\{sourceEvidence\.url\}/);
   assert.match(drawer, /target="_blank"/);
   assert.match(drawer, /rel="noopener noreferrer"/);

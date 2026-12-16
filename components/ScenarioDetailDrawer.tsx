@@ -23,7 +23,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
   recordId: string;
   sourceTime: string;
   eventTime: string;
-  observedAt: string;
+  observationTime: string;
   openSource: string;
   linkUnavailable: string;
 }> = {
@@ -33,7 +33,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     recordId: 'مرجع السجل',
     sourceTime: 'التوقيت الوارد من المصدر',
     eventTime: 'وقت وقوع الحدث',
-    observedAt: 'وقت رصد المنظومة',
+    observationTime: 'التوقيت المسجل للرصد',
     openSource: 'فتح السجل الأصلي لدى المصدر',
     linkUnavailable: 'رابط المصدر الأصلي غير متاح',
   },
@@ -43,7 +43,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     recordId: 'Record reference',
     sourceTime: 'Source-supplied timestamp',
     eventTime: 'Event occurrence time',
-    observedAt: 'Observed by this feed',
+    observationTime: 'Observation timestamp',
     openSource: 'Open original provider record',
     linkUnavailable: 'Original source link unavailable',
   },
@@ -53,7 +53,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     recordId: 'Référence du dossier',
     sourceTime: 'Horodatage fourni par la source',
     eventTime: 'Heure de l’événement',
-    observedAt: 'Observé par ce flux',
+    observationTime: 'Horodatage d’observation',
     openSource: 'Ouvrir le dossier source original',
     linkUnavailable: 'Lien vers la source originale indisponible',
   },
@@ -63,7 +63,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     recordId: 'Referensi catatan',
     sourceTime: 'Waktu yang diberikan sumber',
     eventTime: 'Waktu kejadian',
-    observedAt: 'Diamati oleh umpan ini',
+    observationTime: 'Waktu observasi',
     openSource: 'Buka catatan asli penyedia',
     linkUnavailable: 'Tautan sumber asli tidak tersedia',
   },
@@ -73,7 +73,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     recordId: 'Mã tham chiếu bản ghi',
     sourceTime: 'Dấu thời gian do nguồn cung cấp',
     eventTime: 'Thời điểm sự kiện xảy ra',
-    observedAt: 'Được luồng dữ liệu này ghi nhận',
+    observationTime: 'Dấu thời gian quan sát',
     openSource: 'Mở bản ghi gốc của nhà cung cấp',
     linkUnavailable: 'Không có liên kết nguồn gốc',
   },
@@ -262,7 +262,7 @@ export default function ScenarioDetailDrawer({
                 {[
                   { label: evidenceCopy.sourceTime, value: formatEvidenceTimestamp(sourceEvidence.sourceTimestamp, locale) },
                   { label: evidenceCopy.eventTime, value: formatEvidenceTimestamp(sourceEvidence.eventTimestamp, locale) },
-                  { label: evidenceCopy.observedAt, value: formatEvidenceTimestamp(sourceEvidence.observedAt, locale) },
+                  { label: evidenceCopy.observedAt, value: formatEvidenceTimestamp(sourceEvidence.observationTimestamp, locale) },
                 ].filter((item) => item.value).map((item) => (
                   <div key={item.label} className="min-w-0">
                     <dt className="text-[10px] text-[#94A3B8]">{item.label}</dt>

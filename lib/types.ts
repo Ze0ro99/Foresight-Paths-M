@@ -337,8 +337,8 @@ export interface GlobalSignalSourceEvidence {
   sourceTimestamp: string | null;
   /** Event occurrence time, included only when distinct from the source timestamp. */
   eventTimestamp: string | null;
-  /** Time this feed snapshot recorded the observation, included only when distinct. */
-  observedAt: string | null;
+  /** Adapter-supplied observation timestamp; its clock origin depends on the source adapter. */
+  observationTimestamp: string | null;
   /** Validated HTTPS URL to the original provider record. */
   url: string | null;
 }

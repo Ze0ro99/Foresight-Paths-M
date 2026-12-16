@@ -598,6 +598,7 @@ export function normalizeSourceEvidenceUrl(value: unknown): string | null {
     if (
       parsed.protocol !== 'https:' ||
       !hostname ||
+      !hostname.includes('.') ||
       parsed.username.length > 0 ||
       parsed.password.length > 0 ||
       hostname === 'localhost' ||
@@ -621,7 +622,7 @@ function normalizeEvidenceTimestamp(value: string | undefined): string | null {
 function buildGlobalSignalSourceEvidence(signal: GlobalSensedSignal) {
   const sourceTimestamp = normalizeEvidenceTimestamp(signal.publishedAtIso);
   const eventTimestampCandidate = normalizeEvidenceTimestamp(signal.occurredAtIso);
-  const observedAtCandidate = normalizeEvidenceTimestamp(signal.observedAtIso);
+  const observationTimestampCandidate = normalizeEvidenceTimestamp(signal.observedAtIso);
   return {
     provider: signal.source,
     recordId: signal.id,
@@ -629,10 +630,10 @@ function buildGlobalSignalSourceEvidence(signal: GlobalSensedSignal) {
     eventTimestamp: eventTimestampCandidate && eventTimestampCandidate !== sourceTimestamp
       ? eventTimestampCandidate
       : null,
-    observedAt: observedAtCandidate &&
-      observedAtCandidate !== sourceTimestamp &&
-      observedAtCandidate !== eventTimestampCandidate
-      ? observedAtCandidate
+    observationTimestamp: observationTimestampCandidate &&
+      observationTimestampCandidate !== sourceTimestamp &&
+      observationTimestampCandidate !== eventTimestampCandidate
+      ? observationTimestampCandidate
       : null,
     url: normalizeSourceEvidenceUrl(signal.url),
   };
