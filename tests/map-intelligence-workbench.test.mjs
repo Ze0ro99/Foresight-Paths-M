@@ -6,6 +6,7 @@ import {
   formatMapFeedAge,
   getMapSignalTimeline,
   getMapFeedAgeSeconds,
+  normalizeMapSourceUrl,
   MAP_SIGNAL_FRESHNESS_BUDGET_MS,
 } from '../lib/map-intelligence-workbench.mjs';
 
@@ -292,7 +293,7 @@ test('map UI keeps source and platform observation timestamps separate and links
     assert.ok(hudSource.includes(text) || componentSource.includes(text), 'missing source-time label: ' + text);
   }
   assert.match(hudSource, /getMapSignalTimeline/);
-  assert.match(hudSource, /safeSourceUrl/);
+  assert.match(hudSource, /normalizeMapSourceUrl/);
   assert.match(hudSource, /target="_blank"/);
   assert.match(hudSource, /rel="noopener noreferrer"/);
   assert.match(hudSource, /timeline\.sourceTimestamp/);
@@ -305,4 +306,27 @@ test('map UI keeps source and platform observation timestamps separate and links
   assert.match(globalSenseRouteSource, /providerUpdatedAtIso: event\.sourceUpdatedAt \?\? undefined/);
   assert.doesNotMatch(globalSenseRouteSource, /observedAtIso: event\.observedAt/);
   assert.match(componentSource, /copy\.notReported/);
+});
+
+
+test('map HUD source links accept official HTTPS providers and reject unsafe or lookalike URLs', () => {
+  assert.equal(
+    normalizeMapSourceUrl('https://earthquake.usgs.gov/earthquakes/eventpage/us7000abc'),
+    'https://earthquake.usgs.gov/earthquakes/eventpage/us7000abc',
+  );
+  assert.equal(
+    normalizeMapSourceUrl('https://www.seismicportal.eu/fdsnws/event/1/query?eventid=20261216_000001'),
+    'https://www.seismicportal.eu/fdsnws/event/1/query?eventid=20261216_000001',
+  );
+  assert.equal(normalizeMapSourceUrl('https://eonet.gsfc.nasa.gov/api/v3/events/EONET_123'), 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_123');
+  assert.equal(normalizeMapSourceUrl('https://www.gdacs.org/report.aspx?eventid=123&eventtype=FL'), 'https://www.gdacs.org/report.aspx?eventid=123&eventtype=FL');
+  assert.equal(normalizeMapSourceUrl('http://earthquake.usgs.gov/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('https://earthquake.usgs.gov.evil.example/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('https://www.gdacs.org:8443/report.aspx'), null);
+  assert.equal(normalizeMapSourceUrl('https://user:pass@earthquake.usgs.gov/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('https://127.0.0.1/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('https://localhost/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('javascript:alert(1)'), null);
+  assert.equal(normalizeMapSourceUrl('https://example.org/event/1'), null);
+  assert.equal(normalizeMapSourceUrl('x'.repeat(2049)), null);
 });
