@@ -4,14 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { AlertCircle, BadgeCheck, Bot, CheckCircle2, Download, FileUp, LockKeyhole, Plus, RefreshCw, Shield, ShoppingBag, Sparkles, Store, Tag, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
+import { usePiSession } from '@/components/auth/PiSessionProvider';
 import { calculateRentalAllocation, formatPfos, parsePfos } from '@/lib/pi-micro-economy.mjs';
 import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/lib/agent-bundle.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
-type AuthResult = { accessToken: string; user?: { username?: string; uid?: string } };
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
 type OwnedAgent = { id: string; template_key: string; name: string; mission: string; status: string; created_at: string };
 type Listing = {
@@ -143,10 +142,9 @@ function FieldLabel({ children }: { children: ReactNode }) {
 }
 
 export default function AgentMarketplacePanel({ locale }: { locale: AppLocale }) {
-  const [sdkReady, setSdkReady] = useState(false);
-  const [sdkError, setSdkError] = useState('');
-  const [token, setToken] = useState('');
-  const [username, setUsername] = useState('');
+  const { status: piSessionStatus, user: piUser } = usePiSession();
+  const token = piSessionStatus === 'authenticated' ? 'pi-session-cookie' : '';
+  const username = piUser?.username ?? '';
   const [templates, setTemplates] = useState<Template[]>([]);
   const [agents, setAgents] = useState<OwnedAgent[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
@@ -194,10 +192,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     [agents, eligibleTemplates],
   );
 
-  async function call(accessToken: string, action: string, payload: Record<string, unknown> = {}) {
+  async function call(_sessionMarker: string, action: string, payload: Record<string, unknown> = {}) {
     const response = await fetch('/api/agents/workbench', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, ...payload }),
     });
     const data = await response.json().catch(() => ({}));
@@ -278,47 +277,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   }
 
   useEffect(() => {
-    let active = true;
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-      attempts += 1;
-      if (!window.Pi) {
-        if (attempts >= 40) {
-          window.clearInterval(timer);
-          if (active) setSdkError(t('piBrowserRequired', locale));
-        }
-        return;
-      }
-      window.clearInterval(timer);
-      void initializePiSdk()
-        .then(() => { if (active) setSdkReady(true); })
-        .catch((reason: unknown) => { if (active) setSdkError(reason instanceof Error ? reason.message : 'Pi SDK could not initialize.'); });
-    }, 250);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [locale]);
-
-  async function signIn() {
-    const pi = window.Pi as (Window['Pi'] & { authenticate: (scopes: string[]) => Promise<AuthResult> }) | undefined;
-    if (!pi || !sdkReady) return;
-    setBusy('auth'); setError(''); setNotice('');
-    try {
-      const auth = await pi.authenticate(['username']);
-      const verified = await fetch('/api/pi/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.accessToken },
-        body: JSON.stringify({ accessToken: auth.accessToken }),
-      });
-      const identity = await verified.json();
-      if (!verified.ok || identity.authenticated !== true) throw new Error(identity.error || 'Pi identity verification failed.');
-      setToken(auth.accessToken);
-      setUsername(identity.user?.username || 'Pi Pioneer');
-      await refresh(auth.accessToken);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Pi authentication failed.');
-    } finally {
-      setBusy('');
-    }
-  }
+    if (piSessionStatus === 'authenticated') void refresh();
+  }, [piSessionStatus]);
 
   async function createAgent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -651,10 +611,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         </button>
       </header>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-        <div className="flex items-center gap-2 text-sm text-white/75"><LockKeyhole className="h-4 w-4 text-violet-200" aria-hidden="true" />{token ? t('connected', locale) + ' · ' + username : t('signIn', locale)}</div>
-        {!token && <button type="button" onClick={() => void signIn()} disabled={!sdkReady || Boolean(busy)} className="rounded-lg bg-violet-500 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">{busy === 'auth' ? (t('verifying', locale)) : t('signIn', locale)}</button>}
+        <div className="flex items-center gap-2 text-sm text-white/75"><LockKeyhole className="h-4 w-4 text-violet-200" aria-hidden="true" />{token ? t('connected', locale) + ' · ' + username : (locale === 'ar' ? 'سجّل الدخول من زر حساب Pi في الشريط العلوي للوصول إلى سوق الوكلاء.' : 'Use the Pi account control in the app header to access the marketplace.')}</div>
+        {token && <span className="text-xs font-semibold text-emerald-200">{t('connected', locale)}</span>}
       </div>
-      {sdkError && <p className="mt-3 text-xs text-amber-200/80">{sdkError}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-200"><AlertCircle className="mr-2 inline h-4 w-4" />{error}</p>}
       {notice && <p role="status" className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-emerald-100"><CheckCircle2 className="mr-2 inline h-4 w-4" />{notice}</p>}
 
