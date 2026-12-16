@@ -11,6 +11,8 @@ test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () =
   assert.match(panel, /0\.00003 Pi/);
   assert.match(panel, /copy\.networkFeeEstimate/);
   assert.match(panel, /copy\.estimatedTotal/);
+  assert.match(panel, /the credit remains available for a retry/);
+  assert.match(panel, /ويبقى الرصيد متاحاً لإعادة المحاولة/);
   assert.match(panel, /authenticate\(\['username', 'payments'\]/);
 });
 
