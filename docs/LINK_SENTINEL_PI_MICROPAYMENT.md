@@ -1,6 +1,6 @@
 # Link Sentinel — Pi per-use payment contract
 
-**Product price:** 0.00005 Pi per completed inspection attempt (**500 stroops**).  
+**Product price:** 0.00003 Pi per completed inspection attempt (**300 stroops**).  
 **Network target:** Pi Mainnet for production. Testnet must use its own Pi app registration, payment credentials, wallet configuration and isolated Supabase project.  
 **Payment authority:** the Foresight Paths Mainnet host (\`Ze0ro99/Foresight-Paths-M\`).
 
@@ -8,15 +8,15 @@
 
 The fee applies once per Link Sentinel target inspection. It is independent from the existing 0.0001 Pi / 30-day Premium pass. It does not purchase Premium time, PFO/PFOs points, agent execution, contract deployment or any other service.
 
-Prices are stored and checked as integer stroops at the server boundary. Pi uses 10,000,000 stroops per Pi; therefore 0.00005 Pi is exactly 500 stroops. The official Pi payment guide describes the U2A amount and approval/completion handshake but does not publish a guaranteed minimum amount accepted by every app/network state. The 500-stroop amount must therefore pass the separate Testnet wallet acceptance test before the production feature flag is enabled.
+Prices are stored and checked as integer stroops at the server boundary. Pi uses 10,000,000 stroops per Pi; therefore 0.00003 Pi is exactly 300 stroops. The official Pi payment guide describes the U2A amount and approval/completion handshake but does not publish a guaranteed minimum amount accepted by every app/network state. The 300-stroop amount must therefore pass the separate Testnet wallet acceptance test before the production feature flag is enabled.
 
 ## Required user flow
 
 1. Sign in through Pi Browser with the \`username\` and \`payments\` scopes.
 2. Submit a URL. The host calls \`/api/links/preflight\` to validate URL syntax and resolve public DNS addresses only. No HTTP request is sent to the target before payment.
 3. If the target is invalid, local/private/reserved, uses a prohibited port or resolves to any private/reserved address, stop before displaying the payment flow.
-4. The Pi SDK creates a U2A payment for exactly \`0.00005\` Pi with the fixed memo and product metadata.
-5. The platform server independently fetches the Pi payment DTO and verifies the Pioneer UID, U2A direction, selected network (`Pi Network` for Mainnet or `Pi Testnet` for Testnet), amount (500 stroops), memo, product metadata, cancellation state and app receiving wallet. It then performs server-side approval.
+4. The Pi SDK creates a U2A payment for exactly \`0.00003\` Pi with the fixed memo and product metadata.
+5. The platform server independently fetches the Pi payment DTO and verifies the Pioneer UID, U2A direction, selected network (`Pi Network` for Mainnet or `Pi Testnet` for Testnet), amount (300 stroops), memo, product metadata, cancellation state and app receiving wallet. It then performs server-side approval.
 6. On the SDK completion callback, the server calls Pi's completion endpoint, reads the payment back and verifies \`developer_completed\`, \`transaction_verified\`, \`transaction.verified\`, txid and recipient before issuing a one-use service credit.
 7. \`/api/links/analyze\` requires the verified payment reference and atomically consumes that credit before the bounded public-site request begins. Replaying the same payment cannot run another inspection.
 
@@ -37,7 +37,7 @@ The feature is fail-closed. \`PI_LINK_INSPECTION_PAYMENTS_ENABLED\` must remain 
 
 - Provision the Testnet-only service-ledger schema in the designated isolated Testnet project/repository (not by applying the Mainnet migration); then run the Testnet Pi SDK approval/completion/credit-consumption flow using a distinct Testnet app registration and credentials.
 - **Testnet adapter status:** network selection and credential isolation are implemented and unit-tested. The branch resolves a separate `Pi Testnet` runtime using Testnet-prefixed API, wallet, and Supabase credentials; it requires an independently registered Testnet app, matching client/server metadata app key, explicit Testnet enablement gates, and exact `network = Pi Testnet` verification both before and after completion. It never falls back to Mainnet credentials when `PI_NETWORK=Pi Testnet`. The Testnet ledger schema remains an owner-controlled prerequisite in the designated Testnet project/repository; this Mainnet repository contains no Testnet payment records or credentials. The adapter remains fail-closed until the Testnet app and matching ledger are configured.
-- Verify the exact 500-stroop amount is accepted in the Testnet Pi Wallet and the payment DTO reports the expected network, owner, direction, amount, memo, metadata and recipient.
+- Verify the exact 300-stroop amount is accepted in the Testnet Pi Wallet and the payment DTO reports the expected network, owner, direction, amount, memo, metadata and recipient.
 - Test approval retry, completion retry, cancelled payment, wrong amount, wrong wallet, wrong Pi UID, Mainnet/Testnet mismatch, duplicate txid, concurrent use and replay of a consumed payment.
 - Confirm the Testnet scan starts only after completion, and that existing Premium entitlement/receipt paths remain unchanged.
 - After Testnet acceptance, apply the Mainnet-only additive migration to the Mainnet Supabase project and review its check constraints/RLS grants; do not reuse a Testnet schema or payment data in Mainnet.
