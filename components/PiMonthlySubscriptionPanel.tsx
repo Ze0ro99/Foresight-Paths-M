@@ -140,10 +140,13 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   }, [copy.connectionUnavailable, copy.statusUnavailable, loadNetworkFeeQuote]);
 
   useEffect(() => {
+    const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
     const onSessionUpdated = () => { void refresh(); };
     window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
-    void refresh();
-    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+    return () => {
+      window.clearTimeout(initialRefresh);
+      window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+    };
   }, [refresh]);
 
   async function postPayment(path: string, payload: Record<string, unknown>) {
