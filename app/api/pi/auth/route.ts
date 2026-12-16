@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken, PiAppStudioAuthError } from '@/lib/pi-appstudio-auth.mjs';
 import {
   openPiAppStudioSession,
+  readPiAppStudioSessionCookies,
   PI_APP_SESSION_COOKIE,
   PI_APP_SESSION_TTL_SECONDS,
+  PI_OAUTH_SESSION_COOKIE,
   sealPiAppStudioSession,
 } from '@/lib/pi-appstudio-session.mjs';
 
@@ -17,27 +19,72 @@ function hasSameOrigin(req: NextRequest) {
 
 function noStore(response: NextResponse) {
   response.headers.set('Cache-Control', 'no-store, private');
+  response.headers.set('Vary', 'Cookie');
   return response;
 }
 
-function getSession(req: NextRequest) {
-  const secret = process.env.PI_APP_SESSION_SECRET;
-  const encrypted = req.cookies.get(PI_APP_SESSION_COOKIE)?.value;
-  if (!secret || !encrypted) return null;
-  return openPiAppStudioSession(encrypted, secret);
+function clearCookies(response: NextResponse) {
+  for (const name of [PI_APP_SESSION_COOKIE, PI_OAUTH_SESSION_COOKIE]) {
+    response.cookies.set(name, '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+      maxAge: 0,
+    });
+  }
+  return response;
 }
 
 export async function GET(req: NextRequest) {
-  const session = getSession(req);
-  if (!session) {
-    return noStore(NextResponse.json({ authenticated: false }, { status: 401 }));
+  const secret = process.env.PI_APP_SESSION_SECRET || '';
+  if (secret.length < 32) {
+    return noStore(NextResponse.json({ authenticated: false, error: 'App session encryption is not configured.' }, { status: 503 }));
   }
 
-  return noStore(NextResponse.json({
-    authenticated: true,
-    user: { uid: session.uid, username: session.username },
-    expiresAt: session.expiresAt,
-  }));
+  const stored = readPiAppStudioSessionCookies(
+    req.cookies.get(PI_APP_SESSION_COOKIE)?.value,
+    req.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value,
+    secret,
+  );
+  if (!stored) return noStore(NextResponse.json({ authenticated: false }, { status: 401 }));
+
+  try {
+    const verified = await exchangePiAccessToken(stored.session.sessionToken);
+    if (verified.user.uid !== stored.session.uid) {
+      return clearCookies(noStore(NextResponse.json({ authenticated: false, error: 'Pi session identity changed.' }, { status: 401 })));
+    }
+
+    const response = NextResponse.json({
+      authenticated: true,
+      user: verified.user,
+      scopes: verified.scopes,
+      expiresAt: stored.session.expiresAt,
+    });
+
+    // Migrate legacy OAuth sessions into the one application-wide cookie.
+    if (stored.source === 'legacy_oauth') {
+      const remainingSeconds = Math.max(1, stored.session.expiresAt - Math.floor(Date.now() / 1000));
+      response.cookies.set(PI_APP_SESSION_COOKIE, stored.encryptedCookie, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+        path: '/',
+        maxAge: remainingSeconds,
+      });
+      response.cookies.set(PI_OAUTH_SESSION_COOKIE, '', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+        path: '/',
+        maxAge: 0,
+      });
+    }
+
+    return noStore(response);
+  } catch {
+    return clearCookies(noStore(NextResponse.json({ authenticated: false, error: 'Pi session could not be verified.' }, { status: 401 })));
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -61,7 +108,7 @@ export async function POST(req: NextRequest) {
     return noStore(NextResponse.json({ error: 'A valid JSON body is required.' }, { status: 400 }));
   }
 
-  // Browser-supplied uid and username are ignored. Only the Pi Platform API establishes identity.
+  // Browser-supplied uid and username are ignored. Pi Platform establishes identity.
   try {
     const verified = await exchangePiAccessToken(body.accessToken);
     const encryptedSession = sealPiAppStudioSession(verified, secret);
@@ -72,6 +119,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       authenticated: true,
       user: verified.user,
+      scopes: verified.scopes,
     });
     response.cookies.set(PI_APP_SESSION_COOKIE, encryptedSession, {
       httpOnly: true,
@@ -79,6 +127,13 @@ export async function POST(req: NextRequest) {
       sameSite: 'none',
       path: '/',
       maxAge: PI_APP_SESSION_TTL_SECONDS,
+    });
+    response.cookies.set(PI_OAUTH_SESSION_COOKIE, '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+      maxAge: 0,
     });
     return noStore(response);
   } catch (error) {
@@ -94,14 +149,5 @@ export async function DELETE(req: NextRequest) {
   if (!hasSameOrigin(req)) {
     return noStore(NextResponse.json({ error: 'Same-origin logout is required.' }, { status: 403 }));
   }
-
-  const response = NextResponse.json({ authenticated: false });
-  response.cookies.set(PI_APP_SESSION_COOKIE, '', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    path: '/',
-    maxAge: 0,
-  });
-  return noStore(response);
+  return clearCookies(noStore(NextResponse.json({ authenticated: false })));
 }
