@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getPiVerificationNote } from '@/lib/pi-verification-status.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -6,7 +7,6 @@ import { getMainnetReleaseReadinessSnapshot } from '@/lib/pi-mainnet-payments.mj
 
 export const dynamic = 'force-dynamic';
 
-const PI_ME_URL = 'https://api.minepi.com/v2/me';
 const MAX_AUTH_BODY_BYTES = 2048;
 
 function noStore(body: unknown, status = 200) {
@@ -55,26 +55,13 @@ export async function POST(request: NextRequest) {
     }, 403);
   }
 
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
-  if (!token) return noStore({ verified: false, error: 'A valid Pi access token is required.' }, 401);
+  const identity = await getPiRequestIdentity(request);
+  if (!identity) return noStore({ verified: false, error: 'Sign in with Pi once from the app header before using this workspace.' }, 401);
 
-  try {
-    const response = await fetch(PI_ME_URL, {
-      method: 'GET',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) {
-      return noStore({ verified: false, error: response.status === 401 ? 'Pi session is invalid or expired.' : 'Pi identity service is temporarily unavailable.' }, response.status === 401 ? 401 : 503);
-    }
-    const identity = await response.json() as { uid?: unknown; username?: unknown };
-    if (typeof identity.uid !== 'string' || identity.uid.length < 1 || identity.uid.length > 160 ||
-        typeof identity.username !== 'string' || identity.username.length < 1 || identity.username.length > 100) {
-      return noStore({ verified: false, error: 'Pi returned an invalid identity response.' }, 502);
-    }
-    return noStore({ verified: true, status: 'identity_verified', user: { uid: identity.uid, username: identity.username } });
-  } catch {
-    return noStore({ verified: false, error: 'Pi identity service could not be reached. Please retry.' }, 503);
-  }
+  return noStore({
+    verified: true,
+    status: 'identity_verified',
+    user: identity.user,
+    scopes: identity.scopes,
+  });
 }
