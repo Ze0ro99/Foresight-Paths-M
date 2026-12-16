@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
-import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent } from '@/lib/pi-service-payments.mjs';
+import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent, reservePiServiceUsageCredit, releasePiServiceUsageReservation } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
@@ -78,12 +78,26 @@ export async function POST(request:NextRequest){
   const slot=await consumeInspectionSlot(uid,runtimeConfig.env);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
+  const reservation=await reservePiServiceUsageCredit({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
+  if(!reservation.ok){
+    const retryHeaders=reservation.retryAfterSeconds?{'Retry-After':String(reservation.retryAfterSeconds)}:undefined;
+    const inProgress=reservation.status==='in_progress'||reservation.status==='reserved';
+    return jsonError(
+      inProgress?'This inspection payment is already reserved by another request. Retry with the same request ID after the indicated interval.':'This Pi payment has already been used or is not available for this inspection.',
+      inProgress?409:reservation.status==='already_consumed'?409:402,
+      retryHeaders,
+    );
+  }
+
   let report;
   try{
-    // Inspect before consuming the paid credit. Failed/unsafe/timed-out scans must
-    // never burn a Pioneer credit; only a successful report is eligible to redeem it.
     report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
   }catch(error){
+    try{
+      await releasePiServiceUsageReservation({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
+    }catch(releaseError){
+      console.warn('Link inspection reservation release deferred until expiry',{reason:releaseError instanceof Error?releaseError.name:'UnknownError'});
+    }
     if(error instanceof UrlInspectionError){
       const clientErrors=new Set(['INVALID_URL','UNSUPPORTED_PROTOCOL','URL_CREDENTIALS_NOT_ALLOWED','PORT_NOT_ALLOWED','LOCAL_HOSTNAME_NOT_ALLOWED','INVALID_HOSTNAME','NON_PUBLIC_ADDRESS','DNS_NO_ADDRESS','REDIRECT_LIMIT','INVALID_REDIRECT']);
       const status=clientErrors.has(error.code)?422:(error.code==='REQUEST_TIMEOUT'||error.code==='DNS_TIMEOUT')?504:502;
