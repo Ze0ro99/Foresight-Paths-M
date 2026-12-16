@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangePiAccessToken, PiAppStudioAuthError } from '@/lib/pi-appstudio-auth.mjs';
 import {
-  openPiAppStudioSession,
   readPiAppStudioSessionCookies,
   PI_APP_SESSION_COOKIE,
   PI_APP_SESSION_TTL_SECONDS,
