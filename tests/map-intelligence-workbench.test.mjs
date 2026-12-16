@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildMapIntelligenceSnapshot,
+  compareMapSignalRecency,
   formatMapFeedAge,
   getMapSignalTimeline,
   getMapFeedAgeSeconds,
@@ -68,7 +69,7 @@ test('map snapshot rejects unlocated, invalid-time, unknown-source and invalid-c
   const snapshot = buildMapIntelligenceSnapshot({
     signals: [
       signal({ id: 'bad-coord', lat: 95 }),
-      signal({ id: 'bad-time', observedAtIso: 'not-a-date' }),
+      signal({ id: 'bad-time', observedAtIso: 'not-a-date', occurredAtIso: 'not-a-date', publishedAtIso: 'not-a-date' }),
       signal({ id: 'untrusted-source', source: 'UNKNOWN' }),
       signal({ id: 'unclassified', category: 'other' }),
     ],
@@ -239,6 +240,8 @@ test('map snapshot preserves distinct source and observation timestamps while so
   assert.equal(snapshot.signals[0].observationTimestamp, '2026-12-14T09:29:00.000Z');
   assert.equal(snapshot.signals[2].observationTimestamp, null);
   assert.equal(snapshot.signals[2].sortTimestamp, snapshot.signals[2].sourceTimestamp);
+  assert.equal(compareMapSignalRecency(snapshot.signals[0], snapshot.signals[2]) < 0, true);
+  assert.equal(compareMapSignalRecency(snapshot.signals[2], snapshot.signals[1]) > 0, true);
 });
 
 test('map UI keeps source and platform observation timestamps separate and links only validated HTTP sources', () => {

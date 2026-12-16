@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, Clock3, ExternalLink, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
-import { formatMapFeedAge, getMapFeedAgeSeconds, getMapSignalTimeline } from '@/lib/map-intelligence-workbench.mjs';
+import { compareMapSignalRecency, formatMapFeedAge, getMapFeedAgeSeconds, getMapSignalTimeline } from '@/lib/map-intelligence-workbench.mjs';
 
 type Props = {
   locale: AppLocale;
@@ -168,7 +168,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
 
   const latest = [...signals]
     .filter((signal) => getMapSignalTimeline(signal).sortTimestamp !== null)
-    .sort((a, b) => Date.parse(getMapSignalTimeline(b).sortTimestamp!) - Date.parse(getMapSignalTimeline(a).sortTimestamp!))
+    .sort(compareMapSignalRecency)
     .slice(0, 3);
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
