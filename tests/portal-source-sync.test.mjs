@@ -21,7 +21,14 @@ test('the destination is Mainnet and source sync cannot change production or pay
 });
 
 test('private environment files and key material are rejected', () => {
-  for (const file of ['.env', '.env.production', 'server/id_rsa', 'tls/cert.pem', 'keys/app.key', 'backup/db.sqlite']) {
+  for (const file of [
+    '.env', '.env.production', 'server/id_rsa', 'tls/cert.pem',
+    'keys/app.key', 'backup/db.sqlite', '.npmrc', '.pypirc', '.netrc',
+    '.aws/credentials', '.docker/config.json', '.azure/profile',
+    '.ssh/id_ed25519', '.kube/config', 'firebase/secrets.json',
+    'certs/client.crt', 'certs/chain.der', 'keys/signing.jks',
+    'terraform/prod.tfstate', 'kubeconfig'
+  ]) {
     assert.equal(isSensitivePath(file), true, file);
   }
   assert.equal(isSensitivePath('.env.example'), false);
