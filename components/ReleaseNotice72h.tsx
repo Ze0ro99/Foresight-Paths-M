@@ -14,7 +14,7 @@ const COPY: Record<AppLocale, {
   command: string; marketplace: string; openWallet: string; dismiss: string;
 }> = {
   ar: {
-    title: 'إطلاق تحديث Foresight Paths 2.0.30',
+    title: 'إطلاق تحديث Foresight Paths 2.0.31',
     duration: 'إعلان لمدة 72 ساعة',
     intro: 'تحديث غرفة الموقف بخريطة استخبارات تفاعلية تعرض حالة المصادر وأحدث الوقائع الجغرافية. تمت إضافة فهرس EMSC الزلزالي المساعد، ومؤشرات تحليلية تفاعلية بفترات 6 و24 ساعة و7 أيام، وتنظيم البوابات حسب مجالاتها.',
     notice: 'تنويه الاشتراك: لا يضيف هذا الإعلان أيامًا إلى Premium ولا يغيّر سجل الدفع. ستظهر أي تسوية معتمدة في تاريخ الانتهاء بعد تنفيذها.',
@@ -26,7 +26,7 @@ const COPY: Record<AppLocale, {
     command: 'مركز القيادة', marketplace: 'سوق الوكلاء', openWallet: 'المحفظة', dismiss: 'إغلاق الإعلان',
   },
   en: {
-    title: 'Foresight Paths 2.0.30 is live',
+    title: 'Foresight Paths 2.0.31 is live',
     duration: '72-hour announcement',
     intro: 'The Mainnet situation room now adds an in-map intelligence HUD, source-health indicators, an auxiliary EMSC seismic feed and interactive 6-hour, 24-hour and 7-day analytics linked to the map; community and chat features remain planned.',
     notice: 'Subscription notice: this announcement does not add Premium days or change payment history. Any approved adjustment will appear in the expiry date after it is applied.',
@@ -38,7 +38,7 @@ const COPY: Record<AppLocale, {
     command: 'Command Center', marketplace: 'Agent Marketplace', openWallet: 'Wallet', dismiss: 'Dismiss announcement',
   },
   fr: {
-    title: 'Foresight Paths 2.0.30 est disponible',
+    title: 'Foresight Paths 2.0.31 est disponible',
     duration: 'Annonce pendant 72 heures',
     intro: 'La salle de situation Mainnet ajoute un HUD de renseignement sur la carte, l’état des sources, le catalogue sismique auxiliaire EMSC et des analyses interactives sur 6 h, 24 h et 7 jours liées à la carte.',
     notice: 'Information sur l’abonnement : cet avis n’ajoute aucun jour à Premium et ne modifie pas l’historique de paiement. Tout ajustement approuvé apparaîtra dans la date d’expiration après son application.',
@@ -50,7 +50,7 @@ const COPY: Record<AppLocale, {
     command: 'Centre de commande', marketplace: 'Marché des agents', openWallet: 'Portefeuille', dismiss: 'Fermer l’annonce',
   },
   id: {
-    title: 'Foresight Paths 2.0.30 telah tersedia',
+    title: 'Foresight Paths 2.0.31 telah tersedia',
     duration: 'Pengumuman 72 jam',
     intro: 'Ruang situasi Mainnet kini menampilkan HUD intelijen di atas peta, status sumber, katalog seismik tambahan EMSC, serta analitik interaktif 6 jam, 24 jam, dan 7 hari yang terhubung ke peta.',
     notice: 'Informasi langganan: pengumuman ini tidak menambahkan hari Premium atau mengubah riwayat pembayaran. Penyesuaian yang disetujui akan terlihat pada tanggal kedaluwarsa setelah diterapkan.',
@@ -62,7 +62,7 @@ const COPY: Record<AppLocale, {
     command: 'Pusat Komando', marketplace: 'Pasar Agen', openWallet: 'Dompet', dismiss: 'Tutup pengumuman',
   },
   vi: {
-    title: 'Foresight Paths 2.0.30 đã ra mắt',
+    title: 'Foresight Paths 2.0.31 đã ra mắt',
     duration: 'Thông báo trong 72 giờ',
     intro: 'Phòng tình huống Mainnet bổ sung HUD tình báo trên bản đồ, trạng thái nguồn, danh mục địa chấn phụ EMSC và phân tích tương tác 6 giờ, 24 giờ, 7 ngày liên kết với bản đồ.',
     notice: 'Thông tin đăng ký: thông báo này không cộng thêm ngày Premium và không thay đổi lịch sử thanh toán. Mọi điều chỉnh đã được phê duyệt sẽ hiển thị trong ngày hết hạn sau khi áp dụng.',
