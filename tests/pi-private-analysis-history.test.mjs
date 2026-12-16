@@ -91,7 +91,7 @@ test('private history UI is localized and refreshes after Pi authentication and 
   for (const locale of ['en:', 'ar:', 'fr:', 'id:', 'vi:']) assert.ok(panel.includes(locale));
   assert.match(workspace, /<AnalysisHistoryPanel locale=\{locale\} \/>/);
   assert.equal((workspace.match(/foresight:analysis-history-updated/g) || []).length, 3);
-  const sessionProvider = await readFile(new URL('../components/auth/PiSessionProvider.tsx', import.meta.url), 'utf8');
+
   assert.match(sessionProvider, /foresight:pi-session-updated/);
   assert.match(panel, /foresight:pi-session-updated/);
 });
