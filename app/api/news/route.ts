@@ -151,6 +151,9 @@ export async function GET() {
   // Source diagnostics are useful context, but their temporary unavailability
   // must not make already-readable news disappear.
   const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
-  const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now);
+  const sourceDiagnosticsUnavailable = sourceResult.status === 'rejected' || sourceRows.length === 0;
+  const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now, {
+    sourceDiagnosticsUnavailable,
+  });
   return jsonResponse(payload, 200);
 }

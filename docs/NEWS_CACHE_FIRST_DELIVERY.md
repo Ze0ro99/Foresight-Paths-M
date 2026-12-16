@@ -23,3 +23,10 @@ The existing active Supabase cron job remains the source-refresh owner and conti
 ## Data and payment safety
 
 This change reads only public, RLS-protected news and enabled source-registry rows. It does not add a table, migration, write path, secret, payment callback, subscription operation, wallet operation, or entitlement change. Production deployment and any database modification remain separate owner-approved steps.
+
+## Diagnostics degradation
+If the article-cache read succeeds but the optional source-registry query fails or returns no enabled source rows, the API still serves the cached articles. It now reports `status=partial` with `NEWS_SOURCE_STATUS_UNAVAILABLE` instead of implying all source health is confirmed. The article list is not replaced with an empty response, and the scheduled refresh process is not changed.
+
+## Stacked pull-request validation
+The Mainnet CI and Cloudflare Preview workflows include the `fix/news-*` base-branch pattern so this diagnostics hardening PR can be validated while stacked on the cache-first news PR. The preview workflow uses the same-repository PR SHA and remains a Worker Preview only; the Mainnet deployment workflow continues to run only from the protected `main` branch.
+The `fix/news-*` branch family is included in both pull-request and push validation filters. This ensures stacked changes receive CI and a Cloudflare Worker Preview when their head branch is updated.
