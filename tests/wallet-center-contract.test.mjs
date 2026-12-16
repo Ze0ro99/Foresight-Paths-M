@@ -54,6 +54,7 @@ test('Wallet is available through localized application navigation', () => {
 
 test('Pi public wallet address is opt-in, session-only, and never triggers transaction signing', () => {
   assert.match(view, /authenticateWithPi\(\['wallet_address'\]\)/);
+  assert.match(view, /foresight:pi-session-updated/);
   assert.match(view, /usePiSession\(\)/);
   assert.match(view, /setPiWalletAddress\(address\)/);
   assert.match(view, /setPiWalletAddress\(''\)/);
