@@ -88,8 +88,8 @@ test('Testnet payment gateway fails closed until every isolated gate and credent
 
 test('payment validator accepts only the selected Pi network and product metadata', () => {
   const product = {
-    amountStroops: 500n,
-    amountPi: '0.00005',
+    amountStroops: 300n,
+    amountPi: '0.00003',
     memo: 'Foresight Paths — Link inspection',
     metadata: {
       app: 'foresight-paths-testnet',
@@ -101,7 +101,7 @@ test('payment validator accepts only the selected Pi network and product metadat
   const payment = {
     identifier: 'testnet-links-12345678',
     user_uid: 'pi-user-testnet',
-    amount: 0.00005,
+    amount: 0.00003,
     memo: product.memo,
     metadata: product.metadata,
     to_address: wallet,
