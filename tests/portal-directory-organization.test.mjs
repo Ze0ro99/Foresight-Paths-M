@@ -40,7 +40,7 @@ test('Mainnet directory exposes the first-party in-app gateways separately from 
     assert.ok(page.includes(href), 'missing internal portal route ' + href);
   }
   assert.match(page, /فتح داخل المرصد/);
-  assert.match(page, /الشراء الإنتاجي معطل حالياً/);
+  assert.ok(page.includes('الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة'));
   assert.match(page, /قراءة فقط · لا توقيع أو تحويل أو سحب/);
   assert.match(page, /التسوية معطلة/);
   assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 9);
@@ -48,7 +48,7 @@ test('Mainnet directory exposes the first-party in-app gateways separately from 
 
 
 test('Link Sentinel directory copy matches the draft tariff and does not present it as live billing', () => {
-  assert.match(page, /تعرفة مقترحة 0\\.00003 Pi لكل استخدام في مسودة PR #290/);
-  assert.match(page, /الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة/);
-  assert.doesNotMatch(page, /0\\.00005 Pi/);
+  assert.ok(page.includes('تعرفة مقترحة 0.00003 Pi لكل استخدام في مسودة PR #290'));
+  assert.ok(page.includes('الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة'));
+  assert.ok(!page.includes('0.00005 Pi'));
 });
