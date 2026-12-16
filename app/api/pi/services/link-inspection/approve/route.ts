@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import {
   PiPaymentError,
   piPlatformRequest,
@@ -32,8 +32,6 @@ async function getReadyPaymentGateway() {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi and grant the payments permission first.' }, 401);
   const parsed = await readBoundedJsonObject(request, 2048);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
   const paymentId = typeof parsed.value.paymentId === 'string' ? parsed.value.paymentId.trim() : '';
@@ -44,7 +42,8 @@ export async function POST(request: NextRequest) {
   try {
     const gateway = await getReadyPaymentGateway();
     const config = gateway.config;
-    const identity = await exchangePiAccessToken(token);
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) return reply({ ok: false, error: 'Sign in with Pi to continue.' }, 401);
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission is required for Link Sentinel.' }, 403);
     }
