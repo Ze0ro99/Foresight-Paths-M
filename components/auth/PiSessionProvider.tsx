@@ -87,13 +87,14 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     if (!response.ok || payload.authenticated !== true || typeof payload.user?.uid !== 'string') {
       throw new Error(payload.error || 'Pi could not verify this account.');
     }
-    if (!mountedRef.current) return;
-    setStatus('authenticated');
-    setUser(payload.user);
-    window.dispatchEvent(new Event('foresight:pi-session-updated'));
-    setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
-    setError(null);
-    void enrollReferralAfterSignIn();
+    if (mountedRef.current) {
+      setStatus('authenticated');
+      setUser(payload.user);
+      window.dispatchEvent(new Event('foresight:pi-session-updated'));
+      setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
+      setError(null);
+      void enrollReferralAfterSignIn();
+    }
     return payload.user;
   }, []);
 
