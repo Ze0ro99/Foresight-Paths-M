@@ -11,6 +11,7 @@ import GatewayNavigation from './GatewayNavigation';
 import PortalGuideModal from './PortalGuideModal';
 import { PORTAL_GUIDE_UI } from '@/lib/portal-guide-i18n';
 import ReleaseNotice72h from './ReleaseNotice72h';
+import PiAppStudioSignIn from './PiAppStudioSignIn';
 
 interface PortalFrameProps {
   locale: AppLocale;
@@ -111,6 +112,7 @@ export default function PortalFrame({
                 </option>
               ))}
             </select>
+            <PiAppStudioSignIn locale={locale} compact />
           </div>
         </div>
       </header>
