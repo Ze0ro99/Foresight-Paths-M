@@ -330,6 +330,21 @@ export interface ScenarioStageStep {
   timeframe: string;
 }
 
+export interface GlobalSignalSourceEvidence {
+  provider: string;
+  recordId: string;
+  /** Source-supplied timestamp; not necessarily the wall-clock time the item was published. */
+  sourceTimestamp: string | null;
+  /** Event occurrence time, included only when distinct from the source timestamp. */
+  eventTimestamp: string | null;
+  /** Platform capture time; normalized at the feed adapter boundary. */
+  observationTimestamp: string | null;
+  /** Provider-reported last modification time, separate from platform capture time. */
+  providerUpdatedTimestamp: string | null;
+  /** Validated HTTPS URL to the original provider record. */
+  url: string | null;
+}
+
 export interface FullScenarioDossier {
   kind: 'event' | 'forecast' | 'global_signal' | 'encrypted_node';
   id: string;
@@ -354,6 +369,7 @@ export interface FullScenarioDossier {
   filmScene: FilmSceneBeat;
   sourceEvent?: LiveEvent;
   sourceForecast?: ForecastBranch;
+  sourceEvidence?: GlobalSignalSourceEvidence;
 }
 
 export interface GematriaResult {
@@ -464,7 +480,7 @@ export interface GlobalSensedSignal {
   occurredAtIso?: string;
   /** Time this platform captured the source response. */
   observedAtIso?: string;
-  /** Provider-reported modification time, distinct from platform observation time. */
+  /** Provider-reported modification time, when supplied by the adapter. */
   providerUpdatedAtIso?: string;
   ageHours: number;
   url?: string;
