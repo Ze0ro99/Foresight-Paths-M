@@ -5,7 +5,8 @@ export type LinkScannerCopy = {
   browserRequired: string; sdkInitFailed: string; piBrowserFirst: string; verified: string; signInRequired: string;
   signIn: string; signedIn: string; verifying: string; inspectFailed: string; retryAfter: string;
   inspectTitle: string; description: string; passiveCheck: string; applicationUrl: string;
-  inspecting: string; inspect: string; result: string; reachable: string; httpError: string;
+  inspecting: string; inspect: string; servicePrice: string; networkFeeEstimate: string; estimatedTotal: string;
+  feeQuoteLoading: string; feeQuoteUnavailable: string; networkFeeNote: string; feeEstimateLedger: string; purchaseUnavailable: string; result: string; reachable: string; httpError: string;
   transport: string; https: string; frameProtection: string; viewport: string; piIndicators: string;
   privacyPolicy: string; redirects: string; recommendations: string; aiRoadmap: string;
   aiDisclaimer: string; generateRoadmap: string; generating: string; priorityFixes: string;
@@ -23,7 +24,11 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     signInRequired:'Pi Browser sign-in required', signIn:'Sign in with Pi', signedIn:'Signed in', verifying:'Verifying…',
     inspectFailed:'Link inspection failed.', retryAfter:' Retry after ', inspectTitle:'Application Link Analyzer',
     description:'Inspect a public app URL for basic reachability, Pi SDK indicators, and security headers. The analyzer does not execute code or perform penetration testing.',
-    passiveCheck:'SSRF-protected passive check', applicationUrl:'Application URL', inspecting:'Inspecting…', inspect:'Inspect URL',
+    passiveCheck:'SSRF-protected passive check', applicationUrl:'Application URL',
+    servicePrice:'Service price per inspection', networkFeeEstimate:'Estimated Pi Network fee', estimatedTotal:'Estimated wallet total',
+    feeQuoteLoading:'Loading fee estimate…', feeQuoteUnavailable:'Unavailable — refresh the quote before buying',
+    networkFeeNote:'The 0.00003 Pi service price is separate from Pi protocol fees. Pi Wallet shows the final network fee, which may change before confirmation.',
+    feeEstimateLedger:'Fee estimate at ledger', purchaseUnavailable:'New paid inspections are temporarily disabled. You can still use a previously purchased inspection credit.', inspecting:'Inspecting…', inspect:'Inspect URL',
     result:'Inspection result', reachable:'Reachable', httpError:'HTTP error', transport:'Transport and security',
     https:'HTTPS transport', frameProtection:'Frame embedding protection', viewport:'Mobile viewport metadata',
     piIndicators:'Pi integration indicators', privacyPolicy:'Privacy policy indicator', redirects:'Revalidated redirects:',
@@ -50,7 +55,11 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     signInRequired:'يلزم تسجيل الدخول عبر Pi Browser', signIn:'تسجيل الدخول باستخدام Pi', signedIn:'تم تسجيل الدخول', verifying:'جارٍ التحقق…',
     inspectFailed:'فشل فحص الرابط.', retryAfter:' أعد المحاولة بعد ', inspectTitle:'محلل روابط التطبيقات',
     description:'افحص رابط تطبيق عام للتحقق الأولي من إمكانية الوصول ومؤشرات Pi SDK وترويسات الأمان. لا ينفذ المحلل الشيفرات ولا يجري اختبار اختراق.',
-    passiveCheck:'فحص سلبي محمي من SSRF', applicationUrl:'رابط التطبيق', inspecting:'جارٍ الفحص…', inspect:'فحص الرابط',
+    passiveCheck:'فحص سلبي محمي من SSRF', applicationUrl:'رابط التطبيق',
+    servicePrice:'سعر خدمة الفحص الواحد', networkFeeEstimate:'تقدير رسم شبكة Pi', estimatedTotal:'إجمالي التكلفة التقديرية في المحفظة',
+    feeQuoteLoading:'جارٍ تحميل تقدير الرسوم…', feeQuoteUnavailable:'غير متاح — حدّث تقدير الرسوم قبل الشراء',
+    networkFeeNote:'سعر الخدمة 0.00003 Pi منفصل عن رسوم بروتوكول Pi. تعرض محفظة Pi الرسم النهائي وقد يتغير قبل التأكيد.',
+    feeEstimateLedger:'سجل تقدير الرسم', purchaseUnavailable:'شراء فحوص جديدة متوقف مؤقتاً. يمكنك استخدام رصيد فحص اشتريته سابقاً.', inspecting:'جارٍ الفحص…', inspect:'فحص الرابط',
     result:'نتيجة الفحص', reachable:'يمكن الوصول', httpError:'استجابة HTTP خطأ', transport:'الأمان والاتصال',
     https:'اتصال HTTPS', frameProtection:'حماية تضمين الإطارات', viewport:'بيانات عرض الهواتف',
     piIndicators:'مؤشرات تكامل Pi', privacyPolicy:'مؤشر وجود سياسة الخصوصية', redirects:'تحويلات آمنة تمت إعادة مراجعتها:',
@@ -77,7 +86,11 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     signInRequired:'Connexion Pi Browser requise', signIn:'Se connecter avec Pi', signedIn:'Connecté', verifying:'Vérification…',
     inspectFailed:'Échec de l’analyse du lien.', retryAfter:' Réessayez dans ', inspectTitle:'Analyseur de liens d’applications',
     description:'Analysez une URL publique pour vérifier son accessibilité, les indices du SDK Pi et les en-têtes de sécurité. Aucun code n’est exécuté et aucun test d’intrusion n’est effectué.',
-    passiveCheck:'Vérification passive protégée contre SSRF', applicationUrl:'URL de l’application', inspecting:'Analyse…', inspect:'Analyser l’URL',
+    passiveCheck:'Vérification passive protégée contre SSRF', applicationUrl:'URL de l’application',
+    servicePrice:'Prix du service par analyse', networkFeeEstimate:'Frais estimés du réseau Pi', estimatedTotal:'Total estimé dans le portefeuille',
+    feeQuoteLoading:'Chargement de l’estimation…', feeQuoteUnavailable:'Indisponible — actualisez le devis avant l’achat',
+    networkFeeNote:'Le prix du service de 0,00005 Pi est distinct des frais du protocole Pi. Pi Wallet affiche les frais réseau définitifs, qui peuvent changer avant confirmation.',
+    feeEstimateLedger:'Estimation des frais au ledger', purchaseUnavailable:'Les nouvelles analyses payantes sont temporairement désactivées. Vous pouvez toujours utiliser un crédit acheté précédemment.', inspecting:'Analyse…', inspect:'Analyser l’URL',
     result:'Résultat de l’analyse', reachable:'Accessible', httpError:'Erreur HTTP', transport:'Transport et sécurité',
     https:'Transport HTTPS', frameProtection:'Protection contre l’intégration en iframe', viewport:'Métadonnées d’affichage mobile',
     piIndicators:'Indicateurs d’intégration Pi', privacyPolicy:'Indicateur de politique de confidentialité', redirects:'Redirections revérifiées :',
@@ -104,7 +117,11 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     signInRequired:'Perlu masuk melalui Pi Browser', signIn:'Masuk dengan Pi', signedIn:'Sudah masuk', verifying:'Memverifikasi…',
     inspectFailed:'Pemeriksaan tautan gagal.', retryAfter:' Coba lagi setelah ', inspectTitle:'Penganalisis Tautan Aplikasi',
     description:'Periksa URL aplikasi publik untuk keterjangkauan dasar, indikator Pi SDK, dan header keamanan. Penganalisis tidak menjalankan kode atau melakukan uji penetrasi.',
-    passiveCheck:'Pemeriksaan pasif yang dilindungi dari SSRF', applicationUrl:'URL aplikasi', inspecting:'Memeriksa…', inspect:'Periksa URL',
+    passiveCheck:'Pemeriksaan pasif yang dilindungi dari SSRF', applicationUrl:'URL aplikasi',
+    servicePrice:'Harga layanan per pemeriksaan', networkFeeEstimate:'Perkiraan biaya jaringan Pi', estimatedTotal:'Total perkiraan di dompet',
+    feeQuoteLoading:'Memuat perkiraan biaya…', feeQuoteUnavailable:'Tidak tersedia — perbarui perkiraan sebelum membeli',
+    networkFeeNote:'Harga layanan 0,00005 Pi terpisah dari biaya protokol Pi. Pi Wallet menampilkan biaya jaringan akhir yang dapat berubah sebelum konfirmasi.',
+    feeEstimateLedger:'Perkiraan biaya pada ledger', purchaseUnavailable:'Pembelian pemeriksaan berbayar baru sementara dinonaktifkan. Kredit pemeriksaan yang sudah dibeli tetap dapat digunakan.', inspecting:'Memeriksa…', inspect:'Periksa URL',
     result:'Hasil pemeriksaan', reachable:'Dapat diakses', httpError:'Kesalahan HTTP', transport:'Transport dan keamanan',
     https:'Transport HTTPS', frameProtection:'Perlindungan penyematan bingkai', viewport:'Metadata tampilan seluler',
     piIndicators:'Indikator integrasi Pi', privacyPolicy:'Indikator kebijakan privasi', redirects:'Pengalihan yang divalidasi ulang:',
@@ -131,7 +148,11 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     signInRequired:'Cần đăng nhập Pi Browser', signIn:'Đăng nhập bằng Pi', signedIn:'Đã đăng nhập', verifying:'Đang xác minh…',
     inspectFailed:'Kiểm tra liên kết thất bại.', retryAfter:' Thử lại sau ', inspectTitle:'Trình phân tích liên kết ứng dụng',
     description:'Kiểm tra URL ứng dụng công khai về khả năng truy cập cơ bản, dấu hiệu Pi SDK và tiêu đề bảo mật. Công cụ không chạy mã và không thực hiện kiểm thử xâm nhập.',
-    passiveCheck:'Kiểm tra thụ động có bảo vệ SSRF', applicationUrl:'URL ứng dụng', inspecting:'Đang kiểm tra…', inspect:'Kiểm tra URL',
+    passiveCheck:'Kiểm tra thụ động có bảo vệ SSRF', applicationUrl:'URL ứng dụng',
+    servicePrice:'Giá dịch vụ cho mỗi lần kiểm tra', networkFeeEstimate:'Phí mạng Pi ước tính', estimatedTotal:'Tổng ước tính trong ví',
+    feeQuoteLoading:'Đang tải ước tính phí…', feeQuoteUnavailable:'Không khả dụng — hãy cập nhật báo giá trước khi mua',
+    networkFeeNote:'Giá dịch vụ 0,00005 Pi tách biệt với phí giao thức Pi. Pi Wallet hiển thị phí mạng cuối cùng và phí có thể thay đổi trước khi xác nhận.',
+    feeEstimateLedger:'Ước tính phí tại ledger', purchaseUnavailable:'Tạm thời chưa thể mua lượt kiểm tra trả phí mới. Bạn vẫn có thể dùng tín dụng kiểm tra đã mua trước đó.', inspecting:'Đang kiểm tra…', inspect:'Kiểm tra URL',
     result:'Kết quả kiểm tra', reachable:'Có thể truy cập', httpError:'Lỗi HTTP', transport:'Truyền tải và bảo mật',
     https:'Kết nối HTTPS', frameProtection:'Bảo vệ nhúng khung', viewport:'Metadata hiển thị trên di động',
     piIndicators:'Dấu hiệu tích hợp Pi', privacyPolicy:'Dấu hiệu chính sách quyền riêng tư', redirects:'Chuyển hướng đã xác minh lại:',

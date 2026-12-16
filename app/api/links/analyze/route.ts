@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
+import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
@@ -14,8 +15,8 @@ const RATE_WINDOW_SECONDS=60;
 function jsonError(error:string,status:number,headers?:HeadersInit){
   return NextResponse.json({ok:false,error},{status,headers:{'Cache-Control':'no-store',...headers}});
 }
-function getSupabaseConfig(){
-  const base=getSupabaseServerUrl(),key=getSupabaseServerKey();
+function getSupabaseConfig(env:NodeJS.ProcessEnv){
+  const base=getSupabaseServerUrl(env),key=getSupabaseServerKey(env);
   if(!base||!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return null;
   const keyKind = getSupabaseServerKeyKind(key);
   if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
@@ -29,8 +30,8 @@ async function verifyPioneer(token:string):Promise<string|null>{
     return typeof user.uid==='string'&&user.uid.length>0&&user.uid.length<=160?user.uid:null;
   }catch{return null;}
 }
-async function consumeInspectionSlot(uid:string):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
-  const config=getSupabaseConfig();if(!config)return null;
+async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
+  const config=getSupabaseConfig(env);if(!config)return null;
   const subjectHash=createHash('sha256').update('foresight-paths:url-inspection:v1:'+uid).digest('hex');
   const headers:Record<string,string>={...getSupabaseServerHeaders(config.key),'Content-Type':'application/json',Accept:'application/json'};
   try{
@@ -52,18 +53,36 @@ export async function POST(request:NextRequest){
   if(declaredLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
   let rawBody:string;try{rawBody=await request.text();}catch{return jsonError('The request body could not be read.',400);}
   if(new TextEncoder().encode(rawBody).byteLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
-  let body:{url?:unknown};try{body=JSON.parse(rawBody) as {url?:unknown};}catch{return jsonError('Send a valid JSON object containing a URL.',400);}
+  let body:{url?:unknown;paymentId?:unknown;requestId?:unknown};try{body=JSON.parse(rawBody) as {url?:unknown;paymentId?:unknown;requestId?:unknown};}catch{return jsonError('Send a valid JSON object containing a URL and completed Pi payment reference.',400);}
   if(typeof body.url!=='string'||body.url.trim().length===0)return jsonError('Enter the public application URL you want to inspect.',400);
+  const paymentId=typeof body.paymentId==='string'?body.paymentId.trim():'';
+  const requestId=typeof body.requestId==='string'?body.requestId.trim():'';
+  if(!/^[A-Za-z0-9_-]{8,160}$/.test(paymentId))return jsonError('A completed Pi link-inspection payment is required.',402);
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return jsonError('A valid inspection request identifier is required.',400);
 
+  const runtimeConfig=getLinkInspectionRuntimeConfig();
   const uid=await verifyPioneer(token);
   if(!uid)return jsonError('Pi could not verify this session. Sign in again and retry.',401);
-  const slot=await consumeInspectionSlot(uid);
+  const targetHash=createHash('sha256').update(body.url.trim()).digest('hex');
+  let intent;
+  try{
+    intent=await readPiServicePaymentIntent({uid,paymentId,env:runtimeConfig.env,product:runtimeConfig.product});
+  }catch{
+    return jsonError('The private Link Sentinel credit ledger is unavailable. No target was inspected.',503);
+  }
+  if(!intent||intent.status!=='completed')return jsonError('A completed Link Sentinel payment credit is required before inspecting a target.',402);
+  if(intent.consumedAt&&(intent.consumedRequestId!==requestId||intent.consumedTargetSha256!==targetHash)){
+    return jsonError('This Pi payment has already been used for a different inspection request or target.',409);
+  }
+
+  const slot=await consumeInspectionSlot(uid,runtimeConfig.env);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
-
+  let report;
   try{
-    const report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
-    return NextResponse.json({ok:true,report},{headers:{'Cache-Control':'no-store'}});
+    // Inspect before consuming the paid credit. Failed/unsafe/timed-out scans must
+    // never burn a Pioneer credit; only a successful report is eligible to redeem it.
+    report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
   }catch(error){
     if(error instanceof UrlInspectionError){
       const clientErrors=new Set(['INVALID_URL','UNSUPPORTED_PROTOCOL','URL_CREDENTIALS_NOT_ALLOWED','PORT_NOT_ALLOWED','LOCAL_HOSTNAME_NOT_ALLOWED','INVALID_HOSTNAME','NON_PUBLIC_ADDRESS','DNS_NO_ADDRESS','REDIRECT_LIMIT','INVALID_REDIRECT']);
@@ -74,4 +93,19 @@ export async function POST(request:NextRequest){
     console.warn('Link inspection failed',{reason});
     return jsonError('The target could not be safely inspected. No code was executed and no external action was taken.',502);
   }
+
+  try{
+    const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
+    if(!credit.ok){
+      const status=credit.status==='already_consumed'?409:402;
+      const message=credit.status==='already_consumed'
+        ?'This Pi payment has already been used for a link inspection.'
+        :'The Pi payment is not completed or does not include an available link-inspection credit.';
+      return jsonError(message,status);
+    }
+  }catch(error){
+    const status=error instanceof Error&&'status' in error&&typeof error.status==='number'?error.status:503;
+    return jsonError('The completed Pi payment could not be verified. Retry this same inspection request to reconcile the payment.',status);
+  }
+  return NextResponse.json({ok:true,report},{headers:{'Cache-Control':'no-store'}});
 }

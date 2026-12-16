@@ -24,12 +24,13 @@ type PiSdk = {
 type PiWindowState = Window & { __foresightPiSdkInit?: Promise<void> };
 declare global { interface Window { Pi?: PiSdk; __foresightPiSdkInit?: Promise<void>; } }
 
-/** Initialize the separately registered Pi app explicitly outside Sandbox. */
+/** Initialize Pi SDK with the deployment's matched Sandbox/direct-network mode. */
 export async function initializePiSdk(): Promise<void> {
   if (typeof window === 'undefined' || !window.Pi) throw new Error('Pi SDK is not available in this browser.');
   const state = window as PiWindowState;
   if (state.__foresightPiSdkInit) return state.__foresightPiSdkInit;
-  const initialization = Promise.resolve(window.Pi.init({ version: '2.0', sandbox: false })).then(() => undefined);
+  const sandbox = process.env.NEXT_PUBLIC_PI_SANDBOX_MODE === 'true';
+  const initialization = Promise.resolve(window.Pi.init({ version: '2.0', sandbox })).then(() => undefined);
   state.__foresightPiSdkInit = initialization;
   try { await initialization; } catch (error) { delete state.__foresightPiSdkInit; throw error; }
 }
