@@ -9,10 +9,12 @@ const page = await readFile(new URL('../app/portals/wallet/page.tsx', import.met
 const sdk = await readFile(new URL('../lib/pi-sdk-client.ts', import.meta.url), 'utf8');
 
 test('wallet API requires an encrypted Pi session and verifies the same UID through the Pi Platform', () => {
-  assert.match(route, /openPiAppStudioSession/);
-  assert.match(route, /exchangePiAccessToken/);
-  assert.match(route, /identity\.user\.uid !== session\.uid/);
-  assert.match(route, /PI_APP_SESSION_COOKIE/);
+  assert.match(route, /getPiRequestIdentity\(request\)/);
+  assert.match(route, /identity\.user\.uid/);
+  const resolver = await readFile(new URL('../lib/pi-appstudio-request-auth.mjs', import.meta.url), 'utf8');
+  assert.match(resolver, /readPiAppStudioSessionCookies/);
+  assert.match(resolver, /exchangePiAccessToken\(accessToken\)/);
+  assert.match(resolver, /identity\.user\.uid !== expectedUid/);
 });
 
 test('wallet API accesses private user-scoped ledgers through server-only Supabase credentials', () => {
@@ -51,7 +53,8 @@ test('Wallet is available through localized application navigation', () => {
 
 
 test('Pi public wallet address is opt-in, session-only, and never triggers transaction signing', () => {
-  assert.match(view, /authenticate\(\['username', 'wallet_address'\]/);
+  assert.match(view, /authenticateWithPi\(\['wallet_address'\]\)/);
+  assert.match(view, /usePiSession\(\)/);
   assert.match(view, /setPiWalletAddress\(address\)/);
   assert.match(view, /setPiWalletAddress\(''\)/);
   assert.match(view, /foresight:analysis-history-updated/);
