@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -308,9 +308,14 @@ export default function CloudAgentView({
   };
 
 
+  const refreshSessionRef = useRef(refresh);
+  useEffect(() => {
+    refreshSessionRef.current = refresh;
+  });
+
   useEffect(() => {
     if (piSessionStatus === 'authenticated') {
-      void refresh();
+      void refreshSessionRef.current();
     } else if (piSessionStatus === 'unauthenticated') {
       setTemplates([]);
       setAgents([]);
