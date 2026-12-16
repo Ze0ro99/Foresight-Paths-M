@@ -462,7 +462,10 @@ export interface GlobalSensedSignal {
   severityLabel: string;
   publishedAtIso: string;
   occurredAtIso?: string;
+  /** Time this platform captured the source response. */
   observedAtIso?: string;
+  /** Provider-reported modification time, distinct from platform observation time. */
+  providerUpdatedAtIso?: string;
   ageHours: number;
   url?: string;
   gematriaOrdinal: number;

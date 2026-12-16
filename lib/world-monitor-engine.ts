@@ -340,6 +340,7 @@ export function enrichGlobalSignal(raw: {
   publishedAtIso: string;
   occurredAtIso?: string;
   observedAtIso?: string;
+  providerUpdatedAtIso?: string;
   url?: string;
 }): GlobalSensedSignal {
   const publishedMs = Date.parse(raw.publishedAtIso);
