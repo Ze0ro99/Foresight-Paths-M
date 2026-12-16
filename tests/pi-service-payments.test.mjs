@@ -14,7 +14,7 @@ const wallet = 'G' + 'A'.repeat(55);
 const payment = {
   identifier: 'links-pay-12345678',
   user_uid: 'pi-user-link-123',
-  amount: 0.00005,
+  amount: 0.00003,
   memo: PI_LINK_INSPECTION.memo,
   metadata: { ...PI_LINK_INSPECTION.metadata },
   to_address: wallet,
@@ -28,9 +28,9 @@ const env = {
   SUPABASE_SECRET_KEY: 'sb_secret_test_key',
 };
 
-test('0.00005 Pi is exactly 500 stroops and the link-inspection validator accepts it', () => {
-  assert.equal(PI_LINK_INSPECTION.amountStroops, 500n);
-  assert.equal(PI_LINK_INSPECTION.amountPi, '0.00005');
+test('0.00003 Pi is exactly 300 stroops and the link-inspection validator accepts it', () => {
+  assert.equal(PI_LINK_INSPECTION.amountStroops, 300n);
+  assert.equal(PI_LINK_INSPECTION.amountPi, '0.00003');
   assert.deepEqual(validateLinkInspectionPayment(payment, 'pi-user-link-123', wallet), { ok: true, error: null });
 });
 
@@ -92,7 +92,7 @@ test('reads an approved one-time service payment only for its owner and exact pr
         owner_pi_uid: 'pi-user-link-123',
         service_key: 'link-inspection',
         network: 'Pi Network',
-        amount_stroops: 500,
+        amount_stroops: 300,
         receiving_wallet_address: wallet,
         payment_metadata: { ...PI_LINK_INSPECTION.metadata },
         status: 'approved',
@@ -101,7 +101,7 @@ test('reads an approved one-time service payment only for its owner and exact pr
     },
   });
   assert.equal(intent.status, 'approved');
-  assert.equal(intent.amountStroops, 500);
+  assert.equal(intent.amountStroops, 300);
   assert.match(requestedUrl, /pi_service_payment_intents/);
   assert.match(requestedUrl, /owner_pi_uid=eq\.pi-user-link-123/);
   assert.match(requestedUrl, /service_key=eq\.link-inspection/);
