@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, Globe2 } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowUpRight, Calculator, ChartColumn, Gift, Globe2, Network, Newspaper, ScanSearch, Shield, ShieldCheck, Store, Wallet } from 'lucide-react';
 
 const PORTALS = [
   { id: 'wallet', group: 'economy', maturity: 'قراءة فقط · لا توقيع أو تحويل', name: 'PFO Wallet', ar: 'محفظة PFO', description: 'Read-only Pi wallet overview, network selection, and public account activity.', detail: 'محفظة قراءة فقط مع اختيار الشبكة ونشاط الحساب العام.', url: 'https://pfo-wallet-portal-8jmzrh8ep-ze0ro99s-projects.vercel.app', icon: '◈' },
@@ -11,6 +11,43 @@ const PORTALS = [
   { id: 'cyber-defense', group: 'security', maturity: 'سياق KEV وخطط دفاعية', name: 'Foresight Cyber Defense', ar: 'الدفاع السيبراني', description: 'KEV context, defensive playbooks, and security readiness.', detail: 'سياق ثغرات KEV وخطط دفاعية واستعداد أمني.', url: 'https://foresight-cyber-defense-portal-m3kzwadrj-ze0ro99s-projects.vercel.app', icon: '⬡' },
   { id: 'hermes-hosting', group: 'operations', maturity: 'أساس الاستضافة · يلزم قبول تشغيل الأجهزة', name: 'Hermes Hosting', ar: 'استضافة Hermes', description: 'Hermes runtime and managed-device hosting foundation.', detail: 'أساس تشغيل Hermes واستضافة الأجهزة المدارة.', url: 'https://hermes-hosting-portal-qhdznib6x-ze0ro99s-projects.vercel.app', icon: '⌬' },
   { id: 'community', group: 'operations', maturity: 'أساس المجتمع · الدردشة والتعاون قيد التطوير', name: 'Foresight Community', ar: 'مجتمع Foresight', description: 'Community workspace and collaboration foundation.', detail: 'مساحة المجتمع والتعاون.', url: 'https://foresight-community-portal-a6bcdtvzr-ze0ro99s-projects.vercel.app', icon: '◉' },
+] as const;
+
+
+const INTERNAL_GROUPS = [
+  {
+    id: 'command',
+    title: 'المرصد ومراكز التشغيل',
+    note: 'صفحات داخل التطبيق الرئيسي؛ تبقى ضمن جلسة المرصد نفسها.',
+    portals: [
+      { id: 'observatory', name: 'المرصد الاستشرافي', href: '/', description: 'الخريطة العالمية ومؤشرات الأحداث.', maturity: 'مصادر مباشرة جزئية · التغطية غير شاملة', icon: Globe2 },
+      { id: 'command-center', name: 'مركز القيادة', href: '/portals/command-center', description: 'مساحة تشغيل بوابات وخدمات المنظومة.', maturity: 'واجهة تشغيل · ميزات منفصلة حسب حالة كل خدمة', icon: Network },
+      { id: 'pi-mainnet', name: 'مرصد سلسلة Pi Mainnet', href: '/portals/pi-mainnet-observatory', description: 'مؤشرات وقراءات شبكة Pi المتاحة.', maturity: 'عرض معلومات الشبكة · لا توقيع أو إرسال معاملات', icon: Activity },
+      { id: 'service-status', name: 'حالة المنصة', href: '/portals/service-status', description: 'حالة الواجهات والخدمات الأساسية.', maturity: 'مراقبة صحة الخدمات · ليست شهادة اكتمال وظيفي', icon: ShieldCheck },
+    ],
+  },
+  {
+    id: 'intelligence-security',
+    title: 'التحليل والأمن',
+    note: 'روابط داخلية مباشرة إلى أقسام الأخبار والتحليلات وأدوات الدفاع.',
+    portals: [
+      { id: 'global-news', name: 'الأخبار العالمية', href: '/#global-news', description: 'موجز الأخبار والتحديثات المصدرية.', maturity: 'تغطية المصادر تختلف حسب الإتاحة والتحديث', icon: Newspaper },
+      { id: 'analytics', name: 'التحليلات والمؤشرات', href: '/#observatory-analytics', description: 'مؤشرات الرصد ولوحات التحليل.', maturity: 'مؤشرات وصفية · ليست توقعات مؤكدة', icon: ChartColumn },
+      { id: 'link-sentinel', name: 'Link Sentinel · فحص الروابط', href: '/#link-analyzer', description: 'تحليل سلبي لروابط التطبيقات ومؤشرات الأمان.', maturity: 'تعرفة مقترحة 0.00003 Pi لكل استخدام في مسودة PR #290 · الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة', icon: ScanSearch },
+      { id: 'cyber-defense', name: 'الدفاع السيبراني', href: '/portals/cyber-defense', description: 'سياق KEV وخطط الاستجابة الدفاعية.', maturity: 'تحليل دفاعي · ليس فحص اختراق هجومي', icon: Shield },
+    ],
+  },
+  {
+    id: 'economy-wallet',
+    title: 'المحفظة والاقتصاد',
+    note: 'عرض الحساب والكتالوج ومكافآت الإحالة مع فصل المحاسبة الداخلية عن Pi.',
+    portals: [
+      { id: 'agent-marketplace', name: 'اقتصاد الوكلاء والسوق', href: '/portals/agent-marketplace', description: 'كتالوج الوكلاء واقتصاد الخطط.', maturity: 'الكتالوج والخطط منفصلان عن التسوية المالية · التسوية معطلة', icon: Store },
+      { id: 'agent-contract-studio', name: 'استوديو الوكلاء والعقود', href: '/portals/agent-contract-studio', description: 'مسودات ونماذج إعداد الوكلاء والعقود.', maturity: 'المخرجات مسودات · التنفيذ والنشر يحتاجان قبولاً منفصلاً', icon: Calculator },
+      { id: 'wallet', name: 'محفظة Foresight', href: '/portals/wallet', description: 'الأرصدة الداخلية وإيصالات الاشتراك وعنوان Pi العام الاختياري.', maturity: 'قراءة فقط · لا توقيع أو تحويل أو سحب', icon: Wallet },
+      { id: 'referral-rewards', name: 'مكافآت الإحالة', href: '/portals/referral-rewards', description: 'عرض نشاط الإحالات والأهلية للمكافآت.', maturity: 'الأهلية والمكافأة تخضعان للتحقق من دفتر الحساب', icon: Gift },
+    ],
+  },
 ] as const;
 
 const GROUPS = [
@@ -56,6 +93,45 @@ export default function PortalDirectoryPage() {
             <span className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-slate-200">النشر المستقل · لا نسخ للمفاتيح</span>
           </div>
         </div>
+
+        <section aria-labelledby="internal-portal-title" className="mb-10">
+          <div className="mb-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200/65">MAINNET · CORE WORKSPACE</p>
+            <h2 id="internal-portal-title" className="mt-2 text-lg font-bold text-white">بوابات داخل التطبيق الرئيسي</h2>
+            <p className="mt-1 text-xs leading-6 text-slate-400">تنقل داخلي يحافظ على جلسة المرصد، ويفصل حالة كل ميزة عن مجرد وجود مسار أو صفحة.</p>
+          </div>
+          <div className="space-y-6">
+            {INTERNAL_GROUPS.map((group) => (
+              <section key={group.id} aria-labelledby={"internal-group-" + group.id}>
+                <div className="mb-3 border-b border-white/10 pb-3">
+                  <h3 id={"internal-group-" + group.id} className="text-sm font-bold text-slate-100">{group.title}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{group.note}</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {group.portals.map((portal) => {
+                    const Icon = portal.icon;
+                    return (
+                      <article key={portal.id} className="flex min-h-[188px] flex-col rounded-xl border border-white/10 bg-white/[0.025] p-3 transition hover:border-cyan-200/25 hover:bg-cyan-200/[0.035]">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-lg border border-cyan-200/15 bg-cyan-200/[0.06] p-2 text-cyan-100">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <h4 className="text-sm font-semibold text-white">{portal.name}</h4>
+                        </div>
+                        <p className="mt-3 text-xs leading-5 text-slate-400">{portal.description}</p>
+                        <p className="mt-3 rounded-md border border-amber-200/10 bg-amber-200/[0.025] px-2 py-1.5 text-[10px] leading-5 text-amber-100/75">{portal.maturity}</p>
+                        <Link href={portal.href} className="mt-auto inline-flex min-h-9 items-center justify-between gap-2 pt-3 text-xs font-bold text-cyan-100 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+                          <span>فتح داخل المرصد</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
 
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
