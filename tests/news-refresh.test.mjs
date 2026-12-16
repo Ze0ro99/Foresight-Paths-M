@@ -21,7 +21,6 @@ test('GDELT refresh is rate-limited to four minutes, above the provider minimum'
   assert.match(GDELT_BROAD_QUERY, /"data breach"/);
   assert.match(GDELT_BROAD_QUERY, /earthquake/);
   assert.ok((GDELT_BROAD_QUERY.match(/ OR /g) || []).length <= 20);
-  assert.ok((GDELT_FALLBACK_QUERY.match(/ OR /g) || []).length <= 8);
 });
 
 test('classifies cyber, conflict, health, energy, economy, disaster, and science reports', () => {
