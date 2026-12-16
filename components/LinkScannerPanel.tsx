@@ -469,8 +469,8 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         <strong className="text-sm font-bold tabular-nums text-violet-100">0.00003 Pi</strong>
         <p className="basis-full text-[10px] leading-5 text-white/45">
           {locale === 'ar'
-            ? 'كل دفعة تمنح محاولة فحص واحدة. إذا تعذر الوصول إلى الهدف بعد الدفع، فلا يُعاد الرصيد تلقائياً.'
-            : 'Each payment grants one inspection attempt. If the target becomes unavailable after payment, the credit is not automatically refunded.'}
+            ? 'كل دفعة تمنح رصيد فحص واحداً. إذا تعذر إكمال الفحص بسبب مشكلة في الهدف أو الخدمة، يُحرَّر الحجز ويبقى الرصيد متاحاً لإعادة المحاولة؛ ولا يعني ذلك استرداد معاملة Pi.'
+            : 'Each payment grants one inspection credit. If a target or service issue prevents completion, the reservation is released and the credit remains available for a retry; this does not reverse the Pi payment.'}
         </p>
       </div>
       <form onSubmit={inspect} className="mt-4 flex flex-col gap-2 sm:flex-row">
