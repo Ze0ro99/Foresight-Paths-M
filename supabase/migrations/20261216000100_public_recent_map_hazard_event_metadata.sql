@@ -62,3 +62,7 @@ $function$;
 
 revoke all on function public.get_recent_public_map_hazards() from public;
 grant execute on function public.get_recent_public_map_hazards() to anon, authenticated, service_role;
+
+
+-- Refresh PostgREST's cached RPC return shape after the RETURNS TABLE change.
+notify pgrst, 'reload schema';
