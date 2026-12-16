@@ -67,6 +67,22 @@ export async function POST(request:NextRequest){
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
 
+  let report;
+  try{
+    // Inspect before consuming the paid credit. Failed/unsafe/timed-out scans must
+    // never burn a Pioneer credit; only a successful report is eligible to redeem it.
+    report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
+  }catch(error){
+    if(error instanceof UrlInspectionError){
+      const clientErrors=new Set(['INVALID_URL','UNSUPPORTED_PROTOCOL','URL_CREDENTIALS_NOT_ALLOWED','PORT_NOT_ALLOWED','LOCAL_HOSTNAME_NOT_ALLOWED','INVALID_HOSTNAME','NON_PUBLIC_ADDRESS','DNS_NO_ADDRESS','REDIRECT_LIMIT','INVALID_REDIRECT']);
+      const status=clientErrors.has(error.code)?422:(error.code==='REQUEST_TIMEOUT'||error.code==='DNS_TIMEOUT')?504:502;
+      return jsonError(error.message,status);
+    }
+    const reason=error instanceof Error?error.name:'UnknownError';
+    console.warn('Link inspection failed',{reason});
+    return jsonError('The target could not be safely inspected. No code was executed and no external action was taken.',502);
+  }
+
   try{
     const credit=await consumePiServiceUsageCredit({uid,paymentId,requestId,env:runtimeConfig.env});
     if(!credit.ok){
@@ -78,20 +94,7 @@ export async function POST(request:NextRequest){
     }
   }catch(error){
     const status=error instanceof Error&&'status' in error&&typeof error.status==='number'?error.status:503;
-    return jsonError('The completed Pi payment could not be verified. No target request was made.',status);
+    return jsonError('The completed Pi payment could not be verified. Retry this same inspection request to reconcile the payment.',status);
   }
-
-  try{
-    const report=await inspectPublicUrl(body.url,{maxRedirects:2,maxBytes:64*1024,timeoutMs:3500,dnsTimeoutMs:2500,totalTimeoutMs:10000});
-    return NextResponse.json({ok:true,report},{headers:{'Cache-Control':'no-store'}});
-  }catch(error){
-    if(error instanceof UrlInspectionError){
-      const clientErrors=new Set(['INVALID_URL','UNSUPPORTED_PROTOCOL','URL_CREDENTIALS_NOT_ALLOWED','PORT_NOT_ALLOWED','LOCAL_HOSTNAME_NOT_ALLOWED','INVALID_HOSTNAME','NON_PUBLIC_ADDRESS','DNS_NO_ADDRESS','REDIRECT_LIMIT','INVALID_REDIRECT']);
-      const status=clientErrors.has(error.code)?422:(error.code==='REQUEST_TIMEOUT'||error.code==='DNS_TIMEOUT')?504:502;
-      return jsonError(error.message,status);
-    }
-    const reason=error instanceof Error?error.name:'UnknownError';
-    console.warn('Link inspection failed',{reason});
-    return jsonError('The target could not be safely inspected. No code was executed and no external action was taken.',502);
-  }
+  return NextResponse.json({ok:true,report},{headers:{'Cache-Control':'no-store'}});
 }
