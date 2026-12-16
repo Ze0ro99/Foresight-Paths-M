@@ -13,7 +13,7 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
   let captured;
   const rows = [
     {
-      external_id: 'usgs-123',
+      external_id: 'us7000abc123',
       title: 'M 4.8 Example Earthquake',
       severity_label: 'M4.8',
       magnitude: 4.8,
@@ -83,7 +83,7 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
   assert.equal(result[1].magnitude, null);
   assert.equal(result[1].hazardType, 'drought');
   assert.equal(result[1].severityLabel, 'GDACS ORANGE alert');
-  assert.equal(result[0].sourceUrl, 'https://earthquake.usgs.gov/earthquakes/eventpage/usgs-123');
+  assert.equal(result[0].sourceUrl, 'https://earthquake.usgs.gov/earthquakes/eventpage/us7000abc123');
   assert.equal(result[1].sourceUrl, 'https://www.gdacs.org/report.aspx?eventid=1027449&episodeid=16&eventtype=DR');
   assert.equal(result[2].sourceUrl, 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_456');
   assert.equal(captured.options.method, 'POST');
