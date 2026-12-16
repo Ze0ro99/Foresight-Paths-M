@@ -73,7 +73,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
   const mountedRef = useRef(true);
   const oauthHandledRef = useRef(false);
 
-  const acceptVerifiedSession = useCallback(async (token: string) => {
+  const acceptVerifiedSession = useCallback(async (token: string): Promise<PiSessionUser> => {
     const response = await fetch('/api/pi/auth', {
       method: 'POST',
       credentials: 'same-origin',
@@ -97,6 +97,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(token);
     setError(null);
     void enrollReferralAfterSignIn();
+    return payload.user;
   }, []);
 
   const refresh = useCallback(async () => {
@@ -142,21 +143,22 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     if (!window.Pi) throw new Error('Open Foresight Paths in Pi Browser to sign in.');
     await initializePiSdk();
     const normalizedScopes = [...new Set(['username', ...requestedScopes])];
-    const auth = await window.Pi.authenticate(normalizedScopes, onIncompletePaymentFound ?? (() => {}));
+    let incompletePayment: unknown | null = null;
+    const auth = await window.Pi.authenticate(normalizedScopes, (payment: unknown) => {
+      incompletePayment = payment;
+      onIncompletePaymentFound?.(payment);
+    });
     if (!auth?.accessToken || auth.accessToken.length < 20) {
       throw new Error('Pi authentication did not return a valid access token.');
     }
-    await acceptVerifiedSession(auth.accessToken);
+    const verifiedUser = await acceptVerifiedSession(auth.accessToken);
     return {
       accessToken: auth.accessToken,
-      user: {
-        uid: typeof auth.user?.uid === 'string' ? auth.user.uid : (user?.uid ?? ''),
-        username: typeof auth.user?.username === 'string' ? auth.user.username : (user?.username ?? ''),
-      },
+      user: verifiedUser,
       scopes: normalizedScopes,
-      incompletePayment: null,
+      incompletePayment,
     };
-  }, [acceptVerifiedSession, user]);
+  }, [acceptVerifiedSession]);
 
   const signIn = useCallback(async () => {
     setBusy(true);
