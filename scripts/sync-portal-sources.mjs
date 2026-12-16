@@ -46,15 +46,15 @@ export function validateRegistry(registry) {
 }
 
 export function isSensitivePath(filePath) {
-  const normalized = filePath.replace(/\\\\/g, '/');
+  const normalized = filePath.replace(/\\/g, '/');
   const base = normalized.split('/').pop() || '';
-  if (/^\\.env(?:$|\\.(?!example$|sample$))/.test(base)) return true;
-  if (/^(?:id_rsa|id_ed25519)(?:$|\\.)/.test(base)) return true;
-  if (/^(?:\\.npmrc|\\.pypirc|\\.netrc)$/i.test(base)) return true;
+  if (/^\.env(?:$|\.(?!example$|sample$))/.test(base)) return true;
+  if (/^(?:id_rsa|id_ed25519)(?:$|\.)/.test(base)) return true;
+  if (/^(?:\.npmrc|\.pypirc|\.netrc)$/i.test(base)) return true;
   if (/^(?:credentials?|secrets?)(?:$|[._-])/i.test(base)) return true;
   if (/^kubeconfig$/i.test(base)) return true;
-  if (/(?:^|\\/)(?:\\.aws|\\.azure|\\.ssh|\\.kube|\\.docker|\\.config\\/gcloud)(?:\\/|$)/i.test(normalized)) return true;
-  return /\\.(?:pem|key|p12|pfx|ppk|crt|cer|der|asc|gpg|jks|keystore|mobileprovision|tfstate|kubeconfig|sqlite|db)$/i.test(base);
+  if (/(?:^|\/)(?:\.aws|\.azure|\.ssh|\.kube|\.docker|\.config\/gcloud)(?:\/|$)/i.test(normalized)) return true;
+  return /\.(?:pem|key|p12|pfx|ppk|crt|cer|der|asc|gpg|jks|keystore|mobileprovision|tfstate|kubeconfig|sqlite|db)$/i.test(base);
 }
 
 function run(command, args, options = {}) {
