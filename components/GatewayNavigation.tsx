@@ -96,10 +96,6 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const chrome = PORTAL_CHROME[locale];
 
   useEffect(() => {
-    setOpenGroup(null);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!openGroup) return;
     const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) {
