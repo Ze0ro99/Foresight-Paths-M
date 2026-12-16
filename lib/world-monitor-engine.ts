@@ -4,6 +4,7 @@ import {
   EncryptedMapNode,
   FullScenarioDossier,
   GlobalSensedSignal,
+  GlobalSignalSourceEvidence,
   RegionViewKey,
   ScenarioProbabilities,
   SignalCorrelationMatch,
@@ -582,6 +583,65 @@ const WORLD_DOSSIER_TEXT: Record<
   },
 };
 
+/**
+ * Only expose record links on the official HTTPS provider hosts used by the
+ * live map adapters. A generic public hostname is not sufficient provenance.
+ */
+const SOURCE_EVIDENCE_HOSTS = new Set([
+  'earthquake.usgs.gov',
+  'seismicportal.eu',
+  'www.seismicportal.eu',
+  'eonet.gsfc.nasa.gov',
+  'gdacs.org',
+  'www.gdacs.org',
+]);
+
+export function normalizeSourceEvidenceUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value.trim());
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.port.length > 0 ||
+      parsed.username.length > 0 ||
+      parsed.password.length > 0 ||
+      !SOURCE_EVIDENCE_HOSTS.has(hostname)
+    ) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeEvidenceTimestamp(value: string | null | undefined): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+}
+
+function buildSourceEvidence(signal: GlobalSensedSignal): GlobalSignalSourceEvidence {
+  const sourceTimestamp = normalizeEvidenceTimestamp(signal.publishedAtIso);
+  const eventTimestamp = normalizeEvidenceTimestamp(signal.occurredAtIso);
+  const observationTimestamp = normalizeEvidenceTimestamp(signal.observedAtIso);
+  const providerUpdatedTimestamp = normalizeEvidenceTimestamp(signal.providerUpdatedAtIso);
+  const knownTimestamps = new Set([sourceTimestamp, eventTimestamp, observationTimestamp]);
+  return {
+    provider: signal.source,
+    recordId: signal.id,
+    sourceTimestamp,
+    eventTimestamp: eventTimestamp && eventTimestamp !== sourceTimestamp ? eventTimestamp : null,
+    observationTimestamp:
+      observationTimestamp && observationTimestamp !== sourceTimestamp && observationTimestamp !== eventTimestamp
+        ? observationTimestamp
+        : null,
+    providerUpdatedTimestamp:
+      providerUpdatedTimestamp && !knownTimestamps.has(providerUpdatedTimestamp)
+        ? providerUpdatedTimestamp
+        : null,
+    url: normalizeSourceEvidenceUrl(signal.url),
+  };
+}
 export function buildWorldSignalDossier(
   selection:
     | { kind: 'global_signal'; signal: GlobalSensedSignal }
@@ -603,6 +663,7 @@ export function buildWorldSignalDossier(
     return {
       kind: 'global_signal',
       id: sig.id,
+      sourceEvidence: buildSourceEvidence(sig),
       badgeLabel: `${wd.liveBadge} · ${sig.source}`,
       headline: sig.title,
       subheadline: `${sig.locationName} · ${sig.severityLabel}`,
