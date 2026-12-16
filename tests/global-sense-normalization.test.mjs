@@ -102,6 +102,7 @@ test('normalizes EMSC FDSN GeoJSON while preserving provider metadata and source
       time: '2026-11-30T09:55:00.000Z',
       mag: 4.7,
       flynn_region: 'MINDANAO, PHILIPPINES',
+      unid: '20261215_0000025',
       source_catalog: 'EMSC-RTS',
       auth: 'NEIC',
       magtype: 'mb',
@@ -409,4 +410,12 @@ test('provider URL sanitizer accepts only HTTPS links from the official source h
     eonetEvent('unsafe-eonet-host', { link: 'https://eonet.gsfc.nasa.gov.example.org/event' }),
   ], now);
   assert.equal(unsafeHost.url, 'https://eonet.gsfc.nasa.gov/api/v3/events/unsafe-eonet-host');
+});
+
+
+test('provider source URLs reject unexpected ports on otherwise approved hosts', () => {
+  const [record] = normalizeUsgsFeatures([
+    usgsFeature('port-fallback', { properties: { url: 'https://earthquake.usgs.gov:8443/event/port-fallback' } }),
+  ], now);
+  assert.equal(record.url, 'https://earthquake.usgs.gov/earthquakes/eventpage/port-fallback');
 });
