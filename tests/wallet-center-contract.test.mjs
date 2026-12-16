@@ -8,7 +8,7 @@ const nav = await readFile(new URL('../components/GatewayNavigation.tsx', import
 const page = await readFile(new URL('../app/portals/wallet/page.tsx', import.meta.url), 'utf8');
 const sdk = await readFile(new URL('../lib/pi-sdk-client.ts', import.meta.url), 'utf8');
 
-test('wallet API requires an encrypted Pi session and verifies the same UID through the Pi Platform', () => {
+test('wallet API requires an encrypted Pi session and verifies the same UID through the Pi Platform', async () => {
   assert.match(route, /getPiRequestIdentity\(request\)/);
   assert.match(route, /identity\.user\.uid/);
   const resolver = await readFile(new URL('../lib/pi-appstudio-request-auth.mjs', import.meta.url), 'utf8');
