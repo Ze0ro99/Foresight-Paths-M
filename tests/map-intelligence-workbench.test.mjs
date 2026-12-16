@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildMapIntelligenceSnapshot,
   formatMapFeedAge,
+  getMapSignalTimeline,
   getMapFeedAgeSeconds,
   MAP_SIGNAL_FRESHNESS_BUDGET_MS,
 } from '../lib/map-intelligence-workbench.mjs';
@@ -196,4 +197,67 @@ test('map overlay displays live source-check age and explicit source health in a
   assert.match(hudSource, /sourceStatus?.[source.key]/);
   assert.match(hudSource, /status === 'unavailable'/);
   assert.match(hudSource, /status === 'cached'/);
+});
+
+
+test('signal timeline keeps provider/event time distinct from platform observation time', () => {
+  const timeline = getMapSignalTimeline(signal({
+    occurredAtIso: '2026-12-14T09:00:00.000Z',
+    publishedAtIso: '2026-12-14T09:02:00.000Z',
+    observedAtIso: '2026-12-14T09:15:00.000Z',
+  }));
+  assert.deepEqual(timeline, {
+    sourceTimestamp: '2026-12-14T09:00:00.000Z',
+    observationTimestamp: '2026-12-14T09:15:00.000Z',
+    sortTimestamp: '2026-12-14T09:15:00.000Z',
+  });
+});
+
+test('missing or invalid platform observation time is not replaced with the source timestamp', () => {
+  const noObservation = getMapSignalTimeline(signal({ observedAtIso: undefined }));
+  assert.equal(noObservation.sourceTimestamp, '2026-12-14T09:00:00.000Z');
+  assert.equal(noObservation.observationTimestamp, null);
+  assert.equal(noObservation.sortTimestamp, '2026-12-14T09:00:00.000Z');
+
+  const invalidObservation = getMapSignalTimeline(signal({ observedAtIso: 'not-a-date' }));
+  assert.equal(invalidObservation.observationTimestamp, null);
+  assert.equal(invalidObservation.sortTimestamp, '2026-12-14T09:00:00.000Z');
+});
+
+test('map snapshot preserves distinct source and observation timestamps while sorting by observation time', () => {
+  const snapshot = buildMapIntelligenceSnapshot({
+    signals: [
+      signal({ id: 'source-newer', occurredAtIso: '2026-12-14T09:25:00.000Z', observedAtIso: '2026-12-14T09:27:00.000Z' }),
+      signal({ id: 'observed-newer', occurredAtIso: '2026-12-14T09:10:00.000Z', observedAtIso: '2026-12-14T09:29:00.000Z' }),
+      signal({ id: 'source-only', observedAtIso: undefined, occurredAtIso: '2026-12-14T09:28:00.000Z' }),
+    ],
+    now: Date.parse('2026-12-14T09:30:00.000Z'),
+    lastSenseUtc: '2026-12-14T09:29:00.000Z',
+  });
+  assert.deepEqual(snapshot.signals.map((item) => item.id), ['observed-newer', 'source-newer', 'source-only']);
+  assert.equal(snapshot.signals[0].sourceTimestamp, '2026-12-14T09:10:00.000Z');
+  assert.equal(snapshot.signals[0].observationTimestamp, '2026-12-14T09:29:00.000Z');
+  assert.equal(snapshot.signals[2].observationTimestamp, null);
+  assert.equal(snapshot.signals[2].sortTimestamp, snapshot.signals[2].sourceTimestamp);
+});
+
+test('map UI keeps source and platform observation timestamps separate and links only validated HTTP sources', () => {
+  for (const text of [
+    'وقت المصدر', 'وقت رصد المنظومة',
+    'Source timestamp', 'Observed by this platform',
+    'Horodatage source', 'Observé par la plateforme',
+    'Waktu sumber', 'Diamati oleh platform',
+    'Thời điểm từ nguồn', 'Được nền tảng ghi nhận',
+  ]) {
+    assert.ok(hudSource.includes(text) || componentSource.includes(text), 'missing source-time label: ' + text);
+  }
+  assert.match(hudSource, /getMapSignalTimeline/);
+  assert.match(hudSource, /safeSourceUrl/);
+  assert.match(hudSource, /target="_blank"/);
+  assert.match(hudSource, /rel="noopener noreferrer"/);
+  assert.match(hudSource, /timeline\.sourceTimestamp/);
+  assert.match(hudSource, /timeline\.observationTimestamp/);
+  assert.match(componentSource, /signal\.sourceTimestamp/);
+  assert.match(componentSource, /signal\.observationTimestamp/);
+  assert.match(componentSource, /copy\.notReported/);
 });

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Activity, Clock3, Radio, ShieldCheck } from 'lucide-react';
+import { Activity, Clock3, ExternalLink, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
-import { formatMapFeedAge, getMapFeedAgeSeconds } from '@/lib/map-intelligence-workbench.mjs';
+import { formatMapFeedAge, getMapFeedAgeSeconds, getMapSignalTimeline } from '@/lib/map-intelligence-workbench.mjs';
 
 type Props = {
   locale: AppLocale;
@@ -36,6 +36,10 @@ const COPY: Record<AppLocale, {
   unavailable: string;
   unknown: string;
   latest: string;
+  sourceTime: string;
+  recordedByPlatform: string;
+  notReported: string;
+  sourceLink: string;
   empty: string;
   caveat: string;
 }> = {
@@ -47,6 +51,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Age unavailable', healthy: 'Healthy', cached: 'Cached',
     partial: 'Partial', unavailable: 'Unavailable', unknown: 'Unknown',
     latest: 'LATEST GEOLOCATED SIGNALS',
+    sourceTime: 'Source timestamp', recordedByPlatform: 'Observed by this platform', notReported: 'Not provided', sourceLink: 'Open source record',
     empty: 'No geolocated observations in this snapshot.',
     caveat: 'Snapshot indicators only; not complete global coverage or calibrated forecasts.',
   },
@@ -57,6 +62,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'العمر غير متاح', healthy: 'سليم', cached: 'مخزن',
     partial: 'جزئي', unavailable: 'غير متاح', unknown: 'غير معروف',
     latest: 'أحدث الوقائع الجغرافية',
+    sourceTime: 'وقت المصدر', recordedByPlatform: 'وقت رصد المنظومة', notReported: 'غير متوفر', sourceLink: 'فتح سجل المصدر',
     empty: 'لا توجد إشارات جغرافية في هذه اللقطة.',
     caveat: 'هذه مؤشرات للبيانات المتاحة فقط؛ ولا تمثل تغطية عالمية كاملة أو تنبؤات معايرة.',
   },
@@ -68,6 +74,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Âge indisponible', healthy: 'Opérationnel', cached: 'En cache',
     partial: 'Partiel', unavailable: 'Indisponible', unknown: 'Inconnu',
     latest: 'DERNIERS SIGNAUX GÉOLOCALISÉS',
+    sourceTime: 'Horodatage source', recordedByPlatform: 'Observé par la plateforme', notReported: 'Non fourni', sourceLink: 'Ouvrir la source',
     empty: 'Aucune observation géolocalisée dans cet instantané.',
     caveat: 'Indicateurs instantanés uniquement ; couverture mondiale non exhaustive et prévisions non calibrées.',
   },
@@ -79,6 +86,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Usia tidak tersedia', healthy: 'Sehat', cached: 'Tersimpan',
     partial: 'Parsial', unavailable: 'Tidak tersedia', unknown: 'Tidak diketahui',
     latest: 'SINYAL GEOLOKASI TERBARU',
+    sourceTime: 'Waktu sumber', recordedByPlatform: 'Diamati oleh platform', notReported: 'Tidak tersedia', sourceLink: 'Buka sumber',
     empty: 'Tidak ada observasi geolokasi dalam snapshot ini.',
     caveat: 'Hanya indikator snapshot; bukan cakupan global lengkap atau prakiraan terkalibrasi.',
   },
@@ -90,6 +98,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Không có thông tin tuổi', healthy: 'Hoạt động', cached: 'Đã lưu đệm',
     partial: 'Một phần', unavailable: 'Không khả dụng', unknown: 'Không xác định',
     latest: 'TÍN HIỆU ĐỊA LÝ MỚI NHẤT',
+    sourceTime: 'Thời điểm từ nguồn', recordedByPlatform: 'Được nền tảng ghi nhận', notReported: 'Không được cung cấp', sourceLink: 'Mở bản ghi nguồn',
     empty: 'Không có quan sát địa lý trong ảnh chụp dữ liệu này.',
     caveat: 'Chỉ là chỉ báo tại thời điểm chụp; không phải độ bao phủ toàn cầu đầy đủ hay dự báo đã hiệu chỉnh.',
   },
@@ -98,11 +107,21 @@ const COPY: Record<AppLocale, {
 function timeLabel(value: string | null, locale: AppLocale) {
   if (!value || !Number.isFinite(Date.parse(value))) return COPY[locale].ageUnavailable;
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : locale, {
-    hour: '2-digit',
-    minute: '2-digit',
+    dateStyle: 'medium',
+    timeStyle: 'short',
     timeZone: 'UTC',
-    hourCycle: 'h23',
   }).format(new Date(value)) + ' UTC';
+}
+
+function safeSourceUrl(value: string | undefined) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function statusPresentation(status: string | undefined, copy: typeof COPY[AppLocale]) {
@@ -148,8 +167,8 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     : formatMapFeedAge(ageSeconds, locale === 'ar' ? 'ar-JO' : locale) ?? copy.ageUnavailable;
 
   const latest = [...signals]
-    .filter((signal) => Number.isFinite(Date.parse(signal.occurredAtIso || signal.publishedAtIso)))
-    .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))
+    .filter((signal) => getMapSignalTimeline(signal).sortTimestamp !== null)
+    .sort((a, b) => Date.parse(getMapSignalTimeline(b).sortTimestamp!) - Date.parse(getMapSignalTimeline(a).sortTimestamp!))
     .slice(0, 3);
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
@@ -227,20 +246,46 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
         <p className="mb-2 text-[10px] font-semibold text-slate-200">{copy.latest}</p>
         {latest.length ? (
           <div className="space-y-1.5">
-            {latest.map((signal) => (
-              <button
-                key={signal.id}
-                type="button"
-                onClick={() => onSelectItem({ kind: 'global_signal', id: signal.id })}
-                className="group w-full rounded-lg border border-white/[0.07] bg-black/20 p-2 text-start transition hover:border-cyan-200/35 hover:bg-cyan-300/[0.07] focus-visible:outline-2 focus-visible:outline-cyan-300"
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-[10px] font-semibold text-white">{signal.title}</span>
-                  <span className="shrink-0 text-[9px] text-cyan-200">{signal.source === 'EMSC_Seismic' ? 'EMSC' : signal.source === 'USGS_Seismic' ? 'USGS' : signal.source === 'NASA_EONET' ? 'NASA' : signal.source}</span>
-                </span>
-                <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName} · {timeLabel(signal.occurredAtIso || signal.publishedAtIso, locale)}</span>
-              </button>
-            ))}
+            {latest.map((signal) => {
+              const timeline = getMapSignalTimeline(signal);
+              const sourceUrl = safeSourceUrl(signal.url);
+              const sourceLabel = signal.source === 'EMSC_Seismic' ? 'EMSC'
+                : signal.source === 'USGS_Seismic' ? 'USGS'
+                  : signal.source === 'NASA_EONET' ? 'NASA EONET' : signal.source;
+              return (
+                <div key={signal.id} className="rounded-lg border border-white/[0.07] bg-black/20 p-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectItem({ kind: 'global_signal', id: signal.id })}
+                    className="group w-full text-start focus-visible:outline-2 focus-visible:outline-cyan-300"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[10px] font-semibold text-white">{signal.title}</span>
+                      <span className="shrink-0 text-[9px] text-cyan-200">{sourceLabel}</span>
+                    </span>
+                    <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName}</span>
+                    <span className="mt-1 block text-[9px] text-slate-400">
+                      {copy.sourceTime}: {timeline.sourceTimestamp ? timeLabel(timeline.sourceTimestamp, locale) : copy.notReported}
+                    </span>
+                    <span className="mt-0.5 block text-[9px] text-slate-400">
+                      {copy.recordedByPlatform}: {timeline.observationTimestamp ? timeLabel(timeline.observationTimestamp, locale) : copy.notReported}
+                    </span>
+                  </button>
+                  {sourceUrl && (
+                    <a
+                      href={sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={copy.sourceLink + ': ' + sourceLabel}
+                      className="mt-1 inline-flex min-h-7 items-center gap-1 rounded px-1 text-[9px] font-semibold text-cyan-200 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    >
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      {copy.sourceLink}
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-white/10 px-2 py-3 text-center text-[10px] text-slate-500">
