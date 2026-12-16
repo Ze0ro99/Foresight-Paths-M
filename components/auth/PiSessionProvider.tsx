@@ -10,7 +10,6 @@ export type PiSessionUser = { uid: string; username: string; wallet_address?: st
 export type PiSessionStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 export type PiAuthenticationResult = {
-  accessToken: string;
   user: PiSessionUser;
   scopes: string[];
   incompletePayment: unknown | null;
@@ -20,7 +19,6 @@ type PiSessionContextValue = {
   status: PiSessionStatus;
   user: PiSessionUser | null;
   scopes: string[];
-  accessToken: string | null;
   busy: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -67,7 +65,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<PiSessionStatus>('loading');
   const [user, setUser] = useState<PiSessionUser | null>(null);
   const [scopes, setScopes] = useState<string[]>([]);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -94,7 +91,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     setStatus('authenticated');
     setUser(payload.user);
     setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
-    setAccessToken(token);
     setError(null);
     void enrollReferralAfterSignIn();
     return payload.user;
@@ -125,7 +121,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setStatus('unauthenticated');
         setUser(null);
         setScopes([]);
-        setAccessToken(null);
       } else if (!response.ok) {
         throw new Error('Pi session could not be checked.');
       }
@@ -153,7 +148,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     }
     const verifiedUser = await acceptVerifiedSession(auth.accessToken);
     return {
-      accessToken: auth.accessToken,
       user: {
         ...verifiedUser,
         ...(typeof auth.user?.wallet_address === 'string' ? { wallet_address: auth.user.wallet_address } : {}),
@@ -218,7 +212,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       setStatus('unauthenticated');
       setUser(null);
       setScopes([]);
-      setAccessToken(null);
       window.dispatchEvent(new Event('foresight:pi-session-updated'));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Pi sign-out failed.');
@@ -266,9 +259,9 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
 
   const clearError = useCallback(() => setError(null), []);
   const value = useMemo<PiSessionContextValue>(() => ({
-    status, user, scopes, accessToken, busy, error,
+    status, user, scopes, busy, error,
     refresh, signIn, signInWithOAuth, authenticateWithPi, signOut, clearError,
-  }), [status, user, scopes, accessToken, busy, error, refresh, signIn, signInWithOAuth, authenticateWithPi, signOut, clearError]);
+  }), [status, user, scopes, busy, error, refresh, signIn, signInWithOAuth, authenticateWithPi, signOut, clearError]);
 
   return <PiSessionContext.Provider value={value}>{children}</PiSessionContext.Provider>;
 }
