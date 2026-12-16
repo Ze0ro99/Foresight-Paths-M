@@ -149,3 +149,21 @@ This addendum updates the host-repository status after the map, news and wallet 
 4. Perform Pi Browser mobile/accessibility review on a Pioneer device; no physical-device QA is claimed in this repository audit.
 
 No financial setting, wallet operation, payment record, entitlement, production secret, or external billing provider was changed by this readiness-document update.
+
+
+### Follow-up deployment verification — 16 December 2026
+
+The earlier deployment check above was completed after this addendum was first drafted. The full Mainnet pipeline subsequently completed for the current commit `5e7ba45c30403f1871cd80ef369ab6cd337fb1a9cc97ea96ad1075a4e21a6879`:
+
+- Mainnet CI run #49779132398: **success**.
+- Vercel Production deployment: **READY**, SHA matches `5e7ba45c30403f1871cd80ef369ab6cd337fb1a9cc97ea96ad1075a4e21a6879`.
+- Cloudflare primary Worker and backup Worker: **100% traffic each** on versions annotated with the same commit.
+- Hermes Foresight MCP Production Smoke and GitHub release publication workflows: **success** for this commit.
+
+The post-deployment live API check remains intentionally qualified:
+
+- `/api/global-sense`: HTTP 200, 38 signals, `status=partial`, `dataMode=mixed`, `coverage=partial`. USGS, GDACS and EMSC were `ok`; NASA EONET was served from cache. This is not complete live-source coverage.
+- `/api/news`: HTTP 200, 50 cached articles, `status=partial`, `coverage=partial`, with a `GDELT_TimeoutError` at the time of inspection. Cache-first delivery preserved the articles and disclosed the source failure.
+- `/api/health`: HTTP 200, `operational_with_restricted_features`. A2U, transfers, signing, x402 and external agent actions remain disabled.
+
+This follow-up supersedes the deployment-in-progress wording above. It does not change the financial or deferred-feature gates in the preceding sections.
