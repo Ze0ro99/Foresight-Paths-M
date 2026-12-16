@@ -18,11 +18,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Configure native SHA-256 Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global init.defaultObjectFormat sha256
+          test "$(git config --global --get init.defaultObjectFormat)" = "sha256"
+          probe="${RUNNER_TEMP}/sha256-object-format-probe"
+          git init --bare --object-format=sha256 "$probe"
+          test "$(git -C "$probe" rev-parse --show-object-format)" = "sha256"
+          rm -rf "$probe"
+
       - name: Checkout the Mainnet parent application
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Verify the checkout uses native SHA-256 objects
+        shell: bash
+        run: test "$(git rev-parse --show-object-format)" = "sha256"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
