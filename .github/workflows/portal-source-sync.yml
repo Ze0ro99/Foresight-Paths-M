@@ -1,6 +1,13 @@
 name: Sync nine specialist portal source snapshots
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/portal-source-sync.yml'
+      - 'scripts/sync-portal-sources.mjs'
+      - 'config/portal-repositories.json'
+      - 'tests/portal-source-sync.test.mjs'
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
@@ -18,11 +25,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Configure native SHA-256 Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          config_file="$RUNNER_TEMP/portal-sync-gitconfig"
+          git config --file "$config_file" init.defaultObjectFormat sha256
+          test "$(git config --file "$config_file" --get init.defaultObjectFormat)" = "sha256"
+          probe="$RUNNER_TEMP/sha256-object-format-probe"
+          GIT_CONFIG_GLOBAL="$config_file" git init --bare "$probe"
+          test "$(git -C "$probe" rev-parse --show-object-format)" = "sha256"
+          rm -rf "$probe"
+
       - name: Checkout the Mainnet parent application
         uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/portal-sync-gitconfig
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Verify the checkout uses native SHA-256 objects
+        shell: bash
+        run: test "$(git rev-parse --show-object-format)" = "sha256"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

@@ -10,9 +10,12 @@ const REGISTRY_PATH = path.join(ROOT, 'config', 'portal-repositories.json');
 const OUTPUT_DIR = path.join(ROOT, 'integrations', 'portal-sources');
 const MANIFEST_PATH = path.join(OUTPUT_DIR, 'manifest.json');
 const EXCLUDES = [
-  '.git', '.env', '.env.*', 'node_modules', '.next', '.vercel', '.turbo',
-  'coverage', 'dist', 'build', '.cache', '*.pem', '*.key', '*.p12', '*.pfx',
-  'id_rsa', 'id_ed25519', '*.sqlite', '*.db'
+  '.git', '.env', '.env.*', '.npmrc', '.pypirc', '.netrc', '.docker', '.aws',
+  '.azure', '.ssh', '.kube', '.config/gcloud', 'credentials*', 'secrets*',
+  'node_modules', '.next', '.vercel', '.turbo', 'coverage', 'dist', 'build',
+  '.cache', '*.pem', '*.key', '*.p12', '*.pfx', '*.ppk', '*.crt', '*.cer',
+  '*.der', '*.asc', '*.gpg', '*.jks', '*.keystore', '*.mobileprovision',
+  '*.tfstate', '*.kubeconfig', 'id_rsa', 'id_ed25519', '*.sqlite', '*.db'
 ];
 
 export function validateRegistry(registry) {
@@ -43,10 +46,15 @@ export function validateRegistry(registry) {
 }
 
 export function isSensitivePath(filePath) {
-  const base = filePath.split('/').pop() || '';
+  const normalized = filePath.replace(/\\/g, '/');
+  const base = normalized.split('/').pop() || '';
   if (/^\.env(?:$|\.(?!example$|sample$))/.test(base)) return true;
   if (/^(?:id_rsa|id_ed25519)(?:$|\.)/.test(base)) return true;
-  return /\.(?:pem|key|p12|pfx|sqlite|db)$/i.test(base);
+  if (/^(?:\.npmrc|\.pypirc|\.netrc)$/i.test(base)) return true;
+  if (/^(?:credentials?|secrets?)(?:$|[._-])/i.test(base)) return true;
+  if (/^kubeconfig$/i.test(base)) return true;
+  if (/(?:^|\/)(?:\.aws|\.azure|\.ssh|\.kube|\.docker|\.config\/gcloud)(?:\/|$)/i.test(normalized)) return true;
+  return /\.(?:pem|key|p12|pfx|ppk|crt|cer|der|asc|gpg|jks|keystore|mobileprovision|tfstate|kubeconfig|sqlite|db)$/i.test(base);
 }
 
 function run(command, args, options = {}) {
@@ -85,9 +93,11 @@ function verifyManifest(registry) {
 function gitEnv(token) {
   return {
     ...process.env,
-    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'http.extraheader',
-    GIT_CONFIG_VALUE_0: 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64')
+    GIT_CONFIG_VALUE_0: 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64'),
+    GIT_CONFIG_KEY_1: 'init.defaultObjectFormat',
+    GIT_CONFIG_VALUE_1: 'sha256'
   };
 }
 
