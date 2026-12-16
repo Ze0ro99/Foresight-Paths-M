@@ -4,14 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
-
-type PiWalletAddressAuth = {
-  authenticate: (
-    scopes: string[],
-    onIncompletePaymentFound: (payment: unknown) => void,
-  ) => Promise<{ accessToken: string; user?: { uid?: string; username?: string; wallet_address?: string } }>;
-};
+import { usePiSession } from '@/components/auth/PiSessionProvider';
 
 type WalletData = {
   ok: boolean;
@@ -124,6 +117,7 @@ function date(value: string | null | undefined, locale: AppLocale) {
   return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString(locale === 'ar' ? 'ar' : locale);
 }
 export default function WalletCenter({ locale }: { locale: AppLocale }) {
+  const { authenticateWithPi } = usePiSession();
   const copy = COPY[locale] || COPY.en;
   const [payload, setPayload] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -179,28 +173,13 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
     setWalletAddressBusy(true);
     setWalletAddressError('');
     try {
-      if (!window.Pi) throw new Error(copy.walletAddressUnavailable);
-      await initializePiSdk();
-      const pi = window.Pi as unknown as PiWalletAddressAuth;
-      const auth = await pi.authenticate(['username', 'wallet_address'], () => {});
-      const address = auth.user?.wallet_address?.trim() || '';
+      const auth = await authenticateWithPi(['wallet_address']);
+      const address = auth.user.wallet_address?.trim() || '';
       if (!address || address.length > 128) throw new Error(copy.walletAddressUnavailable);
-
-      const sessionResponse = await fetch('/api/pi/auth', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: auth.accessToken }),
-        cache: 'no-store',
-      });
-      const sessionPayload = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
-      if (!sessionResponse.ok || sessionPayload.authenticated !== true) {
-        throw new Error(copy.walletAddressError);
-      }
       setPiWalletAddress(address);
       setShowWalletAddress(false);
       setWalletAddressCopied(false);
-      window.dispatchEvent(new Event('foresight:analysis-history-updated'));
+      window.dispatchEvent(new Event('foresight:pi-session-updated'));
       await refresh();
     } catch (reason) {
       setWalletAddressError(reason instanceof Error ? reason.message : copy.walletAddressError);
