@@ -38,11 +38,12 @@ test('every source branch and deployment URL is explicit', () => {
 
 test('portal source synchronization configures SHA-256 before actions/checkout initializes Git', () => {
   const workflow = readFileSync(new URL('../.github/workflows/portal-source-sync.yml', import.meta.url), 'utf8');
-  const configure = workflow.indexOf('git config --global init.defaultObjectFormat sha256');
+  const configure = workflow.indexOf('git config --file "$config_file" init.defaultObjectFormat sha256');
   const checkout = workflow.indexOf('uses: actions/checkout@v4');
   const verify = workflow.indexOf('git rev-parse --show-object-format');
-  assert.ok(configure >= 0, 'native SHA-256 default must be set');
+  assert.ok(configure >= 0, 'native SHA-256 default must be written to an explicit config file');
   assert.ok(checkout > configure, 'SHA-256 format must be configured before checkout');
   assert.ok(verify > checkout, 'checkout object format must be verified');
-  assert.ok(workflow.includes('git init --bare --object-format=sha256'));
+  assert.ok(workflow.includes('GIT_CONFIG_GLOBAL: ${{ runner.temp }}/portal-sync-gitconfig'));
+  assert.ok(workflow.includes('GIT_CONFIG_GLOBAL="$config_file" git init --bare "$probe"'));
 });
