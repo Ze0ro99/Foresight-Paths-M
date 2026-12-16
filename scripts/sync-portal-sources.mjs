@@ -85,9 +85,11 @@ function verifyManifest(registry) {
 function gitEnv(token) {
   return {
     ...process.env,
-    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'http.extraheader',
-    GIT_CONFIG_VALUE_0: 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64')
+    GIT_CONFIG_VALUE_0: 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64'),
+    GIT_CONFIG_KEY_1: 'init.defaultObjectFormat',
+    GIT_CONFIG_VALUE_1: 'sha256'
   };
 }
 
