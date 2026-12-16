@@ -112,3 +112,40 @@ The production map's latest checked global feed reported USGS 8, NASA EONET 6 an
 5. Continue feature work in isolated PRs with exact-head CI, preview smoke, read-only Mainnet verification, and explicit rollback evidence.
 
 No Mainnet payment, entitlement, wallet signing, transfer, A2U, marketplace settlement, PFO/PFOs issuance or x402 activation is authorized by this audit update.
+
+
+## Mainnet re-verification addendum — 16 December 2026
+
+This addendum updates the host-repository status after the map, news and wallet improvements merged on 16 December. The 14–15 December specialist-portal inventory and aggregate financial snapshots above remain historical observations; they were not re-run for all nine independent deployments during this update.
+
+### Canonical host repository and merged improvements
+
+- Main branch at this audit: `5e7ba45c30403f1871cd80ef369ab6cd337fb1a9cc97ea96ad1075a4e21a6879`.
+- Merged PRs: #291 (cache-first news), #292 (wallet privacy defaults), #293 (portal directory), #294 (responsive/fullscreen map), #295 (keep cached news visible on source-health failure), #296 (news source health/observation age), #297 (map source/event/observation timestamps), #298 (map source evidence panel), #299 (provider-specific record permalinks), and #300 (cached map record permalinks and RPC metadata).
+- PR #300's bounded `get_recent_public_map_hazards()` RPC migration was tested in the separate Dev project and then applied to Mainnet only after final-head CI and Cloudflare Preview succeeded. The Mainnet function was rechecked: 50 rows returned; 35 GDACS rows had complete structured event identifiers; `SECURITY INVOKER` and empty search_path remain; EXECUTE is retained for `anon`, `authenticated`, and `service_role`, while `PUBLIC` cannot execute it.
+- Mainnet Supabase project is `zbnhrfndkonltgvwsiev`; separate development project is `mlrbbnjoczpfmbgewgrm`. This migration does not touch payment, subscription, wallet, points, or entitlement tables.
+
+### Production and live-feed status at re-verification
+
+- The latest inspected Vercel Production deployment was `READY` on commit `9eb8ae26f4c49d1cd8024b4fc243b8b2f5aa7d741a7a79eb0dcccac1dfc8a951`. The newer Main branch commit `5e7ba45c30403f1871cd80ef369ab6cd337fb1a9cc97ea96ad1075a4e21a6879` had a Mainnet CI run in progress at the time of this addendum; do not treat the new commit as production-deployed until its own Vercel and both Cloudflare deployment workflows complete.
+- The primary and backup Cloudflare Workers were both at 100% traffic on the inspected production version for commit `9eb8ae26f4c49d1cd8024b4fc243b8b2f5aa7d741a7a79eb0dcccac1dfc8a951`.
+- `/api/health` returned HTTP 200 and `operational_with_restricted_features`; A2U, transfers, signing, x402 settlement and agent external actions remain disabled. Pi identity and data backends are configured but not independently runtime-verified by this endpoint.
+- `/api/global-sense` returned HTTP 200, live mode, partial coverage and 38 signals. USGS, NASA EONET, GDACS and EMSC were reported `ok`; returned records separate source/event timestamps from platform observation time. EMSC and cached-source URLs now resolve to provider-specific HTTPS records rather than generic homepages.
+- `/api/news` returned HTTP 200 with 50 cached articles and a recent observation timestamp. At the check it explicitly reported partial coverage and a `GDELT_TimeoutError`; cache-first delivery kept the news visible rather than presenting stale/partial content as fully fresh live data.
+
+### Financial and deferred-feature status
+
+- Existing Premium remains 0.0001 Pi (1,000 stroops) for a 30-day pass with manual renewal; no subscription pricing, payment lifecycle, wallet, signing, PFO/PFOs balance, reward policy, or entitlement records were changed by these merges.
+- PR #290 still proposes 0.00003 Pi (300 stroops) per Link Sentinel use, but remains a draft with feature flags disabled. Production purchase/credits/approve/complete routes were not enabled. Do not activate it until Pi Testnet acceptance and server-side payment DTO/receipt read-back have been verified end-to-end in Pi Browser.
+- PR #301 contains architecture and whitepaper documentation for community, teams, translated voice rooms and bounded user-configurable agent networks. These are design proposals, not deployed chat, voice, translation, reputation or autonomous agent services.
+- PR #302 contains a quote-only versioned pricing design. It does not activate a tariff or payment route. Community translation and voice prices remain proposed/unapproved; never charge users from these draft figures.
+- Pi Node compute and Stellar/Soroban interoperability are not claimed as implemented. Local Hermes remains opt-in and device-local; a heartbeat is not evidence of completed distributed compute.
+
+### Remaining acceptance work
+
+1. Complete and verify the Mainnet deployment workflow for commit `5e7ba45c30403f1871cd80ef369ab6cd337fb1a9cc97ea96ad1075a4e21a6879` before treating PR #300 as released.
+2. Verify all nine independent portal repositories and current deployment SHAs again before claiming cross-portal runtime integration; static `READY` deployments remain distinct from completed backend capability.
+3. Keep #290 gated on real Testnet payment/receipt evidence; keep #301/#302 clearly identified as documentation/specification until the actual services, tests and release approvals exist.
+4. Perform Pi Browser mobile/accessibility review on a Pioneer device; no physical-device QA is claimed in this repository audit.
+
+No financial setting, wallet operation, payment record, entitlement, production secret, or external billing provider was changed by this readiness-document update.
