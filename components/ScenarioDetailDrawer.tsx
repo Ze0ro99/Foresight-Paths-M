@@ -9,12 +9,92 @@ import {
   Compass,
   AlertTriangle,
   Fingerprint,
+  ExternalLink,
 } from 'lucide-react';
 import { AppLocale, FullScenarioDossier, LiveEvent } from '@/lib/types';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import { buildEventVerificationPayload } from '@/lib/pi-ecosystem-engine';
 import { UI_COPY, getEpistemicCopy, getQKeyCopy } from '@/lib/i18n';
+
+const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
+  heading: string;
+  provider: string;
+  recordId: string;
+  sourceTime: string;
+  eventTime: string;
+  observationTime: string;
+  providerUpdatedTime: string;
+  openSource: string;
+  linkUnavailable: string;
+}> = {
+  ar: {
+    heading: 'دليل المصدر والتوقيت',
+    provider: 'المصدر',
+    recordId: 'مرجع السجل',
+    sourceTime: 'التوقيت الوارد من المصدر',
+    eventTime: 'وقت وقوع الحدث',
+    observationTime: 'وقت التقاط المنظومة',
+    providerUpdatedTime: 'آخر تحديث لدى المصدر',
+    openSource: 'فتح السجل الأصلي لدى المصدر',
+    linkUnavailable: 'رابط المصدر الأصلي غير متاح',
+  },
+  en: {
+    heading: 'Source evidence and timestamps',
+    provider: 'Provider',
+    recordId: 'Record reference',
+    sourceTime: 'Source-supplied timestamp',
+    eventTime: 'Event occurrence time',
+    observationTime: 'Platform capture time',
+    providerUpdatedTime: 'Provider update time',
+    openSource: 'Open original provider record',
+    linkUnavailable: 'Original source link unavailable',
+  },
+  fr: {
+    heading: 'Preuve de source et horodatages',
+    provider: 'Fournisseur',
+    recordId: 'Référence du dossier',
+    sourceTime: 'Horodatage fourni par la source',
+    eventTime: 'Heure de l’événement',
+    observationTime: 'Heure de capture de la plateforme',
+    providerUpdatedTime: 'Mise à jour par la source',
+    openSource: 'Ouvrir le dossier source original',
+    linkUnavailable: 'Lien vers la source originale indisponible',
+  },
+  id: {
+    heading: 'Bukti sumber dan stempel waktu',
+    provider: 'Penyedia',
+    recordId: 'Referensi catatan',
+    sourceTime: 'Waktu yang diberikan sumber',
+    eventTime: 'Waktu kejadian',
+    observationTime: 'Waktu pengambilan oleh platform',
+    providerUpdatedTime: 'Pembaruan terakhir dari penyedia',
+    openSource: 'Buka catatan asli penyedia',
+    linkUnavailable: 'Tautan sumber asli tidak tersedia',
+  },
+  vi: {
+    heading: 'Bằng chứng nguồn và dấu thời gian',
+    provider: 'Nhà cung cấp',
+    recordId: 'Mã tham chiếu bản ghi',
+    sourceTime: 'Dấu thời gian do nguồn cung cấp',
+    eventTime: 'Thời điểm sự kiện xảy ra',
+    observationTime: 'Thời điểm nền tảng thu thập',
+    providerUpdatedTime: 'Thời điểm cập nhật từ nhà cung cấp',
+    openSource: 'Mở bản ghi gốc của nhà cung cấp',
+    linkUnavailable: 'Không có liên kết nguồn gốc',
+  },
+};
+
+function formatEvidenceTimestamp(value: string | null, locale: AppLocale): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : locale, {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(date) + ' UTC';
+}
 
 interface ScenarioDetailDrawerProps {
   locale: AppLocale;
@@ -54,6 +134,8 @@ export default function ScenarioDetailDrawer({
   const tierMeta = EPISTEMIC_TIER_META[dossier.epistemicTier];
   const tierCopy = getEpistemicCopy(dossier.epistemicTier, locale);
   const qkCopy = getQKeyCopy(dossier.qKeyDomain, locale);
+  const evidenceCopy = SOURCE_EVIDENCE_COPY[locale];
+  const sourceEvidence = dossier.sourceEvidence;
 
   const shaDigest =
     shaState?.dossierId === dossier.id ? shaState.hex : null;
@@ -167,6 +249,52 @@ export default function ScenarioDetailDrawer({
               </div>
             </div>
           </section>
+
+          {sourceEvidence && (
+            <section
+              aria-label={evidenceCopy.heading}
+              className="rounded-lg border border-cyan-300/20 bg-[#0D1722] p-4"
+            >
+              <h3 className="text-[12px] font-bold text-cyan-100">{evidenceCopy.heading}</h3>
+              <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className="text-[10px] text-[#94A3B8]">{evidenceCopy.provider}</dt>
+                  <dd className="mt-1 break-words font-semibold text-white">{sourceEvidence.provider}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] text-[#94A3B8]">{evidenceCopy.recordId}</dt>
+                  <dd dir="ltr" className="mt-1 break-all font-mono text-[10px] text-[#CBD5E1]">{sourceEvidence.recordId}</dd>
+                </div>
+                {[
+                  { label: evidenceCopy.sourceTime, value: formatEvidenceTimestamp(sourceEvidence.sourceTimestamp, locale) },
+                  { label: evidenceCopy.eventTime, value: formatEvidenceTimestamp(sourceEvidence.eventTimestamp, locale) },
+                  { label: evidenceCopy.observationTime, value: formatEvidenceTimestamp(sourceEvidence.observationTimestamp, locale) },
+                  { label: evidenceCopy.providerUpdatedTime, value: formatEvidenceTimestamp(sourceEvidence.providerUpdatedTimestamp, locale) },
+                ].filter((item) => item.value).map((item) => (
+                  <div key={item.label} className="min-w-0">
+                    <dt className="text-[10px] text-[#94A3B8]">{item.label}</dt>
+                    <dd className="mt-1 font-mono text-[10px] text-[#E2E8F0]">{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 border-t border-white/10 pt-3">
+                {sourceEvidence.url ? (
+                  <a
+                    href={sourceEvidence.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-md border border-cyan-300/30 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-300/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    {evidenceCopy.openSource}
+                  </a>
+                ) : (
+                  <p className="text-[10px] text-slate-400">{evidenceCopy.linkUnavailable}</p>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Step-by-step Complete Scenario Progression */}
           <section>

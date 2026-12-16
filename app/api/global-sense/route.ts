@@ -274,8 +274,7 @@ export async function GET() {
           : 'GDACS ' + event.alertLevel.toUpperCase() + ' alert',
         publishedAtIso: event.occurredAt,
         occurredAtIso: event.occurredAt,
-        observedAtIso: new Date(sourceClockMs).toISOString(),
-        providerUpdatedAtIso: event.sourceUpdatedAt ?? undefined,
+        observedAtIso: event.observedAt,
         url: event.url,
       }));
     }
