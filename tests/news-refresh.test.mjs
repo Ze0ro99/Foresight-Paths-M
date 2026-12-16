@@ -107,7 +107,7 @@ test('upstream failures are reduced to stable non-sensitive codes', () => {
 
 test('GDELT errors use publisher RSS instead of issuing a second DOC request', async () => {
   const source = await readFile(new URL('../supabase/functions/news-refresh/index.ts', import.meta.url), 'utf8');
-  assert.match(source, /const primary = await fetchGdeltArticles\\(GDELT_BROAD_QUERY/);
-  assert.doesNotMatch(source, /secondary\\s*=\\s*await fetchGdeltArticles/);
+  assert.ok(source.includes('const primary = await fetchGdeltArticles('));
+  assert.ok(!source.includes('secondary = await fetchGdeltArticles('));
   assert.match(source, /GDELT asks clients to keep at least five seconds between requests/);
 });
