@@ -10,10 +10,10 @@ import { getPiRequestIdentity } from '../lib/pi-appstudio-request-auth.mjs';
 
 const secret = 'test-only-unified-pi-session-secret-long-enough-for-aes';
 
-function requestWithCookies(cookies, { origin = 'https://foresight.example', authorization = '' } = {}) {
+function requestWithCookies(cookies, { origin = 'https://foresight.example', authorization = '', method = 'GET' } = {}) {
   return {
     url: 'https://foresight.example/api/test',
-    method: 'GET',
+    method,
     headers: new Headers({
       ...(origin ? { origin } : {}),
       ...(authorization ? { authorization } : {}),
@@ -117,6 +117,27 @@ test('request identity rejects a cross-origin cookie request before calling Pi P
 
   const cookie = encryptedSession('pioneer-123', 'pioneer', 'valid-pi-access-token');
   const request = requestWithCookies({ [PI_APP_SESSION_COOKIE]: cookie }, { origin: 'https://attacker.example' });
+  assert.equal(await getPiRequestIdentity(request), null);
+  assert.equal(called, false);
+});
+
+test('request identity requires a same-origin Origin on cookie-authenticated writes', async (t) => {
+  const previousSecret = process.env.PI_APP_SESSION_SECRET;
+  const previousFetch = globalThis.fetch;
+  process.env.PI_APP_SESSION_SECRET = secret;
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return new Response('{}', { status: 200 });
+  };
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    if (previousSecret === undefined) delete process.env.PI_APP_SESSION_SECRET;
+    else process.env.PI_APP_SESSION_SECRET = previousSecret;
+  });
+
+  const cookie = encryptedSession('pioneer-123', 'pioneer', 'valid-pi-access-token');
+  const request = requestWithCookies({ [PI_APP_SESSION_COOKIE]: cookie }, { origin: '', method: 'POST' });
   assert.equal(await getPiRequestIdentity(request), null);
   assert.equal(called, false);
 });
