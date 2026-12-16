@@ -90,6 +90,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     if (!mountedRef.current) return;
     setStatus('authenticated');
     setUser(payload.user);
+    window.dispatchEvent(new Event('foresight:pi-session-updated'));
     setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
     setError(null);
     void enrollReferralAfterSignIn();
@@ -162,7 +163,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       await authenticateWithPi(['username']);
-      window.dispatchEvent(new Event('foresight:pi-session-updated'));
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Pi sign-in failed.';
       setError(message);
