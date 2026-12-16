@@ -9,8 +9,9 @@
 - `team earnings/reward ledger and moderation APIs`
 
 ## Feature scope
-- Public/private rooms, DMs where policy permits, threads, ideas and collaborative teams
-- Recipient locale auto-translation with original preserved, translation label, retry and fallback
+- Public/private text rooms and real-time audio rooms, DMs where policy permits, threads, ideas and collaborative teams
+- Recipient locale auto-translation with original preserved, translation label, retry and fallback; optional translated speech for explicitly supported language pairs
+- User profiles with field-level privacy controls; separately governed team membership, verified contribution reputation, ratings, badges and dated leaderboards
 - Team membership/roles, task contribution, shared assets and transparent earnings snapshots
 - Separate optional translation entitlement proposed at 0.000001 Pi/day for 1–1000 selected days; profiles, badges, reports, block/mute and appeals
 
@@ -25,6 +26,37 @@
 - [ ] original message remains recoverable and ordering stable
 - [ ] membership snapshot distribution sums exactly to total eligible share
 - [ ] report/block/moderation and privacy permission tests
+
+## Real-time audio rooms — proposed, not implemented
+
+- Use WebRTC for low-latency media transport and a dedicated SFU/media layer for multi-party rooms; do not send live audio frames through Supabase Realtime or ordinary database rows.
+- Model the feature as separate stages: audio capture/consent, speech activity and speaker-turn detection, streaming speech recognition, recipient-locale translation, optional text-to-speech, and playback. Every stage reports readiness and a language-pair capability rather than claiming universal language coverage.
+- Preserve the original audio path. Each listener chooses original audio, translated captions or translated speech. Translation failures fall back to original audio and clearly labelled captions where available.
+- Use a neutral synthetic voice by default. Do not clone a participant's voice unless the participant separately opts in and can revoke that permission.
+- Do not record by default. Room recording or transcript retention requires explicit visible consent from every affected participant, a retention period, access controls and deletion handling.
+- Provide host/moderator roles, hand raising, speaking queue, mute/deafen, remove, report, block, rate limits, room capacity limits and an appeal process.
+- Keep raw audio ephemeral. Store only room metadata, membership, consent state and moderation events in the Community service. Any transcript storage must be separately opt-in and access-controlled.
+- Prefer local inference only when the Pioneer opts in and the device capability check passes. Hosted inference needs separately approved provider, capacity, privacy and cost controls; never silently use a paid model or send private audio to an unapproved provider.
+- Verify each supported language pair against a representative test corpus for WER/CER or suitable speech metrics, translation adequacy, latency, packet loss, accessibility and user correction before enabling it.
+
+## User-configurable agent networks — proposed safety contract
+
+- A user-defined network is a workflow graph of named agents, not an unrestricted autonomous system. Every agent has a versioned manifest describing purpose, input/output schema, model/runtime, allowed tools, data classes, memory scope, resource limits, timeout and owner.
+- Default each tool to denied. The owner explicitly grants per-agent capabilities, scopes and expiry; privileged actions require a fresh user confirmation and cannot include wallet seed/private-key access, Pi signing, payment lifecycle changes or unrestricted shell/network access.
+- Run tools in isolated, bounded environments. Validate tool inputs/outputs, enforce per-user and global quotas, deduplicate jobs, retain a minimal audit trail and provide pause/revoke/delete controls.
+- Local Hermes runs only on an opted-in device. A heartbeat is a liveness signal, not compute proof. Do not describe this as Pi Node distributed compute unless the official runtime/coordinator is documented and validated.
+- Any future distributed workload must use consent-bound job manifests, resource limits, idempotent leases, signed receipts and independent result validation. No PFOs rewards are inferred from uptime, heartbeat or self-reported CPU usage.
+
+## Agent-network and voice-room acceptance tests
+
+- [ ] Users can create, join, leave, mute, deafen and report rooms on mobile and desktop.
+- [ ] Host/moderator actions are enforced server-side and recorded without storing private audio by default.
+- [ ] Original audio/text is retained as the canonical source; translated output is labelled and recipient-specific.
+- [ ] Unsupported language pairs fall back safely without blocking room participation.
+- [ ] Consent revocation immediately disables voice transformation and future optional recording.
+- [ ] RLS tests prove users cannot read another private room, transcript or team membership.
+- [ ] Agent tools are denied by default; explicit grant, expiry, revoke, quota and audit paths are tested.
+- [ ] The UI never describes local Hermes inference as Pi Node compute or a heartbeat as proof of completed work.
 
 ## Repository build contract
 
