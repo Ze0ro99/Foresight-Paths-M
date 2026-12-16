@@ -381,7 +381,7 @@ test('provider record permalinks fall back to record-specific HTTPS URLs, never 
   }], now);
   assert.equal(
     emsc.url,
-    'https://www.seismicportal.eu/fdsnws/event/1/query?eventid=emsc-fallback-2026&format=json',
+    'https://www.seismicportal.eu/fdsnws/event/1/query?eventid=20261130_0000046&format=json',
   );
 
   const [eonet] = normalizeEonetEvents([
