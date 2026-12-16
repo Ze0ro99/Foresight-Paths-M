@@ -56,6 +56,7 @@ test('Pi app and OAuth session cookies are host-only, so the workers.dev backup 
   const oauthCookieOptions = piOAuthRoute.match(/response\.cookies\.set\(PI_APP_SESSION_COOKIE, encryptedSession, \{([\s\S]*?)\}\);/)?.[1] ?? '';
   assert.ok(appCookieOptions.length > 0, 'Pi app session cookie options exist');
   assert.ok(oauthCookieOptions.length > 0, 'OAuth sign-in writes the canonical application session cookie');
+  assert.ok(piOAuthRoute.includes('PI_OAUTH_SESSION_COOKIE'));
   assert.doesNotMatch(appCookieOptions, /domain\s*:/);
   assert.doesNotMatch(oauthCookieOptions, /domain\s*:/);
 });
