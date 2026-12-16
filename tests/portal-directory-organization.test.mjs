@@ -8,7 +8,8 @@ test('portal directory groups all nine specialist apps by user-facing domain', (
   for (const group of ['intelligence', 'security', 'economy', 'operations']) {
     assert.ok(page.includes("id: '" + group + "'"), 'missing specialist group ' + group);
   }
-  assert.equal((page.match(/group: '(?:intelligence|security|economy|operations)'/g) || []).length, 9);
+  const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
+  assert.equal((specialistList.match(/group: '(?:intelligence|security|economy|operations)'/g) || []).length, 9);
   assert.match(page, /SPECIALIST_PORTALS\.filter\(\(portal\) => portal\.group === group\.id\)/);
 });
 
