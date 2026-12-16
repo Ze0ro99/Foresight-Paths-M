@@ -90,7 +90,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     if (mountedRef.current) {
       setStatus('authenticated');
       setUser(payload.user);
-      window.dispatchEvent(new Event('foresight:pi-session-updated'));
+      window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: true } }));
       setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
       setError(null);
       void enrollReferralAfterSignIn();
@@ -115,7 +115,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setStatus('authenticated');
         setUser(payload.user);
         setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
-        window.dispatchEvent(new Event('foresight:pi-session-updated'));
+        window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: true } }));
         void enrollReferralAfterSignIn();
         return;
       }
@@ -124,7 +124,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setStatus('unauthenticated');
         setUser(null);
         setScopes([]);
-        window.dispatchEvent(new Event('foresight:pi-session-updated'));
+        window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: false } }));
       } else if (!response.ok) {
         throw new Error('Pi session could not be checked.');
       }
@@ -215,7 +215,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       setStatus('unauthenticated');
       setUser(null);
       setScopes([]);
-      window.dispatchEvent(new Event('foresight:pi-session-updated'));
+      window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: false } }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Pi sign-out failed.');
     } finally {
