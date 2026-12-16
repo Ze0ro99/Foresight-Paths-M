@@ -47,3 +47,12 @@ test('portal source synchronization configures SHA-256 before actions/checkout i
   assert.ok(workflow.includes('GIT_CONFIG_GLOBAL: ${{ runner.temp }}/portal-sync-gitconfig'));
   assert.ok(workflow.includes('GIT_CONFIG_GLOBAL="$config_file" git init --bare "$probe"'));
 });
+
+
+test('source clones use native SHA-256 Git objects alongside the read-only token header', () => {
+  const script = readFileSync(new URL('../scripts/sync-portal-sources.mjs', import.meta.url), 'utf8');
+  assert.match(script, /GIT_CONFIG_COUNT:\s*'2'/);
+  assert.match(script, /GIT_CONFIG_KEY_0:\s*'http\\.extraheader'/);
+  assert.match(script, /GIT_CONFIG_KEY_1:\s*'init\\.defaultObjectFormat'/);
+  assert.match(script, /GIT_CONFIG_VALUE_1:\s*'sha256'/);
+});
