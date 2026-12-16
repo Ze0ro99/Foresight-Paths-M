@@ -115,6 +115,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setStatus('authenticated');
         setUser(payload.user);
         setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
+        window.dispatchEvent(new Event('foresight:pi-session-updated'));
         void enrollReferralAfterSignIn();
         return;
       }
@@ -123,6 +124,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setStatus('unauthenticated');
         setUser(null);
         setScopes([]);
+        window.dispatchEvent(new Event('foresight:pi-session-updated'));
       } else if (!response.ok) {
         throw new Error('Pi session could not be checked.');
       }
