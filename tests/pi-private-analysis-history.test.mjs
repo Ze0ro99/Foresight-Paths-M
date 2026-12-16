@@ -84,6 +84,7 @@ test('private history UI is localized and refreshes after Pi authentication and 
   const panel = await readFile(new URL('../components/AnalysisHistoryPanel.tsx', import.meta.url), 'utf8');
   const workspace = await readFile(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
   const subscription = await readFile(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
+  const sessionProvider = await readFile(new URL('../components/auth/PiSessionProvider.tsx', import.meta.url), 'utf8');
 
   assert.match(panel, /fetch\('\/api\/pi\/analysis-history\?limit=20'/);
   assert.match(panel, /foresight:analysis-history-updated/);
