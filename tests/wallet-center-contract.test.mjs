@@ -59,3 +59,32 @@ test('Pi public wallet address is opt-in, session-only, and never triggers trans
   assert.doesNotMatch(view, /submitTransaction|signTransaction|localStorage\.setItem|sessionStorage\.setItem/);
   assert.match(sdk, /wallet_address\?: string/);
 });
+test('wallet balances can be hidden and revealed without persisting a visibility preference', () => {
+  assert.ok(view.includes('const [showBalances, setShowBalances] = useState(false)'));
+  assert.match(view, /copy\.hideBalances/);
+  assert.match(view, /copy\.showBalances/);
+  assert.match(view, /showBalances \? value : '••••••'/);
+  assert.match(view, /setShowBalances\(\(visible\) => !visible\)/);
+  assert.doesNotMatch(view, /localStorage\.setItem|sessionStorage\.setItem/);
+});
+
+test('Pi public address is masked by default and offers explicit show, hide, and copy controls', () => {
+  assert.match(view, /const \[showWalletAddress, setShowWalletAddress\] = useState\(false\)/);
+  assert.match(view, /piWalletAddress\.slice\(0, 8\)/);
+  assert.match(view, /setShowWalletAddress\(\(visible\) => !visible\)/);
+  assert.ok(view.includes('await navigator.clipboard.writeText(piWalletAddress)'));
+  assert.match(view, /copy\.copyAddress/);
+  assert.match(view, /copy\.addressCopied/);
+  assert.match(view, /copy\.addressCopyError/);
+  assert.match(view, /PFOs/);
+  assert.match(view, /copy\.approved/);
+  assert.match(view, /copy\.accrued/);
+});
+
+
+test('privacy mode masks wallet balances, ledger deltas, and completed payment receipt amounts by default', () => {
+  assert.ok(view.includes('const [showBalances, setShowBalances] = useState(false)'));
+  assert.ok(view.includes("showBalances ? change.value : '••••••'"));
+  assert.ok(view.includes("{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}"));
+  assert.ok(view.includes("{showBalances ? value : '••••••'}"));
+});

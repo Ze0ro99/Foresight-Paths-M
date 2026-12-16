@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
@@ -33,6 +33,8 @@ type WalletData = {
 const COPY: Record<AppLocale, Record<string, string>> = {
   en: {
     title: 'Foresight Wallet', subtitle: 'Your private app-account balances, internal reward accounting and Pi subscription receipts.',
+    hideBalances: 'Hide balances', showBalances: 'Show balances',
+    showAddress: 'Show address', hideAddress: 'Hide address', copyAddress: 'Copy address', addressCopied: 'Address copied', addressCopyError: 'Clipboard access is unavailable. Select the address and copy it manually.',
     refresh: 'Refresh', signedOut: 'Sign in with Pi Browser to view your private wallet account.',
     loading: 'Loading private wallet…', unavailable: 'Wallet data is temporarily unavailable.',
     balance: 'PFO account balance', accrued: 'Accrued PFO credits', redeemable: 'Accrued PFOs', approved: 'Approved rewards', locked: 'Locked accounting credits',
@@ -48,6 +50,8 @@ const COPY: Record<AppLocale, Record<string, string>> = {
   },
   ar: {
     title: 'محفظة Foresight', subtitle: 'أرصدة حساب التطبيق الخاص بك، ودفتر المكافآت الداخلي، وإيصالات اشتراكات Pi.',
+    hideBalances: 'إخفاء الأرصدة', showBalances: 'إظهار الأرصدة',
+    showAddress: 'إظهار العنوان', hideAddress: 'إخفاء العنوان', copyAddress: 'نسخ العنوان', addressCopied: 'تم نسخ العنوان', addressCopyError: 'تعذر الوصول إلى الحافظة. حدّد العنوان وانسخه يدوياً.',
     refresh: 'تحديث', signedOut: 'سجّل الدخول عبر Pi Browser لعرض محفظتك الخاصة.',
     loading: 'جارٍ تحميل بيانات المحفظة الخاصة…', unavailable: 'بيانات المحفظة غير متاحة مؤقتاً.',
     balance: 'رصيد حساب PFO', accrued: 'أرصدة PFO المتراكمة', redeemable: 'PFOs المتراكمة', approved: 'المكافآت المعتمدة', locked: 'الأرصدة المحاسبية المقفلة',
@@ -63,6 +67,8 @@ const COPY: Record<AppLocale, Record<string, string>> = {
   },
   fr: {
     title: 'Portefeuille Foresight', subtitle: 'Soldes privés du compte, comptabilité des récompenses internes et reçus d’abonnement Pi.',
+    hideBalances: 'Masquer les soldes', showBalances: 'Afficher les soldes',
+    showAddress: 'Afficher l’adresse', hideAddress: 'Masquer l’adresse', copyAddress: 'Copier l’adresse', addressCopied: 'Adresse copiée', addressCopyError: 'Le presse-papiers est indisponible. Sélectionnez et copiez l’adresse manuellement.',
     refresh: 'Actualiser', signedOut: 'Connectez-vous avec Pi Browser pour consulter votre compte privé.',
     loading: 'Chargement du portefeuille privé…', unavailable: 'Les données du portefeuille sont temporairement indisponibles.',
     balance: 'Solde PFO du compte', accrued: 'Crédits PFO cumulés', redeemable: 'PFOs cumulés', approved: 'Récompenses approuvées', locked: 'Crédits comptables bloqués',
@@ -77,6 +83,8 @@ const COPY: Record<AppLocale, Record<string, string>> = {
   },
   id: {
     title: 'Dompet Foresight', subtitle: 'Saldo akun privat, pencatatan hadiah internal, dan tanda terima langganan Pi.',
+    hideBalances: 'Sembunyikan saldo', showBalances: 'Tampilkan saldo',
+    showAddress: 'Tampilkan alamat', hideAddress: 'Sembunyikan alamat', copyAddress: 'Salin alamat', addressCopied: 'Alamat disalin', addressCopyError: 'Akses papan klip tidak tersedia. Pilih dan salin alamat secara manual.',
     refresh: 'Muat ulang', signedOut: 'Masuk dengan Pi Browser untuk melihat akun dompet privat.',
     loading: 'Memuat dompet privat…', unavailable: 'Data dompet sementara tidak tersedia.',
     balance: 'Saldo akun PFO', accrued: 'Kredit PFO terakumulasi', redeemable: 'Pendapatan PFO tercatat', approved: 'Hadiah disetujui', locked: 'Kredit akuntansi terkunci',
@@ -91,6 +99,8 @@ const COPY: Record<AppLocale, Record<string, string>> = {
   },
   vi: {
     title: 'Ví Foresight', subtitle: 'Số dư tài khoản riêng, sổ thưởng nội bộ và biên nhận đăng ký Pi.',
+    hideBalances: 'Ẩn số dư', showBalances: 'Hiện số dư',
+    showAddress: 'Hiện địa chỉ', hideAddress: 'Ẩn địa chỉ', copyAddress: 'Sao chép địa chỉ', addressCopied: 'Đã sao chép địa chỉ', addressCopyError: 'Không thể truy cập bảng nhớ tạm. Hãy chọn và sao chép địa chỉ thủ công.',
     refresh: 'Làm mới', signedOut: 'Đăng nhập bằng Pi Browser để xem tài khoản ví riêng.',
     loading: 'Đang tải ví riêng…', unavailable: 'Dữ liệu ví tạm thời không khả dụng.',
     balance: 'Số dư tài khoản PFO', accrued: 'Tín dụng PFO tích lũy', redeemable: 'Thu nhập PFO đã ghi nhận', approved: 'Phần thưởng đã duyệt', locked: 'Tín dụng kế toán bị khóa',
@@ -113,10 +123,6 @@ function date(value: string | null | undefined, locale: AppLocale) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString(locale === 'ar' ? 'ar' : locale);
 }
-function delta(rows: Array<{ pfosDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string }>) {
-  return rows.map((row) => [row.pfosDelta, row.approvedRewardsDelta, row.accruedPfoDelta].map(amount).filter((v) => v !== '0'));
-}
-
 export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale] || COPY.en;
   const [payload, setPayload] = useState<WalletData | null>(null);
@@ -126,6 +132,9 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [piWalletAddress, setPiWalletAddress] = useState('');
   const [walletAddressBusy, setWalletAddressBusy] = useState(false);
   const [walletAddressError, setWalletAddressError] = useState('');
+  const [showBalances, setShowBalances] = useState(false);
+  const [showWalletAddress, setShowWalletAddress] = useState(false);
+  const [walletAddressCopied, setWalletAddressCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -189,12 +198,27 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
         throw new Error(copy.walletAddressError);
       }
       setPiWalletAddress(address);
+      setShowWalletAddress(false);
+      setWalletAddressCopied(false);
       window.dispatchEvent(new Event('foresight:analysis-history-updated'));
       await refresh();
     } catch (reason) {
       setWalletAddressError(reason instanceof Error ? reason.message : copy.walletAddressError);
     } finally {
       setWalletAddressBusy(false);
+    }
+  }
+
+  async function copyPiWalletAddress() {
+    if (!piWalletAddress) return;
+    setWalletAddressError('');
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error(copy.addressCopyError);
+      await navigator.clipboard.writeText(piWalletAddress);
+      setWalletAddressCopied(true);
+    } catch {
+      setWalletAddressCopied(false);
+      setWalletAddressError(copy.addressCopyError);
     }
   }
 
@@ -214,9 +238,20 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-300">{copy.subtitle}</p>
             </div>
           </div>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-50">
-            <RefreshCw className={'h-3.5 w-3.5 ' + (refreshing ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBalances((visible) => !visible)}
+              aria-pressed={!showBalances}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-200/40 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+            >
+              {showBalances ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+              {showBalances ? copy.hideBalances : copy.showBalances}
+            </button>
+            <button type="button" onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-50">
+              <RefreshCw className={'h-3.5 w-3.5 ' + (refreshing ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
+            </button>
+          </div>
         </header>
 
         {loading && <p role="status" className="mt-5 text-sm text-slate-400">{copy.loading}</p>}
@@ -235,7 +270,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               ].map(([label, value, unit]) => (
                 <article key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
                   <p className="text-[10px] leading-5 text-slate-400">{label}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white">{value}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-white" aria-label={showBalances ? String(value) + ' ' + String(unit) : copy.showBalances}>{showBalances ? value : '••••••'}</p>
                   <p className="text-[10px] text-cyan-100/70">{unit}</p>
                 </article>
               ))}
@@ -251,13 +286,51 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                   <p className="mt-1 text-[10px] leading-5 text-slate-400">{copy.walletAddressConsent}</p>
                 </div>
                 <button type="button" onClick={() => {
-                  if (piWalletAddress) setPiWalletAddress('');
-                  else void connectPiWalletAddress();
-                }} disabled={walletAddressBusy} className="rounded-lg border border-cyan-300/25 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-50">
+                  if (piWalletAddress) {
+                    setPiWalletAddress('');
+                    setShowWalletAddress(false);
+                    setWalletAddressCopied(false);
+                  } else {
+                    void connectPiWalletAddress();
+                  }
+                }} disabled={walletAddressBusy} className="rounded-lg border border-cyan-300/25 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
                   {walletAddressBusy ? copy.loading : piWalletAddress ? copy.disconnectPiWallet : copy.connectPiWallet}
                 </button>
               </div>
-              {piWalletAddress && <p className="mt-3 break-all rounded-lg bg-black/30 p-3 font-mono text-xs text-white">{piWalletAddress}</p>}
+              {piWalletAddress && (
+                <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 flex-1 break-all font-mono text-xs text-white">
+                      {showWalletAddress
+                        ? piWalletAddress
+                        : piWalletAddress.slice(0, 8) + '…' + piWalletAddress.slice(-6)}
+                    </p>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowWalletAddress((visible) => !visible)}
+                        aria-pressed={showWalletAddress}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-2 text-[10px] font-semibold text-slate-200 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                      >
+                        {showWalletAddress
+                          ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {showWalletAddress ? copy.hideAddress : copy.showAddress}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void copyPiWalletAddress()}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-cyan-300/20 px-2.5 py-2 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-300/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                      >
+                        {walletAddressCopied
+                          ? <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {walletAddressCopied ? copy.addressCopied : copy.copyAddress}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               {walletAddressError && <p role="alert" className="mt-2 text-xs text-amber-200">{walletAddressError}</p>}
             </article>
 
@@ -280,10 +353,21 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               {ledger.length === 0 ? <p className="mt-3 text-xs text-slate-400">{copy.noLedger}</p> : (
                 <div className="mt-3 space-y-2">
                   {ledger.map((row, index) => {
-                    const deltas = delta([row])[0];
-                    return <div key={index} className="grid gap-1 rounded-lg border border-white/5 bg-white/[0.02] p-3 sm:grid-cols-[1fr_1.5fr_1fr]">
-                      <span className="text-xs font-medium text-slate-200">{row.actionType}</span>
-                      <span className="text-xs tabular-nums text-cyan-100">{deltas.length ? deltas.join(' · ') : '0'}</span>
+                    const changes = [
+                      { label: 'PFOs', value: amount(row.pfosDelta) },
+                      { label: copy.approved, value: amount(row.approvedRewardsDelta) },
+                      { label: copy.accrued, value: amount(row.accruedPfoDelta) },
+                    ].filter((change) => change.value !== '0');
+                    return <div key={index} className="grid gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-3 sm:grid-cols-[minmax(110px,0.8fr)_2fr_minmax(130px,0.8fr)] sm:items-center">
+                      <span className="text-xs font-medium text-slate-200">{row.actionType.replace(/[_-]+/g, ' ')}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {changes.length ? changes.map((change) => (
+                          <span key={change.label} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/10 bg-cyan-200/[0.045] px-2 py-1 text-[10px] tabular-nums text-cyan-100">
+                            <span className="text-slate-400">{change.label}</span>
+                            <span>{showBalances ? change.value : '••••••'}</span>
+                          </span>
+                        )) : <span className="text-xs text-slate-500">0</span>}
+                      </div>
                       <span className="text-[10px] text-slate-500 sm:text-right">{date(row.createdAt, locale)}</span>
                     </div>;
                   })}
@@ -298,7 +382,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                   {payments.map((payment, index) => (
                     <div key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-3">
                       <span className="text-xs text-slate-300">{payment.network} · {payment.planKey}</span>
-                      <span className="text-xs font-semibold text-cyan-100">{payment.amountPi ?? '—'} Pi</span>
+                      <span className="text-xs font-semibold text-cyan-100">{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}</span>
                       <span className="text-[10px] text-slate-500">{date(payment.completedAt, locale)}</span>
                     </div>
                   ))}
