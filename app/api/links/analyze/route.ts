@@ -78,7 +78,12 @@ export async function POST(request:NextRequest){
   const slot=await consumeInspectionSlot(uid,runtimeConfig.env);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
-  const reservation=await reservePiServiceUsageCredit({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
+  let reservation;
+  try{
+    reservation=await reservePiServiceUsageCredit({uid,paymentId,requestId,targetHash,env:runtimeConfig.env});
+  }catch{
+    return jsonError('The paid inspection credit could not be reserved securely. No target request was made.',503);
+  }
   if(!reservation.ok){
     const retryHeaders=reservation.retryAfterSeconds?{'Retry-After':String(reservation.retryAfterSeconds)}:undefined;
     const inProgress=reservation.status==='in_progress'||reservation.status==='reserved';
