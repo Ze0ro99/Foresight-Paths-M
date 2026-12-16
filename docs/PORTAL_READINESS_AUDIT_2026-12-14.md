@@ -167,3 +167,13 @@ The post-deployment live API check remains intentionally qualified:
 - `/api/health`: HTTP 200, `operational_with_restricted_features`. A2U, transfers, signing, x402 and external agent actions remain disabled.
 
 This follow-up supersedes the deployment-in-progress wording above. It does not change the financial or deferred-feature gates in the preceding sections.
+
+
+### Documentation merge follow-up — 16 December 2026
+
+After the preceding re-verification, the following documentation-only changes were merged:
+
+- PR #302 — `docs/VERSIONED_SERVICE_PRICING_ENGINE.md` (merge commit `1edcb1d2fbe6a51ade568a8f00a508d03ec3f6e37a16b973ac4cae15d28d7807`).
+- PR #301 — community/voice/agent architecture and whitepaper documentation (merge commit `36636a13c7ca5e44e7a860bbaaf9dabe6e6c165842a9b34a5289bd16daf8a15d`).
+
+These merges add specifications and governance boundaries only. They do not deploy community chat, teams, translation, voice rooms, reputation, leaderboards, user-defined agent execution or new pricing/checkout functionality. Link Sentinel PR #290 remains a draft and is not a production service. The current Main branch after these documentation merges is `36636a13c7ca5e44e7a860bbaaf9dabe6e6c165842a9b34a5289bd16daf8a15d`; its Mainnet CI was still running at the time of this follow-up, so a new production deployment must not be assumed until that run and the corresponding deployment jobs complete.
