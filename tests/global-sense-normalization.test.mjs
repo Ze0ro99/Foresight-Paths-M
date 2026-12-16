@@ -112,6 +112,7 @@ test('normalizes EMSC FDSN GeoJSON while preserving provider metadata and source
   assert.equal(record.lat, 5.4061);
   assert.equal(record.lng, 125.3333);
   assert.equal(record.observedAt, recent);
+  assert.equal(record.url, 'https://www.seismicportal.eu/fdsnws/event/1/query?eventid=20261215_0000025&format=json');
   assert.equal(record.catalog, 'EMSC-RTS');
   assert.equal(record.author, 'NEIC');
 });
@@ -141,6 +142,7 @@ test('normalizes NASA EONET and selects the newest valid geometry timestamp', ()
   assert.equal(record.lat, 40.2);
   assert.equal(record.lng, -120.5);
   assert.equal(record.observedAt, '2026-11-30T09:00:00.000Z');
+  assert.equal(record.url, 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_1');
 });
 
 test('rejects NASA EONET events without valid title, coordinates or non-future source time', () => {
@@ -264,6 +266,7 @@ test('normalizes current GDACS GeoJSON events and preserves provider alert categ
   assert.equal(event.country, 'Jordan');
   assert.equal(event.iso3, 'JOR');
   assert.equal(event.occurredAt, '2026-11-29T08:00:00.000Z');
+  assert.equal(event.url, 'https://www.gdacs.org/report.aspx?eventid=1001234&episodeid=2&eventtype=FL');
 });
 
 test('rejects GDACS non-current, expired, malformed and non-point features without coordinates', () => {
@@ -288,7 +291,7 @@ test('GDACS alert score and hazard-specific severity are not coerced into a univ
   assert.equal(row.properties.provider_severity_value, 120);
   assert.equal(row.occurred_at, '2026-11-29T08:00:00.000Z');
   assert.equal(row.observed_at, '2026-12-03T07:01:00.000Z');
-  assert.equal(row.source_url, 'https://www.gdacs.org/feed_reference.aspx');
+  assert.equal(row.source_url, 'https://www.gdacs.org/report.aspx?eventid=1001234&episodeid=2&eventtype=FL');
 });
 
 test('GDACS persistence rejects missing coordinates and malformed source timestamps', () => {
@@ -360,4 +363,50 @@ test('retains current instantaneous GDACS earthquakes when provider todate equal
   assert.equal(event.observedAt, '2026-12-03T05:02:10.000Z');
   assert.equal(event.endAt, '2026-12-03T02:57:05.000Z');
   assert.equal(event.url, 'https://www.gdacs.org/report.aspx?eventid=1580692&episodeid=1750363&eventtype=EQ');
+});
+
+
+test('provider record permalinks fall back to record-specific HTTPS URLs, never generic homepages', () => {
+  const [usgs] = normalizeUsgsFeatures([
+    usgsFeature('us7000-fallback', { properties: { url: 'https://earthquake.usgs.gov.evil.example/fake' } }),
+  ], now);
+  assert.equal(usgs.url, 'https://earthquake.usgs.gov/earthquakes/eventpage/us7000-fallback');
+
+  const [emsc] = normalizeEmscFeatures([{
+    type: 'Feature',
+    id: 'emsc-fallback-2026',
+    geometry: { type: 'Point', coordinates: [35.5, 31.8] },
+    properties: { time: recent, mag: 4.6, unid: '20261130_0000046' },
+  }], now);
+  assert.equal(
+    emsc.url,
+    'https://www.seismicportal.eu/fdsnws/event/1/query?eventid=emsc-fallback-2026&format=json',
+  );
+
+  const [eonet] = normalizeEonetEvents([
+    eonetEvent('EONET_FALLBACK', { link: 'http://eonet.gsfc.nasa.gov/event/not-secure' }),
+  ], now);
+  assert.equal(eonet.url, 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_FALLBACK');
+
+  const [gdacs] = normalizeGdacsFeatures([
+    gdacsFeature({ properties: { url: undefined, reporturl: 'https://gdacs.org.evil.example/fake' } }),
+  ], now);
+  assert.equal(gdacs.url, 'https://www.gdacs.org/report.aspx?eventid=1001234&episodeid=2&eventtype=FL');
+});
+
+test('provider URL sanitizer accepts only HTTPS links from the official source hosts', () => {
+  const [usgs] = normalizeUsgsFeatures([
+    usgsFeature('url-host-check', { properties: { url: 'https://earthquake.usgs.gov/earthquakes/eventpage/url-host-check' } }),
+  ], now);
+  assert.equal(usgs.url, 'https://earthquake.usgs.gov/earthquakes/eventpage/url-host-check');
+
+  const [unsafeScheme] = normalizeUsgsFeatures([
+    usgsFeature('url-scheme-check', { properties: { url: 'http://earthquake.usgs.gov/event/url-scheme-check' } }),
+  ], now);
+  assert.equal(unsafeScheme.url, 'https://earthquake.usgs.gov/earthquakes/eventpage/url-scheme-check');
+
+  const [unsafeHost] = normalizeEonetEvents([
+    eonetEvent('unsafe-eonet-host', { link: 'https://eonet.gsfc.nasa.gov.example.org/event' }),
+  ], now);
+  assert.equal(unsafeHost.url, 'https://eonet.gsfc.nasa.gov/api/v3/events/unsafe-eonet-host');
 });
