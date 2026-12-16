@@ -45,3 +45,10 @@ test('Mainnet directory exposes the first-party in-app gateways separately from 
   assert.match(page, /التسوية معطلة/);
   assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 9);
 });
+
+
+test('Link Sentinel directory copy matches the draft tariff and does not present it as live billing', () => {
+  assert.match(page, /تعرفة مقترحة 0\\.00003 Pi لكل استخدام في مسودة PR #290/);
+  assert.match(page, /الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة/);
+  assert.doesNotMatch(page, /0\\.00005 Pi/);
+});
