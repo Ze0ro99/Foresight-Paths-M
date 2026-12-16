@@ -15,7 +15,7 @@ The engine is not a live exchange-rate oracle, an investment/pricing prediction 
 | Product / capability | Current documented amount | Status | Boundary |
 |---|---:|---|---|
 | Premium Mainnet access | 1,000 stroops = 0.0001 Pi / 30 days | Existing product | Manual renewal; preserve the current product key, receipts, entitlement policy and amount. This specification does not edit it. |
-| Link Sentinel public URL inspection | 300 stroops = 0.00003 Pi / completed use | Draft PR #290 only | Feature flags remain false; Testnet wallet acceptance and payment DTO verification are pending. Not an active Mainnet tariff. |
+| Link Sentinel public URL inspection | 300 stroops = 0.00003 Pi / completed use | Draft PR #306 only | Atomic 45-second usage-credit reservation is staged; feature flags remain false. Real Pi Browser Testnet wallet acceptance/read-back is pending. Not an active Mainnet tariff. |
 | Community text translation | 10 stroops = 0.000001 Pi / selected day | Proposed in cross-repository contract | Not enabled; validate Pi Testnet acceptance, UX, entitlement and moderation before release. |
 | Voice-room live translation | No approved amount | Design proposal | No charge until actual media/model capacity, consent, language support and operating cost are measured and a tariff is approved. |
 | Agent and contract marketplace | No active settlement price | Draft catalogue/economics | Quotes may show estimated resource units; seller pricing, platform share and settlement remain disabled until separate approval. |
