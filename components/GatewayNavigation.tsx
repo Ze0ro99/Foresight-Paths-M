@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  AppWindow,
   BarChart3,
   Bot,
   ChevronDown,
   Coins,
+  FileCode2,
   Gift,
   Globe2,
   Layers3,
@@ -63,8 +65,8 @@ const GROUPS: GatewayGroup[] = [
     items: [
       { id: 'command-center', href: '/portals/command-center', icon: Workflow, label: { en: 'Command center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' } },
       { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi network observatory', ar: 'مرصد شبكة Pi', fr: 'Observatoire du réseau Pi', id: 'Observatorium jaringan Pi', vi: 'Đài quan sát mạng Pi' } },
-      { id: 'service-status', href: '/portals/service-status', icon: Layers3, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
-      { id: 'portal-network', href: '/portals', icon: Layers3, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
+      { id: 'service-status', href: '/portals/service-status', icon: PanelTop, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
+      { id: 'portal-network', href: '/portals', icon: AppWindow, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
     ],
   },
   {
@@ -73,7 +75,7 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Economy', ar: 'الاقتصاد', fr: 'Économie', id: 'Ekonomi', vi: 'Kinh tế' },
     items: [
       { id: 'agent-marketplace', href: '/portals/agent-marketplace', icon: Bot, label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân' } },
-      { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: Workflow, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
+      { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: FileCode2, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
       { id: 'wallet', href: '/portals/wallet', icon: Wallet, label: { en: 'Foresight wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' } },
       { id: 'referral-rewards', href: '/portals/referral-rewards', icon: Gift, label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' } },
     ],
@@ -90,11 +92,30 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const pathname = usePathname();
   const [activeHash, setActiveHash] = useState('global-intelligence');
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const navigationRef = useRef<HTMLElement | null>(null);
   const chrome = PORTAL_CHROME[locale];
 
   useEffect(() => {
     setOpenGroup(null);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!openGroup) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) {
+        setOpenGroup(null);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenGroup(null);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [openGroup]);
 
   useEffect(() => {
     if (pathname !== '/') return;
@@ -131,6 +152,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
 
   return (
     <nav
+      ref={navigationRef}
       aria-label={chrome.navigationLabel}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
