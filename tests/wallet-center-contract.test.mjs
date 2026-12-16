@@ -60,7 +60,7 @@ test('Pi public wallet address is opt-in, session-only, and never triggers trans
   assert.match(sdk, /wallet_address\?: string/);
 });
 test('wallet balances can be hidden and revealed without persisting a visibility preference', () => {
-  assert.match(view, /const [showBalances, setShowBalances] = useState(false)/);
+  assert.ok(view.includes('const [showBalances, setShowBalances] = useState(false)'));
   assert.match(view, /copy\.hideBalances/);
   assert.match(view, /copy\.showBalances/);
   assert.match(view, /showBalances \? value : '••••••'/);
@@ -83,8 +83,8 @@ test('Pi public address is masked by default and offers explicit show, hide, and
 
 
 test('privacy mode masks wallet balances, ledger deltas, and completed payment receipt amounts by default', () => {
-  assert.match(view, /const \\[showBalances, setShowBalances\\] = useState\\(false\\)/);
-  assert.match(view, /showBalances \\? change\\.value : '••••••'/);
-  assert.match(view, /showBalances \\? \\(payment\\.amountPi \\?\\? '—'\\) \\+ ' Pi' : '••••••'/);
-  assert.match(view, /showBalances \\? value : '••••••'/);
+  assert.ok(view.includes('const [showBalances, setShowBalances] = useState(false)'));
+  assert.ok(view.includes("showBalances ? change.value : '••••••'"));
+  assert.ok(view.includes("{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}"));
+  assert.ok(view.includes("{showBalances ? value : '••••••'}"));
 });
