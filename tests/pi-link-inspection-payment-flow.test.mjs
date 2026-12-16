@@ -91,8 +91,9 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   const reservationFunctionDefinitions = migration.match(/create or replace function public\.reserve_pi_service_usage_credit/g) || [];
   assert.equal(reservationFunctionDefinitions.length, 2, 'the additive reservation migration is followed by one corrective redefinition');
   const finalReservationFix = read('supabase/migrations/20261216153000_fix_pi_service_usage_credit_reservations.sql');
-  assert.match(finalReservationFix, /reservation_request_id is distinct from p_request_id/);
-  assert.match(finalReservationFix, /'reservation_lost'/);
+  assert.match(finalReservationFix, /drop constraint if exists pi_service_payment_intents_reservation_shape_check/);
+  assert.match(finalReservationFix, /v_existing\.consumed_request_id = p_request_id/);
+  assert.match(finalReservationFix, /return jsonb_build_object\('ok', false, 'status', 'already_consumed', 'idempotent', true\)/);
   assert.doesNotMatch(migration, /pg_get_function_identity_arguments/);
   assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
   assert.ok(migration.includes("return jsonb_build_object('ok', false, 'status', 'already_consumed', 'idempotent', false)"));
