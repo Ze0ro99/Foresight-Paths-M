@@ -18,7 +18,7 @@ Prices are stored and checked as integer stroops at the server boundary. Pi uses
 4. The Pi SDK creates a U2A payment for exactly \`0.00003\` Pi with the fixed memo and product metadata.
 5. The platform server independently fetches the Pi payment DTO and verifies the Pioneer UID, U2A direction, selected network (`Pi Network` for Mainnet or `Pi Testnet` for Testnet), amount (300 stroops), memo, product metadata, cancellation state and app receiving wallet. It then performs server-side approval.
 6. On the SDK completion callback, the server calls Pi's completion endpoint, reads the payment back and verifies \`developer_completed\`, \`transaction_verified\`, \`transaction.verified\`, txid and recipient before issuing a one-use service credit.
-7. \`/api/links/analyze\` requires the verified payment reference and atomically consumes that credit before the bounded public-site request begins. Replaying the same payment cannot run another inspection.
+7. \`/api/links/analyze\` requires the verified payment reference and atomically reserves the one-use credit for the exact request UUID and target fingerprint before the bounded public-site request. On a successful report, the reservation is finalized as consumed. If inspection fails, the server releases the reservation; a short-lived reservation prevents concurrent requests from scanning different targets with the same payment. Abandoned reservations expire after 45 seconds.
 
 The Pi API key and Supabase privileged key remain server-side only. No browser state, client-supplied price, PFO balance, payment modal close event or \`developer_approved\` status alone can grant a scan.
 
@@ -28,7 +28,7 @@ The Pi API key and Supabase privileged key remain server-side only. No browser s
 - The table has RLS enabled and no Pioneer-facing policies. Client roles have no table access; the server role reads it and calls service-role-only RPCs.
 - Existing \`pi_subscription_payment_intents\`, \`pi_subscription_payments\`, \`pi_subscription_entitlements\`, receipts, gifts and expiry dates are not modified.
 - A Link Sentinel purchase never grants or extends Premium and never writes PFO/PFOs points.
-- Completed but unused payments remain available to the same verified Pioneer after interrupted checkout. A retry is idempotent only when both the request UUID and target SHA-256 fingerprint match the first successful redemption; a different request or target is rejected.
+- Completed but unused payments remain available to the same verified Pioneer after interrupted checkout. The ledger serializes each scan with a short reservation bound to both the request UUID and target SHA-256 fingerprint. Successful scans finalize the reservation; failed scans release it. If a process disappears before release, the reservation expires after 45 seconds. A different target cannot run concurrently against the same paid credit.
 - Payment attempts are not refunded automatically if the target becomes unavailable after a completed payment. The UI must describe the service as a per-use inspection attempt rather than a guaranteed reachability or security verdict.
 
 ## Release gates
@@ -38,7 +38,7 @@ The feature is fail-closed. \`PI_LINK_INSPECTION_PAYMENTS_ENABLED\` must remain 
 - The network-aware ledger migration has been applied to the isolated `foresight-paths-dev` Supabase project for database integration testing. Keep this project separate from Mainnet and do not treat schema installation alone as proof of a successful Pi Testnet wallet payment.
 - **Testnet adapter status:** network selection and credential isolation are implemented and unit-tested. The branch resolves a separate `Pi Testnet` runtime using Testnet-prefixed API, wallet, and Supabase credentials; it requires an independently registered Testnet app, matching client/server metadata app key, explicit Testnet enablement gates, and exact `network = Pi Testnet` verification before and after completion. It never falls back to Mainnet credentials when `PI_NETWORK=Pi Testnet`. The database schema is installed in `foresight-paths-dev` only; real Pi Testnet app registration, payment acceptance/read-back, and end-to-end SDK testing remain outstanding. No Testnet payment records or credentials were added to this repository.
 - Verify the exact 300-stroop amount is accepted in the Testnet Pi Wallet and the payment DTO reports the expected network, owner, direction, amount, memo, metadata and recipient.
-- Test approval retry, completion retry, cancelled payment, wrong amount, wrong wallet, wrong Pi UID, Mainnet/Testnet mismatch, duplicate txid, concurrent use and replay of a consumed payment.
+- Test approval retry, completion retry, cancelled payment, wrong amount, wrong wallet, wrong Pi UID, Mainnet/Testnet mismatch, duplicate txid, concurrent use, reservation expiry/release and replay of a consumed payment.
 - Confirm the Testnet scan starts only after completion, and that existing Premium entitlement/receipt paths remain unchanged.
 - After successful Testnet wallet acceptance, apply this same additive migration separately to the Mainnet Supabase project and review its check constraints/RLS grants; never copy Testnet payment rows into Mainnet.
 - Perform a read-only Mainnet readiness check, then explicitly enable \`PI_LINK_INSPECTION_PAYMENTS_ENABLED=true\` for the Mainnet deployment.
@@ -51,7 +51,7 @@ No Mainnet payment flag, Pi app registration, wallet, service-role key, existing
 - \`POST /api/pi/services/link-inspection/approve\`: verify exact payment DTO and approve U2A.
 - \`POST /api/pi/services/link-inspection/complete\`: complete and read back Pi payment, then create the service credit.
 - \`GET /api/pi/services/link-inspection/credits\`: list only the authenticated Pioneer’s completed, unconsumed Link Sentinel credits.
-- \`POST /api/links/analyze\`: requires \`url\`, \`paymentId\` and a UUID \`requestId\`; consumes one credit before the target request.
+- \`POST /api/links/analyze\`: requires \`url\`, \`paymentId\` and a UUID \`requestId\`; reserves the credit before target inspection and finalizes it only after a successful report.
 
 
 ## Testnet runtime isolation
