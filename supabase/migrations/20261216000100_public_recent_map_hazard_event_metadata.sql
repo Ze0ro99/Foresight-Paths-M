@@ -61,4 +61,4 @@ as $function$
 $function$;
 
 revoke all on function public.get_recent_public_map_hazards() from public;
-grant execute on function public.get_recent_public_map_hazards() to anon, authenticated;
+grant execute on function public.get_recent_public_map_hazards() to anon, authenticated, service_role;
