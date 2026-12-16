@@ -97,11 +97,16 @@ test('reads an approved one-time service payment only for its owner and exact pr
         payment_metadata: { ...PI_LINK_INSPECTION.metadata },
         status: 'approved',
         txid: null,
+        consumed_at: '2026-12-16T12:00:00Z',
+        consumed_request_id: '123e4567-e89b-42d3-a456-426614174000',
+        consumed_target_sha256: 'c'.repeat(64),
       }]), { status: 200 });
     },
   });
   assert.equal(intent.status, 'approved');
   assert.equal(intent.amountStroops, 300);
+  assert.equal(intent.consumedRequestId, '123e4567-e89b-42d3-a456-426614174000');
+  assert.equal(intent.consumedTargetSha256, 'c'.repeat(64));
   assert.match(requestedUrl, /pi_service_payment_intents/);
   assert.match(requestedUrl, /owner_pi_uid=eq\.pi-user-link-123/);
   assert.match(requestedUrl, /service_key=eq\.link-inspection/);
