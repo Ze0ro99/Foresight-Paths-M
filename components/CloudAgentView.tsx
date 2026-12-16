@@ -318,7 +318,9 @@ export default function CloudAgentView({
   }, [piSessionStatus]);
 
   useEffect(() => {
-    const clearPrivateState = () => {
+    const clearPrivateState = (event: Event) => {
+      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
+      if (authenticated !== false) return;
       setTemplates([]);
       setAgents([]);
       setRecentRuns([]);
