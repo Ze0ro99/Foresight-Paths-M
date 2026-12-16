@@ -5,6 +5,7 @@ import { Plus, Globe2, Languages, CircleHelp, Crown } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { LOCALE_OPTIONS, UI_COPY } from '@/lib/i18n';
 import DataExportMenu from './DataExportMenu';
+import PiAppStudioSignIn from './PiAppStudioSignIn';
 
 interface TopNavProps {
   locale: AppLocale;
@@ -39,7 +40,9 @@ export default function TopNav({
           <span className="truncate">{copy.brandTitle}</span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-2.5">
+          <PiAppStudioSignIn locale={locale} compact />
+
           <div className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[#312E81] bg-[#0C0D16] px-1.5 py-1 transition-colors hover:border-[#9333EA]">
             <Languages className="h-3.5 w-3.5 shrink-0 text-[#C084FC]" aria-hidden="true" />
             <label htmlFor="app-locale-select" className="sr-only">
