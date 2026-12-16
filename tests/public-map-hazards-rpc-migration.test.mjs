@@ -24,3 +24,31 @@ test('public map RPC exposes only bounded source-attributed hazard fields', () =
   assert.doesNotMatch(sql, /\b(drop|truncate|delete)\s+(table|from)\b/i);
   assert.doesNotMatch(sql, /wallet|payment|ledger|user_email|email_address/i);
 });
+
+
+
+test('current public map RPC exposes only bounded GDACS event identifiers for permalink resolution', async () => {
+  const migration = await readFile(
+    new URL('../supabase/migrations/20261216000100_public_recent_map_hazard_event_metadata.sql', import.meta.url),
+    'utf8',
+  );
+  const sql = migration.toLowerCase();
+  assert.ok(sql.includes('drop function if exists public.get_recent_public_map_hazards()'));
+  assert.ok(sql.includes("h.properties ->> 'event_id'"));
+  assert.ok(sql.includes("h.properties ->> 'episode_id'"));
+  assert.ok(sql.includes("h.properties ->> 'event_type'"));
+  assert.ok(sql.includes('security invoker'));
+  assert.ok(sql.includes("interval '6 hours'"));
+  assert.ok(sql.includes('limit 50'));
+  assert.ok(sql.includes('revoke all on function'));
+  assert.ok(sql.includes('grant execute on function public.get_recent_public_map_hazards() to anon, authenticated, service_role'));
+  assert.ok(sql.includes("notify pgrst, 'reload schema'"));
+  assert.ok(!sql.includes('security definer'));
+  assert.ok(!sql.includes('wallet'));
+  assert.ok(!sql.includes('payment'));
+  assert.ok(!sql.includes('ledger'));
+  assert.ok(!sql.includes('user_email'));
+  assert.ok(!sql.includes('drop table'));
+  assert.ok(!sql.includes('truncate table'));
+  assert.ok(!sql.includes('delete from'));
+});
