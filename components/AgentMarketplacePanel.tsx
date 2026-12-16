@@ -276,8 +276,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+  const refreshRef = useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; });
   useEffect(() => {
-    if (piSessionStatus === 'authenticated') void refresh();
+    if (piSessionStatus === 'authenticated') void refreshRef.current();
   }, [piSessionStatus]);
 
   async function createAgent(event: FormEvent<HTMLFormElement>) {
