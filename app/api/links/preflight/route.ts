@@ -56,8 +56,8 @@ async function consumePreflightSlot(uid: string, env: NodeJS.ProcessEnv) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi before validating an inspection target.' }, 401);
+  const identity = await getPiRequestIdentity(request);
+  if (!identity) return reply({ ok: false, error: 'Sign in with Pi before validating an inspection target.' }, 401);
   const parsed = await readBoundedJsonObject(request, 4096);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
   const url = typeof parsed.value.url === 'string' ? parsed.value.url.trim() : '';
