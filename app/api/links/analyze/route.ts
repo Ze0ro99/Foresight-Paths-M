@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
-import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig } from '@/lib/pi-service-payments.mjs';
+import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent } from '@/lib/pi-service-payments.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 
 export const runtime='nodejs';
@@ -63,11 +63,21 @@ export async function POST(request:NextRequest){
   const runtimeConfig=getLinkInspectionRuntimeConfig();
   const uid=await verifyPioneer(token);
   if(!uid)return jsonError('Pi could not verify this session. Sign in again and retry.',401);
+  const targetHash=createHash('sha256').update(body.url.trim()).digest('hex');
+  let intent;
+  try{
+    intent=await readPiServicePaymentIntent({uid,paymentId,env:runtimeConfig.env,product:runtimeConfig.product});
+  }catch{
+    return jsonError('The private Link Sentinel credit ledger is unavailable. No target was inspected.',503);
+  }
+  if(!intent||intent.status!=='completed')return jsonError('A completed Link Sentinel payment credit is required before inspecting a target.',402);
+  if(intent.consumedAt&&(intent.consumedRequestId!==requestId||intent.consumedTargetSha256!==targetHash)){
+    return jsonError('This Pi payment has already been used for a different inspection request or target.',409);
+  }
+
   const slot=await consumeInspectionSlot(uid,runtimeConfig.env);
   if(!slot)return jsonError('The secure inspection quota service is unavailable. No target request was made.',503);
   if(!slot.allowed)return jsonError('Inspection limit reached. Please retry after the indicated interval.',429,{'Retry-After':String(slot.retryAfterSeconds)});
-
-  const targetHash=createHash('sha256').update(body.url.trim()).digest('hex');
   let report;
   try{
     // Inspect before consuming the paid credit. Failed/unsafe/timed-out scans must
