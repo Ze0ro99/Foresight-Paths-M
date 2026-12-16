@@ -24,3 +24,23 @@ test('public map RPC exposes only bounded source-attributed hazard fields', () =
   assert.doesNotMatch(sql, /\b(drop|truncate|delete)\s+(table|from)\b/i);
   assert.doesNotMatch(sql, /wallet|payment|ledger|user_email|email_address/i);
 });
+
+
+test('current public map RPC exposes only the event metadata needed for record permalinks', async () => {
+  const migration = await readFile(
+    new URL('../supabase/migrations/20261216000100_public_recent_map_hazard_event_metadata.sql', import.meta.url),
+    'utf8',
+  );
+  const sql = migration.replace(/^\\s*--.*$/gm, '');
+  assert.match(sql, /drop function if exists public\\.get_recent_public_map_hazards\\(\\)/i);
+  assert.match(sql, /h\\.properties\\s*->>\\s*'event_id'/i);
+  assert.match(sql, /h\\.properties\\s*->>\\s*'episode_id'/i);
+  assert.match(sql, /h\\.properties\\s*->>\\s*'event_type'/i);
+  assert.match(sql, /security\\s+invoker/i);
+  assert.match(sql, /h\\.observed_at\\s*>=\\s*now\\(\\)\\s*-\\s*interval\\s+'6 hours'/i);
+  assert.match(sql, /limit\\s+50/i);
+  assert.match(sql, /revoke\\s+all\\s+on\\s+function/i);
+  assert.match(sql, /grant\\s+execute\\s+on\\s+function.*to\\s+anon,\\s*authenticated/i);
+  assert.doesNotMatch(sql, /security\\s+definer|wallet|payment|ledger|user_email|email_address/i);
+  assert.doesNotMatch(sql, /\\b(drop|truncate|delete)\\s+(table|from)\\b/i);
+});

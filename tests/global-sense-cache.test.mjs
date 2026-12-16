@@ -22,7 +22,7 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
       location_label: 'Example region',
       occurred_at: '2026-12-07T01:40:00.000Z',
       observed_at: '2026-12-07T01:50:00.000Z',
-      source_url: 'https://earthquake.usgs.gov/earthquakes/eventpage/usgs-123',
+      source_url: 'https://earthquake.usgs.gov/',
       source_key: 'usgs-earthquakes',
     },
     {
@@ -36,7 +36,10 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
       location_label: 'Central America',
       occurred_at: '2026-04-21T00:00:00.000Z',
       observed_at: '2026-12-07T01:48:00.000Z',
-      source_url: 'https://www.gdacs.org/report.aspx?eventid=1027449&episodeid=16&eventtype=DR',
+      source_url: 'https://www.gdacs.org/feed_reference.aspx',
+      provider_event_id: '1027449',
+      provider_episode_id: '16',
+      provider_event_type: 'DR',
       source_key: 'gdacs-global-disasters',
     },
     {
@@ -49,7 +52,7 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
       location_label: 'Wildfire event geometry',
       occurred_at: '2026-12-07T01:20:00.000Z',
       observed_at: '2026-12-07T01:45:00.000Z',
-      source_url: 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_456',
+      source_url: 'https://eonet.gsfc.nasa.gov/',
       source_key: 'nasa-eonet',
     },
     {
@@ -80,6 +83,9 @@ test('reads only recent source-attributed USGS, NASA EONET and GDACS cache rows 
   assert.equal(result[1].magnitude, null);
   assert.equal(result[1].hazardType, 'drought');
   assert.equal(result[1].severityLabel, 'GDACS ORANGE alert');
+  assert.equal(result[0].sourceUrl, 'https://earthquake.usgs.gov/earthquakes/eventpage/usgs-123');
+  assert.equal(result[1].sourceUrl, 'https://www.gdacs.org/report.aspx?eventid=1027449&episodeid=16&eventtype=DR');
+  assert.equal(result[2].sourceUrl, 'https://eonet.gsfc.nasa.gov/api/v3/events/EONET_456');
   assert.equal(captured.options.method, 'POST');
   assert.equal(captured.options.body, '{}');
   assert.match(captured.options.headers['Content-Type'], /application\/json/);
@@ -165,4 +171,26 @@ test('global-sense route awaits cache results and never re-ingests cached observ
   assert.match(route, /cachedGdacsCount/);
   assert.match(route, /cached_from_hazard_refresh/);
   assert.match(route, /oldestObservedAtUtc/);
+});
+
+
+test('GDACS cache retains a generic official link when event metadata is unavailable rather than inventing an event type', async () => {
+  const [row] = await fetchCachedHazards({
+    baseUrl: 'https://example-project.supabase.co',
+    headers,
+    now,
+    fetchImpl: async () => response([{
+      external_id: 'gdacs-unknown',
+      title: 'GDACS event without structured event metadata',
+      latitude: 20,
+      longitude: 40,
+      occurred_at: '2026-12-07T01:00:00.000Z',
+      observed_at: '2026-12-07T01:50:00.000Z',
+      source_url: 'https://www.gdacs.org/feed_reference.aspx',
+      source_key: 'gdacs-global-disasters',
+    }]),
+  });
+  assert.equal(row.sourceUrl, 'https://www.gdacs.org/feed_reference.aspx');
+  assert.equal(row.providerEventId, '');
+  assert.equal(row.providerEventType, '');
 });
