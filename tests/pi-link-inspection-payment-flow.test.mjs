@@ -31,9 +31,10 @@ test('target validation happens before Pi checkout and makes no HTTP request to 
 
 test('scan endpoint inspects successfully before consuming the paid credit', () => {
   const route = read('app/api/links/analyze/route.ts');
-  const inspect = route.indexOf('inspectPublicUrl(body.url');
-  const consume = route.indexOf('consumePiServiceUsageCredit');
-  assert.ok(inspect >= 0 && consume > inspect);
+  const inspect = route.indexOf('await inspectPublicUrl(body.url');
+  const consume = route.indexOf('await consumePiServiceUsageCredit(');
+  // Match the awaited call sites, not the import declaration at the top of the module.
+  assert.ok(inspect >= 0 && consume > inspect, 'successful inspection must precede paid-credit consumption');
   assert.match(route, /paymentId/);
   assert.match(route, /requestId/);
   assert.match(route, /Failed\/unsafe\/timed-out scans must/);
