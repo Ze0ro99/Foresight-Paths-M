@@ -2,7 +2,7 @@ name: Foresight Paths Mainnet CI (bounded GDELT budget)
 
 on:
   pull_request:
-    branches: [main, feat/complete-portal-localization-and-service-health, 'fix/news-*']
+    branches: [main, feat/complete-portal-localization-and-service-health, 'fix/news-*', feat/map-live-feed-age-20261216']
   push:
     branches:
       - main
@@ -11,6 +11,7 @@ on:
       - fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211
       - 'portal/**'
       - 'fix/news-*'
+      - feat/map-live-feed-age-20261216
   workflow_dispatch:
 
 permissions:

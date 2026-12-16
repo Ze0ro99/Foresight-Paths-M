@@ -264,6 +264,16 @@ test('normalizes current GDACS GeoJSON events and preserves provider alert categ
   assert.equal(event.country, 'Jordan');
   assert.equal(event.iso3, 'JOR');
   assert.equal(event.occurredAt, '2026-11-29T08:00:00.000Z');
+  assert.equal(event.observedAt, '2026-12-03T07:00:00.000Z');
+  assert.equal(event.sourceUpdatedAt, '2026-12-03T06:00:00.000Z');
+});
+
+test('GDACS records missing provider modification time keep the platform snapshot time and report no provider update', () => {
+  const [event] = normalizeGdacsFeatures([
+    gdacsFeature({ properties: { datemodified: null } }),
+  ], Date.parse('2026-12-03T07:00:00Z'));
+  assert.equal(event.observedAt, '2026-12-03T07:00:00.000Z');
+  assert.equal(event.sourceUpdatedAt, null);
 });
 
 test('rejects GDACS non-current, expired, malformed and non-point features without coordinates', () => {
@@ -357,7 +367,8 @@ test('retains current instantaneous GDACS earthquakes when provider todate equal
   assert.equal(event.lat, -35.7254);
   assert.equal(event.lng, -102.7044);
   assert.equal(event.occurredAt, '2026-12-03T02:57:05.000Z');
-  assert.equal(event.observedAt, '2026-12-03T05:02:10.000Z');
+  assert.equal(event.observedAt, '2026-12-03T05:39:38.000Z');
+  assert.equal(event.sourceUpdatedAt, '2026-12-03T05:02:10.000Z');
   assert.equal(event.endAt, '2026-12-03T02:57:05.000Z');
   assert.equal(event.url, 'https://www.gdacs.org/report.aspx?eventid=1580692&episodeid=1750363&eventtype=EQ');
 });
