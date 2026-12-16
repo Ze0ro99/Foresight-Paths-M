@@ -1,6 +1,13 @@
 name: Sync nine specialist portal source snapshots
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/portal-source-sync.yml'
+      - 'scripts/sync-portal-sources.mjs'
+      - 'config/portal-repositories.json'
+      - 'tests/portal-source-sync.test.mjs'
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
