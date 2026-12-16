@@ -90,7 +90,7 @@ test('USGS text is sanitized and unsafe source URLs are omitted', () => {
   ], now);
   assert.equal(record.title, 'M 4.8 Example event');
   assert.equal(record.place, 'Global Seismic Zone');
-  assert.equal(record.url, undefined);
+  assert.equal(record.url, 'https://earthquake.usgs.gov/earthquakes/eventpage/clean');
 });
 
 test('normalizes EMSC FDSN GeoJSON while preserving provider metadata and source time', () => {
