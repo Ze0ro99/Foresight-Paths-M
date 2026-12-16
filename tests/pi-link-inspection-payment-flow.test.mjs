@@ -29,13 +29,14 @@ test('target validation happens before Pi checkout and makes no HTTP request to 
   assert.match(inspector, /httpRequestMade: false/);
 });
 
-test('scan endpoint requires and consumes one owner-scoped completed credit before target inspection', () => {
+test('scan endpoint inspects successfully before consuming the paid credit', () => {
   const route = read('app/api/links/analyze/route.ts');
-  const consume = route.indexOf('consumePiServiceUsageCredit');
   const inspect = route.indexOf('inspectPublicUrl(body.url');
-  assert.ok(consume >= 0 && inspect > consume);
+  const consume = route.indexOf('consumePiServiceUsageCredit');
+  assert.ok(inspect >= 0 && consume > inspect);
   assert.match(route, /paymentId/);
   assert.match(route, /requestId/);
+  assert.match(route, /Failed\/unsafe\/timed-out scans must/);
   assert.doesNotMatch(route, /isLinkInspectionPaymentEnabled/);
 });
 
