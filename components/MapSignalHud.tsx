@@ -38,6 +38,7 @@ const COPY: Record<AppLocale, {
   latest: string;
   sourceTime: string;
   recordedByPlatform: string;
+  updatedBySource: string;
   notReported: string;
   sourceLink: string;
   empty: string;
@@ -51,7 +52,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Age unavailable', healthy: 'Healthy', cached: 'Cached',
     partial: 'Partial', unavailable: 'Unavailable', unknown: 'Unknown',
     latest: 'LATEST GEOLOCATED SIGNALS',
-    sourceTime: 'Source timestamp', recordedByPlatform: 'Observed by this platform', notReported: 'Not provided', sourceLink: 'Open source record',
+    sourceTime: 'Source timestamp', recordedByPlatform: 'Observed by this platform', updatedBySource: 'Updated by source', notReported: 'Not provided', sourceLink: 'Open source record',
     empty: 'No geolocated observations in this snapshot.',
     caveat: 'Snapshot indicators only; not complete global coverage or calibrated forecasts.',
   },
@@ -62,7 +63,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'العمر غير متاح', healthy: 'سليم', cached: 'مخزن',
     partial: 'جزئي', unavailable: 'غير متاح', unknown: 'غير معروف',
     latest: 'أحدث الوقائع الجغرافية',
-    sourceTime: 'وقت المصدر', recordedByPlatform: 'وقت رصد المنظومة', notReported: 'غير متوفر', sourceLink: 'فتح سجل المصدر',
+    sourceTime: 'وقت المصدر', recordedByPlatform: 'وقت رصد المنظومة', updatedBySource: 'آخر تحديث لدى المصدر', notReported: 'غير متوفر', sourceLink: 'فتح سجل المصدر',
     empty: 'لا توجد إشارات جغرافية في هذه اللقطة.',
     caveat: 'هذه مؤشرات للبيانات المتاحة فقط؛ ولا تمثل تغطية عالمية كاملة أو تنبؤات معايرة.',
   },
@@ -74,7 +75,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Âge indisponible', healthy: 'Opérationnel', cached: 'En cache',
     partial: 'Partiel', unavailable: 'Indisponible', unknown: 'Inconnu',
     latest: 'DERNIERS SIGNAUX GÉOLOCALISÉS',
-    sourceTime: 'Horodatage source', recordedByPlatform: 'Observé par la plateforme', notReported: 'Non fourni', sourceLink: 'Ouvrir la source',
+    sourceTime: 'Horodatage source', recordedByPlatform: 'Observé par la plateforme', updatedBySource: 'Mis à jour par la source', notReported: 'Non fourni', sourceLink: 'Ouvrir la source',
     empty: 'Aucune observation géolocalisée dans cet instantané.',
     caveat: 'Indicateurs instantanés uniquement ; couverture mondiale non exhaustive et prévisions non calibrées.',
   },
@@ -86,7 +87,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Usia tidak tersedia', healthy: 'Sehat', cached: 'Tersimpan',
     partial: 'Parsial', unavailable: 'Tidak tersedia', unknown: 'Tidak diketahui',
     latest: 'SINYAL GEOLOKASI TERBARU',
-    sourceTime: 'Waktu sumber', recordedByPlatform: 'Diamati oleh platform', notReported: 'Tidak tersedia', sourceLink: 'Buka sumber',
+    sourceTime: 'Waktu sumber', recordedByPlatform: 'Diamati oleh platform', updatedBySource: 'Diperbarui oleh sumber', notReported: 'Tidak tersedia', sourceLink: 'Buka sumber',
     empty: 'Tidak ada observasi geolokasi dalam snapshot ini.',
     caveat: 'Hanya indikator snapshot; bukan cakupan global lengkap atau prakiraan terkalibrasi.',
   },
@@ -98,7 +99,7 @@ const COPY: Record<AppLocale, {
     ageUnavailable: 'Không có thông tin tuổi', healthy: 'Hoạt động', cached: 'Đã lưu đệm',
     partial: 'Một phần', unavailable: 'Không khả dụng', unknown: 'Không xác định',
     latest: 'TÍN HIỆU ĐỊA LÝ MỚI NHẤT',
-    sourceTime: 'Thời điểm từ nguồn', recordedByPlatform: 'Được nền tảng ghi nhận', notReported: 'Không được cung cấp', sourceLink: 'Mở bản ghi nguồn',
+    sourceTime: 'Thời điểm từ nguồn', recordedByPlatform: 'Được nền tảng ghi nhận', updatedBySource: 'Nguồn cập nhật lúc', notReported: 'Không được cung cấp', sourceLink: 'Mở bản ghi nguồn',
     empty: 'Không có quan sát địa lý trong ảnh chụp dữ liệu này.',
     caveat: 'Chỉ là chỉ báo tại thời điểm chụp; không phải độ bao phủ toàn cầu đầy đủ hay dự báo đã hiệu chỉnh.',
   },
@@ -269,6 +270,9 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
                     </span>
                     <span className="mt-0.5 block text-[9px] text-slate-400">
                       {copy.recordedByPlatform}: {timeline.observationTimestamp ? timeLabel(timeline.observationTimestamp, locale) : copy.notReported}
+                    </span>
+                    <span className="mt-0.5 block text-[9px] text-slate-400">
+                      {copy.updatedBySource}: {timeline.providerUpdatedTimestamp ? timeLabel(timeline.providerUpdatedTimestamp, locale) : copy.notReported}
                     </span>
                   </button>
                   {sourceUrl && (

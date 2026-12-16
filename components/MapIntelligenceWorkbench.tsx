@@ -20,7 +20,7 @@ const COPY: Record<AppLocale, {
   eyebrow: string; title: string; subtitle: string; observations: string; forecasts: string; risk: string;
   fresh: string; stale: string; cached: string; unavailable: string; refreshed: string; poll: string;
   feedAge: string; ageUnavailable: string; sourceUnknown: string;
-  sourceTime: string; recordedByPlatform: string; notReported: string;
+  sourceTime: string; recordedByPlatform: string; updatedBySource: string; notReported: string;
   emptySignals: string; emptyForecasts: string; source: string; observed: string; severity: string;
   horizon: string; modelWeight: string; complement: string; disclaimer: string;
   categories: Record<string, string>; sources: Record<string, string>;
@@ -33,7 +33,7 @@ const COPY: Record<AppLocale, {
     fresh: 'Fresh feed response', stale: 'Feed response is stale', cached: 'Cached observation (not live)', unavailable: 'No successful refresh recorded',
     refreshed: 'Last fetch (UTC)', poll: 'Refresh target: 90 seconds · upstream timing varies',
     feedAge: 'Age of source check', ageUnavailable: 'Age unavailable', sourceUnknown: 'Unknown',
-    sourceTime: 'Source timestamp', recordedByPlatform: 'Observed by this platform', notReported: 'Not provided',
+    sourceTime: 'Source timestamp', recordedByPlatform: 'Observed by this platform', updatedBySource: 'Updated by source', notReported: 'Not provided',
     emptySignals: 'No valid geolocated observations are available from the connected feeds.',
     emptyForecasts: 'No scenario branches are available for the current source set.',
     source: 'Source', observed: 'Observed', severity: 'Source severity',
@@ -52,7 +52,7 @@ const COPY: Record<AppLocale, {
     fresh: 'استجابة المصادر حديثة', stale: 'استجابة المصادر قديمة', cached: 'بيانات مخزنة (ليست مباشرة)', unavailable: 'لا يوجد تحديث ناجح مسجل',
     refreshed: 'آخر جلب (UTC)', poll: 'التحديث المستهدف: 90 ثانية · توقيت المصادر يختلف',
     feedAge: 'عمر آخر فحص للمصادر', ageUnavailable: 'العمر غير متاح', sourceUnknown: 'غير معروف',
-    sourceTime: 'وقت المصدر', recordedByPlatform: 'وقت رصد المنظومة', notReported: 'غير متوفر',
+    sourceTime: 'وقت المصدر', recordedByPlatform: 'وقت رصد المنظومة', updatedBySource: 'آخر تحديث لدى المصدر', notReported: 'غير متوفر',
     emptySignals: 'لا توجد حاليًا ملاحظات جغرافية صالحة من المصادر المتصلة.',
     emptyForecasts: 'لا توجد فروع سيناريوهات لمجموعة المصادر الحالية.',
     source: 'المصدر', observed: 'وقت الرصد', severity: 'شدة المصدر',
@@ -71,7 +71,7 @@ const COPY: Record<AppLocale, {
     fresh: 'Flux récent', stale: 'Flux obsolète', cached: 'Observation en cache (non directe)', unavailable: 'Aucune actualisation réussie',
     refreshed: 'Dernière lecture (UTC)', poll: 'Actualisation cible : 90 s · délais amont variables',
     feedAge: 'Âge du dernier contrôle des sources', ageUnavailable: 'Âge indisponible', sourceUnknown: 'Inconnu',
-    sourceTime: 'Horodatage source', recordedByPlatform: 'Observé par la plateforme', notReported: 'Non fourni',
+    sourceTime: 'Horodatage source', recordedByPlatform: 'Observé par la plateforme', updatedBySource: 'Mis à jour par la source', notReported: 'Non fourni',
     emptySignals: 'Aucune observation géolocalisée valide provenant des flux connectés.',
     emptyForecasts: 'Aucun scénario disponible pour les sources actuelles.',
     source: 'Source', observed: 'Observé', severity: 'Gravité source',
@@ -90,7 +90,7 @@ const COPY: Record<AppLocale, {
     fresh: 'Umpan terbaru', stale: 'Umpan kedaluwarsa', cached: 'Observasi cache (bukan langsung)', unavailable: 'Belum ada pembaruan berhasil',
     refreshed: 'Pengambilan terakhir (UTC)', poll: 'Target pembaruan: 90 detik · waktu sumber bervariasi',
     feedAge: 'Usia pemeriksaan sumber', ageUnavailable: 'Usia tidak tersedia', sourceUnknown: 'Tidak diketahui',
-    sourceTime: 'Waktu sumber', recordedByPlatform: 'Diamati oleh platform', notReported: 'Tidak tersedia',
+    sourceTime: 'Waktu sumber', recordedByPlatform: 'Diamati oleh platform', updatedBySource: 'Diperbarui oleh sumber', notReported: 'Tidak tersedia',
     emptySignals: 'Tidak ada observasi berkoordinat valid dari umpan yang terhubung.',
     emptyForecasts: 'Tidak ada cabang skenario untuk kumpulan sumber saat ini.',
     source: 'Sumber', observed: 'Diamati', severity: 'Tingkat sumber',
@@ -109,7 +109,7 @@ const COPY: Record<AppLocale, {
     fresh: 'Nguồn dữ liệu mới', stale: 'Nguồn dữ liệu đã cũ', cached: 'Quan sát đã lưu đệm (không trực tiếp)', unavailable: 'Chưa ghi nhận lần cập nhật thành công',
     refreshed: 'Lần lấy dữ liệu cuối (UTC)', poll: 'Mục tiêu làm mới: 90 giây · thời gian nguồn thay đổi',
     feedAge: 'Thời gian từ lần kiểm tra nguồn', ageUnavailable: 'Không có thông tin tuổi', sourceUnknown: 'Không xác định',
-    sourceTime: 'Thời điểm từ nguồn', recordedByPlatform: 'Được nền tảng ghi nhận', notReported: 'Không được cung cấp',
+    sourceTime: 'Thời điểm từ nguồn', recordedByPlatform: 'Được nền tảng ghi nhận', updatedBySource: 'Nguồn cập nhật lúc', notReported: 'Không được cung cấp',
     emptySignals: 'Không có quan sát địa lý hợp lệ từ các nguồn đã kết nối.',
     emptyForecasts: 'Không có nhánh kịch bản cho tập nguồn hiện tại.',
     source: 'Nguồn', observed: 'Thời điểm quan sát', severity: 'Mức độ từ nguồn',
@@ -250,6 +250,7 @@ export default function MapIntelligenceWorkbench({
                   <div className="mt-2 space-y-1 text-[10px] text-slate-400">
                     <p>{signal.locationName} · {copy.severity}: {signal.severityLabel || '—'}</p>
                     <p>{copy.recordedByPlatform}: {signal.observationTimestamp ? dateLabel(signal.observationTimestamp, locale) : copy.notReported}</p>
+                    <p>{copy.updatedBySource}: {signal.providerUpdatedTimestamp ? dateLabel(signal.providerUpdatedTimestamp, locale) : copy.notReported}</p>
                   </div>
                 </button>
               ))}

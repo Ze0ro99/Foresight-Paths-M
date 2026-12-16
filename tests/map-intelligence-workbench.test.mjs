@@ -114,6 +114,7 @@ import { readFileSync } from 'node:fs';
 const workspaceSource = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 const componentSource = readFileSync(new URL('../components/MapIntelligenceWorkbench.tsx', import.meta.url), 'utf8');
 const hudSource = readFileSync(new URL('../components/MapSignalHud.tsx', import.meta.url), 'utf8');
+const globalSenseRouteSource = readFileSync(new URL('../app/api/global-sense/route.ts', import.meta.url), 'utf8');
 
 test('map intelligence desk is mounted with the same live signals and forecasts as the map', () => {
   assert.match(workspaceSource, /<MapIntelligenceWorkbench/);
@@ -210,8 +211,43 @@ test('signal timeline keeps provider/event time distinct from platform observati
   assert.deepEqual(timeline, {
     sourceTimestamp: '2026-12-14T09:00:00.000Z',
     observationTimestamp: '2026-12-14T09:15:00.000Z',
+    providerUpdatedTimestamp: null,
     sortTimestamp: '2026-12-14T09:15:00.000Z',
   });
+});
+
+test('GDACS timeline keeps source event, provider modification and platform capture clocks separate', () => {
+  const timeline = getMapSignalTimeline(signal({
+    occurredAtIso: '2026-12-14T08:00:00.000Z',
+    publishedAtIso: '2026-12-14T08:01:00.000Z',
+    observedAtIso: '2026-12-14T10:00:00.000Z',
+    providerUpdatedAtIso: '2026-12-14T09:30:00.000Z',
+  }));
+  assert.deepEqual(timeline, {
+    sourceTimestamp: '2026-12-14T08:00:00.000Z',
+    observationTimestamp: '2026-12-14T10:00:00.000Z',
+    providerUpdatedTimestamp: '2026-12-14T09:30:00.000Z',
+    sortTimestamp: '2026-12-14T10:00:00.000Z',
+  });
+});
+
+test('provider update time ranks below platform observation time but above event time fallback', () => {
+  const platformObserved = signal({
+    observedAtIso: '2026-12-14T08:10:00.000Z',
+    providerUpdatedAtIso: undefined,
+  });
+  const providerUpdated = signal({
+    occurredAtIso: '2026-12-14T08:01:00.000Z',
+    observedAtIso: undefined,
+    providerUpdatedAtIso: '2026-12-14T08:09:00.000Z',
+  });
+  const sourceOnly = signal({
+    occurredAtIso: '2026-12-14T08:15:00.000Z',
+    observedAtIso: undefined,
+    providerUpdatedAtIso: undefined,
+  });
+  assert.ok(compareMapSignalRecency(platformObserved, providerUpdated) < 0);
+  assert.ok(compareMapSignalRecency(providerUpdated, sourceOnly) < 0);
 });
 
 test('missing or invalid platform observation time is not replaced with the source timestamp', () => {
@@ -222,6 +258,7 @@ test('missing or invalid platform observation time is not replaced with the sour
 
   const invalidObservation = getMapSignalTimeline(signal({ observedAtIso: 'not-a-date' }));
   assert.equal(invalidObservation.observationTimestamp, null);
+  assert.equal(invalidObservation.providerUpdatedTimestamp, null);
   assert.equal(invalidObservation.sortTimestamp, '2026-12-14T09:00:00.000Z');
 });
 
@@ -246,11 +283,11 @@ test('map snapshot preserves distinct source and observation timestamps while so
 
 test('map UI keeps source and platform observation timestamps separate and links only validated HTTP sources', () => {
   for (const text of [
-    'وقت المصدر', 'وقت رصد المنظومة',
-    'Source timestamp', 'Observed by this platform',
-    'Horodatage source', 'Observé par la plateforme',
-    'Waktu sumber', 'Diamati oleh platform',
-    'Thời điểm từ nguồn', 'Được nền tảng ghi nhận',
+    'وقت المصدر', 'وقت رصد المنظومة', 'آخر تحديث لدى المصدر',
+    'Source timestamp', 'Observed by this platform', 'Updated by source',
+    'Horodatage source', 'Observé par la plateforme', 'Mis à jour par la source',
+    'Waktu sumber', 'Diamati oleh platform', 'Diperbarui oleh sumber',
+    'Thời điểm từ nguồn', 'Được nền tảng ghi nhận', 'Nguồn cập nhật lúc',
   ]) {
     assert.ok(hudSource.includes(text) || componentSource.includes(text), 'missing source-time label: ' + text);
   }
@@ -260,7 +297,12 @@ test('map UI keeps source and platform observation timestamps separate and links
   assert.match(hudSource, /rel="noopener noreferrer"/);
   assert.match(hudSource, /timeline\.sourceTimestamp/);
   assert.match(hudSource, /timeline\.observationTimestamp/);
+  assert.match(hudSource, /timeline\.providerUpdatedTimestamp/);
   assert.match(componentSource, /signal\.sourceTimestamp/);
   assert.match(componentSource, /signal\.observationTimestamp/);
+  assert.match(componentSource, /signal\.providerUpdatedTimestamp/);
+  assert.match(globalSenseRouteSource, /observedAtIso: new Date\(sourceClockMs\)\.toISOString\(\)/);
+  assert.match(globalSenseRouteSource, /providerUpdatedAtIso: event\.sourceUpdatedAt \?\? undefined/);
+  assert.doesNotMatch(globalSenseRouteSource, /observedAtIso: event\.observedAt/);
   assert.match(componentSource, /copy\.notReported/);
 });
