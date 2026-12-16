@@ -582,6 +582,71 @@ const WORLD_DOSSIER_TEXT: Record<
   },
 };
 
+/**
+ * Only expose provider links as HTTPS URLs. Reject script/data URLs,
+ * credentials, local hosts, IP literals, and overlong inputs.
+ */
+export function normalizeSourceEvidenceUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value.trim());
+    const hostname = parsed.hostname.toLowerCase();
+    const ipParts = hostname.split('.');
+    const isIpv4Literal = ipParts.length === 4 && ipParts.every((part) => {
+      const value = Number(part);
+      return part.length > 0 && Number.isInteger(value) && value >= 0 && value <= 255;
+    });
+    if (
+      parsed.protocol !== 'https:' ||
+      !hostname ||
+      !hostname.includes('.') ||
+      parsed.username.length > 0 ||
+      parsed.password.length > 0 ||
+      hostname === 'localhost' ||
+      hostname.endsWith('.localhost') ||
+      hostname.endsWith('.local') ||
+      hostname.includes(':') ||
+      isIpv4Literal
+    ) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeEvidenceTimestamp(value: string | undefined): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+}
+
+function buildGlobalSignalSourceEvidence(signal: GlobalSensedSignal) {
+  const sourceTimestamp = normalizeEvidenceTimestamp(signal.publishedAtIso);
+  const eventTimestampCandidate = normalizeEvidenceTimestamp(signal.occurredAtIso);
+  const observationTimestampCandidate = normalizeEvidenceTimestamp(signal.observedAtIso);
+  const providerUpdatedTimestampCandidate = normalizeEvidenceTimestamp(signal.providerUpdatedAtIso);
+  return {
+    provider: signal.source,
+    recordId: signal.id,
+    sourceTimestamp,
+    eventTimestamp: eventTimestampCandidate && eventTimestampCandidate !== sourceTimestamp
+      ? eventTimestampCandidate
+      : null,
+    observationTimestamp: observationTimestampCandidate &&
+      observationTimestampCandidate !== sourceTimestamp &&
+      observationTimestampCandidate !== eventTimestampCandidate
+      ? observationTimestampCandidate
+      : null,
+    providerUpdatedTimestamp: providerUpdatedTimestampCandidate &&
+      providerUpdatedTimestampCandidate !== sourceTimestamp &&
+      providerUpdatedTimestampCandidate !== eventTimestampCandidate &&
+      providerUpdatedTimestampCandidate !== observationTimestampCandidate
+      ? providerUpdatedTimestampCandidate
+      : null,
+    url: normalizeSourceEvidenceUrl(signal.url),
+  };
+}
+
 export function buildWorldSignalDossier(
   selection:
     | { kind: 'global_signal'; signal: GlobalSensedSignal }
@@ -603,6 +668,7 @@ export function buildWorldSignalDossier(
     return {
       kind: 'global_signal',
       id: sig.id,
+      sourceEvidence: buildGlobalSignalSourceEvidence(sig),
       badgeLabel: `${wd.liveBadge} · ${sig.source}`,
       headline: sig.title,
       subheadline: `${sig.locationName} · ${sig.severityLabel}`,
