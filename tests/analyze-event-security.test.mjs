@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const route = await readFile(new URL('../app/api/analyze-event/route.ts', import.meta.url), 'utf8');
 const component = await readFile(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 
-test('Gemini event analysis requires a verified Pi app session', () => {
+test('Gemini event analysis requires a verified Pi app session', async () => {
   assert.match(route, /getPiRequestIdentity\(req\)/);
   assert.match(route, /identity\.user\.uid/);
   const resolver = await readFile(new URL('../lib/pi-appstudio-request-auth.mjs', import.meta.url), 'utf8');
