@@ -4,7 +4,7 @@ import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel
 import { buildAiAnalysisQuality } from '@/lib/ai-analysis-quality.mjs';
 import { generateOpenRouterFallback, getOpenRouterFallbackConfig, isValidEventAnalysisPayload } from '@/lib/openrouter-fallback.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { persistPiAnalysisHistory } from '@/lib/pi-private-analysis-history.mjs';
@@ -15,8 +15,6 @@ import {
   MathTrajectoryMetrics,
 } from '@/lib/types';
 
-const PI_AUTH_URL = 'https://api.minepi.com/v2/me';
-const PI_OAUTH_SESSION_COOKIE = 'foresight_pi_oauth_session';
 const RATE_LIMIT = 5;
 const RATE_WINDOW_SECONDS = 60;
 
@@ -27,23 +25,6 @@ function getSupabaseRateLimitConfig() {
   const keyKind = getSupabaseServerKeyKind(key);
   if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
   return { base: base.replace(/\/$/, ''), key };
-}
-
-async function verifyPiSessionToken(token: string): Promise<string | null> {
-  try {
-    const response = await fetch(PI_AUTH_URL, {
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
-    const identity = await response.json() as { uid?: unknown };
-    return typeof identity.uid === 'string' && identity.uid.length > 0 && identity.uid.length <= 160
-      ? identity.uid
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 async function consumeEventAnalysisSlot(uid: string): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
@@ -152,22 +133,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'event must be an object.' }, { status: 400 });
   }
 
-  const sessionSecret = process.env.PI_APP_SESSION_SECRET || '';
-  if (sessionSecret.length < 32) {
-    return NextResponse.json({ error: 'Pi session verification is not configured.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const identity = await getPiRequestIdentity(req);
+  if (!identity) {
+    return NextResponse.json({ error: 'Sign in with Pi once from the app header before requesting AI event analysis.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
-  const sessionCookie = req.cookies.get(PI_APP_SESSION_COOKIE)?.value || req.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value || '';
-  const session = openPiAppStudioSession(sessionCookie, sessionSecret);
-  if (!session) {
-    return NextResponse.json({ error: 'Sign in with Pi Browser before requesting AI event analysis.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
-  }
+  const uid = identity.user.uid;
 
-  const verifiedUid = await verifyPiSessionToken(session.sessionToken);
-  if (!verifiedUid || verifiedUid !== session.uid) {
-    return NextResponse.json({ error: 'Pi could not verify this session. Sign in again and retry.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
-  }
-
-  const entitlement = await getPiMonthlyEntitlement(session.uid);
+  const entitlement = await getPiMonthlyEntitlement(uid);
   if (entitlement.status === 'ledger_unavailable') {
     return NextResponse.json({ error: 'The secure subscription ledger is unavailable. Advanced AI analysis is temporarily locked.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -175,7 +147,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'An active 30-day Foresight Paths subscription is required for advanced AI event analysis.', code: 'SUBSCRIPTION_REQUIRED' }, { status: 402, headers: { 'Cache-Control': 'no-store' } });
   }
 
-  const slot = await consumeEventAnalysisSlot(session.uid);
+  const slot = await consumeEventAnalysisSlot(uid);
   if (!slot) {
     return NextResponse.json({ error: 'The secure analysis quota service is unavailable. No Gemini request was made.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -210,7 +182,7 @@ export async function POST(req: NextRequest) {
     if (mode === 'analyze') {
       try {
         const saved = await persistPiAnalysisHistory({
-          uid: session.uid,
+          uid: uid,
           mode,
           model: DETERMINISTIC_RULES_MODEL,
           rawBody,
@@ -322,7 +294,7 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
       let history = { saved: false, generatedAt: null as string | null, expiresAt: null as string | null };
       if (mode === 'analyze') {
         try {
-          const saved = await persistPiAnalysisHistory({ uid: session.uid, mode, model: generation.model, rawBody, analysis });
+          const saved = await persistPiAnalysisHistory({ uid: uid, mode, model: generation.model, rawBody, analysis });
           history = { saved: saved.saved, generatedAt: saved.generatedAt ?? null, expiresAt: saved.expiresAt ?? null };
         } catch {
           // Optional history persistence must not discard a valid analysis.
@@ -543,7 +515,7 @@ Separate the supplied input from your own inferences and uncertainties. Do not c
         : null,
     });
     const history = await persistPiAnalysisHistory({
-      uid: session.uid,
+      uid: uid,
       mode,
       model: servedModel,
       rawBody,
