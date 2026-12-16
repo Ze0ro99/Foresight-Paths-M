@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { validatePublicUrlTarget, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -65,7 +65,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const runtimeConfig = getLinkInspectionRuntimeConfig();
-    const identity = await exchangePiAccessToken(token);
     const slot = await consumePreflightSlot(identity.user.uid, runtimeConfig.env);
     if (!slot) return reply({ ok: false, error: 'The secure target-validation quota is unavailable. No target request was made.' }, 503);
     if (!slot.allowed) {
