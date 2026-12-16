@@ -276,6 +276,30 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+  useEffect(() => {
+    const onSessionUpdated = (event: Event) => {
+      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
+      if (authenticated !== false) return;
+      setTemplates([]);
+      setQuota(null);
+      setProposals([]);
+      setAgents([]);
+      setListings([]);
+      setOwnListings([]);
+      setWallet(null);
+      setMarketplaceSettlementEnabled(false);
+      setRentalReceipts([]);
+      setEconomyAvailable(false);
+      setRentalPreviews({});
+      setCreatorAssets([]);
+      setCreatorRightsAvailable(false);
+      setBusy('');
+      setError('');
+    };
+    window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
+    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+  }, []);
+
   const refreshRef = useRef(refresh);
   useEffect(() => { refreshRef.current = refresh; });
   useEffect(() => {
