@@ -6,7 +6,9 @@ import {
   validateLinkInspectionPayment,
   readPiServicePaymentIntent,
   recordPiServicePaymentIntent,
+  reservePiServiceUsageCredit,
   consumePiServiceUsageCredit,
+  releasePiServiceUsageReservation,
   listAvailablePiServiceUsageCredits,
 } from '../lib/pi-service-payments.mjs';
 
@@ -195,6 +197,51 @@ test('usage consumption is scoped to the verified owner, payment, request and ta
   assert.equal(sentBody.p_request_id, requestId);
   assert.equal(sentBody.p_target_sha256, targetHash);
   assert.deepEqual(result, { ok: true, status: 'consumed', idempotent: false });
+});
+
+test('reserves a completed credit atomically for one request and target', async () => {
+  const requestId = '123e4567-e89b-42d3-a456-426614174000';
+  const targetHash = 'a'.repeat(64);
+  let requestedUrl = '';
+  let sentBody;
+  const result = await reservePiServiceUsageCredit({
+    uid: 'pi-user-link-123',
+    paymentId: payment.identifier,
+    requestId,
+    targetHash,
+    env,
+    fetchImpl: async (url, options) => {
+      requestedUrl = String(url);
+      sentBody = JSON.parse(options.body);
+      return new Response(JSON.stringify([{
+        ok: true, status: 'reserved', idempotent: false, retry_after_seconds: 45,
+      }]), { status: 200 });
+    },
+  });
+  assert.match(requestedUrl, /rpc\/reserve_pi_service_usage_credit$/);
+  assert.equal(sentBody.p_request_id, requestId);
+  assert.equal(sentBody.p_target_sha256, targetHash);
+  assert.equal(sentBody.p_reservation_seconds, 45);
+  assert.deepEqual(result, { ok: true, status: 'reserved', idempotent: false, retryAfterSeconds: 45 });
+});
+
+test('releases an inspection reservation after a failed scan without consuming its credit', async () => {
+  const requestId = '123e4567-e89b-42d3-a456-426614174000';
+  const targetHash = 'a'.repeat(64);
+  let requestedUrl = '';
+  const result = await releasePiServiceUsageReservation({
+    uid: 'pi-user-link-123',
+    paymentId: payment.identifier,
+    requestId,
+    targetHash,
+    env,
+    fetchImpl: async (url) => {
+      requestedUrl = String(url);
+      return new Response(JSON.stringify([{ ok: true, released: true }]), { status: 200 });
+    },
+  });
+  assert.match(requestedUrl, /rpc\/release_pi_service_usage_reservation$/);
+  assert.deepEqual(result, { ok: true, released: true });
 });
 
 test('lists only unconsumed credits from the owner-scoped service ledger', async () => {
