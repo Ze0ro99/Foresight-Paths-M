@@ -1,37 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPiOAuthAccessToken, PiOAuthAuthError } from '@/lib/pi-oauth-auth.mjs';
 import {
-  openPiAppStudioSession,
+  PI_APP_SESSION_COOKIE,
+  PI_APP_SESSION_TTL_SECONDS,
+  PI_OAUTH_SESSION_COOKIE,
   sealPiAppStudioSession,
 } from '@/lib/pi-appstudio-session.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-const PI_OAUTH_SESSION_COOKIE = 'foresight_pi_oauth_session';
-const PI_OAUTH_SESSION_TTL_SECONDS = 3600;
 
 function noStore(response: NextResponse) {
   response.headers.set('Cache-Control', 'no-store, private');
+  response.headers.set('Vary', 'Cookie');
   return response;
 }
 
-function readOAuthSession(req: NextRequest) {
-  const secret = process.env.PI_APP_SESSION_SECRET;
-  const value = req.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value;
-  if (!secret || !value) return null;
-  return openPiAppStudioSession(value, secret);
+function clearLegacyCookie(response: NextResponse) {
+  response.cookies.set(PI_OAUTH_SESSION_COOKIE, '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/',
+    maxAge: 0,
+  });
+  return response;
 }
 
-export async function GET(req: NextRequest) {
-  const session = readOAuthSession(req);
-  if (!session) return noStore(NextResponse.json({ authenticated: false }, { status: 401 }));
-  return noStore(NextResponse.json({
-    authenticated: true,
-    user: { uid: session.uid, username: session.username },
-    expiresAt: session.expiresAt,
-  }));
-}
-
+/** Compatibility endpoint for older OAuth callers; all sessions now use one app cookie. */
 export async function POST(req: NextRequest) {
   if (req.headers.get('origin') !== req.nextUrl.origin) {
     return noStore(NextResponse.json({ error: 'Same-origin authentication is required.' }, { status: 403 }));
@@ -45,9 +41,7 @@ export async function POST(req: NextRequest) {
   let body: { accessToken?: unknown };
   try {
     const raw = await req.text();
-    if (raw.length > 12000) {
-      return noStore(NextResponse.json({ error: 'Authentication request is too large.' }, { status: 413 }));
-    }
+    if (raw.length > 12000) return noStore(NextResponse.json({ error: 'Authentication request is too large.' }, { status: 413 }));
     body = JSON.parse(raw);
   } catch {
     return noStore(NextResponse.json({ error: 'A valid JSON body is required.' }, { status: 400 }));
@@ -55,20 +49,20 @@ export async function POST(req: NextRequest) {
 
   try {
     const identity = await verifyPiOAuthAccessToken(body.accessToken);
-    const encryptedSession = sealPiAppStudioSession(
-      identity,
-      secret,
-      Date.now(),
-      PI_OAUTH_SESSION_TTL_SECONDS,
-    );
-    const response = NextResponse.json({ authenticated: true, user: identity.user });
-    response.cookies.set(PI_OAUTH_SESSION_COOKIE, encryptedSession, {
+    const encryptedSession = sealPiAppStudioSession(identity, secret, Date.now(), PI_APP_SESSION_TTL_SECONDS);
+    const response = NextResponse.json({
+      authenticated: true,
+      user: identity.user,
+      scopes: identity.scopes ?? ['username'],
+    });
+    response.cookies.set(PI_APP_SESSION_COOKIE, encryptedSession, {
       httpOnly: true,
       secure: true,
       sameSite: 'none',
       path: '/',
-      maxAge: PI_OAUTH_SESSION_TTL_SECONDS,
+      maxAge: PI_APP_SESSION_TTL_SECONDS,
     });
+    clearLegacyCookie(response);
     return noStore(response);
   } catch (error) {
     const status = error instanceof PiOAuthAuthError ? error.status : 502;
@@ -79,17 +73,32 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/** Session reads and migration are handled by the canonical /api/pi/auth endpoint. */
+export async function GET(req: NextRequest) {
+  const target = new URL('/api/pi/auth', req.url);
+  const response = await fetch(target, {
+    method: 'GET',
+    headers: { cookie: req.headers.get('cookie') || '' },
+    cache: 'no-store',
+  });
+  const payload = await response.json().catch(() => ({ authenticated: false }));
+  return noStore(NextResponse.json(payload, { status: response.status }));
+}
+
+/** Log out of the application-wide Pi session. */
 export async function DELETE(req: NextRequest) {
   if (req.headers.get('origin') !== req.nextUrl.origin) {
     return noStore(NextResponse.json({ error: 'Same-origin logout is required.' }, { status: 403 }));
   }
   const response = NextResponse.json({ authenticated: false });
-  response.cookies.set(PI_OAUTH_SESSION_COOKIE, '', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    path: '/',
-    maxAge: 0,
-  });
+  for (const name of [PI_APP_SESSION_COOKIE, PI_OAUTH_SESSION_COOKIE]) {
+    response.cookies.set(name, '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+      maxAge: 0,
+    });
+  }
   return noStore(response);
 }
