@@ -29,18 +29,20 @@ test('target validation happens before Pi checkout and makes no HTTP request to 
   assert.match(inspector, /httpRequestMade: false/);
 });
 
-test('scan endpoint inspects successfully before consuming the paid credit', () => {
+test('scan endpoint reserves one paid credit before inspection and finalizes after success', () => {
   const route = read('app/api/links/analyze/route.ts');
   const precheck = route.indexOf('await readPiServicePaymentIntent(');
+  const reserve = route.indexOf('await reservePiServiceUsageCredit(');
   const inspect = route.indexOf('await inspectPublicUrl(body.url');
+  const release = route.indexOf('await releasePiServiceUsageReservation(');
   const consume = route.indexOf('await consumePiServiceUsageCredit(');
-  // Match the awaited call sites, not the import declaration at the top of the module.
-  assert.ok(precheck >= 0 && inspect > precheck, 'a completed, owner-scoped credit must be checked before target inspection');
-  assert.ok(inspect >= 0 && consume > inspect, 'successful inspection must precede paid-credit consumption');
+  assert.ok(precheck >= 0 && reserve > precheck, 'a completed, owner-scoped credit must be checked before reservation');
+  assert.ok(reserve >= 0 && inspect > reserve, 'credit reservation must happen before the outbound target request');
+  assert.ok(inspect >= 0 && consume > inspect, 'only a successful report finalizes consumption');
+  assert.ok(release > inspect && release < consume, 'failed inspection releases its active reservation');
   assert.match(route, /intent\.consumedRequestId!==requestId\|\|intent\.consumedTargetSha256!==targetHash/);
   assert.match(route, /paymentId/);
   assert.match(route, /requestId/);
-  assert.match(route, /Failed\/unsafe\/timed-out scans must/);
   assert.doesNotMatch(route, /isLinkInspectionPaymentEnabled/);
 });
 
@@ -75,6 +77,10 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   assert.ok(migration.includes('consumed_target_sha256'));
   assert.ok(migration.includes('v_existing.consumed_request_id = p_request_id'));
   assert.ok(migration.includes('v_existing.consumed_target_sha256 = lower(p_target_sha256)'));
+  assert.ok(migration.includes("public.reserve_pi_service_usage_credit(text,text,text,uuid,text,integer)"));
+  assert.ok(migration.includes("public.release_pi_service_usage_reservation(text,text,text,uuid,text)"));
+  assert.match(migration, /reservation_expires_at/);
+  assert.equal((migration.match(/create or replace function public\.reserve_pi_service_usage_credit/g) || []).length, 1);
   assert.doesNotMatch(migration, /pg_get_function_identity_arguments/);
   assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
   assert.ok(migration.includes("return jsonb_build_object('ok', false, 'status', 'already_consumed', 'idempotent', false)"));
