@@ -15,6 +15,7 @@ import {
   Globe2,
   Layers3,
   Newspaper,
+  PanelTop,
   ScanSearch,
   ShieldCheck,
   Wallet,
