@@ -40,8 +40,9 @@ async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{
   }catch{return null;}
 }
 export async function POST(request:NextRequest){
-  const authorization=request.headers.get('authorization')||'',token=authorization.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
-  if(!token)return jsonError('Sign in with Pi Browser before inspecting an application URL.',401);
+  const identity=await getPiRequestIdentity(request);
+  if(!identity)return jsonError('Sign in with Pi Browser before inspecting an application URL.',401);
+  const uid=identity.user.uid;
   const declaredLength=Number(request.headers.get('content-length')||'0');
   if(declaredLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
   let rawBody:string;try{rawBody=await request.text();}catch{return jsonError('The request body could not be read.',400);}
