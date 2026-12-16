@@ -61,7 +61,7 @@ test('server approval and completion independently validate exact network-bound 
 
 test('per-use ledger is separate from Premium and restricted to server-side functions', () => {
   const migration = read('supabase/migrations/20261216140632_pi_service_usage_payment_ledger.sql')
-    + read('supabase/migrations/20261216145930_pi_service_usage_credit_reservations.sql');
+    + read('supabase/migrations/20261216150642_pi_service_usage_credit_reservations.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 300\)/);
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
   assert.match(migration, /txid text unique/);
