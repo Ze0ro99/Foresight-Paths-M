@@ -133,17 +133,49 @@ test('records the server-verified completed payment through the privileged RPC',
   assert.equal(sentBody.p_status, 'completed');
   assert.equal(sentBody.p_service_key, undefined);
   assert.equal(sentBody.p_metadata.productKey, 'link-inspection');
+  assert.equal(sentBody.p_network, 'Pi Network');
   assert.equal(result.status, 'completed');
 });
 
-test('usage consumption is scoped to the verified owner, payment and idempotency request', async () => {
+
+test('records an isolated Pi Testnet receipt using its Testnet app identity and network', async () => {
+  const testnetProduct = {
+    ...PI_LINK_INSPECTION,
+    metadata: { ...PI_LINK_INSPECTION.metadata, app: 'foresight-paths-testnet' },
+  };
+  let sentBody;
+  const result = await recordPiServicePaymentIntent({
+    uid: 'pi-user-link-123',
+    paymentId: 'testnet-pay-123456',
+    status: 'completed',
+    txid: 'b'.repeat(64),
+    walletAddress: wallet,
+    metadata: testnetProduct.metadata,
+    env: { ...env, PI_NETWORK: 'Pi Testnet' },
+    product: testnetProduct,
+    network: 'Pi Testnet',
+    fetchImpl: async (_url, options) => {
+      sentBody = JSON.parse(options.body);
+      return new Response(JSON.stringify([{
+        ok: true, idempotent: false, payment_id: 'testnet-pay-123456', status: 'completed',
+      }]), { status: 200 });
+    },
+  });
+  assert.equal(sentBody.p_network, 'Pi Testnet');
+  assert.equal(sentBody.p_metadata.app, 'foresight-paths-testnet');
+  assert.equal(result.status, 'completed');
+});
+
+test('usage consumption is scoped to the verified owner, payment, request and target fingerprint', async () => {
   const requestId = '123e4567-e89b-42d3-a456-426614174000';
+  const targetHash = 'b'.repeat(64);
   let requestedUrl = '';
   let sentBody;
   const result = await consumePiServiceUsageCredit({
     uid: 'pi-user-link-123',
     paymentId: payment.identifier,
     requestId,
+    targetHash,
     env,
     fetchImpl: async (url, options) => {
       requestedUrl = String(url);
@@ -156,6 +188,7 @@ test('usage consumption is scoped to the verified owner, payment and idempotency
   assert.equal(sentBody.p_payment_id, payment.identifier);
   assert.equal(sentBody.p_service_key, 'link-inspection');
   assert.equal(sentBody.p_request_id, requestId);
+  assert.equal(sentBody.p_target_sha256, targetHash);
   assert.deepEqual(result, { ok: true, status: 'consumed', idempotent: false });
 });
 
