@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, Clock3, ExternalLink, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
-import { compareMapSignalRecency, formatMapFeedAge, getMapFeedAgeSeconds, getMapSignalTimeline } from '@/lib/map-intelligence-workbench.mjs';
+import { compareMapSignalRecency, formatMapFeedAge, getMapFeedAgeSeconds, getMapSignalTimeline, normalizeMapSourceUrl } from '@/lib/map-intelligence-workbench.mjs';
 
 type Props = {
   locale: AppLocale;
@@ -112,17 +112,6 @@ function timeLabel(value: string | null, locale: AppLocale) {
     timeStyle: 'short',
     timeZone: 'UTC',
   }).format(new Date(value)) + ' UTC';
-}
-
-function safeSourceUrl(value: string | undefined) {
-  if (typeof value !== 'string' || value.length > 2048) return null;
-  try {
-    const url = new URL(value);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
 }
 
 function statusPresentation(status: string | undefined, copy: typeof COPY[AppLocale]) {
@@ -249,7 +238,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
           <div className="space-y-1.5">
             {latest.map((signal) => {
               const timeline = getMapSignalTimeline(signal);
-              const sourceUrl = safeSourceUrl(signal.url);
+              const sourceUrl = normalizeMapSourceUrl(signal.url);
               const sourceLabel = signal.source === 'EMSC_Seismic' ? 'EMSC'
                 : signal.source === 'USGS_Seismic' ? 'USGS'
                   : signal.source === 'NASA_EONET' ? 'NASA EONET' : signal.source;
@@ -280,6 +269,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
                       href={sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
                       aria-label={copy.sourceLink + ': ' + sourceLabel}
                       className="mt-1 inline-flex min-h-7 items-center gap-1 rounded px-1 text-[9px] font-semibold text-cyan-200 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-300"
                     >
