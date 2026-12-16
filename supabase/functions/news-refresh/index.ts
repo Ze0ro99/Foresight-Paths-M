@@ -1,9 +1,7 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import {
   GDELT_BROAD_QUERY,
-  GDELT_FALLBACK_QUERY,
   GDELT_PRIMARY_TIMEOUT_MS,
-  GDELT_FALLBACK_TIMEOUT_MS,
   GDELT_REFRESH_INTERVAL_SECONDS,
   classifyGdeltUpstreamError,
   normalizeGdeltArticles,
@@ -436,37 +434,27 @@ Deno.serve(async (request: Request) => {
   }
 
   const primary = await fetchGdeltArticles(GDELT_BROAD_QUERY, "30", GDELT_PRIMARY_TIMEOUT_MS);
+  const gdeltError = primary.error || (primary.articles.length === 0 ? "GDELT_EMPTY_RESULT" : null);
   let selected = primary;
-  let secondary: GdeltFetchResult | null = null;
-
-  if (primary.error || primary.articles.length === 0) {
-    secondary = await fetchGdeltArticles(GDELT_FALLBACK_QUERY, "20", GDELT_FALLBACK_TIMEOUT_MS);
-    if (!secondary.error && secondary.articles.length > 0) {
-      selected = secondary;
-    } else if (primary.error && secondary.error) {
-      selected = secondary;
-    } else if (primary.error && !secondary.error) {
-      selected = secondary;
-    }
-  }
-
-  const gdeltError = secondary?.error || primary.error || (selected.articles.length === 0 ? "GDELT_EMPTY_RESULT" : null);
   let rssUsed = false;
-  if ((primary.error && secondary?.error) || selected.articles.length === 0) {
+
+  // GDELT asks clients to keep at least five seconds between requests.
+  // Do not send a second DOC query immediately after an upstream timeout or error.
+  // Use independently fetched publisher RSS feeds for this refresh instead.
+  if (gdeltError) {
     const rssArticles = await fetchMultiPublisherRssArticles();
     if (rssArticles.length > 0) {
       selected = { articles: rssArticles, error: null, causeCode: null, httpStatus: 200 };
       rssUsed = true;
-      if (gdeltError) await markSourceError(base, credential, gdeltError);
-    } else if (primary.error && secondary?.error) {
-      const code = secondary.error || primary.error;
-      await markSourceError(base, credential, code);
+      await markSourceError(base, credential, gdeltError);
+    } else {
+      await markSourceError(base, credential, gdeltError);
       return await fallback(
         base,
         credential,
-        code + "_AND_MULTI_PUBLISHER_RSS_UNAVAILABLE",
-        secondary.causeCode || primary.causeCode,
-        secondary.httpStatus ?? primary.httpStatus,
+        gdeltError + "_AND_MULTI_PUBLISHER_RSS_UNAVAILABLE",
+        primary.causeCode,
+        primary.httpStatus,
       );
     }
   }

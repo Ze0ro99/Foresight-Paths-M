@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   GDELT_BROAD_QUERY,
-  GDELT_FALLBACK_QUERY,
   GDELT_REFRESH_INTERVAL_SECONDS,
   GDELT_PRIMARY_TIMEOUT_MS,
-  GDELT_FALLBACK_TIMEOUT_MS,
   classifyGdeltArticle,
   classifyGdeltUpstreamError,
   normalizeGdeltArticles,
@@ -14,16 +13,14 @@ import {
 
 const now = '2026-11-25T18:00:00.000Z';
 
-test('GDELT refresh is globally rate-limited to five minutes', () => {
+test('GDELT refresh is rate-limited to four minutes, above the provider minimum', () => {
   assert.equal(GDELT_REFRESH_INTERVAL_SECONDS, 240);
+  assert.ok(GDELT_REFRESH_INTERVAL_SECONDS >= 5);
   assert.equal(GDELT_PRIMARY_TIMEOUT_MS, 5000);
-  assert.equal(GDELT_FALLBACK_TIMEOUT_MS, 3000);
   assert.ok(GDELT_BROAD_QUERY.startsWith('('));
   assert.match(GDELT_BROAD_QUERY, /"data breach"/);
   assert.match(GDELT_BROAD_QUERY, /earthquake/);
-  assert.match(GDELT_FALLBACK_QUERY, /cyberattack/);
   assert.ok((GDELT_BROAD_QUERY.match(/ OR /g) || []).length <= 20);
-  assert.ok((GDELT_FALLBACK_QUERY.match(/ OR /g) || []).length <= 8);
 });
 
 test('classifies cyber, conflict, health, energy, economy, disaster, and science reports', () => {
@@ -104,4 +101,12 @@ test('upstream failures are reduced to stable non-sensitive codes', () => {
   assert.equal(classifyGdeltUpstreamError(400, 'text/plain', 'Invalid query syntax'), 'GDELT_QUERY_REJECTED');
   assert.equal(classifyGdeltUpstreamError(200, 'text/html', '<html>blocked</html>'), 'GDELT_UPSTREAM_HTML');
   assert.equal(classifyGdeltUpstreamError(503, 'application/json', '{}'), 'GDELT_UPSTREAM_HTTP_ERROR');
+});
+
+
+test('GDELT errors use publisher RSS instead of issuing a second DOC request', async () => {
+  const source = await readFile(new URL('../supabase/functions/news-refresh/index.ts', import.meta.url), 'utf8');
+  assert.ok(source.includes('const primary = await fetchGdeltArticles('));
+  assert.ok(!source.includes('secondary = await fetchGdeltArticles('));
+  assert.match(source, /GDELT asks clients to keep at least five seconds between requests/);
 });

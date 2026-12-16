@@ -1,13 +1,9 @@
 export const GDELT_REFRESH_INTERVAL_SECONDS = 240;
 export const GDELT_PRIMARY_TIMEOUT_MS = 5000;
-export const GDELT_FALLBACK_TIMEOUT_MS = 3000;
 
 
 export const GDELT_BROAD_QUERY =
   '(earthquake OR flood OR wildfire OR hurricane OR war OR conflict OR ceasefire OR election OR sanctions OR inflation OR recession OR outbreak OR cyberattack OR ransomware OR "data breach" OR science OR space OR technology OR energy)';
-
-export const GDELT_FALLBACK_QUERY =
-  '(earthquake OR wildfire OR war OR election OR cyberattack OR outbreak)';
 
 const CATEGORIES = new Set([
   'disasters', 'conflict', 'politics', 'economy', 'health', 'cyber', 'science', 'energy', 'other',
