@@ -33,7 +33,7 @@ const INTERNAL_GROUPS = [
     portals: [
       { id: 'global-news', name: 'الأخبار العالمية', href: '/#global-news', description: 'موجز الأخبار والتحديثات المصدرية.', maturity: 'تغطية المصادر تختلف حسب الإتاحة والتحديث', icon: Newspaper },
       { id: 'analytics', name: 'التحليلات والمؤشرات', href: '/#observatory-analytics', description: 'مؤشرات الرصد ولوحات التحليل.', maturity: 'مؤشرات وصفية · ليست توقعات مؤكدة', icon: ChartColumn },
-      { id: 'link-sentinel', name: 'Link Sentinel · فحص الروابط', href: '/#link-analyzer', description: 'تحليل سلبي لروابط التطبيقات ومؤشرات الأمان.', maturity: 'دفع 0.00005 Pi لكل استخدام قيد الاختبار · الشراء الإنتاجي معطل حالياً', icon: ScanSearch },
+      { id: 'link-sentinel', name: 'Link Sentinel · فحص الروابط', href: '/#link-analyzer', description: 'تحليل سلبي لروابط التطبيقات ومؤشرات الأمان.', maturity: 'تعرفة مقترحة 0.00003 Pi لكل استخدام في مسودة PR #290 · الشراء الإنتاجي معطل ولا توجد تعرفة مفعّلة', icon: ScanSearch },
       { id: 'cyber-defense', name: 'الدفاع السيبراني', href: '/portals/cyber-defense', description: 'سياق KEV وخطط الاستجابة الدفاعية.', maturity: 'تحليل دفاعي · ليس فحص اختراق هجومي', icon: Shield },
     ],
   },
