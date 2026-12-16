@@ -1,3 +1,28 @@
+## [2.0.31] — 2026-12-16
+
+### Added
+- Add cache-first news delivery so previously stored articles remain visible while upstream publishers are slow or unavailable.
+- Add source-health diagnostics and explicit last-observed age so the interface distinguishes fresh, cached, partial and unavailable feed states.
+- Add source provenance to global map event dossiers, including separate source/event/observation/provider-update timestamps and links to official provider records.
+- Add provider-specific permalinks for cached USGS, NASA EONET and GDACS events, plus canonical EMSC FDSN event links; source URLs are restricted to approved HTTPS provider hosts.
+- Add bounded, responsive map controls for fullscreen and mobile zoom, and preserve the 50-row recent public hazard window.
+
+### Improved
+- Mask wallet balances, ledger changes and completed payment receipt amounts by default, with explicit user opt-in to reveal them.
+- Organize the independent specialist portals into a clearer directory and distinguish availability from feature maturity.
+- Refresh portal readiness documentation and specify future Community voice/translation/agent-network architecture and quote-only service pricing without presenting these proposals as deployed features.
+- Repair the SHA-256-aware specialist-portal source-sync workflow. Private source repositories remain paused until an owner-configured read-only token is available; snapshots are review-only and are never executed by the application.
+
+### Data and operational boundaries
+- News and global intelligence remain source-dependent and may report partial coverage or cached observations; no missing coordinates or corroboration are fabricated.
+- Community text/voice chat, live translation, teams, reputation, autonomous agent networks and marketplace settlement are specifications, not production capabilities in this release.
+- Link Sentinel per-use pricing of 0.00003 Pi (300 stroops) remains a draft only; Mainnet and Testnet payment flags remain disabled pending real Pi Testnet wallet acceptance and server-side payment DTO read-back.
+- Existing Premium remains 0.0001 Pi (1,000 stroops) for 30 days with manual renewal. No payment lifecycle, historic receipt, entitlement, wallet signing, PFO/PFOs balance/reward, smart-contract execution, or x402 settlement is changed by these features.
+
+### Validation
+- Exact-head Mainnet CI, Cloudflare Preview, Production build and OpenNext Worker artifact verification are required before merge.
+- Vercel Production and Cloudflare Primary/Backup promotion remain staged and smoke-gated; GitHub Release publication follows only after a verified canonical Production deployment.
+
 ## [2.0.30] — 2026-12-15
 
 ### Added
