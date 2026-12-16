@@ -6,7 +6,7 @@ import { initializePiSdk } from '@/lib/pi-sdk-client';
 const REFERRAL_STORAGE_KEY = 'foresight_pi_referral_code';
 const OAUTH_STATE_KEY = 'pi_oauth_state';
 
-export type PiSessionUser = { uid: string; username: string };
+export type PiSessionUser = { uid: string; username: string; wallet_address?: string };
 export type PiSessionStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 export type PiAuthenticationResult = {
@@ -154,7 +154,10 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     const verifiedUser = await acceptVerifiedSession(auth.accessToken);
     return {
       accessToken: auth.accessToken,
-      user: verifiedUser,
+      user: {
+        ...verifiedUser,
+        ...(typeof auth.user?.wallet_address === 'string' ? { wallet_address: auth.user.wallet_address } : {}),
+      },
       scopes: normalizedScopes,
       incompletePayment,
     };
