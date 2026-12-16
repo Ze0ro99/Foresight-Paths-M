@@ -81,6 +81,34 @@ test('request identity resolves a Pi cookie and checks its stored UID against Pi
   assert.equal(capturedAuthorization, 'Bearer valid-pi-access-token');
 });
 
+test('request identity reads the same encrypted app cookie from a standard Fetch Request', async (t) => {
+  const previousSecret = process.env.PI_APP_SESSION_SECRET;
+  const previousFetch = globalThis.fetch;
+  process.env.PI_APP_SESSION_SECRET = secret;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    uid: 'standard-request-uid',
+    username: 'standard-user',
+    credentials: { scopes: ['username'] },
+  }), { status: 200 });
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    if (previousSecret === undefined) delete process.env.PI_APP_SESSION_SECRET;
+    else process.env.PI_APP_SESSION_SECRET = previousSecret;
+  });
+
+  const cookie = encryptedSession('standard-request-uid', 'standard-user', 'valid-standard-request-token');
+  const request = new Request('https://foresight.example/api/test', {
+    method: 'GET',
+    headers: {
+      origin: 'https://foresight.example',
+      cookie: PI_APP_SESSION_COOKIE + '=' + encodeURIComponent(cookie),
+    },
+  });
+  const identity = await getPiRequestIdentity(request);
+  assert.equal(identity.user.uid, 'standard-request-uid');
+  assert.equal(identity.source, 'app');
+});
+
 test('request identity accepts legacy OAuth cookie during migration', async (t) => {
   const previousSecret = process.env.PI_APP_SESSION_SECRET;
   const previousFetch = globalThis.fetch;
