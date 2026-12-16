@@ -115,6 +115,7 @@ interface MapLibreMapLike {
   getSource(id: string): GeoJsonSourceLike | undefined;
   setLayoutProperty(layerId: string, name: string, value: unknown): void;
   easeTo(options: { center: [number, number]; zoom: number; duration?: number }): void;
+  resize(): void;
   on(
     type: string,
     layerOrHandler: string | ((event: MapLibreEvent) => void),
@@ -127,6 +128,7 @@ interface MapLibreRuntime {
   Map: new (options: Record<string, unknown>) => MapLibreMapLike;
   NavigationControl: new (options?: Record<string, unknown>) => unknown;
   ScaleControl: new (options?: Record<string, unknown>) => unknown;
+  FullscreenControl: new (options?: Record<string, unknown>) => unknown;
   Popup: new (options?: Record<string, unknown>) => MapLibrePopupLike;
 }
 
@@ -451,6 +453,10 @@ export default function MapLibreCanvas({
   useEffect(() => {
     let disposed = false;
     let map: MapLibreMapLike | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    const handleMapResize = () => {
+      if (!disposed && map && containerRef.current?.isConnected) map.resize();
+    };
     hasLoadedRef.current = false;
 
     ensureMapLibreCss();
@@ -469,6 +475,12 @@ export default function MapLibreCanvas({
           attributionControl: { compact: true },
         });
         mapRef.current = map;
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(handleMapResize);
+          resizeObserver.observe(containerRef.current);
+        }
+        window.addEventListener('resize', handleMapResize, { passive: true });
+        document.addEventListener('fullscreenchange', handleMapResize);
         map.on('error', () => {
           if (hasLoadedRef.current) {
             setTileWarning(true);
@@ -478,6 +490,7 @@ export default function MapLibreCanvas({
           }
         });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
+        map.addControl(new runtime.FullscreenControl({ container: containerRef.current.parentElement ?? undefined }), 'top-right');
         map.addControl(new runtime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
         map.on('load', () => {
@@ -795,6 +808,9 @@ export default function MapLibreCanvas({
 
     return () => {
       disposed = true;
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', handleMapResize);
+      document.removeEventListener('fullscreenchange', handleMapResize);
       hasLoadedRef.current = false;
       mapRef.current = null;
       map?.remove();
@@ -835,7 +851,7 @@ export default function MapLibreCanvas({
       : (ar ? 'خريطة موقف عالمية داكنة وتفاعلية' : 'Dark interactive global situation map');
 
   return (
-    <div data-testid="maplibre-situation-map" className="absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
+    <div data-testid="maplibre-situation-map" className="fp-maplibre-fullscreen-root absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
       <div ref={containerRef} className="absolute inset-0 h-full w-full" aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'} />
       <div className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
         <div className="font-semibold">{statusText}</div>
