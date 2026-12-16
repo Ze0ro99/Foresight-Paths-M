@@ -66,8 +66,12 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   assert.match(migration, /grant select on public\.pi_service_payment_intents to service_role/i);
   assert.match(migration, /grant execute on function public\.record_pi_service_payment_intent[\s\S]*to service_role/i);
   assert.match(migration, /grant execute on function public\.consume_pi_service_usage_credit[\s\S]*to service_role/i);
-  assert.ok(migration.includes("pg_catalog.to_regprocedure('public.record_pi_service_payment_intent(text,text,text,text,text,jsonb)')"));
-  assert.ok(migration.includes("pg_catalog.to_regprocedure('public.consume_pi_service_usage_credit(text,text,text,uuid)')"));
+  assert.ok(migration.includes("pg_catalog.to_regprocedure('public.record_pi_service_payment_intent(text,text,text,text,text,jsonb,text)')"));
+  assert.ok(migration.includes("pg_catalog.to_regprocedure('public.consume_pi_service_usage_credit(text,text,text,uuid,text)')"));
+  assert.ok(migration.includes("network in ('Pi Network','Pi Testnet')"));
+  assert.ok(migration.includes('consumed_target_sha256'));
+  assert.ok(migration.includes('v_existing.consumed_request_id = p_request_id'));
+  assert.ok(migration.includes('v_existing.consumed_target_sha256 = lower(p_target_sha256)'));
   assert.doesNotMatch(migration, /pg_get_function_identity_arguments/);
   assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
   assert.ok(migration.includes("return jsonb_build_object('ok', false, 'status', 'already_consumed', 'idempotent', false)"));
