@@ -37,7 +37,9 @@ test('checkout displays a current Horizon fee estimate but never passes it as a 
 });
 
 test('payment flow still uses Pi SDK callbacks, server verification, and retry-safe error handling', () => {
-  assert.match(panel, /window\.Pi\.authenticate\(includePaymentsScope \? \['username', 'payments'\] : \['username'\]/);
+  assert.match(panel, /authenticateWithPi\(\['username', 'payments'\]\)/);
+  assert.match(panel, /usePiSession\(\)/);
+  assert.doesNotMatch(panel, /window\.Pi\.authenticate/);
   assert.match(panel, /onReadyForServerApproval/);
   assert.match(panel, /onReadyForServerCompletion/);
   assert.match(panel, /\/api\/pi\/subscriptions\/approve/);
