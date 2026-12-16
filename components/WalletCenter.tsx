@@ -161,11 +161,11 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
     const onFocus = () => void refresh();
     const onSession = () => void refresh();
     window.addEventListener('focus', onFocus);
-    window.addEventListener('foresight:analysis-history-updated', onSession);
+    window.addEventListener('foresight:pi-session-updated', onSession);
     return () => {
       window.clearTimeout(initialRefresh);
       window.removeEventListener('focus', onFocus);
-      window.removeEventListener('foresight:analysis-history-updated', onSession);
+      window.removeEventListener('foresight:pi-session-updated', onSession);
     };
   }, [refresh]);
 
