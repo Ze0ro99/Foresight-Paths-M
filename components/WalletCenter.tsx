@@ -132,7 +132,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [piWalletAddress, setPiWalletAddress] = useState('');
   const [walletAddressBusy, setWalletAddressBusy] = useState(false);
   const [walletAddressError, setWalletAddressError] = useState('');
-  const [showBalances, setShowBalances] = useState(true);
+  const [showBalances, setShowBalances] = useState(false);
   const [showWalletAddress, setShowWalletAddress] = useState(false);
   const [walletAddressCopied, setWalletAddressCopied] = useState(false);
 
@@ -364,7 +364,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                         {changes.length ? changes.map((change) => (
                           <span key={change.label} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/10 bg-cyan-200/[0.045] px-2 py-1 text-[10px] tabular-nums text-cyan-100">
                             <span className="text-slate-400">{change.label}</span>
-                            <span>{change.value}</span>
+                            <span>{showBalances ? change.value : '••••••'}</span>
                           </span>
                         )) : <span className="text-xs text-slate-500">0</span>}
                       </div>
@@ -382,7 +382,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                   {payments.map((payment, index) => (
                     <div key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-3">
                       <span className="text-xs text-slate-300">{payment.network} · {payment.planKey}</span>
-                      <span className="text-xs font-semibold text-cyan-100">{payment.amountPi ?? '—'} Pi</span>
+                      <span className="text-xs font-semibold text-cyan-100">{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}</span>
                       <span className="text-[10px] text-slate-500">{date(payment.completedAt, locale)}</span>
                     </div>
                   ))}
