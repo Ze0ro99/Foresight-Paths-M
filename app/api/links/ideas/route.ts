@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
 import { generateOpenRouterFallback, getOpenRouterFallbackConfig, isValidProjectRoadmapPayload } from '@/lib/openrouter-fallback.mjs';
@@ -94,18 +94,8 @@ async function consumeIdeaSlot(uid: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi before requesting an AI project roadmap.' }, 401);
-
-  const parsed = await readBoundedJsonObject(request, MAX_BODY_BYTES);
-  if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
-
-  let identity: Awaited<ReturnType<typeof exchangePiAccessToken>>;
-  try {
-    identity = await exchangePiAccessToken(token);
-  } catch {
-    return reply({ ok: false, error: 'Pi could not verify this session. Sign in again and retry.' }, 401);
-  }
+  const identity = await getPiRequestIdentity(request);
+  if (!identity) return reply({ ok: false, error: 'Sign in with Pi before requesting an AI project roadmap.' }, 401);
 
   const entitlement = await getPiMonthlyEntitlement(identity.user.uid);
   if (entitlement.status === 'ledger_unavailable') {
