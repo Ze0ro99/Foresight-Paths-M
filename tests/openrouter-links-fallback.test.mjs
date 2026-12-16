@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const route = readFileSync(new URL('../app/api/links/ideas/route.ts', import.meta.url), 'utf8');
 
 test('project-roadmap provider fallback stays behind Pi identity, entitlement and quota gates', () => {
-  const identity = route.indexOf('exchangePiAccessToken(token)');
+  const identity = route.indexOf('getPiRequestIdentity(request)');
   const entitlement = route.indexOf('getPiMonthlyEntitlement(identity.user.uid)');
   const quota = route.indexOf('consumeIdeaSlot(identity.user.uid)');
   const fallback = route.indexOf('const respondWithOpenRouterFallback = async');
