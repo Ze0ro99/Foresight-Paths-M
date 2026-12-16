@@ -2,7 +2,7 @@ name: Cloudflare Worker Preview (GitHub Actions)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/map-live-feed-age-20261216]
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
