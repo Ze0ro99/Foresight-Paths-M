@@ -97,6 +97,10 @@ export async function POST(request: NextRequest) {
   const identity = await getPiRequestIdentity(request);
   if (!identity) return reply({ ok: false, error: 'Sign in with Pi before requesting an AI project roadmap.' }, 401);
 
+  const parsed = await readBoundedJsonObject(request, MAX_BODY_BYTES);
+  if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
+  const body = parsed.value as Record<string, unknown>;
+
   const entitlement = await getPiMonthlyEntitlement(identity.user.uid);
   if (entitlement.status === 'ledger_unavailable') {
     return reply({ ok: false, error: 'The secure subscription ledger is unavailable. AI recommendations are temporarily locked.' }, 503);
@@ -113,7 +117,6 @@ export async function POST(request: NextRequest) {
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
 
-  const body = parsed.value as Record<string, unknown>;
   const rawReport = object(body.report);
   const signals = object(rawReport.appSignals);
   const transport = object(rawReport.transport);
@@ -148,7 +151,7 @@ export async function POST(request: NextRequest) {
       : [],
   };
 
-  const requestedLocale = safeText(object(parsed.value).locale, 8).toLowerCase();
+  const requestedLocale = safeText(object(body).locale, 8).toLowerCase();
   const locale = (['en', 'ar', 'fr', 'id', 'vi'].includes(requestedLocale)
     ? requestedLocale
     : 'en') as 'en' | 'ar' | 'fr' | 'id' | 'vi';
