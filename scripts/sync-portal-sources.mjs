@@ -10,9 +10,12 @@ const REGISTRY_PATH = path.join(ROOT, 'config', 'portal-repositories.json');
 const OUTPUT_DIR = path.join(ROOT, 'integrations', 'portal-sources');
 const MANIFEST_PATH = path.join(OUTPUT_DIR, 'manifest.json');
 const EXCLUDES = [
-  '.git', '.env', '.env.*', 'node_modules', '.next', '.vercel', '.turbo',
-  'coverage', 'dist', 'build', '.cache', '*.pem', '*.key', '*.p12', '*.pfx',
-  'id_rsa', 'id_ed25519', '*.sqlite', '*.db'
+  '.git', '.env', '.env.*', '.npmrc', '.pypirc', '.netrc', '.docker', '.aws',
+  '.azure', '.ssh', '.kube', '.config/gcloud', 'credentials*', 'secrets*',
+  'node_modules', '.next', '.vercel', '.turbo', 'coverage', 'dist', 'build',
+  '.cache', '*.pem', '*.key', '*.p12', '*.pfx', '*.ppk', '*.crt', '*.cer',
+  '*.der', '*.asc', '*.gpg', '*.jks', '*.keystore', '*.mobileprovision',
+  '*.tfstate', '*.kubeconfig', 'id_rsa', 'id_ed25519', '*.sqlite', '*.db'
 ];
 
 export function validateRegistry(registry) {
