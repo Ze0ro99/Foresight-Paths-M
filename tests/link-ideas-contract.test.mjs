@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('AI project roadmap is Pi-authenticated, bounded, rate-limited, and suggestion-only', async () => {
   const route = await read('../app/api/links/ideas/route.ts');
   assert.match(route, /readBoundedJsonObject\(request, MAX_BODY_BYTES\)/);
-  assert.match(route, /exchangePiAccessToken\(token\)/);
+  assert.match(route, /getPiRequestIdentity\(request\)/);
   assert.match(route, /consume_url_inspection_slot/);
   assert.match(route, /new GoogleGenAI/);
   assert.match(route, /untrusted public-page metadata/);
