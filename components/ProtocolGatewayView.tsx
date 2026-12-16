@@ -16,7 +16,6 @@ import {
   PIRC_STANDARDS_I18N,
 } from '@/lib/i18n-data';
 import { AppLocale } from '@/lib/types';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
 
 interface HealthPayload {
   protocol: string;
@@ -502,87 +501,37 @@ export default function ProtocolGatewayView({
     try {
       if (mode !== 'auth_me') {
         setSdkHttpStatus(503);
-        setSdkResponseJson(
-          JSON.stringify(
-            {
-              status: 'not_ready',
-              error:
-                'This action is intentionally unavailable. Paid features require a durable order ledger; rewarded ads require a trusted provider callback; price-tamper tests must use automated security tests.',
-            },
-            null,
-            2
-          )
-        );
+        setSdkResponseJson(JSON.stringify({
+          status: 'not_ready',
+          error: 'This action is intentionally unavailable. Paid features require a durable order ledger; rewarded ads require a trusted provider callback; price-tamper tests must use automated security tests.',
+        }, null, 2));
         return;
       }
 
-      if (!window.Pi) {
-        setSdkHttpStatus(503);
-        setSdkResponseJson(
-          JSON.stringify(
-            {
-              status: 'pi_sdk_unavailable',
-              error: 'Open this app inside Pi Browser after the official Pi SDK has loaded.',
-            },
-            null,
-            2
-          )
-        );
-        return;
-      }
-
-      await initializePiSdk();
-      const auth = await window.Pi.authenticate(
-        ['username'],
-        (payment) => {
-          setSdkResponseJson(
-            JSON.stringify(
-              {
-                status: 'incomplete_payment_found',
-                note: 'An interrupted Pi payment was detected. It must be recovered against its server payment record before any entitlement is granted.',
-                payment,
-              },
-              null,
-              2
-            )
-          );
-        }
-      );
-
-      const res = await fetch('/api/pi/auth', {
+      const res = await fetch('/api/pi/verify', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: auth.accessToken }),
+        body: JSON.stringify({ action: 'auth_me' }),
+        cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setSdkHttpStatus(res.status);
-      setSdkResponseJson(
-        JSON.stringify(
-          {
-            appStudioSession: {
-              authenticated: data.authenticated === true,
-              user: data.user ?? null,
-            },
-            identitySource: 'App Studio server response only',
-          },
-          null,
-          2
-        )
-      );
+      setSdkResponseJson(JSON.stringify({
+        appSession: {
+          authenticated: data.verified === true,
+          user: data.user ?? null,
+          scopes: data.scopes ?? [],
+        },
+        identitySource: 'Shared Pi application session',
+      }, null, 2));
       void refreshGateways();
     } catch (error) {
-      setSdkHttpStatus(502);
-      setSdkResponseJson(
-        JSON.stringify(
-          {
-            status: 'pi_auth_failed',
-            error: error instanceof Error ? error.message : 'Pi authentication failed.',
-          },
-          null,
-          2
-        )
-      );
+      setSdkHttpStatus(503);
+      setSdkResponseJson(JSON.stringify({
+        status: 'session_check_failed',
+        error: error instanceof Error ? error.message : 'Pi session could not be verified.',
+      }, null, 2));
     } finally {
       setLoadingSdkCall(false);
     }
