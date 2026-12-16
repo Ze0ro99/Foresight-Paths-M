@@ -61,7 +61,8 @@ test('server approval and completion independently validate exact network-bound 
 
 test('per-use ledger is separate from Premium and restricted to server-side functions', () => {
   const migration = read('supabase/migrations/20261216140632_pi_service_usage_payment_ledger.sql')
-    + read('supabase/migrations/20261216150642_pi_service_usage_credit_reservations.sql');
+    + read('supabase/migrations/20261216150642_pi_service_usage_credit_reservations.sql')
+    + read('supabase/migrations/20261216153000_fix_pi_service_usage_credit_reservations.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 300\)/);
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
   assert.match(migration, /txid text unique/);
@@ -85,6 +86,8 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   assert.ok(migration.includes("public.reserve_pi_service_usage_credit(text,text,text,uuid,text,integer)"));
   assert.ok(migration.includes("public.release_pi_service_usage_reservation(text,text,text,uuid,text)"));
   assert.match(migration, /reservation_expires_at/);
+  assert.match(migration, /reservation_target_sha256 is not null/);
+  assert.match(migration, /'ok', false, 'status', 'already_consumed', 'idempotent', true/);
   assert.equal((migration.match(/create or replace function public\.reserve_pi_service_usage_credit/g) || []).length, 1);
   assert.doesNotMatch(migration, /pg_get_function_identity_arguments/);
   assert.doesNotMatch(migration, /pi_subscription_entitlements\s+(?:insert|update|delete)/i);
