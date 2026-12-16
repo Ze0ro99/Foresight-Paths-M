@@ -189,6 +189,10 @@ test('source evidence links only permit safe HTTPS public hostnames', () => {
   assert.equal(normalizeSourceEvidenceUrl('https://user:pass@example.org/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://localhost/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://intranet/event'), null);
+  assert.equal(normalizeSourceEvidenceUrl('https://example.org/event'), null);
+  assert.equal(normalizeSourceEvidenceUrl('https://earthquake.usgs.gov.evil.example/event'), null);
+  assert.equal(normalizeSourceEvidenceUrl('https://earthquake.usgs.gov:8443/event'), null);
+  assert.equal(normalizeSourceEvidenceUrl('https://seismicportal.eu/event'), 'https://seismicportal.eu/event');
   assert.equal(normalizeSourceEvidenceUrl('https://127.0.0.1/event'), null);
   assert.equal(normalizeSourceEvidenceUrl('not-a-url'), null);
   assert.equal(normalizeSourceEvidenceUrl('https://' + 'a'.repeat(2049) + '.example/event'), null);
