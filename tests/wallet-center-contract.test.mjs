@@ -58,7 +58,7 @@ test('Pi public wallet address is opt-in, session-only, and never triggers trans
   assert.match(view, /usePiSession\(\)/);
   assert.match(view, /setPiWalletAddress\(address\)/);
   assert.match(view, /setPiWalletAddress\(''\)/);
-  assert.match(view, /foresight:analysis-history-updated/);
+  assert.match(view, /foresight:pi-session-updated/);
   assert.match(view, /walletAddressConsent/);
   assert.doesNotMatch(view, /submitTransaction|signTransaction|localStorage\.setItem|sessionStorage\.setItem/);
   assert.match(sdk, /wallet_address\?: string/);
