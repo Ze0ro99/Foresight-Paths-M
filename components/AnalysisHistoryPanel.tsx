@@ -164,9 +164,11 @@ export default function AnalysisHistoryPanel({ locale }: { locale: AppLocale }) 
     const onHistoryUpdated = () => { void refresh(); };
     void loadInitialHistory();
     window.addEventListener('foresight:analysis-history-updated', onHistoryUpdated);
+    window.addEventListener('foresight:pi-session-updated', onHistoryUpdated);
     return () => {
       cancelled = true;
       window.removeEventListener('foresight:analysis-history-updated', onHistoryUpdated);
+      window.removeEventListener('foresight:pi-session-updated', onHistoryUpdated);
     };
   }, [refresh]);
 
