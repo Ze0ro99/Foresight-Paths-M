@@ -140,25 +140,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   }, [copy.connectionUnavailable, copy.statusUnavailable, loadNetworkFeeQuote]);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch('/api/pi/subscriptions/status', {
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({})) as PaymentEntitlement;
-        if (cancelled) return;
-        setState(payload);
-        if (!response.ok && response.status !== 401) setError(copy.statusUnavailable);
-      })
-      .catch(() => {
-        if (!cancelled) setError(copy.connectionUnavailable);
-      })
-      .finally(() => {
-        if (!cancelled) setRefreshing(false);
-      });
-    return () => { cancelled = true; };
-  }, [copy.connectionUnavailable, copy.statusUnavailable]);
+    const onSessionUpdated = () => { void refresh(); };
+    window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
+    void refresh();
+    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+  }, [refresh]);
 
   async function postPayment(path: string, payload: Record<string, unknown>) {
     const response = await fetch(path, {
