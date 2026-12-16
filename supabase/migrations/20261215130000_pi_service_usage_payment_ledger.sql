@@ -1,12 +1,12 @@
 -- Additive, service-role-only usage ledger for per-scan Pi U2A purchases.
--- 0.00005 Pi = 500 stroops (1 Pi = 10,000,000 stroops).
+-- 0.00003 Pi = 300 stroops (1 Pi = 10,000,000 stroops).
 -- This ledger is separate from Premium subscriptions and never edits existing receipts or entitlements.
 
 create table if not exists public.pi_service_payment_intents (
   payment_id text primary key check (length(payment_id) between 8 and 160),
   owner_pi_uid text not null check (length(btrim(owner_pi_uid)) between 3 and 160),
   service_key text not null check (service_key = 'link-inspection'),
-  amount_stroops bigint not null check (amount_stroops = 500),
+  amount_stroops bigint not null check (amount_stroops = 300),
   network text not null check (network = 'Pi Network'),
   receiving_wallet_address text not null check (receiving_wallet_address ~ '^G[A-Z2-7]{55}$'),
   payment_metadata jsonb not null check (jsonb_typeof(payment_metadata) = 'object'),
@@ -68,7 +68,7 @@ begin
       payment_id, owner_pi_uid, service_key, amount_stroops, network,
       receiving_wallet_address, payment_metadata, status
     ) values (
-      p_payment_id, p_pi_uid, 'link-inspection', 500, 'Pi Network',
+      p_payment_id, p_pi_uid, 'link-inspection', 300, 'Pi Network',
       p_wallet_address, p_metadata, 'approved'
     )
     on conflict (payment_id) do nothing;
@@ -85,7 +85,7 @@ begin
 
   if v_existing.owner_pi_uid is distinct from p_pi_uid
      or v_existing.service_key is distinct from 'link-inspection'
-     or v_existing.amount_stroops is distinct from 500
+     or v_existing.amount_stroops is distinct from 300
      or v_existing.network is distinct from 'Pi Network'
      or v_existing.receiving_wallet_address is distinct from p_wallet_address
      or v_existing.payment_metadata is distinct from p_metadata then
