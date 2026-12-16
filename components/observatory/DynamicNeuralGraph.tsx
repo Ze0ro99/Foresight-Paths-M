@@ -17,7 +17,7 @@ import {
   type NodeProps,
   type NodeTypes,
 } from '@xyflow/react';
-import { Activity, ArrowUpRight, MapPinned, Network, ShieldCheck, Store, Wallet } from 'lucide-react';
+import { Activity, ArrowUpRight, MapPinned, Network, RotateCcw, ShieldCheck, Store, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import {
   OBSERVATORY_SOURCE_LABELS,
@@ -230,6 +230,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
   const edgeWidth = 1.3 + risk * 3;
   const edgeColor = risk >= 0.66 ? '#F59E0B' : '#A855F7';
   const [activeFilterNode, setActiveFilterNode] = useState<string | null>(null);
+  const [graphEpoch, setGraphEpoch] = useState(0);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
   const initialNodes = useMemo(() => buildNodes(telemetry, locale), [telemetry, locale]);
@@ -295,10 +296,22 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
             {ar ? 'التركيز على حدث الخريطة' : 'Focus on Map Event'}
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveFilterNode(null);
+            setNodes(initialNodes);
+            setGraphEpoch((value) => value + 1);
+          }}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          {ar ? 'إعادة ضبط المخطط' : 'Reset graph layout'}
+        </button>
       </div>
 
       <div
-        className="relative h-[560px] min-w-0 w-full overflow-hidden bg-[#090D18]"
+        className="relative h-[420px] min-w-0 w-full overflow-hidden bg-[#090D18] sm:h-[500px] xl:h-[560px]"
         onPointerMove={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
@@ -308,6 +321,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
         <NeuralFilamentsCanvas telemetry={telemetry} activeFilterNode={activeFilterNode} pointerRef={pointerRef} />
         <div className="relative z-10 h-full w-full">
         <ReactFlow
+          key={graphEpoch}
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
@@ -328,11 +342,11 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
         >
           <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#42335B" />
           <MiniMap
+            className="hidden !border !border-white/10 !bg-[#101323] md:block"
             pannable
             zoomable
             nodeColor={(node) => node.type === 'core' ? '#A855F7' : '#D97706'}
             maskColor="rgba(7, 7, 11, 0.72)"
-            className="!border !border-white/10 !bg-[#101323]"
           />
           <Controls
             showInteractive={false}
