@@ -35,11 +35,14 @@ test('referral API derives identity from encrypted Pi session and revalidates it
 
 test('Pi sign-in preserves invite code and enrolls only after successful server-set session', async () => {
   const login = await read('../components/PiAppStudioSignIn.tsx');
-  assert.match(login, /foresight_pi_referral_code/);
-  assert.match(login, /new URLSearchParams\(window\.location\.search\)/);
-  assert.match(login, /fetch\('\/api\/pi\/referrals'/);
-  assert.match(login, /await enrollAfterPiSignIn\(\)/);
-  assert.match(login, /authenticate\(\s*\[\s*'username'\s*\]/);
+  const provider = await read('../components/auth/PiSessionProvider.tsx');
+  assert.match(provider, /foresight_pi_referral_code/);
+  assert.match(provider, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(provider, /fetch\('\/api\/pi\/referrals'/);
+  assert.match(provider, /enrollReferralAfterSignIn\(\)/);
+  assert.match(provider, /authenticateWithPi\(\['username'\]\)/);
+  assert.match(login, /usePiSession\(\)/);
+  assert.doesNotMatch(login, /Pi\.authenticate/);
 });
 
 test('the public referral portal explains verified UID qualification and app-only rewards', async () => {
