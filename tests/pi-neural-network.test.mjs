@@ -29,8 +29,10 @@ test('Pi agent workbench remains Pi-authenticated and server-gated to read-only 
   const cloud = await read('../components/CloudAgentView.tsx');
   const workbench = await read('../supabase/functions/agent-workbench/workbench.mjs');
 
-  assert.ok(cloud.includes('initializePiSdk'));
-  assert.ok(cloud.includes('Sign in with Pi'));
+  assert.ok(cloud.includes('usePiSession()'));
+  assert.ok(cloud.includes('piSessionStatus'));
+  assert.ok(!cloud.includes('initializePiSdk'));
+  assert.ok(!cloud.includes('window.Pi.authenticate'));
   assert.ok(cloud.includes('mainnet_enabled: boolean'));
   assert.ok(cloud.includes('item.mainnet_enabled === true'));
   assert.ok(cloud.includes("['prototype', 'demo'].includes(item.capability_level)"));
