@@ -44,7 +44,7 @@ test('scan endpoint inspects successfully before consuming the paid credit', () 
   assert.doesNotMatch(route, /isLinkInspectionPaymentEnabled/);
 });
 
-test('server approval and completion independently validate exact Mainnet U2A payment details', () => {
+test('server approval and completion independently validate exact network-bound U2A payment details', () => {
   const approve = read('app/api/pi/services/link-inspection/approve/route.ts');
   const complete = read('app/api/pi/services/link-inspection/complete/route.ts');
   assert.match(approve, /validateLinkInspectionPayment/);
@@ -58,7 +58,7 @@ test('server approval and completion independently validate exact Mainnet U2A pa
 });
 
 test('per-use ledger is separate from Premium and restricted to server-side functions', () => {
-  const migration = read('supabase/migrations/20261215130000_pi_service_usage_payment_ledger.sql');
+  const migration = read('supabase/migrations/20261216140632_pi_service_usage_payment_ledger.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 300\)/);
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
   assert.match(migration, /txid text unique/);
