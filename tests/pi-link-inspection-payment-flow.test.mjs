@@ -71,7 +71,7 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   assert.match(migration, /grant execute on function public\.consume_pi_service_usage_credit[\s\S]*to service_role/i);
   assert.ok(migration.includes("pg_catalog.to_regprocedure('public.record_pi_service_payment_intent(text,text,text,text,text,jsonb,text)')"));
   assert.ok(migration.includes("pg_catalog.to_regprocedure('public.consume_pi_service_usage_credit(text,text,text,uuid,text)')"));
-  assert.ok(migration.includes("network in ('Pi Network','Pi Testnet')"));
+  assert.match(migration, /network in \\(\s*'Pi Network'\s*,\s*'Pi Testnet'\s*\\)/);
   assert.ok(migration.includes('consumed_target_sha256'));
   assert.ok(migration.includes('v_existing.consumed_request_id = p_request_id'));
   assert.ok(migration.includes('v_existing.consumed_target_sha256 = lower(p_target_sha256)'));
