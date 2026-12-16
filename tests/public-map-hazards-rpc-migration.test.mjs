@@ -41,7 +41,7 @@ test('current public map RPC exposes only bounded GDACS event identifiers for pe
   assert.ok(sql.includes("interval '6 hours'"));
   assert.ok(sql.includes('limit 50'));
   assert.ok(sql.includes('revoke all on function'));
-  assert.ok(sql.includes('grant execute on function public.get_recent_public_map_hazards() to anon, authenticated'));
+  assert.ok(sql.includes('grant execute on function public.get_recent_public_map_hazards() to anon, authenticated, service_role'));
   assert.ok(!sql.includes('security definer'));
   assert.ok(!sql.includes('wallet'));
   assert.ok(!sql.includes('payment'));
