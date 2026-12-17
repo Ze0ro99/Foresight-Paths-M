@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
@@ -167,7 +169,7 @@ const PROJECTION_COPY: Record<AppLocale, {
   showFlat: string;
   globeAriaLabel: string;
   flatAriaLabel: string;
-}> = {
+}> = withLocaleTreeFallback({
   ar: {
     showGlobe: 'الكرة الأرضية',
     showFlat: 'الخريطة المسطحة',
@@ -198,7 +200,7 @@ const PROJECTION_COPY: Record<AppLocale, {
     globeAriaLabel: 'Chuyển sang quả địa cầu 3D',
     flatAriaLabel: 'Chuyển về bản đồ phẳng',
   },
-};
+});
 
 function emptyPointCollection(): FeatureCollection<PointFeature> {
   return { type: 'FeatureCollection', features: [] };
