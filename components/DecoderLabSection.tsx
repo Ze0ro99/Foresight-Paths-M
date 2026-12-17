@@ -23,7 +23,10 @@ interface DecoderLabSectionProps {
   locale: AppLocale;
 }
 
-const CIPHER_TRANSLATIONS = withLocaleTreeFallback({
+const CIPHER_TRANSLATIONS: Record<
+  AppLocale,
+  Record<string, string>
+> = withLocaleTreeFallback({
   ar: {
     'الترتيبية الإنجليزية': 'الترتيبية الإنجليزية',
     'الترتيب المعكوس': 'الترتيب المعكوس',
@@ -66,7 +69,57 @@ const CIPHER_TRANSLATIONS = withLocaleTreeFallback({
   },
 });
 
-const DECODER_UI = withLocaleTreeFallback({
+const DECODER_UI: Record<
+  AppLocale,
+  {
+    gematriaTitle: string;
+    inputSrLabel: string;
+    capitalsOnly: string;
+    allLetters: string;
+    cipherOrd: string;
+    cipherRev: string;
+    cipherRed: string;
+    rootWord: string;
+    cipherRevRed: string;
+    cipherSum: string;
+    cipherJew: string;
+    mirrorRule: string;
+    letterCount: string;
+    coincidenceTitle: string;
+    ciphersLabel: string;
+    wordsLabel: string;
+    targetsLabel: string;
+    coincidenceExplain: (trials: number, targets: number, pct: number) => string;
+    autoCollisionsTitle: string;
+    thTerm: string;
+    thOrd: string;
+    thRev: string;
+    thRed: string;
+    thRevRed: string;
+    thSum: string;
+    qClockTitle: string;
+    qClockAria: string;
+    qClockAnchorLabel: string;
+    radialMatch: string;
+    oppositeProj: string;
+    ringLabel: string;
+    dayLabel: string;
+    sectorLabel: string;
+    deltaNote: string;
+    vortexTitle: string;
+    vortexMathHeading: string;
+    vortexMathDesc: string;
+    vortexConspHeading: string;
+    vortexConspDesc: string;
+    mapsSectionTitle: string;
+    allDomainsBtn: string;
+    geometryLabel: string;
+    layersLabel: string;
+    auditTitle: string;
+    mythLabel: string;
+    realityLabel: string;
+  }
+> = {
   ar: {
     gematriaTitle: 'مختبر الجيماتريا الستي وحساب الصُدف الإحصائية (Q-Decoders × Pi)',
     inputSrLabel: 'النص الإنجليزي للتحليل',
@@ -85,7 +138,7 @@ const DECODER_UI = withLocaleTreeFallback({
     ciphersLabel: 'جداول (C)',
     wordsLabel: 'كلمات (W)',
     targetsLabel: 'أهداف (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `عند فحص ${t} محاولة بحثية مستقلة بحثاً عن ${k} أرقام مستهدفة (مثل 17 أو 314)، يصبح العثور على «تطابق مذهل» مضموناً رياضياً بنسبة ${pct}%.`,
     autoCollisionsTitle: 'تطابقات تلقائية مرصودة في الجدول المرجعي:',
     thTerm: 'المصطلح',
@@ -137,7 +190,7 @@ const DECODER_UI = withLocaleTreeFallback({
     ciphersLabel: 'Ciphers (C)',
     wordsLabel: 'Words (W)',
     targetsLabel: 'Targets (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Testing ${t} independent cipher-word trials for ${k} target numbers (e.g., 17 or 314) guarantees an illusory “stunning match” with ${pct}% probability.`,
     autoCollisionsTitle: 'Observed Collisions in Benchmark Matrix:',
     thTerm: 'Term',
@@ -189,7 +242,7 @@ const DECODER_UI = withLocaleTreeFallback({
     ciphersLabel: 'Tables (C)',
     wordsLabel: 'Mots (W)',
     targetsLabel: 'Cibles (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Sur ${t} essais indépendants cherchant ${k} nombres cibles (ex. 17 ou 314), une « coïncidence frappante » est garantie à ${pct} %.`,
     autoCollisionsTitle: 'Collisions observées dans le tableau de référence :',
     thTerm: 'Terme',
@@ -241,7 +294,7 @@ const DECODER_UI = withLocaleTreeFallback({
     ciphersLabel: 'Sandi (C)',
     wordsLabel: 'Kata (W)',
     targetsLabel: 'Target (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Menguji ${t} percobaan untuk ${k} angka target (seperti 17 atau 314) menghasilkan kecocokan semu sebesar ${pct}%.`,
     autoCollisionsTitle: 'Kecocokan Otomatis di Tabel Referensi:',
     thTerm: 'Istilah',
@@ -293,7 +346,7 @@ const DECODER_UI = withLocaleTreeFallback({
     ciphersLabel: 'Bảng Mã (C)',
     wordsLabel: 'Từ (W)',
     targetsLabel: 'Mục Tiêu (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Khi kiểm tra ${t} phép thử độc lập cho ${k} số mục tiêu (như 17 hoặc 314), xác suất thấy "trùng khớp ấn tượng" đạt ${pct}%.`,
     autoCollisionsTitle: 'Trùng Khớp Tự Động Trong Bảng Chuẩn:',
     thTerm: 'Thuật Ngữ',
