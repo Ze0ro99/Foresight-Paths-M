@@ -594,14 +594,11 @@ export default function MapLibreCanvas({
         }
         window.addEventListener('resize', handleMapResize, { passive: true });
         document.addEventListener('fullscreenchange', handleMapResize);
-        map.on('error', (event) => {
-          // MapLibre emits the same asynchronous error event for individual
-          // vector tiles, glyphs, sprites and fatal style/network failures.
-          // A failed tile must not tear down an otherwise usable map before
-          // the first frame. The style-load handler establishes readiness;
-          // the startup watchdog below handles a truly stalled initialization.
+        map.on('error', () => {
+          // MapLibre error events include recoverable tile, glyph and sprite
+          // failures. Keep the base map mounted and surface partial coverage.
+          // The startup watchdog handles a genuinely stalled style load.
           setTileWarning(true);
-          if (event.tile || event.sourceId || event.sourceDataType) return;
         });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
         map.addControl(new runtime.FullscreenControl({ container: containerRef.current.parentElement ?? undefined }), 'top-right');
@@ -610,12 +607,8 @@ export default function MapLibreCanvas({
         map.on('style.load', () => {
           if (disposed || !map || hasLoadedRef.current) return;
           hasLoadedRef.current = true;
-          if (startupTimeout !== null) {
-            window.clearTimeout(startupTimeout);
-            startupTimeout = null;
-          }
-
-          // style.load means the vector style and its style resources have
+          try {
+            // style.load means the vector style and its style resources have
           // initialized. It does not require every visible raster/vector tile
           // to have succeeded, so partial tile-provider outages stay visible
           // as a warning rather than forcing the whole map into classic mode.
@@ -918,7 +911,19 @@ export default function MapLibreCanvas({
           map.on('mouseleave', 'fp-map-points', () => {
             if (containerRef.current) containerRef.current.style.cursor = '';
           });
-          setStatus('ready');
+          } catch {
+            // The public vector basemap remains useful even if an optional
+            // Foresight overlay fails to install. Keep MapLibre visible and
+            // report the partial map state instead of switching maps blindly.
+            setTileWarning(true);
+            setCountryBoundaryStatus('fallback');
+          } finally {
+            if (startupTimeout !== null) {
+              window.clearTimeout(startupTimeout);
+              startupTimeout = null;
+            }
+            setStatus('ready');
+          }
         });
       })
       .catch(() => {
