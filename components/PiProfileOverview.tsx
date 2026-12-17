@@ -161,12 +161,8 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
   });
 
   const refreshMembership = useCallback(async (signal?: AbortSignal) => {
-    if (sessionStatus !== 'authenticated' || !user?.uid) {
-      setMembership({ state: sessionStatus === 'loading' ? 'loading' : 'signed_out', expiresAt: null });
-      return;
-    }
+    if (sessionStatus !== 'authenticated' || !user?.uid) return;
 
-    setMembership({ state: 'loading', expiresAt: null });
     try {
       const response = await fetch('/api/pi/subscriptions/status', {
         method: 'GET',
@@ -203,10 +199,16 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
   }, [sessionStatus, user?.uid]);
 
   useEffect(() => {
+    if (sessionStatus !== 'authenticated' || !user?.uid) return;
     const controller = new AbortController();
-    void refreshMembership(controller.signal);
-    return () => controller.abort();
-  }, [refreshMembership]);
+    const timer = window.setTimeout(() => {
+      void refreshMembership(controller.signal);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [refreshMembership, sessionStatus, user?.uid]);
 
   const expiryLabel = useMemo(
     () => formatExpiry(membership.expiresAt, locale),
@@ -214,6 +216,13 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
   );
 
   const signedIn = sessionStatus === 'authenticated' && Boolean(user?.uid);
+  const displayMembershipState: MembershipState = sessionStatus === 'loading'
+    ? 'loading'
+    : sessionStatus !== 'authenticated'
+      ? 'signed_out'
+      : !user?.uid
+        ? 'unavailable'
+        : membership.state;
   const initials = (user?.username?.trim()?.[0] || 'π').toUpperCase();
 
   return (
@@ -230,7 +239,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
               <p className="mt-1 text-xs leading-5 text-slate-300">{copy.subtitle}</p>
             </div>
           </div>
-          {membership.state === 'active' && expiryLabel && (
+          {displayMembershipState === 'active' && expiryLabel && (
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-xs font-semibold text-amber-100">
               <Crown className="h-4 w-4" aria-hidden="true" />
               <span>Premium</span>
@@ -261,8 +270,8 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
             <h3 className="text-sm font-bold text-white">{copy.membership}</h3>
           </div>
           <div className="mt-4 min-h-16">
-            {membership.state === 'loading' && <p className="text-sm text-slate-300">{copy.checking}</p>}
-            {membership.state === 'active' && expiryLabel && (
+            {displayMembershipState === 'loading' && <p className="text-sm text-slate-300">{copy.checking}</p>}
+            {displayMembershipState === 'active' && expiryLabel && (
               <div>
                 <p className="font-semibold text-emerald-100">{copy.premiumActive}</p>
                 <p className="mt-2 flex items-center gap-2 text-xs text-slate-300">
@@ -271,9 +280,9 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
                 </p>
               </div>
             )}
-            {membership.state === 'inactive' && <p className="text-sm text-slate-300">{copy.inactive}</p>}
-            {membership.state === 'unavailable' && <p role="status" className="text-sm text-amber-100">{copy.unavailable}</p>}
-            {membership.state === 'signed_out' && <p className="text-sm text-slate-300">{copy.signedOut}</p>}
+            {displayMembershipState === 'inactive' && <p className="text-sm text-slate-300">{copy.inactive}</p>}
+            {displayMembershipState === 'unavailable' && <p role="status" className="text-sm text-amber-100">{copy.unavailable}</p>}
+            {displayMembershipState === 'signed_out' && <p className="text-sm text-slate-300">{copy.signedOut}</p>}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {!signedIn && (
@@ -289,7 +298,10 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
             {signedIn && (
               <button
                 type="button"
-                onClick={() => void refreshMembership()}
+                onClick={() => {
+                  setMembership({ state: 'loading', expiresAt: null });
+                  void refreshMembership();
+                }}
                 className="min-h-10 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]"
               >
                 {copy.retry}
