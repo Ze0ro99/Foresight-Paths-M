@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Eye, Layers, Sigma, Link2 } from 'lucide-react';
@@ -55,7 +57,7 @@ const SEMIOTIC_UI: Record<
     reliabilityHeading: string;
     eventsRecordedSuffix: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     sectionTitle: 'التحليل السيميائي المتقاطع: خريطة المجلة (2027) × خريطة QAnon المتشعبة',
     sectionSubtitle:
@@ -191,7 +193,7 @@ const SEMIOTIC_UI: Record<
     reliabilityHeading: 'Ma Trận Độ Tin Cậy Nguồn OSINT & Lọc Nhiễu',
     eventsRecordedSuffix: 'sự kiện đã ghi',
   },
-};
+});
 
 export default function SemioticsOSINTView({
   locale,
