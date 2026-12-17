@@ -35,7 +35,7 @@ type Gateway = {
 type GatewayGroup = {
   id: string;
   icon: LucideIcon;
-  label: Record<AppLocale, string>;
+  label: Record<string, string>;
   items: Gateway[];
 };
 
