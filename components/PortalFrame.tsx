@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'r
 import Link from 'next/link';
 import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { LOCALE_OPTIONS, setStoredLocale } from '@/lib/i18n';
+import { LOCALE_OPTIONS, isRtlLocale, setStoredLocale } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_CHROME } from '@/lib/portal-i18n';
 import GatewayNavigation from './GatewayNavigation';
@@ -29,6 +29,7 @@ export default function PortalFrame({
   children,
 }: PortalFrameProps) {
   const ar = locale === 'ar';
+  const rtl = isRtlLocale(locale);
   const chrome = PORTAL_CHROME[locale];
   const guideUi = PORTAL_GUIDE_UI[locale];
   const [manuallyOpenedGuide, setManuallyOpenedGuide] = useState(false);
@@ -58,9 +59,9 @@ export default function PortalFrame({
   const guideOpen = manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession);
 
   useEffect(() => {
-    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
-  }, [ar, locale]);
+  }, [rtl, locale]);
 
   const closeGuide = useCallback(() => {
     try {
@@ -75,7 +76,7 @@ export default function PortalFrame({
 
   return (
     <div
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={rtl ? 'rtl' : 'ltr'}
       className="min-h-screen bg-[#07070B] text-[#F3F4F6]"
     >
       <header className="sticky top-0 z-30 h-14 border-b border-[#2B2856] bg-[#0B0B14]/95 backdrop-blur-md">
