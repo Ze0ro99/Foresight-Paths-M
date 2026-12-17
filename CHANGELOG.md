@@ -1,3 +1,16 @@
+## [2.0.39] — 2026-12-17
+
+### Fixed
+- Harden the MapLibre runtime loader with a pinned jsDelivr fallback when the primary unpkg module or stylesheet is unavailable.
+- Add a bounded vector-style failover from OpenFreeMap to the public MapLibre demo style, while preserving the existing classic map as the final fallback.
+- Update the Pi Browser Content Security Policy with only the exact jsDelivr and MapLibre fallback origins required for those recovery paths; keep the nonce-based script policy and no wildcard host grants.
+- Increase the bounded GDELT DOC request window to 30 seconds while keeping one request per refresh claim and retaining multi-publisher RSS fallback.
+
+### Production evidence and limitations
+- Mainnet `news-refresh` Edge Function v10 is active and its deployed files match the repository. GDELT has returned upstream HTTP 429 rate limiting during observation; the RSS fallback continues to ingest news and the endpoint returns HTTP 200. This release does not claim that the GDELT provider itself has recovered.
+- Require exact-head CI, OpenNext verification, Cloudflare Preview smoke tests, staged Vercel promotion, Cloudflare Primary/Backup smoke tests and canonical-domain health checks before publishing this release.
+- No Pi payment, wallet, fee, entitlement, ledger, PFO/PFOs accounting or Mainnet Supabase schema change is included.
+
 ## [2.0.38] — 2026-12-17
 
 ### Improved
