@@ -1,5 +1,6 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { classifyRequestTimeout } from "./timeout-diagnostics.mjs";
+import { runIndexerSync } from "./sync-outcome.mjs";
 import {
   buildHorizonPageUrl,
   normalizeLedger,
@@ -426,17 +427,27 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const [transactions, operations, latestLedgerSequence] = await Promise.all([
-      syncResource(base, credential, "transactions").catch(async (error) => {
+    const syncOutcome = await runIndexerSync({
+      transactions: () => syncResource(base, credential, "transactions").catch(async (error) => {
         await setResourceError(base, credential, "transactions", error instanceof Error ? error.message : "TRANSACTION_SYNC_FAILED");
         throw error;
       }),
-      syncResource(base, credential, "operations").catch(async (error) => {
+      operations: () => syncResource(base, credential, "operations").catch(async (error) => {
         await setResourceError(base, credential, "operations", error instanceof Error ? error.message : "OPERATION_SYNC_FAILED");
         throw error;
       }),
-      syncLedgers(base, credential),
-    ]);
+      ledgers: () => syncLedgers(base, credential),
+    });
+    const {
+      transactions,
+      operations,
+      latestLedgerSequence,
+      ledgerSyncStatus,
+      ledgerSyncErrorCode,
+    } = syncOutcome;
+    if (ledgerSyncStatus === "degraded") {
+      console.warn("Pi Mainnet ledger refresh did not complete:", ledgerSyncErrorCode);
+    }
     let receiptProvenance = { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0 };
     let receiptProvenanceStatus = "completed";
     try {
@@ -481,6 +492,8 @@ Deno.serve(async (request) => {
       network: "Pi Mainnet",
       source: HORIZON_BASE,
       latestLedgerSequence,
+      ledgerSyncStatus,
+      ledgerSyncErrorCode,
       transactions,
       operations,
       receiptProvenance,
