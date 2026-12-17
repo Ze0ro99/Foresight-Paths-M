@@ -75,9 +75,21 @@ const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = withLocaleTreeFallback(
   es: 'Spanish (Español)',
   zh: 'Simplified Chinese (简体中文)',
   hi: 'Hindi (हिन्दी)',
+  pt: 'Portuguese',
+  ru: 'Russian',
+  de: 'German',
+  ja: 'Japanese',
+  ko: 'Korean',
+  tr: 'Turkish',
+  it: 'Italian',
+  bn: 'Bengali',
+  fa: 'Persian',
+  ur: 'Urdu',
+  sw: 'Swahili',
+  th: 'Thai',
 });
 
-const SUPPORTED_ANALYSIS_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
+const SUPPORTED_ANALYSIS_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'];
 
 function parseLocale(val: unknown): AppLocale {
   return typeof val === 'string' && SUPPORTED_ANALYSIS_LOCALES.includes(val as AppLocale)
