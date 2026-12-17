@@ -12,10 +12,12 @@ test('Pi Browser CSP uses a request nonce and environment-specific trusted origi
   assert.match(middleware, /crypto\.randomUUID\(\)/);
   assert.match(scriptSrc, /'nonce-\$\{nonce\}'/);
   assert.match(scriptSrc, /https:\/\/sdk\.minepi\.com/);
+  assert.match(scriptSrc, /https:\/\/cdn\.jsdelivr\.net/);
   assert.doesNotMatch(scriptSrc, /unsafe-inline|\*/);
   assert.match(connectSrc, /'self'/);
   assert.match(connectSrc, /https:\/\/socialchain\.app/);
   assert.match(connectSrc, /https:\/\/api\.minepi\.com/);
+  assert.match(connectSrc, /https:\/\/demotiles\.maplibre\.org/);
   assert.match(connectSrc, /\$\{supabaseConnectOrigin\}/);
   assert.match(middleware, /style-src 'self' 'unsafe-inline' https:\\/\\/unpkg\\.com https:\\/\\/cdn\\.jsdelivr\\.net/);
   assert.match(middleware, /resolveSupabaseConnectOrigin\(\s*process\.env\.NEXT_PUBLIC_SUPABASE_URL \?\? process\.env\.SUPABASE_URL/);
