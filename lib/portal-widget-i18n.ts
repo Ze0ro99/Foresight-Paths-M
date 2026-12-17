@@ -350,6 +350,8 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
   },
 });
 
+const SUPPORTED_PORTAL_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
+
 export function resolvePortalLocale(locale: string): AppLocale {
-  return locale === 'ar' || locale === 'fr' || locale === 'id' || locale === 'vi' ? locale : 'en';
+  return SUPPORTED_PORTAL_LOCALES.includes(locale as AppLocale) ? locale as AppLocale : 'en';
 }
