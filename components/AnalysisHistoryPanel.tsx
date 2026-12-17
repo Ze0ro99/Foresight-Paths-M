@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -184,7 +186,7 @@ export default function AnalysisHistoryPanel({ locale }: { locale: AppLocale }) 
     <section
       className="mx-4 my-4 rounded-xl border border-violet-300/15 bg-[#0B1120] p-4 md:mx-6 md:p-5"
       aria-labelledby="private-analysis-history-heading"
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

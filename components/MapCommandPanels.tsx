@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import {
@@ -183,7 +185,7 @@ export default function MapCommandPanels({
 
   return (
     <aside
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       aria-label={isZone ? copy.zoneTitle : copy.alertTitle}
       className={'hidden lg:flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-[#090B14]/95 backdrop-blur-xl ' + (
         isZone ? 'w-[clamp(258px,25vw,318px)] border-e border-[#293B52]' : 'w-[clamp(270px,23vw,310px)] border-s border-[#293B52]'

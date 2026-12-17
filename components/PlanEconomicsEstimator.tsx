@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { useMemo, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { allocatePfoWorkBudget, calculatePlanEconomics, recommendPlanAgents } from '@/lib/plan-idea-economics.mjs';
@@ -64,7 +66,7 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
   const fieldClass = 'mt-1 w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm text-white outline-none focus:border-cyan-300/50';
 
   return (
-    <section className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.035] p-3" dir={ar ? 'rtl' : 'ltr'}>
+    <section className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.035] p-3" dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}>
       <div>
         <h5 className="text-sm font-bold text-white">{copy.title}</h5>
         <p className="mt-1 text-xs leading-5 text-white/55">{copy.description}</p>

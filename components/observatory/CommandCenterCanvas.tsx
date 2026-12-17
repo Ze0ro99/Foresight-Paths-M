@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -550,7 +552,7 @@ export default function CommandCenterCanvas({
   return (
     <section
       aria-labelledby="command-center-heading"
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className={(fullPage ? 'min-h-[calc(100vh-8rem)] px-3 py-5 md:px-6' : 'mx-4 my-5 md:mx-6')}
     >
       <div className="mx-auto max-w-[1600px]">

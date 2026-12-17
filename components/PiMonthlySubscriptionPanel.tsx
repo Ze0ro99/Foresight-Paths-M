@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -265,7 +267,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     <section
       className="mx-4 my-4 rounded-xl border border-cyan-300/20 bg-[#0B1120] p-4 shadow-lg shadow-black/20 md:mx-6 md:p-5"
       aria-labelledby="pi-monthly-pass-title"
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

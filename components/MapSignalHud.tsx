@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { Activity, Clock3, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 
@@ -25,6 +27,7 @@ function timeLabel(value: string | null, locale: AppLocale) {
 
 export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStatus, onSelectItem }: Props) {
   const ar = locale === 'ar';
+  const rtl = isRtlLocale(locale);
   const latest = [...signals]
     .filter((signal) => Number.isFinite(Date.parse(signal.occurredAtIso || signal.publishedAtIso)))
     .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))
@@ -35,7 +38,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
 
   return (
     <aside
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={rtl ? 'rtl' : 'ltr'}
       aria-label={ar ? 'مؤشرات استخبارات الخريطة' : 'Map intelligence indicators'}
       className="pointer-events-auto absolute right-3 top-12 z-[12] w-[min(52vw,292px)] min-w-[156px] max-h-[min(42vh,350px)] overflow-y-auto rounded-xl border border-cyan-200/15 bg-[#06101D]/90 p-2.5 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:top-3 sm:w-[min(28vw,292px)] sm:p-3"
       data-testid="map-intelligence-hud"

@@ -17,7 +17,7 @@ import { AppLocale, FullScenarioDossier, LiveEvent } from '@/lib/types';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import { buildEventVerificationPayload } from '@/lib/pi-ecosystem-engine';
-import { UI_COPY, getEpistemicCopy, getQKeyCopy } from '@/lib/i18n';
+import { UI_COPY, getEpistemicCopy, getQKeyCopy, isRtlLocale } from '@/lib/i18n';
 
 const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
   heading: string;
@@ -167,7 +167,7 @@ export default function ScenarioDetailDrawer({
       onClick={onClose}
     >
       <motion.aside
-        initial={{ x: locale === 'ar' ? -28 : 28, opacity: 0 }}
+        initial={{ x: isRtlLocale(locale) ? -28 : 28, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
         onClick={(e) => e.stopPropagation()}

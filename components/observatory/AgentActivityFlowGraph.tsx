@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import type { AppLocale } from '@/lib/types';
 import { normalizeAgentActivityRuns } from '@/lib/agent-activity-flow.mjs';
 
@@ -41,7 +43,7 @@ export default function AgentActivityFlowGraph({ runs, agents, locale }: Props) 
   return (
     <section
       aria-labelledby="agent-activity-flow-title"
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="overflow-hidden rounded-2xl border border-violet-300/20 bg-[#080d18] shadow-xl shadow-black/20"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-5">

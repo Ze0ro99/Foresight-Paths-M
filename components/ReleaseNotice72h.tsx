@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useEffect, useState } from 'react';
@@ -88,13 +90,14 @@ export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
 
   if (!visible) return null;
   const ar = locale === 'ar';
+  const rtl = isRtlLocale(locale);
   const copy = COPY[locale] ?? COPY.en;
 
   return (
     <aside
       role="status"
       aria-live="polite"
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={rtl ? 'rtl' : 'ltr'}
       className="mx-3 mt-3 rounded-2xl border border-cyan-300/25 bg-gradient-to-r from-cyan-950/60 via-slate-950 to-violet-950/50 p-4 shadow-lg sm:mx-6"
     >
       <div className="flex items-start gap-3">
