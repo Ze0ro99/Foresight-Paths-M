@@ -67,54 +67,6 @@ const CIPHER_TRANSLATIONS = withLocaleTreeFallback({
 });
 
 const DECODER_UI = withLocaleTreeFallback({
-    gematriaTitle: string;
-    inputSrLabel: string;
-    capitalsOnly: string;
-    allLetters: string;
-    cipherOrd: string;
-    cipherRev: string;
-    cipherRed: string;
-    rootWord: string;
-    cipherRevRed: string;
-    cipherSum: string;
-    cipherJew: string;
-    mirrorRule: string;
-    letterCount: string;
-    coincidenceTitle: string;
-    ciphersLabel: string;
-    wordsLabel: string;
-    targetsLabel: string;
-    coincidenceExplain: (trials: number, targets: number, pct: number) => string;
-    autoCollisionsTitle: string;
-    thTerm: string;
-    thOrd: string;
-    thRev: string;
-    thRed: string;
-    thRevRed: string;
-    thSum: string;
-    qClockTitle: string;
-    qClockAria: string;
-    qClockAnchorLabel: string;
-    radialMatch: string;
-    oppositeProj: string;
-    ringLabel: string;
-    dayLabel: string;
-    sectorLabel: string;
-    deltaNote: string;
-    vortexTitle: string;
-    vortexMathHeading: string;
-    vortexMathDesc: string;
-    vortexConspHeading: string;
-    vortexConspDesc: string;
-    mapsSectionTitle: string;
-    allDomainsBtn: string;
-    geometryLabel: string;
-    layersLabel: string;
-    auditTitle: string;
-    mythLabel: string;
-    realityLabel: string;
-  }
-> = withLocaleTreeFallback({
   ar: {
     gematriaTitle: 'مختبر الجيماتريا الستي وحساب الصُدف الإحصائية (Q-Decoders × Pi)',
     inputSrLabel: 'النص الإنجليزي للتحليل',
