@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 type LinkBlueprintCopy = { title: string; why: string; steps: string[] };
@@ -17,7 +19,7 @@ export type LinkScannerCopy = {
   blueprintSoroban: LinkBlueprintCopy; blueprintPayments: LinkBlueprintCopy; blueprintEngagement: LinkBlueprintCopy;
 };
 
-export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
+export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = withLocaleTreeFallback({
   en: {
     browserRequired:'Open this platform in Pi Browser to sign in and inspect a link.', sdkInitFailed:'Pi SDK initialization failed.',
     piBrowserFirst:'Open the platform in Pi Browser first.', verified:'Verified Pioneer:',
@@ -173,7 +175,7 @@ export const LINK_SCANNER_COPY: Record<AppLocale, LinkScannerCopy> = {
     blueprintPayments:{title:'Thanh toán và đăng ký Mainnet trong tương lai',why:'Chỉ là tính năng tương lai; bản phát hành này chưa hỗ trợ đăng ký tự động trên Mainnet.',steps:['Xác định quyền trả phí, hủy, hoàn tiền và sổ quyền truy cập trước.','Hoàn tất App Wallet, phê duyệt Incoming Multisig và yêu cầu chính thức của Pi.','Giữ thanh toán, ký và chuyển tiền ở trạng thái tắt cho đến khi kiểm thử và phê duyệt.']},
     blueprintEngagement:{title:'Tương tác và cộng tác',why:'Quy trình định kỳ có thể hữu ích hơn một lần truy cập đơn lẻ.',steps:['Thêm không gian làm việc đã lưu và cảnh báo tùy chọn do người dùng kiểm soát.','Cho phép chia sẻ và bình luận với quyền truy cập rõ ràng.','Hiển thị lịch sử thay đổi và nguồn cho từng kết quả.']},
   },
-};
+});
 
 export function getLinkScannerCopy(locale: AppLocale): LinkScannerCopy {
   return LINK_SCANNER_COPY[locale] ?? LINK_SCANNER_COPY.en;
