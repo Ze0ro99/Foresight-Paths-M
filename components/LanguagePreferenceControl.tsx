@@ -21,6 +21,9 @@ const LANGUAGE_LABEL: Record<AppLocale, string> = withLocaleTreeFallback({
   fr: 'Choisir la langue de l’application',
   id: 'Pilih bahasa aplikasi',
   vi: 'Chọn ngôn ngữ ứng dụng',
+  es: 'Elegir idioma de la aplicación',
+  zh: '选择应用语言',
+  hi: 'एप्लिकेशन की भाषा चुनें',
 });
 
 export default function LanguagePreferenceControl() {
