@@ -24,9 +24,9 @@ test('core portal chrome locales have explicit copy and added locales have a saf
     assert.match(appI18n, new RegExp("code: '" + locale + "'"));
   }
   assert.match(files.chrome, /withLocaleTreeFallback/);
-  assert.match(files.frame, /PORTAL_CHROME\\[locale\\]/);
+  assert.ok(files.frame.includes('PORTAL_CHROME[locale]'));
   assert.match(files.route, /PORTAL_PAGE_COPY\\[portalId\\]/);
-  assert.match(files.nav, /resolveLabel\\(labels, locale\\)/);
+  assert.ok(files.nav.includes('resolveLabel(labels, locale)'));
 });
 
 test('all public portals, including service status, are reachable from gateway navigation', () => {
