@@ -101,6 +101,13 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Observatorium rantai Pi Mainnet', description: 'Baca ledger, transaksi, dan operasi Mainnet publik; tinjau aktivitas, analisis berbasis bukti, serta draf agen dan kontrak.' },
     vi: { title: 'Đài quan sát chuỗi Pi Mainnet', description: 'Đọc sổ cái, giao dịch và thao tác Mainnet công khai; xem hoạt động, phân tích dựa trên bằng chứng và bản nháp tác nhân, hợp đồng.' },
   },
+  'profile': {
+    en: { title: 'Pi profile', description: 'View your server-verified Pi account identity, current Premium membership and Foresight account entry points. Private identifiers are not exposed.' },
+    ar: { title: 'الملف الشخصي على Pi', description: 'اعرض هوية Pi التي تحقق منها الخادم وعضوية Premium الحالية وروابط حساب Foresight، دون إظهار المعرّفات الخاصة.' },
+    fr: { title: 'Profil Pi', description: 'Consultez votre identité Pi vérifiée côté serveur, votre adhésion Premium et les accès à votre compte Foresight, sans exposer les identifiants privés.' },
+    id: { title: 'Profil Pi', description: 'Lihat identitas Pi yang diverifikasi server, status keanggotaan Premium, dan akses akun Foresight tanpa menampilkan pengenal privat.' },
+    vi: { title: 'Hồ sơ Pi', description: 'Xem danh tính Pi đã được máy chủ xác minh, trạng thái Premium và các mục tài khoản Foresight mà không tiết lộ mã định danh riêng tư.' },
+  },
   'service-status': {
     en: { title: 'Platform status', description: 'A simple summary of core platform availability and the time of the latest check.' },
     ar: { title: 'حالة المنصة', description: 'ملخص مبسط لتوافر الخدمات الأساسية في المنصة ووقت آخر فحص.' },
