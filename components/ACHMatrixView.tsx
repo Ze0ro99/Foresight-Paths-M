@@ -15,6 +15,7 @@ import {
 import { RELIABILITY_WEIGHTS } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META, QKEY_DOMAINS } from '@/lib/decoder-engine';
 import { getEpistemicCopy, getHypothesisCopy, getQKeyCopy } from '@/lib/i18n';
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 interface ACHMatrixViewProps {
   locale: AppLocale;
@@ -70,7 +71,7 @@ const ACH_I18N: Record<
     seed2Author: string;
     seed2Body: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     title: 'المسار الثاني: مصفوفة تحليل الفرضيات المتنافسة (ACH — اختبار النفي)',
     subtitle:
@@ -306,7 +307,7 @@ const ACH_I18N: Record<
     seed2Body:
       'Liên kết biểu tượng ΠΣV trên bìa tạp chí với sự cố thanh toán chỉ mang tính tường thuật biểu tượng, không chứng minh nguyên nhân kỹ thuật.',
   },
-};
+});
 
 export default function ACHMatrixView({
   locale,
