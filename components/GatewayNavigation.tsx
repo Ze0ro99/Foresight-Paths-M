@@ -29,7 +29,7 @@ type Gateway = {
   id: string;
   href: string;
   icon: LucideIcon;
-  label: Record<AppLocale, string>;
+  label: Record<string, string>;
 };
 
 type GatewayGroup = {
@@ -82,6 +82,10 @@ const GROUPS: GatewayGroup[] = [
     ],
   },
 ];
+
+function resolveLabel(labels: Record<string, string>, locale: AppLocale) {
+  return labels[locale] ?? labels.en ?? '';
+}
 
 function resolveActive(pathname: string, href: string, activeHash: string) {
   if (href === '/') return pathname === '/' && activeHash === 'global-intelligence';
@@ -171,7 +175,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
                   : 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200 outline-none transition hover:border-cyan-300/35 hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-cyan-200'}
               >
                 <Icon className="h-4 w-4 text-cyan-200" aria-hidden="true" />
-                <span>{group.label[locale]}</span>
+                <span>{resolveLabel(group.label, locale)}</span>
                 <ChevronDown className={'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
               </button>
               {expanded && (
@@ -180,7 +184,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
                   className="absolute start-0 top-[calc(100%+8px)] z-50 min-w-[230px] max-w-[min(88vw,320px)] rounded-2xl border border-white/10 bg-[#0D1220]/[0.98] p-2 shadow-2xl shadow-black/50 backdrop-blur-xl"
                 >
                   <div className="px-2 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                    {group.label[locale]}
+                    {resolveLabel(group.label, locale)}
                   </div>
                   <div className="space-y-1">
                     {group.items.map((item) => {
@@ -197,7 +201,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
                             : 'flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white'}
                         >
                           <ItemIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-                          <span className="min-w-0 flex-1">{item.label[locale]}</span>
+                          <span className="min-w-0 flex-1">{resolveLabel(item.label, locale)}</span>
                           {itemActive && <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" aria-hidden="true" />}
                         </Link>
                       );
