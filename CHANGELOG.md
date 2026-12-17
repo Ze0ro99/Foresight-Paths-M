@@ -1,3 +1,16 @@
+## [2.0.34] — 2026-12-17
+
+### Improved
+- Separate the required Pi Mainnet transaction and operation cursor streams from the supplemental latest-ledger snapshot, so an isolated ledger snapshot timeout does not fail successfully persisted transaction and operation synchronization.
+- Wait for all concurrent index streams to settle before releasing the distributed indexer lease.
+- Expose an explicit healthy/degraded ledger-sync outcome and whitelist safe Supabase/Horizon diagnostic codes without forwarding arbitrary exception messages.
+
+### Validation and operational scope
+- Add regression tests for successful synchronization, optional-ledger failure, completion ordering, and secret-shaped diagnostic rejection.
+- Require exact-head Mainnet CI, Deno/Supabase function validation, production build, OpenNext artifact verification, and isolated Cloudflare Preview smoke tests before promotion.
+- No database schema or data migration, Pi payment/receipt/entitlement, wallet, signing, transfer, PFO/PFOs settlement, external-action, or smart-contract behavior is changed.
+- The release changes the Supabase pi-mainnet-indexer function only; no Cloudflare Worker source or Vercel application feature code is modified.
+
 ## [2.0.33] — 2026-12-17
 
 ### Improved
