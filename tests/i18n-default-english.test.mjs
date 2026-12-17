@@ -81,7 +81,6 @@ const RTL_LAYOUT_PATHS = [
   'components/CyberDefensePlaybooks.tsx',
   'components/LiveNewsPanel.tsx',
   'components/MapSignalHud.tsx',
-  'components/ReleaseNotice72h.tsx',
   'components/observatory/AgentActivityFlowGraph.tsx',
   'components/CisaKevPanel.tsx',
   'components/ProjectEconomicsPanel.tsx',
