@@ -152,15 +152,18 @@ export async function POST(request: NextRequest) {
   };
 
   const requestedLocale = safeText(object(body).locale, 8).toLowerCase();
-  const locale = (['en', 'ar', 'fr', 'id', 'vi'].includes(requestedLocale)
+  const locale = (['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'].includes(requestedLocale)
     ? requestedLocale
-    : 'en') as 'en' | 'ar' | 'fr' | 'id' | 'vi';
+    : 'en') as 'en' | 'ar' | 'fr' | 'id' | 'vi' | 'es' | 'zh' | 'hi';
   const language = {
     en: 'English',
     ar: 'Arabic',
     fr: 'French',
     id: 'Indonesian',
     vi: 'Vietnamese',
+    es: 'Spanish',
+    zh: 'Simplified Chinese',
+    hi: 'Hindi',
   }[locale];
   const model = getGeminiModel();
   const systemInstruction = [
