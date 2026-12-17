@@ -1,6 +1,8 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
-export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>> = {
+export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>> = withLocaleTreeFallback({
   en: {
     piBrowserRequired:'Open this platform in Pi Browser to use the marketplace.', verifying:'Verifying…',
     saving:'Saving…', testing:'Testing…', publishing:'Publishing…', agentSavedNotice:'Private agent saved. You can publish capability metadata without exposing its mission.',
@@ -220,7 +222,7 @@ export const MARKETPLACE_COPY: Partial<Record<AppLocale, Record<string, string>>
     saleConsentRequired:"Trước khi bán: đăng ký tác nhân trong Quyền của nhà sáng tạo và cấp quyền chuyển nhượng vĩnh viễn. Người mua nhận hồ sơ ứng dụng, không nhận bản quyền hoặc mã nguồn.",
     noSalePrice:"Chưa được chào bán vĩnh viễn",
   },
-};
+});
 
 export function getMarketplaceCopy(locale: AppLocale, key: string): string | undefined {
   return MARKETPLACE_COPY[locale]?.[key];
