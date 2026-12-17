@@ -87,6 +87,6 @@ test('only one language selector is rendered on each portal page', () => {
 test('the default locale remains English and the full application retains saved preference support', async () => {
   const i18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
   assert.match(i18n, /let inMemoryLocale: AppLocale = 'en'/);
-  assert.match(i18n, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi'\]/);
+  assert.match(i18n, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
   assert.match(i18n, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
 });
