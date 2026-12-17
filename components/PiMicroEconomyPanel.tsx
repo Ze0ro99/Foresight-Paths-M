@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useMemo, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import {
@@ -29,7 +31,7 @@ const COPY: Record<AppLocale, {
   noQuote: string;
   integerHint: string;
   noPayment: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     title: 'Internal micro-economy preview',
     intro: 'Explore the internal whole-unit accounting model for utility actions and creator-rental scenarios.',
@@ -140,7 +142,7 @@ const COPY: Record<AppLocale, {
     integerHint: 'Chỉ dùng số nguyên. PFO và PFO là đơn vị kế toán nội bộ, không có quy đổi sang Pi hoặc tỷ giá.',
     noPayment: 'Bảng này không gọi Pi.createPayment và không thay đổi số dư ví.',
   },
-};
+});
 
 function parseWholeNumber(value: string): bigint | null {
   if (!/^(0|[1-9][0-9]*)$/.test(value)) return null;
