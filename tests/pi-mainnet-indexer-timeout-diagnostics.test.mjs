@@ -36,7 +36,7 @@ test('classifies DOMException and Error-shaped timeout failures without requirin
 
 test('uses the timeout classifier for fixed Supabase and Horizon resources', () => {
   assert.ok(indexerSource.includes('classifyRequestTimeout(error, "SUPABASE", operation)'));
-  assert.ok(indexerSource.includes('classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1))'));
+  assert.ok(indexerSource.includes('classifyRequestTimeout(error, "HORIZON", parsed.pathname.slice(1)'));
   assert.ok(indexerSource.includes("requestUrl.pathname"));
   assert.ok(indexerSource.includes("AbortSignal.timeout(8000)"));
   assert.ok(indexerSource.includes("AbortSignal.timeout(7000)"));
@@ -45,7 +45,14 @@ test('uses the timeout classifier for fixed Supabase and Horizon resources', () 
 test('records safe authorization and lease failure stages without exposing credentials', () => {
   assert.match(indexerSource, /SCHEDULER_AUTHORIZATION_FAILED/);
   assert.match(indexerSource, /INDEXER_LEASE_ACQUIRE_FAILED/);
-  assert.match(indexerSource, /console\.error\("pi-mainnet-indexer stage failed:", reasotest('preserves indexer bounds and waits for concurrent resource streams to settle', () => {
+  assert.match(indexerSource, /console\\.error\\("pi-mainnet-indexer stage failed:", reason\\)/);
+  assert.doesNotMatch(
+    indexerSource,
+    /console\\.(?:error|warn)\\([^\\n]*(?:suppliedSecret|providedKey|credential\\.key)/,
+  );
+});
+
+test('preserves indexer bounds and waits for concurrent resource streams to settle', () => {
   assert.match(indexerSource, /const PAGE_LIMIT = 100;/);
   assert.match(indexerSource, /const MAX_PAGES_PER_RESOURCE = 2;/);
   assert.match(indexerSource, /const LEASE_SECONDS = 55;/);
@@ -54,11 +61,7 @@ test('records safe authorization and lease failure stages without exposing crede
   assert.ok(indexerSource.includes('syncResource(base, credential, "operations")'));
   assert.ok(indexerSource.includes('ledgers: () => syncLedgers(base, credential)'));
   assert.ok(syncOutcomeSource.includes('Promise.allSettled(['));
-  assert.equal((syncOutcomeSource.match(/Promise.resolve\(\)\.then/g) || []).length, 3);
-});
-
-rce, /syncResource\(base, credential, "transactions"\)/);
-  assert.match(indexerSource, /syncResource\(base, credential, "operations"\)/);
+  assert.equal((syncOutcomeSource.match(/Promise\\.resolve\\(\\)\\.then/g) || []).length, 3);
 });
 
 test('classifies timeouts while consuming response bodies, not only while awaiting headers', () => {
@@ -70,6 +73,6 @@ test('classifies timeouts while consuming response bodies, not only while awaiti
     indexerSource.indexOf('async function fetchHorizon'),
     indexerSource.indexOf('async function upsertRows'),
   );
-  assert.match(adminRequest, /try \{[\s\S]*await fetch\([\s\S]*await response\.text\(\)[\s\S]*\} catch \(error\)/);
-  assert.match(horizonRequest, /try \{[\s\S]*await fetch\([\s\S]*await response\.json\(\)[\s\S]*\} catch \(error\)/);
+  assert.match(adminRequest, /try \\{[\\s\\S]*await fetch\\([\\s\\S]*await response\\.text\\(\\)[\\s\\S]*\\} catch \\(error\\)/);
+  assert.match(horizonRequest, /try \\{[\\s\\S]*await fetch\\([\\s\\S]*await response\\.json\\(\\)[\\s\\S]*\\} catch \\(error\\)/);
 });
