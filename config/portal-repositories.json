@@ -39,55 +39,55 @@
       "id": "pfo-wallet",
       "repository": "Ze0ro99/PFO-wallet",
       "branch": "main",
-      "deploymentUrl": "https://pfo-wallet-portal-8jmzrh8ep-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://pfo-wallet-portal.vercel.app"
     },
     {
       "id": "foresight-intelligence",
       "repository": "Ze0ro99/Foresight-intelligence",
       "branch": "main",
-      "deploymentUrl": "https://foresight-intelligence-portal-nxlz61h6h-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-intelligence-portal.vercel.app"
     },
     {
       "id": "foresight-link-sentinel",
       "repository": "Ze0ro99/Foresight-link-sentinel",
       "branch": "main",
-      "deploymentUrl": "https://foresight-link-sentinel-portal-kus83ae9m-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-link-sentinel-portal.vercel.app"
     },
     {
       "id": "foresight-scenario-studio",
       "repository": "Ze0ro99/Foresight-scenario-studio",
       "branch": "main",
-      "deploymentUrl": "https://foresight-scenario-studio-portal-60z8x3sfo-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-scenario-studio-portal.vercel.app"
     },
     {
       "id": "pi-neural-4d-observatory",
       "repository": "Ze0ro99/Pi-neural-4d-observatory",
       "branch": "main",
-      "deploymentUrl": "https://pi-neural-4d-observatory-portal-8yb1herjo-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-paths-observatory.vercel.app"
     },
     {
       "id": "pfo-agent-economy",
       "repository": "Ze0ro99/PFO-agent-economy",
       "branch": "main",
-      "deploymentUrl": "https://pfo-agent-economy-portal-3y50pmgb2-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://pfo-agent-economy-portal.vercel.app"
     },
     {
       "id": "foresight-cyber-defense",
       "repository": "Ze0ro99/Foresight-cyber-defense",
       "branch": "main",
-      "deploymentUrl": "https://foresight-cyber-defense-portal-m3kzwadrj-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-cyber-defense-portal.vercel.app"
     },
     {
       "id": "hermes-hosting",
       "repository": "Ze0ro99/Hermes-hosting",
       "branch": "main",
-      "deploymentUrl": "https://hermes-hosting-portal-qhdznib6x-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://hermes-hosting-portal.vercel.app"
     },
     {
       "id": "foresight-community",
       "repository": "Ze0ro99/Foresight-community",
       "branch": "main",
-      "deploymentUrl": "https://foresight-community-portal-a6bcdtvzr-ze0ro99s-projects.vercel.app"
+      "deploymentUrl": "https://foresight-community-portal.vercel.app"
     }
   ]
 }
