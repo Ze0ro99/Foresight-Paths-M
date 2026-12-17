@@ -1,3 +1,14 @@
+## [2.0.38] — 2026-12-17
+
+### Improved
+- Remove the expired localized 72-hour release announcement from the main research workspace, shared portal frame, Command Center, Wallet, Referral Rewards and Pi Mainnet Observatory.
+- Delete the obsolete announcement component and add regression coverage ensuring the banner is not mounted on any consumer-facing application surface.
+
+### Validation and release scope
+- Preserve portal navigation, locale handling, Pi session handling and page content while removing only the announcement banner.
+- No Supabase schema/data, Pi payment receipts, subscription entitlements, wallet balances, network fee rules, Pi ledger data, runtime secrets, Cloudflare Worker configuration or external settlement behavior is changed by this patch.
+- Require exact-head Mainnet CI, Cloudflare Preview smoke tests, staged Vercel Production promotion, Cloudflare Primary/Backup smoke tests and canonical-domain health checks before publishing this release.
+
 ## [2.0.37] — 2026-12-17
 
 ### Improved

@@ -8,10 +8,8 @@ const navigation = read('../components/GatewayNavigation.tsx');
 const portalRoute = read('../app/portals/[portal]/page.tsx');
 const portalRegistry = read('../lib/portal-i18n.ts');
 const statusPanel = read('../components/ServiceStatusPanel.tsx');
-const releaseNotice = read('../components/ReleaseNotice72h.tsx');
 const creatorRights = read('../components/CreatorRightsPanel.tsx');
 const portalGuide = read('../lib/portal-guide-i18n.ts');
-const packageJson = JSON.parse(read('../package.json'));
 
 test('consumer service status remains available as a concise summary, not an engineering workboard', () => {
   assert.match(workspace, /<ServiceStatusPanel locale=\{locale\} \/>/);
@@ -29,18 +27,21 @@ test('consumer service status remains available as a concise summary, not an eng
   assert.doesNotMatch(statusPanel, /A2U|x402|Soroban|wallet signing|draft_only/i);
 });
 
-test('the public release notice matches the package version and describes the available read-only agent templates', () => {
-  assert.match(packageJson.version, /^\d+\.\d+\.\d+$/);
-  const versionPattern = packageJson.version.replaceAll('.', '[.]');
-  assert.match(releaseNotice, new RegExp('Foresight Paths ' + versionPattern));
-  assert.doesNotMatch(releaseNotice, /2\.0\.26|prototype agents|نماذج أولية|prototypes/);
-  assert.match(releaseNotice, /100 read-only simulation runs/);
-  assert.match(releaseNotice, /PFO\/PFOs are internal application points/);
+test('the expired 72-hour release announcement is absent from consumer-facing surfaces', () => {
+  const portalFrame = read('../components/PortalFrame.tsx');
+  const standalonePortals = [
+    read('../app/portals/command-center/page.tsx'),
+    read('../app/portals/wallet/page.tsx'),
+    read('../app/portals/referral-rewards/page.tsx'),
+    read('../app/portals/pi-mainnet-observatory/page.tsx'),
+  ];
+  for (const source of [workspace, portalFrame, ...standalonePortals]) {
+    assert.doesNotMatch(source, /ReleaseNotice72h|إعلان لمدة 72 ساعة|72-hour announcement/);
+  }
 });
 
 
 test('consumer-facing rights and marketplace guide copy use PFO/PFOs only', () => {
-  assert.doesNotMatch(releaseNotice, /\bFPO\b/i);
   assert.doesNotMatch(creatorRights, /\bFPO\b/i);
   assert.doesNotMatch(portalGuide, /\bFPO\b/i);
   assert.match(creatorRights, /PFO\/PFOs issuance/);

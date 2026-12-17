@@ -44,7 +44,6 @@ import GatewayNavigation from './GatewayNavigation';
 import CommandCenterCanvas from './observatory/CommandCenterCanvas';
 import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
 import LiveNewsPanel from './LiveNewsPanel';
-import ReleaseNotice72h from './ReleaseNotice72h';
 import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
 import ServiceStatusPanel from './ServiceStatusPanel';
 import AnalysisHistoryPanel from './AnalysisHistoryPanel';
@@ -805,7 +804,6 @@ export default function ResearchWorkspace() {
         }}
       />
       <GatewayNavigation locale={locale} />
-      <ReleaseNotice72h locale={locale} />
 
       <section
         id="premium-membership"
