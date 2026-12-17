@@ -55,7 +55,7 @@ test('consumer-facing directory does not show developer workflow or repository m
   }
   assert.ok(!page.includes('0.00005 Pi'));
   assert.match(page, /جلسة Pi واحدة داخل التطبيق/);
-  assert.match(page, /Core workspaces stay in this app and share its Pi session/);
+  assert.match(page, /Core workspaces and the PFO wallet share one in-app Pi session/);
 });
 
 test('each external specialist app opens separately and safely', () => {
