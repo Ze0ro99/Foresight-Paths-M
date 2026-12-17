@@ -105,6 +105,7 @@ interface MapLibrePopupLike {
 }
 
 interface MapLibreMapLike {
+  setProjection?(projection: { type: 'mercator' | 'globe' }): MapLibreMapLike;
   addControl(control: unknown, position?: string): void;
   addSource(id: string, source: Record<string, unknown>): void;
   addLayer(layer: Record<string, unknown>, beforeId?: string): void;
@@ -160,6 +161,44 @@ interface Props {
   onSelectItem: (item: SelectedMapItem) => void;
   onUseClassic: () => void;
 }
+
+const PROJECTION_COPY: Record<AppLocale, {
+  showGlobe: string;
+  showFlat: string;
+  globeAriaLabel: string;
+  flatAriaLabel: string;
+}> = {
+  ar: {
+    showGlobe: 'الكرة الأرضية',
+    showFlat: 'الخريطة المسطحة',
+    globeAriaLabel: 'عرض الكرة الأرضية ثلاثية الأبعاد',
+    flatAriaLabel: 'العودة إلى الخريطة المسطحة',
+  },
+  en: {
+    showGlobe: 'Earth globe',
+    showFlat: 'Flat map',
+    globeAriaLabel: 'Switch to the 3D Earth globe',
+    flatAriaLabel: 'Switch to the flat map',
+  },
+  fr: {
+    showGlobe: 'Globe terrestre',
+    showFlat: 'Carte plane',
+    globeAriaLabel: 'Passer au globe terrestre 3D',
+    flatAriaLabel: 'Revenir à la carte plane',
+  },
+  id: {
+    showGlobe: 'Bola dunia',
+    showFlat: 'Peta datar',
+    globeAriaLabel: 'Beralih ke globe bumi 3D',
+    flatAriaLabel: 'Beralih ke peta datar',
+  },
+  vi: {
+    showGlobe: 'Địa cầu',
+    showFlat: 'Bản đồ phẳng',
+    globeAriaLabel: 'Chuyển sang quả địa cầu 3D',
+    flatAriaLabel: 'Chuyển về bản đồ phẳng',
+  },
+};
 
 function emptyPointCollection(): FeatureCollection<PointFeature> {
   return { type: 'FeatureCollection', features: [] };
@@ -246,7 +285,26 @@ export default function MapLibreCanvas({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [tileWarning, setTileWarning] = useState(false);
   const [countryBoundaryStatus, setCountryBoundaryStatus] = useState<'ready' | 'fallback'>('fallback');
+  const [projectionMode, setProjectionMode] = useState<'mercator' | 'globe'>('mercator');
+  const [projectionWarning, setProjectionWarning] = useState(false);
+  const projectionCopy = PROJECTION_COPY[locale];
   const ar = locale === 'ar';
+
+  const toggleProjection = () => {
+    const map = mapRef.current;
+    if (!map?.setProjection || status !== 'ready') {
+      setProjectionWarning(true);
+      return;
+    }
+    const nextProjection = projectionMode === 'globe' ? 'mercator' : 'globe';
+    try {
+      map.setProjection({ type: nextProjection });
+      setProjectionMode(nextProjection);
+      setProjectionWarning(false);
+    } catch {
+      setProjectionWarning(true);
+    }
+  };
 
   const points = useMemo<FeatureCollection<PointFeature>>(() => {
     const features: PointFeature[] = [];
@@ -881,6 +939,24 @@ export default function MapLibreCanvas({
           </div>
         )}
       </div>
+
+      {status === 'ready' && (
+        <button
+          type="button"
+          onClick={toggleProjection}
+          aria-pressed={projectionMode === 'globe'}
+          aria-label={projectionMode === 'globe' ? projectionCopy.flatAriaLabel : projectionCopy.globeAriaLabel}
+          className="absolute bottom-16 right-3 z-20 inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[11px] font-semibold text-cyan-50 shadow-xl backdrop-blur transition hover:border-cyan-200/60 hover:bg-[#0C2430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+        >
+          {projectionMode === 'globe' ? projectionCopy.showFlat : projectionCopy.showGlobe}
+        </button>
+      )}
+
+      {projectionWarning && status === 'ready' && (
+        <div role="status" className="pointer-events-none absolute bottom-28 right-3 z-20 max-w-[min(82vw,300px)] rounded-lg border border-amber-300/25 bg-[#17130A]/95 px-3 py-2 text-[10px] text-amber-100 shadow-lg">
+          {ar ? 'تعذر تغيير إسقاط الخريطة؛ بقي العرض الحالي كما هو.' : 'The requested map projection is unavailable; the current view was kept.'}
+        </div>
+      )}
 
       {status === 'loading' && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#07070B]/30">
