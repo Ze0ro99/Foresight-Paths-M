@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 
@@ -38,7 +40,7 @@ const COPY: Record<AppLocale, {
   scenario: string;
   confidence: string;
   expires: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     heading: 'Private Pro analysis history',
     description: 'Your recent AI risk assessments and scenario snapshots. Records expire after 30 days.',
@@ -109,15 +111,15 @@ const COPY: Record<AppLocale, {
     confidence: 'Độ tin cậy mô hình',
     expires: 'Hết hạn'
   }
-};
+});
 
-const DATE_LOCALE: Record<AppLocale, string> = {
+const DATE_LOCALE: Record<AppLocale, string> = withLocaleTreeFallback({
   en: 'en-US',
   ar: 'ar',
   fr: 'fr-FR',
   id: 'id-ID',
   vi: 'vi-VN'
-};
+});
 
 async function fetchPrivateHistory(): Promise<{
   state: Exclude<PanelState, 'loading'>;
