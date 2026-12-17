@@ -23,5 +23,6 @@ test('a stalled OpenFreeMap style switches to a public MapLibre vector style bef
   assert.match(map, /styleFallbackTimeout = window\.setTimeout/);
   assert.match(map, /map\.setStyle\(FALLBACK_VECTOR_STYLE_URL\)/);
   assert.match(map, /\}, 8_000\);/);
+  assert.match(map, /if \(startupTimeout !== null\) window\.clearTimeout\(startupTimeout\);[\s\S]*?startupTimeout = window\.setTimeout/);
   assert.match(map, /if \(styleFallbackTimeout !== null\) window\.clearTimeout\(styleFallbackTimeout\)/);
 });
