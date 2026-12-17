@@ -16,7 +16,7 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Mainnet deployment snapshot — 16 December 2026 (v2.0.31):** Vercel Production deployment [dpl_ojyf6ocPaTrCXHAMWq5xVG8LYNE6](https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/ojyf6ocPaTrCXHAMWq5xVG8LYNE6) is READY from production commit `60e36d330613e47d217e762642adecc9a716d61156caa9360d58dc6f4c14d61a` and serves the canonical [Mainnet application](https://foresight-paths-mainnet.vercel.app). Cloudflare Primary Worker version `6952cb50-d6f9-4795-9bed-15e01bb5cc5f` (version 96) and Backup version `a45bcc98-7db4-4ff2-b4d0-2bbe713d192c` (version 188) each serve 100% of their Worker traffic and carry the same production commit. The deployed app health endpoint returned HTTP 200 with status `operational_with_restricted_features`; Vercel reported no runtime errors in the preceding 24 hours.
+> **Mainnet deployment snapshot — 17 December 2026 (v2.0.36):** Vercel Production deployment [dpl_7syxKT3HpWZQduU9B7h5B3aVZCH3](https://vercel.com/ze0ro99s-projects/foresight-paths-mainnet/7syxKT3HpWZQduU9B7h5B3aVZCH3) is READY from production commit `ccb6901a5577576c54e9fd8a5f1e793e490f9de47cad90bb3cd41454964cb46c` and passed the canonical production-domain smoke checks. Cloudflare Primary Worker version `bf1ae9d1-29aa-4f53-b4ea-aff3ff4674f9` and Backup version `5b21edb7-9ba6-43b8-8a8c-aa77635ce0c5` each serve 100% of their Worker traffic from the same production commit. Exact-head Mainnet CI, Vercel staged build and production promotion, Cloudflare primary and backup staged promotions and stable-domain smoke checks, and the read-only Hermes MCP production smoke all succeeded. GitHub Release [v2.0.36](https://github.com/Ze0ro99/Foresight-Paths-M/releases/tag/v2.0.36) was published after the deployment gates passed. The Mainnet health endpoint returned HTTP 200; Supabase security, performance and health checks reported no warning or critical findings.
 >
 > **Current capability boundaries:** Premium checkout remains one app-defined U2A pass at **0.0001 Pi / 1,000 stroops for 30 days, with manual renewal**; it is not native recurring billing. Link Sentinel's **0.00003 Pi / 300-stroop** per-use checkout is draft PR #290 only and is not an active paid Mainnet service. Community chat/voice rooms, teams, translated speech, public reputation/leaderboards and user-configurable agent networks remain architecture proposals, not deployed capabilities. A2U payouts, app-side wallet signing/outgoing transfers, x402 settlement, PFO/PFOs top-ups, internal ledger grants, transfers/redemption and paid marketplace settlement remain disabled. Agents are Pioneer-triggered read-only simulations; smart contracts remain draft-only. The Pi indexer covers a recent rolling window plus cursor sync, not a complete historical archive. Public 24-hour Pi totals are whole-network indexed activity, not Foresight revenue. Scenario-map percentages are heuristic model weights, not calibrated real-world probabilities. See the [Mainnet API source registry](docs/API_SOURCE_REGISTRY.md) for upstream URLs and route-level boundaries.
 
@@ -38,15 +38,30 @@ The application is designed to show users product information relevant to their 
 
 ## Languages and accessibility
 
-English is the default and the Pi application metadata remains English. Users can select:
+The application supports 20 selectable locales:
 
 - English
 - العربية (Arabic, RTL)
 - Français (French)
 - Bahasa Indonesia
 - Tiếng Việt
+- Español
+- 中文（简体）
+- हिन्दी
+- Português
+- Русский
+- Deutsch
+- 日本語
+- 한국어
+- Türkçe
+- Italiano
+- বাংলা
+- فارسی (Persian, RTL)
+- اردو (Urdu, RTL)
+- Kiswahili
+- ไทย
 
-The selected language is stored in the browser and restored on return. Arabic changes the document direction to RTL; the other supported languages use LTR. The Observatory brand name and official submission metadata remain consistent across languages.
+A supported browser locale is selected on first visit, and the user's language preference is stored in the browser and restored on return. Arabic, Persian and Urdu use right-to-left layout; the other locales use left-to-right layout. The twelve expanded locales include reviewed translations for common Observatory and map controls, with locale propagation to analysis, link ideas and portal widgets. Specialist and not-yet-translated portal copy falls back to English while full portal-by-portal translation remains an incremental workstream. The Observatory brand name and official submission metadata remain consistent across languages.
 
 ## Mainnet architecture
 
