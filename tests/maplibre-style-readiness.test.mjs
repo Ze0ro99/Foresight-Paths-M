@@ -11,7 +11,7 @@ test('vector map becomes ready when its style is initialized instead of waiting 
 });
 
 test('individual tile and source errors remain partial warnings instead of disabling vector mode', () => {
-  const match = map.match(/map\.on\('error',\s*\(event\)\s*=>\s*\{([\s\S]*?)\}\);/);
+  const match = map.match(/map\.on\('error',\s*\(\)\s*=>\s*\{([\s\S]*?)\}\);/);
   assert.ok(match, 'MapLibre error listener should be present');
   assert.match(match[1], /setTileWarning\(true\)/);
   assert.doesNotMatch(match[1], /onUseClassicRef|setStatus\('error'\)/);
@@ -22,6 +22,16 @@ test('a stalled style/runtime still falls back after a bounded startup timeout',
   assert.match(map, /if \(!disposed && !hasLoadedRef\.current\)/);
   assert.match(map, /onUseClassicRef\.current\(\)/);
   assert.match(map, /window\.clearTimeout\(startupTimeout\)/);
+});
+
+test('optional overlay setup failures preserve the already loaded vector basemap', () => {
+  const styleHandler = map.slice(map.indexOf("map.on('style.load'"), map.indexOf("      .catch(() =>", map.indexOf("map.on('style.load'")));
+  assert.match(styleHandler, /try\s*\{/);
+  assert.match(styleHandler, /catch\s*\{/);
+  assert.match(styleHandler, /setTileWarning\(true\)/);
+  assert.match(styleHandler, /setCountryBoundaryStatus\('fallback'\)/);
+  assert.match(styleHandler, /finally\s*\{/);
+  assert.match(styleHandler, /setStatus\('ready'\)/);
 });
 
 test('runtime loading is shared across React remounts and a failed promise can be retried', () => {
