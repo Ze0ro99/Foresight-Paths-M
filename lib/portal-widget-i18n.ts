@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export const PORTAL_WIDGET_COPY: Record<AppLocale, {
@@ -30,7 +32,7 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
     networkFeeLabel: string; networkFeeLoading: string; networkFeeUnavailable: string; networkFeeNote: string;
     networkFeeTotalLabel: string; networkFeeWarning: string;
   };
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     news: {
       aria: 'Global news', heading: 'Global news and events', fallback: 'Fallback source: BBC News RSS',
@@ -346,7 +348,7 @@ export const PORTAL_WIDGET_COPY: Record<AppLocale, {
       networkFeeWarning: 'Phí mạng ước tính ít nhất bằng giá gói đăng ký 0,0001 Pi. Hãy kiểm tra tổng tiền trước khi xác nhận trong Pi Wallet.'
     },
   },
-};
+});
 
 export function resolvePortalLocale(locale: string): AppLocale {
   return locale === 'ar' || locale === 'fr' || locale === 'id' || locale === 'vi' ? locale : 'en';
