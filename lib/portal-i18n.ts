@@ -252,15 +252,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
   },
 });
 
-export const PI_PROTOCOL_COPY: Record<AppLocale, {
-  heading: string;
-  loading: string;
-  unavailable: string;
-  version: (value: number) => string;
-  ledger: (value: string) => string;
-  baseFee: (value: string) => string;
-  note: string;
-}> = withLocaleTreeFallback({
+export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
   en: {
     heading: 'Pi network information',
     loading: 'Reading the latest Pi Mainnet ledger…',
