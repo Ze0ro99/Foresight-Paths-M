@@ -15,11 +15,11 @@ test('portal directory groups all nine specialist apps by user-facing domain', (
 
 test('portal directory separates same-origin core workspaces from independent apps', () => {
   assert.match(page, /مساحات العمل داخل التطبيق/);
-  assert.match(page, /التطبيقات المتخصصة/);
-  assert.match(page, /SPECIALIST APPS/);
+  assert.match(page, /البوابات المتخصصة/);
+  assert.match(page, /SPECIALIST PORTALS/);
   assert.match(page, /SPECIALIST_PORTALS/);
-  assert.match(page, /تُفتح في تبويب جديد/);
-  assert.match(page, /may request their own sign-in until a secure cross-domain handoff is available/);
+  assert.match(page, /تفتح في تبويب جديد/);
+  assert.match(page, /may require their own sign-in until a secure cross-domain handoff is available/);
 });
 
 test('main application workspaces retain their own destination paths', () => {
@@ -34,10 +34,19 @@ test('main application workspaces retain their own destination paths', () => {
     "href: '/portals/cyber-defense'",
     "href: '/portals/agent-marketplace'",
     "href: '/portals/agent-contract-studio'",
-    "href: '/portals/wallet'",
     "href: '/portals/referral-rewards'",
   ]) assert.ok(page.includes(href), 'missing internal portal route ' + href);
-  assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 9);
+  assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 8);
+  const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
+  assert.match(specialistList, /id: 'wallet',[^\n]+href: '\/portals\/wallet'/);
+  assert.doesNotMatch(specialistList, /id: 'wallet',[^\n]+url:/);
+});
+
+test('wallet portal uses the main app Pi session and asks for wallet_address only on explicit action', async () => {
+  const wallet = await readFileSync(new URL('../components/WalletCenter.tsx', import.meta.url), 'utf8');
+  assert.match(wallet, /usePiSession\(\)/);
+  assert.match(wallet, /authenticateWithPi\(\['wallet_address'\]\)/);
+  assert.doesNotMatch(wallet, /window\.Pi\.authenticate/);
 });
 
 test('consumer-facing directory does not show developer workflow or repository metadata', () => {
@@ -46,7 +55,7 @@ test('consumer-facing directory does not show developer workflow or repository m
   }
   assert.ok(!page.includes('0.00005 Pi'));
   assert.match(page, /جلسة Pi واحدة داخل التطبيق/);
-  assert.match(page, /Core workspaces stay in this app and share its Pi session/);
+  assert.match(page, /Core workspaces and the PFO wallet share one in-app Pi session/);
 });
 
 test('each external specialist app opens separately and safely', () => {
