@@ -260,7 +260,7 @@ export const PI_PROTOCOL_COPY: Record<AppLocale, {
   ledger: (value: string) => string;
   baseFee: (value: string) => string;
   note: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     heading: 'Pi network information',
     loading: 'Reading the latest Pi Mainnet ledger…',
@@ -306,4 +306,4 @@ export const PI_PROTOCOL_COPY: Record<AppLocale, {
     baseFee: (value) => `Phí cơ bản của ledger: ${value} stroops`,
     note: 'Thông tin mạng công khai được cung cấp trực tiếp bởi Pi Horizon.',
   },
-};
+});
