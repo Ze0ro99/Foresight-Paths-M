@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, FileText, LockKeyhole, RefreshCw } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, LiveEvent, ScenarioProbabilities, SelectedMapItem } from '@/lib/types';
@@ -72,7 +74,7 @@ const COPY: Record<AppLocale, {
   focus: string; coverage: string; noCoverage: string; records: string; evidence: string;
   documented: string; disputed: string; symbolic: string; analysisLabel: string;
   saved: string; exportFailed: string; loading: string; localNotice: string;
-}> = {
+}> = withLocaleTreeFallback({
   ar: {
     eyebrow: 'Foresight Paths / مركز القيادة', title: 'مركز القيادة العصبي',
     subtitle: 'مشهد موحد للمصادر والأحداث والبوابات، مع مؤشرات قابلة لإعادة الإنتاج وحفظ محلي بصيغة Obsidian Canvas.',
@@ -153,7 +155,7 @@ const COPY: Record<AppLocale, {
     saved: 'Tệp Canvas đã được chuẩn bị cục bộ.', exportFailed: 'Không thể tạo tệp xuất.',
     loading: 'Đang đọc dữ liệu quan sát...', localNotice: 'Nguồn không có dữ liệu xác minh được đánh dấu không khả dụng hoặc chưa rõ.',
   },
-};
+});
 
 function asRecord(value: unknown): UnknownRecord {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : {};

@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
@@ -167,7 +169,7 @@ const PROJECTION_COPY: Record<AppLocale, {
   showFlat: string;
   globeAriaLabel: string;
   flatAriaLabel: string;
-}> = {
+}> = withLocaleTreeFallback({
   ar: {
     showGlobe: 'الكرة الأرضية',
     showFlat: 'الخريطة المسطحة',
@@ -198,7 +200,25 @@ const PROJECTION_COPY: Record<AppLocale, {
     globeAriaLabel: 'Chuyển sang quả địa cầu 3D',
     flatAriaLabel: 'Chuyển về bản đồ phẳng',
   },
-};
+  es: {
+    showGlobe: 'Globo terráqueo',
+    showFlat: 'Mapa plano',
+    globeAriaLabel: 'Cambiar al globo terráqueo 3D',
+    flatAriaLabel: 'Volver al mapa plano',
+  },
+  zh: {
+    showGlobe: '地球仪',
+    showFlat: '平面地图',
+    globeAriaLabel: '切换到三维地球',
+    flatAriaLabel: '切换回平面地图',
+  },
+  hi: {
+    showGlobe: 'पृथ्वी ग्लोब',
+    showFlat: 'समतल मानचित्र',
+    globeAriaLabel: '3D पृथ्वी ग्लोब पर जाएँ',
+    flatAriaLabel: 'समतल मानचित्र पर वापस जाएँ',
+  },
+});
 
 function emptyPointCollection(): FeatureCollection<PointFeature> {
   return { type: 'FeatureCollection', features: [] };

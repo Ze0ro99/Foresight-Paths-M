@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useState } from 'react';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import type { AppLocale } from '@/lib/types';
@@ -41,13 +43,13 @@ const PLAN_METADATA = {
   schemaVersion: 1,
 };
 
-const DATE_LOCALE: Record<AppLocale, string> = {
+const DATE_LOCALE: Record<AppLocale, string> = withLocaleTreeFallback({
   en: 'en-US',
   ar: 'ar',
   fr: 'fr-FR',
   id: 'id-ID',
   vi: 'vi-VN',
-};
+});
 
 export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const language = resolvePortalLocale(locale);

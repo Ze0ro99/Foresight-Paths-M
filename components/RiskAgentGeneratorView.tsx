@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useMemo, useState } from 'react';
 import {
   Cpu,
@@ -93,7 +95,7 @@ const RISK_GEN_UI: Record<
     platformMatrixHeading: string;
     eventsWord: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     sectionHeading: 'محاكي سيناريوهات المخاطر ومولّد مسودات الوكلاء والعقود',
     scenarioDisclaimer: 'مدخلات السيناريو · افتراضات يدوية فقط؛ لا يوجد أوراكل مباشر أو إجراء على الشبكة',
@@ -274,7 +276,7 @@ const RISK_GEN_UI: Record<
     platformMatrixHeading: 'Ma Trận Áp Lực 5 Tầng Nền Tảng (Hậu Trường)',
     eventsWord: 'sự kiện',
   },
-};
+});
 
 export default function RiskAgentGeneratorView({
   locale,

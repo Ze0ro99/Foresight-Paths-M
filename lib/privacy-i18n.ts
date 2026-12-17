@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export type PrivacySection = {
@@ -16,7 +18,7 @@ export type PrivacyPageCopy = {
   footer: string;
 };
 
-export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = {
+export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleTreeFallback({
   en: {
     back: '← Back to Foresight Paths Observatory',
     brand: 'Foresight Paths Observatory',
@@ -347,4 +349,4 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = {
     ],
     footer: 'Quay lại ứng dụng',
   },
-};
+});

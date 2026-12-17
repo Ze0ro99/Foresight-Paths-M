@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export interface PortalPageCopy {
@@ -11,7 +13,7 @@ export const PORTAL_CHROME: Record<AppLocale, {
   independentPortal: string;
   privacyPolicy: string;
   navigationLabel: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     mainObservatory: 'Main observatory',
     applicationLanguage: 'Application language',
@@ -47,9 +49,9 @@ export const PORTAL_CHROME: Record<AppLocale, {
     privacyPolicy: 'Chính sách quyền riêng tư',
     navigationLabel: 'Điều hướng cổng nền tảng',
   },
-};
+});
 
-export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>> = {
+export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>> = withLocaleTreeFallback({
   'global-news': {
     en: { title: 'Global news', description: 'An independent news feed showing publisher sources, publication time, observation time, and refresh coverage separately. Original publisher headlines remain in their source language.' },
     ar: { title: 'الأخبار العالمية', description: 'موجز مستقل يفصل بين مصدر الناشر ووقت النشر ووقت الرصد وحالة التحديث. تبقى عناوين الناشرين بلغتها الأصلية حفاظاً على دقة المصدر.' },
@@ -106,7 +108,7 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Status platform', description: 'Ringkasan sederhana ketersediaan layanan inti platform dan waktu pemeriksaan terakhir.' },
     vi: { title: 'Trạng thái nền tảng', description: 'Tóm tắt đơn giản về khả năng hoạt động của các dịch vụ cốt lõi và thời điểm kiểm tra gần nhất.' },
   },
-};
+});
 
 export const SERVICE_STATUS_COPY: Record<AppLocale, {
   heading: string;
@@ -122,7 +124,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
   note: string;
   serviceNames: Record<string, string>;
   statuses: Record<string, string>;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     heading: 'Platform status',
     refresh: 'Refresh status',
@@ -248,60 +250,52 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       mainnet_u2a_payment_recorded: 'Đã ghi nhận thanh toán U2A Mainnet', manual_monthly_pass_with_completed_record: 'Gói thủ công 30 ngày · đã ghi nhận thanh toán',
     },
   },
-};
+});
 
-export const PI_PROTOCOL_COPY: Record<AppLocale, {
-  heading: string;
-  loading: string;
-  unavailable: string;
-  version: (value: number) => string;
-  ledger: (value: string) => string;
-  baseFee: (value: string) => string;
-  note: string;
-}> = {
+export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
   en: {
     heading: 'Pi network information',
     loading: 'Reading the latest Pi Mainnet ledger…',
     unavailable: 'The live Pi Mainnet protocol could not be read.',
-    version: (value) => `Protocol v${value} reported by Pi Horizon`,
-    ledger: (value) => `Latest ledger #${value}`,
-    baseFee: (value) => `Ledger base fee: ${value} stroops`,
+    version: (value: number) => `Protocol v${value} reported by Pi Horizon`,
+    ledger: (value: string) => `Latest ledger #${value}`,
+    baseFee: (value: string) => `Ledger base fee: ${value} stroops`,
     note: 'Public network information provided directly by Pi Horizon.',
   },
   ar: {
     heading: 'معلومات شبكة Pi',
     loading: 'جارٍ قراءة أحدث سجل من Pi Mainnet…',
     unavailable: 'تعذرت قراءة بروتوكول Pi Mainnet المباشر.',
-    version: (value) => `البروتوكول v${value} بحسب Pi Horizon`,
-    ledger: (value) => `أحدث سجل Ledger رقم ${value}`,
-    baseFee: (value) => `رسم الأساس في السجل: ${value} stroops`,
+    version: (value: number) => `البروتوكول v${value} بحسب Pi Horizon`,
+    ledger: (value: string) => `أحدث سجل Ledger رقم ${value}`,
+    baseFee: (value: string) => `رسم الأساس في السجل: ${value} stroops`,
     note: 'معلومات عامة عن الشبكة مقدمة مباشرة من Pi Horizon.',
   },
   fr: {
     heading: 'Informations sur le réseau Pi',
     loading: 'Lecture du dernier ledger Pi Mainnet…',
     unavailable: 'Le protocole Pi Mainnet en direct est indisponible.',
-    version: (value) => `Protocole v${value} indiqué par Pi Horizon`,
-    ledger: (value) => `Dernier ledger n° ${value}`,
-    baseFee: (value) => `Frais de base du ledger : ${value} stroops`,
+    version: (value: number) => `Protocole v${value} indiqué par Pi Horizon`,
+    ledger: (value: string) => `Dernier ledger n° ${value}`,
+    baseFee: (value: string) => `Frais de base du ledger : ${value} stroops`,
     note: 'Informations publiques sur le réseau fournies directement par Pi Horizon.',
   },
   id: {
     heading: 'Informasi jaringan Pi',
     loading: 'Membaca ledger Pi Mainnet terbaru…',
     unavailable: 'Protokol Pi Mainnet langsung tidak dapat dibaca.',
-    version: (value) => `Protokol v${value} dilaporkan oleh Pi Horizon`,
-    ledger: (value) => `Ledger terbaru #${value}`,
-    baseFee: (value) => `Biaya dasar ledger: ${value} stroops`,
+    version: (value: number) => `Protokol v${value} dilaporkan oleh Pi Horizon`,
+    ledger: (value: string) => `Ledger terbaru #${value}`,
+    baseFee: (value: string) => `Biaya dasar ledger: ${value} stroops`,
     note: 'Informasi jaringan publik yang disediakan langsung oleh Pi Horizon.',
   },
   vi: {
     heading: 'Thông tin mạng Pi',
     loading: 'Đang đọc ledger Pi Mainnet mới nhất…',
     unavailable: 'Không thể đọc giao thức Pi Mainnet trực tiếp.',
-    version: (value) => `Giao thức v${value} do Pi Horizon báo cáo`,
-    ledger: (value) => `Ledger mới nhất #${value}`,
-    baseFee: (value) => `Phí cơ bản của ledger: ${value} stroops`,
+    version: (value: number) => `Giao thức v${value} do Pi Horizon báo cáo`,
+    ledger: (value: string) => `Ledger mới nhất #${value}`,
+    baseFee: (value: string) => `Phí cơ bản của ledger: ${value} stroops`,
     note: 'Thông tin mạng công khai được cung cấp trực tiếp bởi Pi Horizon.',
   },
-};
+});

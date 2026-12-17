@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import type {
   AppLocale,
   GlobalSensedSignal,
@@ -51,7 +53,7 @@ const COPY: Record<AppLocale, {
   rank: string; hypothesis: string; supports: string; falsifies: string; score: string;
   formulas: string; sourceMix: string; refreshed: string; notFetched: string;
   coverage: string; noCoverage: string; eventsCount: string; signalsCount: string; forecastsCount: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     eyebrow: 'OBSERVATORY / ANALYTICS', title: 'Indicators and analysis', subtitle: 'A transparent view of the current workspace inputs, external source returns, and model-derived indicators.',
     inputs: 'Current workspace inputs', records: 'Analysis records', recordsNote: 'May include demonstration records or items added in this session.',
@@ -167,7 +169,7 @@ const COPY: Record<AppLocale, {
     coverage: 'Ghi chú phạm vi', noCoverage: 'Không có ghi chú phạm vi bổ sung.',
     eventsCount: 'hồ sơ', signalsCount: 'tín hiệu', forecastsCount: 'nhánh',
   },
-};
+});
 
 function numberText(value: number, locale: AppLocale, digits = 0): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
@@ -178,7 +180,7 @@ const FOCUS_COPY: Record<AppLocale, {
   escalation: string; fragility: string; misinformation: string; influence: string; density: string;
   unavailable: string; records: string; coverage: string; related: string; openOnMap: string;
   linkedEvent: string; nearbyContext: string; distance: string; note: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     title: 'Selected map item — focused indicators', notFound: 'The selected item is no longer in the current data set.',
     event: 'Workspace event', signal: 'Source signal', forecast: 'Scenario projection', symbolic: 'Interpretive marker',
@@ -219,7 +221,7 @@ const FOCUS_COPY: Record<AppLocale, {
     coverage: 'mức bao phủ đầu vào', related: 'Bản ghi bản đồ liên quan', openOnMap: 'Tập trung trên bản đồ', linkedEvent: 'Sự kiện liên kết', nearbyContext: 'Ngữ cảnh lân cận', distance: 'km',
     note: 'Điểm số là chỉ báo phân tích có giới hạn, không phải xác suất đã hiệu chuẩn hay dữ liệu đo trực tiếp. Mật độ đếm các bản ghi khác trong không gian làm việc trong bán kính 250 km, không phải mật độ sự cố vật lý.',
   },
-};
+});
 
 export default function ObservatoryAnalyticsPanel({
   locale, eventCount, events, globalSignals, forecasts, selectedItem, onSelectItem, forecastCount, probabilities, metrics,

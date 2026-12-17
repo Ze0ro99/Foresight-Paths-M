@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -9,7 +11,7 @@ export const ONBOARDING_STORAGE_KEY = 'foresight-paths.onboarding.v1.completed';
 const COPY: Record<AppLocale, {
   title: string; intro: string; steps: { title: string; body: string }[];
   skip: string; back: string; next: string; finish: string; step: string; restart: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     title: 'Welcome to Foresight Paths',
     intro: 'A short tour to help you understand the observatory, evidence layers, analysis tools, and safe ways to explore.',
@@ -75,7 +77,7 @@ const COPY: Record<AppLocale, {
     ],
     skip: 'Bỏ qua', back: 'Quay lại', next: 'Tiếp theo', finish: 'Hoàn tất', step: 'Bước', restart: 'Bắt đầu lại',
   },
-};
+});
 
 export default function OnboardingTour({ locale, open, onClose }: { locale: AppLocale; open: boolean; onClose: () => void }) {
   const [index, setIndex] = useState(0);

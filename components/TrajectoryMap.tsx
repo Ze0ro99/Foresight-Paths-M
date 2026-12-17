@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -91,7 +93,7 @@ const TRAJECTORY_UI: Record<
     mathHeading: string;
     weightsHeading: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     sectionAria: 'خريطة المسارات اللحظية وآليات التهديدات',
     heading: 'خريطة المسارات اللحظية والتنبؤ بالتهديدات',
@@ -242,7 +244,7 @@ const TRAJECTORY_UI: Record<
     mathHeading: 'Phương Trình Dự Báo Pi (3.14)',
     weightsHeading: 'Phân Bổ Tỷ Trọng Ba Kịch Bản',
   },
-};
+});
 
 const SVG_W = 1360;
 const SVG_H = 500;

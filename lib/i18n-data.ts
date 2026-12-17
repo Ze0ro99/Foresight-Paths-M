@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import {
   AppLocale,
   EpistemicTier,
@@ -17,7 +19,7 @@ export type LocaleTextMap<T> = Record<AppLocale, T>;
 
 export const SCENARIO_I18N: LocaleTextMap<
   Record<ScenarioId, { title: string; summary: string; earlyWarning: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     adaptation: {
       title: 'التكيف الهيكلي',
@@ -103,27 +105,27 @@ export const SCENARIO_I18N: LocaleTextMap<
       earlyWarning: 'Biến động giao dịch tần suất cao (HFT) tăng và lỗi điểm đơn lặp lại.',
     },
   },
-};
+});
 
-export const SECTOR_I18N: LocaleTextMap<Record<SectorType, string>> = {
+export const SECTOR_I18N: LocaleTextMap<Record<SectorType, string>> = withLocaleTreeFallback({
   ar: { telecom: 'الاتصالات والربط', finance: 'المصارف والتسويات', aviation: 'الطيران والملاحة', energy: 'الطاقة والشبكات', media: 'الفضاء المعلوماتي' },
   en: { telecom: 'Telecom & Routing', finance: 'Banking & Clearing', aviation: 'Aviation & Logistics', energy: 'Energy & Grids', media: 'Information Space' },
   fr: { telecom: 'Télécoms & Routage', finance: 'Banques & Compensation', aviation: 'Aviation & Logistique', energy: 'Énergie & Réseaux', media: 'Espace Informationnel' },
   id: { telecom: 'Telekomunikasi & Routing', finance: 'Perbankan & Kliring', aviation: 'Penerbangan & Logistik', energy: 'Energi & Jaringan', media: 'Ruang Informasi' },
   vi: { telecom: 'Viễn Thông & Định Tuyến', finance: 'Ngân Hàng & Thanh Toán', aviation: 'Hàng Không & Hậu Cần', energy: 'Năng Lượng & Lưới Điện', media: 'Không Gian Thông Tin' },
-};
+});
 
-export const TRACK_I18N: LocaleTextMap<Record<ResearchTrack, string>> = {
+export const TRACK_I18N: LocaleTextMap<Record<ResearchTrack, string>> = withLocaleTreeFallback({
   ar: { osint: 'المسار 1: OSINT والجنائي الرقمي', ach: 'المسار 2: الفرضيات المتنافسة ACH', semiotics: 'المسار 3: السيميائية والخرائط', contagion: 'المسار 4: العدوى المالية' },
   en: { osint: 'Track 1: OSINT & Forensics', ach: 'Track 2: Competing Hypotheses (ACH)', semiotics: 'Track 3: Dual-Map Semiotics', contagion: 'Track 4: Financial Contagion' },
   fr: { osint: 'Voie 1 : OSINT & Forensique', ach: 'Voie 2 : Hypothèses Concurrentes (ACH)', semiotics: 'Voie 3 : Sémiotique & Cartes', contagion: 'Voie 4 : Contagion Financière' },
   id: { osint: 'Jalur 1: OSINT & Forensik', ach: 'Jalur 2: Hipotesis Bersaing (ACH)', semiotics: 'Jalur 3: Semiotika & Peta', contagion: 'Jalur 4: Penularan Finansial' },
   vi: { osint: 'Luồng 1: OSINT & Pháp Y Số', ach: 'Luồng 2: Giả Thuyết Cạnh Tranh (ACH)', semiotics: 'Luồng 3: Ký Hiệu Học & Bản Đồ', contagion: 'Luồng 4: Lây Lan Tài Chính' },
-};
+});
 
 export const THREAT_I18N: LocaleTextMap<
   Record<ThreatMechanismId, { label: string; shortLabel: string; description: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     bgp_spof: { label: 'اختناق التوجيه ونقاط الفشل الوحيدة (BGP / SPOF)', shortLabel: 'اختناق التوجيه SPOF', description: 'توقف متسلسل في المصادقة السحابية وتبادل المسارات القارية.' },
     algo_contagion: { label: 'العدوى الخوارزمية وهشاشة السيولة (ΠΣV)', shortLabel: 'عدوى السيولة ΠΣV', description: 'استجابة التداول الآلي لصدمات البيانات وتغير أنظمة المقاصة.' },
@@ -159,11 +161,11 @@ export const THREAT_I18N: LocaleTextMap<
     supply_choke: { label: 'Cô Lập Hành Lang Năng Lượng & Cảng Biển', shortLabel: 'Nghẽn Năng Lượng/Cảng', description: 'Ngắt kết nối phòng ngừa làm chậm thông quan cảng và chuỗi cung ứng.' },
     ai_amplification: { label: 'Tăng Tốc Tự Động Vượt Tầm Quản Trị', shortLabel: 'Tăng Tốc AI', description: 'Khoảng cách giữa tốc độ thực thi máy và khả năng giám sát con người.' },
   },
-};
+});
 
 export const PLATFORM_I18N: LocaleTextMap<
   Record<PlatformLayerId, { label: string; shortLabel: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     cloud_routing: { label: 'منصات التوجيه والسحابة (BGP / IAM)', shortLabel: 'البنية السحابية' },
     financial_hft: { label: 'منصات التسويات والتداول الخوارزمي', shortLabel: 'المقاصة والتداول' },
@@ -199,11 +201,11 @@ export const PLATFORM_I18N: LocaleTextMap<
     energy_maritime: { label: 'Cảng Biển, Lưới Điện & Hàng Không', shortLabel: 'Năng Lượng & Biển' },
     discourse_media: { label: 'Truyền Thông & Dự Báo Chiến Lược', shortLabel: 'Truyền Thông' },
   },
-};
+});
 
 export const HYPOTHESIS_I18N: LocaleTextMap<
   Record<HypothesisId, { label: string; description: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     human_error: { label: 'خطأ بشري في تحديث برمجي', description: 'تعديل خاطئ في تهيئة الشبكة أو شهادات التشفير أثناء نشر تحديث روتيني.' },
     infra_failure: { label: 'إخفاق هيكلي في البنية المادية', description: 'انقطاع في الكابلات البحرية أو مراكز التبريد أو نقطة فشل وحيدة سحابية.' },
@@ -234,9 +236,9 @@ export const HYPOTHESIS_I18N: LocaleTextMap<
     cyber_attack: { label: 'Chiến Dịch Mạng Có Chủ Đích', description: 'Cố ý chiếm quyền định tuyến BGP hoặc tấn công chuỗi cung ứng phần mềm.' },
     disinfo_cascade: { label: 'Khuếch Đại Tin Giả', description: 'Sự cố kỹ thuật cục bộ bị thổi phồng qua mạng xã hội để gây hoảng loạn.' },
   },
-};
+});
 
-export const RELIABILITY_I18N: LocaleTextMap<Record<ReliabilityGrade, string>> = {
+export const RELIABILITY_I18N: LocaleTextMap<Record<ReliabilityGrade, string>> = withLocaleTreeFallback({
   ar: {
     A1: 'A1 — سجل تقني أولي موثق',
     B2: 'B2 — مصدر مؤسسي موثوق غالباً',
@@ -267,11 +269,11 @@ export const RELIABILITY_I18N: LocaleTextMap<Record<ReliabilityGrade, string>> =
     C3: 'C3 — Tín Hiệu Truyền Thông Chưa Xác Minh Đầy Đủ',
     D4: 'D4 — Nhiễu Thông Tin / Tuyên Bố Chưa Kiểm Chứng',
   },
-};
+});
 
 export const EPISTEMIC_I18N: LocaleTextMap<
   Record<EpistemicTier, { label: string; signal: string; desc: string; rule: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     documented: { label: 'موثق', signal: 'إشارة خضراء', desc: 'مدعوم بأدلة أولية أو سجلات تقنية ومصرفية رسمية متعددة.', rule: 'يظهر في طبقة الأحداث الموثقة ويُسمح بإسقاطه كإحداثي مرجعي على الخريطة.' },
     plausible: { label: 'محتمل', signal: 'إشارة صفراء', desc: 'توجد قرائن ومصادر متعددة لكن التفسير السببي ما يزال غير محسوم.', rule: 'يُوسم بتنبيه مراجعة مصادر ويتطلب تأكيداً من مشاركين موثقين بـ KYC.' },
@@ -307,9 +309,9 @@ export const EPISTEMIC_I18N: LocaleTextMap<
     speculative: { label: 'Suy Đoán', signal: 'Tín Hiệu Cam', desc: 'Thiếu bằng chứng thực nghiệm hoặc dựa trên tuyên bố chưa kiểm chứng.', rule: 'Giới hạn trong phòng phân tích giả định, không trộn vào dữ liệu xác thực.' },
     symbolic: { label: 'Biểu Tượng / Cảnh Báo', signal: 'Cảnh Báo Đỏ', desc: 'Liên kết gematria/bản đồ biểu tượng hoặc cảnh báo sự cố khẩn cấp.', rule: 'Hiển thị cảnh báo rõ rằng trùng hợp biểu tượng không chứng minh quan hệ nhân quả.' },
   },
-};
+});
 
-export const QKEY_I18N: LocaleTextMap<Record<QKeyDomainId, { label: string; examples: string }>> = {
+export const QKEY_I18N: LocaleTextMap<Record<QKeyDomainId, { label: string; examples: string }>> = withLocaleTreeFallback({
   ar: {
     antiquity: { label: 'العصور القديمة', examples: 'الحضارات القديمة، مصر وروما وأتلانتس والجذور الرمزية الباكرة.' },
     premodern: { label: 'ما قبل الحداثة', examples: 'الجمعيات السرية، فرسان الهيكل، الفاتيكان، والمؤسسات ما قبل الصناعية.' },
@@ -365,19 +367,19 @@ export const QKEY_I18N: LocaleTextMap<Record<QKeyDomainId, { label: string; exam
     weather_warfare: { label: 'Thời Tiết & Hành Lang Biển', examples: 'Cáo buộc địa kỹ thuật và gián đoạn tuyến năng lượng hàng hải.' },
     trump_era: { label: 'Kỷ Nguyên Trump & QAnon', examples: 'Q-drops, câu chuyện QFS và ngày phát sóng khẩn cấp.' },
   },
-};
+});
 
-export const REGION_LABELS_I18N: LocaleTextMap<Record<RegionViewKey, string>> = {
+export const REGION_LABELS_I18N: LocaleTextMap<Record<RegionViewKey, string>> = withLocaleTreeFallback({
   ar: { global: 'العالم', africa: 'أفريقيا', mena: 'الشرق الأوسط MENA', europe: 'أوروبا', americas: 'الأمريكتان', asia: 'آسيا والمحيط' },
   en: { global: 'Global', africa: 'Africa', mena: 'Middle East (MENA)', europe: 'Europe', americas: 'Americas', asia: 'Asia-Pacific' },
   fr: { global: 'Monde', africa: 'Afrique', mena: 'Moyen-Orient (MENA)', europe: 'Europe', americas: 'Amériques', asia: 'Asie-Pacifique' },
   id: { global: 'Global', africa: 'Afrika', mena: 'Timur Tengah (MENA)', europe: 'Eropa', americas: 'Amerika', asia: 'Asia-Pasifik' },
   vi: { global: 'Toàn Cầu', africa: 'Châu Phi', mena: 'Trung Đông (MENA)', europe: 'Châu Âu', americas: 'Châu Mỹ', asia: 'Châu Á - TBD' },
-};
+});
 
 export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
   { axis: string; myth: string; reality: string }[]
-> = {
+> = withLocaleTreeFallback({
   ar: [
     {
       axis: 'الثابت الرياضي Pi (3.14) وسياسة عرض القيم',
@@ -488,11 +490,11 @@ export const PI_REALITY_VS_MYTH_I18N: LocaleTextMap<
       reality: 'Các dự án ngân hàng trung ương công khai: thử nghiệm thương mại BRICS Pay và nền tảng mBridge do BIS giám sát.',
     },
   ],
-};
+});
 
 export const CONSPIRACY_MAPS_I18N: LocaleTextMap<
   Record<string, { name: string; designer: string; geometry: string; layers: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     'great-awakening': { name: 'خريطة الصحوة الكبرى (Great Awakening Map)', designer: 'بارينيا تشامب (2018) / 2020', geometry: 'تدرج عمودي ثلاثي الطبقات من الدنيوي أسفلاً إلى الكوني والروحي في القمة.', layers: 'السفلية (السلطة والسياسة) · الوسطى (التاريخ البديل) · العليا (التأمل والوميض الشمسي).' },
     'q-web': { name: 'خريطة الدولة العميقة (Deep State Map / Q-Web)', designer: 'ديلان لويس مونرو (2017–2018)', geometry: 'عمود زمني مركزي يتفرع لجناحين: اليسار (التكنولوجيا) واليمين (الحرب).', layers: '9 نطاقات لونية في Q-KEY من العصور القديمة حتى حقبة ترامب.' },
@@ -523,11 +525,11 @@ export const CONSPIRACY_MAPS_I18N: LocaleTextMap<
     'world-hierarchy': { name: 'Kim Tự Tháp Phân Cấp Thế Giới', designer: 'Dylan Louis Monroe', geometry: 'Cấu trúc kim tự tháp 5 tầng theo kim loại và ether.', layers: 'Đồng ← Bạc ← Vàng ← Tektite ← Ether.' },
     'cult-of-baal-gar': { name: 'Trục Thời Gian + Thang Bằng Chứng 5 Cấp', designer: 'Monroe / GAR (2021–2026)', geometry: 'Trục thời gian 8 tầng kết hợp mandala tròn và thang kiểm chứng 5 cấp.', layers: 'Cận Đông cổ ← La Mã ← Hiện đại với tín hiệu Xanh/Vàng/Cam/Đỏ.' },
   },
-};
+});
 
 export const ENCRYPTED_NODES_I18N: LocaleTextMap<
   Record<string, { title: string; city: string; infraFact: string; narrative: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     'enc-economist-london': { title: 'عقدة غلاف الإيكونوميست 2027 (ΠΣV وتذبذب السيولة)', city: 'لندن', infraFact: 'مركز مقاصة LCH/ICE للسيولة المالية العالمية ومراقبة تذبذب أسعار الفائدة وسندات السيادة الأوروبية.', narrative: 'تموضع رمز (ΠΣV) أسفل الشبكة الحمراء الهابطة وعملات التكديس على غلاف 2027؛ يُقرأ في دوائر فك الشفرات كإشارة تلاقي بين تحديثات ISO 20022 وتداولية التسويات.' },
     'enc-giza-orion': { title: 'محور الجيزة — خريطة الصحوة الكبرى ودورة المبادرة', city: 'الجيزة', infraFact: 'بوابة تقاطع مسارات الكابلات البحرية بين البحر الأحمر والمتوسط وموقع رصد جغرافي جيوديسي محوري.', narrative: 'مرسوم في خريطة «الصحوة الكبرى» بوصفه محور دورة الـ 25,900 سنة، ويُدمج رمزياً بنسبة النسبة الذهبية وباي (π).' },
@@ -578,7 +580,7 @@ export const ENCRYPTED_NODES_I18N: LocaleTextMap<
     'enc-pinegap-au': { title: 'Pine Gap — Trạm Tín Hiệu Bán Cầu Nam', city: 'Pine Gap / Úc', infraFact: 'Trạm theo dõi vệ tinh và đo lường vô tuyến khu vực Ấn Độ Dương – Thái Bình Dương.', narrative: 'Nút liên kết vệ tinh tại bán cầu nam trên bản đồ phân nhánh.' },
     'enc-antarctica-ice': { title: 'Nam Cực — Điểm Dị Thường Highjump', city: 'McMurdo / Nam Cực', infraFact: 'Trạm nghiên cứu khí hậu, khí quyển và bức xạ mặt trời địa vật lý hàng đầu.', narrative: 'Trục trung tâm phần dưới bản đồ Great Awakening mang nhãn Operation Highjump.' },
   },
-};
+});
 
 export const SEED_EVENTS_I18N: LocaleTextMap<
   Record<
@@ -600,7 +602,7 @@ export const SEED_EVENTS_I18N: LocaleTextMap<
       achNotes: Record<HypothesisId, string>;
     }
   >
-> = {
+> = withLocaleTreeFallback({
   ar: {},
   en: {
     'ev-01': {
@@ -1114,11 +1116,11 @@ export const SEED_EVENTS_I18N: LocaleTextMap<
       },
     },
   },
-};
+});
 
 export const FORECAST_I18N: LocaleTextMap<
   Record<'fc-fragm' | 'fc-fragi' | 'fc-adapt', { title: string; city: string; mapLink: string; trigger: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     'fc-fragm': { title: 'تجزئة بوابات العبور القارية وعزل تسويات الطاقة والموانئ', city: 'سنغافورة (ممر ملقا)', mapLink: 'تقاطع رمز أنبوب الطاقة وسفينة الشحن (المجلة 2027) مع عقدة العزل الإقليمي.', trigger: 'استمرار تأخر التخليص البحري فوق 45% أو فرض قيود توجيه سيادية.' },
     'fc-fragi': { title: 'موجة تذبذب خوارزمي ثانوية تقودها شائعات إعادة التسعير (ΠΣV)', city: 'طوكيو', mapLink: 'اقتران الدائرة الحمراء حول رمز ΠΣV (المجلة) بشبكة تشعب السرديات النقدية (خريطة QAnon).', trigger: 'تجاوز معامل التضليل وارتفاع أوامر التحوط الآلي.' },
@@ -1144,11 +1146,11 @@ export const FORECAST_I18N: LocaleTextMap<
     'fc-fragi': { title: 'Làn Sóng Biến Động HFT Thứ Cấp Do Tin Đồn Định Giá ΠΣV', city: 'Tokyo', mapLink: 'Liên kết ký hiệu ΠΣV khoanh đỏ trên bìa 2027 với nhánh câu chuyện tài chính QAnon.', trigger: 'Chỉ số tin giả vượt ngưỡng kích hoạt phòng vệ giao dịch tự động.' },
     'fc-adapt': { title: 'Bắt Buộc Dự Phòng Đa Đám Mây & Công Khai Nhật Ký Pháp Y Ký Số', city: 'Geneva', mapLink: 'Triệt tiêu hoảng loạn bằng minh bạch đo lường ký số và kiểm toán tổ chức.', trigger: 'Công bố nhật ký A1 ký số và độ trễ ổn định dưới 40ms.' },
   },
-};
+});
 
 export const SEMIOTIC_I18N: LocaleTextMap<
   Record<string, { title: string; visual: string; meaning: string; macro: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {},
   en: {
     'sem-01': { title: 'Currency & Clearing Shift Symbol (ΠΣV)', visual: 'Red circle highlighting the alternative settlement coin emblem at the center of the 2027 cover', meaning: 'Visualizes institutional concern over fragile legacy clearing rails versus digital settlement alternatives during shocks.', macro: 'Monetary policy adjustments & sovereign yield spreads (bps)' },
@@ -1190,11 +1192,11 @@ export const SEMIOTIC_I18N: LocaleTextMap<
     'sem-07': { title: 'Nhánh Mất Điện Toàn Cầu & Cô Lập Hạ Tầng', visual: 'Các nút mất điện, năng lượng và vệ tinh ở cạnh bản đồ QAnon', meaning: 'Áp lực tâm lý khi tin đồn mất điện trùng thời điểm cô lập cảng biển.', macro: 'Tỷ lệ ngắt phòng ngừa so với hư hại vật lý thực tế' },
     'sem-08': { title: 'Điểm Rẽ Nhánh Dòng Thời Gian', visual: 'Trục trung tâm "Optimal Timeline Reality" nối mọi nhánh bản đồ', meaning: 'Bước ngoặt nhận thức giữa thích ứng minh bạch hoặc phân mảnh khép kín.', macro: 'Độ lệch entropy Hπ giữa tường thuật cạnh tranh và nhật ký A1' },
   },
-};
+});
 
 export const PIRC_STANDARDS_I18N: LocaleTextMap<
   Record<string, { sourceRepo: string; status: string; role: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {},
   en: {
     'pi-native-subscriptions': { sourceRepo: 'Pi Developer Documentation (Official)', status: 'Pi Testnet v1 only · simulation supported · no Mainnet claim', role: 'Official Pi SDK subscription contract. This app reads the registered service and simulates subscribe; merchant processing is separate.' },
@@ -1228,11 +1230,11 @@ export const PIRC_STANDARDS_I18N: LocaleTextMap<
     'ze0ro-proposals': { sourceRepo: 'Ze0ro99/PiRC (Đề Xuất Cộng Đồng)', status: 'Tách biệt với tiêu chuẩn Pi chính thức', role: 'Phân quyền (202), oracle giá (203), giám sát sức khỏe (206), kiểm toán AI (208), cầu dao (254).' },
     'economic-contract': { sourceRepo: 'Ze0ro99/project-unity-sphere', status: 'Ràng buộc bảo mật máy chủ', role: 'Từ chối giá/quyền do trình duyệt khai báo, cấm bí mật ví ở frontend và bắt buộc idempotency cùng xác minh lại.' },
   },
-};
+});
 
 export const FEE_STRATEGIES_I18N: LocaleTextMap<
   Record<string, { name: string; gasLabel: string; status: string; mechanism: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {},
   en: {
     'direct-onchain': { name: 'Pi Native Subscription v1 (Testnet-only; unavailable on Mainnet)', gasLabel: 'No app-side fee is charged in this release', status: 'Not available on Mainnet · v1 is Testnet-only and will be replaced before Mainnet', mechanism: 'Mainnet subscription calls are not made. Plan cards are non-payment previews until Pi publishes the official Mainnet contract.' },
@@ -1262,11 +1264,11 @@ export const FEE_STRATEGIES_I18N: LocaleTextMap<
     'prepaid-bundle': { name: 'Tín dụng Pi trả trước (Đã tắt)', gasLabel: 'Không có báo giá · thanh toán bị tắt', status: 'Đã tắt · không có số dư hoặc quyền lợi', mechanism: 'Ứng dụng không tạo tín dụng, thu thanh toán hoặc cấp quyền premium qua gói trả trước.' },
     'pi-ads-subsidy': { name: 'Tín dụng quảng cáo thưởng (Chưa kết nối)', gasLabel: 'Chưa xác minh callback nhà cung cấp', status: 'Đã tắt · không cấp tín dụng quảng cáo', mechanism: 'Không cấp tín dụng hay đăng ký từ lượt xem quảng cáo nếu thiếu callback máy chủ đáng tin cậy.' },
   },
-};
+});
 
 export const THREAT_PRESETS_I18N: LocaleTextMap<
   Record<RiskScenarioInput['threatCategory'], { label: string; defaultTitle: string; mitigations: string[] }>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     supply_choke: { label: 'اختناق سلاسل الإمداد والممرات البحرية', defaultTitle: 'اضطراب تخليص الموانئ وتعطل مسارات الطاقة الرقمية', mitigations: ['تفعيل بوابات توجيه متعددة السحب وعزل أنظمة SCADA غير الأساسية تلقائياً.', 'نشر عقد ضمان Soroban/PiRC2 لتجميد العقود الآجلة تلقائياً عند تجاوز التأخير 40%.', 'تشغيل وكيل رصد SoloHost محلي على العقد لمراقبة تغيرات BGP والموانئ.'] },
     web_exploit: { label: 'استغلال ثغرات الويب الحرجة (PHP2Shell / CVE)', defaultTitle: 'موجة استغلال مؤتمتة لثغرات الخوادم ضمن توجيه BOD 22-01', mitigations: ['رفض استدعاءات MCP غير الموثقة أو غير المصرح بها، والتحقق من الحمولة وتطبيق تحديد المعدل وتسجيل إشارات الشذوذ.', 'عزل مفاتيح توقيع Pi Wallet خلف خادم التحقق مع فرض Idempotency Keys.', 'ترقيع الخوادم الحرجة خلال 24 ساعة وتوثيق بصمة السجلات بـ SHA-256.'] },
@@ -1297,11 +1299,11 @@ export const THREAT_PRESETS_I18N: LocaleTextMap<
     ai_ransomware: { label: 'Mã Độc Tống Tiền Tăng Tốc AI (SafePay)', defaultTitle: 'Chiến Dịch Mã Hóa Tự Động Nhắm Vào Hạ Tầng Trọng Yếu', mitigations: ['Duy trì bản sao lưu bất biến, cô lập và kiểm tra khôi phục định kỳ.', 'Cô lập máy chủ bị ảnh hưởng bằng playbook EDR/SOAR đã duyệt trên tài sản sở hữu và ghi lại thay đổi.', 'Yêu cầu MFA hoặc khóa bảo mật và hai người phê duyệt trước khi khôi phục dịch vụ trọng yếu.'] },
     payment_liquidity: { label: 'Gián Đoạn Xử Lý Thanh Toán & Độ Tin Cậy Quyết Toán', defaultTitle: 'Nhà Cung Cấp Thanh Toán Gián Đoạn & Xác Nhận Quyết Toán Chậm', mitigations: ['Kiểm tra trạng thái nhà cung cấp và từng bước phê duyệt/hoàn tất, đồng thời ghi lại mã nhận dạng duy nhất cho mỗi yêu cầu.', 'Không cấp quyền lợi cho đến khi máy chủ xác nhận giao dịch hoàn tất và xác minh mã giao dịch.', 'Dùng thử lại idempotent, sổ quyết toán có thể kiểm toán và quy trình khôi phục cho yêu cầu đang chờ.'] }
   },
-};
+});
 
 export const GOVERNANCE_PROPOSALS_I18N: LocaleTextMap<
   Record<string, { title: string; summary: string }>
-> = {
+> = withLocaleTreeFallback({
   ar: {},
   en: {
     'prop-01': { title: 'Draft: SoloHost BGP & CISA Monitoring Agent', summary: 'Design draft only; no live BGP feed, MCP runtime, or signed attestations are connected.' },
@@ -1319,11 +1321,11 @@ export const GOVERNANCE_PROPOSALS_I18N: LocaleTextMap<
     'prop-01': { title: 'Bản nháp: Tác nhân giám sát BGP & CISA trên SoloHost', summary: 'Chỉ là thiết kế; chưa kết nối nguồn BGP trực tiếp, runtime MCP hay chứng thực có chữ ký.' },
     'prop-02': { title: 'Bản nháp: Bộ bảo vệ đăng ký Soroban cộng đồng', summary: 'Thiết kế chưa xuất bản; không thay đổi phí Pi, không cung cấp đăng ký Mainnet và không dừng giao dịch thực.' },
   },
-};
+});
 
 export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
   { id: string; code: string; title: string; summary: string; highlights: string[] }[]
-> = {
+> = withLocaleTreeFallback({
   ar: [
     {
       id: 'doc-arch',
@@ -1474,4 +1476,4 @@ export const HACKATHON_BLUEPRINT_DOCS_I18N: LocaleTextMap<
       highlights: ['Tên, mô tả, chính sách quyền riêng tư và logo tiếng Anh đã có trong repo', 'Cấu hình PiNet và xác minh tên miền sản xuất vẫn đang chờ', 'Cần ảnh chụp thật, video tối đa 3 phút và đăng ký mọi thành viên'], 
     },
   ],
-};
+});

@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
@@ -23,7 +25,7 @@ const COPY: Record<AppLocale, {
   horizon: string; modelWeight: string; complement: string; disclaimer: string;
   categories: Record<string, string>; sources: Record<string, string>;
   noFearIndex: string; healthCaveat: string; sourceCoverage: string; partial: string; connected: string; observationCountLabel: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     eyebrow: 'LIVE MAP INTELLIGENCE', title: 'Map signal desk',
     subtitle: 'Source-attributed observations, scenario branches and coverage controls linked to the map.',
@@ -109,7 +111,7 @@ const COPY: Record<AppLocale, {
     healthCaveat: 'Y tế công cộng hiện được bao phủ qua danh mục tin tức; bản đồ chưa có nguồn cảnh báo bùng phát dịch chuyên biệt đã xác thực.',
     sourceCoverage: 'Độ bao phủ nguồn', partial: 'Một phần', connected: 'Đã kết nối', observationCountLabel: 'tín hiệu quan sát',
   },
-};
+});
 
 const CATEGORY_ICONS = {
   seismic: Activity,

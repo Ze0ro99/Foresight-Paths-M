@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export interface PortalGuideCopy {
@@ -15,15 +17,15 @@ export const PORTAL_GUIDE_UI: Record<AppLocale, {
   limitsHeading: string;
   openGuide: string;
   dismiss: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: { eyebrow: 'PORTAL QUICK START', servicesHeading: 'What this portal provides', stepsHeading: 'How to use it', limitsHeading: 'Important limits', openGuide: 'How to use this portal', dismiss: 'Continue to portal' },
   ar: { eyebrow: 'دليل البدء السريع للبوابة', servicesHeading: 'الخدمات التي توفرها البوابة', stepsHeading: 'طريقة الاستخدام', limitsHeading: 'حدود مهمة يجب معرفتها', openGuide: 'كيفية استخدام البوابة', dismiss: 'متابعة إلى البوابة' },
   fr: { eyebrow: 'DÉMARRAGE RAPIDE DU PORTAIL', servicesHeading: 'Fonctions de ce portail', stepsHeading: 'Mode d’emploi', limitsHeading: 'Limites importantes', openGuide: 'Mode d’emploi du portail', dismiss: 'Continuer vers le portail' },
   id: { eyebrow: 'PANDUAN CEPAT PORTAL', servicesHeading: 'Fitur yang tersedia', stepsHeading: 'Cara menggunakan', limitsHeading: 'Batasan penting', openGuide: 'Cara menggunakan portal', dismiss: 'Lanjut ke portal' },
   vi: { eyebrow: 'BẮT ĐẦU NHANH VỚI CỔNG', servicesHeading: 'Các chức năng của cổng', stepsHeading: 'Cách sử dụng', limitsHeading: 'Giới hạn quan trọng', openGuide: 'Cách sử dụng cổng này', dismiss: 'Tiếp tục vào cổng' },
-};
+});
 
-export const PORTAL_GUIDE_COPY: Record<string, Record<AppLocale, PortalGuideCopy>> = {
+export const PORTAL_GUIDE_COPY: Record<string, Record<AppLocale, PortalGuideCopy>> = withLocaleTreeFallback({
   'global-news': {
     en: { title: 'Global news desk', intro: 'Monitor source-attributed news while keeping publisher time, observation time, and refresh coverage separate.', services: ['Browse stories with publisher names, original headlines, categories, and source links.', 'Compare publication timestamps with the time this service observed the item.', 'Review refresh and source-coverage notices before drawing conclusions.'], steps: ['Open a story to inspect its publisher, date, and source record.', 'Compare the published time with the observed or refreshed time; they are not interchangeable.', 'Open the original publisher link to verify context and read the full report.'], note: 'This feed is not guaranteed to be exhaustive or real-time. Original headlines may remain in the publisher language, and a missing item does not prove that an event did not occur.' },
     ar: { title: 'مركز الأخبار العالمية', intro: 'تابع الأخبار المنسوبة إلى مصادرها مع الفصل بين وقت النشر ووقت الرصد وتغطية التحديث.', services: ['تصفح الأخبار مع اسم الناشر والعنوان الأصلي والتصنيف ورابط المصدر.', 'قارن الطابع الزمني للنشر بوقت رصد الخدمة للخبر.', 'راجع تنبيهات التحديث وتغطية المصادر قبل استخلاص النتائج.'], steps: ['افتح الخبر لمراجعة الناشر والتاريخ وسجل المصدر.', 'قارن وقت النشر بوقت الرصد أو التحديث؛ فهما توقيتان مختلفان.', 'افتح رابط الناشر الأصلي للتحقق من السياق وقراءة التقرير كاملاً.'], note: 'الموجز غير مضمون الشمول أو التحديث الفوري. قد تبقى العناوين بلغتها الأصلية، وغياب خبر من الموجز لا يثبت عدم وقوع الحدث.' },
@@ -73,4 +75,4 @@ export const PORTAL_GUIDE_COPY: Record<string, Record<AppLocale, PortalGuideCopy
     id: { title: 'Kesehatan dan kesiapan layanan', intro: 'Gunakan portal ini untuk membedakan aplikasi yang merespons dari layanan opsional yang hanya dikonfigurasi, pratinjau, atau dinonaktifkan.', services: ['Periksa respons kesehatan aplikasi dan backend.', 'Tinjau status identitas Pi, data, AI, berita, dan layanan agen.', 'Periksa gerbang pembayaran, keanggotaan, A2U, penandatanganan, dan transfer tanpa menjalankan transaksi keuangan.'], steps: ['Segarkan status dan catat waktu pemeriksaan.', 'Baca setiap label dan catatannya; bedakan status dikonfigurasi dari terverifikasi saat runtime.', 'Buka portal terkait untuk meninjau fitur tertentu dan uji ulang setelah rilis.'], note: 'HTTP sukses atau secret yang dikonfigurasi bukan bukti kemampuan end-to-end. Pembayaran, A2U, penandatanganan, dan transfer harus tetap dinonaktifkan kecuali disetujui dan diverifikasi secara eksplisit.' },
     vi: { title: 'Tình trạng và mức sẵn sàng dịch vụ', intro: 'Dùng cổng này để phân biệt ứng dụng đang phản hồi với các dịch vụ tùy chọn chỉ mới cấu hình, chỉ xem trước hoặc đã tắt.', services: ['Kiểm tra phản hồi sức khỏe của ứng dụng và backend.', 'Xem trạng thái danh tính Pi, dữ liệu, AI, tin tức và tác nhân.', 'Kiểm tra điều kiện thanh toán, thành viên, A2U, ký và chuyển tiền mà không kích hoạt giao dịch.'], steps: ['Làm mới trạng thái và ghi nhận thời điểm kiểm tra.', 'Đọc từng nhãn trạng thái và ghi chú; phân biệt đã cấu hình với đã kiểm tra lúc chạy.', 'Mở cổng liên quan để xem chức năng cụ thể và kiểm tra lại sau mỗi bản phát hành.'], note: 'HTTP thành công hoặc secret đã cấu hình không chứng minh khả năng hoạt động toàn trình. Thanh toán, A2U, ký và chuyển tiền phải tiếp tục bị tắt trừ khi được phê duyệt và xác minh rõ ràng.' },
   },
-};
+});

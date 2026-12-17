@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Activity, Bot, MapPinned, Wallet, X } from 'lucide-react';
@@ -12,7 +14,7 @@ const COPY: Record<AppLocale, {
   title: string; duration: string; intro: string; notice: string; map: string;
   agents: string; wallet: string; limits: string; caveat: string;
   command: string; marketplace: string; openWallet: string; dismiss: string;
-}> = {
+}> = withLocaleTreeFallback({
   ar: {
     title: 'إطلاق تحديث Foresight Paths 2.0.31',
     duration: 'إعلان لمدة 72 ساعة',
@@ -73,7 +75,7 @@ const COPY: Record<AppLocale, {
     caveat: 'Phạm vi tin tức và sự kiện có thể chưa đầy đủ hoặc bị trễ. Biểu đồ tương lai mang tính khám phá và chưa được hiệu chuẩn thống kê; không phải dự báo chắc chắn, tư vấn tài chính hay cảnh báo khẩn cấp. PFO/PFOs là điểm nội bộ của ứng dụng, không phải Pi hoặc token hiện có thể chuyển/rút.',
     command: 'Trung tâm chỉ huy', marketplace: 'Chợ tác nhân', openWallet: 'Ví', dismiss: 'Đóng thông báo',
   },
-};
+});
 
 export default function ReleaseNotice72h({ locale }: { locale: AppLocale }) {
   const [visible, setVisible] = useState(true);

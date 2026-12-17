@@ -16,7 +16,10 @@ test('Mainnet defaults to English without overwriting a saved language preferenc
 });
 
 test('users may explicitly select and persist each supported language', () => {
-  assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi'\]/);
+  assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
+  assert.match(source, /es: \{ \.\.\.CORE_UI_COPY\.en/);
+  assert.match(source, /zh: \{ \.\.\.CORE_UI_COPY\.en/);
+  assert.match(source, /hi: \{ \.\.\.CORE_UI_COPY\.en/);
   assert.match(source, /export function setStoredLocale\(locale: AppLocale\)/);
   assert.match(source, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
 });
@@ -47,4 +50,21 @@ test('device language detection does not persist over an explicit saved preferen
   assert.doesNotMatch(initialization, /localStorage\.setItem/);
   assert.match(initialization, /SUPPORTED_LOCALES\.includes\(savedLocale as AppLocale\)/);
   assert.match(source, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
+});
+
+const eventAnalysisRoute = await readFile(new URL('../app/api/analyze-event/route.ts', import.meta.url), 'utf8');
+const portalWidgets = await readFile(new URL('../lib/portal-widget-i18n.ts', import.meta.url), 'utf8');
+const linkIdeasRoute = await readFile(new URL('../app/api/links/ideas/route.ts', import.meta.url), 'utf8');
+
+test('all eight application locales reach analysis and portal widget services', () => {
+  for (const locale of ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi']) {
+    assert.ok(eventAnalysisRoute.includes("'" + locale + "'"), 'Event analysis route omits ' + locale);
+    assert.ok(portalWidgets.includes("'" + locale + "'"), 'Portal widgets omit ' + locale);
+    assert.ok(linkIdeasRoute.includes("'" + locale + "'"), 'Link analysis route omits ' + locale);
+  }
+  assert.match(eventAnalysisRoute, /SUPPORTED_ANALYSIS_LOCALES\.includes/);
+  assert.match(portalWidgets, /SUPPORTED_PORTAL_LOCALES\.includes/);
+  assert.match(linkIdeasRoute, /Simplified Chinese/);
+  assert.match(linkIdeasRoute, /Spanish/);
+  assert.match(linkIdeasRoute, /Hindi/);
 });

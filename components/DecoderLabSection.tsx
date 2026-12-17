@@ -17,6 +17,7 @@ import {
   QKEY_I18N,
 } from '@/lib/i18n-data';
 import { AppLocale } from '@/lib/types';
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 interface DecoderLabSectionProps {
   locale: AppLocale;
@@ -25,7 +26,7 @@ interface DecoderLabSectionProps {
 const CIPHER_TRANSLATIONS: Record<
   AppLocale,
   Record<string, string>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     'الترتيبية الإنجليزية': 'الترتيبية الإنجليزية',
     'الترتيب المعكوس': 'الترتيب المعكوس',
@@ -66,7 +67,7 @@ const CIPHER_TRANSLATIONS: Record<
     'السومرية (×6)': 'Sumer (×6)',
     'الجدول اللاتيني الموسع': 'Bảng Latin Mở Rộng',
   },
-};
+});
 
 const DECODER_UI: Record<
   AppLocale,
@@ -118,7 +119,7 @@ const DECODER_UI: Record<
     mythLabel: string;
     realityLabel: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     gematriaTitle: 'مختبر الجيماتريا الستي وحساب الصُدف الإحصائية (Q-Decoders × Pi)',
     inputSrLabel: 'النص الإنجليزي للتحليل',
@@ -137,7 +138,7 @@ const DECODER_UI: Record<
     ciphersLabel: 'جداول (C)',
     wordsLabel: 'كلمات (W)',
     targetsLabel: 'أهداف (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `عند فحص ${t} محاولة بحثية مستقلة بحثاً عن ${k} أرقام مستهدفة (مثل 17 أو 314)، يصبح العثور على «تطابق مذهل» مضموناً رياضياً بنسبة ${pct}%.`,
     autoCollisionsTitle: 'تطابقات تلقائية مرصودة في الجدول المرجعي:',
     thTerm: 'المصطلح',
@@ -189,7 +190,7 @@ const DECODER_UI: Record<
     ciphersLabel: 'Ciphers (C)',
     wordsLabel: 'Words (W)',
     targetsLabel: 'Targets (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Testing ${t} independent cipher-word trials for ${k} target numbers (e.g., 17 or 314) guarantees an illusory “stunning match” with ${pct}% probability.`,
     autoCollisionsTitle: 'Observed Collisions in Benchmark Matrix:',
     thTerm: 'Term',
@@ -241,7 +242,7 @@ const DECODER_UI: Record<
     ciphersLabel: 'Tables (C)',
     wordsLabel: 'Mots (W)',
     targetsLabel: 'Cibles (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Sur ${t} essais indépendants cherchant ${k} nombres cibles (ex. 17 ou 314), une « coïncidence frappante » est garantie à ${pct} %.`,
     autoCollisionsTitle: 'Collisions observées dans le tableau de référence :',
     thTerm: 'Terme',
@@ -293,7 +294,7 @@ const DECODER_UI: Record<
     ciphersLabel: 'Sandi (C)',
     wordsLabel: 'Kata (W)',
     targetsLabel: 'Target (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Menguji ${t} percobaan untuk ${k} angka target (seperti 17 atau 314) menghasilkan kecocokan semu sebesar ${pct}%.`,
     autoCollisionsTitle: 'Kecocokan Otomatis di Tabel Referensi:',
     thTerm: 'Istilah',
@@ -345,7 +346,7 @@ const DECODER_UI: Record<
     ciphersLabel: 'Bảng Mã (C)',
     wordsLabel: 'Từ (W)',
     targetsLabel: 'Mục Tiêu (K)',
-    coincidenceExplain: (t, k, pct) =>
+    coincidenceExplain: (t: number, k: number, pct: number) =>
       `Khi kiểm tra ${t} phép thử độc lập cho ${k} số mục tiêu (như 17 hoặc 314), xác suất thấy "trùng khớp ấn tượng" đạt ${pct}%.`,
     autoCollisionsTitle: 'Trùng Khớp Tự Động Trong Bảng Chuẩn:',
     thTerm: 'Thuật Ngữ',
@@ -379,7 +380,7 @@ const DECODER_UI: Record<
     mythLabel: 'Tuyên Bố Âm Mưu: ',
     realityLabel: 'Thực Tế Kỹ Thuật & Pháp Lý: ',
   },
-};
+});
 
 export default function DecoderLabSection({ locale }: DecoderLabSectionProps) {
   const ui = DECODER_UI[locale];

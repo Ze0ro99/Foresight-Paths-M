@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useState } from 'react';
 import { Fingerprint, LockKeyhole, ShieldCheck, History, ArchiveX } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -55,7 +57,7 @@ const COPY: Record<AppLocale, {
   cancel: string;
   withdrawWarning: string;
   withdrawn: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     title: 'Creator ownership & permissions',
     description: 'Record your ownership declaration for a saved agent and view its SHA-256 snapshot fingerprint.',
@@ -276,7 +278,7 @@ const COPY: Record<AppLocale, {
     withdrawWarning: 'Hồ sơ sở hữu sẽ được đánh dấu đã rút và mọi quyền đang hoạt động sẽ bị thu hồi. Tác nhân đã lưu sẽ không bị xóa.',
     withdrawn: 'Đã rút tuyên bố; các quyền đang hoạt động đã bị thu hồi.',
   },
-};
+});
 
 const SCOPES: CreatorAssetPermissionScope[] = [
   'platform_improvement',

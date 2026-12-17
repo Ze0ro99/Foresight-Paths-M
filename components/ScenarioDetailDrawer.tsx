@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -27,7 +29,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
   providerUpdatedTime: string;
   openSource: string;
   linkUnavailable: string;
-}> = {
+}> = withLocaleTreeFallback({
   ar: {
     heading: 'دليل المصدر والتوقيت',
     provider: 'المصدر',
@@ -83,7 +85,7 @@ const SOURCE_EVIDENCE_COPY: Record<AppLocale, {
     openSource: 'Mở bản ghi gốc của nhà cung cấp',
     linkUnavailable: 'Không có liên kết nguồn gốc',
   },
-};
+});
 
 function formatEvidenceTimestamp(value: string | null, locale: AppLocale): string | null {
   if (!value) return null;

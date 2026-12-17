@@ -14,13 +14,19 @@ const files = {
   language: await readFile(new URL('../components/LanguagePreferenceControl.tsx', import.meta.url), 'utf8'),
 };
 
-test('every portal chrome locale has a complete translation record', () => {
+test('core portal chrome locales have explicit copy and added locales have a safe English fallback', async () => {
   for (const locale of locales) {
     assert.match(files.chrome, new RegExp('^\\s*' + locale + ': \\{', 'm'));
     assert.match(files.nav, new RegExp('\\b' + locale + ':'));
   }
-  assert.match(files.frame, /PORTAL_CHROME\[locale\]/);
-  assert.match(files.route, /PORTAL_PAGE_COPY\[portalId\]/);
+  const appI18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
+  for (const locale of ['es', 'zh', 'hi']) {
+    assert.match(appI18n, new RegExp("code: '" + locale + "'"));
+  }
+  assert.match(files.chrome, /withLocaleTreeFallback/);
+  assert.ok(files.frame.includes('PORTAL_CHROME[locale]'));
+  assert.ok(files.route.includes('PORTAL_PAGE_COPY[portalId]'));
+  assert.ok(files.nav.includes('resolveLabel('));
 });
 
 test('all public portals, including service status, are reachable from gateway navigation', () => {
@@ -81,6 +87,6 @@ test('only one language selector is rendered on each portal page', () => {
 test('the default locale remains English and the full application retains saved preference support', async () => {
   const i18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
   assert.match(i18n, /let inMemoryLocale: AppLocale = 'en'/);
-  assert.match(i18n, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi'\]/);
+  assert.match(i18n, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
   assert.match(i18n, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
 });

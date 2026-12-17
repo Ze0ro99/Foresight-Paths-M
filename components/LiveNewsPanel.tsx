@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatNewsObservationAge, getNewsObservationState } from '@/lib/news-observability.mjs';
 import type { AppLocale } from '@/lib/types';
@@ -42,13 +44,13 @@ const CATEGORIES = [
   'Other News',
 ] as const;
 
-const DATE_LOCALE: Record<AppLocale, string> = {
+const DATE_LOCALE: Record<AppLocale, string> = withLocaleTreeFallback({
   en: 'en-US',
   ar: 'ar',
   fr: 'fr-FR',
   id: 'id-ID',
   vi: 'vi-VN',
-};
+});
 
 const FRESHNESS_COPY: Record<AppLocale, {
   latest: string;
@@ -56,7 +58,7 @@ const FRESHNESS_COPY: Record<AppLocale, {
   aging: string;
   stale: string;
   unavailable: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     latest: 'Latest article observation',
     fresh: 'Recent source observations',
@@ -92,7 +94,7 @@ const FRESHNESS_COPY: Record<AppLocale, {
     stale: 'Dữ liệu ghi nhận đã cũ',
     unavailable: 'Không có thông tin tuổi dữ liệu',
   },
-};
+});
 
 export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const language = resolvePortalLocale(locale);

@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -23,7 +25,7 @@ type WalletData = {
   payments?: Array<{ network: string; planKey: string; amountPi: string | null; completedAt: string | null; expiresAt: string | null }>;
 };
 
-const COPY: Record<AppLocale, Record<string, string>> = {
+const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
   en: {
     title: 'Foresight Wallet', subtitle: 'Your private app-account balances, internal reward accounting and Pi subscription receipts.',
     hideBalances: 'Hide balances', showBalances: 'Show balances',
@@ -106,7 +108,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     accountNotCreated: 'Chưa có dòng số dư nội bộ; số dư hiển thị bằng không và không tạo dữ liệu mới.',
     connectPiWallet: 'Kết nối địa chỉ Pi Wallet', disconnectPiWallet: 'Ẩn địa chỉ', walletAddress: 'Địa chỉ Pi công khai', walletAddressUnavailable: 'Pi không trả về địa chỉ ví. Hãy kiểm tra Pi Browser rồi thử lại.', walletAddressError: 'Không thể kết nối địa chỉ Pi Wallet.', walletAddressConsent: 'Thao tác này chỉ yêu cầu địa chỉ công khai qua Pi Browser. Địa chỉ chỉ tồn tại trong phiên trang và Foresight không lưu lại.',
   },
-};
+});
 
 function amount(value: string | undefined) {
   return value && /^-?\d+(?:\.\d+)?$/.test(value) ? value : '0';

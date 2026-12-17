@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Languages } from 'lucide-react';
@@ -13,13 +15,16 @@ import {
 } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
 
-const LANGUAGE_LABEL: Record<AppLocale, string> = {
+const LANGUAGE_LABEL: Record<AppLocale, string> = withLocaleTreeFallback({
   en: 'Choose application language',
   ar: 'اختيار لغة التطبيق',
   fr: 'Choisir la langue de l’application',
   id: 'Pilih bahasa aplikasi',
   vi: 'Chọn ngôn ngữ ứng dụng',
-};
+  es: 'Elegir idioma de la aplicación',
+  zh: '选择应用语言',
+  hi: 'एप्लिकेशन की भाषा चुनें',
+});
 
 export default function LanguagePreferenceControl() {
   const pathname = usePathname();

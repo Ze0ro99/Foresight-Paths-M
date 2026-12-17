@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import {
   ACHEvidenceMap,
   AppLocale,
@@ -479,7 +481,7 @@ const EQ_LOCALE_TEXT: Record<
     astronomyName: string;
     astronomyInterp: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     phaseName: 'معادلة الطور التوافقي (Φπ)',
     phaseInterp: 'يقيس تزامن ذروة الأعطال التقنية مع موجات الضوضاء السردية عبر الدورة الزمنية.',
@@ -545,7 +547,7 @@ const EQ_LOCALE_TEXT: Record<
     astronomyName: 'Ngữ cảnh thời gian Mặt Trời & Mặt Trăng (UTC)',
     astronomyInterp: 'Chỉ là ngữ cảnh thiên văn gần đúng; không có trọng số nhân quả và không thay đổi điểm kịch bản.',
   },
-};
+});
 
 export function computePiTrajectoryMetrics(
   events: LiveEvent[],
@@ -863,13 +865,13 @@ const TRACK_Y_LANE: Record<ResearchTrack, number> = {
 const GRAPH_LABELS: Record<
   AppLocale,
   { minSuffix: string; causalLabel: string; probSuffix: string }
-> = {
+> = withLocaleTreeFallback({
   ar: { minSuffix: 'د', causalLabel: 'سببية متسلسلة', probSuffix: 'احتمال' },
   en: { minSuffix: 'm', causalLabel: 'Causal Chain', probSuffix: 'prob.' },
   fr: { minSuffix: 'm', causalLabel: 'Lien causal', probSuffix: 'prob.' },
   id: { minSuffix: 'm', causalLabel: 'Rantai Kausal', probSuffix: 'peluang' },
   vi: { minSuffix: 'ph', causalLabel: 'Chuỗi nhân quả', probSuffix: 'xác suất' },
-};
+});
 
 export function buildTrajectoryGraph(
   events: LiveEvent[],
@@ -1069,7 +1071,7 @@ const FILM_BEAT_LOCALE: Record<
     protagonists: string;
     tones: Record<ScenarioId, string>;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     scenePrefix: 'المشهد',
     protagonists: 'رئيسة مهندسي الشبكة، محلل مخاطر السيولة، ومسؤول التحقق الجنائي',
@@ -1115,7 +1117,7 @@ const FILM_BEAT_LOCALE: Record<
       fragility: 'Biến động giao dịch thuật toán dữ dội khi cơ chế quản trị chậm phản ứng.',
     },
   },
-};
+});
 
 export function generateFilmBeatFromEvent(
   event: LiveEvent,
@@ -1150,7 +1152,7 @@ export function generateFilmBeatFromEvent(
 const VALIDATION_MESSAGES: Record<
   AppLocale,
   { title: string; summary: string; sourceName: string; spofNode: string }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     title: 'يرجى إدخال عنوان واضح للحدث (4 أحرف على الأقل).',
     summary: 'يرجى كتابة وصف تفصيلي للحدث (10 أحرف على الأقل).',
@@ -1181,7 +1183,7 @@ const VALIDATION_MESSAGES: Record<
     sourceName: 'Vui lòng nêu nguồn báo cáo (vd. nhật ký BGP hoặc cơ quan hàng không).',
     spofNode: 'Vui lòng xác định điểm lỗi đơn (SPOF) liên quan.',
   },
-};
+});
 
 export function validateEventInput(
   input: Partial<EventDraftInput>,
@@ -1354,7 +1356,7 @@ const DOSSIER_LOCALE_TEXT: Record<
     protagonistsFc: string;
     peakTitlePrefix: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     eventBadgePrefix: 'خبر مرصود',
     forecastBadgePrefix: 'توقع استشرافي قادم',
@@ -1490,7 +1492,7 @@ const DOSSIER_LOCALE_TEXT: Record<
     protagonistsFc: 'Kiến Trúc Sư Mạng Toàn Cầu, Thống Đốc Thanh Toán & Tổ OSINT',
     peakTitlePrefix: 'Đỉnh Kịch Bản Dự Báo:',
   },
-};
+});
 
 export function buildFullScenarioDossier(
   selected: SelectedMapItem,

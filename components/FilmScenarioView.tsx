@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useState } from 'react';
 import { Film, Copy, Check, Download } from 'lucide-react';
 import { AppLocale, FilmSceneBeat, LiveEvent, ScenarioProbabilities } from '@/lib/types';
@@ -45,7 +47,7 @@ const FILM_I18N: Record<
     mdReality: string;
     mdConflict: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     kicker: 'الإسقاط الدرامي والتشويقي المتزامن مع الخريطتين والمعادلات',
     heading: 'سيناريو الفيلم العالمي: «خط الصدع الرقمي» (Digital Faultline)',
@@ -186,7 +188,7 @@ const FILM_I18N: Record<
     mdReality: 'Thực tế kỹ thuật',
     mdConflict: 'Xung đột kịch tính',
   },
-};
+});
 
 export default function FilmScenarioView({
   locale,

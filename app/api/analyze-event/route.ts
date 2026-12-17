@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { generateGeminiContentWithFallback, getGeminiErrorStatus, getGeminiModel } from '@/lib/gemini-config.mjs';
@@ -64,16 +66,23 @@ async function consumeEventAnalysisSlot(uid: string): Promise<{ allowed: boolean
   }
 }
 
-const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = {
+const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = withLocaleTreeFallback({
   ar: 'Arabic (العربية الفصحى)',
   en: 'English',
   fr: 'French (Français)',
   id: 'Indonesian (Bahasa Indonesia)',
   vi: 'Vietnamese (Tiếng Việt)',
-};
+  es: 'Spanish (Español)',
+  zh: 'Simplified Chinese (简体中文)',
+  hi: 'Hindi (हिन्दी)',
+});
+
+const SUPPORTED_ANALYSIS_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
 
 function parseLocale(val: unknown): AppLocale {
-  return val === 'ar' || val === 'fr' || val === 'id' || val === 'vi' ? val : 'en';
+  return typeof val === 'string' && SUPPORTED_ANALYSIS_LOCALES.includes(val as AppLocale)
+    ? val as AppLocale
+    : 'en';
 }
 
 export const runtime = 'nodejs';
