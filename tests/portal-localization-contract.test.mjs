@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const locales = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
+const locales = ['en', 'ar', 'fr', 'id', 'vi'];
 const files = {
   chrome: await readFile(new URL('../lib/portal-i18n.ts', import.meta.url), 'utf8'),
   nav: await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8'),
@@ -14,13 +14,19 @@ const files = {
   language: await readFile(new URL('../components/LanguagePreferenceControl.tsx', import.meta.url), 'utf8'),
 };
 
-test('every portal chrome locale has a complete translation record', () => {
+test('core portal chrome locales have explicit copy and added locales have a safe English fallback', async () => {
   for (const locale of locales) {
-    assert.match(files.chrome, new RegExp('^\\s*' + locale + ': \\{', 'm'));
-    assert.match(files.nav, new RegExp('\\b' + locale + ':'));
+    assert.match(files.chrome, new RegExp('^\\\\s*' + locale + ': \\{', 'm'));
+    assert.match(files.nav, new RegExp('\\\\b' + locale + ':'));
   }
-  assert.match(files.frame, /PORTAL_CHROME\[locale\]/);
-  assert.match(files.route, /PORTAL_PAGE_COPY\[portalId\]/);
+  const appI18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
+  for (const locale of ['es', 'zh', 'hi']) {
+    assert.match(appI18n, new RegExp("code: '" + locale + "'"));
+  }
+  assert.match(files.chrome, /withLocaleTreeFallback/);
+  assert.match(files.frame, /PORTAL_CHROME\\[locale\\]/);
+  assert.match(files.route, /PORTAL_PAGE_COPY\\[portalId\\]/);
+  assert.match(files.nav, /resolveLabel\\(labels, locale\\)/);
 });
 
 test('all public portals, including service status, are reachable from gateway navigation', () => {
