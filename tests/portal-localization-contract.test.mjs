@@ -25,7 +25,7 @@ test('core portal chrome locales have explicit copy and added locales have a saf
   }
   assert.match(files.chrome, /withLocaleTreeFallback/);
   assert.ok(files.frame.includes('PORTAL_CHROME[locale]'));
-  assert.match(files.route, /PORTAL_PAGE_COPY\\[portalId\\]/);
+  assert.ok(files.route.includes('PORTAL_PAGE_COPY[portalId]'));
   assert.ok(files.nav.includes('resolveLabel(labels, locale)'));
 });
 
