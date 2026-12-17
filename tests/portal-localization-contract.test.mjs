@@ -16,8 +16,8 @@ const files = {
 
 test('core portal chrome locales have explicit copy and added locales have a safe English fallback', async () => {
   for (const locale of locales) {
-    assert.match(files.chrome, new RegExp('^\\\\s*' + locale + ': \\{', 'm'));
-    assert.match(files.nav, new RegExp('\\\\b' + locale + ':'));
+    assert.match(files.chrome, new RegExp('^\\s*' + locale + ': \\{', 'm'));
+    assert.match(files.nav, new RegExp('\\b' + locale + ':'));
   }
   const appI18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
   for (const locale of ['es', 'zh', 'hi']) {
