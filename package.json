@@ -1,6 +1,6 @@
 {
   "name": "foresight-paths-mainnet",
-  "version": "2.0.34",
+  "version": "2.0.35",
   "private": true,
   "scripts": {
     "dev": "next dev",
