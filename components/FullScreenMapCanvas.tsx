@@ -233,6 +233,9 @@ export default function FullScreenMapCanvas({
     fr: 'Imagerie satellite',
     id: 'Citra satelit',
     vi: 'Ảnh vệ tinh',
+    es: 'Imágenes satelitales',
+    zh: '卫星影像',
+    hi: 'उपग्रह चित्र',
   } as const)[locale];
   const selectedAfricanCountryData = selectedAfricanCountry
     ? AFRICA_COUNTRY_BOUNDARIES.find((country) => country.mapCode === selectedAfricanCountry) ?? null
@@ -244,6 +247,9 @@ export default function FullScreenMapCanvas({
         fr: selectedAfricanCountryData.nameFr,
         id: selectedAfricanCountryData.nameId,
         vi: selectedAfricanCountryData.nameVi,
+        es: selectedAfricanCountryData.nameEn,
+        zh: selectedAfricanCountryData.nameEn,
+        hi: selectedAfricanCountryData.nameEn,
       }[locale] || selectedAfricanCountryData.nameEn)
     : '';
   const africaBordersLabel = ({
@@ -252,6 +258,9 @@ export default function FullScreenMapCanvas({
     fr: 'Frontières africaines (mode classique)',
     id: 'Batas Afrika (mode klasik)',
     vi: 'Biên giới châu Phi (chế độ cổ điển)',
+    es: 'Fronteras de África (respaldo clásico)',
+    zh: '非洲边界（经典备用模式）',
+    hi: 'अफ्रीका की सीमाएँ (क्लासिक फ़ॉलबैक)',
   }[locale]);
   const lastEvent = events[events.length - 1] ?? null;
 
