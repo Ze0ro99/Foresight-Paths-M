@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -168,7 +170,7 @@ export default function MapIntelligenceWorkbench({
   const snapshot = useMemo(() => buildMapIntelligenceSnapshot({
     signals, forecasts, sourceStatus: sourceStatus ?? {}, lastSenseUtc, now: clockNow,
   }), [signals, forecasts, sourceStatus, lastSenseUtc, clockNow]);
-  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+  const dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
   const freshnessText = snapshot.freshness === 'fresh'
     ? copy.fresh
     : snapshot.freshness === 'stale'

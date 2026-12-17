@@ -10,6 +10,7 @@ import {
   getStoredLocaleSnapshot,
   initializeLocaleFromDevice,
   LOCALE_OPTIONS,
+  isRtlLocale,
   setStoredLocale,
   subscribeToLocale,
 } from '@/lib/i18n';
@@ -33,7 +34,7 @@ export default function LanguagePreferenceControl() {
     getStoredLocaleSnapshot,
     getServerLocaleSnapshot,
   );
-  const isArabic = locale === 'ar';
+  const isRtl = isRtlLocale(locale);
 
   useEffect(() => {
     initializeLocaleFromDevice();
@@ -41,8 +42,8 @@ export default function LanguagePreferenceControl() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
-  }, [locale, isArabic]);
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+  }, [locale, isRtl]);
 
   // The home navigation and portal header own their respective language controls.
   if (pathname === '/' || pathname.startsWith('/portals/')) return null;

@@ -27,6 +27,7 @@ import {
 } from '@/lib/types';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import {
+  isRtlLocale,
   getScenarioCopy,
   getThreatCopy,
   getTrackCopy,
@@ -284,7 +285,7 @@ export default function TrajectoryMap({
 }: TrajectoryMapProps) {
   const ui = TRAJECTORY_UI[locale];
   const [trackFilter, setTrackFilter] = useState<ResearchTrack | 'all'>('all');
-  const nodeDir = locale === 'ar' ? 'rtl' : 'ltr';
+  const nodeDir = isRtlLocale(locale) ? 'rtl' : 'ltr';
 
   const nodeById = useMemo(() => {
     const map = new Map<string, TrajectoryNode>();

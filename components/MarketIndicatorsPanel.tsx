@@ -111,7 +111,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
   };
 
   const number = (value: number) =>
-    new Intl.NumberFormat(locale === 'ar' ? 'ar' : 'en', {
+    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : locale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       signDisplay: 'always',

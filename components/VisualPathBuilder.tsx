@@ -1,6 +1,7 @@
 'use client';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+import { isRtlLocale } from '@/lib/i18n';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -243,7 +244,7 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  const direction = locale === 'ar' ? 'rtl' : 'ltr';
+  const direction = isRtlLocale(locale) ? 'rtl' : 'ltr';
 
   return (
     <section dir={direction} aria-labelledby="visual-path-builder-title" className="mb-6 rounded-2xl border border-cyan-300/15 bg-slate-950/70 p-4 shadow-lg shadow-black/10">

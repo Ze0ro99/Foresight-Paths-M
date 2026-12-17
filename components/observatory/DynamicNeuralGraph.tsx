@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import '@xyflow/react/style.css';
 
 import Link from 'next/link';
@@ -268,7 +270,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
   return (
     <section
       aria-labelledby="dynamic-neural-graph-title"
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="overflow-hidden rounded-2xl border border-violet-300/20 bg-[#090D18] shadow-2xl shadow-black/20"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-5">

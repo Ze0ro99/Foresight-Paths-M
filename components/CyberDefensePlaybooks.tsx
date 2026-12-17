@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { buildCyberDefenseIndicatorDraft, getCyberDefensePlaybooks } from '@/lib/cyber-defense-playbooks.mjs';
@@ -149,7 +151,7 @@ export default function CyberDefensePlaybooks({ locale }: { locale: AppLocale })
   };
 
   return (
-    <section aria-labelledby="cyber-defense-playbooks-title" dir={locale === 'ar' ? 'rtl' : 'ltr'} className="mx-4 my-4 rounded-2xl border border-cyan-300/20 bg-[#0B1220] p-4 shadow-xl md:mx-6 md:p-6">
+    <section aria-labelledby="cyber-defense-playbooks-title" dir={isRtlLocale(locale) ? 'rtl' : 'ltr'} className="mx-4 my-4 rounded-2xl border border-cyan-300/20 bg-[#0B1220] p-4 shadow-xl md:mx-6 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="cyber-defense-playbooks-title" className="text-lg font-bold text-white">{copy.title}</h2>

@@ -1,3 +1,18 @@
+## [2.0.36] — 2026-12-17
+
+### Added
+- Expand Mainnet language selection from eight to twenty locales: Portuguese, Russian, German, Japanese, Korean, Turkish, Italian, Bengali, Persian, Urdu, Swahili and Thai.
+- Add reviewed translations for common Observatory/map controls in the twelve new locales, native-language names in the selector, browser-language detection and locale propagation to event analysis, link ideas and portal widgets.
+- Add Persian and Urdu right-to-left direction handling alongside Arabic.
+
+### Compatibility and localization scope
+- Preserve the existing eight complete locale dictionaries and the English server/default fallback. New locales use translated high-visibility controls while untranslated specialist copy falls back to English; full portal-by-portal translation remains an incremental workstream.
+- Add contract tests ensuring all twenty locales are accepted by the application, analysis, link-ideas and portal-widget paths.
+- No Supabase schema or data, Pi authentication, payment receipts, fees, subscription entitlements, wallet balances, PFO/PFOs accounting, treasury, signing, transfer, x402 settlement, runtime secrets or production deployment settings are changed.
+
+### Validation
+- Require exact-head CI, locale regression tests, TypeScript, lint, production build, OpenNext artifact verification and Cloudflare Preview before merge and release.
+
 ## [2.0.35] — 2026-12-17
 
 ### Improved

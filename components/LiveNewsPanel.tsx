@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -187,7 +189,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
     <section
       id="global-news"
       aria-label={copy.aria}
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="mx-4 my-4 rounded-xl border border-cyan-400/15 bg-[#0C111B] p-4 md:mx-6"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

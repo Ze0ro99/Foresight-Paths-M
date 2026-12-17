@@ -236,7 +236,7 @@ export default function FullScreenMapCanvas({
     es: 'Imágenes satelitales',
     zh: '卫星影像',
     hi: 'उपग्रह चित्र',
-  } as const)[locale];
+  } as Partial<Record<AppLocale, string>>)[locale] ?? 'Satellite imagery';
   const selectedAfricanCountryData = selectedAfricanCountry
     ? AFRICA_COUNTRY_BOUNDARIES.find((country) => country.mapCode === selectedAfricanCountry) ?? null
     : null;
@@ -250,7 +250,7 @@ export default function FullScreenMapCanvas({
         es: selectedAfricanCountryData.nameEn,
         zh: selectedAfricanCountryData.nameEn,
         hi: selectedAfricanCountryData.nameEn,
-      }[locale] || selectedAfricanCountryData.nameEn)
+      } as Partial<Record<AppLocale, string>>)[locale] || selectedAfricanCountryData.nameEn
     : '';
   const africaBordersLabel = ({
     ar: 'حدود أفريقيا (الوضع الكلاسيكي)',
@@ -261,7 +261,7 @@ export default function FullScreenMapCanvas({
     es: 'Fronteras de África (respaldo clásico)',
     zh: '非洲边界（经典备用模式）',
     hi: 'अफ्रीका की सीमाएँ (क्लासिक फ़ॉलबैक)',
-  }[locale]);
+  } as Partial<Record<AppLocale, string>>)[locale] ?? 'Africa borders (classic fallback)';
   const lastEvent = events[events.length - 1] ?? null;
 
   const filteredSignals = useMemo(

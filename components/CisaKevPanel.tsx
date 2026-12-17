@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -80,7 +82,7 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
     <section
       id="cyber-defense"
       aria-label={copy.aria}
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="mx-4 my-4 rounded-xl border border-rose-400/15 bg-[#120D16] p-4 md:mx-6"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

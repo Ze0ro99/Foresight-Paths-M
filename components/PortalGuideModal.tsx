@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { useEffect, useRef } from 'react';
 import { BookOpen, CheckCircle2, X } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -76,7 +78,7 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
         aria-describedby="portal-guide-intro"
         ref={dialogRef}
         tabIndex={-1}
-        dir={locale === 'ar' ? 'rtl' : 'ltr'}
+        dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
         className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-cyan-300/25 bg-[#0B1020] shadow-[0_24px_100px_rgba(0,0,0,0.65)]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7">

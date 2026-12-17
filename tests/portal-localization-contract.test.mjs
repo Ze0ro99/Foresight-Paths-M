@@ -84,9 +84,16 @@ test('only one language selector is rendered on each portal page', () => {
   assert.match(files.frame, /setStoredLocale/);
 });
 
-test('the default locale remains English and the full application retains saved preference support', async () => {
+test('the default locale remains English and all twenty application locales retain saved preference support', async () => {
   const i18n = await readFile(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
+  const supportedLocales = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'];
   assert.match(i18n, /let inMemoryLocale: AppLocale = 'en'/);
-  assert.match(i18n, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
+  const localeList = i18n.match(/const SUPPORTED_LOCALES: readonly AppLocale\[\] = \[([^\]]+)\]/);
+  assert.ok(localeList, 'The application supported-locale allowlist must exist');
+  for (const locale of supportedLocales) {
+    assert.ok(localeList[1].includes("'" + locale + "'"), 'Missing supported locale: ' + locale);
+  }
   assert.match(i18n, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
+  assert.match(i18n, /export function isRtlLocale\(locale: AppLocale\)/);
+  assert.match(i18n, /new Set\(\['ar', 'fa', 'ur'\]\)/);
 });

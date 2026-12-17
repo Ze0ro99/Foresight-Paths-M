@@ -35,7 +35,13 @@ import {
 } from './i18n-data';
 
 const LOCALE_STORAGE_KEY = 'foresight-paths.locale';
-const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
+const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'];
+const RTL_LOCALES: ReadonlySet<AppLocale> = new Set(['ar', 'fa', 'ur']);
+
+export function isRtlLocale(locale: AppLocale): boolean {
+  return RTL_LOCALES.has(locale);
+}
+
 const localeListeners = new Set<() => void>();
 let inMemoryLocale: AppLocale = 'en';
 
@@ -130,6 +136,18 @@ export const LOCALE_OPTIONS: {
   { code: 'es', nativeLabel: 'Español', dir: 'ltr' },
   { code: 'zh', nativeLabel: '简体中文', dir: 'ltr' },
   { code: 'hi', nativeLabel: 'हिन्दी', dir: 'ltr' },
+  { code: 'pt', nativeLabel: 'Português', dir: 'ltr' },
+  { code: 'ru', nativeLabel: 'Русский', dir: 'ltr' },
+  { code: 'de', nativeLabel: 'Deutsch', dir: 'ltr' },
+  { code: 'ja', nativeLabel: '日本語', dir: 'ltr' },
+  { code: 'ko', nativeLabel: '한국어', dir: 'ltr' },
+  { code: 'tr', nativeLabel: 'Türkçe', dir: 'ltr' },
+  { code: 'it', nativeLabel: 'Italiano', dir: 'ltr' },
+  { code: 'bn', nativeLabel: 'বাংলা', dir: 'ltr' },
+  { code: 'fa', nativeLabel: 'فارسی', dir: 'rtl' },
+  { code: 'ur', nativeLabel: 'اردو', dir: 'rtl' },
+  { code: 'sw', nativeLabel: 'Kiswahili', dir: 'ltr' },
+  { code: 'th', nativeLabel: 'ไทย', dir: 'ltr' },
 ];
 
 export interface FullUiCopy {
@@ -232,6 +250,18 @@ export interface FullUiCopy {
 }
 
 const CORE_UI_COPY: Record<AppLocale, FullUiCopy> = withLocaleTreeFallback({
+  pt: { brandTitle:'Observatório Foresight Paths', dominantLabel:'Trajetória principal:', filterAll:'Todos', filterEvents:'Notícias observadas', filterForecasts:'Previsões', streamStart:'Iniciar fluxo', streamPause:'Pausar fluxo', nextEvent:'Próxima notícia', resetMap:'Redefinir', backToMap:'Voltar ao mapa', scanNow:'Analisar o mundo agora', layerEvents:'Notícias e previsões', layerGlobal:'Sensores globais ao vivo', layerCables:'Cabos e pontos críticos', layerEncrypted:'Mapas criptografados (π / Q)', liveShort:'Ao vivo', pausedShort:'Pausado', cloudShort:'Agentes', layersShort:'Camadas', forecastTag:'Previsão', languageLabel:'Idioma do aplicativo', simpleMode:'Modo simples', advancedMode:'Modo avançado', closeLabel:'Fechar' },
+  ru: { brandTitle:'Обсерватория Foresight Paths', dominantLabel:'Ведущий сценарий:', filterAll:'Все', filterEvents:'Наблюдаемые новости', filterForecasts:'Прогнозы', streamStart:'Запустить поток', streamPause:'Приостановить поток', nextEvent:'Следующая новость', resetMap:'Сбросить', backToMap:'Назад к карте', scanNow:'Анализировать мир', layerEvents:'Новости и прогнозы', layerGlobal:'Глобальные датчики в реальном времени', layerCables:'Кабели и узкие места', layerEncrypted:'Зашифрованные карты (π / Q)', liveShort:'В эфире', pausedShort:'Пауза', cloudShort:'Агенты', layersShort:'Слои', forecastTag:'Прогноз', languageLabel:'Язык приложения', simpleMode:'Простой режим', advancedMode:'Расширенный режим', closeLabel:'Закрыть' },
+  de: { brandTitle:'Foresight-Paths-Observatorium', dominantLabel:'Führender Verlauf:', filterAll:'Alle', filterEvents:'Beobachtete Nachrichten', filterForecasts:'Prognosen', streamStart:'Datenstrom starten', streamPause:'Datenstrom pausieren', nextEvent:'Nächste Meldung', resetMap:'Zurücksetzen', backToMap:'Zurück zur Karte', scanNow:'Weltweite Signale erfassen', layerEvents:'Nachrichten und Prognosen', layerGlobal:'Globale Live-Sensoren', layerCables:'Kabel und Engpässe', layerEncrypted:'Verschlüsselte Karten (π / Q)', liveShort:'Live', pausedShort:'Pausiert', cloudShort:'Agenten', layersShort:'Ebenen', forecastTag:'Prognose', languageLabel:'Anwendungssprache', simpleMode:'Einfacher Modus', advancedMode:'Erweiterter Modus', closeLabel:'Schließen' },
+  ja: { brandTitle:'Foresight Paths 観測所', dominantLabel:'主要なシナリオ:', filterAll:'すべて', filterEvents:'観測されたニュース', filterForecasts:'予測', streamStart:'ストリームを開始', streamPause:'ストリームを一時停止', nextEvent:'次のニュース', resetMap:'リセット', backToMap:'地図に戻る', scanNow:'世界の情報を分析', layerEvents:'ニュースと予測', layerGlobal:'リアルタイム全球センサー', layerCables:'海底ケーブルと要衝', layerEncrypted:'暗号化マップ (π / Q)', liveShort:'ライブ', pausedShort:'一時停止', cloudShort:'エージェント', layersShort:'レイヤー', forecastTag:'予測', languageLabel:'アプリの言語', simpleMode:'シンプルモード', advancedMode:'詳細モード', closeLabel:'閉じる' },
+  ko: { brandTitle:'Foresight Paths 관측소', dominantLabel:'주요 경로:', filterAll:'전체', filterEvents:'관측된 뉴스', filterForecasts:'예측', streamStart:'스트림 시작', streamPause:'스트림 일시 중지', nextEvent:'다음 뉴스', resetMap:'초기화', backToMap:'지도로 돌아가기', scanNow:'전 세계 신호 분석', layerEvents:'뉴스 및 예측', layerGlobal:'실시간 글로벌 센서', layerCables:'케이블 및 주요 병목', layerEncrypted:'암호화된 지도 (π / Q)', liveShort:'실시간', pausedShort:'일시 중지', cloudShort:'에이전트', layersShort:'레이어', forecastTag:'예측', languageLabel:'앱 언어', simpleMode:'간편 모드', advancedMode:'고급 모드', closeLabel:'닫기' },
+  tr: { brandTitle:'Foresight Paths Gözlemevi', dominantLabel:'Öne çıkan senaryo:', filterAll:'Tümü', filterEvents:'Gözlemlenen haberler', filterForecasts:'Tahminler', streamStart:'Akışı başlat', streamPause:'Akışı duraklat', nextEvent:'Sonraki haber', resetMap:'Sıfırla', backToMap:'Haritaya dön', scanNow:'Dünyayı şimdi tara', layerEvents:'Haberler ve tahminler', layerGlobal:'Canlı küresel sensörler', layerCables:'Kablolar ve geçiş noktaları', layerEncrypted:'Şifreli haritalar (π / Q)', liveShort:'Canlı', pausedShort:'Duraklatıldı', cloudShort:'Ajanlar', layersShort:'Katmanlar', forecastTag:'Tahmin', languageLabel:'Uygulama dili', simpleMode:'Basit mod', advancedMode:'Gelişmiş mod', closeLabel:'Kapat' },
+  it: { brandTitle:'Osservatorio Foresight Paths', dominantLabel:'Traiettoria principale:', filterAll:'Tutti', filterEvents:'Notizie osservate', filterForecasts:'Previsioni', streamStart:'Avvia flusso', streamPause:'Metti in pausa', nextEvent:'Notizia successiva', resetMap:'Reimposta', backToMap:'Torna alla mappa', scanNow:'Analizza il mondo ora', layerEvents:'Notizie e previsioni', layerGlobal:'Sensori globali in tempo reale', layerCables:'Cavi e punti strategici', layerEncrypted:'Mappe cifrate (π / Q)', liveShort:'In diretta', pausedShort:'In pausa', cloudShort:'Agenti', layersShort:'Livelli', forecastTag:'Previsione', languageLabel:'Lingua dell’applicazione', simpleMode:'Modalità semplice', advancedMode:'Modalità avanzata', closeLabel:'Chiudi' },
+  bn: { brandTitle:'ফোরসাইট পাথস পর্যবেক্ষণ কেন্দ্র', dominantLabel:'প্রধান গতিপথ:', filterAll:'সব', filterEvents:'পর্যবেক্ষিত খবর', filterForecasts:'পূর্বাভাস', streamStart:'স্ট্রিম চালু করুন', streamPause:'স্ট্রিম বিরতি দিন', nextEvent:'পরবর্তী খবর', resetMap:'রিসেট', backToMap:'মানচিত্রে ফিরুন', scanNow:'এখন বিশ্ব বিশ্লেষণ করুন', layerEvents:'খবর ও পূর্বাভাস', layerGlobal:'সরাসরি বৈশ্বিক সেন্সর', layerCables:'কেবল ও গুরুত্বপূর্ণ পথ', layerEncrypted:'এনক্রিপ্ট করা মানচিত্র (π / Q)', liveShort:'সরাসরি', pausedShort:'বিরত', cloudShort:'এজেন্ট', layersShort:'স্তর', forecastTag:'পূর্বাভাস', languageLabel:'অ্যাপের ভাষা', simpleMode:'সহজ মোড', advancedMode:'উন্নত মোড', closeLabel:'বন্ধ করুন' },
+  fa: { brandTitle:'رصدخانه مسیرهای آینده‌نگری', dominantLabel:'مسیر پیشرو:', filterAll:'همه', filterEvents:'اخبار مشاهده‌شده', filterForecasts:'پیش‌بینی‌ها', streamStart:'شروع جریان', streamPause:'توقف موقت جریان', nextEvent:'خبر بعدی', resetMap:'بازنشانی', backToMap:'بازگشت به نقشه', scanNow:'اکنون جهان را بررسی کن', layerEvents:'اخبار و پیش‌بینی‌ها', layerGlobal:'حسگرهای زنده جهانی', layerCables:'کابل‌ها و گذرگاه‌ها', layerEncrypted:'نقشه‌های رمزگذاری‌شده (π / Q)', liveShort:'زنده', pausedShort:'متوقف', cloudShort:'عامل‌ها', layersShort:'لایه‌ها', forecastTag:'پیش‌بینی', languageLabel:'زبان برنامه', simpleMode:'حالت ساده', advancedMode:'حالت پیشرفته', closeLabel:'بستن' },
+  ur: { brandTitle:'فور سائٹ پاتھس آبزرویٹری', dominantLabel:'نمایاں راستہ:', filterAll:'تمام', filterEvents:'مشاہدہ شدہ خبریں', filterForecasts:'پیش گوئیاں', streamStart:'اسٹریم شروع کریں', streamPause:'اسٹریم روکیں', nextEvent:'اگلی خبر', resetMap:'دوبارہ ترتیب دیں', backToMap:'نقشے پر واپس جائیں', scanNow:'دنیا کا ابھی جائزہ لیں', layerEvents:'خبریں اور پیش گوئیاں', layerGlobal:'براہ راست عالمی سینسرز', layerCables:'کیبلز اور اہم راستے', layerEncrypted:'خفیہ نقشے (π / Q)', liveShort:'براہ راست', pausedShort:'رکا ہوا', cloudShort:'ایجنٹس', layersShort:'تہیں', forecastTag:'پیش گوئی', languageLabel:'ایپ کی زبان', simpleMode:'آسان موڈ', advancedMode:'جدید موڈ', closeLabel:'بند کریں' },
+  sw: { brandTitle:'Kituo cha Uangalizi cha Foresight Paths', dominantLabel:'Mwelekeo mkuu:', filterAll:'Zote', filterEvents:'Habari zilizochunguzwa', filterForecasts:'Utabiri', streamStart:'Anza mtiririko', streamPause:'Sitisha mtiririko', nextEvent:'Habari inayofuata', resetMap:'Weka upya', backToMap:'Rudi kwenye ramani', scanNow:'Changanua dunia sasa', layerEvents:'Habari na utabiri', layerGlobal:'Vihisi vya dunia vya moja kwa moja', layerCables:'Kebo na njia muhimu', layerEncrypted:'Ramani zilizosimbwa (π / Q)', liveShort:'Moja kwa moja', pausedShort:'Imesitishwa', cloudShort:'Mawakala', layersShort:'Tabaka', forecastTag:'Utabiri', languageLabel:'Lugha ya programu', simpleMode:'Hali rahisi', advancedMode:'Hali ya juu', closeLabel:'Funga' },
+  th: { brandTitle:'หอสังเกตการณ์ Foresight Paths', dominantLabel:'แนวโน้มหลัก:', filterAll:'ทั้งหมด', filterEvents:'ข่าวที่ตรวจพบ', filterForecasts:'การคาดการณ์', streamStart:'เริ่มสตรีม', streamPause:'หยุดสตรีมชั่วคราว', nextEvent:'ข่าวถัดไป', resetMap:'รีเซ็ต', backToMap:'กลับไปยังแผนที่', scanNow:'วิเคราะห์สถานการณ์โลก', layerEvents:'ข่าวและการคาดการณ์', layerGlobal:'เซนเซอร์ทั่วโลกแบบเรียลไทม์', layerCables:'สายเคเบิลและจุดยุทธศาสตร์', layerEncrypted:'แผนที่เข้ารหัส (π / Q)', liveShort:'สด', pausedShort:'หยุดชั่วคราว', cloudShort:'เอเจนต์', layersShort:'เลเยอร์', forecastTag:'คาดการณ์', languageLabel:'ภาษาของแอป', simpleMode:'โหมดง่าย', advancedMode:'โหมดขั้นสูง', closeLabel:'ปิด' },
   ar: {
     brandTitle: 'مرصد مسارات الاستشراف',
     dominantLabel: 'المسار المرجّح الآن:',

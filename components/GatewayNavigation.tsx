@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -155,7 +157,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     <nav
       ref={navigationRef}
       aria-label={chrome.navigationLabel}
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
     >
       <div className="relative mx-auto flex max-w-[1600px] flex-wrap items-center gap-2">

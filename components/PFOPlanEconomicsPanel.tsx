@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import { useMemo, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { estimatePlanEconomics } from '@/lib/plan-economics.mjs';
@@ -100,7 +102,7 @@ export default function PFOPlanEconomicsPanel({ locale }: { locale: AppLocale })
   ];
 
   return (
-    <section id="pfo-plan-economics" dir={ar ? 'rtl' : 'ltr'} className="mx-4 my-4 rounded-xl border border-violet-300/20 bg-[#0C101C] p-4 md:mx-6 md:p-5">
+    <section id="pfo-plan-economics" dir={isRtlLocale(locale) ? 'rtl' : 'ltr'} className="mx-4 my-4 rounded-xl border border-violet-300/20 bg-[#0C101C] p-4 md:mx-6 md:p-5">
       <div className="mb-4">
         <h2 className="text-base font-semibold text-white">{copy.title}</h2>
         <p className="mt-1 max-w-4xl text-xs leading-6 text-slate-400">{copy.subtitle}</p>

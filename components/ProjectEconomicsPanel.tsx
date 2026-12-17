@@ -1,5 +1,7 @@
 'use client';
 
+import { isRtlLocale } from '@/lib/i18n';
+
 import React, { useMemo, useState } from 'react';
 import { Calculator, Info } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -115,7 +117,7 @@ export default function ProjectEconomicsPanel({ locale }: { locale: AppLocale })
     <section
       id="project-economics"
       aria-labelledby="project-economics-title"
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
       className="mx-4 my-4 rounded-xl border border-cyan-400/20 bg-[#0B1120] p-4 shadow-lg shadow-black/20 md:mx-6 md:p-5"
     >
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
