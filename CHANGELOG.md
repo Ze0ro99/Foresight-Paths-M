@@ -1,3 +1,16 @@
+## [2.0.35] — 2026-12-17
+
+### Improved
+- Synchronize the live Mainnet `news-refresh` Edge Function with the tested repository implementation: one GDELT DOC request per refresh claim, followed by the existing bounded multi-publisher RSS fallback when GDELT is slow or unavailable.
+- Preserve the independent BBC, Al Jazeera, DW, Guardian, NPR and France 24 publisher feeds, source attribution, timestamp semantics, cached-news fallback and safe source-error diagnostics.
+- Keep the existing eight application locales and the MapLibre 3D globe projection; no parallel or stale Testnet branch is merged over Mainnet.
+
+### Validation and operational scope
+- Add/retain regression coverage that prevents a second immediate GDELT DOC request and confirms the independent RSS fallback remains bounded and failure-tolerant.
+- Require exact-head Mainnet CI, unit tests, lint, type checks, production build, OpenNext artifact verification, staged Vercel smoke tests and Cloudflare Preview checks before promotion.
+- No database schema or data migration, news-item deletion, subscription/payment history, entitlement, Pi pricing/fee, wallet, signing, transfer, PFO/PFOs settlement, x402, external-action, or smart-contract behavior is changed.
+- The release aligns the existing Supabase `news-refresh` function only; Vercel/Cloudflare application features and configuration remain unchanged.
+
 ## [2.0.34] — 2026-12-17
 
 ### Improved
