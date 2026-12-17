@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import {
   AppLocale,
   EncryptedMapNode,
@@ -226,7 +228,7 @@ export interface FullUiCopy {
   geminiErrConnect: string;
 }
 
-export const UI_COPY: Record<AppLocale, FullUiCopy> = {
+export const UI_COPY: Record<AppLocale, FullUiCopy> = withLocaleTreeFallback({
   ar: {
     brandTitle: 'مرصد مسارات الاستشراف',
     dominantLabel: 'المسار المرجّح الآن:',
@@ -717,7 +719,7 @@ export const UI_COPY: Record<AppLocale, FullUiCopy> = {
     geminiErrTitle: 'Không thể hoàn tất phân tích Gemini. Vui lòng thử lại.',
     geminiErrConnect: 'Không thể kết nối máy chủ phân tích.',
   },
-};
+});
 
 export function getScenarioCopy(id: ScenarioId, locale: AppLocale) {
   return SCENARIO_I18N[locale][id];
