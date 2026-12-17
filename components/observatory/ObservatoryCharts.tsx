@@ -1,12 +1,14 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useMemo, useState } from 'react';
 import type { AppLocale, GlobalSensedSignal, LiveEvent, SelectedMapItem } from '@/lib/types';
 import { buildObservatoryActivityBuckets, buildObservatoryCategoryMix, buildObservatoryDataQualitySummary, buildObservatorySourceMix } from '@/lib/observatory-analytics.mjs';
 
 type Props = { locale: AppLocale; events: LiveEvent[]; signals: GlobalSensedSignal[]; onSelectItem: (item: SelectedMapItem) => void };
 
-const COPY: Record<AppLocale, Record<string, string>> = {
+const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
   ar: {
     title: 'رسوم النشاط والتوزيع', subtitle: 'تحليلات وصفية لبيانات اللقطة الحالية، وليست معدلات حوادث أو احتمالات تنبؤية.',
     activity: 'توزيع الطوابع الزمنية خلال 24 ساعة', events: 'سجلات مساحة العمل', signals: 'إشارات المصادر',
@@ -57,7 +59,7 @@ const COPY: Record<AppLocale, Record<string, string>> = {
     sourceNote: 'Tín hiệu hiện có theo nhà cung cấp; không phải thước đo độ bao phủ toàn cầu hay độ tin cậy của nguồn.',
     categoryNote: 'Danh mục do nguồn cung cấp; tần suất cập nhật và độ bao phủ có thể khác nhau.',
   },
-};
+});
 
 const SOURCE_LABEL: Record<string, string> = { GDACS: 'gdacs', USGS_Seismic: 'usgs', EMSC_Seismic: 'emsc', NASA_EONET: 'nasa', OSINT_Relay: 'osint' };
 const CATEGORY_LABEL: Record<string, string> = { seismic: 'seismic', natural_hazard: 'hazards', cyber_infra: 'cyber', maritime: 'maritime' };
