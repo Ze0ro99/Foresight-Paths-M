@@ -1,3 +1,19 @@
+## [2.0.32] — 2026-12-17
+
+### Added
+- Expand the application locale set to English, Arabic, French, Indonesian, Vietnamese, Spanish, Simplified Chinese and Hindi.
+- Localize additional navigation, Observatory/map controls, event-ingestion copy, scenario labels and the optional 3D globe control for Spanish, Simplified Chinese and Hindi.
+- Add a nested English fallback for untranslated specialist panels, portal copy and data labels so missing translations remain safe.
+
+### Improved
+- Preserve Arabic RTL, English server-side default, saved locale preferences and browser-language detection.
+- Fix locale propagation in event analysis, portal widgets and link analysis so Spanish, Simplified Chinese and Hindi remain selected across server-side services.
+- Add regression tests for all eight locales across analysis and portal paths.
+
+### Compatibility and operational scope
+- No Supabase schema or data, payment receipts, Pi ledger records, subscription entitlements, wallet balances, runtime secrets or smart-contract behavior are changed by the localization update.
+- Spanish, Simplified Chinese and Hindi use reviewed English fallback in specialist copy that has not yet received a full translation.
+
 ## [2.0.31] — 2026-12-16
 
 ### Added
