@@ -15,11 +15,17 @@ test('Mainnet defaults to English without overwriting a saved language preferenc
   assert.doesNotMatch(source, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, 'en'\)/);
 });
 
-test('users may explicitly select and persist each supported language', () => {
-  assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
+const SUPPORTED_APPLICATION_LOCALES = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'];
+
+test('users may explicitly select and persist all twenty supported languages', () => {
+  assert.match(source, /const SUPPORTED_LOCALES: readonly AppLocale\[\] = \[[^\]]+\]/);
+  for (const locale of SUPPORTED_APPLICATION_LOCALES) {
+    assert.match(source, new RegExp("'" + locale + "'"), 'Mainnet locale list omits ' + locale);
+  }
   assert.match(source, /es: \{ \.\.\.CORE_UI_COPY\.en/);
   assert.match(source, /zh: \{ \.\.\.CORE_UI_COPY\.en/);
   assert.match(source, /hi: \{ \.\.\.CORE_UI_COPY\.en/);
+  assert.match(source, /export function isRtlLocale\(locale: AppLocale\)/);
   assert.match(source, /export function setStoredLocale\(locale: AppLocale\)/);
   assert.match(source, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
 });
@@ -56,8 +62,8 @@ const eventAnalysisRoute = await readFile(new URL('../app/api/analyze-event/rout
 const portalWidgets = await readFile(new URL('../lib/portal-widget-i18n.ts', import.meta.url), 'utf8');
 const linkIdeasRoute = await readFile(new URL('../app/api/links/ideas/route.ts', import.meta.url), 'utf8');
 
-test('all eight application locales reach analysis and portal widget services', () => {
-  for (const locale of ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi']) {
+test('all twenty application locales reach analysis and portal widget services', () => {
+  for (const locale of SUPPORTED_APPLICATION_LOCALES) {
     assert.ok(eventAnalysisRoute.includes("'" + locale + "'"), 'Event analysis route omits ' + locale);
     assert.ok(portalWidgets.includes("'" + locale + "'"), 'Portal widgets omit ' + locale);
     assert.ok(linkIdeasRoute.includes("'" + locale + "'"), 'Link analysis route omits ' + locale);
