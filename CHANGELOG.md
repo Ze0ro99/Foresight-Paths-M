@@ -1,3 +1,20 @@
+## [2.0.37] — 2026-12-17
+
+### Improved
+- Stabilize the Mainnet MapLibre vector map by treating style initialization as readiness, preserving the base basemap through recoverable tile and optional-overlay failures, and using a bounded startup watchdog with retryable runtime loading.
+- Add a dedicated Pi profile portal in the main navigation, reusing the canonical app-wide Pi session and verifying Premium status only through the server-side `monthly-30d` entitlement response.
+- Keep contribution reputation explicitly unissued until verified community events, moderation, anti-abuse controls and an appeal path exist.
+
+### Community and integration boundaries
+- Add the proposed Community room schema and PostgreSQL 16 RLS integration coverage in the separate `Foresight-community` repository; the migration is not applied to a Supabase project and live chat/voice/reputation are not enabled.
+- Keep Mainnet x402 paid execution and settlement disabled; Pi's announced x402 support is Testnet-only pending a verified Pi-compatible facilitator and Mainnet availability.
+- A2U payouts, wallet signing/outgoing transfers, internal PFO/PFOs grants/settlement and autonomous external actions remain disabled.
+
+### Validation
+- Exact-head Mainnet CI, Cloudflare Preview, Vercel Production promotion, Cloudflare Primary/Backup 100% traffic promotion and canonical production-domain smoke tests passed for the map and profile changes.
+- Production profile and MapLibre runtime returned HTTP 200; the unauthenticated membership check returned no active Premium entitlement. Vercel runtime errors were empty in the post-deployment observation window.
+- No Supabase migration, Pi payment/receipt/entitlement, wallet-balance, fee, Pi ledger or PFO/PFOs accounting changes were made.
+
 ## [2.0.36] — 2026-12-17
 
 ### Added
