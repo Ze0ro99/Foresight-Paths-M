@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import {
   AppLocale,
   ChokepointNode,
@@ -470,7 +472,7 @@ const WORLD_DOSSIER_TEXT: Record<
     signalPrefix: string;
     nearDistanceNote: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     liveBadge: 'استشعار عالمي حي',
     sensorPlatform: 'طبقة الاستشعار الفيزيائي والرقمي العالمية',
@@ -581,7 +583,7 @@ const WORLD_DOSSIER_TEXT: Record<
     signalPrefix: 'Tín hiệu',
     nearDistanceNote: 'Khoảng cách trắc địa tới nút mã hóa gần nhất:',
   },
-};
+});
 
 /**
  * Only expose record links on the official HTTPS provider hosts used by the
