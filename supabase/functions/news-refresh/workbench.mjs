@@ -1,5 +1,7 @@
 export const GDELT_REFRESH_INTERVAL_SECONDS = 240;
-export const GDELT_PRIMARY_TIMEOUT_MS = 5000;
+// GDELT DOC can respond slowly under load. Keep one request per source lease,
+// give it a bounded 30s window, and retain publisher RSS as the fallback path.
+export const GDELT_PRIMARY_TIMEOUT_MS = 30_000;
 
 
 export const GDELT_BROAD_QUERY =
