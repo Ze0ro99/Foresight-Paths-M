@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../components/ReleaseNotice72h.tsx', import.meta.url), 'utf8');
 const portalFrame = await readFile(new URL('../components/PortalFrame.tsx', import.meta.url), 'utf8');
+const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('release notice is visible until the fixed 72-hour campaign deadline', () => {
   assert.match(source, /const CAMPAIGN_END_AT = Date\.parse\('2026-12-18T03:55:00Z'\)/);
@@ -19,7 +20,8 @@ test('release notice is versioned, honest about community scope, and shown on sh
   assert.match(source, /لا يضيف هذا الإعلان أيامًا/);
   assert.match(source, /community and chat features remain planned/);
   assert.doesNotMatch(source, /3 days have been added|أضفنا 3 أيام|3 jours ont été ajoutés/);
-  assert.match(source, /Foresight Paths 2\.0\.31/);
+  const versionPattern = packageJson.version.replaceAll('.', '[.]');
+  assert.match(source, new RegExp('Foresight Paths ' + versionPattern));
   assert.match(source, /auxiliary EMSC seismic feed/);
   assert.match(source, /6-hour, 24-hour and 7-day analytics/);
   assert.match(source, /100 read-only simulation runs/);
