@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
+  isRtlLocale,
   subscribeToLocale,
 } from '@/lib/i18n';
 import { PRIVACY_PAGE_COPY } from '@/lib/privacy-i18n';
@@ -16,16 +17,16 @@ export default function PrivacyPolicyContent() {
     getServerLocaleSnapshot,
   );
   const copy = PRIVACY_PAGE_COPY[locale];
-  const isArabic = locale === 'ar';
+  const isRtl = isRtlLocale(locale);
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
-  }, [locale, isArabic]);
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+  }, [locale, isRtl]);
 
   return (
     <main
-      dir={isArabic ? 'rtl' : 'ltr'}
+      dir={isRtl ? 'rtl' : 'ltr'}
       className="min-h-screen bg-[#07070B] px-5 py-12 text-slate-100"
     >
       <article className="mx-auto max-w-3xl space-y-8">
