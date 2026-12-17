@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, Workflow } from 'lucide-react';
@@ -14,7 +16,7 @@ const COPY: Record<AppLocale, {
   up: string; down: string; remove: string; saved: string;
   kinds: Record<PathStepKind, string>;
   defaults: Array<{ kind: PathStepKind; title: string; detail: string }>;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     title: 'Visual path builder',
     subtitle: 'Arrange a reviewable analysis path from source intake to defensive response.',
@@ -100,7 +102,7 @@ const COPY: Record<AppLocale, {
       { kind: 'respond', title: 'Chuẩn bị kế hoạch phòng thủ', detail: 'Đề xuất biện pháp có thể đảo ngược và được con người phê duyệt. Không có hành động tấn công hoặc tự động.' },
     ],
   },
-};
+});
 
 const KINDS: PathStepKind[] = ['source', 'verify', 'classify', 'assess', 'respond'];
 const STORAGE_PREFIX = 'foresight-path-builder:v1:';
