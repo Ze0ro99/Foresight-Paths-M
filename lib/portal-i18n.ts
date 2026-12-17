@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export interface PortalPageCopy {
@@ -11,7 +13,7 @@ export const PORTAL_CHROME: Record<AppLocale, {
   independentPortal: string;
   privacyPolicy: string;
   navigationLabel: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     mainObservatory: 'Main observatory',
     applicationLanguage: 'Application language',
@@ -47,9 +49,9 @@ export const PORTAL_CHROME: Record<AppLocale, {
     privacyPolicy: 'Chính sách quyền riêng tư',
     navigationLabel: 'Điều hướng cổng nền tảng',
   },
-};
+});
 
-export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>> = {
+export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>> = withLocaleTreeFallback({
   'global-news': {
     en: { title: 'Global news', description: 'An independent news feed showing publisher sources, publication time, observation time, and refresh coverage separately. Original publisher headlines remain in their source language.' },
     ar: { title: 'الأخبار العالمية', description: 'موجز مستقل يفصل بين مصدر الناشر ووقت النشر ووقت الرصد وحالة التحديث. تبقى عناوين الناشرين بلغتها الأصلية حفاظاً على دقة المصدر.' },
@@ -106,7 +108,7 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Status platform', description: 'Ringkasan sederhana ketersediaan layanan inti platform dan waktu pemeriksaan terakhir.' },
     vi: { title: 'Trạng thái nền tảng', description: 'Tóm tắt đơn giản về khả năng hoạt động của các dịch vụ cốt lõi và thời điểm kiểm tra gần nhất.' },
   },
-};
+});
 
 export const SERVICE_STATUS_COPY: Record<AppLocale, {
   heading: string;
@@ -122,7 +124,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
   note: string;
   serviceNames: Record<string, string>;
   statuses: Record<string, string>;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     heading: 'Platform status',
     refresh: 'Refresh status',
@@ -248,7 +250,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
       mainnet_u2a_payment_recorded: 'Đã ghi nhận thanh toán U2A Mainnet', manual_monthly_pass_with_completed_record: 'Gói thủ công 30 ngày · đã ghi nhận thanh toán',
     },
   },
-};
+});
 
 export const PI_PROTOCOL_COPY: Record<AppLocale, {
   heading: string;
