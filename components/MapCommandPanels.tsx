@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import {
   Activity, AlertTriangle, Clock3, ExternalLink, Globe2, Layers3, MapPin, Radio, Signal, TrendingUp,
 } from 'lucide-react';
@@ -55,7 +57,7 @@ type PanelCopy = {
   categories: Record<string, string>;
 };
 
-const COPY: Record<AppLocale, PanelCopy> = {
+const COPY: Record<AppLocale, PanelCopy> = withLocaleTreeFallback({
   en: {
     zoneEyebrow: 'SITUATION ROOM', zoneTitle: 'Zone monitor', overview: 'Workspace overview',
     signals: 'Source signals', events: 'Workspace events', branches: 'Scenario branches',
@@ -126,7 +128,7 @@ const COPY: Record<AppLocale, PanelCopy> = {
     unavailable: 'Không khả dụng', unknown: 'Chưa báo cáo',
     categories: { seismic: 'Địa chấn', natural_hazard: 'Thiên tai', cyber_infra: 'Mạng / hạ tầng', maritime: 'Hàng hải' },
   },
-};
+});
 
 const SOURCES = [
   { id: 'USGS_Seismic', statusKey: 'usgs', label: 'USGS' },
