@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { useCallback, useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
@@ -31,13 +33,13 @@ type Payload = {
   note: string;
 };
 
-const DATE_LOCALE: Record<AppLocale, string> = {
+const DATE_LOCALE: Record<AppLocale, string> = withLocaleTreeFallback({
   en: 'en-US',
   ar: 'ar',
   fr: 'fr-FR',
   id: 'id-ID',
   vi: 'vi-VN',
-};
+});
 
 export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
   const language = resolvePortalLocale(locale);
