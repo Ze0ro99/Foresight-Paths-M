@@ -45,10 +45,12 @@ test('feature readiness distinguishes verified server-ledger settlement from the
 
 test('Pi identity sign-in does not request the payments scope until checkout is explicitly selected', async () => {
   const source = await readFile(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /authenticatePiSession\(includePaymentsScope = false\)/);
-  assert.match(source, /includePaymentsScope \? \['username', 'payments'\] : \['username'\]/);
-  assert.match(source, /await authenticatePiSession\(false\)/);
-  assert.match(source, /authenticatePiSession\(true\)/);
+  assert.match(source, /usePiSession\(\)/);
+  assert.match(source, /authenticateWithPi\(\['username', 'payments'\]\)/);
+  const checkout = source.indexOf('await authenticatePiSession()');
+  assert.ok(checkout > source.indexOf('async function buyMonthlyPass()'));
+  assert.equal((source.match(/authenticateWithPi\(\['username', 'payments'\]\)/g) || []).length, 1);
+  assert.doesNotMatch(source, /Pi\.authenticate/);
 });
 
 test('native recurring Pi Subscriptions remain distinct from the one-time U2A pass', async () => {

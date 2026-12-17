@@ -1,21 +1,25 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Globe,
-  Newspaper,
-  Shield,
-  ScanSearch,
-  Store,
-  Calculator,
   Activity,
-  ChartColumn,
-  Network,
+  AppWindow,
+  BarChart3,
+  Bot,
+  ChevronDown,
+  Coins,
+  FileCode2,
   Gift,
+  Globe2,
+  Layers3,
+  Newspaper,
+  PanelTop,
+  ScanSearch,
+  ShieldCheck,
   Wallet,
-  Layers,
+  Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -28,91 +32,87 @@ type Gateway = {
   label: Record<AppLocale, string>;
 };
 
-const GATEWAYS: Gateway[] = [
+type GatewayGroup = {
+  id: string;
+  icon: LucideIcon;
+  label: Record<AppLocale, string>;
+  items: Gateway[];
+};
+
+const GROUPS: GatewayGroup[] = [
   {
-    id: 'global-intelligence',
-    href: '/',
-    icon: Globe,
-    label: { en: 'Intelligence observatory', ar: 'المرصد الاستخباراتي', fr: 'Observatoire stratégique', id: 'Observatorium intelijen', vi: 'Đài quan sát tình báo' },
+    id: 'overview',
+    icon: Globe2,
+    label: { en: 'Overview', ar: 'نظرة عامة', fr: 'Vue d’ensemble', id: 'Ikhtisar', vi: 'Tổng quan' },
+    items: [
+      { id: 'global-intelligence', href: '/', icon: Globe2, label: { en: 'Intelligence observatory', ar: 'المرصد الاستخباراتي', fr: 'Observatoire stratégique', id: 'Observatorium intelijen', vi: 'Đài quan sát tình báo' } },
+      { id: 'global-news', href: '/#global-news', icon: Newspaper, label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' } },
+      { id: 'observatory-analytics', href: '/#observatory-analytics', icon: BarChart3, label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' } },
+    ],
   },
   {
-    id: 'command-center',
-    href: '/portals/command-center',
-    icon: Network,
-    label: { en: 'Command Center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' },
+    id: 'security',
+    icon: ShieldCheck,
+    label: { en: 'Security', ar: 'الأمن', fr: 'Sécurité', id: 'Keamanan', vi: 'Bảo mật' },
+    items: [
+      { id: 'link-analyzer', href: '/#link-analyzer', icon: ScanSearch, label: { en: 'Link Sentinel', ar: 'حارس الروابط', fr: 'Link Sentinel', id: 'Link Sentinel', vi: 'Link Sentinel' } },
+      { id: 'cyber-defense', href: '/portals/cyber-defense', icon: ShieldCheck, label: { en: 'Cyber defense', ar: 'الدفاع السيبراني', fr: 'Défense cyber', id: 'Pertahanan siber', vi: 'Phòng thủ mạng' } },
+    ],
   },
   {
-    id: 'pi-mainnet-observatory',
-    href: '/portals/pi-mainnet-observatory',
-    icon: Activity,
-    label: { en: 'Pi Mainnet chain', ar: 'سلسلة Pi الرئيسية', fr: 'Chaîne Pi Mainnet', id: 'Rantai Pi Mainnet', vi: 'Chuỗi Pi Mainnet' },
+    id: 'operations',
+    icon: Workflow,
+    label: { en: 'Operations', ar: 'التشغيل', fr: 'Opérations', id: 'Operasi', vi: 'Vận hành' },
+    items: [
+      { id: 'command-center', href: '/portals/command-center', icon: Workflow, label: { en: 'Command center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' } },
+      { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi network observatory', ar: 'مرصد شبكة Pi', fr: 'Observatoire du réseau Pi', id: 'Observatorium jaringan Pi', vi: 'Đài quan sát mạng Pi' } },
+      { id: 'service-status', href: '/portals/service-status', icon: PanelTop, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
+      { id: 'portal-network', href: '/portals', icon: AppWindow, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
+    ],
   },
   {
-    id: 'referral-rewards',
-    href: '/portals/referral-rewards',
-    icon: Gift,
-    label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' },
-  },
-  {
-    id: 'global-news',
-    href: '/#global-news',
-    icon: Newspaper,
-    label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' },
-  },
-  {
-    id: 'observatory-analytics',
-    href: '/#observatory-analytics',
-    icon: ChartColumn,
-    label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' },
-  },
-  {
-    id: 'link-analyzer',
-    href: '/#link-analyzer',
-    icon: ScanSearch,
-    label: { en: 'App & link analyzer', ar: 'محلل التطبيقات والروابط', fr: 'Analyseur d’apps et liens', id: 'Analisis aplikasi & tautan', vi: 'Phân tích ứng dụng và liên kết' },
-  },
-  {
-    id: 'cyber-defense',
-    href: '/portals/cyber-defense',
-    icon: Shield,
-    label: { en: 'Cyber defense', ar: 'الدفاع السيبراني', fr: 'Défense cyber', id: 'Pertahanan siber', vi: 'Phòng thủ mạng' },
-  },
-  {
-    id: 'agent-marketplace',
-    href: '/portals/agent-marketplace',
-    icon: Store,
-    label: { en: 'Agents & PFO economy', ar: 'سوق الوكلاء واقتصاد PFO', fr: 'Agents et économie PFO', id: 'Agen & ekonomi PFO', vi: 'Tác nhân và kinh tế PFO' },
-  },
-  {
-    id: 'agent-contract-studio',
-    href: '/portals/agent-contract-studio',
-    icon: Calculator,
-    label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' },
-  },
-  {
-    id: 'service-status',
-    href: '/portals/service-status',
-    icon: Activity,
-    label: { en: 'Platform status', ar: 'حالة المنصة', fr: 'État de la plateforme', id: 'Status platform', vi: 'Trạng thái nền tảng' },
-  },
-  {
-    id: 'wallet',
-    href: '/portals/wallet',
-    icon: Wallet,
-    label: { en: 'Foresight Wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' },
-  },
-  {
-    id: 'portal-network',
-    href: '/portals',
-    icon: Layers,
-    label: { en: 'Portal network', ar: 'شبكة البوابات', fr: 'Réseau de portails', id: 'Jaringan portal', vi: 'Mạng cổng' },
+    id: 'economy',
+    icon: Coins,
+    label: { en: 'Economy', ar: 'الاقتصاد', fr: 'Économie', id: 'Ekonomi', vi: 'Kinh tế' },
+    items: [
+      { id: 'agent-marketplace', href: '/portals/agent-marketplace', icon: Bot, label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân' } },
+      { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: FileCode2, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
+      { id: 'wallet', href: '/portals/wallet', icon: Wallet, label: { en: 'Foresight wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' } },
+      { id: 'referral-rewards', href: '/portals/referral-rewards', icon: Gift, label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' } },
+    ],
   },
 ];
+
+function resolveActive(pathname: string, href: string, activeHash: string) {
+  if (href === '/') return pathname === '/' && activeHash === 'global-intelligence';
+  if (href.startsWith('/#')) return pathname === '/' && activeHash === href.slice(2);
+  return pathname === href || pathname.startsWith(href + '/');
+}
 
 export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const pathname = usePathname();
   const [activeHash, setActiveHash] = useState('global-intelligence');
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const navigationRef = useRef<HTMLElement | null>(null);
   const chrome = PORTAL_CHROME[locale];
+
+  useEffect(() => {
+    if (!openGroup) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) {
+        setOpenGroup(null);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenGroup(null);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [openGroup]);
 
   useEffect(() => {
     if (pathname !== '/') return;
@@ -143,37 +143,69 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     };
   }, [pathname]);
 
+  const activeGroup = GROUPS.find((group) =>
+    group.items.some((item) => resolveActive(pathname, item.href, activeHash))
+  )?.id;
+
   return (
     <nav
+      ref={navigationRef}
       aria-label={chrome.navigationLabel}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto">
-        {GATEWAYS.map(({ id, href, icon: Icon, label }, index) => {
-          const active =
-            href === '/'
-              ? pathname === '/' && activeHash === 'global-intelligence'
-              : href.startsWith('/#')
-                ? pathname === '/' && activeHash === href.split('#')[1]
-                : pathname === href || pathname.startsWith(href + '/');
-
+      <div className="relative mx-auto flex max-w-[1600px] flex-wrap items-center gap-2">
+        {GROUPS.map((group) => {
+          const Icon = group.icon;
+          const active = activeGroup === group.id;
+          const expanded = openGroup === group.id;
           return (
-            <React.Fragment key={id}>
-            {(index === 4 || index === 8) && <span aria-hidden="true" className="mx-1 my-1 h-7 w-px shrink-0 self-center bg-white/15" />}
-            <Link
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={
-                active
-                  ? 'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-cyan-300/50 bg-cyan-300/15 px-3 py-2 text-[11px] font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300'
-                  : 'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300'
-              }
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-200" aria-hidden="true" />
-              <span>{label[locale]}</span>
-            </Link>
-            </React.Fragment>
+            <div key={group.id} className="relative">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={'gateway-group-' + group.id}
+                onClick={() => setOpenGroup((current) => current === group.id ? null : group.id)}
+                className={active
+                  ? 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/45 bg-cyan-300/10 px-3 text-xs font-semibold text-white outline-none transition hover:bg-cyan-300/15 focus-visible:ring-2 focus-visible:ring-cyan-200'
+                  : 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200 outline-none transition hover:border-cyan-300/35 hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-cyan-200'}
+              >
+                <Icon className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+                <span>{group.label[locale]}</span>
+                <ChevronDown className={'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
+              </button>
+              {expanded && (
+                <div
+                  id={'gateway-group-' + group.id}
+                  className="absolute start-0 top-[calc(100%+8px)] z-50 min-w-[230px] max-w-[min(88vw,320px)] rounded-2xl border border-white/10 bg-[#0D1220]/[0.98] p-2 shadow-2xl shadow-black/50 backdrop-blur-xl"
+                >
+                  <div className="px-2 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    {group.label[locale]}
+                  </div>
+                  <div className="space-y-1">
+                    {group.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      const itemActive = resolveActive(pathname, item.href, activeHash);
+                      return (
+                        <Link
+                          key={item.id}
+                          href={item.href}
+                          aria-current={itemActive ? 'page' : undefined}
+                          onClick={() => setOpenGroup(null)}
+                          className={itemActive
+                            ? 'flex min-h-10 items-center gap-2.5 rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 text-xs font-semibold text-white'
+                            : 'flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white'}
+                        >
+                          <ItemIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
+                          <span className="min-w-0 flex-1">{item.label[locale]}</span>
+                          {itemActive && <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" aria-hidden="true" />}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

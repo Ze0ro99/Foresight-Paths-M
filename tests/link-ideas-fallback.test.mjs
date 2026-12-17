@@ -68,7 +68,7 @@ test('unknown locale safely defaults to English and host text is bounded', () =>
 test('missing Gemini credentials still return deterministic suggestions after auth, entitlement and quota checks', () => {
   const route = readFileSync(new URL('../app/api/links/ideas/route.ts', import.meta.url), 'utf8');
   const keyRead = route.indexOf("const apiKey = process.env.GEMINI_API_KEY?.trim()");
-  const bodyRead = route.indexOf("const body = parsed.value");
+  const bodyRead = route.indexOf("const body = parsed.value as Record<string, unknown>");
   const summaryReady = route.indexOf("const scanSummary = {");
   const localeReady = route.indexOf("const locale =");
   const deterministicBuilder = route.indexOf("buildDeterministicProjectRoadmap(scanSummary, locale)");
@@ -76,7 +76,10 @@ test('missing Gemini credentials still return deterministic suggestions after au
   const openRouterHelper = route.indexOf("const respondWithOpenRouterFallback =");
   const fallback = route.indexOf("if (!apiKey)");
   const client = route.indexOf("new GoogleGenAI({ apiKey })");
-  assert.ok(keyRead >= 0 && bodyRead > keyRead);
+  const identity = route.indexOf('getPiRequestIdentity(request)');
+  const entitlement = route.indexOf('getPiMonthlyEntitlement(identity.user.uid)');
+  const quota = route.indexOf('consumeIdeaSlot(identity.user.uid)');
+  assert.ok(identity >= 0 && bodyRead > identity && entitlement > bodyRead && quota > entitlement && keyRead > quota);
   assert.ok(summaryReady > bodyRead && localeReady > summaryReady);
   assert.ok(deterministicHelper > localeReady && deterministicBuilder > deterministicHelper);
   assert.ok(openRouterHelper > deterministicHelper && fallback > openRouterHelper && client > fallback);

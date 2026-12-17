@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import Link from 'next/link';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
+import { usePiSession } from '@/components/auth/PiSessionProvider';
 import { createCatalogBundle, parseCatalogBundle } from '@/lib/catalog-bundle.mjs';
 
 type CatalogItem = {
@@ -18,6 +18,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export default function AgentCatalogPage() {
+  const { status: piSessionStatus } = usePiSession();
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -65,24 +66,21 @@ export default function AgentCatalogPage() {
   }
 
   async function installCatalogDraft(catalogTemplateId: string, catalogKey: string, catalogKind: string, instanceName: string) {
-    if (!window.Pi) throw new Error('Open this catalogue in Pi Browser and sign in to install a private draft.');
-    await initializePiSdk();
-    const auth = await window.Pi.authenticate(['username'], () => {});
-    if (!auth?.accessToken) throw new Error('Pi authentication did not return a session token.');
-    const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
-    if (!base || !key) throw new Error('The secure workbench endpoint is not configured.');
-    const response = await fetch(base.replace(/\/$/, '') + '/functions/v1/agent-workbench', {
+    if (piSessionStatus !== 'authenticated') {
+      throw new Error('Use the Pi account control in the app header to sign in once before saving a private draft.');
+    }
+    const response = await fetch('/api/agent-catalog/install-draft', {
       method: 'POST',
-      headers: { apikey: key, Authorization: 'Bearer ' + auth.accessToken, 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'catalog_install_draft',
         catalogTemplateId,
         catalogKey,
         catalogKind,
         requestId: window.crypto.randomUUID(),
         instanceName: instanceName.slice(0, 80),
       }),
+      cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || 'Draft could not be saved.');

@@ -51,7 +51,8 @@ test('section-aware navigation schedules its initial measurement and highlights 
   assert.match(files.nav, /window\.requestAnimationFrame\(updateActiveSection\)/);
   assert.match(files.nav, /window\.addEventListener\('scroll'/);
   assert.match(files.nav, /window\.addEventListener\('hashchange'/);
-  assert.match(files.nav, /activeHash === href\.split\('#'\)\[1\]/);
+  assert.match(files.nav, /activeHash === href\.slice\(2\)/);
+  assert.match(files.nav, /resolveActive\(pathname, item\.href, activeHash\)/);
   assert.doesNotMatch(files.nav, /setActiveHash\(''\);/);
 });
 

@@ -3,13 +3,12 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Globe, LoaderCircle, LockKeyhole, ScanSearch, ShieldCheck } from 'lucide-react';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
 import type { AppLocale } from '@/lib/types';
 import { getLinkScannerCopy } from '@/lib/link-scanner-i18n';
 import { estimatePlanEconomics } from '@/lib/plan-economics.mjs';
 import PlanEconomicsEstimator from '@/components/PlanEconomicsEstimator';
+import { usePiSession } from '@/components/auth/PiSessionProvider';
 
-type PiAuth = { accessToken: string; user?: { username?: string; uid?: string } };
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
 const LINK_INSPECTION_AMOUNT_PI = 0.00003;
 const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
@@ -26,9 +25,6 @@ function isLinkInspectionPayment(payment: IncompletePiPayment | null): boolean {
     payment.metadata?.productKey === LINK_INSPECTION_METADATA.productKey &&
     payment.metadata?.serviceKey === LINK_INSPECTION_METADATA.serviceKey;
 }
-type InspectorPi = NonNullable<Window['Pi']> & {
-  authenticate: (scopes: string[], onIncompletePaymentFound?: (payment: unknown) => void) => Promise<PiAuth>;
-};
 type LinkInspectionFeeQuote = {
   status: 'loading' | 'available' | 'unavailable';
   networkFeePi?: string;
@@ -115,11 +111,22 @@ function StatusLine({ ok, label }: { ok: boolean; label: string }) {
 
 export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const copy = getLinkScannerCopy(locale);
-  const sandboxMode = process.env.NEXT_PUBLIC_PI_SANDBOX_MODE !== 'false';
-  const [sdkReady, setSdkReady] = useState(false);
-  const [sdkError, setSdkError] = useState('');
-  const [accessToken, setAccessToken] = useState('');
-  const [username, setUsername] = useState('');
+  const { status: piSessionStatus, user: piUser, authenticateWithPi } = usePiSession();
+  const hasPiSession = piSessionStatus === 'authenticated';
+  useEffect(() => {
+    const onSessionUpdated = (event: Event) => {
+      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
+      if (authenticated !== false) return;
+      setReport(null);
+      setRoadmap(null);
+      setIdeasError('');
+      setIdeasBusy(false);
+      setMessage('');
+    };
+    window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
+    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+  }, []);
+  const username = piUser?.username ?? '';
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -179,33 +186,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-      attempts += 1;
-      if (!window.Pi) {
-        if (attempts >= 40) {
-          window.clearInterval(timer);
-          if (active) setSdkError(copy.browserRequired);
-        }
-        return;
-      }
-      window.clearInterval(timer);
-      void initializePiSdk()
-        .then(() => { if (active) setSdkReady(true); })
-        .catch(() => { if (active) setSdkError(copy.sdkInitFailed); });
-    }, 250);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [copy.browserRequired, copy.sdkInitFailed, sandboxMode]);
-
-  const postPiPayment = async (path: string, token: string, payload: Record<string, unknown>) => {
+  const postPiPayment = async (path: string, payload: Record<string, unknown>) => {
     const response = await fetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
       cache: 'no-store',
     });
@@ -216,10 +201,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     return data;
   };
 
-  const runPaidInspection = async (paymentId: string, requestId: string, token: string) => {
+  const runPaidInspection = async (paymentId: string, requestId: string) => {
     const response = await fetch('/api/links/analyze', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: url.trim(), paymentId, requestId }),
       cache: 'no-store',
     });
@@ -235,7 +221,23 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       : 'Inspection completed. Usage charge: 0.00003 Pi.');
   };
 
-  const startPaidInspection = async (token: string, requestId: string) => {
+  const startPaidInspection = async (requestId: string) => {
+    const auth = await authenticateWithPi(['username', 'payments']);
+    const interrupted = auth.incompletePayment as IncompletePiPayment | null;
+    if (interrupted?.identifier && interrupted.transaction?.txid && isLinkInspectionPayment(interrupted)) {
+      await postPiPayment('/api/pi/services/link-inspection/complete', {
+        paymentId: interrupted.identifier,
+        txid: interrupted.transaction.txid,
+      });
+      await runPaidInspection(interrupted.identifier, requestId);
+      return;
+    }
+    if (interrupted?.identifier && interrupted.transaction?.txid && interrupted.metadata?.planKey === 'monthly-30d') {
+      await postPiPayment('/api/pi/subscriptions/complete', {
+        paymentId: interrupted.identifier,
+        txid: interrupted.transaction.txid,
+      });
+    }
     if (!window.Pi) throw new Error(copy.piBrowserFirst);
     await new Promise<void>((resolve, reject) => {
       let finished = false;
@@ -252,7 +254,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       }, {
         onReadyForServerApproval: async (paymentId: string) => {
           try {
-            await postPiPayment('/api/pi/services/link-inspection/approve', token, { paymentId });
+            await postPiPayment('/api/pi/services/link-inspection/approve', { paymentId });
             setMessage(locale === 'ar'
               ? 'تم اعتماد طلب الدفع خادمياً. أكمل التأكيد في محفظة Pi.'
               : 'Payment approved by the server. Confirm it in Pi Wallet.');
@@ -264,8 +266,8 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
           if (completionStarted) return;
           completionStarted = true;
           try {
-            await postPiPayment('/api/pi/services/link-inspection/complete', token, { paymentId, txid });
-            await runPaidInspection(paymentId, requestId, token);
+            await postPiPayment('/api/pi/services/link-inspection/complete', { paymentId, txid });
+            await runPaidInspection(paymentId, requestId);
             finish(resolve);
           } catch (error) {
             finish(() => reject(error instanceof Error ? error : new Error(copy.inspectFailed)));
@@ -279,61 +281,9 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     });
   };
 
-  const signIn = async () => {
-    const pi = window.Pi as InspectorPi | undefined;
-    if (!pi || !sdkReady) {
-      setMessage(copy.piBrowserFirst);
-      return;
-    }
-    setBusy(true);
-    setMessage('');
-    try {
-      const incompletePayment: { value: IncompletePiPayment | null } = { value: null };
-      const auth = await pi.authenticate(['username', 'payments'], (payment: unknown) => {
-        const candidate = payment as IncompletePiPayment;
-        if (isLinkInspectionPayment(candidate) || candidate.metadata?.planKey === 'monthly-30d') {
-          incompletePayment.value = candidate;
-        }
-      });
-      const verified = await fetch('/api/pi/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.accessToken },
-        body: JSON.stringify({ action: 'auth_me' }),
-      });
-      const identity = await verified.json();
-      if (!verified.ok || identity.verified !== true) throw new Error(copy.loginFailed);
-      setAccessToken(auth.accessToken);
-      setUsername(identity.user?.username || auth.user?.username || 'Pioneer');
-      const interrupted = incompletePayment.value;
-      if (interrupted?.identifier && interrupted.transaction?.txid && isLinkInspectionPayment(interrupted)) {
-        await postPiPayment('/api/pi/services/link-inspection/complete', auth.accessToken, {
-          paymentId: interrupted.identifier,
-          txid: interrupted.transaction.txid,
-        });
-        setMessage(locale === 'ar'
-          ? 'تمت تسوية دفعة فحص غير مكتملة. رصيد الفحص متاح للاستخدام.'
-          : 'An interrupted inspection payment was reconciled. Its scan credit is available.');
-      } else if (interrupted?.identifier && interrupted.transaction?.txid && interrupted.metadata?.planKey === 'monthly-30d') {
-        await postPiPayment('/api/pi/subscriptions/complete', auth.accessToken, {
-          paymentId: interrupted.identifier,
-          txid: interrupted.transaction.txid,
-        });
-        setMessage(locale === 'ar'
-          ? 'تمت تسوية دفعة الاشتراك غير المكتملة.'
-          : 'An interrupted Premium subscription payment was reconciled.');
-      } else {
-        setMessage(copy.verified + ' ' + (identity.user?.username || auth.user?.username || 'Pioneer'));
-      }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : copy.loginFailed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const inspect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!accessToken || !url.trim() || busy) return;
+    if (!hasPiSession || !url.trim() || busy) return;
     setBusy(true);
     setMessage('');
     setReport(null);
@@ -342,7 +292,8 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     try {
       const preflight = await fetch('/api/links/preflight', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: url.trim() }),
         cache: 'no-store',
       });
@@ -358,7 +309,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
 
       const creditsResponse = await fetch('/api/pi/services/link-inspection/credits', {
         method: 'GET',
-        headers: { Authorization: 'Bearer ' + accessToken },
+        credentials: 'same-origin',
         cache: 'no-store',
       });
       const creditsPayload = await creditsResponse.json().catch(() => ({}));
@@ -372,14 +323,14 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
 
       if (existingCredit) {
         setMessage(locale === 'ar' ? 'يتم استخدام رصيد فحص مدفوع سابقاً...' : 'Using your previously completed inspection credit...');
-        await runPaidInspection(existingCredit.paymentId, requestId, accessToken);
+        await runPaidInspection(existingCredit.paymentId, requestId);
       } else {
         if (creditsPayload.purchaseEnabled !== true) throw new Error(copy.purchaseUnavailable);
         if (feeQuote.status !== 'available') throw new Error(copy.feeQuoteUnavailable);
         setMessage(locale === 'ar'
           ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
           : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
-        await startPaidInspection(accessToken, requestId);
+        await startPaidInspection(requestId);
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : copy.inspectFailed);
@@ -389,14 +340,15 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   };
 
   const generateRoadmap = async () => {
-    if (!report || !accessToken || ideasBusy) return;
+    if (!report || !hasPiSession || ideasBusy) return;
     setIdeasBusy(true);
     setIdeasError('');
     setRoadmap(null);
     try {
       const response = await fetch('/api/links/ideas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           locale,
           report: {
@@ -448,22 +400,11 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
         <div className="flex items-center gap-2 text-sm text-white/75">
           <LockKeyhole className="h-4 w-4 text-cyan-200" aria-hidden="true" />
-          {accessToken ? copy.verified + ' ' + username : copy.signInRequired}
+          {hasPiSession ? copy.verified + ' ' + username : copy.signInRequired}
         </div>
-        {!accessToken && (
-          <button
-            type="button"
-            onClick={() => void signIn()}
-            disabled={!sdkReady || busy}
-            className="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {busy ? copy.verifying : copy.signIn}
-          </button>
-        )}
-        {accessToken && <span className="text-xs font-semibold text-emerald-200">{copy.signedIn}</span>}
+        {hasPiSession ? <span className="text-xs font-semibold text-emerald-200">{copy.signedIn}</span> : <span className="text-xs text-white/45">{locale === 'ar' ? 'استخدم زر حساب Pi في الشريط العلوي لتسجيل الدخول إلى التطبيق.' : 'Use the Pi account control in the app header to sign in once.'}</span>}
       </div>
 
-      {sdkError && <p className="mt-3 text-xs text-amber-200/80">{sdkError}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2.5">
         <span className="text-xs text-white/65">{locale === 'ar' ? 'رسوم فحص الرابط لكل استخدام' : 'Link inspection price per use'}</span>
         <strong className="text-sm font-bold tabular-nums text-violet-100">0.00003 Pi</strong>
@@ -492,7 +433,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         </div>
         <button
           type="submit"
-          disabled={!accessToken || busy || !url.trim()}
+          disabled={!hasPiSession || busy || !url.trim()}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ScanSearch className="h-4 w-4" aria-hidden="true" />}
@@ -623,7 +564,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
               <button
                 type="button"
                 onClick={() => void generateRoadmap()}
-                disabled={!accessToken || ideasBusy}
+                disabled={!hasPiSession || ideasBusy}
                 className="rounded-lg border border-violet-300/30 bg-violet-300/10 px-3 py-2 text-xs font-semibold text-violet-100 disabled:opacity-40"
               >
                 {ideasBusy ? copy.generating : copy.generateRoadmap}

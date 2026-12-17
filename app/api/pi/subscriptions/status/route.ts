@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openPiAppStudioSession, PI_APP_SESSION_COOKIE } from '@/lib/pi-appstudio-session.mjs';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getPiPaymentConfiguration, isPiSubscriptionLedgerReady, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
 import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
@@ -12,26 +11,19 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.PI_APP_SESSION_SECRET;
-  const cookie = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
-  const session = secret && cookie ? openPiAppStudioSession(cookie, secret) : null;
   const paymentsReady = getPiGatewayReadiness().paymentsEnabled &&
     getPiPaymentConfiguration().configured &&
     await isPiSubscriptionLedgerReady();
-  if (!session) {
-    return reply({
-      authenticated: false,
-      active: false,
-      status: 'signed_out',
-      paymentsReady,
-      plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
-    }, 401);
-  }
-
   try {
-    const identity = await exchangePiAccessToken(session.sessionToken);
-    if (identity.user.uid !== session.uid) {
-      return reply({ authenticated: false, active: false, status: 'identity_mismatch' }, 401);
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) {
+      return reply({
+        authenticated: false,
+        active: false,
+        status: 'signed_out',
+        paymentsReady,
+        plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
+      }, 401);
     }
 
     const resolved = await getStoredPremiumEntitlement(identity.user.uid);

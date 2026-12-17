@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
 import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent, reservePiServiceUsageCredit, releasePiServiceUsageReservation } from '@/lib/pi-service-payments.mjs';
@@ -7,7 +8,6 @@ import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKin
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=15;
-const PI_AUTH_URL='https://api.minepi.com/v2/me';
 const MAX_BODY_BYTES=4096;
 const RATE_LIMIT=5;
 const RATE_WINDOW_SECONDS=60;
@@ -22,14 +22,7 @@ function getSupabaseConfig(env:NodeJS.ProcessEnv){
   if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
   return {base:base.replace(/\/$/,''),key};
 }
-async function verifyPioneer(token:string):Promise<string|null>{
-  try{
-    const response=await fetch(PI_AUTH_URL,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(5000)});
-    if(!response.ok)return null;
-    const user=await response.json() as {uid?:unknown};
-    return typeof user.uid==='string'&&user.uid.length>0&&user.uid.length<=160?user.uid:null;
-  }catch{return null;}
-}
+
 async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
   const config=getSupabaseConfig(env);if(!config)return null;
   const subjectHash=createHash('sha256').update('foresight-paths:url-inspection:v1:'+uid).digest('hex');
@@ -47,8 +40,9 @@ async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{
   }catch{return null;}
 }
 export async function POST(request:NextRequest){
-  const authorization=request.headers.get('authorization')||'',token=authorization.match(/^Bearer\s+(\S{20,4096})$/i)?.[1];
-  if(!token)return jsonError('Sign in with Pi Browser before inspecting an application URL.',401);
+  const identity=await getPiRequestIdentity(request);
+  if(!identity)return jsonError('Sign in with Pi Browser before inspecting an application URL.',401);
+  const uid=identity.user.uid;
   const declaredLength=Number(request.headers.get('content-length')||'0');
   if(declaredLength>MAX_BODY_BYTES)return jsonError('Request is too large.',413);
   let rawBody:string;try{rawBody=await request.text();}catch{return jsonError('The request body could not be read.',400);}
@@ -61,8 +55,6 @@ export async function POST(request:NextRequest){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return jsonError('A valid inspection request identifier is required.',400);
 
   const runtimeConfig=getLinkInspectionRuntimeConfig();
-  const uid=await verifyPioneer(token);
-  if(!uid)return jsonError('Pi could not verify this session. Sign in again and retry.',401);
   const targetHash=createHash('sha256').update(body.url.trim()).digest('hex');
   let intent;
   try{

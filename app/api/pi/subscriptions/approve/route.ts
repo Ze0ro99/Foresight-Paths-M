@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import {
   getPiPaymentConfiguration,
@@ -49,8 +49,6 @@ async function captureNetworkFeeEstimate(uid: string, paymentId: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi and grant the payments permission first.' }, 401);
 
   const parsed = await readBoundedJsonObject(request, 2048);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
@@ -70,7 +68,8 @@ export async function POST(request: NextRequest) {
       return reply({ ok: false, error: 'The monthly subscription ledger migration is not applied or is unavailable. No Pi payment has been approved.' }, 503);
     }
 
-    const identity = await exchangePiAccessToken(token);
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) return reply({ ok: false, error: 'Sign in with Pi to continue.' }, 401);
     if (!identity.scopes.includes('payments')) {
       return reply({ ok: false, error: 'The Pi payments permission was not granted. Authenticate again and approve the payments scope.' }, 403);
     }

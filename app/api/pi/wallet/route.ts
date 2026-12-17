@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import {
   getSupabaseServerHeaders,
@@ -58,20 +57,9 @@ async function readRows<T>(base: string, headers: Record<string, string>, table:
 }
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.PI_APP_SESSION_SECRET || '';
-  if (secret.length < 32) return reply({ ok: false, error: 'Pi account sessions are not configured.' }, 503);
-
-  const encrypted = request.cookies.get(PI_APP_SESSION_COOKIE)?.value
-    || request.cookies.get('foresight_pi_oauth_session')?.value
-    || '';
-  const session = openPiAppStudioSession(encrypted, secret);
-  if (!session) return reply({ ok: false, authenticated: false, error: 'Sign in with Pi Browser to view your Foresight Wallet.' }, 401);
-
   try {
-    const identity = await exchangePiAccessToken(session.sessionToken);
-    if (identity.user.uid !== session.uid) {
-      return reply({ ok: false, authenticated: false, error: 'Pi identity does not match this secure session.' }, 401);
-    }
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) return reply({ ok: false, authenticated: false, error: 'Sign in with Pi Browser to view your Foresight Wallet.' }, 401);
 
     const base = getSupabaseServerUrl();
     const key = getSupabaseServerKey();

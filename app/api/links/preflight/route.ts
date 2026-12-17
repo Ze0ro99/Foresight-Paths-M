@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { validatePublicUrlTarget, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
@@ -56,8 +56,8 @@ async function consumePreflightSlot(uid: string, env: NodeJS.ProcessEnv) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi before validating an inspection target.' }, 401);
+  const identity = await getPiRequestIdentity(request);
+  if (!identity) return reply({ ok: false, error: 'Sign in with Pi before validating an inspection target.' }, 401);
   const parsed = await readBoundedJsonObject(request, 4096);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
   const url = typeof parsed.value.url === 'string' ? parsed.value.url.trim() : '';
@@ -65,7 +65,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const runtimeConfig = getLinkInspectionRuntimeConfig();
-    const identity = await exchangePiAccessToken(token);
     const slot = await consumePreflightSlot(identity.user.uid, runtimeConfig.env);
     if (!slot) return reply({ ok: false, error: 'The secure target-validation quota is unavailable. No target request was made.' }, 503);
     if (!slot.allowed) {

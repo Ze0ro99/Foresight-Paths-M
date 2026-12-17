@@ -13,14 +13,14 @@ test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () =
   assert.match(panel, /copy\.estimatedTotal/);
   assert.match(panel, /the credit remains available for a retry/);
   assert.match(panel, /ويبقى الرصيد متاحاً لإعادة المحاولة/);
-  assert.match(panel, /authenticate\(\['username', 'payments'\]/);
+  assert.match(panel, /authenticateWithPi\(\['username', 'payments'\]\)/);
 });
 
 test('target validation happens before Pi checkout and makes no HTTP request to the target', () => {
   const panel = read('components/LinkScannerPanel.tsx');
   const preflight = panel.indexOf("fetch('/api/links/preflight'");
   const creditLookup = panel.indexOf("fetch('/api/pi/services/link-inspection/credits'");
-  const paymentStart = panel.indexOf('await startPaidInspection(accessToken, requestId)');
+  const paymentStart = panel.indexOf('await startPaidInspection(requestId)');
   assert.ok(preflight >= 0 && creditLookup > preflight && paymentStart > creditLookup);
   assert.match(panel, /window\.Pi!\.createPayment/);
   const route = read('app/api/links/preflight/route.ts');
@@ -110,7 +110,7 @@ test('the new service remains hard-disabled until an explicit deployment flag is
   assert.match(approve, /isLinkInspectionPaymentEnabled\(\)/);
   const credits = read('app/api/pi/services/link-inspection/credits/route.ts');
   assert.match(credits, /purchaseEnabled: isLinkInspectionPaymentEnabled\(\)/);
-  assert.ok(credits.includes(String.raw`Bearer\s+(\S{20,8192})`));
+  assert.match(credits, /getPiRequestIdentity\(request\)/);
   const complete = read('app/api/pi/services/link-inspection/complete/route.ts');
   assert.doesNotMatch(complete, /isLinkInspectionPaymentEnabled/);
 });

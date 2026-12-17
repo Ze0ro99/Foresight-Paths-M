@@ -5,13 +5,13 @@ import { readFile } from 'node:fs/promises';
 const route = await readFile(new URL('../app/api/analyze-event/route.ts', import.meta.url), 'utf8');
 const component = await readFile(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 
-test('Gemini event analysis requires a verified Pi app session', () => {
-  assert.match(route, /PI_APP_SESSION_COOKIE/);
-  assert.match(route, /foresight_pi_oauth_session/);
-  assert.match(route, /openPiAppStudioSession\(/);
-  assert.match(route, /PI_APP_SESSION_SECRET/);
-  assert.match(route, /https:\/\/api\.minepi\.com\/v2\/me/);
-  assert.match(route, /verifiedUid !== session\.uid/);
+test('Gemini event analysis requires a verified Pi app session', async () => {
+  assert.match(route, /getPiRequestIdentity\(req\)/);
+  assert.match(route, /identity\.user\.uid/);
+  const resolver = await readFile(new URL('../lib/pi-appstudio-request-auth.mjs', import.meta.url), 'utf8');
+  assert.match(resolver, /readPiAppStudioSessionCookies/);
+  assert.match(resolver, /exchangePiAccessToken\(accessToken\)/);
+  assert.match(resolver, /identity\.user\.uid !== expectedUid/);
 });
 
 test('Gemini event analysis is origin-checked and rate-limited before calling Gemini', () => {
@@ -20,7 +20,7 @@ test('Gemini event analysis is origin-checked and rate-limited before calling Ge
   assert.match(route, /foresight-paths:event-analysis:v1:/);
   assert.match(route, /const RATE_LIMIT = 5/);
   assert.match(route, /const RATE_WINDOW_SECONDS = 60/);
-  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('await generateGeminiContentWithFallback('));
+  assert.ok(route.indexOf('consumeEventAnalysisSlot(uid)') < route.indexOf('await generateGeminiContentWithFallback('));
 });
 
 
@@ -30,8 +30,8 @@ test('Gemini provider failures return an explicit deterministic fallback without
   assert.ok(route.includes('if (!entitlement.active)'));
   assert.ok(route.includes("code: 'SUBSCRIPTION_REQUIRED'"));
   assert.ok(route.includes('if (!slot.allowed)'));
-  assert.ok(route.indexOf('consumeEventAnalysisSlot(session.uid)') < route.indexOf('respondWithDeterministicFallback'));
-  assert.ok(route.indexOf('if (!entitlement.active)') < route.indexOf('consumeEventAnalysisSlot(session.uid)'));
+  assert.ok(route.indexOf('consumeEventAnalysisSlot(uid)') < route.indexOf('respondWithDeterministicFallback'));
+  assert.ok(route.indexOf('if (!entitlement.active)') < route.indexOf('consumeEventAnalysisSlot(uid)'));
 });
 
 test('new events fall back to local deterministic analysis only when Gemini is unavailable', () => {

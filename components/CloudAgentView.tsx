@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
   Bot,
   CheckCircle2,
-  LogIn,
   Plus,
   Play,
   RefreshCw,
@@ -16,13 +15,9 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { AppLocale, GlobalSensedSignal } from '@/lib/types';
-import { initializePiSdk } from '@/lib/pi-sdk-client';
+import { usePiSession } from '@/components/auth/PiSessionProvider';
 import AgentActivityFlowGraph from '@/components/observatory/AgentActivityFlowGraph';
 
-type PiAuthResponse = {
-  accessToken: string;
-  user?: { username?: string };
-};
 type Template = {
   template_key: string;
   name: string;
@@ -150,10 +145,9 @@ export default function CloudAgentView({
   onSelectEncryptedNodeOnMap: (nodeId: string) => void;
 }) {
   const ar = locale === 'ar';
-  const [sdkReady, setSdkReady] = useState(false);
-  const [sdkError, setSdkError] = useState<string | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [username, setUsername] = useState<string | null>(null);
+  const { status: piSessionStatus, user: piUser } = usePiSession();
+  const accessToken = piSessionStatus === 'authenticated' ? 'pi-session-cookie' : null;
+  const username = piUser?.username ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -224,35 +218,11 @@ export default function CloudAgentView({
     signalCount: ar ? 'الإشارات العالمية المتاحة في الخريطة' : 'Global signals currently on the map',
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const initialise = async () => {
-      if (!window.Pi) {
-        timer = setTimeout(initialise, 350);
-        return;
-      }
-      try {
-        await initializePiSdk();
-        if (!cancelled) setSdkReady(true);
-      } catch {
-        if (!cancelled) setSdkError(locale === 'ar' ? 'افتح التطبيق داخل Pi Browser على تطبيق Mainnet المسجل.' : 'Open this app in Pi Browser under the registered Mainnet app.');
-      }
-    };
-    void initialise();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [locale]);
-
-  const callWorkbench = async (token: string, action: string, payload: Record<string, unknown> = {}) => {
+  const callWorkbench = async (_sessionMarker: string, action: string, payload: Record<string, unknown> = {}) => {
     const response = await fetch('/api/agents/workbench', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-      },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, locale: ar ? 'ar' : 'en', ...payload }),
       cache: 'no-store',
     });
@@ -320,34 +290,6 @@ export default function CloudAgentView({
     } finally { setBusy(null); }
   };
 
-  const signIn = async () => {
-    setError(null);
-    setNotice(null);
-    if (!sdkReady || !window.Pi) {
-      setError(sdkError || copy.sdkWait);
-      return;
-    }
-    setBusy('auth');
-    try {
-      const auth = await window.Pi.authenticate(['username'], () => undefined);
-      if (!auth?.accessToken) throw new Error(ar ? 'لم يُرجع Pi رمز جلسة صالحًا.' : 'Pi did not return a valid session token.');
-      setAccessToken(auth.accessToken);
-      setUsername(auth.user?.username || null);
-      const [snapshot] = await Promise.all([
-        callWorkbench(auth.accessToken, 'bootstrap'),
-        refreshHermesRewards(auth.accessToken),
-      ]);
-      applySnapshot(snapshot);
-      setNotice(ar ? 'تم التحقق من هويتك وفتح مساحة العمل.' : 'Your Pi identity was verified and your workbench is ready.');
-    } catch (reason) {
-      setAccessToken(null);
-      setUsername(null);
-      setError(reason instanceof Error ? reason.message : (ar ? 'تعذر تسجيل الدخول.' : 'Pi sign-in failed.'));
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const refresh = async () => {
     if (!accessToken) return;
     setBusy('refresh');
@@ -364,6 +306,33 @@ export default function CloudAgentView({
       setBusy(null);
     }
   };
+
+
+  const refreshSessionRef = useRef(refresh);
+  useEffect(() => {
+    refreshSessionRef.current = refresh;
+  });
+
+  useEffect(() => {
+    if (piSessionStatus === 'authenticated') void refreshSessionRef.current();
+  }, [piSessionStatus]);
+
+  useEffect(() => {
+    const clearPrivateState = (event: Event) => {
+      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
+      if (authenticated !== false) return;
+      setTemplates([]);
+      setAgents([]);
+      setRecentRuns([]);
+      setProposals([]);
+      setSubscriptionPreviews([]);
+      setHermesRewards(null);
+      setHermesPairingCode(null);
+      setLatestResult(null);
+    };
+    window.addEventListener('foresight:pi-session-updated', clearPrivateState);
+    return () => window.removeEventListener('foresight:pi-session-updated', clearPrivateState);
+  }, []);
 
   const createAgent = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -501,14 +470,10 @@ export default function CloudAgentView({
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => void signIn()} disabled={!sdkReady || Boolean(busy)} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                {busy === 'auth' ? copy.sdkWait : copy.login}
-              </button>
+              <span className="text-xs text-slate-400">{ar ? 'سجّل الدخول مرة واحدة من زر حساب Pi في الشريط العلوي.' : 'Sign in once with the Pi account control in the app header.'}</span>
             )}
           </div>
         </div>
-        {!sdkReady && !accessToken && <p className="mt-3 text-xs text-amber-200">{sdkError || copy.sdkWait}</p>}
         {!accessToken && <p className="mt-3 text-xs text-slate-400">{copy.signInFirst}</p>}
         {error && <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-rose-400/20 bg-rose-950/30 p-3 text-xs text-rose-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}</div>}
         {notice && <div role="status" className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-950/20 p-3 text-xs text-emerald-200"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{notice}</div>}

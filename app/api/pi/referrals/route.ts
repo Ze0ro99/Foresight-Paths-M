@@ -1,48 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openPiAppStudioSession, PI_APP_SESSION_COOKIE } from '@/lib/pi-appstudio-session.mjs';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { registerPiReferralUser, getPiReferralDashboard, isValidPiReferralCode } from '@/lib/pi-referrals.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const PI_OAUTH_SESSION_COOKIE = 'foresight_pi_oauth_session';
-
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
-}
-
-async function verifiedPiUid(request: NextRequest) {
-  const secret = process.env.PI_APP_SESSION_SECRET;
-  if (!secret || secret.length < 32) return null;
-
-  const encryptedSessions = [
-    request.cookies.get(PI_APP_SESSION_COOKIE)?.value,
-    request.cookies.get(PI_OAUTH_SESSION_COOKIE)?.value,
-  ];
-
-  for (const encrypted of encryptedSessions) {
-    if (!encrypted) continue;
-    const session = openPiAppStudioSession(encrypted, secret);
-    if (!session) continue;
-
-    try {
-      const identity = await exchangePiAccessToken(session.sessionToken);
-      if (identity.user.uid === session.uid) return identity.user.uid;
-    } catch {
-      // A stale cookie must not block a second, independently valid Pi session.
-    }
-  }
-
-  return null;
 }
 
 /** Private referral dashboard for the currently verified Pioneer only. */
 export async function GET(request: NextRequest) {
   try {
-    const uid = await verifiedPiUid(request);
-    if (!uid) return reply({ authenticated: false, error: 'Sign in with Pi to view referral rewards.' }, 401);
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) return reply({ authenticated: false, error: 'Sign in with Pi to view referral rewards.' }, 401);
+    const uid = identity.user.uid;
     const dashboard = await getPiReferralDashboard(uid);
     if (typeof dashboard.referralCode !== 'string') {
       return reply({ authenticated: true, enrolled: false, error: 'Referral enrollment is not available yet.' }, 409);
@@ -70,8 +43,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const uid = await verifiedPiUid(request);
-    if (!uid) return reply({ ok: false, error: 'A verified Pi sign-in session is required.' }, 401);
+    const identity = await getPiRequestIdentity(request);
+    if (!identity) return reply({ ok: false, error: 'A verified Pi sign-in session is required.' }, 401);
+    const uid = identity.user.uid;
 
     const registration = await registerPiReferralUser({
       uid,

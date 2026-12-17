@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { PiPaymentError } from '@/lib/pi-mainnet-payments.mjs';
 import {
   isLinkInspectionPaymentEnabled,
@@ -16,15 +16,14 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S{20,8192})$/i)?.[1];
-  if (!token) return reply({ ok: false, error: 'Sign in with Pi to check available inspection credits.' }, 401);
+  const identity = await getPiRequestIdentity(request);
+  if (!identity) return reply({ ok: false, error: 'Sign in with Pi to check available inspection credits.' }, 401);
 
   try {
     const runtimeConfig = getLinkInspectionRuntimeConfig();
     if (!(await isPiServiceUsageLedgerReady(runtimeConfig.env))) {
       throw new PiPaymentError('The Link Sentinel payment ledger is not ready.', 503);
     }
-    const identity = await exchangePiAccessToken(token);
     const credits = await listAvailablePiServiceUsageCredits({ uid: identity.user.uid, env: runtimeConfig.env, product: runtimeConfig.product });
     return reply({
       ok: true,
