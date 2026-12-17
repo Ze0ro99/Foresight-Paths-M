@@ -85,6 +85,10 @@ interface FeatureCollection<TFeature> {
 }
 
 interface MapLibreEvent {
+  error?: unknown;
+  sourceId?: string;
+  sourceDataType?: string;
+  tile?: unknown;
   features?: Array<{
     properties?: Record<string, unknown>;
     geometry?: { coordinates?: number[] };
@@ -138,6 +142,7 @@ interface MapLibreRuntime {
 declare global {
   interface Window {
     __foresightMapLibre?: MapLibreRuntime;
+    __foresightMapLibrePromise?: Promise<MapLibreRuntime>;
   }
 }
 
@@ -230,14 +235,25 @@ function emptyLineCollection(): FeatureCollection<LineFeature> {
 
 function loadMapLibreRuntime(): Promise<MapLibreRuntime> {
   if (window.__foresightMapLibre) return Promise.resolve(window.__foresightMapLibre);
+  if (window.__foresightMapLibrePromise) return window.__foresightMapLibrePromise;
 
-  return new Promise((resolve, reject) => {
+  const pending = new Promise<MapLibreRuntime>((resolve, reject) => {
     let script = document.querySelector<HTMLScriptElement>('script[data-maplibre-runtime]');
+    let timeoutId: number | null = null;
+    const cleanup = () => {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      script?.removeEventListener('load', onLoad);
+      script?.removeEventListener('error', onError);
+    };
     const onLoad = () => {
+      cleanup();
       if (window.__foresightMapLibre) resolve(window.__foresightMapLibre);
       else reject(new Error('MapLibre runtime loaded without exposing its module.'));
     };
-    const onError = () => reject(new Error('Unable to load the MapLibre runtime.'));
+    const onError = () => {
+      cleanup();
+      reject(new Error('Unable to load the MapLibre runtime.'));
+    };
 
     if (!script) {
       script = document.createElement('script');
@@ -248,8 +264,21 @@ function loadMapLibreRuntime(): Promise<MapLibreRuntime> {
 
     script.addEventListener('load', onLoad, { once: true });
     script.addEventListener('error', onError, { once: true });
+    timeoutId = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('Timed out while loading the MapLibre runtime.'));
+    }, 15_000);
     if (!script.isConnected) document.head.appendChild(script);
   });
+
+  window.__foresightMapLibrePromise = pending;
+  void pending.catch(() => {
+    if (window.__foresightMapLibrePromise === pending) {
+      delete window.__foresightMapLibrePromise;
+    }
+    document.querySelector('script[data-maplibre-runtime]')?.remove();
+  });
+  return pending;
 }
 
 function ensureMapLibreCss() {
@@ -536,6 +565,12 @@ export default function MapLibreCanvas({
       if (!disposed && map && containerRef.current?.isConnected) map.resize();
     };
     hasLoadedRef.current = false;
+    let startupTimeout: number | null = window.setTimeout(() => {
+      if (!disposed && !hasLoadedRef.current) {
+        setStatus('error');
+        onUseClassicRef.current();
+      }
+    }, 25_000);
 
     ensureMapLibreCss();
     loadMapLibreRuntime()
@@ -560,21 +595,23 @@ export default function MapLibreCanvas({
         window.addEventListener('resize', handleMapResize, { passive: true });
         document.addEventListener('fullscreenchange', handleMapResize);
         map.on('error', () => {
-          if (hasLoadedRef.current) {
-            setTileWarning(true);
-          } else {
-            setStatus('error');
-            onUseClassicRef.current();
-          }
+          // MapLibre error events include recoverable tile, glyph and sprite
+          // failures. Keep the base map mounted and surface partial coverage.
+          // The startup watchdog handles a genuinely stalled style load.
+          setTileWarning(true);
         });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
         map.addControl(new runtime.FullscreenControl({ container: containerRef.current.parentElement ?? undefined }), 'top-right');
         map.addControl(new runtime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
-        map.on('load', () => {
-          if (disposed || !map) return;
+        map.on('style.load', () => {
+          if (disposed || !map || hasLoadedRef.current) return;
           hasLoadedRef.current = true;
-
+          try {
+            // style.load means the vector style and its style resources have
+          // initialized. It does not require every visible raster/vector tile
+          // to have succeeded, so partial tile-provider outages stay visible
+          // as a warning rather than forcing the whole map into classic mode.
           // NASA GIBS provides public satellite imagery. Place it beneath map labels
           // and above the vector basemap so labels and Foresight evidence remain legible.
           const activeStyle = map.getStyle();
@@ -874,10 +911,26 @@ export default function MapLibreCanvas({
           map.on('mouseleave', 'fp-map-points', () => {
             if (containerRef.current) containerRef.current.style.cursor = '';
           });
-          setStatus('ready');
+          } catch {
+            // The public vector basemap remains useful even if an optional
+            // Foresight overlay fails to install. Keep MapLibre visible and
+            // report the partial map state instead of switching maps blindly.
+            setTileWarning(true);
+            setCountryBoundaryStatus('fallback');
+          } finally {
+            if (startupTimeout !== null) {
+              window.clearTimeout(startupTimeout);
+              startupTimeout = null;
+            }
+            setStatus('ready');
+          }
         });
       })
       .catch(() => {
+        if (startupTimeout !== null) {
+          window.clearTimeout(startupTimeout);
+          startupTimeout = null;
+        }
         if (!disposed) {
           setStatus('error');
           onUseClassicRef.current();
@@ -886,6 +939,7 @@ export default function MapLibreCanvas({
 
     return () => {
       disposed = true;
+      if (startupTimeout !== null) window.clearTimeout(startupTimeout);
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleMapResize);
       document.removeEventListener('fullscreenchange', handleMapResize);
