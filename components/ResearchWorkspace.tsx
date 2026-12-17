@@ -21,7 +21,7 @@ import {
   ENCRYPTED_MAP_NODES,
   buildWorldSignalDossier,
 } from '@/lib/world-monitor-engine';
-import { UI_COPY, getServerLocaleSnapshot, getStoredLocaleSnapshot, localizeEvent, setStoredLocale, subscribeToLocale } from '@/lib/i18n';
+import { UI_COPY, getServerLocaleSnapshot, getStoredLocaleSnapshot, isRtlLocale, localizeEvent, setStoredLocale, subscribeToLocale } from '@/lib/i18n';
 import {
   EventDraftInput,
   GeoCoordinates,
@@ -104,7 +104,7 @@ export default function ResearchWorkspace() {
   );
 
   useEffect(() => {
-    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [locale]);
 
@@ -809,7 +809,7 @@ export default function ResearchWorkspace() {
 
       <section
         id="premium-membership"
-        dir={locale === 'ar' ? 'rtl' : 'ltr'}
+        dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
         className="mx-4 mt-3 rounded-xl border border-violet-300/20 bg-violet-300/[0.045] px-4 py-3 md:mx-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -989,7 +989,7 @@ export default function ResearchWorkspace() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="home-premium-dialog-title"
-              dir={locale === 'ar' ? 'rtl' : 'ltr'}
+              dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
               className="w-full overflow-hidden rounded-2xl border border-violet-300/25 bg-[#090D17] shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
