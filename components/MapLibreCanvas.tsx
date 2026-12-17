@@ -597,6 +597,15 @@ export default function MapLibreCanvas({
           attributionControl: { compact: true },
         });
         mapRef.current = map;
+        // Runtime loading has its own bounded CDN retry window. Once the map
+        // instance exists, give the primary and fallback styles a fresh window.
+        if (startupTimeout !== null) window.clearTimeout(startupTimeout);
+        startupTimeout = window.setTimeout(() => {
+          if (!disposed && !hasLoadedRef.current) {
+            setStatus('error');
+            onUseClassicRef.current();
+          }
+        }, 25_000);
         styleFallbackTimeout = window.setTimeout(() => {
           if (disposed || hasLoadedRef.current || !map) return;
           // A slow or unavailable OpenFreeMap style should not leave the
