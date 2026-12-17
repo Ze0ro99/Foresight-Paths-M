@@ -1,3 +1,15 @@
+## [2.0.33] — 2026-12-17
+
+### Improved
+- Replace temporary, deployment-specific specialist portal links with stable canonical Vercel project domains for all nine portal repositories.
+- Make `config/portal-repositories.json` the single source of deployment destinations and have the consumer-facing portal directory resolve its external links from that registry.
+- Add regression coverage for the nine canonical HTTPS domains and for registry-to-directory wiring.
+
+### Compatibility and operational scope
+- Keep PFO Wallet inside the main application Pi session; other specialist portals continue to open separately.
+- No Pi identity, payment, fee, subscription, receipt, entitlement, wallet, or internal points behavior changes.
+- No Supabase schema or data, Cloudflare Worker configuration, production secrets, or specialist portal runtime settings are changed by this directory-only update.
+
 ## [2.0.32] — 2026-12-17
 
 ### Added

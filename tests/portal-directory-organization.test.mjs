@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('../app/portals/page.tsx', import.meta.url), 'utf8');
+const portalRegistry = JSON.parse(readFileSync(new URL('../config/portal-repositories.json', import.meta.url), 'utf8'));
 
 test('portal directory groups all nine specialist apps by user-facing domain', () => {
   for (const group of ['intelligence', 'security', 'economy', 'operations']) {
@@ -36,7 +37,9 @@ test('main application workspaces retain their own destination paths', () => {
     "href: '/portals/agent-contract-studio'",
     "href: '/portals/referral-rewards'",
   ]) assert.ok(page.includes(href), 'missing internal portal route ' + href);
-  assert.equal((page.match(/url: 'https:\/\/[^']+\.vercel\.app'/g) || []).length, 8);
+  assert.equal((page.match(/url: PORTAL_URL_BY_ID\['[a-z0-9-]+'\]/g) || []).length, 8);
+  assert.match(page, /portalRepositories\.portals\.map\(\(\{ id, deploymentUrl \}\) => \[id, deploymentUrl\]\)/);
+  assert.doesNotMatch(page, /https:\/\/[^'\s]+\.vercel\.app/);
   const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
   assert.match(specialistList, /id: 'wallet',[^\n]+href: '\/portals\/wallet'/);
   assert.doesNotMatch(specialistList, /id: 'wallet',[^\n]+url:/);
@@ -61,4 +64,37 @@ test('consumer-facing directory does not show developer workflow or repository m
 test('each external specialist app opens separately and safely', () => {
   assert.equal((page.match(/target="_blank"/g) || []).length, 1, 'target blank should be expressed once in the shared card template');
   assert.match(page, /rel="noopener noreferrer"/);
+});
+
+test('external portal destinations use canonical project domains from the verified registry', () => {
+  const expectedHosts = {
+    'pfo-wallet': 'pfo-wallet-portal.vercel.app',
+    'foresight-intelligence': 'foresight-intelligence-portal.vercel.app',
+    'foresight-link-sentinel': 'foresight-link-sentinel-portal.vercel.app',
+    'foresight-scenario-studio': 'foresight-scenario-studio-portal.vercel.app',
+    'pi-neural-4d-observatory': 'foresight-paths-observatory.vercel.app',
+    'pfo-agent-economy': 'pfo-agent-economy-portal.vercel.app',
+    'foresight-cyber-defense': 'foresight-cyber-defense-portal.vercel.app',
+    'hermes-hosting': 'hermes-hosting-portal.vercel.app',
+    'foresight-community': 'foresight-community-portal.vercel.app',
+  };
+  assert.equal(portalRegistry.portals.length, 9);
+  for (const [id, host] of Object.entries(expectedHosts)) {
+    const portal = portalRegistry.portals.find((entry) => entry.id === id);
+    assert.ok(portal, 'missing registry entry ' + id);
+    assert.equal(new URL(portal.deploymentUrl).hostname, host, id);
+    assert.equal(new URL(portal.deploymentUrl).protocol, 'https:', id);
+  }
+  for (const id of [
+    'foresight-intelligence',
+    'foresight-link-sentinel',
+    'foresight-scenario-studio',
+    'pi-neural-4d-observatory',
+    'pfo-agent-economy',
+    'foresight-cyber-defense',
+    'hermes-hosting',
+    'foresight-community',
+  ]) {
+    assert.ok(page.includes("url: PORTAL_URL_BY_ID['" + id + "']"), 'directory does not read ' + id + ' URL from registry');
+  }
 });
