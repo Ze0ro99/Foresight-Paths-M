@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const locales = ['en', 'ar', 'fr', 'id', 'vi'];
+const locales = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
 const files = {
   chrome: await readFile(new URL('../lib/portal-i18n.ts', import.meta.url), 'utf8'),
   nav: await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8'),
