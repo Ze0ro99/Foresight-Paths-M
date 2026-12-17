@@ -1,5 +1,7 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import React, { useEffect, useState } from 'react';
 import {
   Server,
@@ -79,7 +81,7 @@ const PROTOCOL_UI: Record<
     docsSectionTitle: string;
     docsSectionSub: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     mcpTitle: 'بوابة أدوات MCP — استكشاف للقراءة فقط',
     mcpDesc:
@@ -390,7 +392,7 @@ const PROTOCOL_UI: Record<
     docsSectionTitle: '4 Tài Liệu Tham Chiếu Kỹ Thuật & An Toàn Hackathon Pi Next',
     docsSectionSub: 'Ranh giới tiêu chuẩn, kinh tế gói 0,0001 Pi, bảo mật hợp đồng máy chủ và kế hoạch bàn giao',
   },
-};
+});
 
 export default function ProtocolGatewayView({
   locale,
