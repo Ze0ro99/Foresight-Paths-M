@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
   const locale = (supportedLocales.includes(requestedLocale as (typeof supportedLocales)[number])
     ? requestedLocale
     : 'en') as (typeof supportedLocales)[number];
-  const language: Record<(typeof supportedLocales)[number], string> = {
+  const language: string = {
     en: 'English', ar: 'Arabic', fr: 'French', id: 'Indonesian', vi: 'Vietnamese',
     es: 'Spanish', zh: 'Simplified Chinese', hi: 'Hindi', pt: 'Portuguese',
     ru: 'Russian', de: 'German', ja: 'Japanese', ko: 'Korean', tr: 'Turkish',
