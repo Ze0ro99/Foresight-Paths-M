@@ -25,7 +25,9 @@ test('a stalled style/runtime still falls back after a bounded startup timeout',
 });
 
 test('optional overlay setup failures preserve the already loaded vector basemap', () => {
-  const styleHandler = map.slice(map.indexOf("map.on('style.load'"), map.indexOf("      .catch(() =>", map.indexOf("map.on('style.load'")));
+  const start = map.indexOf("map.on('style.load'");
+  const end = map.indexOf("      .catch(() =>", start);
+  const styleHandler = map.slice(start, end);
   assert.match(styleHandler, /try\s*\{/);
   assert.match(styleHandler, /catch\s*\{/);
   assert.match(styleHandler, /setTileWarning\(true\)/);
@@ -38,7 +40,7 @@ test('runtime loading is shared across React remounts and a failed promise can b
   assert.match(map, /__foresightMapLibrePromise\?: Promise<MapLibreRuntime>/);
   assert.match(map, /if \(window\.__foresightMapLibrePromise\) return window\.__foresightMapLibrePromise/);
   assert.match(map, /delete window\.__foresightMapLibrePromise/);
-  assert.match(map, /script\?\.remove\(\)/);
+  assert.match(map, /document\.querySelector\('script\[data-maplibre-runtime\]'\)\?\.remove\(\)/);
 });
 
 test('startup timeout is cleaned up when the map unmounts', () => {
