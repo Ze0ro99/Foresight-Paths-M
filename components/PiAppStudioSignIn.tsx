@@ -1,18 +1,20 @@
 'use client';
 
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import type { AppLocale } from '@/lib/types';
 import { LogIn, LogOut, UserRound } from 'lucide-react';
 
 type Props = { locale?: AppLocale; compact?: boolean };
 
-const COPY: Record<AppLocale, { signIn: string; working: string; signOut: string; unavailable: string; oauth: string; loading: string }> = {
+const COPY: Record<AppLocale, { signIn: string; working: string; signOut: string; unavailable: string; oauth: string; loading: string }> = withLocaleTreeFallback({
   ar: { signIn: 'الدخول عبر Pi', working: 'جارٍ التحقق…', signOut: 'خروج', unavailable: 'افتح التطبيق داخل Pi Browser', oauth: 'Pi OAuth', loading: 'التحقق من الجلسة' },
   en: { signIn: 'Sign in with Pi', working: 'Verifying…', signOut: 'Sign out', unavailable: 'Open this app in Pi Browser', oauth: 'Pi OAuth', loading: 'Checking session' },
   fr: { signIn: 'Connexion avec Pi', working: 'Vérification…', signOut: 'Déconnexion', unavailable: 'Ouvrez l’application dans Pi Browser', oauth: 'Pi OAuth', loading: 'Vérification de session' },
   id: { signIn: 'Masuk dengan Pi', working: 'Memverifikasi…', signOut: 'Keluar', unavailable: 'Buka aplikasi di Pi Browser', oauth: 'Pi OAuth', loading: 'Memeriksa sesi' },
   vi: { signIn: 'Đăng nhập bằng Pi', working: 'Đang xác minh…', signOut: 'Đăng xuất', unavailable: 'Mở ứng dụng trong Pi Browser', oauth: 'Pi OAuth', loading: 'Đang kiểm tra phiên' },
-};
+});
 
 export default function PiAppStudioSignIn({ locale = 'en', compact = false }: Props) {
   const copy = COPY[locale] ?? COPY.en;
