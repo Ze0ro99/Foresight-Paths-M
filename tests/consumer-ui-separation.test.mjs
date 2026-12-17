@@ -30,7 +30,7 @@ test('consumer service status remains available as a concise summary, not an eng
 });
 
 test('the public release notice matches the package version and describes the available read-only agent templates', () => {
-  assert.match(packageJson.version, /^\\d+\\.\\d+\\.\\d+$/);
+  assert.match(packageJson.version, /^\d+\.\d+\.\d+$/);
   const versionPattern = packageJson.version.replaceAll('.', '[.]');
   assert.match(releaseNotice, new RegExp('Foresight Paths ' + versionPattern));
   assert.doesNotMatch(releaseNotice, /2\.0\.26|prototype agents|نماذج أولية|prototypes/);
