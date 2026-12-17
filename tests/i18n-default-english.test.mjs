@@ -110,7 +110,7 @@ const rtlLayoutSources = await Promise.all(
 );
 
 test('Arabic, Persian and Urdu retain RTL direction across application surfaces', () => {
-  assert.match(source, /new Set\\(\\['ar', 'fa', 'ur'\\]\\)/);
+  assert.match(source, /new Set\(\['ar', 'fa', 'ur'\]\)/);
   for (const [path, componentSource] of rtlLayoutSources) {
     assert.match(componentSource, /isRtlLocale/, path + ' must use the shared RTL locale helper');
   }
