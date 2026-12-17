@@ -74,3 +74,44 @@ test('all twenty application locales reach analysis and portal widget services',
   assert.match(linkIdeasRoute, /Spanish/);
   assert.match(linkIdeasRoute, /Hindi/);
 });
+
+
+const RTL_LAYOUT_PATHS = [
+  'components/PortalGuideModal.tsx',
+  'components/CyberDefensePlaybooks.tsx',
+  'components/LiveNewsPanel.tsx',
+  'components/MapSignalHud.tsx',
+  'components/ReleaseNotice72h.tsx',
+  'components/observatory/AgentActivityFlowGraph.tsx',
+  'components/CisaKevPanel.tsx',
+  'components/ProjectEconomicsPanel.tsx',
+  'components/AnalysisHistoryPanel.tsx',
+  'components/TrajectoryMap.tsx',
+  'components/GatewayNavigation.tsx',
+  'components/observatory/CommandCenterCanvas.tsx',
+  'components/MapCommandPanels.tsx',
+  'components/MapIntelligenceWorkbench.tsx',
+  'components/PiMonthlySubscriptionPanel.tsx',
+  'components/PFOPlanEconomicsPanel.tsx',
+  'components/PlanEconomicsEstimator.tsx',
+  'components/observatory/DynamicNeuralGraph.tsx',
+  'components/ScenarioDetailDrawer.tsx',
+  'components/LanguagePreferenceControl.tsx',
+  'components/PortalFrame.tsx',
+  'components/PrivacyPolicyContent.tsx',
+  'components/ResearchWorkspace.tsx',
+  'components/VisualPathBuilder.tsx',
+];
+const rtlLayoutSources = await Promise.all(
+  RTL_LAYOUT_PATHS.map(async (path) => [
+    path,
+    await readFile(new URL('../' + path, import.meta.url), 'utf8'),
+  ]),
+);
+
+test('Arabic, Persian and Urdu retain RTL direction across application surfaces', () => {
+  assert.match(source, /new Set\\(\\['ar', 'fa', 'ur'\\]\\)/);
+  for (const [path, componentSource] of rtlLayoutSources) {
+    assert.match(componentSource, /isRtlLocale/, path + ' must use the shared RTL locale helper');
+  }
+});
