@@ -72,10 +72,17 @@ const LOCALE_LANGUAGE_LABEL: Record<AppLocale, string> = withLocaleTreeFallback(
   fr: 'French (Français)',
   id: 'Indonesian (Bahasa Indonesia)',
   vi: 'Vietnamese (Tiếng Việt)',
+  es: 'Spanish (Español)',
+  zh: 'Simplified Chinese (简体中文)',
+  hi: 'Hindi (हिन्दी)',
 });
 
+const SUPPORTED_ANALYSIS_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'];
+
 function parseLocale(val: unknown): AppLocale {
-  return val === 'ar' || val === 'fr' || val === 'id' || val === 'vi' ? val : 'en';
+  return typeof val === 'string' && SUPPORTED_ANALYSIS_LOCALES.includes(val as AppLocale)
+    ? val as AppLocale
+    : 'en';
 }
 
 export const runtime = 'nodejs';
