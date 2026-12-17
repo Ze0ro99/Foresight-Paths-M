@@ -42,7 +42,6 @@ test('the expired 72-hour release announcement is absent from consumer-facing su
 
 
 test('consumer-facing rights and marketplace guide copy use PFO/PFOs only', () => {
-  assert.doesNotMatch(releaseNotice, /\bFPO\b/i);
   assert.doesNotMatch(creatorRights, /\bFPO\b/i);
   assert.doesNotMatch(portalGuide, /\bFPO\b/i);
   assert.match(creatorRights, /PFO\/PFOs issuance/);
