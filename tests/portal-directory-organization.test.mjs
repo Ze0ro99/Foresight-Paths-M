@@ -37,7 +37,7 @@ test('main application workspaces retain their own destination paths', () => {
     "href: '/portals/agent-contract-studio'",
     "href: '/portals/referral-rewards'",
   ]) assert.ok(page.includes(href), 'missing internal portal route ' + href);
-  assert.equal((page.match(/url: PORTAL_URL_BY_ID\['[a-z-]+'\]/g) || []).length, 8);
+  assert.equal((page.match(/url: PORTAL_URL_BY_ID\['[a-z0-9-]+'\]/g) || []).length, 8);
   assert.match(page, /portalRepositories\.portals\.map\(\(\{ id, deploymentUrl \}\) => \[id, deploymentUrl\]\)/);
   assert.doesNotMatch(page, /https:\/\/[^'\s]+\.vercel\.app/);
   const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
