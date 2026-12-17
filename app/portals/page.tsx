@@ -20,6 +20,11 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import PiAppStudioSignIn from '@/components/PiAppStudioSignIn';
+import portalRepositories from '@/config/portal-repositories.json';
+
+const PORTAL_URL_BY_ID: Record<string, string> = Object.fromEntries(
+  portalRepositories.portals.map(({ id, deploymentUrl }) => [id, deploymentUrl]),
+);
 
 type SpecialistPortal = {
   id: string;
@@ -35,14 +40,14 @@ type SpecialistPortal = {
 
 const SPECIALIST_PORTALS: SpecialistPortal[] = [
   { id: 'wallet', group: 'economy', name: 'PFO Wallet', ar: 'محفظة PFO', description: 'Read-only Pi wallet overview, network selection, and public account activity.', detail: 'عرض معلومات المحفظة وشبكة Pi ونشاط الحساب العام.', href: '/portals/wallet', icon: Wallet },
-  { id: 'intelligence', group: 'intelligence', name: 'Foresight Intelligence', ar: 'الاستخبارات الاستشرافية', description: 'Global events, source-backed indicators, and evidence-aware map intelligence.', detail: 'الأحداث العالمية والمؤشرات المرتبطة بالمصادر وذكاء الخريطة.', url: 'https://foresight-intelligence-portal-nxlz61h6h-ze0ro99s-projects.vercel.app', icon: Globe2 },
-  { id: 'link-sentinel', group: 'security', name: 'Link Sentinel', ar: 'حارس الروابط', description: 'Passive URL and application-link analysis with local safety checks.', detail: 'تحليل سلبي للروابط ومؤشرات أمان التطبيقات.', url: 'https://foresight-link-sentinel-portal-kus83ae9m-ze0ro99s-projects.vercel.app', icon: ScanSearch },
-  { id: 'scenario-studio', group: 'intelligence', name: 'Scenario Studio', ar: 'استوديو السيناريوهات', description: 'Scenario planning workspace and structured futures workflow.', detail: 'مساحة بناء السيناريوهات وتنظيم مسارات المستقبل.', url: 'https://foresight-scenario-studio-portal-60z8x3sfo-ze0ro99s-projects.vercel.app', icon: ChartColumn },
-  { id: 'neural-4d', group: 'intelligence', name: 'Pi Neural 4D Observatory', ar: 'مرصد Pi العصبي رباعي الأبعاد', description: '4D visualization and source-scoped network telemetry views.', detail: 'تصوير رباعي الأبعاد ومشاهد قياس مرتبطة بالمصادر.', url: 'https://pi-neural-4d-observatory-portal-8yb1herjo-ze0ro99s-projects.vercel.app', icon: BrainCircuit },
-  { id: 'agent-economy', group: 'economy', name: 'PFO Agent Economy', ar: 'اقتصاد وكلاء PFO', description: 'Agent catalogue, plan economics, and marketplace workspace.', detail: 'كتالوج الوكلاء واقتصاد الخطط ومساحة السوق.', url: 'https://pfo-agent-economy-portal-3y50pmgb2-ze0ro99s-projects.vercel.app', icon: Coins },
-  { id: 'cyber-defense', group: 'security', name: 'Foresight Cyber Defense', ar: 'الدفاع السيبراني', description: 'KEV context, defensive playbooks, and security guidance.', detail: 'سياق الثغرات المستغلة وخطط الدفاع والإرشادات الأمنية.', url: 'https://foresight-cyber-defense-portal-m3kzwadrj-ze0ro99s-projects.vercel.app', icon: ShieldCheck },
-  { id: 'hermes-hosting', group: 'operations', name: 'Hermes Hosting', ar: 'استضافة Hermes', description: 'Hermes runtime and managed-device hosting workspace.', detail: 'مساحة تشغيل Hermes واستضافة الأجهزة المدارة.', url: 'https://hermes-hosting-portal-qhdznib6x-ze0ro99s-projects.vercel.app', icon: ServerCog },
-  { id: 'community', group: 'operations', name: 'Foresight Community', ar: 'مجتمع Foresight', description: 'Community workspace and collaboration tools.', detail: 'مساحة المجتمع وأدوات التعاون.', url: 'https://foresight-community-portal-a6bcdtvzr-ze0ro99s-projects.vercel.app', icon: Users },
+  { id: 'intelligence', group: 'intelligence', name: 'Foresight Intelligence', ar: 'الاستخبارات الاستشرافية', description: 'Global events, source-backed indicators, and evidence-aware map intelligence.', detail: 'الأحداث العالمية والمؤشرات المرتبطة بالمصادر وذكاء الخريطة.', url: PORTAL_URL_BY_ID['foresight-intelligence'], icon: Globe2 },
+  { id: 'link-sentinel', group: 'security', name: 'Link Sentinel', ar: 'حارس الروابط', description: 'Passive URL and application-link analysis with local safety checks.', detail: 'تحليل سلبي للروابط ومؤشرات أمان التطبيقات.', url: PORTAL_URL_BY_ID['foresight-link-sentinel'], icon: ScanSearch },
+  { id: 'scenario-studio', group: 'intelligence', name: 'Scenario Studio', ar: 'استوديو السيناريوهات', description: 'Scenario planning workspace and structured futures workflow.', detail: 'مساحة بناء السيناريوهات وتنظيم مسارات المستقبل.', url: PORTAL_URL_BY_ID['foresight-scenario-studio'], icon: ChartColumn },
+  { id: 'neural-4d', group: 'intelligence', name: 'Pi Neural 4D Observatory', ar: 'مرصد Pi العصبي رباعي الأبعاد', description: '4D visualization and source-scoped network telemetry views.', detail: 'تصوير رباعي الأبعاد ومشاهد قياس مرتبطة بالمصادر.', url: PORTAL_URL_BY_ID['pi-neural-4d-observatory'], icon: BrainCircuit },
+  { id: 'agent-economy', group: 'economy', name: 'PFO Agent Economy', ar: 'اقتصاد وكلاء PFO', description: 'Agent catalogue, plan economics, and marketplace workspace.', detail: 'كتالوج الوكلاء واقتصاد الخطط ومساحة السوق.', url: PORTAL_URL_BY_ID['pfo-agent-economy'], icon: Coins },
+  { id: 'cyber-defense', group: 'security', name: 'Foresight Cyber Defense', ar: 'الدفاع السيبراني', description: 'KEV context, defensive playbooks, and security guidance.', detail: 'سياق الثغرات المستغلة وخطط الدفاع والإرشادات الأمنية.', url: PORTAL_URL_BY_ID['foresight-cyber-defense'], icon: ShieldCheck },
+  { id: 'hermes-hosting', group: 'operations', name: 'Hermes Hosting', ar: 'استضافة Hermes', description: 'Hermes runtime and managed-device hosting workspace.', detail: 'مساحة تشغيل Hermes واستضافة الأجهزة المدارة.', url: PORTAL_URL_BY_ID['hermes-hosting'], icon: ServerCog },
+  { id: 'community', group: 'operations', name: 'Foresight Community', ar: 'مجتمع Foresight', description: 'Community workspace and collaboration tools.', detail: 'مساحة المجتمع وأدوات التعاون.', url: PORTAL_URL_BY_ID['foresight-community'], icon: Users },
 ];
 
 const INTERNAL_GROUPS = [
