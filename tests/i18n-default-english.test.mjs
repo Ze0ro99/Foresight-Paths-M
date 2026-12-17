@@ -16,7 +16,10 @@ test('Mainnet defaults to English without overwriting a saved language preferenc
 });
 
 test('users may explicitly select and persist each supported language', () => {
-  assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi'\]/);
+  assert.match(source, /SUPPORTED_LOCALES: readonly AppLocale\[\] = \['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'\]/);
+  assert.match(source, /es: \{ \.\.\.CORE_UI_COPY\.en/);
+  assert.match(source, /zh: \{ \.\.\.CORE_UI_COPY\.en/);
+  assert.match(source, /hi: \{ \.\.\.CORE_UI_COPY\.en/);
   assert.match(source, /export function setStoredLocale\(locale: AppLocale\)/);
   assert.match(source, /window\.localStorage\.setItem\(LOCALE_STORAGE_KEY, locale\)/);
 });
