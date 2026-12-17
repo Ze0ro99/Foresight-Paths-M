@@ -23,10 +23,7 @@ interface DecoderLabSectionProps {
   locale: AppLocale;
 }
 
-const CIPHER_TRANSLATIONS: Record<
-  AppLocale,
-  Record<string, string>
-> = withLocaleTreeFallback({
+const CIPHER_TRANSLATIONS = withLocaleTreeFallback({
   ar: {
     'الترتيبية الإنجليزية': 'الترتيبية الإنجليزية',
     'الترتيب المعكوس': 'الترتيب المعكوس',
@@ -69,9 +66,7 @@ const CIPHER_TRANSLATIONS: Record<
   },
 });
 
-const DECODER_UI: Record<
-  AppLocale,
-  {
+const DECODER_UI = withLocaleTreeFallback({
     gematriaTitle: string;
     inputSrLabel: string;
     capitalsOnly: string;
