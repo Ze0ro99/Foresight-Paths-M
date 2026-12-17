@@ -1,3 +1,5 @@
+
+import { withLocaleTreeFallback } from './locale-fallback.mjs';
 import type { AppLocale } from './types';
 
 export const STUDIO_COPY: Record<AppLocale, {
@@ -9,7 +11,7 @@ export const STUDIO_COPY: Record<AppLocale, {
   forecastFailed: string;
   analysisFailed: string;
   scenarioDisclaimer: string;
-}> = {
+}> = withLocaleTreeFallback({
   en: {
     fallbackTitle: 'Projected infrastructure event',
     fallbackSummary: 'Model-generated scenario; not independently verified.',
@@ -60,4 +62,4 @@ export const STUDIO_COPY: Record<AppLocale, {
     analysisFailed: 'Phân tích kịch bản thất bại.',
     scenarioDisclaimer: 'Dữ liệu kịch bản · chỉ giả định thủ công; không có oracle trực tiếp hoặc thao tác mạng',
   },
-};
+});
