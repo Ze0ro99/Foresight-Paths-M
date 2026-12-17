@@ -152,18 +152,15 @@ export async function POST(request: NextRequest) {
   };
 
   const requestedLocale = safeText(object(body).locale, 8).toLowerCase();
-  const locale = (['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi'].includes(requestedLocale)
+  const supportedLocales = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'] as const;
+  const locale = (supportedLocales.includes(requestedLocale as (typeof supportedLocales)[number])
     ? requestedLocale
-    : 'en') as 'en' | 'ar' | 'fr' | 'id' | 'vi' | 'es' | 'zh' | 'hi';
-  const language = {
-    en: 'English',
-    ar: 'Arabic',
-    fr: 'French',
-    id: 'Indonesian',
-    vi: 'Vietnamese',
-    es: 'Spanish',
-    zh: 'Simplified Chinese',
-    hi: 'Hindi',
+    : 'en') as (typeof supportedLocales)[number];
+  const language: Record<(typeof supportedLocales)[number], string> = {
+    en: 'English', ar: 'Arabic', fr: 'French', id: 'Indonesian', vi: 'Vietnamese',
+    es: 'Spanish', zh: 'Simplified Chinese', hi: 'Hindi', pt: 'Portuguese',
+    ru: 'Russian', de: 'German', ja: 'Japanese', ko: 'Korean', tr: 'Turkish',
+    it: 'Italian', bn: 'Bengali', fa: 'Persian', ur: 'Urdu', sw: 'Swahili', th: 'Thai',
   }[locale];
   const model = getGeminiModel();
   const systemInstruction = [
