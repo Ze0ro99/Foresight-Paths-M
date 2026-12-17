@@ -10,9 +10,21 @@ type DeepLocaleFallback<T> =
           : { [K in keyof T]: DeepLocaleFallback<T[K]> })
       : T;
 
+type EnglishCopy<T> = T extends { en: infer Copy } ? Copy : T[keyof T];
+
 /**
- * Adds an English fallback to locale dictionaries at every nested level.
- * The returned type makes each supported locale available to TypeScript.
+ * Expands a partial locale dictionary to every supported application locale.
+ * Missing locales use the English entry. Nested dictionaries receive the same
+ * fallback, so specialist panels can be localized incrementally without
+ * producing undefined labels.
+ */
+export declare function withLocaleTreeFallback<
+  T extends Partial<Record<AppLocale, unknown>>
+>(value: T): DeepLocaleFallback<T> & Record<AppLocale, DeepLocaleFallback<NonNullable<EnglishCopy<T>>>>;
+
+/**
+ * Recursively adds locale fallbacks inside non-locale dictionaries such as
+ * portal-keyed maps.
  */
 export declare function withLocaleTreeFallback<T extends Record<string, unknown>>(
   value: T,
