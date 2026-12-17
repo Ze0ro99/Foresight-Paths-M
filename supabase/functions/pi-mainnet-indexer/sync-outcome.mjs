@@ -1,4 +1,4 @@
-const SAFE_ERROR_CODE = /^[A-Z0-9_:-]{1,80}$/;
+const SAFE_ERROR_CODE = /^(?:SUPABASE_(?:REQUEST_TIMEOUT:[A-Z0-9_]+|INVALID_JSON|[1-5][0-9]{2})|HORIZON_(?:REQUEST_TIMEOUT:[A-Z0-9_]+|HTTP_[1-5][0-9]{2}|INVALID_RESPONSE|INVALID_RECORD|URL_REJECTED)|INDEXER_FAILURE)$/;
 
 function safeErrorCode(reason) {
   const candidate = reason instanceof Error ? reason.message : "";
