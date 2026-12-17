@@ -112,6 +112,7 @@ interface MapLibrePopupLike {
 
 interface MapLibreMapLike {
   setProjection?(projection: { type: 'mercator' | 'globe' }): MapLibreMapLike;
+  setStyle(style: string | Record<string, unknown>): MapLibreMapLike;
   addControl(control: unknown, position?: string): void;
   addSource(id: string, source: Record<string, unknown>): void;
   addLayer(layer: Record<string, unknown>, beforeId?: string): void;
@@ -225,6 +226,8 @@ const PROJECTION_COPY: Record<AppLocale, {
   },
 });
 
+const FALLBACK_VECTOR_STYLE_URL = 'https://demotiles.maplibre.org/style.json';
+
 function emptyPointCollection(): FeatureCollection<PointFeature> {
   return { type: 'FeatureCollection', features: [] };
 }
@@ -287,6 +290,11 @@ function ensureMapLibreCss() {
   link.rel = 'stylesheet';
   link.href = 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css';
   link.dataset.maplibreCss = 'true';
+  link.addEventListener('error', () => {
+    if (link.dataset.maplibreCssFallback === 'true') return;
+    link.dataset.maplibreCssFallback = 'true';
+    link.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css';
+  }, { once: true });
   document.head.appendChild(link);
 }
 
@@ -561,6 +569,7 @@ export default function MapLibreCanvas({
     let disposed = false;
     let map: MapLibreMapLike | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let styleFallbackTimeout: number | null = null;
     const handleMapResize = () => {
       if (!disposed && map && containerRef.current?.isConnected) map.resize();
     };
@@ -588,6 +597,17 @@ export default function MapLibreCanvas({
           attributionControl: { compact: true },
         });
         mapRef.current = map;
+        styleFallbackTimeout = window.setTimeout(() => {
+          if (disposed || hasLoadedRef.current || !map) return;
+          // A slow or unavailable OpenFreeMap style should not leave the
+          // vector map blank; use MapLibre's public demo vector style instead.
+          setTileWarning(true);
+          try {
+            map.setStyle(FALLBACK_VECTOR_STYLE_URL);
+          } catch {
+            // The existing startup watchdog still selects the classic map.
+          }
+        }, 8_000);
         if (typeof ResizeObserver !== 'undefined') {
           resizeObserver = new ResizeObserver(handleMapResize);
           resizeObserver.observe(containerRef.current);
@@ -607,6 +627,10 @@ export default function MapLibreCanvas({
         map.on('style.load', () => {
           if (disposed || !map || hasLoadedRef.current) return;
           hasLoadedRef.current = true;
+          if (styleFallbackTimeout !== null) {
+            window.clearTimeout(styleFallbackTimeout);
+            styleFallbackTimeout = null;
+          }
           try {
             // style.load means the vector style and its style resources have
           // initialized. It does not require every visible raster/vector tile
@@ -940,6 +964,7 @@ export default function MapLibreCanvas({
     return () => {
       disposed = true;
       if (startupTimeout !== null) window.clearTimeout(startupTimeout);
+      if (styleFallbackTimeout !== null) window.clearTimeout(styleFallbackTimeout);
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleMapResize);
       document.removeEventListener('fullscreenchange', handleMapResize);
