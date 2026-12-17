@@ -21,6 +21,7 @@ import {
   ScanSearch,
   ShieldCheck,
   Wallet,
+  UserRound,
   Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -81,6 +82,14 @@ const GROUPS: GatewayGroup[] = [
       { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: FileCode2, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
       { id: 'wallet', href: '/portals/wallet', icon: Wallet, label: { en: 'Foresight wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' } },
       { id: 'referral-rewards', href: '/portals/referral-rewards', icon: Gift, label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' } },
+    ],
+  },
+  {
+    id: 'account',
+    icon: UserRound,
+    label: { en: 'Account', ar: 'الحساب', fr: 'Compte', id: 'Akun', vi: 'Tài khoản' },
+    items: [
+      { id: 'profile', href: '/portals/profile', icon: UserRound, label: { en: 'Pi profile', ar: 'الملف الشخصي', fr: 'Profil Pi', id: 'Profil Pi', vi: 'Hồ sơ Pi' } },
     ],
   },
 ];
