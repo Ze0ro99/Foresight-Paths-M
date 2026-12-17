@@ -17,6 +17,7 @@ import {
   QKEY_I18N,
 } from '@/lib/i18n-data';
 import { AppLocale } from '@/lib/types';
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 interface DecoderLabSectionProps {
   locale: AppLocale;
@@ -25,7 +26,7 @@ interface DecoderLabSectionProps {
 const CIPHER_TRANSLATIONS: Record<
   AppLocale,
   Record<string, string>
-> = {
+> = withLocaleTreeFallback({
   ar: {
     'الترتيبية الإنجليزية': 'الترتيبية الإنجليزية',
     'الترتيب المعكوس': 'الترتيب المعكوس',
@@ -66,7 +67,7 @@ const CIPHER_TRANSLATIONS: Record<
     'السومرية (×6)': 'Sumer (×6)',
     'الجدول اللاتيني الموسع': 'Bảng Latin Mở Rộng',
   },
-};
+});
 
 const DECODER_UI: Record<
   AppLocale,
@@ -118,7 +119,7 @@ const DECODER_UI: Record<
     mythLabel: string;
     realityLabel: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     gematriaTitle: 'مختبر الجيماتريا الستي وحساب الصُدف الإحصائية (Q-Decoders × Pi)',
     inputSrLabel: 'النص الإنجليزي للتحليل',
@@ -379,7 +380,7 @@ const DECODER_UI: Record<
     mythLabel: 'Tuyên Bố Âm Mưu: ',
     realityLabel: 'Thực Tế Kỹ Thuật & Pháp Lý: ',
   },
-};
+});
 
 export default function DecoderLabSection({ locale }: DecoderLabSectionProps) {
   const ui = DECODER_UI[locale];
