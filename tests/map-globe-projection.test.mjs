@@ -13,6 +13,7 @@ test('projection control is accessible, localized and available only after the m
   assert.match(map, /aria-pressed=\{projectionMode === 'globe'\}/);
   assert.match(map, /aria-label=\{projectionMode === 'globe' \? projectionCopy\.flatAriaLabel : projectionCopy\.globeAriaLabel\}/);
   assert.match(map, /PROJECTION_COPY: Record<AppLocale/);
+  assert.match(map, /withLocaleTreeFallback/);
   for (const locale of ['ar', 'en', 'fr', 'id', 'vi']) {
     assert.match(map, new RegExp('^\\s*' + locale + ': \\{', 'm'));
   }
