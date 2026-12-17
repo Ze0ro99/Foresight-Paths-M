@@ -119,7 +119,7 @@ const DECODER_UI: Record<
     mythLabel: string;
     realityLabel: string;
   }
-> = {
+> = withLocaleTreeFallback({
   ar: {
     gematriaTitle: 'مختبر الجيماتريا الستي وحساب الصُدف الإحصائية (Q-Decoders × Pi)',
     inputSrLabel: 'النص الإنجليزي للتحليل',
