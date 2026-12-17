@@ -68,3 +68,16 @@ test("does not expose arbitrary exception text as a ledger error code", async ()
   assert.equal(result.ledgerSyncStatus, "degraded");
   assert.equal(result.ledgerSyncErrorCode, "INDEXER_FAILURE");
 });
+
+test("does not expose uppercase secret-shaped text as a safe error code", async () => {
+  const result = await runIndexerSync({
+    transactions: async () => ({ recordsStored: 1 }),
+    operations: async () => ({ recordsStored: 1 }),
+    ledgers: async () => {
+      throw new Error("SUPABASE_SECRET_TOKEN_DO_NOT_LOG");
+    },
+  });
+
+  assert.equal(result.ledgerSyncStatus, "degraded");
+  assert.equal(result.ledgerSyncErrorCode, "INDEXER_FAILURE");
+});
