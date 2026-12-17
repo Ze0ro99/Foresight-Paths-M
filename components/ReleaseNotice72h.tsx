@@ -18,7 +18,7 @@ const COPY: Record<AppLocale, {
   command: string; marketplace: string; openWallet: string; dismiss: string;
 }> = withLocaleTreeFallback({
   ar: {
-    title: 'إطلاق تحديث Foresight Paths 2.0.36',
+    title: 'إطلاق تحديث Foresight Paths 2.0.37',
     duration: 'إعلان لمدة 72 ساعة',
     intro: 'يستخدم دليل البوابات الآن النطاقات الرسمية الثابتة لمشاريع Vercel التسعة. تبقى محفظة PFO داخل جلسة Pi الرئيسية، وتفتح البوابات المتخصصة الأخرى في تبويبات مستقلة. لا يغيّر هذا التحديث أي سجل دفع أو استحقاق. كما يستخدم تحديث الأخبار طلب GDELT واحدًا ثم ينتقل إلى خلاصات ناشرين متعددة عند تعذر المصدر.',
     notice: 'تنويه الاشتراك: لا يضيف هذا الإعلان أيامًا إلى Premium ولا يغيّر سجل الدفع. ستظهر أي تسوية معتمدة في تاريخ الانتهاء بعد تنفيذها.',
@@ -30,7 +30,7 @@ const COPY: Record<AppLocale, {
     command: 'مركز القيادة', marketplace: 'سوق الوكلاء', openWallet: 'المحفظة', dismiss: 'إغلاق الإعلان',
   },
   en: {
-    title: 'Foresight Paths 2.0.36 is live',
+    title: 'Foresight Paths 2.0.37 is live',
     duration: '72-hour announcement',
     intro: 'The portal directory resolves all nine specialist apps through their canonical Vercel project domains. PFO Wallet stays inside the main Pi session; other portals open separately. News refresh now uses one GDELT DOC request per cycle and falls back to independent publisher RSS feeds when GDELT is slow or unavailable. The map retains its source-health indicators, auxiliary EMSC seismic feed and 6-hour, 24-hour and 7-day analytics; community and chat features remain planned.',
     notice: 'Subscription notice: this announcement does not add Premium days or change payment history. Any approved adjustment will appear in the expiry date after it is applied.',
@@ -42,7 +42,7 @@ const COPY: Record<AppLocale, {
     command: 'Command Center', marketplace: 'Agent Marketplace', openWallet: 'Wallet', dismiss: 'Dismiss announcement',
   },
   fr: {
-    title: 'Foresight Paths 2.0.36 est disponible',
+    title: 'Foresight Paths 2.0.37 est disponible',
     duration: 'Annonce pendant 72 heures',
     intro: 'Le répertoire des portails utilise les domaines Vercel canoniques des neuf projets. Le portefeuille PFO reste dans la session Pi principale et les autres portails s’ouvrent séparément. L’actualisation des actualités utilise une seule requête GDELT par cycle, puis les flux RSS de plusieurs éditeurs en secours.',
     notice: 'Information sur l’abonnement : cet avis n’ajoute aucun jour à Premium et ne modifie pas l’historique de paiement. Tout ajustement approuvé apparaîtra dans la date d’expiration après son application.',
@@ -54,7 +54,7 @@ const COPY: Record<AppLocale, {
     command: 'Centre de commande', marketplace: 'Marché des agents', openWallet: 'Portefeuille', dismiss: 'Fermer l’annonce',
   },
   id: {
-    title: 'Foresight Paths 2.0.36 telah tersedia',
+    title: 'Foresight Paths 2.0.37 telah tersedia',
     duration: 'Pengumuman 72 jam',
     intro: 'Direktori portal menggunakan domain Vercel kanonis untuk sembilan proyek. PFO Wallet tetap berada dalam sesi Pi utama, sedangkan portal spesialis lainnya dibuka secara terpisah. Pembaruan berita memakai satu permintaan GDELT per siklus dan RSS dari beberapa penerbit sebagai fallback.',
     notice: 'Informasi langganan: pengumuman ini tidak menambahkan hari Premium atau mengubah riwayat pembayaran. Penyesuaian yang disetujui akan terlihat pada tanggal kedaluwarsa setelah diterapkan.',
@@ -66,7 +66,7 @@ const COPY: Record<AppLocale, {
     command: 'Pusat Komando', marketplace: 'Pasar Agen', openWallet: 'Dompet', dismiss: 'Tutup pengumuman',
   },
   vi: {
-    title: 'Foresight Paths 2.0.36 đã ra mắt',
+    title: 'Foresight Paths 2.0.37 đã ra mắt',
     duration: 'Thông báo trong 72 giờ',
     intro: 'Danh mục cổng sử dụng tên miền Vercel chuẩn cho cả chín dự án. Ví PFO vẫn nằm trong phiên Pi chính; các cổng chuyên biệt khác mở riêng trong tab mới. Cập nhật tin tức dùng một yêu cầu GDELT mỗi chu kỳ và chuyển sang RSS từ nhiều nhà xuất bản khi nguồn chậm hoặc không khả dụng.',
     notice: 'Thông tin đăng ký: thông báo này không cộng thêm ngày Premium và không thay đổi lịch sử thanh toán. Mọi điều chỉnh đã được phê duyệt sẽ hiển thị trong ngày hết hạn sau khi áp dụng.',
