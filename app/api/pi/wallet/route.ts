@@ -89,6 +89,8 @@ async function readPiFinancialJournalReceipts(
       const amountPi = amountStroops ? stroopsToPi(amountStroops) : null;
       const sourceKind = receipt.sourceKind === 'premium_subscription' || receipt.sourceKind === 'link_inspection'
         ? receipt.sourceKind : null;
+      const sourceReference = receipt.sourceReference === 'monthly-30d' || receipt.sourceReference === 'link-inspection'
+        ? receipt.sourceReference : null;
       const entries = Array.isArray(receipt.entries) ? receipt.entries.flatMap((item) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
         const entry = item as Record<string, unknown>;
@@ -109,6 +111,7 @@ async function readPiFinancialJournalReceipts(
         || !/^[A-Za-z0-9_-]{8,160}$/.test(receipt.paymentId)
         || receipt.network !== 'Pi Network'
         || !sourceKind
+        || sourceReference !== (sourceKind === 'premium_subscription' ? 'monthly-30d' : 'link-inspection')
         || !amountPi
         || typeof receipt.txid !== 'string'
         || !/^[A-Za-z0-9a-fA-F]{32,160}$/.test(receipt.txid)
@@ -130,8 +133,7 @@ async function readPiFinancialJournalReceipts(
         paymentId: receipt.paymentId,
         network: 'Pi Network',
         sourceKind,
-        sourceReference: receipt.sourceReference === 'monthly-30d' || receipt.sourceReference === 'link-inspection'
-          ? receipt.sourceReference : '',
+        sourceReference,
         amountStroops,
         amountPi,
         txid: receipt.txid,
