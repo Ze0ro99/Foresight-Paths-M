@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Plus, Globe2, Languages, CircleHelp, Crown } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Globe2, Languages, CircleHelp, Crown, UserRound } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { LOCALE_OPTIONS, UI_COPY } from '@/lib/i18n';
 import DataExportMenu from './DataExportMenu';
@@ -29,7 +30,7 @@ export default function TopNav({
   const copy = UI_COPY[locale];
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-[#2B2856] bg-[#0B0B14]/95 backdrop-blur-md">
+    <header className="main-top-nav sticky top-0 z-30 h-14 border-b border-[#2B2856] bg-[#0B0B14]/95 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <button
           type="button"
@@ -41,6 +42,14 @@ export default function TopNav({
         </button>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-2.5">
+          <Link
+            href="/portals/profile"
+            aria-label={locale === 'ar' ? 'فتح الملف الشخصي' : 'Open Pi profile'}
+            title={locale === 'ar' ? 'الملف الشخصي' : 'Pi profile'}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
+          >
+            <UserRound className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <PiAppStudioSignIn locale={locale} compact />
 
           <div className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[#312E81] bg-[#0C0D16] px-1.5 py-1 transition-colors hover:border-[#9333EA]">
