@@ -24,7 +24,7 @@ Both feature flags remain explicitly \`false\` in Mainnet and Testnet Preview co
 - Redacts common bearer/API credentials, Stellar secret-seed patterns, private-key hex strings, emails and UUID-like identifiers.
 - Model output limit: 560 tokens and 8,000 characters. One generation request with one fallback attempt only for retryable provider errors; no search grounding or model tools.
 - Provider abort after 9 seconds is a client-side cancellation; it does not prove Google stopped processing or avoid usage if the request was already received.
-- In-memory per-user cap: 3 requests/minute and 10/day per runtime isolate. This is best-effort and is **not a globally atomic or durable limit** across Cloudflare isolates. Add a shared Cloudflare rate-limit service and load test it before enabling for public users.
+- In-memory per-user cap: 3 requests/minute and 10/day per runtime isolate. This is best-effort and is **not a globally atomic or durable limit** across Cloudflare isolates. A third, separately checked shared-limiter feature flag prevents the model from being called while this process-local guard is the only limit. Provision a shared Cloudflare rate-limit service, set its readiness only after load testing, and load test it before enabling for public users.
 - No raw prompt/response logging or server persistence. Browser conversation state is local to the page.
 - Local deterministic response is returned when AI flags are off, the provider is unavailable, the quota is exhausted or the request fails.
 
