@@ -94,6 +94,52 @@ create table if not exists public.community_moderation_events (
 -- The previous Dev prototype used UUID references to auth.users. Pi UIDs are
 -- stable opaque text subjects, so remove those FK dependencies and convert the
 -- five actor/owner columns without changing the room/message UUID relationships.
+-- Drop every prototype policy and the policy-backed helpers before changing
+-- the identity-column types. This avoids PostgreSQL dependency errors while
+-- keeping the whole migration transactional.
+do $drop_community_policies$
+declare
+  v_policy record;
+begin
+  for v_policy in
+    select schemaname, tablename, policyname
+    from pg_catalog.pg_policies
+    where (
+      schemaname = 'public'
+      and tablename in (
+        'community_rooms',
+        'community_room_members',
+        'community_messages',
+        'community_reports',
+        'community_moderation_events'
+      )
+    ) or (
+      schemaname = 'realtime'
+      and tablename = 'messages'
+      and policyname like 'community_%'
+    )
+  loop
+    execute pg_catalog.format(
+      'drop policy if exists %I on %I.%I',
+      v_policy.policyname,
+      v_policy.schemaname,
+      v_policy.tablename
+    );
+  end loop;
+end
+$drop_community_policies$;
+
+drop function if exists public.community_is_room_member(uuid);
+drop function if exists public.community_can_read_room(uuid);
+drop function if exists public.community_can_post(uuid);
+drop function if exists public.community_is_moderator();
+drop function if exists public.community_moderate_message(uuid, text, text);
+drop function if exists private.community_is_room_member(uuid);
+drop function if exists private.community_can_read_room(uuid);
+drop function if exists private.community_can_post(uuid);
+drop function if exists private.community_is_moderator();
+drop function if exists private.community_moderate_message_core(uuid, text, text);
+
 alter table public.community_rooms
   drop constraint if exists community_rooms_created_by_fkey;
 alter table public.community_room_members
