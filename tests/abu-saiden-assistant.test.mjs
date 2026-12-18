@@ -61,6 +61,7 @@ test('4D context only exposes aggregate, allowlisted Mainnet metadata', () => {
     enabledSourceCount: 7,
   });
   assert.equal(JSON.stringify(safe).includes('private'), false);
+  assert.equal(sanitizeAbuSaiden4DSnapshot({ status: 'partial', network: 'Pi Testnet' }).network, 'Pi Testnet');
 });
 
 test('prompt treats user input as untrusted and prohibits all tools and execution', () => {
