@@ -11,6 +11,14 @@ const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuil
 const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const previewWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-preview.yml', import.meta.url), 'utf8');
 
+test('main Cloudflare Worker exposes the Workers AI binding without enabling its provider gate', () => {
+  assert.deepEqual(mainWorker.ai, { binding: 'AI' });
+  assert.deepEqual(backupWorker.ai, { binding: 'AI' });
+  assert.equal(mainWorker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
+  assert.equal(backupWorker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
+});
+
 test('main Cloudflare Worker has the expected identity and Preview configuration', () => {
   assert.equal(mainWorker.name, 'foresight-paths-m');
   assert.equal(mainWorker.main, 'cloudflare-worker.ts');
@@ -46,6 +54,7 @@ test('the existing Mainnet backup Worker configuration remains isolated and unch
 test('Abu Saiden model activation gates are explicitly disabled on primary, backup, and Preview Workers', () => {
   const gateNames = [
     'ABU_SAIDEN_AI_ENABLED',
+    'ABU_SAIDEN_WORKERS_AI_ENABLED',
     'GEMINI_FREE_TIER_CONFIRMED',
     'ABU_SAIDEN_SHARED_LIMITER_READY',
   ];
