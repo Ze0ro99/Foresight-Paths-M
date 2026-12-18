@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const limiterConfig = readJson('../wrangler.abu-saiden-limiter.jsonc');
+const primaryConfig = readJson('../wrangler.jsonc');
+const backupConfig = readJson('../wrangler.mainnet-backup.jsonc');
+const limiterWorker = readFileSync(new URL('../workers/abu-saiden-limiter.ts', import.meta.url), 'utf8');
+const provisionWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-abu-saiden-limiter-provision.yml', import.meta.url), 'utf8');
+
+test('limiter Worker has no public workers.dev or version-preview endpoint', () => {
+  assert.equal(limiterConfig.name, 'foresight-abu-saiden-limiter');
+  assert.equal(limiterConfig.main, 'workers/abu-saiden-limiter.ts');
+  assert.equal(limiterConfig.workers_dev, false);
+  assert.equal(limiterConfig.preview_urls, false);
+  assert.equal(limiterConfig.observability.enabled, false);
+});
+
+test('limiter Worker exports only the default entrypoint and two isolated SQLite classes', () => {
+  assert.deepEqual(Object.keys(limiterConfig.exports).sort(), [
+    'AbuSaidenMainnetRateLimiter',
+    'AbuSaidenTestnetRateLimiter',
+    'default',
+  ]);
+  assert.equal(limiterConfig.exports.default.type, 'worker');
+  assert.equal(limiterConfig.exports.AbuSaidenMainnetRateLimiter.type, 'durable-object');
+  assert.equal(limiterConfig.exports.AbuSaidenMainnetRateLimiter.storage, 'sqlite');
+  assert.equal(limiterConfig.exports.AbuSaidenTestnetRateLimiter.type, 'durable-object');
+  assert.equal(limiterConfig.exports.AbuSaidenTestnetRateLimiter.storage, 'sqlite');
+  assert.equal('migrations' in limiterConfig, false, 'declarative exports and legacy migrations must not be mixed');
+});
+
+test('Mainnet and Testnet application Workers remain unbound until the limiter is provisioned and integration-tested', () => {
+  assert.equal(primaryConfig.durable_objects, undefined);
+  assert.equal(backupConfig.durable_objects, undefined);
+  for (const name of [
+    'ABU_SAIDEN_AI_ENABLED',
+    'GEMINI_FREE_TIER_CONFIRMED',
+    'ABU_SAIDEN_SHARED_LIMITER_READY',
+  ]) {
+    assert.equal(primaryConfig.vars[name], 'false');
+    assert.equal(primaryConfig.previews.vars[name], 'false');
+    assert.equal(backupConfig.vars[name], 'false');
+  }
+});
+
+test('Durable Object quota methods keep only counters and have no identity or prompt storage', () => {
+  assert.match(limiterWorker, /CREATE TABLE IF NOT EXISTS abu_saiden_quota/);
+  assert.match(limiterWorker, /minute_window INTEGER NOT NULL/);
+  assert.match(limiterWorker, /minute_count INTEGER NOT NULL/);
+  assert.match(limiterWorker, /day_window INTEGER NOT NULL/);
+  assert.match(limiterWorker, /day_count INTEGER NOT NULL/);
+  assert.match(limiterWorker, /updated_at_ms INTEGER NOT NULL/);
+  assert.doesNotMatch(limiterWorker, /INSERT INTO[^;]*(uid|username|wallet|prompt|question|response)/i);
+  assert.match(limiterWorker, /export class AbuSaidenMainnetRateLimiter/);
+  assert.match(limiterWorker, /export class AbuSaidenTestnetRateLimiter/);
+  assert.match(limiterWorker, /status: 404/);
+  const consumeStart = limiterWorker.indexOf('  consume(): ConsumeResult {');
+  const healthStart = limiterWorker.indexOf('  health():', consumeStart);
+  assert.ok(consumeStart >= 0 && healthStart > consumeStart);
+  assert.doesNotMatch(limiterWorker.slice(consumeStart, healthStart), /\bawait\b/);
+});
+
+test('namespace provisioning is manual, Free-plan-confirmed and main-branch-only', () => {
+  assert.match(provisionWorkflow, /workflow_dispatch:/);
+  assert.match(provisionWorkflow, /confirm_free_tier:/);
+  assert.match(provisionWorkflow, /type: boolean/);
+  assert.match(provisionWorkflow, /default: false/);
+  assert.match(provisionWorkflow, /github\.ref == 'refs\/heads\/main' && inputs\.confirm_free_tier == true/);
+  assert.match(provisionWorkflow, /wrangler deploy --config wrangler\.abu-saiden-limiter\.jsonc --dry-run/);
+  assert.match(provisionWorkflow, /wrangler deploy --config wrangler\.abu-saiden-limiter\.jsonc/);
+  assert.doesNotMatch(provisionWorkflow, /wrangler (?:dev|publish)\b/);
+});
