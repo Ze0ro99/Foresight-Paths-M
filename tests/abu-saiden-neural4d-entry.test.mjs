@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('Neural 4D exposes a direct Abu Saiden entry that requests current observatory context', async () => {
+  const engine = await read('../components/observatory/Neural4DEngine.tsx');
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  const route = await read('../app/api/abu-saiden/route.ts');
+  assert.ok(engine.includes('href="/guide?from=neural4d"'));
+  assert.ok(engine.includes('Ask Abu Saiden'));
+  assert.ok(guide.includes("get('from')"));
+  assert.ok(guide.includes("source !== 'neural4d'"));
+  assert.ok(guide.includes('حلّل حالة مرصد 4D الحالية'));
+  assert.ok(route.includes('loadFourDSnapshot(network, cloudflareEnv)'));
+});
+
+test('4D handoff carries no telemetry, Pi UID, wallet, payment or bearer credential in the URL', async () => {
+  const engine = await read('../components/observatory/Neural4DEngine.tsx');
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  assert.ok(engine.includes('href="/guide?from=neural4d"'));
+  assert.doesNotMatch(engine, /href=\{[^}]+(?:telemetry|uid|wallet|token|receipt|payment)/i);
+  assert.doesNotMatch(guide, /localStorage|sessionStorage|accessToken/);
+  assert.ok(guide.includes("body: JSON.stringify({ question: text })"));
+});
+
+test('the assistant remains truthfully local when model gates are closed', async () => {
+  const route = await read('../app/api/abu-saiden/route.ts');
+  assert.ok(route.includes("mode: 'local_fallback'"));
+  assert.ok(route.includes("reason: !enabled ? 'assistant_disabled'"));
+  assert.ok(route.includes("reason: !freeTierConfirmed ? 'free_tier_not_confirmed'"));
+  assert.ok(route.includes("reason: !sharedLimiterReady ? 'shared_limiter_not_ready'"));
+});
