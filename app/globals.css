@@ -178,3 +178,32 @@ html[data-theme='light'] .fp-maplibre-fullscreen-root,
 html[data-theme='light'] .fp-maplibre-fullscreen-root * {
   color-scheme: dark;
 }
+
+
+html[data-theme='light'] .settings-panel > section > div {
+  background: #ffffff !important;
+  border-color: #d4deea !important;
+  color: #1a2a40 !important;
+}
+html[data-theme='light'] .settings-panel h2,
+html[data-theme='light'] .settings-panel h3,
+html[data-theme='light'] .settings-panel label,
+html[data-theme='light'] .settings-panel [class~="text-white"],
+html[data-theme='light'] .settings-panel [class~="text-slate-100"] {
+  color: #172b45 !important;
+}
+html[data-theme='light'] .settings-panel [class~="text-slate-300"],
+html[data-theme='light'] .settings-panel [class~="text-slate-400"],
+html[data-theme='light'] .settings-panel [class~="text-slate-500"] {
+  color: #53657c !important;
+}
+html[data-theme='light'] .settings-panel select {
+  background: #f7f9fc !important;
+  color: #172b45 !important;
+  border-color: #cbd7e5 !important;
+  color-scheme: light;
+}
+html[data-theme='light'] .settings-panel > div.rounded-xl {
+  background: #f7f9fc !important;
+  border-color: #d4deea !important;
+}
