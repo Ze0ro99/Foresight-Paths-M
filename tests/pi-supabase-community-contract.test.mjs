@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const migration = await readFile(new URL('supabase/migrations/20261218120000_pi_community_identity_core.sql', root), 'utf8');
-const performanceMigration = await readFile(new URL('supabase/migrations/20261218121000_pi_community_rls_initplan.sql', root), 'utf8');
+const migration = await readFile(new URL('supabase/migrations/20261218102831_pi_community_identity_core.sql', root), 'utf8');
+const performanceMigration = await readFile(new URL('supabase/migrations/20261218103205_pi_community_rls_initplan.sql', root), 'utf8');
+const jwtCacheMigration = await readFile(new URL('supabase/migrations/20261218103529_pi_community_rls_auth_jwt_cache.sql', root), 'utf8');
 const tokenRoute = await readFile(new URL('app/api/auth/supabase-token/route.ts', root), 'utf8');
 const issuerRoute = await readFile(new URL('app/.well-known/openid-configuration/route.ts', root), 'utf8');
 const jwksRoute = await readFile(new URL('app/.well-known/jwks.json/route.ts', root), 'utf8');
@@ -20,8 +21,8 @@ test('community identity subjects use Pi UID text, not auth.users UUIDs or auth.
   assert.match(migration, /reporter_id text not null/);
   assert.match(migration, /actor_id text not null/);
   assert.match(migration, /auth\\.jwt\\(\\) ->> 'sub'/);
-  const executableMigration = migration.split('\\n').filter((line) => !line.trimStart().startsWith('--')).join('\\n');
-  assert.doesNotMatch(executableMigration, /auth\\.uid\\(\\)/);
+  const executableMigration = migration.replace(/^--.*$/gm, '');
+  assert.equal(executableMigration.includes('auth.uid()'), false);
   assert.doesNotMatch(migration, /references auth\\.users/);
 });
 
@@ -49,8 +50,8 @@ test('moderation events are append-only and private report details stay owner/mo
 });
 
 test('follow-up RLS policies wrap auth JWT lookups in a statement-level SELECT', () => {
-  assert.match(performanceMigration, /\\(\\(select auth\\.jwt\\(\\)\\) ->> 'sub'\\)/);
-  assert.match(performanceMigration, /community_trusted_issuers_deny_api_roles/);
+  assert.equal(jwtCacheMigration.includes('(select auth.jwt()) ->> \'sub\''), true);
+  assert.equal(performanceMigration.includes('community_trusted_issuers_deny_api_roles'), true);
 });
 
 test('Pi Supabase token endpoint uses only the existing verified Pi session and is not cacheable', () => {
@@ -85,7 +86,7 @@ test('Community broadcasts message IDs only and re-reads the canonical row under
 });
 
 test('Community portal is available from localized navigation and no voice recording is implied', () => {
-  assert.match(nav, /href: '\\/portals\\/community'/);
+  assert.equal(nav.includes("href: '/portals/community'"), true);
   assert.match(nav, /مجتمع Foresight/);
   assert.match(portal, /translation_consent: false/);
   assert.doesNotMatch(portal, /getUserMedia|MediaRecorder|voiceRecording|audioRecording/i);
