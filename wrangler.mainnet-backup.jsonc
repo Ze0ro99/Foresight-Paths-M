@@ -56,5 +56,14 @@
       "SUPABASE_SECRET_KEY",
       "GEMINI_API_KEY"
     ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ABU_SAIDEN_RATE_LIMITER",
+        "class_name": "AbuSaidenMainnetRateLimiter",
+        "script_name": "foresight-abu-saiden-limiter"
+      }
+    ]
   }
 }
