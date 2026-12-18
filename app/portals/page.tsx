@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import GatewayNavigation from '@/components/GatewayNavigation';
 import {
   Activity,
   ArrowLeft,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   Store,
   Users,
+  UserRound,
   Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -110,11 +112,15 @@ export default function PortalDirectoryPage() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             العودة إلى المرصد
           </Link>
+          <Link href="/portals/profile" aria-label="فتح الملف الشخصي" title="الملف الشخصي" className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-slate-200 hover:border-cyan-200/40">
+            <UserRound className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <PiAppStudioSignIn locale="ar" compact />
+          <GatewayNavigation locale="ar" />
         </div>
       </header>
 
-      <section className="mx-auto max-w-[1600px] px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+      <section className="gateway-content-offset mx-auto max-w-[1600px] px-4 pb-24 pt-7 sm:px-6 sm:pt-10">
         <div className="mb-8 overflow-hidden rounded-3xl border border-cyan-300/15 bg-gradient-to-br from-cyan-300/[0.09] via-white/[0.025] to-violet-300/[0.07] p-5 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="max-w-4xl">
