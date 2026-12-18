@@ -63,7 +63,7 @@
       "id": "pi-neural-4d-observatory",
       "repository": "Ze0ro99/Pi-neural-4d-observatory",
       "branch": "main",
-      "deploymentUrl": "https://foresight-paths-observatory.vercel.app"
+      "deploymentUrl": "https://pi-neural-4d-observatory-portal.vercel.app"
     },
     {
       "id": "pfo-agent-economy",
