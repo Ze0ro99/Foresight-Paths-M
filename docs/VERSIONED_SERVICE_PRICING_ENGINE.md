@@ -15,7 +15,7 @@ The engine is not a live exchange-rate oracle, an investment/pricing prediction 
 | Product / capability | Current documented amount | Status | Boundary |
 |---|---:|---|---|
 | Premium Mainnet access | 1,000 stroops = 0.0001 Pi / 30 days | Existing product | Manual renewal; preserve the current product key, receipts, entitlement policy and amount. This specification does not edit it. |
-| Link Sentinel public URL inspection | 300 stroops = 0.00003 Pi / completed use | Draft PR #306 only | Atomic 45-second usage-credit reservation is staged; feature flags remain false. Real Pi Browser Testnet wallet acceptance/read-back is pending. Not an active Mainnet tariff. |
+| Link Sentinel public URL inspection | 500 stroops = 0.00005 Pi / completed use | Draft PR #306 only | Atomic 45-second usage-credit reservation is staged; feature flags remain false. Real Pi Browser Testnet wallet acceptance/read-back is pending. Not an active Mainnet tariff. |
 | Community text translation | 10 stroops = 0.000001 Pi / selected day | Proposed in cross-repository contract | Not enabled; validate Pi Testnet acceptance, UX, entitlement and moderation before release. |
 | Voice-room live translation | No approved amount | Design proposal | No charge until actual media/model capacity, consent, language support and operating cost are measured and a tariff is approved. |
 | Agent and contract marketplace | No active settlement price | Draft catalogue/economics | Quotes may show estimated resource units; seller pricing, platform share and settlement remain disabled until separate approval. |
@@ -88,8 +88,8 @@ A quote response is advisory and does not create a payment:
   "policy_version": "1.0.0-draft",
   "status": "estimated",
   "network": "Pi Network",
-  "amount_stroops": 300,
-  "amount_pi": "0.00003",
+  "amount_stroops": 500,
+  "amount_pi": "0.00005",
   "billing_unit": "completed_use",
   "usage": {
     "cpu_ms": null,
@@ -142,3 +142,23 @@ A price becomes payable only when all applicable gates pass:
 - **E — Owner-approved release:** enable one tariff at a time, maintain a rollback path and publish clear feature readiness.
 
 This document is an engineering proposal. It is not a tariff approval, a promise that every listed service exists, or permission to activate any payment flow.
+
+
+## 11. Adaptive fee and Pi settlement boundary
+
+The advisory `POST /api/payments/quote` endpoint computes in integer stroops:
+
+```text
+value_fee_stroops = ceil(base_amount_stroops * 10 / 10,000)  # 0.1%
+effort_fee_stroops = effort_units * 5                       # 0.0000005 Pi
+adaptive_fee_stroops = max(1, value_fee_stroops + effort_fee_stroops)
+total_quote_stroops = base_amount_stroops + adaptive_fee_stroops
+```
+
+Effort units are currently an untrusted, bounded client estimate and cannot be billed. The response marks `quoteOnly`, `payable=false`, `chargeable=false` and `quoteSignature=null`; a measured server-side usage source, approved tariff, quote-signing key, expiry verification and Testnet acceptance are required before a payable flow can exist.
+
+Pi U2A payments are individual Pioneer-authorized payments. The SDK accepts an amount, memo and metadata; it does not let the app set or override the Pi protocol/network fee. The adaptive amount above is an application-service fee, separate from the live network fee.
+
+The proposed `AUTO_BATCH_ONCHAIN` route cannot batch multiple individual U2A payments into one blockchain transaction. A future safer option is a pack of non-transferable in-app utility credits bought with one explicit U2A payment and consumed off-chain through an owner-scoped, idempotent ledger. These credits are not a Pioneer Pi wallet balance and do not authorize A2U withdrawals or an automatic settlement worker.
+
+This work does not create a wallet, debit Pioneer balances, execute payments, grant entitlements or enable A2U, transfers, x402 or signing.
