@@ -8,6 +8,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "exports": {
+    "default": {
+      "type": "worker"
+    },
     "AbuSaidenMainnetRateLimiter": {
       "type": "durable-object",
       "storage": "sqlite"
