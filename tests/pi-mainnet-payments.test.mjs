@@ -38,6 +38,19 @@ test('0.0001 Pi is exactly 1,000 stroops for the 30-day Premium plan', () => {
   assert.equal(PI_MONTHLY_PASS.amountStroops, 1000n);
 });
 
+test('converts Pi API decimal amounts to stroops with BigInt and no float multiplication', () => {
+  assert.equal(amountToStroops('0.0000001'), 1n);
+  assert.equal(amountToStroops(1e-7), 1n);
+  assert.equal(amountToStroops('1e-7'), 1n);
+  assert.equal(amountToStroops('0.0000100'), 100n);
+  assert.equal(amountToStroops('1.0000001'), 10000001n);
+  assert.equal(amountToStroops(1e-8), null);
+  assert.equal(amountToStroops('0.00000010'), null);
+  assert.equal(amountToStroops('1.00000001'), null);
+  assert.equal(amountToStroops('922337203685.4775807'), 9223372036854775807n);
+  assert.equal(amountToStroops('922337203685.4775808'), null);
+});
+
 test('0.00001 Pi is a network-fee-sized amount, not the subscription price', () => {
   assert.equal(amountToStroops(0.00001), 100n);
   assert.equal(validateMonthlyPayment({ ...validPayment, amount: 0.00001 }, 'pi-user-123', validPayment.to_address).ok, false);

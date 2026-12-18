@@ -33,15 +33,15 @@ type AccountData = {
   shortAddress: string;
   sentOperations: number;
   receivedOperations: number;
-  sentPi: number;
-  receivedPi: number;
+  sentPi: string;
+  receivedPi: string;
   lastActivityAt: string | null;
   locale: AppLocale;
 };
 type PaymentEdgeData = {
   operationCount: number;
   transactionCount: number;
-  nativePiVolume: number;
+  nativePiVolume: string;
   amountRecords: number;
   latestTransactionHash: string | null;
   latestLedger: number | string | null;
@@ -66,6 +66,20 @@ function fmt(value: number, locale: AppLocale, digits = 0) {
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   }).format(Number.isFinite(value) ? value : 0);
+}
+
+function fmtPi(value: string, locale: AppLocale, digits = 0) {
+  const match = /^(0|[1-9]\d*)(?:\.(\d{1,7}))?$/.exec(value);
+  if (!match) return '0';
+  const numberLocale = locale === 'ar' ? 'ar-JO' : 'en-GB';
+  const whole = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 }).format(BigInt(match[1]));
+  const fraction = (match[2] ?? '').slice(0, digits).replace(/0+$/, '');
+  if (!fraction) return whole;
+  const decimal = new Intl.NumberFormat(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    .formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.';
+  const digitFormatter = new Intl.NumberFormat(numberLocale, { useGrouping: false, maximumFractionDigits: 0 });
+  const localizedFraction = [...fraction].map((digit) => digitFormatter.format(Number(digit))).join('');
+  return whole + decimal + localizedFraction;
 }
 function fmtDate(value: string | null, locale: AppLocale) {
   if (!value) return '—';
@@ -284,7 +298,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
           <div className="text-[10px] text-slate-400">{ar ? 'حجم Pi المعروف في العينة' : 'Known Pi volume in sample'}</div>
-          <div className="mt-1 text-xl font-bold tabular-nums text-cyan-100">{fmt(network.nativePaymentVolumePi, locale, 4)} π</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-cyan-100">{fmtPi(network.nativePaymentVolumePi, locale, 4)} π</div>
         </div>
       </div>
 
@@ -330,7 +344,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
               <span className="text-[10px] text-slate-400">{selected.operationCount} {ar ? 'عملية' : 'operations'} · {selected.transactionCount} tx</span>
             </div>
             <div className="mt-2 grid gap-2 text-xs text-slate-300 sm:grid-cols-3">
-              <div><span className="text-slate-500">{ar ? 'حجم Pi المسجل' : 'Recorded Pi amount'}</span><div className="mt-1 font-semibold tabular-nums">{fmt(selected.nativePiVolume, locale, 7)} π</div></div>
+              <div><span className="text-slate-500">{ar ? 'حجم Pi المسجل' : 'Recorded Pi amount'}</span><div className="mt-1 font-semibold tabular-nums">{fmtPi(selected.nativePiVolume, locale, 7)} π</div></div>
               <div><span className="text-slate-500">{ar ? 'آخر دفتر' : 'Latest ledger'}</span><div className="mt-1 font-semibold tabular-nums">{selected.latestLedger ?? '—'}</div></div>
               <div><span className="text-slate-500">{ar ? 'آخر نشاط مسجل' : 'Latest recorded activity'}</span><div className="mt-1 font-semibold">{fmtDate(selected.latestCreatedAt, locale)}</div></div>
             </div>
