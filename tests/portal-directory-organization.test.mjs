@@ -75,7 +75,7 @@ test('external portal destinations use canonical project domains from the verifi
     'foresight-intelligence': 'foresight-intelligence-portal.vercel.app',
     'foresight-link-sentinel': 'foresight-link-sentinel-portal.vercel.app',
     'foresight-scenario-studio': 'foresight-scenario-studio-portal.vercel.app',
-    'pi-neural-4d-observatory': 'foresight-paths-observatory.vercel.app',
+    'pi-neural-4d-observatory': 'pi-neural-4d-observatory-portal.vercel.app',
     'pfo-agent-economy': 'pfo-agent-economy-portal.vercel.app',
     'foresight-cyber-defense': 'foresight-cyber-defense-portal.vercel.app',
     'hermes-hosting': 'hermes-hosting-portal.vercel.app',
