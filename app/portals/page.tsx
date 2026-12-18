@@ -105,7 +105,7 @@ const SPECIALIST_GROUPS = [
 
 export default function PortalDirectoryPage() {
   return (
-    <main dir="rtl" className="min-h-screen bg-[#07070B] text-[#F3F4F6]">
+    <main dir="rtl" className="foresight-theme-surface min-h-screen bg-[#07070B] text-[#F3F4F6]">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#090D17]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-200 transition hover:text-cyan-200">
@@ -116,9 +116,10 @@ export default function PortalDirectoryPage() {
             <UserRound className="h-4 w-4" aria-hidden="true" />
           </Link>
           <PiAppStudioSignIn locale="ar" compact />
-          <GatewayNavigation locale="ar" />
         </div>
       </header>
+
+      <GatewayNavigation locale="ar" />
 
       <section className="gateway-content-offset mx-auto max-w-[1600px] px-4 pb-24 pt-7 sm:px-6 sm:pt-10">
         <div className="mb-8 overflow-hidden rounded-3xl border border-cyan-300/15 bg-gradient-to-br from-cyan-300/[0.09] via-white/[0.025] to-violet-300/[0.07] p-5 sm:p-8">
