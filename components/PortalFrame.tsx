@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Globe2, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LOCALE_OPTIONS, isRtlLocale, setStoredLocale } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
@@ -76,9 +76,9 @@ export default function PortalFrame({
   return (
     <div
       dir={rtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#07070B] text-[#F3F4F6]"
+      className="foresight-theme-surface min-h-screen bg-[#07070B] text-[#F3F4F6]"
     >
-      <header className="sticky top-0 z-30 h-14 border-b border-[#2B2856] bg-[#0B0B14]/95 backdrop-blur-md">
+      <header className="portal-frame-header sticky top-0 z-30 h-14 border-b border-[#2B2856] bg-[#0B0B14]/95 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
           <Link
             href="/"
@@ -112,6 +112,14 @@ export default function PortalFrame({
                 </option>
               ))}
             </select>
+            <Link
+              href="/portals/profile"
+              aria-label={locale === 'ar' ? 'فتح الملف الشخصي' : 'Open Pi profile'}
+              title={locale === 'ar' ? 'الملف الشخصي' : 'Pi profile'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
+            >
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+            </Link>
             <PiAppStudioSignIn locale={locale} compact />
           </div>
         </div>
@@ -119,7 +127,7 @@ export default function PortalFrame({
 
       <GatewayNavigation locale={locale} />
 
-      <main className="mx-auto w-full max-w-[1600px] px-3 pb-10 pt-5 sm:px-6 sm:pt-7">
+      <main className="gateway-content-offset portal-frame-main mx-auto w-full max-w-[1600px] px-3 pb-24 pt-5 sm:px-6 sm:pt-7 lg:pb-10">
         <div className="mb-5 rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-300/[0.07] via-white/[0.025] to-violet-300/[0.05] p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
@@ -149,7 +157,7 @@ export default function PortalFrame({
 
       <PortalGuideModal portalId={portalId} locale={locale} open={guideOpen} onClose={closeGuide} />
 
-      <footer className="border-t border-white/10 bg-[#090A12] px-4 py-5 text-xs text-white/50">
+      <footer className="gateway-content-offset portal-frame-footer border-t border-white/10 bg-[#090A12] px-4 py-5 pb-24 text-xs text-white/50 lg:pb-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
           <span>© {new Date().getUTCFullYear()} Foresight Paths</span>
           <Link href="/privacy" className="underline-offset-4 hover:text-cyan-100 hover:underline">

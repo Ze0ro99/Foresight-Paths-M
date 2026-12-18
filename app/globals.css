@@ -105,3 +105,120 @@ html[data-motion='reduce'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+
+/* Responsive portal shell: desktop side rail and mobile safe-area bottom bar. */
+.gateway-content-offset {
+  min-width: 0;
+  transition: margin-inline-start 180ms ease, width 180ms ease;
+}
+@media (min-width: 1024px) {
+  .gateway-content-offset {
+    margin-inline-start: var(--gateway-nav-offset, 264px);
+    width: calc(100% - var(--gateway-nav-offset, 264px));
+  }
+}
+@media (max-width: 1023px) {
+  .gateway-content-offset {
+    margin-inline-start: 0;
+    width: 100%;
+    padding-bottom: 5.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gateway-content-offset {
+    transition: none;
+  }
+}
+
+/* Light shell preference. Visual workspaces and tactical map layers retain their
+   own dark visualization palette; the global shell, navigation and page canvas
+   switch to a readable light surface. */
+html[data-theme='light'] body {
+  background: #edf2f8;
+  color: #1a2a40;
+}
+html[data-theme='light'] .foresight-theme-surface {
+  background: #edf2f8 !important;
+  color: #1a2a40 !important;
+}
+html[data-theme='light'] .portal-frame-header,
+html[data-theme='light'] .gateway-sidebar,
+html[data-theme='light'] .gateway-mobile-toolbar,
+html[data-theme='light'] .gateway-mobile-drawer {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-color: #d4deea !important;
+}
+html[data-theme='light'] .gateway-sidebar [class~="text-white"],
+html[data-theme='light'] .gateway-mobile-drawer [class~="text-white"],
+html[data-theme='light'] .portal-frame-header [class~="text-white"] {
+  color: #14243a !important;
+}
+html[data-theme='light'] .gateway-sidebar [class~="text-slate-300"],
+html[data-theme='light'] .gateway-mobile-drawer [class~="text-slate-300"],
+html[data-theme='light'] .portal-frame-header [class~="text-slate-200"] {
+  color: #42536b !important;
+}
+html[data-theme='light'] .portal-frame-main > .mb-5 {
+  background: linear-gradient(135deg, #e5f4fb, #f2efff) !important;
+  border-color: #c9d8e8 !important;
+}
+html[data-theme='light'] .portal-frame-main > .mb-5 h1 {
+  color: #13253b !important;
+}
+html[data-theme='light'] .portal-frame-main > .mb-5 p {
+  color: #42536b !important;
+}
+html[data-theme='light'] .portal-frame-footer {
+  background: #e6edf5 !important;
+  border-color: #d4deea !important;
+  color: #53657c !important;
+}
+html[data-theme='light'] .fp-maplibre-fullscreen-root,
+html[data-theme='light'] .fp-maplibre-fullscreen-root * {
+  color-scheme: dark;
+}
+
+
+html[data-theme='light'] .settings-panel > section > div {
+  background: #ffffff !important;
+  border-color: #d4deea !important;
+  color: #1a2a40 !important;
+}
+html[data-theme='light'] .settings-panel h2,
+html[data-theme='light'] .settings-panel h3,
+html[data-theme='light'] .settings-panel label,
+html[data-theme='light'] .settings-panel [class~="text-white"],
+html[data-theme='light'] .settings-panel [class~="text-slate-100"] {
+  color: #172b45 !important;
+}
+html[data-theme='light'] .settings-panel [class~="text-slate-300"],
+html[data-theme='light'] .settings-panel [class~="text-slate-400"],
+html[data-theme='light'] .settings-panel [class~="text-slate-500"] {
+  color: #53657c !important;
+}
+html[data-theme='light'] .settings-panel select {
+  background: #f7f9fc !important;
+  color: #172b45 !important;
+  border-color: #cbd7e5 !important;
+  color-scheme: light;
+}
+html[data-theme='light'] .settings-panel > div.rounded-xl {
+  background: #f7f9fc !important;
+  border-color: #d4deea !important;
+}
+
+
+html[data-theme='light'] .main-top-nav {
+  background: rgba(255,255,255,.96) !important;
+  border-color: #d4deea !important;
+}
+html[data-theme='light'] .main-top-nav a,
+html[data-theme='light'] .main-top-nav button,
+html[data-theme='light'] .main-top-nav label {
+  color: #243851;
+}
+html[data-theme='light'] .main-top-nav select {
+  color: #172b45 !important;
+  color-scheme: light;
+}

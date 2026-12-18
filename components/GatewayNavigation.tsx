@@ -1,8 +1,6 @@
 'use client';
 
-import { isRtlLocale } from '@/lib/i18n';
-
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -11,24 +9,30 @@ import {
   BarChart3,
   Bot,
   Brain,
+  ChartNoAxesCombined,
   ChevronDown,
   Coins,
   FileCode2,
   Gift,
   Globe2,
   Layers3,
+  Menu,
   MessageCircle,
   Newspaper,
-  PanelTop,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScanSearch,
+  Settings,
   ShieldCheck,
+  Store,
   Wallet,
   UserRound,
-  Settings,
   Workflow,
+  X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import { isRtlLocale } from '@/lib/i18n';
 import { PORTAL_CHROME } from '@/lib/portal-i18n';
 
 type Gateway = {
@@ -49,11 +53,12 @@ const GROUPS: GatewayGroup[] = [
   {
     id: 'overview',
     icon: Globe2,
-    label: { en: 'Overview', ar: 'نظرة عامة', fr: 'Vue d’ensemble', id: 'Ikhtisar', vi: 'Tổng quan' },
+    label: { en: 'Observatory', ar: 'المرصد', fr: 'Observatoire', id: 'Observatorium', vi: 'Đài quan sát' },
     items: [
       { id: 'global-intelligence', href: '/', icon: Globe2, label: { en: 'Intelligence observatory', ar: 'المرصد الاستخباراتي', fr: 'Observatoire stratégique', id: 'Observatorium intelijen', vi: 'Đài quan sát tình báo' } },
       { id: 'global-news', href: '/#global-news', icon: Newspaper, label: { en: 'Global news', ar: 'الأخبار العالمية', fr: 'Actualités mondiales', id: 'Berita global', vi: 'Tin tức toàn cầu' } },
-      { id: 'observatory-analytics', href: '/#observatory-analytics', icon: BarChart3, label: { en: 'Analytics & indicators', ar: 'التحليلات والمؤشرات', fr: 'Analyses et indicateurs', id: 'Analitik & indikator', vi: 'Phân tích và chỉ số' } },
+      { id: 'observatory-analytics', href: '/#observatory-analytics', icon: BarChart3, label: { en: 'Observatory analytics', ar: 'تحليلات المرصد', fr: 'Analyses de l’observatoire', id: 'Analitik observatorium', vi: 'Phân tích đài quan sát' } },
+      { id: 'command-center', href: '/portals/command-center', icon: Workflow, label: { en: 'Command center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' } },
     ],
   },
   {
@@ -70,11 +75,10 @@ const GROUPS: GatewayGroup[] = [
     icon: Workflow,
     label: { en: 'Operations', ar: 'التشغيل', fr: 'Opérations', id: 'Operasi', vi: 'Vận hành' },
     items: [
-      { id: 'command-center', href: '/portals/command-center', icon: Workflow, label: { en: 'Command center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' } },
       { id: 'obsidian-brain', href: '/obsidian-canvas', icon: Brain, label: { en: 'Obsidian Brain', ar: 'عقل Obsidian', fr: 'Cerveau Obsidian', id: 'Otak Obsidian', vi: 'Bộ não Obsidian' } },
-      { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi network observatory', ar: 'مرصد شبكة Pi', fr: 'Observatoire du réseau Pi', id: 'Observatorium jaringan Pi', vi: 'Đài quan sát mạng Pi' } },
-      { id: 'service-status', href: '/portals/service-status', icon: PanelTop, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
-      { id: 'portal-network', href: '/portals', icon: AppWindow, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
+      { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi Mainnet observatory', ar: 'مرصد Pi Mainnet', fr: 'Observatoire Pi Mainnet', id: 'Observatorium Pi Mainnet', vi: 'Đài quan sát Pi Mainnet' } },
+      { id: 'service-status', href: '/portals/service-status', icon: AppWindow, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
+      { id: 'portal-network', href: '/portals', icon: Layers3, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
     ],
   },
   {
@@ -86,12 +90,28 @@ const GROUPS: GatewayGroup[] = [
     ],
   },
   {
+    id: 'agents',
+    icon: Bot,
+    label: { en: 'AI agents', ar: 'الوكلاء الذكيون', fr: 'Agents IA', id: 'Agen AI', vi: 'Tác nhân AI' },
+    items: [
+      { id: 'agent-marketplace', href: '/portals/agent-marketplace', icon: Store, label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân' } },
+      { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: FileCode2, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
+    ],
+  },
+  {
+    id: 'markets',
+    icon: ChartNoAxesCombined,
+    label: { en: 'Markets & analytics', ar: 'الأسواق والتحليلات', fr: 'Marchés et analyses', id: 'Pasar & analitik', vi: 'Thị trường và phân tích' },
+    items: [
+      { id: 'market-analytics', href: '/portals/market-analytics', icon: ChartNoAxesCombined, label: { en: 'Markets & analytics', ar: 'الأسواق والتحليلات', fr: 'Marchés et analyses', id: 'Pasar & analitik', vi: 'Thị trường và phân tích' } },
+      { id: 'pricing-catalog', href: '/portals/pricing', icon: Coins, label: { en: 'Service pricing', ar: 'تسعير الخدمات', fr: 'Tarification des services', id: 'Harga layanan', vi: 'Định giá dịch vụ' } },
+    ],
+  },
+  {
     id: 'economy',
     icon: Coins,
-    label: { en: 'Economy', ar: 'الاقتصاد', fr: 'Économie', id: 'Ekonomi', vi: 'Kinh tế' },
+    label: { en: 'Pi economy', ar: 'اقتصاد Pi', fr: 'Économie Pi', id: 'Ekonomi Pi', vi: 'Kinh tế Pi' },
     items: [
-      { id: 'agent-marketplace', href: '/portals/agent-marketplace', icon: Bot, label: { en: 'Agent marketplace', ar: 'سوق الوكلاء', fr: 'Marché des agents', id: 'Marketplace agen', vi: 'Chợ tác nhân' } },
-      { id: 'agent-contract-studio', href: '/portals/agent-contract-studio', icon: FileCode2, label: { en: 'Agent & contract studio', ar: 'استوديو الوكلاء والعقود', fr: 'Studio agents et contrats', id: 'Studio agen & kontrak', vi: 'Studio tác nhân và hợp đồng' } },
       { id: 'wallet', href: '/portals/wallet', icon: Wallet, label: { en: 'Foresight wallet', ar: 'محفظة Foresight', fr: 'Portefeuille Foresight', id: 'Dompet Foresight', vi: 'Ví Foresight' } },
       { id: 'referral-rewards', href: '/portals/referral-rewards', icon: Gift, label: { en: 'Referral rewards', ar: 'مكافآت الإحالة', fr: 'Récompenses de parrainage', id: 'Hadiah referal', vi: 'Thưởng giới thiệu' } },
     ],
@@ -102,10 +122,33 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Account', ar: 'الحساب', fr: 'Compte', id: 'Akun', vi: 'Tài khoản' },
     items: [
       { id: 'profile', href: '/portals/profile', icon: UserRound, label: { en: 'Pi profile', ar: 'الملف الشخصي', fr: 'Profil Pi', id: 'Profil Pi', vi: 'Hồ sơ Pi' } },
-      { id: 'settings', href: '/portals/settings', icon: Settings, label: { en: 'Account settings', ar: 'إعدادات الحساب', fr: 'Paramètres du compte', id: 'Pengaturan akun', vi: 'Cài đặt tài khoản' } },
+      { id: 'settings', href: '/portals/settings', icon: Settings, label: { en: 'Profile & settings', ar: 'الملف والإعدادات', fr: 'Profil et paramètres', id: 'Profil & pengaturan', vi: 'Hồ sơ và cài đặt' } },
     ],
   },
 ];
+
+const COLLAPSE_KEY = 'foresight-paths.navigation.collapsed.v1';
+
+function subscribeToCollapsed(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener('foresight-paths:navigation-preference', onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener('foresight-paths:navigation-preference', onChange);
+  };
+}
+
+function getCollapsedSnapshot() {
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function getCollapsedServerSnapshot() {
+  return false;
+}
 
 function resolveLabel(labels: Record<string, string>, locale: AppLocale) {
   return labels[locale] ?? labels.en ?? '';
@@ -119,28 +162,45 @@ function resolveActive(pathname: string, href: string, activeHash: string) {
 
 export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const pathname = usePathname();
-  const [activeHash, setActiveHash] = useState('global-intelligence');
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const navigationRef = useRef<HTMLElement | null>(null);
+  const rtl = isRtlLocale(locale);
   const chrome = PORTAL_CHROME[locale];
+  const collapsed = useSyncExternalStore(
+    subscribeToCollapsed,
+    getCollapsedSnapshot,
+    getCollapsedServerSnapshot,
+  );
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [flyoutGroup, setFlyoutGroup] = useState<string | null>(null);
+  const [activeHash, setActiveHash] = useState('global-intelligence');
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(['overview']);
+  const navigationRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!openGroup) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) {
-        setOpenGroup(null);
+    document.documentElement.style.setProperty('--gateway-nav-offset', collapsed ? '76px' : '264px');
+  }, [collapsed]);
+
+  useEffect(() => {
+    if (!mobileOpen && !flyoutGroup) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        setFlyoutGroup(null);
       }
     };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenGroup(null);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen, flyoutGroup]);
+
+  useEffect(() => {
+    if (!flyoutGroup) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) {
+        setFlyoutGroup(null);
+      }
     };
     document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [openGroup]);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [flyoutGroup]);
 
   useEffect(() => {
     if (pathname !== '/') return;
@@ -175,68 +235,172 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     group.items.some((item) => resolveActive(pathname, item.href, activeHash))
   )?.id;
 
+  const toggleCollapsed = () => {
+    try {
+      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? 'false' : 'true');
+    } catch {
+      // The live preference still changes through the same-window event below.
+    }
+    window.dispatchEvent(new Event('foresight-paths:navigation-preference'));
+  };
+
+  const toggleExpandedGroup = (groupId: string) => {
+    setExpandedGroups((current) =>
+      current.includes(groupId)
+        ? current.filter((item) => item !== groupId)
+        : [...current, groupId],
+    );
+  };
+
+  const renderItem = (item: Gateway, mobile = false, forceLabel = false) => {
+    const Icon = item.icon;
+    const active = resolveActive(pathname, item.href, activeHash);
+    return (
+      <Link
+        key={item.id}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        title={resolveLabel(item.label, locale)}
+        onClick={() => {
+          setMobileOpen(false);
+          setFlyoutGroup(null);
+        }}
+        className={active
+          ? 'group flex min-h-11 items-center gap-3 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 text-xs font-semibold text-white'
+          : 'group flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-xs font-medium text-slate-300 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-white'}
+      >
+        <Icon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
+        <span className={mobile || !collapsed || forceLabel ? 'min-w-0 flex-1 truncate' : 'sr-only'}>
+          {resolveLabel(item.label, locale)}
+        </span>
+        {active && <span className="ms-auto h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200" aria-hidden="true" />}
+      </Link>
+    );
+  };
+
+  const renderGroups = (mobile = false) => GROUPS.map((group) => {
+    const Icon = group.icon;
+    const active = activeGroup === group.id;
+    const expanded = mobile ? expandedGroups.includes(group.id) : !collapsed;
+    return (
+      <section key={group.id} className="mb-2">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          title={resolveLabel(group.label, locale)}
+          onClick={() => {
+            if (!mobile && collapsed) {
+              setFlyoutGroup((current) => current === group.id ? null : group.id);
+              return;
+            }
+            if (mobile || collapsed) toggleExpandedGroup(group.id);
+          }}
+          className={active
+            ? 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs font-bold text-cyan-100'
+            : 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-500 hover:bg-white/[0.04] hover:text-slate-200'}
+        >
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className={mobile || !collapsed ? 'min-w-0 flex-1 text-start' : 'sr-only'}>
+            {resolveLabel(group.label, locale)}
+          </span>
+          {(mobile || !collapsed) && <ChevronDown className={'h-3.5 w-3.5 shrink-0 transition-transform ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />}
+        </button>
+        {expanded && (!collapsed || mobile) && (
+          <div className="mt-1 space-y-1 ps-2">
+            {group.items.map((item) => renderItem(item, mobile))}
+          </div>
+        )}
+      </section>
+    );
+  });
+
   return (
-    <nav
-      ref={navigationRef}
-      aria-label={chrome.navigationLabel}
-      dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
-      className="sticky top-14 z-20 border-b border-white/10 bg-[#090D17]/95 px-3 py-2 backdrop-blur-md"
-    >
-      <div className="relative mx-auto flex max-w-[1600px] flex-wrap items-center gap-2">
-        {GROUPS.map((group) => {
-          const Icon = group.icon;
-          const active = activeGroup === group.id;
-          const expanded = openGroup === group.id;
-          return (
-            <div key={group.id} className="relative">
-              <button
-                type="button"
-                aria-expanded={expanded}
-                aria-controls={'gateway-group-' + group.id}
-                onClick={() => setOpenGroup((current) => current === group.id ? null : group.id)}
-                className={active
-                  ? 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/45 bg-cyan-300/10 px-3 text-xs font-semibold text-white outline-none transition hover:bg-cyan-300/15 focus-visible:ring-2 focus-visible:ring-cyan-200'
-                  : 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200 outline-none transition hover:border-cyan-300/35 hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-cyan-200'}
-              >
-                <Icon className="h-4 w-4 text-cyan-200" aria-hidden="true" />
-                <span>{resolveLabel(group.label, locale)}</span>
-                <ChevronDown className={'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
-              </button>
-              {expanded && (
-                <div
-                  id={'gateway-group-' + group.id}
-                  className="absolute start-0 top-[calc(100%+8px)] z-50 min-w-[230px] max-w-[min(88vw,320px)] rounded-2xl border border-white/10 bg-[#0D1220]/[0.98] p-2 shadow-2xl shadow-black/50 backdrop-blur-xl"
-                >
-                  <div className="px-2 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                    {resolveLabel(group.label, locale)}
-                  </div>
-                  <div className="space-y-1">
-                    {group.items.map((item) => {
-                      const ItemIcon = item.icon;
-                      const itemActive = resolveActive(pathname, item.href, activeHash);
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.href}
-                          aria-current={itemActive ? 'page' : undefined}
-                          onClick={() => setOpenGroup(null)}
-                          className={itemActive
-                            ? 'flex min-h-10 items-center gap-2.5 rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-3 text-xs font-semibold text-white'
-                            : 'flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white'}
-                        >
-                          <ItemIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-                          <span className="min-w-0 flex-1">{resolveLabel(item.label, locale)}</span>
-                          {itemActive && <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" aria-hidden="true" />}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+    <>
+      <aside
+        ref={navigationRef}
+        aria-label={chrome.navigationLabel}
+        dir={rtl ? 'rtl' : 'ltr'}
+        className={'gateway-sidebar fixed start-0 top-14 z-40 hidden h-[calc(100dvh-3.5rem)] border-e border-white/10 bg-[#090D17]/95 backdrop-blur-xl transition-[width] duration-200 lg:block ' + (collapsed ? 'w-[76px]' : 'w-[264px]')}
+      >
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-white/10 px-3">
+          {!collapsed && <span className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/75">FORESIGHT PATHS</span>}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? (locale === 'ar' ? 'توسيع التنقل' : 'Expand navigation') : (locale === 'ar' ? 'طي التنقل' : 'Collapse navigation')}
+            title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            className="ms-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-200"
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
+          </button>
+        </div>
+        <nav className="h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain px-2 py-3">
+          {renderGroups(false)}
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <Link href="/portals" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-400 hover:bg-white/[0.05] hover:text-white">
+              <Layers3 className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
+              {!collapsed && <span>{locale === 'ar' ? 'كل البوابات' : 'All portals'}</span>}
+            </Link>
+          </div>
+        </nav>
+        {collapsed && flyoutGroup && (
+          <div className="absolute start-full top-3 z-50 ms-2 w-64 rounded-2xl border border-white/10 bg-[#0D1220]/[0.98] p-3 shadow-2xl shadow-black/50 backdrop-blur-xl" dir={rtl ? 'rtl' : 'ltr'}>
+            <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200/80">
+              {resolveLabel(GROUPS.find((group) => group.id === flyoutGroup)?.label ?? {}, locale)}
             </div>
-          );
-        })}
+            <div className="space-y-1">
+              {GROUPS.find((group) => group.id === flyoutGroup)?.items.map((item) => renderItem(item, false, true))}
+            </div>
+          </div>
+        )}
+      </aside>
+
+      <div className="gateway-mobile-toolbar fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#090D17]/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden" dir={rtl ? 'rtl' : 'ltr'}>
+        <nav aria-label={chrome.navigationLabel} className="mx-auto flex max-w-xl items-center justify-around gap-2">
+          <Link href="/" title={locale === 'ar' ? 'المرصد' : 'Observatory'} className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10px] text-slate-300">
+            <Globe2 className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'المرصد' : 'Observatory'}</span>
+          </Link>
+          <Link href="/portals/market-analytics" title={locale === 'ar' ? 'الأسواق' : 'Markets'} className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10px] text-slate-300">
+            <ChartNoAxesCombined className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'الأسواق' : 'Markets'}</span>
+          </Link>
+          <Link href="/portals/wallet" title={locale === 'ar' ? 'المحفظة' : 'Wallet'} className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10px] text-slate-300">
+            <Wallet className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'المحفظة' : 'Wallet'}</span>
+          </Link>
+          <button type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-semibold text-cyan-100">
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'البوابات' : 'Portals'}</span>
+          </button>
+        </nav>
       </div>
-    </nav>
+
+      {mobileOpen && (
+        <div className="gateway-mobile-overlay fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={chrome.navigationLabel}
+            dir={rtl ? 'rtl' : 'ltr'}
+            className="gateway-mobile-drawer absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-hidden rounded-t-3xl border border-white/10 bg-[#0B0F1A] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div>
+                <p className="text-xs font-bold text-white">{locale === 'ar' ? 'التنقل بين البوابات' : 'Portal navigation'}</p>
+                <p className="mt-1 text-[10px] text-slate-500">{locale === 'ar' ? 'اختر مساحة العمل المطلوبة' : 'Choose one isolated workspace'}</p>
+              </div>
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label={locale === 'ar' ? 'إغلاق التنقل' : 'Close navigation'} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <nav className="max-h-[calc(82dvh-4.5rem)] overflow-y-auto px-3 py-3">
+              {renderGroups(true)}
+            </nav>
+          </section>
+        </div>
+      )}
+    </>
   );
 }

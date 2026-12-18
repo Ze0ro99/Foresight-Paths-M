@@ -778,7 +778,7 @@ export default function ResearchWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07070B] text-[#F3F4F6]">
+    <div className="foresight-theme-surface min-h-screen bg-[#07070B] text-[#F3F4F6]">
       <TopNav
         locale={locale}
         onChangeLocale={setStoredLocale}
@@ -804,6 +804,7 @@ export default function ResearchWorkspace() {
         }}
       />
       <GatewayNavigation locale={locale} />
+      <div className="gateway-content-offset">
 
       <section
         id="premium-membership"
@@ -1038,6 +1039,7 @@ export default function ResearchWorkspace() {
           </Link>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

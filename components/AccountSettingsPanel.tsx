@@ -19,15 +19,18 @@ const PREFERENCES_KEY = 'foresight-paths.settings.v1';
 
 type MotionPreference = 'system' | 'reduce';
 type TextScale = '100' | '110';
+type ThemePreference = 'dark' | 'light';
 
 type LocalPreferences = {
   motion: MotionPreference;
   textScale: TextScale;
+  theme: ThemePreference;
 };
 
 const DEFAULT_PREFERENCES: LocalPreferences = {
   motion: 'system',
   textScale: '100',
+  theme: 'dark',
 };
 
 let inMemoryPreferences: LocalPreferences = DEFAULT_PREFERENCES;
@@ -41,6 +44,7 @@ function readPreferences(): LocalPreferences {
     return {
       motion: value.motion === 'reduce' ? 'reduce' : 'system',
       textScale: value.textScale === '110' ? '110' : '100',
+      theme: value.theme === 'light' ? 'light' : 'dark',
     };
   } catch {
     return inMemoryPreferences;
@@ -67,6 +71,10 @@ function subscribeToPreferences(onChange: () => void) {
 export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   title: string;
   subtitle: string;
+  appearance: string;
+  themeDark: string;
+  themeLight: string;
+  themeHelp: string;
   language: string;
   languageHelp: string;
   accessibility: string;
@@ -94,7 +102,11 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
 }> = withLocaleTreeFallback({
   en: {
     title: 'Account & app settings',
-    subtitle: 'Manage your app language, accessibility and the security of your Pi session.',
+    subtitle: 'Manage your appearance, language, accessibility and the security of your Pi session.',
+    appearance: 'Appearance',
+    themeDark: 'Dark tactical theme',
+    themeLight: 'Light shell theme',
+    themeHelp: 'The light theme changes the platform shell and shared portal surfaces. Tactical maps and charts keep their dark visualization palette for legibility.',
     language: 'Application language',
     languageHelp: 'The selected language is used across Foresight Paths.',
     accessibility: 'Accessibility',
@@ -122,7 +134,11 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   },
   ar: {
     title: 'إعدادات الحساب والتطبيق',
-    subtitle: 'تحكم بلغة التطبيق وإمكانية الوصول وأمان جلسة Pi الخاصة بك.',
+    subtitle: 'تحكم بمظهر التطبيق ولغته وإمكانية الوصول وأمان جلسة Pi الخاصة بك.',
+    appearance: 'مظهر التطبيق',
+    themeDark: 'المظهر التكتيكي الداكن',
+    themeLight: 'المظهر الفاتح للواجهة',
+    themeHelp: 'يغيّر المظهر الفاتح غلاف المنصة والبوابات المشتركة؛ وتبقى الخرائط والرسوم التكتيكية بلوحة داكنة للحفاظ على وضوحها.',
     language: 'لغة التطبيق',
     languageHelp: 'تُستخدم اللغة المختارة في جميع أقسام Foresight Paths.',
     accessibility: 'إمكانية الوصول',
@@ -150,7 +166,11 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   },
   fr: {
     title: 'Paramètres du compte et de l’application',
-    subtitle: 'Gérez la langue, l’accessibilité et la sécurité de votre session Pi.',
+    subtitle: 'Gérez l’apparence, la langue, l’accessibilité et la sécurité de votre session Pi.',
+    appearance: 'Apparence',
+    themeDark: 'Thème tactique sombre',
+    themeLight: 'Interface claire',
+    themeHelp: 'Le thème clair modifie l’enveloppe de la plateforme et les surfaces partagées. Les cartes et graphiques tactiques conservent leur palette sombre.',
     language: 'Langue de l’application',
     languageHelp: 'La langue choisie est utilisée dans Foresight Paths.',
     accessibility: 'Accessibilité',
@@ -178,7 +198,11 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   },
   id: {
     title: 'Pengaturan akun dan aplikasi',
-    subtitle: 'Atur bahasa aplikasi, aksesibilitas, dan keamanan sesi Pi Anda.',
+    subtitle: 'Atur tampilan, bahasa, aksesibilitas, dan keamanan sesi Pi Anda.',
+    appearance: 'Tampilan',
+    themeDark: 'Tema taktis gelap',
+    themeLight: 'Tampilan terang',
+    themeHelp: 'Tema terang mengubah kerangka platform dan permukaan portal bersama. Peta dan grafik taktis tetap menggunakan palet gelap.',
     language: 'Bahasa aplikasi',
     languageHelp: 'Bahasa pilihan digunakan di seluruh Foresight Paths.',
     accessibility: 'Aksesibilitas',
@@ -206,7 +230,11 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   },
   vi: {
     title: 'Cài đặt tài khoản và ứng dụng',
-    subtitle: 'Quản lý ngôn ngữ, trợ năng và bảo mật phiên Pi của bạn.',
+    subtitle: 'Quản lý giao diện, ngôn ngữ, trợ năng và bảo mật phiên Pi của bạn.',
+    appearance: 'Giao diện',
+    themeDark: 'Chủ đề chiến thuật tối',
+    themeLight: 'Giao diện sáng',
+    themeHelp: 'Giao diện sáng thay đổi khung nền tảng và các bề mặt cổng dùng chung. Bản đồ và biểu đồ chiến thuật vẫn giữ bảng màu tối.',
     language: 'Ngôn ngữ ứng dụng',
     languageHelp: 'Ngôn ngữ đã chọn được sử dụng trong Foresight Paths.',
     accessibility: 'Trợ năng',
@@ -268,6 +296,10 @@ export default function AccountSettingsPanel() {
   }, [preferences.motion]);
 
   useEffect(() => {
+    document.documentElement.dataset.theme = preferences.theme;
+  }, [preferences.theme]);
+
+  useEffect(() => {
     document.documentElement.style.fontSize = preferences.textScale === '110' ? '110%' : '';
     return () => {
       document.documentElement.style.fontSize = '';
@@ -300,7 +332,7 @@ export default function AccountSettingsPanel() {
   const rtl = isRtlLocale(locale);
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="space-y-5">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="settings-panel space-y-5">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
         <div className="rounded-2xl border border-cyan-200/15 bg-gradient-to-br from-cyan-950/35 via-black/35 to-violet-950/20 p-4 sm:p-5">
           <div className="flex items-center gap-3">
@@ -352,7 +384,14 @@ export default function AccountSettingsPanel() {
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-white">{copy.accessibility}</h2>
+          <h2 className="text-sm font-semibold text-white">{copy.appearance}</h2>
+          <label htmlFor="account-settings-theme" className="mt-3 block text-xs text-slate-300">{copy.appearance}</label>
+          <select id="account-settings-theme" value={preferences.theme} onChange={(event) => updatePreferences({ theme: event.target.value as ThemePreference })} className="mt-2 min-h-11 w-full rounded-xl border border-white/15 bg-[#0B0D17] px-3 text-sm text-white outline-none focus:border-cyan-200/60 focus:ring-2 focus:ring-cyan-200/15">
+            <option value="dark">{copy.themeDark}</option>
+            <option value="light">{copy.themeLight}</option>
+          </select>
+          <p className="mt-2 text-xs leading-5 text-slate-500">{copy.themeHelp}</p>
+          <h2 className="mt-5 text-sm font-semibold text-white">{copy.accessibility}</h2>
           <label htmlFor="account-settings-motion" className="mt-3 block text-xs text-slate-300">{copy.motion}</label>
           <select id="account-settings-motion" value={preferences.motion} onChange={(event) => updatePreferences({ motion: event.target.value as MotionPreference })} className="mt-2 min-h-11 w-full rounded-xl border border-white/15 bg-[#0B0D17] px-3 text-sm text-white outline-none focus:border-cyan-200/60 focus:ring-2 focus:ring-cyan-200/15">
             <option value="system">{copy.motionSystem}</option>
