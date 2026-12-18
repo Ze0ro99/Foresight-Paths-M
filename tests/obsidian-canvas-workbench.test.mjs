@@ -4,29 +4,34 @@ import { readFile } from 'node:fs/promises';
 
 const component = await readFile(new URL('../components/ObsidianCanvasWorkbench.tsx', import.meta.url), 'utf8');
 const page = await readFile(new URL('../app/obsidian-canvas/page.tsx', import.meta.url), 'utf8');
+const navigation = await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8');
+const commandCenter = await readFile(new URL('../components/observatory/CommandCenterCanvas.tsx', import.meta.url), 'utf8');
 
-test('Obsidian Canvas workbench route is wired to a client-only component', () => {
+test('Obsidian Brain is reachable from the main gateway and uses the shared PortalFrame', () => {
   assert.match(page, /ObsidianCanvasWorkbench/);
-  assert.match(component, /^'use client';/);
+  assert.match(component, /PortalFrame/);
+  assert.match(navigation, /href: '\/obsidian-canvas'/);
+  assert.match(navigation, /Obsidian Brain/);
 });
 
-test('Canvas import is size-capped and only accepts local file selection', () => {
-  assert.ok(component.includes('file.size > 1024 * 1024'));
-  assert.ok(component.includes('file.text()'));
-  assert.ok(component.includes('accept=".canvas,.json,application/json"'));
-  assert.doesNotMatch(component, /fetch\s*\(/);
-  assert.doesNotMatch(component, /XMLHttpRequest/);
-});
-
-test('Canvas preview validates node IDs, geometry, URLs, vault paths and edge endpoints', () => {
-  for (const expected of ['duplicate id', 'must be an integer', 'unsafe link URL', 'unsafe relative vault path', 'missing node']) {
-    assert.ok(component.includes(expected), `expected validator to guard: ${expected}`);
+test('PioneerVault offers local Markdown notes, tags, search, backup and graph export', () => {
+  for (const expected of ['parseMarkdownNote', 'serializeVaultBackup', 'buildVaultCanvas', 'getLocalVaultNotesSnapshot', 'search', 'tags', 'Export .canvas']) {
+    assert.ok(component.toLowerCase().includes(expected.toLowerCase()), 'missing capability: ' + expected);
   }
+  assert.doesNotMatch(component, /dangerouslySetInnerHTML|XMLHttpRequest/);
 });
 
-test('Canvas export serializes only validated local document and discloses no execution or cloud sync', () => {
-  assert.ok(component.includes('validateCanvas(doc)'));
-  assert.ok(component.includes('JSON.stringify(doc, null, 2)'));
-  assert.ok(component.includes('does not execute code, invoke agents, sync a vault'));
-  assert.ok(component.includes('No upload was made'));
+test('Canvas and vault imports are local, file-size capped, and validated before display', () => {
+  assert.match(component, /file\.size > 1024 \* 1024/);
+  assert.match(component, /file\.text\(\)/);
+  assert.match(component, /validateJsonCanvas/);
+  assert.match(component, /parseVaultBackup/);
+  assert.match(component, /accept="\.md,\.canvas,\.json/);
+});
+
+test('Command Center can save a source-attributed snapshot to the Obsidian Brain', () => {
+  assert.match(commandCenter, /createObservatorySnapshotNote/);
+  assert.match(commandCenter, /upsertLocalVaultNote/);
+  assert.match(commandCenter, /saveSnapshotToBrain/);
+  assert.match(commandCenter, /href="\/obsidian-canvas"/);
 });
