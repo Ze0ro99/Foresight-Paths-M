@@ -74,6 +74,15 @@ const INTERNAL_GROUPS = [
     ],
   },
   {
+    id: 'markets-economy',
+    title: 'الأسواق وتسعير الخدمات',
+    note: 'مؤشرات السوق العامة وكتالوج الأسعار المعتمدة أو غير القابلة للتحصيل.',
+    portals: [
+      { id: 'market-analytics', name: 'الأسواق والتحليلات', href: '/portals/market-analytics', description: 'مؤشرات حركة الأسواق العامة والتحليلات.', icon: ChartColumn },
+      { id: 'pricing', name: 'كتالوج تسعير الخدمات', href: '/portals/pricing', description: 'أسعار Pi المعتمدة وبوابات الدفع وحاسبة مرجعية غير قابلة للتحصيل.', icon: Coins },
+    ],
+  },
+  {
     id: 'economy-wallet',
     title: 'المحفظة والاقتصاد',
     note: 'إدارة الحساب والاشتراكات والوكلاء ومكافآت الإحالة.',
