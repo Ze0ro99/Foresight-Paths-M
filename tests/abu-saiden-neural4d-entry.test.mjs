@@ -32,6 +32,6 @@ test('the assistant remains truthfully local when model gates are closed', async
   const route = await read('../app/api/abu-saiden/route.ts');
   assert.ok(route.includes("mode: 'local_fallback'"));
   assert.ok(route.includes("reason: !enabled ? 'assistant_disabled'"));
-  assert.ok(route.includes(": !freeTierConfirmed ? 'free_tier_not_confirmed'"));
+  assert.ok(route.includes(": !workersAiReady && !geminiFreeTierConfirmed ? 'free_tier_not_confirmed'"));
   assert.ok(route.includes(": !sharedLimiterReady ? 'shared_limiter_not_ready'"));
 });
