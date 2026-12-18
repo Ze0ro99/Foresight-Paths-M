@@ -1,3 +1,25 @@
+## [2.0.44] — 2026-12-18
+
+### Added
+- Add Abu Saiden as a multilingual Foresight assistant in the main guide experience, with a server-side endpoint and a deterministic local fallback.
+- Connect the assistant to a bounded, read-only 4D Observatory snapshot containing only allowlisted active-network ledger/indexer metadata and a capped enabled-source sample.
+- Add explicit Mainnet, backup and Testnet Preview provider gates, request-size limits, secret-pattern redaction, bounded provider output and helper regression tests.
+
+### Updated
+- Align primary and backup Mainnet Worker configuration so the Gemini assistant remains explicitly disabled until free-tier eligibility, privacy review and a shared global rate limiter are verified.
+- Label Observatory context as Pi Mainnet or Pi Testnet according to the active Worker environment; avoid presenting a capped source sample as an exact total.
+- Document provider privacy limits and rollout requirements in `docs/ABU_SAIDEN_ASSISTANT.md`.
+
+### Safety and current limits
+- Gemini provider invocation remains disabled on Mainnet and Testnet Preview. Abu Saiden currently uses the deterministic local fallback; no live provider-backed response is claimed by this release.
+- The in-process rate guard is best-effort only. A globally consistent Durable Object limiter, project-specific free-tier verification in Google AI Studio, privacy review and Pi Browser/desktop acceptance tests remain prerequisites before model activation.
+- The assistant has no wallet, Pi payment, entitlement, database-write, GitHub-write, Cloudflare-administration, Hermes-command, agent-execution or contract-signing tools.
+- No Pi payment, receipt, subscription, entitlement, wallet, PFO/PFOs balance, Supabase schema/data or production secret value was changed.
+
+### Validation
+- Exact-head Mainnet CI, Cloudflare Testnet Preview, Vercel Production promotion/canonical-domain smoke, Cloudflare Primary and Backup promotion/smoke, and Hermes MCP production smoke passed for the feature implementation.
+- Backup gate-parity regression tests and a second exact-head CI/Preview cycle are included in the final release candidate.
+
 ## [2.0.43] — 2026-12-18
 
 ### Added
