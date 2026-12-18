@@ -45,6 +45,23 @@ function readPreferences(): LocalPreferences {
   }
 }
 
+function getPreferencesSnapshot() {
+  return JSON.stringify(readPreferences());
+}
+
+function getServerPreferencesSnapshot() {
+  return JSON.stringify(DEFAULT_PREFERENCES);
+}
+
+function subscribeToPreferences(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener('foresight-paths:settings-updated', onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener('foresight-paths:settings-updated', onChange);
+  };
+}
+
 export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   title: string;
   subtitle: string;
@@ -217,24 +234,16 @@ export default function AccountSettingsPanel() {
   );
   const copy = ACCOUNT_SETTINGS_COPY[locale];
   const { status, user, busy, signOut } = usePiSession();
-  const [preferences, setPreferences] = useState<LocalPreferences>(DEFAULT_PREFERENCES);
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const preferencesSnapshot = useSyncExternalStore(
+    subscribeToPreferences,
+    getPreferencesSnapshot,
+    getServerPreferencesSnapshot,
+  );
+  const preferences = JSON.parse(preferencesSnapshot) as LocalPreferences;
   const [notice, setNotice] = useState('');
   const [signOutError, setSignOutError] = useState(false);
 
   useEffect(() => {
-    setPreferences(readPreferences());
-    setPreferencesLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!preferencesLoaded) return;
-    try {
-      window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-    } catch {
-      // Settings still apply to the current page when browser storage is unavailable.
-    }
-
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const applyMotion = () => {
       const reduced = preferences.motion === 'reduce' ||
@@ -244,19 +253,28 @@ export default function AccountSettingsPanel() {
     };
     applyMotion();
     media.addEventListener?.('change', applyMotion);
-    return () => media.removeEventListener?.('change', applyMotion);
-  }, [preferences, preferencesLoaded]);
+    return () => {
+      media.removeEventListener?.('change', applyMotion);
+      document.documentElement.removeAttribute('data-motion');
+    };
+  }, [preferences.motion]);
 
   useEffect(() => {
-    if (preferencesLoaded) {
-      document.documentElement.style.fontSize = preferences.textScale === '110' ? '110%' : '';
-    }
-  }, [preferences.textScale, preferencesLoaded]);
+    document.documentElement.style.fontSize = preferences.textScale === '110' ? '110%' : '';
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [preferences.textScale]);
 
   const updatePreferences = useCallback((next: Partial<LocalPreferences>) => {
-    setPreferences((current) => ({ ...current, ...next }));
+    const merged = { ...readPreferences(), ...next };
+    try {
+      window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(merged));
+    } catch {
+      // The updated preference still applies when storage is restricted.
+    }
+    window.dispatchEvent(new Event('foresight-paths:settings-updated'));
     setNotice(copy.saved);
-    window.setTimeout(() => setNotice(''), 2400);
   }, [copy.saved]);
 
   const handleSignOut = async () => {
