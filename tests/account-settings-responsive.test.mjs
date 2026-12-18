@@ -24,8 +24,8 @@ test('language, reduced-motion and text-size preferences are local, validated an
   assert.match(panel, /value\.motion === 'reduce'/);
   assert.match(panel, /value\.textScale === '110'/);
   assert.match(panel, /value\.theme === 'light'/);
-  assert.match(panel, /value: 'dark'/);
-  assert.match(panel, /data-theme/);
+  assert.match(panel, /theme: 'dark'/);
+  assert.match(panel, /dataset\.theme/);
   assert.match(panel, /account-settings-theme/);
   assert.match(css, /html\[data-theme='light'\]/);
   assert.match(panel, /prefers-reduced-motion: reduce/);
@@ -42,7 +42,7 @@ test('settings clearly disclose that preferences remain on the current device', 
   assert.match(panel, /saved on this device only/i);
   assert.match(panel, /تُحفظ التفضيلات على هذا الجهاز فقط/);
   assert.match(panel, /themeHelp:/);
-  assert.match(panel, /تغيّر المظهر الفاتح غلاف المنصة/);
+  assert.match(panel, /يغيّر المظهر الفاتح غلاف المنصة/);
   assert.match(panel, /sessionOnly: 'تم الحفظ لهذه الصفحة فقط/);
 });
 
