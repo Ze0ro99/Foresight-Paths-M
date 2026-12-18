@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { headers } from 'next/headers';
 import { Analytics } from '@vercel/analytics/next';
 import LanguagePreferenceControl from '@/components/LanguagePreferenceControl';
+import LocalThemeBootstrap from '@/components/LocalThemeBootstrap';
 import { PiSessionProvider } from '@/components/auth/PiSessionProvider';
 
 export const metadata: Metadata = {
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         suppressHydrationWarning
         className="bg-[#07070B] text-[#F3F4F6] antialiased selection:bg-[#9333EA]/30 selection:text-white"
       >
+        <LocalThemeBootstrap />
         <PiSessionProvider>
           {children}
           <LanguagePreferenceControl />

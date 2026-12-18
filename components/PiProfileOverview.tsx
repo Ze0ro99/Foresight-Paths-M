@@ -5,7 +5,9 @@ import Link from 'next/link';
 import {
   BadgeCheck,
   CalendarClock,
+  Check,
   CircleAlert,
+  Copy,
   Crown,
   Gift,
   ShieldCheck,
@@ -57,6 +59,12 @@ const COPY: Record<AppLocale, {
   privacy: string;
   privacyDescription: string;
   noUid: string;
+  walletAddress: string;
+  revealWalletAddress: string;
+  copyWalletAddress: string;
+  walletAddressCopied: string;
+  walletAddressFailed: string;
+  kycUnavailable: string;
 }> = withLocaleTreeFallback({
   en: {
     eyebrow: 'ACCOUNT & IDENTITY',
@@ -84,6 +92,12 @@ const COPY: Record<AppLocale, {
     privacy: 'Profile privacy',
     privacyDescription: 'This page does not expose your Pi UID, private wallet credentials or payment identifiers.',
     noUid: 'Private Pi identifiers are not displayed here.',
+    walletAddress: 'Pi wallet address',
+    revealWalletAddress: 'Reveal wallet address',
+    copyWalletAddress: 'Copy address',
+    walletAddressCopied: 'Wallet address copied.',
+    walletAddressFailed: 'Pi did not return a wallet address for this request. Open the Wallet portal or try again.',
+    kycUnavailable: 'KYC status is not provided by this verified identity response and is not inferred here.',
   },
   ar: {
     eyebrow: 'الحساب والهوية',
@@ -111,6 +125,12 @@ const COPY: Record<AppLocale, {
     privacy: 'خصوصية الملف الشخصي',
     privacyDescription: 'لا تعرض هذه الصفحة معرّف Pi أو بيانات اعتماد المحفظة الخاصة أو معرفات المدفوعات.',
     noUid: 'لا نعرض معرّفات Pi الخاصة هنا.',
+    walletAddress: 'عنوان محفظة Pi',
+    revealWalletAddress: 'إظهار عنوان المحفظة',
+    copyWalletAddress: 'نسخ العنوان',
+    walletAddressCopied: 'تم نسخ عنوان المحفظة.',
+    walletAddressFailed: 'لم يُرجع Pi عنوان محفظة لهذا الطلب. افتح بوابة المحفظة أو حاول مجدداً.',
+    kycUnavailable: 'حالة KYC غير متاحة في استجابة الهوية الموثقة هذه، ولا نستنتجها أو نضع لها شارة.',
   },
   fr: {
     eyebrow: 'COMPTE ET IDENTITÉ',
@@ -138,6 +158,12 @@ const COPY: Record<AppLocale, {
     privacy: 'Confidentialité du profil',
     privacyDescription: 'Cette page ne révèle ni UID Pi, ni identifiants privés de portefeuille ou de paiement.',
     noUid: 'Les identifiants Pi privés ne sont pas affichés.',
+    walletAddress: 'Adresse du portefeuille Pi',
+    revealWalletAddress: 'Afficher l’adresse du portefeuille',
+    copyWalletAddress: 'Copier l’adresse',
+    walletAddressCopied: 'Adresse du portefeuille copiée.',
+    walletAddressFailed: 'Pi n’a pas renvoyé d’adresse pour cette demande. Ouvrez le portefeuille ou réessayez.',
+    kycUnavailable: 'Le statut KYC ne figure pas dans cette réponse d’identité vérifiée et n’est pas déduit ici.',
   },
 });
 
@@ -154,7 +180,10 @@ function formatExpiry(value: string | null, locale: AppLocale) {
 
 export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale];
-  const { status: sessionStatus, user, signIn, busy } = usePiSession();
+  const { status: sessionStatus, user, signIn, busy, authenticateWithPi } = usePiSession();
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [walletNotice, setWalletNotice] = useState('');
   const [membership, setMembership] = useState<MembershipSnapshot>({
     state: 'loading',
     expiresAt: null,
@@ -215,6 +244,34 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
     [membership.expiresAt, locale],
   );
 
+  const revealWalletAddress = async () => {
+    if (!signedIn || walletBusy) return;
+    setWalletBusy(true);
+    setWalletNotice('');
+    try {
+      const result = await authenticateWithPi(['wallet_address']);
+      const address = result.user.wallet_address;
+      if (typeof address !== 'string' || !address.trim()) {
+        throw new Error('wallet_address scope returned no address');
+      }
+      setWalletAddress(address.trim());
+    } catch {
+      setWalletNotice(copy.walletAddressFailed);
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
+  const copyWalletAddress = async () => {
+    if (!walletAddress) return;
+    try {
+      await navigator.clipboard.writeText(walletAddress);
+      setWalletNotice(copy.walletAddressCopied);
+    } catch {
+      setWalletNotice(copy.walletAddressFailed);
+    }
+  };
+
   const signedIn = sessionStatus === 'authenticated' && Boolean(user?.uid);
   const displayMembershipState: MembershipState = sessionStatus === 'loading'
     ? 'loading'
@@ -260,6 +317,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
             </span>
           )}
           <span className="text-[11px] text-slate-500">{copy.noUid}</span>
+          <span className="text-[11px] text-slate-500">{copy.kycUnavailable}</span>
         </div>
       </section>
 
@@ -319,13 +377,36 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
           <p className="mt-2 text-xs leading-6 text-slate-300">{copy.reputationExplanation}</p>
         </section>
 
-        <Link href="/portals/wallet" className="group rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:border-cyan-200/30 hover:bg-white/[0.045]">
+        <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
           <div className="flex items-center gap-2">
             <Wallet className="h-5 w-5 text-cyan-200" aria-hidden="true" />
             <h3 className="text-sm font-bold text-white">{copy.wallet}</h3>
           </div>
           <p className="mt-3 text-xs leading-6 text-slate-300">{copy.walletDescription}</p>
-        </Link>
+          <p className="mt-4 text-xs font-semibold text-slate-200">{copy.walletAddress}</p>
+          {walletAddress ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-lg border border-white/10 bg-black/20 p-2 text-[11px] text-cyan-100">{walletAddress}</code>
+              <button type="button" onClick={() => void copyWalletAddress()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]">
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.copyWalletAddress}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!signedIn || walletBusy}
+              onClick={() => void revealWalletAddress()}
+              className="mt-2 min-h-10 rounded-lg border border-cyan-200/25 bg-cyan-200/[0.06] px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-200/[0.12] disabled:opacity-50"
+            >
+              {walletBusy ? copy.checking : copy.revealWalletAddress}
+            </button>
+          )}
+          {walletNotice && <p role="status" className="mt-2 text-xs text-slate-300">{walletNotice}</p>}
+          <Link href="/portals/wallet" className="mt-4 inline-flex min-h-9 items-center text-xs font-semibold text-cyan-200 hover:text-cyan-100">
+            {copy.wallet}
+          </Link>
+        </section>
 
         <Link href="/portals/referral-rewards" className="group rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:border-cyan-200/30 hover:bg-white/[0.045]">
           <div className="flex items-center gap-2">
