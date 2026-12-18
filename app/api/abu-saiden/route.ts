@@ -1,15 +1,20 @@
 import { GoogleGenAI } from '@google/genai';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
-  consumeAbuSaidenRateLimit,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '@/lib/abu-saiden-assistant.mjs';
 import { generateGeminiContentWithFallback } from '@/lib/gemini-config.mjs';
+import {
+  consumeAbuSaidenSharedRateLimit,
+  resolveAbuSaidenLimiterNamespace,
+  resolveAbuSaidenNetwork,
+} from '@/lib/abu-saiden-shared-limiter.mjs';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
 
@@ -41,18 +46,23 @@ async function readPublicRows(base: string, key: string, path: string) {
   return rows as Array<Record<string, unknown>>;
 }
 
-async function loadFourDSnapshot() {
-  const isTestnet = process.env.PI_SANDBOX_MODE === 'true'
-    || (process.env.PI_NETWORK || '').toLowerCase().includes('testnet');
-  const network = isTestnet ? 'Pi Testnet' : 'Pi Mainnet';
+async function loadFourDSnapshot(network: 'Pi Mainnet' | 'Pi Testnet') {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) {
     return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network });
   }
   const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
-    readPublicRows(base, key, 'pi_chain_ledgers?select=sequence,protocol_version,closed_at&order=sequence.desc&limit=1'),
-    readPublicRows(base, key, 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at&order=resource.asc&limit=5'),
+    readPublicRows(
+      base,
+      key,
+      'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
+    ),
+    readPublicRows(
+      base,
+      key,
+      'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_record_count,initial_window_seeded&order=resource.asc&limit=5',
+    ),
     readPublicRows(base, key, 'source_registry?select=source_key&enabled=eq.true&limit=30'),
   ]);
   const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
@@ -68,20 +78,30 @@ async function loadFourDSnapshot() {
     && indexerResult.status === 'fulfilled' && hasRequiredIndexerRows
     && sourceResult.status === 'fulfilled'
     ? 'connected' : hasAny ? 'partial' : 'unavailable';
+
   return sanitizeAbuSaiden4DSnapshot({
+    schema: 'foresight.neural4d.snapshot.v1',
     status: state,
     network,
     fetchedAtUtc: new Date().toISOString(),
-    ledger: { sequence: first.sequence, protocolVersion: first.protocol_version, closedAt: first.closed_at },
+    ledger: {
+      sequence: first.sequence,
+      protocolVersion: first.protocol_version,
+      closedAt: first.closed_at,
+      successfulTransactions: first.successful_transaction_count,
+      failedTransactions: first.failed_transaction_count,
+    },
     indexer: indexerRows.map((row) => ({
       resource: row.resource,
       status: row.sync_status,
       lastSyncedAt: row.last_synced_at,
+      lastRecordCount: row.last_record_count,
+      initialWindowSeeded: row.initial_window_seeded,
     })),
+    // source_registry is deliberately sampled and capped at 30, not presented as an exact total.
     enabledSourceSampleCount: sourceRows.length,
   });
 }
-
 export async function POST(request: NextRequest) {
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) return reply({ error: 'Content-Type must be application/json.' }, 415);
@@ -125,21 +145,55 @@ export async function POST(request: NextRequest) {
   }
   if (identity.user.uid !== session.uid) return reply({ error: 'The verified Pi identity does not match this session.' }, 401);
 
-  const quota = consumeAbuSaidenRateLimit(identity.user.uid);
+  // Model-backed requests are same-origin only; the Pi session cookie is HttpOnly.
+  if (request.headers.get('origin') !== request.nextUrl.origin) {
+    return reply({ error: 'A same-origin request is required.' }, 403);
+  }
+
+  // Read Cloudflare's actual Worker bindings. An absent binding is not replaced
+  // by an isolate-local counter: Mainnet/Backup must share one durable namespace.
+  let runtimeBindings: Record<string, unknown> = {};
+  try {
+    runtimeBindings = getCloudflareContext().env as unknown as Record<string, unknown>;
+  } catch {
+    // Local Next.js execution or a misconfigured deployment has no trusted DO binding.
+  }
+
+  const network = resolveAbuSaidenNetwork({
+    PI_NETWORK: typeof runtimeBindings.PI_NETWORK === 'string'
+      ? runtimeBindings.PI_NETWORK
+      : process.env.PI_NETWORK,
+    PI_SANDBOX_MODE: typeof runtimeBindings.PI_SANDBOX_MODE === 'string'
+      ? runtimeBindings.PI_SANDBOX_MODE
+      : process.env.PI_SANDBOX_MODE,
+  });
+  if (!network) {
+    return reply({
+      mode: 'local_fallback',
+      reason: 'network_configuration_invalid',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    }, 503);
+  }
+
+  const namespace = resolveAbuSaidenLimiterNamespace(runtimeBindings, network);
+  const quota = await consumeAbuSaidenSharedRateLimit(namespace, identity.user.uid);
   if (!quota.allowed) {
     return reply({
       mode: 'local_fallback',
-      reason: 'rate_limited',
+      reason: quota.reason,
       answer: local.answer,
       locale: local.locale,
       provider: null,
       fourDSnapshotStatus: 'not_loaded',
       retryAfterSeconds: quota.retryAfterSeconds,
-    }, 429);
+    }, quota.reason === 'rate_limited' ? 429 : 503);
   }
 
   try {
-    const fourDSnapshot = await loadFourDSnapshot().catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable' }));
+    const fourDSnapshot = await loadFourDSnapshot(network).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
     const ai = new GoogleGenAI({ apiKey });
     const { response, model, fallbackUsed } = await generateGeminiContentWithFallback(
       ai,
@@ -164,6 +218,7 @@ export async function POST(request: NextRequest) {
       provider: 'Gemini API',
       model,
       fallbackUsed,
+      network,
       fourDSnapshotStatus: fourDSnapshot.status,
       fourDSnapshotAtUtc: fourDSnapshot.fetchedAtUtc,
       redactionsApplied: normalized.redactionsApplied,
