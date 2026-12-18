@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261218120000_pi_u2a_financial_journal.sql', import.meta.url), 'utf8');
+const denyPolicies = await readFile(new URL('../supabase/migrations/20261218121000_pi_u2a_financial_journal_deny_policies.sql', import.meta.url), 'utf8');
 const walletRoute = await readFile(new URL('../app/api/pi/wallet/route.ts', import.meta.url), 'utf8');
 const walletView = await readFile(new URL('../components/WalletCenter.tsx', import.meta.url), 'utf8');
 
@@ -73,6 +74,13 @@ test('Wallet API reads only the signed-in Pioneer receipt scope through the serv
   assert.match(walletRoute, /getSupabaseServerHeaders/);
   assert.match(walletRoute, /financialJournal/);
   assert.doesNotMatch(walletRoute, /request\.json\(\).*pi_uid|parsed\.value\.uid/i);
+});
+
+test('private journal API roles have explicit deny RLS policies and no table privileges', () => {
+  assert.match(denyPolicies, /create policy pi_financial_accounts_deny_api_roles[\s\S]*?using \(false\)[\s\S]*?with check \(false\)/i);
+  assert.match(denyPolicies, /create policy pi_financial_transactions_deny_api_roles[\s\S]*?using \(false\)[\s\S]*?with check \(false\)/i);
+  assert.match(denyPolicies, /create policy pi_financial_entries_deny_api_roles[\s\S]*?using \(false\)[\s\S]*?with check \(false\)/i);
+  assert.match(denyPolicies, /from public, anon, authenticated, service_role/i);
 });
 
 test('Wallet labels verified Pi receipts separately from PFO/PFOs balances and keeps privacy controls', () => {
