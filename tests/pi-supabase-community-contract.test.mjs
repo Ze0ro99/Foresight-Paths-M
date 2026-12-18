@@ -82,8 +82,8 @@ test('Community uses the single Pi session and an in-memory Supabase access toke
   for (const value of [
     'usePiSession()',
     'createPiSupabaseBrowserClient',
-    'accessToken',
   ]) assert.ok(portal.includes(value));
+  assert.ok(browserClient.includes('accessToken: getPiSupabaseAccessToken'));
   assert.ok(browserClient.includes('persistSession: false'));
   assert.ok(browserClient.includes('foresight:pi-session-updated'));
   assert.equal(portal.includes('signInWithPassword'), false);
