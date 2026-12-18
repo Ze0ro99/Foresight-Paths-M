@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import { createPiSupabaseBrowserClient } from '@/lib/supabase/pi-client';
+import VoiceRoomPanel from '@/components/community/VoiceRoomPanel';
 import type { AppLocale } from '@/lib/types';
 
 type Room = {
@@ -568,6 +569,10 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
           <p className="py-12 text-center text-sm text-slate-400">{copy.chooseRoom}</p>
         ) : (
           <>
+            {activeRoom.status === 'open' && joinedRoomIds.includes(activeRoom.id) && client && (
+              <VoiceRoomPanel client={client} roomId={activeRoom.id} locale={locale} />
+            )}
+
             <div className="max-h-[560px] min-h-[260px] space-y-3 overflow-y-auto py-4">
               {messagesLoading && <p className="text-xs text-slate-500">{copy.refreshing}</p>}
               {messages.length === 0 && !messagesLoading && <p className="py-10 text-center text-sm text-slate-400">{copy.noMessages}</p>}
