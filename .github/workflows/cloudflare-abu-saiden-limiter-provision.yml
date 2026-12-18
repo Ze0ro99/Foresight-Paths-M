@@ -35,25 +35,29 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
     steps:
-      - name: Check out the reviewed Mainnet branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
-
-      - name: Verify the checked-out branch is the successful Mainnet CI source
+      - name: Fetch the reviewed Mainnet branch with SHA-256 Git object format
         id: source
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
         run: |
           set -euo pipefail
+          if [[ ! "${SOURCE_BRANCH}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Unexpected Mainnet source branch name."
+            exit 1
+          fi
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "refs/heads/${SOURCE_BRANCH}"
+          git checkout --detach FETCH_HEAD
+          checked_out_sha="$(git rev-parse HEAD)"
           if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
             if [[ ! "${SOURCE_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
               echo "::error::Expected an exact successful Mainnet SHA-256 commit."
               exit 1
             fi
-            checked_out_sha="$(git rev-parse HEAD)"
             if [[ "${checked_out_sha}" != "${SOURCE_SHA}" ]]; then
               echo "::notice::Skipping stale limiter deployment because main advanced after the successful CI run."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
