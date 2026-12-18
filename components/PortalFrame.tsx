@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CircleHelp, Globe2 } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Globe2, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LOCALE_OPTIONS, isRtlLocale, setStoredLocale } from '@/lib/i18n';
 import type { AppLocale } from '@/lib/types';
@@ -112,6 +112,14 @@ export default function PortalFrame({
                 </option>
               ))}
             </select>
+            <Link
+              href="/portals/profile"
+              aria-label={locale === 'ar' ? 'فتح الملف الشخصي' : 'Open Pi profile'}
+              title={locale === 'ar' ? 'الملف الشخصي' : 'Pi profile'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
+            >
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+            </Link>
             <PiAppStudioSignIn locale={locale} compact />
           </div>
         </div>
