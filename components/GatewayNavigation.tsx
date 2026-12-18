@@ -17,6 +17,7 @@ import {
   Gift,
   Globe2,
   Layers3,
+  MessageCircle,
   Newspaper,
   PanelTop,
   ScanSearch,
@@ -74,6 +75,14 @@ const GROUPS: GatewayGroup[] = [
       { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi network observatory', ar: 'مرصد شبكة Pi', fr: 'Observatoire du réseau Pi', id: 'Observatorium jaringan Pi', vi: 'Đài quan sát mạng Pi' } },
       { id: 'service-status', href: '/portals/service-status', icon: PanelTop, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
       { id: 'portal-network', href: '/portals', icon: AppWindow, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
+    ],
+  },
+  {
+    id: 'community',
+    icon: MessageCircle,
+    label: { en: 'Community', ar: 'المجتمع', fr: 'Communauté', id: 'Komunitas', vi: 'Cộng đồng' },
+    items: [
+      { id: 'community-hub', href: '/portals/community', icon: MessageCircle, label: { en: 'Foresight Community', ar: 'مجتمع Foresight', fr: 'Communauté Foresight', id: 'Komunitas Foresight', vi: 'Cộng đồng Foresight' } },
     ],
   },
   {
