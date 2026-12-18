@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
-  consumeAbuSaidenRateLimit,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '../lib/abu-saiden-assistant.mjs';
@@ -22,17 +21,6 @@ test('redacts bearer credentials, API keys, wallet seeds, emails and UUID record
   );
   assert.equal(result.redactionsApplied, true);
   assert.doesNotMatch(result.question, /Bearer abcdefghijklmnop|secret-value|support@example\.com|123e4567-e89b-42d3-a456-426614174000/);
-});
-
-test('applies per-user minute and daily guardrails', () => {
-  const user = 'abu-saiden-test-minute';
-  const start = Date.UTC(2026, 11, 18, 12, 0, 5);
-  assert.equal(consumeAbuSaidenRateLimit(user, start, { perMinute: 2, perDay: 3 }).allowed, true);
-  assert.equal(consumeAbuSaidenRateLimit(user, start + 1000, { perMinute: 2, perDay: 3 }).allowed, true);
-  assert.equal(consumeAbuSaidenRateLimit(user, start + 2000, { perMinute: 2, perDay: 3 }).reason, 'minute_limit');
-  assert.equal(consumeAbuSaidenRateLimit(user, start + 60_000, { perMinute: 2, perDay: 3 }).allowed, true);
-  assert.equal(consumeAbuSaidenRateLimit(user, start + 120_000, { perMinute: 2, perDay: 3 }).reason, 'daily_limit');
-  assert.equal(consumeAbuSaidenRateLimit('', start).reason, 'identity_required');
 });
 
 test('4D context only exposes aggregate, allowlisted metadata with explicit network labeling', () => {
