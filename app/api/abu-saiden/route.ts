@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
-  consumeAbuSaidenRateLimit,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '@/lib/abu-saiden-assistant.mjs';
@@ -24,6 +25,30 @@ const HEADERS = { 'Cache-Control': 'no-store, private', Vary: 'Cookie' };
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
+}
+
+type AbuSaidenQuotaResult =
+  | { allowed: true; minuteRemaining: number; dailyRemaining: number }
+  | { allowed: false; reason: 'minute_limit' | 'daily_limit'; retryAfterSeconds: number };
+
+type AbuSaidenRateLimiterNamespace = {
+  idFromName(name: string): unknown;
+  get(id: unknown): { consume(): Promise<AbuSaidenQuotaResult> };
+};
+
+async function consumeSharedAbuSaidenQuota(uid: string): Promise<AbuSaidenQuotaResult> {
+  const cloudflareContext = await getCloudflareContext({ async: true });
+  const env = cloudflareContext.env as typeof cloudflareContext.env & {
+    ABU_SAIDEN_RATE_LIMITER?: AbuSaidenRateLimiterNamespace;
+  };
+  const namespace = env.ABU_SAIDEN_RATE_LIMITER;
+  if (!namespace) throw new Error('ABU_SAIDEN_SHARED_LIMITER_BINDING_MISSING');
+
+  // The verified Pi UID is never sent to the Durable Object or stored.
+  // The per-user object name is a deterministic SHA-256 pseudonym.
+  const objectName = createHash('sha256').update(uid, 'utf8').digest('hex');
+  const objectId = namespace.idFromName(objectName);
+  return await namespace.get(objectId).consume();
 }
 
 async function readPublicRows(base: string, key: string, path: string) {
@@ -125,7 +150,20 @@ export async function POST(request: NextRequest) {
   }
   if (identity.user.uid !== session.uid) return reply({ error: 'The verified Pi identity does not match this session.' }, 401);
 
-  const quota = consumeAbuSaidenRateLimit(identity.user.uid);
+  let quota: AbuSaidenQuotaResult;
+  try {
+    quota = await consumeSharedAbuSaidenQuota(identity.user.uid);
+  } catch {
+    // Fail closed: never fall back to the per-isolate counter for provider calls.
+    return reply({
+      mode: 'local_fallback',
+      reason: 'shared_limiter_unavailable',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    }, 503);
+  }
   if (!quota.allowed) {
     return reply({
       mode: 'local_fallback',
