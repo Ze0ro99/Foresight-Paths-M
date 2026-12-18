@@ -9,13 +9,13 @@ The prompt is grounded in the existing deterministic guide answer and a bounded 
 ## Activation gates
 
 The endpoint uses local deterministic answers unless all are true:
-- \`ABU_SAIDEN_AI_ENABLED=true\`
-- \`GEMINI_FREE_TIER_CONFIRMED=true\`
-- \`ABU_SAIDEN_SHARED_LIMITER_READY=true\` only after a global shared limiter has been deployed and load-tested
-- a server-side \`GEMINI_API_KEY\` exists
-- a valid Pi application session is present and the encrypted session token is verified against Pi Platform \`/me\`.
+- `ABU_SAIDEN_AI_ENABLED=true`
+- `GEMINI_FREE_TIER_CONFIRMED=true`
+- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a global shared limiter has been deployed and load-tested
+- a server-side `GEMINI_API_KEY` exists
+- a valid Pi application session is present and the encrypted session token is verified against Pi Platform `/me`.
 
-All three feature gates remain explicitly \`false\` in Mainnet and Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
+All three feature gates remain explicitly `false` in Mainnet and Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
 
 **Free-tier data warning:** Google states that content submitted through unpaid Gemini API quota may be used to improve Google products, and human reviewers may read or annotate inputs and outputs. Do not send personal, confidential, wallet, payment or account data. Redaction is a defense-in-depth measure, not a guarantee that every secret-like string will be detected. Review Google's current terms before enabling.
 
