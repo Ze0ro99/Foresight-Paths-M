@@ -25,7 +25,7 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
   const escapedVersion = packageJson.version.replaceAll('.', '[.]');
-  assert.match(changelog, new RegExp('^## \\[' + escapedVersion + '\\] — 2026-12-17', 'm'));
+  assert.match(changelog, new RegExp('^## \\[' + escapedVersion + '\\] — 2026-12-18', 'm'));
   assert.match(changelog, /^## \[2\.0\.30\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.29\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.28\] — 2026-12-14/m);

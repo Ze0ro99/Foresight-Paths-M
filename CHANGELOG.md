@@ -1,3 +1,21 @@
+## [2.0.40] — 2026-12-18
+
+### Added
+- Add an Arabic/English adaptive Pi fee estimator to the Wallet portal. The input supports up to seven decimal places, recalculates with a 300 ms debounce, and displays the base amount, advisory service fee, and estimated total.
+- Add exact integer-stroop quote arithmetic and a bounded `POST /api/payments/quote` endpoint. The draft formula uses a one-stroop minimum, a 0.1% value component and five stroops per estimated effort unit. Client-supplied effort is explicitly untrusted; the quote is non-payable, unsigned and cannot initiate a transaction.
+- Add an explicit separation between application service fees and Pi protocol/network fees. The app does not attempt to override Pi's network fee or batch individually Pioneer-signed U2A payments.
+
+### Updated
+- Align Link Sentinel's draft per-use tariff to **0.00005 Pi / 500 stroops** across server validation, Wallet UI, translations, tests and pricing documentation.
+- Apply the Link Sentinel service-usage and reservation schema to Mainnet, including the fixed 500-stroop constraint and forward-only correction of the draft payment RPC. The migration preserves historical receipts and fails closed when differently priced intents exist.
+- Keep Link Sentinel checkout disabled until Pi Testnet U2A acceptance and transaction read-back tests pass. The new Mainnet service ledger contains zero payment intents; Premium's existing 0.0001 Pi / 30-day pass is unchanged.
+
+### Mainnet evidence and limits
+- Verified production deployment from application commit `f0b9236f5bcc2c884a3283880edef02b8d90d5657f5f5ee8d3430b1fbb780de0`: Vercel Production, Cloudflare Primary Worker and Backup Worker were promoted successfully; both Workers serve 100% of traffic.
+- Mainnet service-ledger readiness, reservation/release routines and RLS were checked after migration. Anonymous and authenticated roles cannot read or record private service payment intents; server service-role access is required.
+- News remains available through attributed multi-publisher RSS when GDELT is rate-limited. The API reports partial coverage instead of presenting the fallback as full provider recovery.
+- No Pioneer wallet balance, user cash balance, A2U payout, outgoing transfer, automatic settlement batch, x402 settlement or server-side wallet signing is introduced.
+
 ## [2.0.39] — 2026-12-17
 
 ### Fixed
