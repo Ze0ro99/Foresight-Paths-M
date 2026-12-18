@@ -4,7 +4,7 @@
 
 Abu Saiden is the multilingual in-app Foresight Paths guide. Its server endpoint is read-only and has no tools, browser access, wallet access, payment access, or write capabilities.
 
-The prompt is grounded in the existing deterministic guide answer and a bounded aggregate snapshot sourced from the public 4D data surface: latest Pi Mainnet ledger metadata, operations/transactions indexer states, and enabled-source count. It does not receive Pi access tokens, UID, wallet data, payment or entitlement records, private database keys, individual transactions, private Hermes rows or raw source narratives. It cannot call Hermes, execute agents/contracts, sign, transfer, mutate records or deploy.
+The prompt is grounded in the existing deterministic guide answer and a bounded aggregate snapshot sourced from the public 4D data surface for the active network: latest ledger metadata, operations/transactions indexer states, and enabled-source count. The route labels the snapshot as Pi Testnet when the Worker is in sandbox mode, and Pi Mainnet otherwise; it never treats the Preview dataset as Mainnet. It does not receive Pi access tokens, UID, wallet data, payment or entitlement records, private database keys, individual transactions, private Hermes rows or raw source narratives. It cannot call Hermes, execute agents/contracts, sign, transfer, mutate records or deploy.
 
 ## Activation gates
 
