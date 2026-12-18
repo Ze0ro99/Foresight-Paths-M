@@ -35,24 +35,50 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
     steps:
-      - name: Check out the reviewed Mainnet source
+      - name: Check out the reviewed Mainnet branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+
+      - name: Verify the checked-out branch is the successful Mainnet CI source
+        id: source
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            if [[ ! "${SOURCE_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Expected an exact successful Mainnet SHA-256 commit."
+              exit 1
+            fi
+            checked_out_sha="$(git rev-parse HEAD)"
+            if [[ "${checked_out_sha}" != "${SOURCE_SHA}" ]]; then
+              echo "::notice::Skipping stale limiter deployment because main advanced after the successful CI run."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          fi
+          echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Node.js 24
+        if: steps.source.outputs.eligible == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
       - name: Install locked dependencies
+        if: steps.source.outputs.eligible == 'true'
         run: npm ci --include=dev --no-audit --no-fund
 
       - name: Run shared quota evaluator tests
+        if: steps.source.outputs.eligible == 'true'
         run: node --test tests/abu-saiden-rate-limit-core.test.mjs
 
       - name: Verify Cloudflare account credentials
+        if: steps.source.outputs.eligible == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -61,6 +87,7 @@ jobs:
           npx wrangler whoami
 
       - name: Validate the isolated limiter Worker without deploying
+        if: steps.source.outputs.eligible == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -69,12 +96,14 @@ jobs:
           test -n "$(find "${RUNNER_TEMP}/abu-saiden-limiter-dry-run" -maxdepth 2 -type f -print -quit)"
 
       - name: Provision the isolated SQLite-backed Mainnet and Testnet namespaces
+        if: steps.source.outputs.eligible == 'true'
         shell: bash
         run: |
           set -euo pipefail
           npx wrangler deploy --config wrangler.abu-saiden-limiter.jsonc
 
       - name: Verify both isolated SQLite namespaces
+        if: steps.source.outputs.eligible == 'true'
         shell: bash
         run: |
           set -euo pipefail
