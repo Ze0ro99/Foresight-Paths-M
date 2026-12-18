@@ -9,6 +9,7 @@ const backupConfig = readJson('../wrangler.mainnet-backup.jsonc');
 const limiterWorker = readFileSync(new URL('../workers/abu-saiden-limiter.ts', import.meta.url), 'utf8');
 const provisionWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-abu-saiden-limiter-provision.yml', import.meta.url), 'utf8');
 const assistantRoute = readFileSync(new URL('../app/api/abu-saiden/route.ts', import.meta.url), 'utf8');
+const sharedLimiter = readFileSync(new URL('../lib/abu-saiden-shared-limiter.mjs', import.meta.url), 'utf8');
 
 test('limiter Worker has no public workers.dev or version-preview endpoint', () => {
   assert.equal(limiterConfig.name, 'foresight-abu-saiden-limiter');
@@ -51,11 +52,15 @@ test('Mainnet primary and backup share the external Mainnet namespace while Prev
 });
 
 test('assistant route consumes shared quota using a SHA-256 pseudonym and fails closed when the binding is unavailable', () => {
-  assert.match(assistantRoute, /getCloudflareContext\(\{\s*async: true\s*\}\)/);
-  assert.match(assistantRoute, /createHash\('sha256'\)/);
-  assert.match(assistantRoute, /ABU_SAIDEN_RATE_LIMITER/);
-  assert.match(assistantRoute, /namespace\.get\(objectId\)\.consume\(\)/);
+  assert.match(assistantRoute, /getCloudflareContext\(\{ async: true \}\)/);
+  assert.match(assistantRoute, /consumeAbuSaidenSharedRateLimit/);
+  assert.match(assistantRoute, /resolveAbuSaidenNetwork/);
+  assert.match(assistantRoute, /resolveAbuSaidenLimiterNamespace/);
+  assert.match(sharedLimiter, /createHash\('sha256'\)/);
+  assert.match(sharedLimiter, /ABU_SAIDEN_RATE_LIMITER/);
+  assert.match(sharedLimiter, /stub\.consume\(\)/);
   assert.match(assistantRoute, /shared_limiter_unavailable/);
+  assert.match(assistantRoute, /cloudflareContextAvailable/);
   assert.doesNotMatch(assistantRoute, /consumeAbuSaidenRateLimit/);
 });
 
