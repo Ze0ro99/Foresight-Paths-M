@@ -286,7 +286,7 @@ export default function AccountSettingsPanel() {
     }
     window.dispatchEvent(new Event('foresight-paths:settings-updated'));
     setNotice(persisted ? copy.saved : copy.sessionOnly);
-  }, [copy.saved]);
+  }, [copy.saved, copy.sessionOnly]);
 
   const handleSignOut = async () => {
     setSignOutError(false);
