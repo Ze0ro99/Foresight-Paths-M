@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "foresight-abu-saiden-limiter",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "AbuSaidenRateLimiter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "AbuSaidenRateLimiter"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true
+  },
+  "secrets": {
+    "required": [
+      "ABU_SAIDEN_LIMITER_SECRET"
+    ]
+  }
+}
