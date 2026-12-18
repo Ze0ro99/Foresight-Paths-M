@@ -308,11 +308,11 @@ begin
       create policy community_realtime_insert_broadcast_pi
         on realtime.messages for insert to authenticated
         with check (
-          extension in ('broadcast', 'persistence')
-          and topic = (select realtime.topic())
+          topic = (select realtime.topic())
           and (
             (
               (select realtime.topic()) ~ '^community:room:'
+              and extension in ('broadcast', 'persistence')
               and (select private.community_can_post(
                 (select private.community_realtime_room_id())
               ))
@@ -320,6 +320,7 @@ begin
             or
             (
               (select realtime.topic()) ~ '^community:voice:'
+              and extension = 'broadcast'
               and (select private.community_can_voice_room(
                 (select private.community_realtime_room_id())
               ))
