@@ -31,9 +31,16 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
 }
 
-function getRuntimeSetting(env: Record<string, unknown>, name: string) {
-  const value = env[name];
-  return typeof value === 'string' ? value : process.env[name] || '';
+function getRuntimeSetting(
+  env: Record<string, unknown>,
+  name: string,
+  cloudflareContextAvailable: boolean,
+) {
+  if (cloudflareContextAvailable) {
+    const value = env[name];
+    return typeof value === 'string' ? value : '';
+  }
+  return process.env[name] || '';
 }
 
 async function readPublicRows(base: string, key: string, path: string) {
@@ -143,17 +150,19 @@ export async function POST(request: NextRequest) {
   // Local Next.js development may not have a Cloudflare context; in that case
   // process.env remains a development-only fallback and the limiter still fails closed.
   let cloudflareEnv: Record<string, unknown> = {};
+  let cloudflareContextAvailable = false;
   try {
     const context = await getCloudflareContext({ async: true });
     cloudflareEnv = context.env as unknown as Record<string, unknown>;
+    cloudflareContextAvailable = true;
   } catch {
     // A local Node.js dev process has no Worker bindings.
   }
 
-  const enabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_AI_ENABLED') === 'true';
-  const freeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED') === 'true';
-  const sharedLimiterReady = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_SHARED_LIMITER_READY') === 'true';
-  const apiKey = getRuntimeSetting(cloudflareEnv, 'GEMINI_API_KEY').trim();
+  const enabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_AI_ENABLED', cloudflareContextAvailable) === 'true';
+  const freeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED', cloudflareContextAvailable) === 'true';
+  const sharedLimiterReady = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_SHARED_LIMITER_READY', cloudflareContextAvailable) === 'true';
+  const apiKey = getRuntimeSetting(cloudflareEnv, 'GEMINI_API_KEY', cloudflareContextAvailable).trim();
   if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
     return reply({
       mode: 'local_fallback',
@@ -186,7 +195,7 @@ export async function POST(request: NextRequest) {
     return reply({ error: 'A same-origin request is required.' }, 403);
   }
 
-  if (!Object.keys(cloudflareEnv).length) {
+  if (!cloudflareContextAvailable) {
     return reply({
       mode: 'local_fallback',
       reason: 'shared_limiter_unavailable',
@@ -238,7 +247,7 @@ export async function POST(request: NextRequest) {
           abortSignal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         },
       },
-      { ...process.env, GEMINI_API_KEY: apiKey, GEMINI_MODEL: getRuntimeSetting(cloudflareEnv, 'GEMINI_MODEL') || process.env.GEMINI_MODEL || '' },
+      { ...process.env, GEMINI_API_KEY: apiKey, GEMINI_MODEL: getRuntimeSetting(cloudflareEnv, 'GEMINI_MODEL', cloudflareContextAvailable) },
     );
     const answer = typeof response?.text === 'string' ? response.text.trim().slice(0, 8000) : '';
     if (!answer) throw new Error('ABU_SAIDEN_EMPTY_RESPONSE');
