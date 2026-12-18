@@ -10,8 +10,11 @@ test('Neural 4D exposes a direct Abu Saiden entry that requests current observat
   const route = await read('../app/api/abu-saiden/route.ts');
   assert.ok(engine.includes('href="/guide?from=neural4d"'));
   assert.ok(engine.includes('Ask Abu Saiden'));
-  assert.ok(guide.includes("get('from')"));
-  assert.ok(guide.includes("source !== 'neural4d'"));
+  assert.ok(guide.includes("searchParams.get('from') === 'neural4d'"));
+  assert.ok(guide.includes('NEURAL4D_STARTER_QUESTION'));
+  const page = await read('../app/guide/page.tsx');
+  assert.ok(page.includes('<Suspense'));
+  assert.ok(page.includes('<UserGuideAssistant />'));
   assert.ok(guide.includes('حلّل حالة مرصد 4D الحالية'));
   assert.ok(route.includes('loadFourDSnapshot(network, cloudflareEnv)'));
 });
