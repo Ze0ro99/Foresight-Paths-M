@@ -1,4 +1,4 @@
-# Neural 4D Engine — v2.0.20 candidate
+# Neural 4D Engine — v2.0.46
 
 ## Scope
 - Browser-only WebGL renderer; no Three.js bundle or paid rendering provider is required. The shader rotates X/Y/Z, writes clip-space depth and uses the WebGL depth buffer; two-axis pointer interaction is device-local.
@@ -24,3 +24,12 @@
 - The renderer polls an existing-project, same-origin read-only summary every 60 seconds and when a hidden tab becomes visible.
 - The endpoint returns only ledger sequence/time, indexer health and aggregate 15-minute activity counts; it does not send account identifiers or transaction samples to the visual component.
 - A frequency is measured only from two fresh, healthy samples with a positive ledger-sequence delta and a bounded sample interval. Missing, stale or inconsistent samples fall back to an explicitly labelled Φπ proxy.
+
+
+## Abu Saiden hand-off — v2.0.46
+
+- The Neural 4D panel links directly to the existing Abu Saiden guide using `/guide?from=neural4d`.
+- The URL contains only a fixed source marker. It does not serialize the 4D telemetry snapshot, Pi UID, wallet address, payment, receipt, bearer token or session secret.
+- The guide pre-fills a bounded Arabic question about source freshness, Pi ledger pulse basis, the Rnext heuristic, Hermes liveness and draft-only outputs.
+- The existing server route obtains the allowlisted, aggregate-only active-network snapshot. The browser does not push private telemetry into the URL.
+- Workers AI is available as an optional read-only provider, but all activation gates remain false. Until authenticated Pi Browser/desktop acceptance and cross-worker limiter persistence checks pass, the assistant remains in explicit local-fallback mode.
