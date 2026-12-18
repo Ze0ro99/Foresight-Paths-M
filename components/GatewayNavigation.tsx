@@ -252,7 +252,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     );
   };
 
-  const renderItem = (item: Gateway, mobile = false) => {
+  const renderItem = (item: Gateway, mobile = false, forceLabel = false) => {
     const Icon = item.icon;
     const active = resolveActive(pathname, item.href, activeHash);
     return (
@@ -270,7 +270,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
           : 'group flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-xs font-medium text-slate-300 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-white'}
       >
         <Icon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-        <span className={mobile || !collapsed ? 'min-w-0 flex-1 truncate' : 'sr-only'}>
+        <span className={mobile || !collapsed || forceLabel ? 'min-w-0 flex-1 truncate' : 'sr-only'}>
           {resolveLabel(item.label, locale)}
         </span>
         {active && <span className="ms-auto h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200" aria-hidden="true" />}
@@ -281,7 +281,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const renderGroups = (mobile = false) => GROUPS.map((group) => {
     const Icon = group.icon;
     const active = activeGroup === group.id;
-    const expanded = mobile || !collapsed || expandedGroups.includes(group.id);
+    const expanded = mobile ? expandedGroups.includes(group.id) : !collapsed;
     return (
       <section key={group.id} className="mb-2">
         <button
@@ -349,7 +349,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
               {resolveLabel(GROUPS.find((group) => group.id === flyoutGroup)?.label ?? {}, locale)}
             </div>
             <div className="space-y-1">
-              {GROUPS.find((group) => group.id === flyoutGroup)?.items.map((item) => renderItem(item))}
+              {GROUPS.find((group) => group.id === flyoutGroup)?.items.map((item) => renderItem(item, false, true))}
             </div>
           </div>
         )}
