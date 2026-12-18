@@ -56,8 +56,14 @@ async function loadFourDSnapshot() {
   const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
   const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
   const first = ledgerRows[0] || {};
+  const sequence = Number(first.sequence);
+  const hasLedger = Number.isSafeInteger(sequence) && sequence > 0;
+  const resources = new Set(indexerRows.map((row) => String(row.resource || '').toLowerCase()));
+  const hasRequiredIndexerRows = resources.has('operations') && resources.has('transactions');
   const hasAny = ledgerRows.length + indexerRows.length + sourceRows.length > 0;
-  const state = ledgerResult.status === 'fulfilled' && indexerResult.status === 'fulfilled' && sourceResult.status === 'fulfilled'
+  const state = ledgerResult.status === 'fulfilled' && hasLedger
+    && indexerResult.status === 'fulfilled' && hasRequiredIndexerRows
+    && sourceResult.status === 'fulfilled'
     ? 'connected' : hasAny ? 'partial' : 'unavailable';
   return sanitizeAbuSaiden4DSnapshot({
     status: state,
@@ -83,6 +89,24 @@ export async function POST(request: NextRequest) {
   const question = normalized.question;
   const local = buildGuideReply(question);
 
+  // Return the local fallback before contacting Pi Platform when the model is gated.
+  const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
+  const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
+  const sharedLimiterReady = process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true';
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
+    return reply({
+      mode: 'local_fallback',
+      reason: !enabled ? 'assistant_disabled'
+        : !freeTierConfirmed ? 'free_tier_not_confirmed'
+          : !sharedLimiterReady ? 'shared_limiter_not_ready' : 'provider_unavailable',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    });
+  }
+
   const sessionSecret = process.env.PI_APP_SESSION_SECRET?.trim() || '';
   const cookieValue = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
   if (sessionSecret.length < 32 || !cookieValue) return reply({ error: 'A verified Pi application session is required.' }, 401);
@@ -96,23 +120,6 @@ export async function POST(request: NextRequest) {
     return reply({ error: 'Pi identity verification is temporarily unavailable.' }, 503);
   }
   if (identity.user.uid !== session.uid) return reply({ error: 'The verified Pi identity does not match this session.' }, 401);
-
-  // Fail closed unless the owner explicitly confirms this AI Studio project has
-  // no billing attachment and the model is available on its free quota.
-  const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
-  const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
-  const sharedLimiterReady = process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true';
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
-  if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
-    return reply({
-      mode: 'local_fallback',
-      reason: !enabled ? 'assistant_disabled' : !freeTierConfirmed ? 'free_tier_not_confirmed' : !sharedLimiterReady ? 'shared_limiter_not_ready' : 'provider_unavailable',
-      answer: local.answer,
-      locale: local.locale,
-      provider: null,
-      fourDSnapshotStatus: 'not_loaded',
-    });
-  }
 
   const quota = consumeAbuSaidenRateLimit(identity.user.uid);
   if (!quota.allowed) {
