@@ -144,6 +144,17 @@ drop policy if exists community_reports_create on public.community_reports;
 drop policy if exists community_reports_moderator_update on public.community_reports;
 drop policy if exists community_moderation_events_read on public.community_moderation_events;
 
+do $drop_realtime$
+begin
+  if pg_catalog.to_regclass('realtime.messages') is not null then
+    execute 'drop policy if exists community_realtime_read_broadcast on realtime.messages';
+    execute 'drop policy if exists community_realtime_insert_broadcast_and_persistence on realtime.messages';
+    execute 'drop policy if exists community_realtime_read_broadcast_pi on realtime.messages';
+    execute 'drop policy if exists community_realtime_insert_broadcast_pi on realtime.messages';
+  end if;
+end
+$drop_realtime$;
+
 drop function if exists public.community_is_room_member(uuid);
 drop function if exists public.community_can_read_room(uuid);
 drop function if exists public.community_can_post(uuid);
