@@ -3,6 +3,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
+import { reserveAbuSaidenAiBudget } from '@/lib/abu-saiden-ai-budget.mjs';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
@@ -26,6 +27,40 @@ export const maxDuration = 30;
 const MAX_BODY_BYTES = 4096;
 const PROVIDER_TIMEOUT_MS = 9000;
 const HEADERS = { 'Cache-Control': 'no-store, private', Vary: 'Cookie' };
+
+type WorkersAiBinding = {
+  run(model: string, input: {
+    messages: Array<{ role: 'system' | 'user'; content: string }>;
+    max_tokens: number;
+    temperature: number;
+    stream: false;
+    chat_template_kwargs: { enable_thinking: false };
+  }): Promise<unknown>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function extractWorkersAiAnswer(value: unknown): string {
+  if (!isRecord(value)) return '';
+  const choices = Array.isArray(value.choices) ? value.choices : [];
+  const first = isRecord(choices[0]) ? choices[0] : {};
+  const message = isRecord(first.message) ? first.message : {};
+  const content = message.content;
+  if (typeof content === 'string') return content.trim().slice(0, 8000);
+  if (Array.isArray(content)) {
+    return content
+      .filter(isRecord)
+      .map((part) => typeof part.text === 'string' ? part.text : '')
+      .join('')
+      .trim()
+      .slice(0, 8000);
+  }
+  return typeof value.response === 'string' ? value.response.trim().slice(0, 8000) : '';
+}
+
+const WORKERS_AI_MODEL = '@cf/zai-org/glm-4.7-flash';
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
@@ -163,15 +198,24 @@ export async function POST(request: NextRequest) {
   }
 
   const enabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_AI_ENABLED', cloudflareContextAvailable) === 'true';
-  const freeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED', cloudflareContextAvailable) === 'true';
+  const workersAiEnabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_WORKERS_AI_ENABLED', cloudflareContextAvailable) === 'true';
+  const geminiFreeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED', cloudflareContextAvailable) === 'true';
   const sharedLimiterReady = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_SHARED_LIMITER_READY', cloudflareContextAvailable) === 'true';
   const apiKey = getRuntimeSetting(cloudflareEnv, 'GEMINI_API_KEY', cloudflareContextAvailable).trim();
-  if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
+  const workersAi = isRecord(cloudflareEnv.AI) && typeof cloudflareEnv.AI.run === 'function'
+    ? cloudflareEnv.AI as unknown as WorkersAiBinding
+    : null;
+  const workersAiReady = workersAiEnabled && Boolean(workersAi);
+  const geminiReady = geminiFreeTierConfirmed && apiKey.length > 0;
+  const providerReady = workersAiReady || geminiReady;
+  if (!enabled || !sharedLimiterReady || !providerReady) {
     return reply({
       mode: 'local_fallback',
       reason: !enabled ? 'assistant_disabled'
-        : !freeTierConfirmed ? 'free_tier_not_confirmed'
-          : !sharedLimiterReady ? 'shared_limiter_not_ready' : 'provider_unavailable',
+        : !sharedLimiterReady ? 'shared_limiter_not_ready'
+          : workersAiEnabled && !workersAi ? 'workers_ai_binding_unavailable'
+            : !workersAiReady && !geminiFreeTierConfirmed ? 'free_tier_not_confirmed'
+              : 'provider_unavailable',
       answer: local.answer,
       locale: local.locale,
       provider: null,
@@ -237,11 +281,57 @@ export async function POST(request: NextRequest) {
 
   try {
     const fourDSnapshot = await loadFourDSnapshot(network, cloudflareEnv).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
+    const prompt = buildAbuSaidenPrompt({ question, curatedGuideAnswer: local.answer, fourDSnapshot });
+
+    // Workers AI is the preferred no-key, no-tools provider. Its conservative
+    // per-network neuron reservation is shared across Mainnet Primary/Backup;
+    // Testnet Preview receives a different Durable Object namespace.
+    if (workersAiReady && workersAi) {
+      const budget = await reserveAbuSaidenAiBudget(namespace);
+      if (!budget.allowed) {
+        return reply({
+          mode: 'local_fallback',
+          reason: budget.reason,
+          answer: local.answer,
+          locale: local.locale,
+          provider: null,
+          fourDSnapshotStatus: fourDSnapshot.status,
+          retryAfterSeconds: 86_400,
+        }, 429);
+      }
+
+      const result = await workersAi.run(WORKERS_AI_MODEL, {
+        messages: [
+          { role: 'system', content: ABU_SAIDEN_SYSTEM_INSTRUCTION },
+          { role: 'user', content: prompt },
+        ],
+        max_tokens: 360,
+        temperature: 0.2,
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false },
+      });
+      const answer = extractWorkersAiAnswer(result);
+      if (!answer) throw new Error('ABU_SAIDEN_EMPTY_WORKERS_AI_RESPONSE');
+      return reply({
+        mode: 'workers_ai',
+        answer,
+        locale: local.locale,
+        provider: 'Cloudflare Workers AI',
+        model: WORKERS_AI_MODEL,
+        network,
+        fourDSnapshotStatus: fourDSnapshot.status,
+        fourDSnapshotAtUtc: fourDSnapshot.fetchedAtUtc,
+        redactionsApplied: normalized.redactionsApplied,
+        reservedNeurons: budget.reservedNeurons,
+        remainingDailyNeurons: budget.remainingNeurons,
+      });
+    }
+
     const ai = new GoogleGenAI({ apiKey });
     const { response, model, fallbackUsed } = await generateGeminiContentWithFallback(
       ai,
       {
-        contents: buildAbuSaidenPrompt({ question, curatedGuideAnswer: local.answer, fourDSnapshot }),
+        contents: prompt,
         config: {
           systemInstruction: ABU_SAIDEN_SYSTEM_INSTRUCTION,
           maxOutputTokens: 560,
