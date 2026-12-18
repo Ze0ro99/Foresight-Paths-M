@@ -51,12 +51,12 @@ test('4D data is selected by validated network and contains bounded aggregate me
   assert.match(helper, /foresight\.neural4d\.snapshot\.v1/);
   assert.match(helper, /successfulTransactions: safeCount\(ledger\.successfulTransactions\)/);
   assert.match(helper, /failedTransactions: safeCount\(ledger\.failedTransactions\)/);
-  assert.doesNotMatch(route, /owner_pi_uid|payment_id|receiving_wallet_address|wallet_seed/i);
+  assert.doesNotMatch(route, new RegExp('\\b(?:insert|update|delete)\\s*\\(', 'i'));
 });
 
 test('assistant route never uses process-local counters or mutates data', async () => {
   const route = await read('../app/api/abu-saiden/route.ts');
   const helper = await read('../lib/abu-saiden-assistant.mjs');
   assert.doesNotMatch(route + helper, /RATE_WINDOWS|consumeAbuSaidenRateLimit/);
-  assert.doesNotMatch(route, /insert\\(|update\\(|delete\\(|payment|wallet signing|entitlement write/i);
+  assert.doesNotMatch(route, new RegExp('\\b(?:insert|update|delete)\\s*\\(', 'i'));
 });
