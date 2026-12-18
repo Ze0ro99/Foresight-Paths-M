@@ -1,8 +1,8 @@
 import ObsidianCanvasWorkbench from '@/components/ObsidianCanvasWorkbench';
 
 export const metadata = {
-  title: 'Local Canvas Workbench | Foresight Paths',
-  description: 'Offline-first JSON Canvas preview, validation, import and export.',
+  title: 'PioneerVault — Obsidian Brain | Foresight Paths',
+  description: 'Local-first Markdown knowledge vault, explicit wikilink graph and validated Obsidian Canvas import/export.',
 };
 
 export default function ObsidianCanvasPage() {
