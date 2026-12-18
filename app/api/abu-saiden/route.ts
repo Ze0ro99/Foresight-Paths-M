@@ -1,15 +1,20 @@
 import { GoogleGenAI } from '@google/genai';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
-  consumeAbuSaidenRateLimit,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '@/lib/abu-saiden-assistant.mjs';
 import { generateGeminiContentWithFallback } from '@/lib/gemini-config.mjs';
+import {
+  consumeAbuSaidenSharedRateLimit,
+  resolveAbuSaidenLimiterNamespace,
+  resolveAbuSaidenNetwork,
+} from '@/lib/abu-saiden-shared-limiter.mjs';
 import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
 import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
 
@@ -24,6 +29,18 @@ const HEADERS = { 'Cache-Control': 'no-store, private', Vary: 'Cookie' };
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
+}
+
+function getRuntimeSetting(
+  env: Record<string, unknown>,
+  name: string,
+  cloudflareContextAvailable: boolean,
+) {
+  if (cloudflareContextAvailable) {
+    const value = env[name];
+    return typeof value === 'string' ? value : '';
+  }
+  return process.env[name] || '';
 }
 
 async function readPublicRows(base: string, key: string, path: string) {
@@ -41,18 +58,47 @@ async function readPublicRows(base: string, key: string, path: string) {
   return rows as Array<Record<string, unknown>>;
 }
 
-async function loadFourDSnapshot() {
-  const isTestnet = process.env.PI_SANDBOX_MODE === 'true'
-    || (process.env.PI_NETWORK || '').toLowerCase().includes('testnet');
-  const network = isTestnet ? 'Pi Testnet' : 'Pi Mainnet';
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) {
+async function loadFourDSnapshot(
+  network: 'Pi Mainnet' | 'Pi Testnet',
+  runtimeEnv: Record<string, unknown>,
+) {
+  const base = getRuntimeSetting(runtimeEnv, 'NEXT_PUBLIC_SUPABASE_URL', true).trim();
+  const key = getRuntimeSetting(runtimeEnv, 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', true).trim();
+  const expectedHost = network === 'Pi Mainnet'
+    ? 'zbnhrfndkonltgvwsiev.supabase.co'
+    : 'mlrbbnjoczpfmbgewgrm.supabase.co';
+
+  let parsedBase: URL;
+  try {
+    parsedBase = new URL(base);
+  } catch {
     return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network });
   }
+  if (
+    parsedBase.protocol !== 'https:' ||
+    parsedBase.hostname !== expectedHost ||
+    parsedBase.username ||
+    parsedBase.password ||
+    parsedBase.port ||
+    parsedBase.pathname !== '/' ||
+    parsedBase.search ||
+    parsedBase.hash ||
+    key.length < 20
+  ) {
+    return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network });
+  }
+
   const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
-    readPublicRows(base, key, 'pi_chain_ledgers?select=sequence,protocol_version,closed_at&order=sequence.desc&limit=1'),
-    readPublicRows(base, key, 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at&order=resource.asc&limit=5'),
+    readPublicRows(
+      base,
+      key,
+      'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
+    ),
+    readPublicRows(
+      base,
+      key,
+      'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_record_count,initial_window_seeded&order=resource.asc&limit=5',
+    ),
     readPublicRows(base, key, 'source_registry?select=source_key&enabled=eq.true&limit=30'),
   ]);
   const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
@@ -68,20 +114,30 @@ async function loadFourDSnapshot() {
     && indexerResult.status === 'fulfilled' && hasRequiredIndexerRows
     && sourceResult.status === 'fulfilled'
     ? 'connected' : hasAny ? 'partial' : 'unavailable';
+
   return sanitizeAbuSaiden4DSnapshot({
+    schema: 'foresight.neural4d.snapshot.v1',
     status: state,
     network,
     fetchedAtUtc: new Date().toISOString(),
-    ledger: { sequence: first.sequence, protocolVersion: first.protocol_version, closedAt: first.closed_at },
+    ledger: {
+      sequence: first.sequence,
+      protocolVersion: first.protocol_version,
+      closedAt: first.closed_at,
+      successfulTransactions: first.successful_transaction_count,
+      failedTransactions: first.failed_transaction_count,
+    },
     indexer: indexerRows.map((row) => ({
       resource: row.resource,
       status: row.sync_status,
       lastSyncedAt: row.last_synced_at,
+      lastRecordCount: row.last_record_count,
+      initialWindowSeeded: row.initial_window_seeded,
     })),
+    // source_registry is deliberately sampled and capped at 30, not presented as an exact total.
     enabledSourceSampleCount: sourceRows.length,
   });
 }
-
 export async function POST(request: NextRequest) {
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) return reply({ error: 'Content-Type must be application/json.' }, 415);
@@ -93,11 +149,23 @@ export async function POST(request: NextRequest) {
   const question = normalized.question;
   const local = buildGuideReply(question);
 
-  // Return the local fallback before contacting Pi Platform when the model is gated.
-  const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
-  const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
-  const sharedLimiterReady = process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true';
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  // Resolve runtime Worker settings for this request, not build-time snapshots.
+  // Local Next.js development may not have a Cloudflare context; in that case
+  // process.env remains a development-only fallback and the limiter still fails closed.
+  let cloudflareEnv: Record<string, unknown> = {};
+  let cloudflareContextAvailable = false;
+  try {
+    const context = await getCloudflareContext({ async: true });
+    cloudflareEnv = context.env as unknown as Record<string, unknown>;
+    cloudflareContextAvailable = true;
+  } catch {
+    // A local Node.js dev process has no Worker bindings.
+  }
+
+  const enabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_AI_ENABLED', cloudflareContextAvailable) === 'true';
+  const freeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED', cloudflareContextAvailable) === 'true';
+  const sharedLimiterReady = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_SHARED_LIMITER_READY', cloudflareContextAvailable) === 'true';
+  const apiKey = getRuntimeSetting(cloudflareEnv, 'GEMINI_API_KEY', cloudflareContextAvailable).trim();
   if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
     return reply({
       mode: 'local_fallback',
@@ -111,7 +179,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const sessionSecret = process.env.PI_APP_SESSION_SECRET?.trim() || '';
+  const sessionSecret = getRuntimeSetting(cloudflareEnv, 'PI_APP_SESSION_SECRET', cloudflareContextAvailable).trim();
   const cookieValue = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
   if (sessionSecret.length < 32 || !cookieValue) return reply({ error: 'A verified Pi application session is required.' }, 401);
   const session = openPiAppStudioSession(cookieValue, sessionSecret);
@@ -125,21 +193,50 @@ export async function POST(request: NextRequest) {
   }
   if (identity.user.uid !== session.uid) return reply({ error: 'The verified Pi identity does not match this session.' }, 401);
 
-  const quota = consumeAbuSaidenRateLimit(identity.user.uid);
+  // Only accept same-origin browser traffic for a model-backed request.
+  if (request.headers.get('origin') !== request.nextUrl.origin) {
+    return reply({ error: 'A same-origin request is required.' }, 403);
+  }
+
+  if (!cloudflareContextAvailable) {
+    return reply({
+      mode: 'local_fallback',
+      reason: 'shared_limiter_unavailable',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    }, 503);
+  }
+
+  const network = resolveAbuSaidenNetwork(cloudflareEnv);
+  const namespace = resolveAbuSaidenLimiterNamespace(cloudflareEnv, network);
+  if (!network || !namespace) {
+    return reply({
+      mode: 'local_fallback',
+      reason: !network ? 'network_configuration_invalid' : 'shared_limiter_unavailable',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    }, 503);
+  }
+
+  const quota = await consumeAbuSaidenSharedRateLimit(namespace, identity.user.uid);
   if (!quota.allowed) {
     return reply({
       mode: 'local_fallback',
-      reason: 'rate_limited',
+      reason: quota.reason,
       answer: local.answer,
       locale: local.locale,
       provider: null,
       fourDSnapshotStatus: 'not_loaded',
       retryAfterSeconds: quota.retryAfterSeconds,
-    }, 429);
+    }, quota.reason === 'rate_limited' ? 429 : 503);
   }
 
   try {
-    const fourDSnapshot = await loadFourDSnapshot().catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable' }));
+    const fourDSnapshot = await loadFourDSnapshot(network, cloudflareEnv).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
     const ai = new GoogleGenAI({ apiKey });
     const { response, model, fallbackUsed } = await generateGeminiContentWithFallback(
       ai,
@@ -153,7 +250,7 @@ export async function POST(request: NextRequest) {
           abortSignal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         },
       },
-      process.env,
+      { ...process.env, GEMINI_API_KEY: apiKey, GEMINI_MODEL: getRuntimeSetting(cloudflareEnv, 'GEMINI_MODEL', cloudflareContextAvailable) },
     );
     const answer = typeof response?.text === 'string' ? response.text.trim().slice(0, 8000) : '';
     if (!answer) throw new Error('ABU_SAIDEN_EMPTY_RESPONSE');
@@ -164,6 +261,7 @@ export async function POST(request: NextRequest) {
       provider: 'Gemini API',
       model,
       fallbackUsed,
+      network,
       fourDSnapshotStatus: fourDSnapshot.status,
       fourDSnapshotAtUtc: fourDSnapshot.fetchedAtUtc,
       redactionsApplied: normalized.redactionsApplied,
