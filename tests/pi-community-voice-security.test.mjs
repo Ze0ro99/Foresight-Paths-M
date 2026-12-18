@@ -14,7 +14,7 @@ test('voice admission schema is short-lived, private and bounded to four peers a
   assert.ok(migration.includes("'maxParticipants', 4"));
   assert.ok(migration.includes("'mediaRecording', false"));
   assert.ok(migration.includes("'mediaRelay', false"));
-  assert.ok(migration.includes('transport', 'webrtc-p2p'));
+  assert.ok(migration.includes("'transport', 'webrtc-p2p'"));
 });
 
 test('public voice PostgREST wrappers are invoker-only and require authenticated access', async () => {
