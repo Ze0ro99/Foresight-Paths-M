@@ -67,14 +67,6 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
         'updated_at_ms INTEGER NOT NULL' +
         ')',
       );
-      ctx.storage.sql.exec(
-        'CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget (' +
-        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
-        'day_window INTEGER NOT NULL, ' +
-        'reserved_neurons INTEGER NOT NULL, ' +
-        'updated_at_ms INTEGER NOT NULL' +
-        ')',
-      );
     });
   }
 
@@ -139,6 +131,14 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
     reservedNeurons: number;
     remainingNeurons: number;
   } {
+    this.ctx.storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget (' +
+      'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+      'day_window INTEGER NOT NULL, ' +
+      'reserved_neurons INTEGER NOT NULL, ' +
+      'updated_at_ms INTEGER NOT NULL' +
+      ')',
+    );
     const nowMs = Date.now();
     const dayWindow = Math.floor(nowMs / 86_400_000);
     const rows = this.ctx.storage.sql.exec<StoredAiBudgetRow>(
