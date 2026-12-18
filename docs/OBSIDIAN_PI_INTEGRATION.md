@@ -1,6 +1,6 @@
 # Obsidian-Compatible Knowledge Layer for Foresight Paths
 
-**Status:** Phase 0/1/2 foundation proposal implemented as a local-format library and templates; no production import, cloud sync, browser clipper, or device plugin is enabled.  
+**Status:** Phase 0/1/2 plus local PioneerVault and Observatory snapshot bridge implemented; no cloud sync, browser clipper, bulk archive import, or device plugin is enabled.  
 **Owner boundary:** Foresight Paths Mainnet — Pi-first, local-compute-first.
 
 ## Architecture principle
@@ -27,6 +27,8 @@ Pi identity remains the gate for any future account-bound action. A local note e
 ## Current implementation
 
 - Focused skills authored under `skills/obsidian/`.
+- Local PioneerVault browser store for Markdown notes, tags, search, source attribution, JSON backups and explicit wikilink Canvas graphs.
+- Command Center can save a public/source-attributed observatory snapshot locally without Pi identity or payment records.
 - Safe JSON Canvas 1.0 builder and validator under `lib/obsidian/json-canvas.mjs`.
 - Original PioneerVault starter tree and Evidence Base template.
 - Three draft-only agent briefs: Evidence Canvas Builder, Scenario Markdown Generator, and Knowledge Base Maintainer.

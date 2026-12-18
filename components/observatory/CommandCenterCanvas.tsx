@@ -1,11 +1,12 @@
 'use client';
 
 import { isRtlLocale } from '@/lib/i18n';
+import Link from 'next/link';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, FileText, LockKeyhole, RefreshCw } from 'lucide-react';
+import { Brain, Download, FileText, LockKeyhole, RefreshCw } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, LiveEvent, ScenarioProbabilities, SelectedMapItem } from '@/lib/types';
 import {
   deriveObservatoryTelemetry,
@@ -16,6 +17,7 @@ import {
   type ObservatorySourceStatus,
   type ObservatoryTelemetry,
 } from '@/lib/obsidian/canvas-mapper';
+import { createObservatorySnapshotNote, upsertLocalVaultNote } from '@/lib/obsidian/pioneer-vault.mjs';
 import DynamicNeuralGraph from './DynamicNeuralGraph';
 import Neural4DEngine from './Neural4DEngine';
 
@@ -76,6 +78,7 @@ const COPY: Record<AppLocale, {
   focus: string; coverage: string; noCoverage: string; records: string; evidence: string;
   documented: string; disputed: string; symbolic: string; analysisLabel: string;
   saved: string; exportFailed: string; loading: string; localNotice: string;
+  saveToBrain: string; brainSaved: string; brainSavedTab: string; brainFailed: string; openBrain: string;
 }> = withLocaleTreeFallback({
   ar: {
     eyebrow: 'Foresight Paths / مركز القيادة', title: 'مركز القيادة العصبي',
@@ -91,6 +94,9 @@ const COPY: Record<AppLocale, {
     evidence: 'تصنيف الأدلة', documented: 'موثقة', disputed: 'متنازع عليها',
     symbolic: 'رمزية', analysisLabel: 'سجلات مساحة التحليل',
     saved: 'تم تجهيز ملف Canvas محلياً.', exportFailed: 'تعذر إنشاء ملف التصدير.',
+    saveToBrain: 'حفظ لقطة المرصد في العقل', brainSaved: 'حُفظت لقطة المرصد في عقل Obsidian المحلي.',
+    brainSavedTab: 'حُفظت اللقطة في ذاكرة علامة التبويب فقط؛ تخزين المتصفح غير متاح.',
+    brainFailed: 'تعذر حفظ لقطة المرصد في PioneerVault.', openBrain: 'فتح عقل Obsidian',
     loading: 'جارٍ قراءة بيانات المرصد...', localNotice: 'المصادر التي لا تقدم سجلات مؤكدة تظهر بحالة غير متاحة أو غير معروفة؛ لا يتم توليد أرقام بديلة.',
   },
   en: {
@@ -107,6 +113,9 @@ const COPY: Record<AppLocale, {
     evidence: 'Evidence classification', documented: 'Documented', disputed: 'Disputed',
     symbolic: 'Symbolic', analysisLabel: 'Workspace analysis records',
     saved: 'Canvas file prepared locally.', exportFailed: 'The export file could not be created.',
+    saveToBrain: 'Save snapshot to Brain', brainSaved: 'Observatory snapshot saved to the local Obsidian Brain.',
+    brainSavedTab: 'Snapshot is available in this tab only; browser storage is unavailable.',
+    brainFailed: 'The Observatory snapshot could not be saved to PioneerVault.', openBrain: 'Open Obsidian Brain',
     loading: 'Reading observatory data...', localNotice: 'Sources without verified records are marked unavailable or unknown; no substitute counts are generated.',
   },
   fr: {
@@ -542,6 +551,15 @@ export default function CommandCenterCanvas({
     }
   }, [copy.exportFailed, copy.saved, telemetry]);
 
+  const saveSnapshotToBrain = useCallback(() => {
+    try {
+      const result = upsertLocalVaultNote(createObservatorySnapshotNote(telemetry));
+      setMessage(result.persisted ? copy.brainSaved : copy.brainSavedTab);
+    } catch {
+      setMessage(copy.brainFailed);
+    }
+  }, [telemetry, copy.brainSaved, copy.brainSavedTab, copy.brainFailed]);
+
   const evidenceTotal = telemetry.metrics.evidenceDocumented
     + telemetry.metrics.evidenceDisputed
     + telemetry.metrics.evidenceSymbolic;
@@ -588,6 +606,18 @@ export default function CommandCenterCanvas({
               <FileText className="h-4 w-4" aria-hidden="true" />
               {copy.exportMarkdown}
             </button>
+            <button
+              type="button"
+              onClick={saveSnapshotToBrain}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/[0.06] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-300/10"
+            >
+              <Brain className="h-4 w-4" aria-hidden="true" />
+              {copy.saveToBrain}
+            </button>
+            <Link href="/obsidian-canvas" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.05]">
+              <Brain className="h-4 w-4" aria-hidden="true" />
+              {copy.openBrain}
+            </Link>
           </div>
         </div>
 

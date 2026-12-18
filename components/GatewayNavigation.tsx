@@ -10,6 +10,7 @@ import {
   AppWindow,
   BarChart3,
   Bot,
+  Brain,
   ChevronDown,
   Coins,
   FileCode2,
@@ -69,6 +70,7 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Operations', ar: 'التشغيل', fr: 'Opérations', id: 'Operasi', vi: 'Vận hành' },
     items: [
       { id: 'command-center', href: '/portals/command-center', icon: Workflow, label: { en: 'Command center', ar: 'مركز القيادة', fr: 'Centre de commandement', id: 'Pusat komando', vi: 'Trung tâm chỉ huy' } },
+      { id: 'obsidian-brain', href: '/obsidian-canvas', icon: Brain, label: { en: 'Obsidian Brain', ar: 'عقل Obsidian', fr: 'Cerveau Obsidian', id: 'Otak Obsidian', vi: 'Bộ não Obsidian' } },
       { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi network observatory', ar: 'مرصد شبكة Pi', fr: 'Observatoire du réseau Pi', id: 'Observatorium jaringan Pi', vi: 'Đài quan sát mạng Pi' } },
       { id: 'service-status', href: '/portals/service-status', icon: PanelTop, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
       { id: 'portal-network', href: '/portals', icon: AppWindow, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
