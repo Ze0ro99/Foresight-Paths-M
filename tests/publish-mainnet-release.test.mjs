@@ -24,8 +24,15 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.match(packageJson.version, /^\d+\.\d+\.\d+$/);
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
-  const escapedVersion = packageJson.version.replaceAll('.', '[.]');
-  assert.match(changelog, new RegExp('^## \\[' + escapedVersion + '\\] — 2026-12-18', 'm'));
+
+  const currentHeader = changelog
+    .split('\n')
+    .find((line) => line.startsWith('## [' + packageJson.version + '] — '));
+  assert.ok(currentHeader, 'CHANGELOG must contain a heading for package.json.version');
+  assert.match(currentHeader, /^## \[\d+\.\d+\.\d+\] — \d{4}-\d{2}-\d{2}$/);
+
+  assert.match(changelog, /^## \[2\.0\.44\] — 2026-12-18/m);
+  assert.match(changelog, /^## \[2\.0\.43\] — 2026-12-18/m);
   assert.match(changelog, /^## \[2\.0\.30\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.29\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.28\] — 2026-12-14/m);
