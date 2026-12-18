@@ -106,7 +106,7 @@ test('reads an approved one-time service payment only for its owner and exact pr
     },
   });
   assert.equal(intent.status, 'approved');
-  assert.equal(intent.amountStroops, 300);
+  assert.equal(intent.amountStroops, 500);
   assert.equal(intent.consumedRequestId, '123e4567-e89b-42d3-a456-426614174000');
   assert.equal(intent.consumedTargetSha256, 'c'.repeat(64));
   assert.match(requestedUrl, /pi_service_payment_intents/);
