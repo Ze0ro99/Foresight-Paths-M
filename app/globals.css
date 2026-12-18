@@ -207,3 +207,18 @@ html[data-theme='light'] .settings-panel > div.rounded-xl {
   background: #f7f9fc !important;
   border-color: #d4deea !important;
 }
+
+
+html[data-theme='light'] .main-top-nav {
+  background: rgba(255,255,255,.96) !important;
+  border-color: #d4deea !important;
+}
+html[data-theme='light'] .main-top-nav a,
+html[data-theme='light'] .main-top-nav button,
+html[data-theme='light'] .main-top-nav label {
+  color: #243851;
+}
+html[data-theme='light'] .main-top-nav select {
+  color: #172b45 !important;
+  color-scheme: light;
+}
