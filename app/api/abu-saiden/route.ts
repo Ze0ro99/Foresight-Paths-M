@@ -58,9 +58,12 @@ async function readPublicRows(base: string, key: string, path: string) {
   return rows as Array<Record<string, unknown>>;
 }
 
-async function loadFourDSnapshot(network: 'Pi Mainnet' | 'Pi Testnet') {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
+async function loadFourDSnapshot(
+  network: 'Pi Mainnet' | 'Pi Testnet',
+  runtimeEnv: Record<string, unknown>,
+) {
+  const base = getRuntimeSetting(runtimeEnv, 'NEXT_PUBLIC_SUPABASE_URL', true).trim();
+  const key = getRuntimeSetting(runtimeEnv, 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', true).trim();
   const expectedHost = network === 'Pi Mainnet'
     ? 'zbnhrfndkonltgvwsiev.supabase.co'
     : 'mlrbbnjoczpfmbgewgrm.supabase.co';
@@ -176,7 +179,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const sessionSecret = process.env.PI_APP_SESSION_SECRET?.trim() || '';
+  const sessionSecret = getRuntimeSetting(cloudflareEnv, 'PI_APP_SESSION_SECRET', cloudflareContextAvailable).trim();
   const cookieValue = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
   if (sessionSecret.length < 32 || !cookieValue) return reply({ error: 'A verified Pi application session is required.' }, 401);
   const session = openPiAppStudioSession(cookieValue, sessionSecret);
@@ -233,7 +236,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const fourDSnapshot = await loadFourDSnapshot(network).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
+    const fourDSnapshot = await loadFourDSnapshot(network, cloudflareEnv).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
     const ai = new GoogleGenAI({ apiKey });
     const { response, model, fallbackUsed } = await generateGeminiContentWithFallback(
       ai,
