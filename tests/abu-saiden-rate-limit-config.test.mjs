@@ -67,6 +67,7 @@ test('assistant route consumes shared quota using a SHA-256 pseudonym and fails 
 test('AI gates remain disabled until runtime and privacy acceptance completes', () => {
   for (const name of [
     'ABU_SAIDEN_AI_ENABLED',
+    'ABU_SAIDEN_WORKERS_AI_ENABLED',
     'GEMINI_FREE_TIER_CONFIRMED',
     'ABU_SAIDEN_SHARED_LIMITER_READY',
   ]) {
@@ -83,6 +84,11 @@ test('Durable Object quota methods keep only counters and have no identity or pr
   assert.match(limiterWorker, /day_window INTEGER NOT NULL/);
   assert.match(limiterWorker, /day_count INTEGER NOT NULL/);
   assert.match(limiterWorker, /updated_at_ms INTEGER NOT NULL/);
+  assert.match(limiterWorker, /CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget/);
+  assert.match(limiterWorker, /reserved_neurons INTEGER NOT NULL/);
+  assert.match(limiterWorker, /reserveAiBudget\(\)/);
+  assert.match(limiterWorker, /ABU_SAIDEN_AI_BUDGET\.dailyNeurons/);
+  assert.match(limiterWorker, /ABU_SAIDEN_AI_BUDGET\.reservePerRequest/);
   assert.doesNotMatch(limiterWorker, /INSERT INTO[^;]*(uid|username|wallet|prompt|question|response)/i);
   assert.match(limiterWorker, /export class AbuSaidenMainnetRateLimiter/);
   assert.match(limiterWorker, /export class AbuSaidenTestnetRateLimiter/);
