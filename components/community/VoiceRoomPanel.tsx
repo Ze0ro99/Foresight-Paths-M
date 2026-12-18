@@ -399,7 +399,7 @@ export default function VoiceRoomPanel({
     voiceReservedRef.current = false;
     localPeerIdRef.current = null;
     channelRef.current = null;
-    if (channel) await client.removeChannel(channel).catch(() => undefined);
+    if (channel) await Promise.resolve(client.removeChannel(channel)).catch(() => undefined);
 
     audioElementsRef.current.clear();
     if (mountedRef.current) {
