@@ -5,7 +5,6 @@ import { Download, FileJson, FileText, FolderOpen, Network, Plus, Save, Search, 
 import PortalFrame from '@/components/PortalFrame';
 import { isRtlLocale, getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
-import type { AppLocale } from '@/lib/types';
 import {
   buildMarkdownNote,
   buildVaultCanvas,
