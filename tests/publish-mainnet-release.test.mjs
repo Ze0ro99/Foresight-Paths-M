@@ -24,28 +24,15 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.match(packageJson.version, /^\d+\.\d+\.\d+$/);
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
-  const escapedVersion = packageJson.version.replaceAll('.', '[.]');
-  assert.match(changelog, new RegExp('^## \[' + escapedVersion + '\] — \d{4}-\d{2}-\d{2}$', 'm'));
-  assert.match(changelog, /^## \[2\.0\.30\] — 2026-12-15/m);
-  assert.match(changelog, /^## \[2\.0\.29\] — 2026-12-15/m);
-  assert.match(changelog, /^## \[2\.0\.28\] — 2026-12-14/m);
-  assert.match(changelog, /^## \[2\.0\.27\] — 2026-12-13/m);
-  assert.match(changelog, /^## \[2\.0\.26\] — 2026-12-12/m);
-  assert.match(changelog, /^## \[2\.0\.25\] — 2026-12-12/m);
-  assert.match(changelog, /^## \[2\.0\.24\] — 2026-12-12/m);
-  assert.match(changelog, /^## \[2\.0\.23\] — 2026-12-11/m);
-  assert.match(changelog, /^## \[2\.0\.22\] — 2026-12-11/m);
-  assert.match(changelog, /^## \[2\.0\.21\] — 2026-12-10/m);
-  assert.match(changelog, /^## \[2\.0\.20\] — 2026-12-08 \(candidate; depends on v2\.0\.19 integration PR\)/m);
-  assert.match(changelog, /^## \[2\.0\.19\] — 2026-12-08/m);
-  assert.match(changelog, /^## \[2\.0\.18\] — 2026-12-08/m);
-  assert.match(changelog, /^## \[2\.0\.17\] — 2026-12-08/m);
-  assert.match(changelog, /^## \[2\.0\.16\] — 2026-12-08/m);
-  assert.match(changelog, /^## \[2\.0\.15\] — 2026-12-08/m);
-  assert.match(changelog, /^## \[2\.0\.9\] — 2026-12-06 \(released/m);
-  assert.match(workflow, /gh release create "\$\{TAG\}"/);
-});
-, 'm'));
+
+  const currentHeader = changelog
+    .split('\n')
+    .find((line) => line.startsWith('## [' + packageJson.version + '] — '));
+  assert.ok(currentHeader, 'CHANGELOG must contain a heading for package.json.version');
+  assert.match(currentHeader, /^## \[\d+\.\d+\.\d+\] — \d{4}-\d{2}-\d{2}$/);
+
+  assert.match(changelog, /^## \[2\.0\.44\] — 2026-12-18/m);
+  assert.match(changelog, /^## \[2\.0\.43\] — 2026-12-18/m);
   assert.match(changelog, /^## \[2\.0\.30\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.29\] — 2026-12-15/m);
   assert.match(changelog, /^## \[2\.0\.28\] — 2026-12-14/m);
