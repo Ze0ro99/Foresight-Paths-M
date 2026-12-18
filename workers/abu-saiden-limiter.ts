@@ -13,6 +13,27 @@ interface StoredQuotaRow {
   day_count: number;
 }
 
+type QuotaState = {
+  minuteWindow: number;
+  minuteCount: number;
+  dayWindow: number;
+  dayCount: number;
+  updatedAtMs: number;
+};
+
+type QuotaDecision =
+  | {
+      allowed: true;
+      minuteRemaining: number;
+      dailyRemaining: number;
+      next: QuotaState;
+    }
+  | {
+      allowed: false;
+      reason: 'minute_limit' | 'daily_limit';
+      retryAfterSeconds: number;
+    };
+
 type ConsumeResult =
   | {
       allowed: true;
@@ -62,7 +83,7 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
         }
       : null;
 
-    const decision = evaluateAbuSaidenQuota(previous, nowMs, ABU_SAIDEN_RATE_LIMITS);
+    const decision = evaluateAbuSaidenQuota(previous, nowMs, ABU_SAIDEN_RATE_LIMITS) as QuotaDecision;
     if (!decision.allowed) {
       return {
         allowed: false,
