@@ -1,3 +1,20 @@
+## [2.0.41] — 2026-12-18
+
+### Fixed
+- Replace floating-point multiplication and rounding in the Pi Platform amount-to-stroops adapter with strict decimal parsing and `BigInt` arithmetic.
+- Accept canonical Pi API numeric values and decimal strings (including bounded scientific notation), while rejecting negative, non-finite, over-precision and signed-int64-overflow amounts.
+- Aggregate indexed Pi Mainnet payment volumes in integer stroops, preserving single-stroop transfers even when combined with very large volumes.
+- Keep the transaction-flow graph compatible with exact decimal-string volumes and locale-aware formatting in Arabic and English.
+
+### Validation
+- Add regression coverage for `0.0000001 Pi`, scientific notation, excess fractional precision, the signed int64 boundary, invalid numeric types, large-plus-micro transaction aggregation, and graph display values.
+- Mainnet CI and Cloudflare Preview must pass for the exact release candidate before promotion. The previous `v2.0.40` deployment remains unchanged until the staged Vercel and Cloudflare health checks succeed.
+
+### Payment and ledger boundaries
+- No price, Premium entitlement, payment flag, receipt, database schema, wallet balance, A2U, outgoing transfer, or settlement behavior changes in this release.
+- Premium remains 0.0001 Pi for 30 days. Link Sentinel remains 0.00005 Pi / 500 stroops as a prepared tariff with checkout disabled pending Pi Testnet U2A acceptance and server-side transaction read-back.
+- Pi protocol/network fees remain separate from application service fees; Pi U2A payments are individually Pioneer-authorized and are not combined by an app-side batch settlement worker.
+
 ## [2.0.40] — 2026-12-18
 
 ### Added
