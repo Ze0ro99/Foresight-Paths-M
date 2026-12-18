@@ -35,7 +35,8 @@ test('language, reduced-motion and text-size preferences are local, validated an
 test('settings clearly disclose that preferences remain on the current device', async () => {
   const panel = await read('../components/AccountSettingsPanel.tsx');
   assert.match(panel, /saved on this device only/i);
-  assert.match(panel, /محفوظ على هذا الجهاز فقط/);
+  assert.match(panel, /تُحفظ التفضيلات على هذا الجهاز فقط/);
+  assert.match(panel, /sessionOnly: 'تم الحفظ لهذه الصفحة فقط/);
 });
 
 test('settings keep wallet keys, app-side signing, withdrawals and A2U unavailable', async () => {
