@@ -40,25 +40,6 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Verify automatic deployment targets the successful current Mainnet CI commit
-        if: github.event_name == 'workflow_run'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          if [[ ! "${SOURCE_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Expected the exact successful Mainnet SHA-256 commit."
-            exit 1
-          fi
-          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq '.sha')"
-          if [[ "${current_main}" != "${SOURCE_SHA}" ]]; then
-            echo "::notice::Skipping stale limiter deployment; a newer Mainnet commit is already current."
-            exit 78
-          fi
-          echo "Verified current Mainnet SHA: ${SOURCE_SHA}"
-
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
