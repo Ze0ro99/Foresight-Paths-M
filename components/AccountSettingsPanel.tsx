@@ -30,18 +30,20 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
   textScale: '100',
 };
 
+let inMemoryPreferences: LocalPreferences = DEFAULT_PREFERENCES;
+
 function readPreferences(): LocalPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   try {
     const raw = window.localStorage.getItem(PREFERENCES_KEY);
-    if (!raw) return DEFAULT_PREFERENCES;
+    if (!raw) return inMemoryPreferences;
     const value = JSON.parse(raw) as Partial<LocalPreferences>;
     return {
       motion: value.motion === 'reduce' ? 'reduce' : 'system',
       textScale: value.textScale === '110' ? '110' : '100',
     };
   } catch {
-    return DEFAULT_PREFERENCES;
+    return inMemoryPreferences;
   }
 }
 
@@ -268,6 +270,7 @@ export default function AccountSettingsPanel() {
 
   const updatePreferences = useCallback((next: Partial<LocalPreferences>) => {
     const merged = { ...readPreferences(), ...next };
+    inMemoryPreferences = merged;
     try {
       window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(merged));
     } catch {
