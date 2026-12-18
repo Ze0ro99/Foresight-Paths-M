@@ -280,26 +280,26 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Workers AI is the preferred no-key, no-tools provider. Reserve the shared
+    // network budget before any telemetry reads or inference. Mainnet Primary/
+    // Backup share one object; Testnet Preview receives a different namespace.
+    const budget = workersAiReady ? await reserveAbuSaidenAiBudget(namespace) : null;
+    if (workersAiReady && (!budget || !budget.allowed)) {
+      return reply({
+        mode: 'local_fallback',
+        reason: budget?.reason || 'shared_ai_budget_unavailable',
+        answer: local.answer,
+        locale: local.locale,
+        provider: null,
+        fourDSnapshotStatus: 'not_loaded',
+        retryAfterSeconds: 86_400,
+      }, 429);
+    }
+
     const fourDSnapshot = await loadFourDSnapshot(network, cloudflareEnv).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
     const prompt = buildAbuSaidenPrompt({ question, curatedGuideAnswer: local.answer, fourDSnapshot });
 
-    // Workers AI is the preferred no-key, no-tools provider. Its conservative
-    // per-network neuron reservation is shared across Mainnet Primary/Backup;
-    // Testnet Preview receives a different Durable Object namespace.
-    if (workersAiReady && workersAi) {
-      const budget = await reserveAbuSaidenAiBudget(namespace);
-      if (!budget.allowed) {
-        return reply({
-          mode: 'local_fallback',
-          reason: budget.reason,
-          answer: local.answer,
-          locale: local.locale,
-          provider: null,
-          fourDSnapshotStatus: fourDSnapshot.status,
-          retryAfterSeconds: 86_400,
-        }, 429);
-      }
-
+    if (workersAiReady && workersAi && budget?.allowed) {
       const result = await workersAi.run(WORKERS_AI_MODEL, {
         messages: [
           { role: 'system', content: ABU_SAIDEN_SYSTEM_INSTRUCTION },
