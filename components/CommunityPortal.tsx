@@ -402,7 +402,18 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       role: 'member',
       status: 'active',
     });
-    if (joinError && joinError.code !== '23505') {
+    if (joinError?.code === '23505') {
+      const { data: existing } = await client
+        .from('community_room_members')
+        .select('status')
+        .eq('room_id', room.id)
+        .eq('user_id', user.uid)
+        .maybeSingle();
+      if (existing?.status !== 'active' && existing?.status !== 'muted') {
+        setError(copy.joinError);
+        return;
+      }
+    } else if (joinError) {
       setError(copy.joinError);
       return;
     }
