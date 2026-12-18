@@ -61,3 +61,14 @@ Foresight applies additional limits:
 The Worker AI binding is added to Primary and Backup Wrangler configurations. The `ABU_SAIDEN_WORKERS_AI_ENABLED` gate is explicitly false in Mainnet, Backup and Testnet Preview. The master assistant and shared-limiter readiness gates are also still false. Therefore deploying this code does not turn on model responses; the user-facing route still returns the truthful local guide until the runtime RPC, Pi Browser and desktop acceptance gates are complete.
 
 Gemini remains a separately gated alternative and is not silently used as an over-quota fallback for Workers AI. No paid plan, paid gateway, paid API key or billing setting is enabled.
+
+
+## Mainnet deployment verification — v2.0.46 — 19 December 2026
+
+- Cloudflare deployed the internal `foresight-abu-saiden-limiter` Worker (version `dc90edde-e801-4a73-9f4b-1791d3c8e28a`). It has no public endpoint or workers.dev target, with logs, traces and Preview URLs disabled.
+- Cloudflare API and the provisioning workflow verified the separate SQLite Durable Object classes `AbuSaidenMainnetRateLimiter` and `AbuSaidenTestnetRateLimiter`.
+- Mainnet Primary and Backup bind the same Mainnet limiter class/namespace; the Testnet Preview configuration binds the separate Testnet class.
+- The global `abu_saiden_ai_budget` table is initialized on the first budget reservation and stores only UTC day, reserved Neurons and an update timestamp. No UID, question, prompt or response is stored in this table.
+- The four provider/limiter activation flags remain explicitly false in Mainnet Primary, Backup and Testnet Preview. Therefore the model-backed route is not enabled for end users; deterministic local fallback remains the active response.
+- Cross-worker runtime RPC, SQLite persistence after Durable Object restart, and verified-Pi-session acceptance in Pi Browser/desktop are still required before setting `ABU_SAIDEN_SHARED_LIMITER_READY=true` or enabling Workers AI.
+- The account-level Arabic Workers AI inference smoke test is evidence that the selected model responds, not proof of authenticated application integration or user acceptance.

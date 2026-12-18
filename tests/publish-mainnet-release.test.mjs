@@ -52,3 +52,8 @@ test('release preparation keeps package, lockfile, and changelog version aligned
   assert.match(changelog, /^## \[2\.0\.9\] — 2026-12-06 \(released/m);
   assert.match(workflow, /gh release create "\$\{TAG\}"/);
 });
+
+
+test('the v2.0.46 release keeps the immediately preceding v2.0.45 changelog entry', () => {
+  assert.ok(changelog.includes('## [2.0.45] — 2026-12-19'));
+});
