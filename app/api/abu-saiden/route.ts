@@ -42,10 +42,13 @@ async function readPublicRows(base: string, key: string, path: string) {
 }
 
 async function loadFourDSnapshot() {
+  const isTestnet = process.env.PI_SANDBOX_MODE === 'true'
+    || (process.env.PI_NETWORK || '').toLowerCase().includes('testnet');
+  const network = isTestnet ? 'Pi Testnet' : 'Pi Mainnet';
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) {
-    return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable' });
+    return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network });
   }
   const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
     readPublicRows(base, key, 'pi_chain_ledgers?select=sequence,protocol_version,closed_at&order=sequence.desc&limit=1'),
@@ -67,6 +70,7 @@ async function loadFourDSnapshot() {
     ? 'connected' : hasAny ? 'partial' : 'unavailable';
   return sanitizeAbuSaiden4DSnapshot({
     status: state,
+    network,
     fetchedAtUtc: new Date().toISOString(),
     ledger: { sequence: first.sequence, protocolVersion: first.protocol_version, closedAt: first.closed_at },
     indexer: indexerRows.map((row) => ({
