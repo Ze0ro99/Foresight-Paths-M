@@ -285,6 +285,7 @@ export async function POST(request: NextRequest) {
     // Backup share one object; Testnet Preview receives a different namespace.
     const budget = workersAiReady ? await reserveAbuSaidenAiBudget(namespace) : null;
     if (workersAiReady && (!budget || !budget.allowed)) {
+      const exhausted = budget?.reason === 'daily_neuron_budget_exhausted';
       return reply({
         mode: 'local_fallback',
         reason: budget?.reason || 'shared_ai_budget_unavailable',
@@ -292,8 +293,8 @@ export async function POST(request: NextRequest) {
         locale: local.locale,
         provider: null,
         fourDSnapshotStatus: 'not_loaded',
-        retryAfterSeconds: 86_400,
-      }, 429);
+        retryAfterSeconds: exhausted ? 86_400 : 5,
+      }, exhausted ? 429 : 503);
     }
 
     const fourDSnapshot = await loadFourDSnapshot(network, cloudflareEnv).catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable', network }));
