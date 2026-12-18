@@ -254,6 +254,15 @@ jobs:
           test -s .open-next/assets/_headers
           test "$(find .open-next/assets -type f | wc -l)" -gt 0
 
+      - name: Validate the isolated Abu Saiden limiter Worker bundle without deployment
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="${RUNNER_TEMP}/abu-saiden-limiter-dry-run"
+          npx wrangler deploy --config wrangler.abu-saiden-limiter.jsonc --dry-run --outdir "${output}"
+          test -n "$(find "${output}" -maxdepth 2 -type f -print -quit)"
+
       - name: Measure Wrangler Worker bundle without deployment
         if: github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'
         shell: bash
