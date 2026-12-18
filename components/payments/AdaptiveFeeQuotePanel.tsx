@@ -16,10 +16,10 @@ type Quote = {
 
 type QuoteState =
   | { status: 'idle' | 'loading' }
-  | { status: 'available'; quote: Quote }
+  | { status: 'available'; quote: Quote; requestAmount: string }
   | { status: 'unavailable'; message: string };
 
-const COPY: Record<AppLocale, Record<string, string>> = {
+const COPY: { en: Record<string, string>; ar: Record<string, string> } = {
   en: {
     title: 'Adaptive Pi fee estimator',
     subtitle: 'Preview the proposed service-fee formula using exact seven-decimal Pi precision.',
@@ -57,15 +57,12 @@ function validAmount(value: string) {
 }
 
 export default function AdaptiveFeeQuotePanel({ locale }: { locale: AppLocale }) {
-  const copy = COPY[locale] ?? COPY.en;
+  const copy = locale === 'ar' ? COPY.ar : COPY.en;
   const [amount, setAmount] = useState('0.001');
   const [state, setState] = useState<QuoteState>({ status: 'idle' });
 
   useEffect(() => {
-    if (!validAmount(amount)) {
-      setState({ status: 'idle' });
-      return;
-    }
+    if (!validAmount(amount)) return;
 
     let cancelled = false;
     const controller = new AbortController();
@@ -94,6 +91,7 @@ export default function AdaptiveFeeQuotePanel({ locale }: { locale: AppLocale })
         if (!cancelled) {
           setState({
             status: 'available',
+            requestAmount: amount,
             quote: {
               baseAmountPi: payload.baseAmountPi,
               adaptiveFeePi: payload.adaptiveFeePi,
@@ -150,7 +148,7 @@ export default function AdaptiveFeeQuotePanel({ locale }: { locale: AppLocale })
       {!validAmount(amount) && <p className="mt-2 text-xs text-amber-200" role="status">{copy.invalid}</p>}
       {state.status === 'loading' && <p className="mt-3 text-xs text-cyan-100" role="status" aria-live="polite">{copy.loading}</p>}
       {state.status === 'unavailable' && <p className="mt-3 text-xs text-amber-200" role="alert">{state.message}</p>}
-      {state.status === 'available' && (
+      {state.status === 'available' && state.requestAmount === amount && (
         <div className="mt-4 grid gap-2 sm:grid-cols-3" aria-live="polite">
           <div className="rounded-xl border border-white/10 bg-black/25 p-3">
             <p className="text-[10px] text-slate-400">{copy.base}</p>
