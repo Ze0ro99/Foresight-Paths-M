@@ -18,7 +18,7 @@ test('voice admission schema is short-lived, private and bounded to four peers a
 });
 
 test('public voice PostgREST wrappers are invoker-only and require authenticated access', async () => {
-  const hardening = await read('../supabase/migrations/20261218142000_pi_community_voice_rpc_invoker_hardening.sql');
+  const hardening = await read('../supabase/migrations/20261218111815_pi_community_voice_rpc_invoker_hardening.sql');
   assert.equal((hardening.match(/security invoker/gi) || []).length, 2);
   assert.ok(hardening.includes('from public, anon, authenticated, service_role'));
   assert.ok(hardening.includes('grant execute on function public.community_join_voice_room'));
