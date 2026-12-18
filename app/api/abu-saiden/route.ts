@@ -101,11 +101,12 @@ export async function POST(request: NextRequest) {
   // no billing attachment and the model is available on its free quota.
   const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
   const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
+  const sharedLimiterReady = process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true';
   const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
-  if (!enabled || !freeTierConfirmed || !apiKey) {
+  if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
     return reply({
       mode: 'local_fallback',
-      reason: !enabled ? 'assistant_disabled' : !freeTierConfirmed ? 'free_tier_not_confirmed' : 'provider_unavailable',
+      reason: !enabled ? 'assistant_disabled' : !freeTierConfirmed ? 'free_tier_not_confirmed' : !sharedLimiterReady ? 'shared_limiter_not_ready' : 'provider_unavailable',
       answer: local.answer,
       locale: local.locale,
       provider: null,
