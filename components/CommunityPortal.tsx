@@ -356,6 +356,12 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     }
   }, [copy.loadError]);
 
+  const openRoom = useCallback((room: Room) => {
+    setMessages([]);
+    setActiveRoom(room);
+    if (client) void refreshMessages(client, room.id);
+  }, [client, refreshMessages]);
+
   const roomId = activeRoom?.id;
 
   useEffect(() => {
@@ -390,7 +396,6 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       setRealtimeRoomId(connected ? roomId : null);
     });
 
-    void refreshMessages(client, roomId);
     return () => {
       disposed = true;
       channelRef.current = null;
@@ -423,8 +428,8 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       return;
     }
     setJoinedRoomIds((current) => current.includes(room.id) ? current : [...current, room.id]);
-    setActiveRoom(room);
-  }, [client, piUid, copy.joinError]);
+    openRoom(room);
+  }, [client, piUid, copy.joinError, openRoom]);
 
   const sendMessage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -524,7 +529,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
             const selected = activeRoom?.id === room.id;
             return (
               <article key={room.id} className={'rounded-xl border p-3 ' + (selected ? 'border-cyan-300/40 bg-cyan-300/[0.06]' : 'border-white/10 bg-white/[0.02]')}>
-                <button type="button" onClick={() => setActiveRoom(room)} className="w-full text-start">
+                <button type="button" onClick={() => openRoom(room)} className="w-full text-start">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-white">{room.title}</span>
                     <span className="text-[10px] text-slate-400">{room.status === 'open' ? copy.open : copy.locked}</span>
