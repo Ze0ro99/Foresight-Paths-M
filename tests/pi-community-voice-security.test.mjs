@@ -45,9 +45,9 @@ test('voice contains no paid SFU, TURN, media recording or audio persistence dep
 test('voice signaling is broadcast-only and cannot persist SDP or ICE events', async () => {
   const migration = await read('../supabase/migrations/20261218110338_pi_community_p2p_voice.sql');
   const insertPolicy = migration.slice(migration.indexOf('create policy community_realtime_insert_broadcast_pi'));
-  const voicePolicy = insertPolicy.slice(insertPolicy.indexOf("' ^community:voice:'"));
+  const voicePolicy = insertPolicy.slice(insertPolicy.indexOf("'^community:voice:'"));
   assert.match(voicePolicy, /extension = 'broadcast'/);
   assert.doesNotMatch(voicePolicy, /extension in \\('broadcast', 'persistence'\\)/);
-  const roomPolicy = insertPolicy.slice(0, insertPolicy.indexOf("' ^community:voice:'"));
+  const roomPolicy = insertPolicy.slice(0, insertPolicy.indexOf("'^community:voice:'"));
   assert.match(roomPolicy, /extension in \\('broadcast', 'persistence'\\)/);
 });
