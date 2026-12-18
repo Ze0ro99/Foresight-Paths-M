@@ -35,7 +35,7 @@ test('applies per-user minute and daily guardrails', () => {
   assert.equal(consumeAbuSaidenRateLimit('', start).reason, 'identity_required');
 });
 
-test('4D context only exposes aggregate, allowlisted Mainnet metadata', () => {
+test('4D context only exposes aggregate, allowlisted metadata with explicit network labeling', () => {
   const safe = sanitizeAbuSaiden4DSnapshot({
     status: 'connected',
     fetchedAtUtc: '2026-12-18T12:00:00Z',
@@ -45,7 +45,7 @@ test('4D context only exposes aggregate, allowlisted Mainnet metadata', () => {
       { resource: 'transactions', status: 'lagging', lastSyncedAt: '2026-12-18T11:59:00Z' },
       { resource: 'private-table', status: 'healthy', lastSyncedAt: '2026-12-18T12:00:00Z' },
     ],
-    enabledSourceCount: 7,
+    enabledSourceSampleCount: 7,
     userUid: 'private',
   });
   assert.deepEqual(safe, {
@@ -58,7 +58,7 @@ test('4D context only exposes aggregate, allowlisted Mainnet metadata', () => {
       { resource: 'transactions', status: 'lagging', lastSyncedAt: '2026-12-18T11:59:00.000Z' },
       { resource: 'unknown', status: 'healthy', lastSyncedAt: '2026-12-18T12:00:00.000Z' },
     ],
-    enabledSourceCount: 7,
+    enabledSourceSampleCount: 7,
   });
   assert.equal(JSON.stringify(safe).includes('private'), false);
   assert.equal(sanitizeAbuSaiden4DSnapshot({ status: 'partial', network: 'Pi Testnet' }).network, 'Pi Testnet');
@@ -68,7 +68,7 @@ test('prompt treats user input as untrusted and prohibits all tools and executio
   const prompt = buildAbuSaidenPrompt({
     question: 'كيف ترتبط الخريطة بمحرك 4D؟',
     curatedGuideAnswer: 'المحرك يعرض مراحل الكشف والتدقيق والتحقيق والحلول المسودة.',
-    fourDSnapshot: { status: 'partial', ledger: { sequence: 42, protocolVersion: '28' }, indexer: [], enabledSourceCount: 3 },
+    fourDSnapshot: { status: 'partial', ledger: { sequence: 42, protocolVersion: '28' }, indexer: [], enabledSourceSampleCount: 3 },
   });
   assert.match(prompt, /كيف ترتبط الخريطة بمحرك 4D/);
   assert.match(prompt, /مراحل الكشف/);
