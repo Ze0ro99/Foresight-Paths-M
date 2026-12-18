@@ -6,24 +6,24 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('desktop portal navigation is a collapsed and expandable icon sidebar', async () => {
   const nav = await read('../components/GatewayNavigation.tsx');
-  assert.match(nav, /gateway-sidebar fixed start-0 top-14/);
-  assert.match(nav, /w-\[76px\]/);
-  assert.match(nav, /w-\[264px\]/);
-  assert.match(nav, /PanelLeftOpen/);
-  assert.match(nav, /PanelLeftClose/);
-  assert.match(nav, /foresight-paths\\.navigation\\.collapsed\\.v1/);
-  assert.match(nav, /flyoutGroup/);
+  assert.ok(nav.includes('gateway-sidebar fixed start-0 top-14'));
+  assert.ok(nav.includes('w-[76px]'));
+  assert.ok(nav.includes('w-[264px]'));
+  assert.ok(nav.includes('PanelLeftOpen'));
+  assert.ok(nav.includes('PanelLeftClose'));
+  assert.ok(nav.includes('foresight-paths.navigation.collapsed.v1'));
+  assert.ok(nav.includes('flyoutGroup'));
 });
 
 test('mobile navigation uses a safe-area bottom bar and a dismissible portal drawer', async () => {
   const nav = await read('../components/GatewayNavigation.tsx');
-  assert.match(nav, /gateway-mobile-toolbar fixed inset-x-0 bottom-0/);
-  assert.match(nav, /env\\(safe-area-inset-bottom\\)/);
-  assert.match(nav, /gateway-mobile-overlay/);
-  assert.match(nav, /role="dialog"/);
-  assert.match(nav, /aria-modal="true"/);
-  assert.match(nav, /Escape/);
-  assert.match(nav, /aria-expanded=\\{mobileOpen\\}/);
+  assert.ok(nav.includes('gateway-mobile-toolbar fixed inset-x-0 bottom-0'));
+  assert.ok(nav.includes('env(safe-area-inset-bottom)'));
+  assert.ok(nav.includes('gateway-mobile-overlay'));
+  assert.ok(nav.includes('role="dialog"'));
+  assert.ok(nav.includes('aria-modal="true"'));
+  assert.ok(nav.includes("event.key === 'Escape'"));
+  assert.ok(nav.includes('aria-expanded={mobileOpen}'));
 });
 
 test('navigation registry includes all major isolated workspaces and account destinations', async () => {
@@ -45,11 +45,11 @@ test('isolated portal pages and observatory content reserve room for navigation'
   const frame = await read('../components/PortalFrame.tsx');
   const workspace = await read('../components/ResearchWorkspace.tsx');
   const css = await read('../app/globals.css');
-  assert.match(frame, /gateway-content-offset portal-frame-main/);
-  assert.match(workspace, /<div className="gateway-content-offset">/);
-  assert.match(css, /gateway-content-offset/);
-  assert.match(css, /var\\(--gateway-nav-offset, 264px\\)/);
-  assert.match(css, /@media \\(max-width: 1023px\\)/);
+  assert.ok(frame.includes('gateway-content-offset portal-frame-main'));
+  assert.ok(workspace.includes('<div className="gateway-content-offset">'));
+  assert.ok(css.includes('.gateway-content-offset'));
+  assert.ok(css.includes('var(--gateway-nav-offset, 264px)'));
+  assert.ok(css.includes('@media (max-width: 1023px)'));
 });
 
 test('market and pricing workspaces are routed and registered for five locales', async () => {
@@ -66,7 +66,7 @@ test('market and pricing workspaces are routed and registered for five locales',
 test('Pi profile is available from the portal header and navigation', async () => {
   const frame = await read('../components/PortalFrame.tsx');
   const nav = await read('../components/GatewayNavigation.tsx');
-  assert.match(frame, /href="\\/portals\\/profile"/);
-  assert.match(frame, /UserRound/);
-  assert.match(nav, /href: '\\/portals\\/profile'/);
+  assert.ok(frame.includes('href="/portals/profile"'));
+  assert.ok(frame.includes('UserRound'));
+  assert.ok(nav.includes("href: '/portals/profile'"));
 });
