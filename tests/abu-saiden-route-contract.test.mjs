@@ -38,7 +38,7 @@ test('shared quota and network checks happen before Gemini construction', async 
 test('4D data is selected by validated network and contains bounded aggregate metadata only', async () => {
   const route = await read('../app/api/abu-saiden/route.ts');
   const helper = await read('../lib/abu-saiden-assistant.mjs');
-  assert.match(route, /loadFourDSnapshot\(network\)/);
+  assert.match(route, /loadFourDSnapshot\(network, cloudflareEnv\)/);
   assert.match(route, /expectedHost/);
   assert.match(route, /zbnhrfndkonltgvwsiev\.supabase\.co/);
   assert.match(route, /mlrbbnjoczpfmbgewgrm\.supabase\.co/);
