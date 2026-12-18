@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261218120000_pi_u2a_financial_journal.sql', import.meta.url), 'utf8');
-const denyPolicies = await readFile(new URL('../supabase/migrations/20261218121000_pi_u2a_financial_journal_deny_policies.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261218093744_pi_u2a_financial_journal.sql', import.meta.url), 'utf8');
+const denyPolicies = await readFile(new URL('../supabase/migrations/20261218093900_pi_u2a_financial_journal_deny_policies.sql', import.meta.url), 'utf8');
 const walletRoute = await readFile(new URL('../app/api/pi/wallet/route.ts', import.meta.url), 'utf8');
 const walletView = await readFile(new URL('../components/WalletCenter.tsx', import.meta.url), 'utf8');
 
