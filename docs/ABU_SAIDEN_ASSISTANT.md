@@ -8,14 +8,14 @@ The prompt is grounded in the existing deterministic guide answer and a bounded 
 
 ## Activation gates
 
-The endpoint uses local deterministic answers unless all are true:
+The endpoint uses local deterministic answers unless all required gates are true:
 - `ABU_SAIDEN_AI_ENABLED=true`
-- `GEMINI_FREE_TIER_CONFIRMED=true`
-- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a global shared limiter has been deployed and load-tested
-- a server-side `GEMINI_API_KEY` exists
+- For the preferred Cloudflare path: `ABU_SAIDEN_WORKERS_AI_ENABLED=true` and a Wrangler `AI` binding exists.
+- For the optional Gemini path only: `GEMINI_FREE_TIER_CONFIRMED=true` and a server-side `GEMINI_API_KEY` exists.
+- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a shared limiter has been deployed and cross-worker/runtime-tested.
 - a valid Pi application session is present and the encrypted session token is verified against Pi Platform `/me`.
 
-All three feature gates remain explicitly `false` in the primary Mainnet Worker, the separate Mainnet backup Worker, and the Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
+All four feature gates (`ABU_SAIDEN_AI_ENABLED`, `ABU_SAIDEN_WORKERS_AI_ENABLED`, `GEMINI_FREE_TIER_CONFIRMED`, and `ABU_SAIDEN_SHARED_LIMITER_READY`) remain explicitly `false` in the primary Mainnet Worker, the separate Mainnet backup Worker, and the Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
 
 **Free-tier data warning:** Google states that content submitted through unpaid Gemini API quota may be used to improve Google products, and human reviewers may read or annotate inputs and outputs. Do not send personal, confidential, wallet, payment or account data. Redaction is a defense-in-depth measure, not a guarantee that every secret-like string will be detected. Review Google's current terms before enabling.
 
@@ -38,7 +38,7 @@ Run exact-head GitHub CI including tests, lint and production build. Test the Pi
 
 The dedicated internal limiter Worker has been provisioned on the verified Cloudflare Workers Free account with separate SQLite namespaces for Mainnet and Testnet. The integration PR binds Primary and Backup to the same Mainnet namespace and the Preview configuration to the separate Testnet namespace. The route uses a SHA-256 pseudonym and the Durable Object `consume()` RPC; it no longer uses an in-memory per-isolate quota map.
 
-The model gates remain false. A live Gemini response is not claimed. The shared-limiter readiness flag must not be enabled until exact-head CI/Preview, runtime RPC checks through both Mainnet Workers, Testnet separation and persistence checks have passed.
+The model gates remain false. A live Gemini response is not claimed. The shared-limiter readiness flag must not be enabled until exact-head CI/Preview, runtime RPC checks through both Mainnet Workers, Testnet separation and persistence checks have passed. The Workers AI binding and daily budget implementation are described in the later 19 December section; they do not activate the provider.
 
 
 ## Cloudflare Workers AI provider — 19 December 2026
