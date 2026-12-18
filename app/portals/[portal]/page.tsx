@@ -15,6 +15,8 @@ import PortalFrame from '@/components/PortalFrame';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import ServiceStatusPanel from '@/components/ServiceStatusPanel';
 import PiProfileOverview from '@/components/PiProfileOverview';
+import MarketIndicatorsPanel from '@/components/MarketIndicatorsPanel';
+import ServicePricingCatalog from '@/components/ServicePricingCatalog';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -56,6 +58,12 @@ export default function PortalRoutePage() {
       break;
     case 'service-status':
       content = <ServiceStatusPanel locale={locale} />;
+      break;
+    case 'market-analytics':
+      content = <MarketIndicatorsPanel locale={locale} />;
+      break;
+    case 'pricing':
+      content = <ServicePricingCatalog locale={locale} />;
       break;
     case 'profile':
       content = <PiProfileOverview locale={locale} />;
