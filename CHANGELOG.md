@@ -1,3 +1,24 @@
+## [2.0.45] — 2026-12-19
+
+### Added
+- Add an audio-only peer-to-peer voice panel to Community rooms for members who have joined an open room.
+- Request microphone access only after an explicit user action; provide mute, leave, connection status and cleanup controls.
+- Use private Realtime Broadcast signaling with bounded SDP/ICE payloads, deterministic offer ownership and four-participant server-side admission limits.
+- Bind each voice signal sender ID to the active peer UUID reserved for the same trusted Pi identity; reject spoofed and invalid peer identifiers.
+
+### Security, privacy and rollout boundaries
+- Voice media is direct WebRTC P2P; no camera, recording, audio upload, SFU or TURN relay is included. Direct connectivity may fail on restrictive NAT/firewall networks.
+- Voice admission and sender-binding migrations were applied and checked in the isolated Supabase Development project. No Community or voice schema migration was applied to Supabase Mainnet.
+- Community remains fail-closed until the Mainnet Supabase Custom OIDC provider, server-side signing key, issuer registration, moderator configuration and real Pi-session checks are completed.
+- The merged UI does not claim live voice is available in Mainnet Pi Browser until authenticated Realtime Broadcast and multi-device audio acceptance tests pass.
+- No Pi price, payment, subscription, entitlement, wallet, fee, A2U, PFO/PFOs ledger, settlement, Gemini or agent-execution setting was changed by this release.
+
+### Validation
+- Mainnet exact-head CI passed lint, 1,071 unit tests, TypeScript, Deno/Supabase Edge Function checks and production build.
+- Cloudflare Preview built the exact PR source and passed homepage and `/api/health` smoke checks; this was an isolated Preview, not a Production promotion.
+- The voice sender-binding function passed a Development database smoke test: the reserved peer UUID was accepted while spoofed and invalid peer IDs were rejected.
+- The Testnet Dependabot refresh was merged separately and its post-merge CI and Vercel Production deployment passed.
+
 ## [2.0.44] — 2026-12-18
 
 ### Added
