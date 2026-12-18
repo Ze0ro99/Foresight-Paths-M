@@ -8,14 +8,14 @@ The prompt is grounded in the existing deterministic guide answer and a bounded 
 
 ## Activation gates
 
-The endpoint uses local deterministic answers unless all are true:
+The endpoint uses local deterministic answers unless all required gates are true:
 - `ABU_SAIDEN_AI_ENABLED=true`
-- `GEMINI_FREE_TIER_CONFIRMED=true`
-- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a global shared limiter has been deployed and load-tested
-- a server-side `GEMINI_API_KEY` exists
+- For the preferred Cloudflare path: `ABU_SAIDEN_WORKERS_AI_ENABLED=true` and a Wrangler `AI` binding exists.
+- For the optional Gemini path only: `GEMINI_FREE_TIER_CONFIRMED=true` and a server-side `GEMINI_API_KEY` exists.
+- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a shared limiter has been deployed and cross-worker/runtime-tested.
 - a valid Pi application session is present and the encrypted session token is verified against Pi Platform `/me`.
 
-All three feature gates remain explicitly `false` in the primary Mainnet Worker, the separate Mainnet backup Worker, and the Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
+All four feature gates (`ABU_SAIDEN_AI_ENABLED`, `ABU_SAIDEN_WORKERS_AI_ENABLED`, `GEMINI_FREE_TIER_CONFIRMED`, and `ABU_SAIDEN_SHARED_LIMITER_READY`) remain explicitly `false` in the primary Mainnet Worker, the separate Mainnet backup Worker, and the Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
 
 **Free-tier data warning:** Google states that content submitted through unpaid Gemini API quota may be used to improve Google products, and human reviewers may read or annotate inputs and outputs. Do not send personal, confidential, wallet, payment or account data. Redaction is a defense-in-depth measure, not a guarantee that every secret-like string will be detected. Review Google's current terms before enabling.
 
@@ -38,4 +38,26 @@ Run exact-head GitHub CI including tests, lint and production build. Test the Pi
 
 The dedicated internal limiter Worker has been provisioned on the verified Cloudflare Workers Free account with separate SQLite namespaces for Mainnet and Testnet. The integration PR binds Primary and Backup to the same Mainnet namespace and the Preview configuration to the separate Testnet namespace. The route uses a SHA-256 pseudonym and the Durable Object `consume()` RPC; it no longer uses an in-memory per-isolate quota map.
 
-The model gates remain false. A live Gemini response is not claimed. The shared-limiter readiness flag must not be enabled until exact-head CI/Preview, runtime RPC checks through both Mainnet Workers, Testnet separation and persistence checks have passed.
+The model gates remain false. A live Gemini response is not claimed. The shared-limiter readiness flag must not be enabled until exact-head CI/Preview, runtime RPC checks through both Mainnet Workers, Testnet separation and persistence checks have passed. The Workers AI binding and daily budget implementation are described in the later 19 December section; they do not activate the provider.
+
+
+## Cloudflare Workers AI provider — 19 December 2026
+
+Cloudflare Workers AI is the preferred optional provider for Abu Saiden. The selected model is `@cf/zai-org/glm-4.7-flash`, verified with a real short Arabic inference against the connected Cloudflare account. The returned Arabic text was valid; the observed test call reported approximately 0.732 Neurons. This is an integration smoke test, not an end-user Pi Browser acceptance test.
+
+Cloudflare currently documents:
+- A Workers Free allocation of 10,000 Neurons per account per day, resetting at 00:00 UTC.
+- GLM-4.7-Flash as a multilingual model available on Workers Free, with Zero Data Retention listed on the model page.
+- Standard stateless Workers AI inference does not retain prompt or response content after processing and Cloudflare does not use Workers AI customer content to train models.
+
+Foresight applies additional limits:
+- A 7,000-Neuron daily app budget, preserving at least 3,000 of the published Free allocation for other account workloads.
+- 50 Neurons reserved per inference attempt in one SQLite-backed singleton object per Pi network.
+- Mainnet Primary and Backup use the same Mainnet Durable Object namespace and deterministic global budget object; Testnet Preview uses its separate Testnet namespace.
+- Existing per-user limit remains 3 requests/minute and 10/day per verified Pioneer.
+- Requests are non-streaming, limited to 360 output tokens, use `enable_thinking=false`, and have no function tools or external actions. Reservation is deliberately conservative and is not refunded on failed inference.
+- No prompt or response is stored in the budget table. It holds only UTC day, reserved neuron count and update timestamp.
+
+The Worker AI binding is added to Primary and Backup Wrangler configurations. The `ABU_SAIDEN_WORKERS_AI_ENABLED` gate is explicitly false in Mainnet, Backup and Testnet Preview. The master assistant and shared-limiter readiness gates are also still false. Therefore deploying this code does not turn on model responses; the user-facing route still returns the truthful local guide until the runtime RPC, Pi Browser and desktop acceptance gates are complete.
+
+Gemini remains a separately gated alternative and is not silently used as an over-quota fallback for Workers AI. No paid plan, paid gateway, paid API key or billing setting is enabled.

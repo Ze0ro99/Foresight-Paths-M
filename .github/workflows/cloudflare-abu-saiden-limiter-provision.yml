@@ -1,6 +1,11 @@
 name: Cloudflare Abu Saiden Shared Limiter Provisioning
 
 on:
+  workflow_run:
+    workflows:
+      - Foresight Paths Mainnet CI (bounded GDELT budget)
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_free_tier:
@@ -11,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: foresight-abu-saiden-limiter-provision
@@ -18,7 +24,10 @@ concurrency:
 
 jobs:
   provision:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_free_tier == true
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_free_tier == true)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -29,7 +38,7 @@ jobs:
       - name: Check out the reviewed Mainnet source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4

@@ -1,10 +1,10 @@
+import { Suspense } from 'react';
 import UserGuideAssistant from '@/components/UserGuideAssistant';
 
-export const metadata = {
-  title: 'Foresight Paths Guide',
-  description: 'Multilingual in-app guide for the Foresight Paths Observatory, agent catalogue, Pi safety gates, and Hermes.',
-};
-
 export default function GuidePage() {
-  return <UserGuideAssistant />;
+  return (
+    <Suspense fallback={<main className="mx-auto min-h-screen w-full max-w-4xl px-4 py-10 text-sm text-slate-300">Loading Abu Saiden…</main>}>
+      <UserGuideAssistant />
+    </Suspense>
+  );
 }

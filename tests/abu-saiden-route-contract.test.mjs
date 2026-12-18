@@ -60,3 +60,31 @@ test('assistant route never uses process-local counters or mutates data', async 
   assert.doesNotMatch(route + helper, /RATE_WINDOWS|consumeAbuSaidenRateLimit/);
   assert.doesNotMatch(route, new RegExp('\\b(?:insert|update|delete)\\s*\\(', 'i'));
 });
+
+test('Workers AI is the preferred keyless provider and consumes a shared neuron reservation before inference', async () => {
+  const route = await read('../app/api/abu-saiden/route.ts');
+  const helper = await read('../lib/abu-saiden-ai-budget.mjs');
+  assert.match(route, /ABU_SAIDEN_WORKERS_AI_ENABLED/);
+  assert.match(route, /cloudflareEnv\.AI/);
+  assert.match(route, /workersAi\.run\(WORKERS_AI_MODEL/);
+  assert.match(route, /chat_template_kwargs: \{ enable_thinking: false \}/);
+  assert.match(route, /extractWorkersAiAnswer\(result\)/);
+  assert.match(route, /reserveAbuSaidenAiBudget\(namespace\)/);
+  const reserve = route.indexOf('const budget = workersAiReady ? await reserveAbuSaidenAiBudget(namespace) : null');
+  const modelRun = route.indexOf('workersAi.run(WORKERS_AI_MODEL', reserve);
+  assert.ok(reserve >= 0 && modelRun > reserve);
+  assert.match(helper, /AI_BUDGET_OBJECT_NAME|OBJECT_NAME/);
+  assert.match(helper, /stub\.reserveAiBudget\(\)/);
+  assert.match(helper, /shared_ai_budget_unavailable/);
+});
+
+test('Workers AI uses no function tools, is bounded, and preserves the local fail-closed path', async () => {
+  const route = await read('../app/api/abu-saiden/route.ts');
+  assert.match(route, /max_tokens: 360/);
+  assert.match(route, /stream: false/);
+  assert.match(route, /enable_thinking: false/);
+  assert.doesNotMatch(route, /tools:\s*\[/);
+  assert.match(route, /daily_neuron_budget_exhausted/);
+  assert.match(route, /mode: 'local_fallback'/);
+  assert.match(route, /ABU_SAIDEN_AI_ENABLED/);
+});

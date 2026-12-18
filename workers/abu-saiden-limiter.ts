@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   ABU_SAIDEN_RATE_LIMITS,
   evaluateAbuSaidenQuota,
+  ABU_SAIDEN_AI_BUDGET,
 } from '../lib/abu-saiden-rate-limit-core.mjs';
 
 interface LimiterEnv {}
@@ -11,6 +12,11 @@ interface StoredQuotaRow {
   minute_count: number;
   day_window: number;
   day_count: number;
+}
+
+interface StoredAiBudgetRow {
+  day_window: number;
+  reserved_neurons: number;
 }
 
 type QuotaState = {
@@ -113,6 +119,64 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
       allowed: true,
       minuteRemaining: decision.minuteRemaining,
       dailyRemaining: decision.dailyRemaining,
+    };
+  }
+
+  // Network-wide conservative Workers AI neuron budget. A deterministic singleton
+  // object is used by both Mainnet Workers; Preview maps to a distinct Testnet namespace.
+  // This method is synchronous around SQLite operations so concurrent reservations serialize.
+  reserveAiBudget(): {
+    allowed: boolean;
+    reason?: 'daily_neuron_budget_exhausted';
+    reservedNeurons: number;
+    remainingNeurons: number;
+  } {
+    this.ctx.storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget (' +
+      'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+      'day_window INTEGER NOT NULL, ' +
+      'reserved_neurons INTEGER NOT NULL, ' +
+      'updated_at_ms INTEGER NOT NULL' +
+      ')',
+    );
+    const nowMs = Date.now();
+    const dayWindow = Math.floor(nowMs / 86_400_000);
+    const rows = this.ctx.storage.sql.exec<StoredAiBudgetRow>(
+      'SELECT day_window, reserved_neurons FROM abu_saiden_ai_budget WHERE id = 1',
+    ).toArray();
+    const row = rows[0];
+    const used = row && Number(row.day_window) === dayWindow
+      ? Math.max(0, Number(row.reserved_neurons) || 0)
+      : 0;
+    const reserve = ABU_SAIDEN_AI_BUDGET.reservePerRequest;
+    const remaining = Math.max(0, ABU_SAIDEN_AI_BUDGET.dailyNeurons - used);
+
+    if (used + reserve > ABU_SAIDEN_AI_BUDGET.dailyNeurons) {
+      return {
+        allowed: false,
+        reason: 'daily_neuron_budget_exhausted',
+        reservedNeurons: 0,
+        remainingNeurons: remaining,
+      };
+    }
+
+    const nextUsed = used + reserve;
+    this.ctx.storage.sql.exec(
+      'INSERT INTO abu_saiden_ai_budget (id, day_window, reserved_neurons, updated_at_ms) ' +
+      'VALUES (1, ?, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET ' +
+      'day_window = excluded.day_window, ' +
+      'reserved_neurons = excluded.reserved_neurons, ' +
+      'updated_at_ms = excluded.updated_at_ms',
+      dayWindow,
+      nextUsed,
+      nowMs,
+    );
+
+    return {
+      allowed: true,
+      reservedNeurons: reserve,
+      remainingNeurons: ABU_SAIDEN_AI_BUDGET.dailyNeurons - nextUsed,
     };
   }
 
