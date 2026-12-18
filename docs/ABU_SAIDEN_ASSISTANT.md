@@ -1,0 +1,34 @@
+# Abu Saiden — Foresight 4D Assistant
+
+## Scope and data boundary
+
+Abu Saiden is the multilingual in-app Foresight Paths guide. Its server endpoint is read-only and has no tools, browser access, wallet access, payment access, or write capabilities.
+
+The prompt is grounded in the existing deterministic guide answer and a bounded aggregate snapshot sourced from the public 4D data surface for the active network: latest ledger metadata, operations/transactions indexer states, and a sampled enabled-source count (up to 30 public rows). The sample field is not represented as an exact total. The route labels the snapshot as Pi Testnet when the Worker is in sandbox mode, and Pi Mainnet otherwise; it never treats the Preview dataset as Mainnet. It does not receive Pi access tokens, UID, wallet data, payment or entitlement records, private database keys, individual transactions, private Hermes rows or raw source narratives. It cannot call Hermes, execute agents/contracts, sign, transfer, mutate records or deploy.
+
+## Activation gates
+
+The endpoint uses local deterministic answers unless all are true:
+- `ABU_SAIDEN_AI_ENABLED=true`
+- `GEMINI_FREE_TIER_CONFIRMED=true`
+- `ABU_SAIDEN_SHARED_LIMITER_READY=true` only after a global shared limiter has been deployed and load-tested
+- a server-side `GEMINI_API_KEY` exists
+- a valid Pi application session is present and the encrypted session token is verified against Pi Platform `/me`.
+
+All three feature gates remain explicitly `false` in Mainnet and Testnet Preview configuration. Do not enable until the owner confirms the AI Studio project has no billing account or paid-tier attachment, checks that both models are eligible for that project's free tier, and records the active RPM/TPM/RPD quotas from AI Studio. Google says active limits are project/model-specific and visible in AI Studio; they are not guaranteed fixed public numbers. Never infer them from another project.
+
+**Free-tier data warning:** Google states that content submitted through unpaid Gemini API quota may be used to improve Google products, and human reviewers may read or annotate inputs and outputs. Do not send personal, confidential, wallet, payment or account data. Redaction is a defense-in-depth measure, not a guarantee that every secret-like string will be detected. Review Google's current terms before enabling.
+
+## Guardrails
+
+- Request JSON limit: 4 KiB; question limit: 1,200 characters.
+- Redacts common bearer/API credentials, Stellar secret-seed patterns, private-key hex strings, emails and UUID-like identifiers.
+- Model output limit: 560 tokens and 8,000 characters. One generation request with one fallback attempt only for retryable provider errors; no search grounding or model tools.
+- Provider abort after 9 seconds is a client-side cancellation; it does not prove Google stopped processing or avoid usage if the request was already received.
+- In-memory per-user cap: 3 requests/minute and 10/day per runtime isolate. This is best-effort and is **not a globally atomic or durable limit** across Cloudflare isolates. The third gate, `ABU_SAIDEN_SHARED_LIMITER_READY`, prevents model calls while this process-local guard is the only limit. Provision a globally consistent Cloudflare Durable Object limiter, test it across primary/backup Workers and locations, and only then set the readiness flag.
+- No raw prompt/response logging or server persistence. Browser conversation state is local to the page.
+- Local deterministic response is returned when AI flags are off, the provider is unavailable, the quota is exhausted or the request fails.
+
+## Verification gates
+
+Run exact-head GitHub CI including tests, lint and production build. Test the Pi Browser and desktop web path with a verified Pi session, confirm free-tier model availability and quotas within AI Studio without enabling billing, test 429/403/timeouts and the local fallback, and complete a privacy/security review. All three flags must remain off until the shared limiter, free-tier eligibility, and these checks pass.

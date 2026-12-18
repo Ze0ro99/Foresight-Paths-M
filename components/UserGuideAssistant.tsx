@@ -4,68 +4,135 @@ import { FormEvent, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 
-type Message = { id: number; role: 'assistant' | 'user'; text: string; locale: string };
-const LABELS: Record<string, { title: string; subtitle: string; placeholder: string; send: string; clear: string }> = {
-  en: { title: 'Foresight Paths Guide', subtitle: 'Ask in your language. Answers are grounded in the current application capabilities.', placeholder: 'Ask a question about the app…', send: 'Send', clear: 'Clear conversation' },
-  ar: { title: 'مرشد Foresight Paths', subtitle: 'اسأل بلغتك. الإجابات مبنية على إمكانات التطبيق الحالية.', placeholder: 'اكتب سؤالك عن التطبيق…', send: 'إرسال', clear: 'مسح المحادثة' },
-  fr: { title: 'Guide Foresight Paths', subtitle: 'Posez votre question dans votre langue.', placeholder: 'Posez une question sur l’application…', send: 'Envoyer', clear: 'Effacer la conversation' },
-  id: { title: 'Panduan Foresight Paths', subtitle: 'Ajukan pertanyaan dalam bahasa Anda.', placeholder: 'Tanyakan sesuatu tentang aplikasi…', send: 'Kirim', clear: 'Hapus percakapan' },
-  vi: { title: 'Hướng dẫn Foresight Paths', subtitle: 'Đặt câu hỏi bằng ngôn ngữ của bạn.', placeholder: 'Đặt câu hỏi về ứng dụng…', send: 'Gửi', clear: 'Xóa cuộc trò chuyện' },
+type Message = { id: number; role: 'assistant' | 'user'; text: string; locale: string; source?: string };
+type AssistantMode = 'gemini' | 'local_fallback';
+
+const LABELS: Record<string, {
+  title: string; subtitle: string; placeholder: string; send: string; clear: string;
+  local: string; connected: string; thinking: string; privacy: string;
+}> = {
+  en: {
+    title: 'Abu Saiden · Foresight assistant',
+    subtitle: 'A multilingual guide with read-only 4D Observatory context when model mode is enabled.',
+    placeholder: 'Ask Abu Saiden about the app or its 4D observatory…',
+    send: 'Send', clear: 'Clear conversation', local: 'Local guide · AI gated', connected: 'Gemini · 4D snapshot', thinking: 'Checking the guide…',
+    privacy: 'When enabled, your redacted question and limited aggregate 4D metadata are sent to Google Gemini. Unpaid API content may be used to improve Google products and may be reviewed by humans. Do not submit personal, private, wallet, payment or confidential data. AI mode is locked pending free-tier and shared-rate-limit verification.',
+  },
+  ar: {
+    title: 'أبو سايدن · مساعد Foresight',
+    subtitle: 'مرشد متعدد اللغات مع سياق مرصد 4D للقراءة فقط عند تفعيل وضع النموذج.',
+    placeholder: 'اسأل أبا سايدن عن التطبيق أو مرصد 4D…',
+    send: 'إرسال', clear: 'مسح المحادثة', local: 'المرشد المحلي · الذكاء الاصطناعي مقيّد', connected: 'Gemini · بيانات 4D', thinking: 'يجري التحقق من الإجابة…',
+    privacy: 'عند التفعيل يُرسل سؤالك بعد تنقيح أنماط الأسرار وبيانات 4D الإجمالية المحدودة إلى Google Gemini. قد تستخدم Google محتوى الاستخدام المجاني لتحسين منتجاتها وقد يراجعه أشخاص. لا ترسل بيانات شخصية أو خاصة أو مالية أو سرية. وضع الذكاء الاصطناعي مقفل حتى التحقق من مجانية الاستخدام ومحددات المعدل المشتركة.',
+  },
+  fr: {
+    title: 'Abu Saiden · Assistant Foresight',
+    subtitle: 'Guide multilingue avec contexte 4D en lecture seule lorsque le mode IA est activé.',
+    placeholder: 'Interrogez Abu Saiden sur l’application ou l’observatoire 4D…',
+    send: 'Envoyer', clear: 'Effacer la conversation', local: 'Guide local · IA verrouillée', connected: 'Gemini · instantané 4D', thinking: 'Vérification…',
+    privacy: 'Lorsque cette fonction est activée, la question expurgée et les métadonnées 4D agrégées sont envoyées à Google Gemini. Les données gratuites peuvent servir à améliorer Google et être examinées par des humains. Ne transmettez aucune donnée personnelle, confidentielle, financière ou de portefeuille.',
+  },
+  id: {
+    title: 'Abu Saiden · Asisten Foresight',
+    subtitle: 'Panduan multibahasa dengan konteks Observatorium 4D hanya-baca saat mode AI aktif.',
+    placeholder: 'Tanyakan tentang aplikasi atau observatorium 4D…',
+    send: 'Kirim', clear: 'Hapus percakapan', local: 'Panduan lokal · AI terkunci', connected: 'Gemini · snapshot 4D', thinking: 'Memeriksa…',
+    privacy: 'Saat aktif, pertanyaan yang telah disamarkan dan metadata 4D agregat dikirim ke Google Gemini. Konten penggunaan gratis dapat digunakan untuk meningkatkan produk Google dan ditinjau manusia. Jangan kirim data pribadi, rahasia, dompet atau pembayaran.',
+  },
+  vi: {
+    title: 'Abu Saiden · Trợ lý Foresight',
+    subtitle: 'Hướng dẫn đa ngôn ngữ với ngữ cảnh Đài quan sát 4D chỉ đọc khi bật AI.',
+    placeholder: 'Hỏi Abu Saiden về ứng dụng hoặc đài quan sát 4D…',
+    send: 'Gửi', clear: 'Xóa cuộc trò chuyện', local: 'Hướng dẫn cục bộ · AI bị khóa', connected: 'Gemini · ảnh chụp 4D', thinking: 'Đang kiểm tra…',
+    privacy: 'Khi bật, câu hỏi đã được lọc và siêu dữ liệu 4D tổng hợp được gửi tới Google Gemini. Dữ liệu miễn phí có thể được dùng để cải thiện sản phẩm Google và được con người xem xét. Không gửi dữ liệu cá nhân, bí mật, ví hoặc thanh toán.',
+  },
 };
+
 const SUGGESTIONS: Record<string, string[]> = {
-  en: ['How do evidence labels work?', 'What can Hermes do?', 'How do I use the agent catalogue?', 'Are Pi payments enabled?'],
-  ar: ['كيف تعمل تصنيفات الأدلة؟', 'ما الذي يستطيع Hermes فعله؟', 'كيف أستخدم كتالوج الوكلاء؟', 'هل مدفوعات Pi مفعلة؟'],
-  fr: ['Comment fonctionnent les niveaux de preuve ?', 'Que peut faire Hermes ?', 'Comment utiliser le catalogue ?', 'Les paiements Pi sont-ils activés ?'],
-  id: ['Bagaimana label bukti bekerja?', 'Apa yang dapat dilakukan Hermes?', 'Bagaimana memakai katalog agen?', 'Apakah pembayaran Pi aktif?'],
-  vi: ['Nhãn bằng chứng hoạt động thế nào?', 'Hermes có thể làm gì?', 'Cách dùng danh mục tác nhân?', 'Thanh toán Pi đã bật chưa?'],
+  en: ['How do evidence labels work?', 'How does the 4D engine use Pi Mainnet telemetry?', 'What can Hermes do?', 'Which features are draft-only?'],
+  ar: ['كيف تعمل تصنيفات الأدلة؟', 'كيف يستخدم محرك 4D بيانات Pi Mainnet؟', 'ما الذي يستطيع Hermes فعله؟', 'ما الميزات التي ما زالت مسودات؟'],
+  fr: ['Comment fonctionnent les niveaux de preuve ?', 'Comment le moteur 4D utilise-t-il Pi Mainnet ?', 'Que peut faire Hermes ?', 'Quelles fonctions restent des brouillons ?'],
+  id: ['Bagaimana label bukti bekerja?', 'Bagaimana mesin 4D memakai telemetri Pi Mainnet?', 'Apa yang dapat dilakukan Hermes?', 'Fitur mana yang masih berupa draf?'],
+  vi: ['Nhãn bằng chứng hoạt động thế nào?', 'Động cơ 4D dùng dữ liệu Pi Mainnet ra sao?', 'Hermes có thể làm gì?', 'Tính năng nào vẫn chỉ là bản nháp?'],
 };
 
 export default function UserGuideAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [counter, setCounter] = useState(0);
-  const currentLocale = useMemo(() => messages.at(-1)?.locale || 'en', [messages]);
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<AssistantMode>('local_fallback');
+  const currentLocale = useMemo(() => messages.at(-1)?.locale || 'ar', [messages]);
   const labels = LABELS[currentLocale] || LABELS.en;
 
-  function send(value = draft) {
+  async function send(value = draft) {
     const text = value.trim();
-    if (!text) return;
-    const response = buildGuideReply(text);
+    if (!text || busy) return;
+    setBusy(true);
     const nextId = counter + 1;
-    setCounter(nextId + 1);
-    setMessages((existing) => [
-      ...existing,
-      { id: nextId, role: 'user', text, locale: response.locale },
-      { id: nextId + 1, role: 'assistant', text: response.answer, locale: response.locale },
-    ]);
+    setCounter(nextId + 2);
     setDraft('');
+    try {
+      const response = await fetch('/api/abu-saiden', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ question: text }),
+        signal: AbortSignal.timeout(26_000),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload || typeof payload.answer !== 'string' || !payload.answer.trim()) {
+        throw new Error('assistant_unavailable');
+      }
+      const answerMode: AssistantMode = payload.mode === 'gemini' ? 'gemini' : 'local_fallback';
+      const locale = typeof payload.locale === 'string' && LABELS[payload.locale] ? payload.locale : 'en';
+      setMode(answerMode);
+      setMessages((existing) => [
+        ...existing,
+        { id: nextId, role: 'user', text, locale },
+        {
+          id: nextId + 1, role: 'assistant', text: payload.answer.trim(), locale,
+          source: answerMode === 'gemini'
+            ? 'Abu Saiden · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
+            : 'Abu Saiden · local guide',
+        },
+      ]);
+    } catch {
+      const fallback = buildGuideReply(text);
+      setMode('local_fallback');
+      setMessages((existing) => [
+        ...existing,
+        { id: nextId, role: 'user', text, locale: fallback.locale },
+        { id: nextId + 1, role: 'assistant', text: fallback.answer, locale: fallback.locale, source: 'Abu Saiden · offline fallback' },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    send();
+    void send();
   }
+  const statusLabel = busy ? labels.thinking : mode === 'gemini' ? labels.connected : labels.local;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-10 text-white sm:px-6">
       <header className="space-y-3">
         <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Help centre · Multilingual</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Abu Saiden · Multilingual · 4D aware</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{labels.title}</h1>
         <p className="max-w-2xl text-sm leading-6 text-slate-300">{labels.subtitle}</p>
+        <p role="status" aria-live="polite" className="inline-flex rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300">{statusLabel}</p>
       </header>
-
-      <section aria-label="Conversation" className="flex min-h-[420px] flex-col gap-4 rounded-2xl border border-white/10 bg-[#11111b] p-4 sm:p-6">
+      <section aria-label="Conversation" aria-busy={busy} className="flex min-h-[420px] flex-col gap-4 rounded-2xl border border-white/10 bg-[#11111b] p-4 sm:p-6">
         {messages.length === 0 ? (
           <div className="space-y-4">
-            <div className="max-w-2xl rounded-2xl rounded-tl-sm bg-violet-950/70 p-4 text-sm leading-7 text-violet-50">
-              {buildGuideReply('').answer}
-            </div>
+            <div className="max-w-2xl rounded-2xl rounded-tl-sm bg-violet-950/70 p-4 text-sm leading-7 text-violet-50">{buildGuideReply('مرحبا').answer}</div>
             <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.en.map((suggestion) => (
-                <button key={suggestion} type="button" onClick={() => send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white">
-                  {suggestion}
-                </button>
+              {SUGGESTIONS.ar.map((suggestion) => (
+                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
               ))}
             </div>
           </div>
@@ -73,31 +140,30 @@ export default function UserGuideAssistant() {
           <div className="flex flex-col gap-4">
             {messages.map((message) => (
               <div key={message.id} className={message.role === 'user' ? 'ml-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-white/10 p-4 text-sm leading-7 text-white' : 'max-w-[95%] rounded-2xl rounded-tl-sm bg-violet-950/70 p-4 text-sm leading-7 text-violet-50'}>
-                <p className="mb-1 text-[10px] uppercase tracking-wider text-slate-400">{message.role === 'user' ? 'You' : 'Foresight Guide'} · {message.locale.toUpperCase()}</p>
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-slate-400">{message.role === 'user' ? 'You' : message.source} · {message.locale.toUpperCase()}</p>
                 <p dir={message.locale === 'ar' ? 'rtl' : 'auto'}>{message.text}</p>
               </div>
             ))}
           </div>
         )}
+        {busy && <p className="text-sm text-violet-200" role="status">{labels.thinking}</p>}
       </section>
-
       <div className="flex flex-wrap gap-2">
-        {(SUGGESTIONS[currentLocale] || SUGGESTIONS.en).map((suggestion) => (
-          <button key={suggestion} type="button" onClick={() => send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white">
-            {suggestion}
-          </button>
+        {(SUGGESTIONS[currentLocale] || SUGGESTIONS.ar).map((suggestion) => (
+          <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
         ))}
       </div>
       <form onSubmit={submit} className="flex gap-2">
         <label className="sr-only" htmlFor="guide-question">Question</label>
-        <input id="guide-question" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#11111b] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-violet-400" />
-        <button type="submit" disabled={!draft.trim()} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40">{labels.send}</button>
+        <input id="guide-question" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} maxLength={1200} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#11111b] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-violet-400 disabled:opacity-60" />
+        <button type="submit" disabled={!draft.trim() || busy} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40">{busy ? '…' : labels.send}</button>
       </form>
       <div className="flex justify-between text-xs text-slate-500">
         <span>English · العربية · Français · Bahasa Indonesia · Tiếng Việt</span>
-        <button type="button" onClick={() => { setMessages([]); setDraft(''); }} className="hover:text-slate-300">{labels.clear}</button>
+        <button type="button" onClick={() => { setMessages([]); setDraft(''); setMode('local_fallback'); }} disabled={busy} className="hover:text-slate-300 disabled:opacity-50">{labels.clear}</button>
       </div>
-      <p className="text-xs leading-5 text-slate-500">This is an in-app capability guide, not a live financial advisor or a source-verification engine. It does not make payments, run agents, or deploy contracts.</p>
+      <p className="text-xs leading-5 text-slate-500">{labels.privacy}</p>
+      <p className="text-xs leading-5 text-slate-500">This assistant is informational, not a live financial advisor or source-verification engine. It never makes payments, runs agents, signs contracts or deploys software.</p>
     </main>
   );
 }
