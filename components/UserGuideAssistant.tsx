@@ -6,46 +6,46 @@ import Link from 'next/link';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 
 type Message = { id: number; role: 'assistant' | 'user'; text: string; locale: string; source?: string };
-type AssistantMode = 'gemini' | 'local_fallback';
+type AssistantMode = 'workers_ai' | 'gemini' | 'local_fallback';
 
 const LABELS: Record<string, {
   title: string; subtitle: string; placeholder: string; send: string; clear: string;
-  local: string; connected: string; thinking: string; privacy: string;
+  local: string; connected: string; workersAi: string; thinking: string; privacy: string;
 }> = {
   en: {
     title: 'Abu Saiden · Foresight assistant',
     subtitle: 'A multilingual guide with read-only 4D Observatory context when model mode is enabled.',
     placeholder: 'Ask Abu Saiden about the app or its 4D observatory…',
-    send: 'Send', clear: 'Clear conversation', local: 'Local guide · AI gated', connected: 'Gemini · 4D snapshot', thinking: 'Checking the guide…',
-    privacy: 'When enabled, your redacted question and limited aggregate 4D metadata are sent to Google Gemini. Unpaid API content may be used to improve Google products and may be reviewed by humans. Do not submit personal, private, wallet, payment or confidential data. AI mode is locked pending free-tier and shared-rate-limit verification.',
+    send: 'Send', clear: 'Clear conversation', local: 'Local guide · AI gated', connected: 'Gemini · 4D snapshot', workersAi: 'Cloudflare Workers AI · 4D snapshot', thinking: 'Checking the guide…',
+    privacy: 'When enabled, your redacted question and limited aggregate 4D metadata are processed by Cloudflare Workers AI. Cloudflare states that standard stateless inference does not retain prompts or responses after processing and does not use them to train models. The Gemini alternative remains separately gated. Do not submit personal, wallet, payment or confidential data.',
   },
   ar: {
     title: 'أبو سايدن · مساعد Foresight',
     subtitle: 'مرشد متعدد اللغات مع سياق مرصد 4D للقراءة فقط عند تفعيل وضع النموذج.',
     placeholder: 'اسأل أبا سايدن عن التطبيق أو مرصد 4D…',
-    send: 'إرسال', clear: 'مسح المحادثة', local: 'المرشد المحلي · الذكاء الاصطناعي مقيّد', connected: 'Gemini · بيانات 4D', thinking: 'يجري التحقق من الإجابة…',
-    privacy: 'عند التفعيل يُرسل سؤالك بعد تنقيح أنماط الأسرار وبيانات 4D الإجمالية المحدودة إلى Google Gemini. قد تستخدم Google محتوى الاستخدام المجاني لتحسين منتجاتها وقد يراجعه أشخاص. لا ترسل بيانات شخصية أو خاصة أو مالية أو سرية. وضع الذكاء الاصطناعي مقفل حتى التحقق من مجانية الاستخدام ومحددات المعدل المشتركة.',
+    send: 'إرسال', clear: 'مسح المحادثة', local: 'المرشد المحلي · الذكاء الاصطناعي مقيّد', connected: 'Gemini · بيانات 4D', workersAi: 'Cloudflare Workers AI · بيانات 4D', thinking: 'يجري التحقق من الإجابة…',
+    privacy: 'عند التفعيل تُعالج سؤالك بعد تنقيح الأنماط الحساسة وبيانات 4D الإجمالية المحدودة عبر Cloudflare Workers AI. توضح Cloudflare أن الاستدلال القياسي غير المعتمد على التخزين لا يحتفظ بالمطالبات أو الردود بعد المعالجة ولا يستخدمها لتدريب النماذج. يظل بديل Gemini خاضعًا لبوابة منفصلة. لا ترسل بيانات شخصية أو محفظة أو مدفوعات أو بيانات سرية.',
   },
   fr: {
     title: 'Abu Saiden · Assistant Foresight',
     subtitle: 'Guide multilingue avec contexte 4D en lecture seule lorsque le mode IA est activé.',
     placeholder: 'Interrogez Abu Saiden sur l’application ou l’observatoire 4D…',
-    send: 'Envoyer', clear: 'Effacer la conversation', local: 'Guide local · IA verrouillée', connected: 'Gemini · instantané 4D', thinking: 'Vérification…',
-    privacy: 'Lorsque cette fonction est activée, la question expurgée et les métadonnées 4D agrégées sont envoyées à Google Gemini. Les données gratuites peuvent servir à améliorer Google et être examinées par des humains. Ne transmettez aucune donnée personnelle, confidentielle, financière ou de portefeuille.',
+    send: 'Envoyer', clear: 'Effacer la conversation', local: 'Guide local · IA verrouillée', connected: 'Gemini · instantané 4D', workersAi: 'Cloudflare Workers AI · instantané 4D', thinking: 'Vérification…',
+    privacy: 'Lorsque cette fonction est activée, la question expurgée et les métadonnées 4D agrégées sont traitées par Cloudflare Workers AI. Cloudflare indique que l’inférence standard sans état ne conserve pas les entrées ni les réponses après traitement et ne les utilise pas pour entraîner des modèles. Gemini reste soumis à une validation distincte. Ne transmettez aucune donnée personnelle, financière ou de portefeuille.',
   },
   id: {
     title: 'Abu Saiden · Asisten Foresight',
     subtitle: 'Panduan multibahasa dengan konteks Observatorium 4D hanya-baca saat mode AI aktif.',
     placeholder: 'Tanyakan tentang aplikasi atau observatorium 4D…',
-    send: 'Kirim', clear: 'Hapus percakapan', local: 'Panduan lokal · AI terkunci', connected: 'Gemini · snapshot 4D', thinking: 'Memeriksa…',
-    privacy: 'Saat aktif, pertanyaan yang telah disamarkan dan metadata 4D agregat dikirim ke Google Gemini. Konten penggunaan gratis dapat digunakan untuk meningkatkan produk Google dan ditinjau manusia. Jangan kirim data pribadi, rahasia, dompet atau pembayaran.',
+    send: 'Kirim', clear: 'Hapus percakapan', local: 'Panduan lokal · AI terkunci', connected: 'Gemini · snapshot 4D', workersAi: 'Cloudflare Workers AI · snapshot 4D', thinking: 'Memeriksa…',
+    privacy: 'Saat aktif, pertanyaan yang telah disamarkan dan metadata 4D agregat diproses oleh Cloudflare Workers AI. Cloudflare menyatakan inferensi standar tanpa status tidak menyimpan prompt atau respons setelah diproses dan tidak menggunakannya untuk melatih model. Gemini tetap memerlukan persetujuan terpisah. Jangan kirim data pribadi, dompet, pembayaran, atau rahasia.',
   },
   vi: {
     title: 'Abu Saiden · Trợ lý Foresight',
     subtitle: 'Hướng dẫn đa ngôn ngữ với ngữ cảnh Đài quan sát 4D chỉ đọc khi bật AI.',
     placeholder: 'Hỏi Abu Saiden về ứng dụng hoặc đài quan sát 4D…',
-    send: 'Gửi', clear: 'Xóa cuộc trò chuyện', local: 'Hướng dẫn cục bộ · AI bị khóa', connected: 'Gemini · ảnh chụp 4D', thinking: 'Đang kiểm tra…',
-    privacy: 'Khi bật, câu hỏi đã được lọc và siêu dữ liệu 4D tổng hợp được gửi tới Google Gemini. Dữ liệu miễn phí có thể được dùng để cải thiện sản phẩm Google và được con người xem xét. Không gửi dữ liệu cá nhân, bí mật, ví hoặc thanh toán.',
+    send: 'Gửi', clear: 'Xóa cuộc trò chuyện', local: 'Hướng dẫn cục bộ · AI bị khóa', connected: 'Gemini · ảnh chụp 4D', workersAi: 'Cloudflare Workers AI · ảnh chụp 4D', thinking: 'Đang kiểm tra…',
+    privacy: 'Khi bật, câu hỏi đã được lọc và siêu dữ liệu 4D tổng hợp được xử lý bởi Cloudflare Workers AI. Cloudflare cho biết suy luận tiêu chuẩn không trạng thái không lưu giữ prompt hoặc phản hồi sau khi xử lý và không dùng chúng để huấn luyện mô hình. Gemini vẫn cần phê duyệt riêng. Không gửi dữ liệu cá nhân, ví, thanh toán hoặc bí mật.',
   },
 };
 
@@ -90,7 +90,7 @@ export default function UserGuideAssistant() {
       if (!response.ok || !payload || typeof payload.answer !== 'string' || !payload.answer.trim()) {
         throw new Error('assistant_unavailable');
       }
-      const answerMode: AssistantMode = payload.mode === 'gemini' ? 'gemini' : 'local_fallback';
+      const answerMode: AssistantMode = payload.mode === 'workers_ai' ? 'workers_ai' : payload.mode === 'gemini' ? 'gemini' : 'local_fallback';
       const locale = typeof payload.locale === 'string' && LABELS[payload.locale] ? payload.locale : 'en';
       setMode(answerMode);
       setMessages((existing) => [
@@ -98,9 +98,11 @@ export default function UserGuideAssistant() {
         { id: nextId, role: 'user', text, locale },
         {
           id: nextId + 1, role: 'assistant', text: payload.answer.trim(), locale,
-          source: answerMode === 'gemini'
-            ? 'Abu Saiden · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
-            : 'Abu Saiden · local guide',
+          source: answerMode === 'workers_ai'
+            ? 'Abu Saiden · Cloudflare Workers AI · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
+            : answerMode === 'gemini'
+              ? 'Abu Saiden · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
+              : 'Abu Saiden · local guide',
         },
       ]);
     } catch {
@@ -120,7 +122,7 @@ export default function UserGuideAssistant() {
     event.preventDefault();
     void send();
   }
-  const statusLabel = busy ? labels.thinking : mode === 'gemini' ? labels.connected : labels.local;
+  const statusLabel = busy ? labels.thinking : mode === 'workers_ai' ? labels.workersAi : mode === 'gemini' ? labels.connected : labels.local;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-10 text-white sm:px-6">
