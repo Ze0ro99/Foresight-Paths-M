@@ -6,28 +6,28 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('catalogue describes the exact Mainnet Premium and disabled Link Sentinel rates', async () => {
   const catalogue = await read('../components/ServicePricingCatalog.tsx');
-  assert.match(catalogue, /0\\.0001 Pi \\/ 30 days/);
-  assert.match(catalogue, /0\\.00005 Pi \\/ use/);
-  assert.match(catalogue, /payment disabled/);
-  assert.match(catalogue, /0\\.00005 Pi/);
+  assert.ok(catalogue.includes('0.0001 Pi / 30 days'));
+  assert.ok(catalogue.includes('0.00005 Pi / use'));
+  assert.ok(catalogue.includes('Defined · payment disabled'));
+  assert.ok(catalogue.includes('No scan is charged or delivered while disabled.'));
 });
 
 test('draft catalogue items remain unpriced and owner approval is explicit', async () => {
   const catalogue = await read('../components/ServicePricingCatalog.tsx');
   const pricingDoc = await read('../docs/MAINNET_PRODUCT_CATALOGUE_AND_PRICING_STATUS_2026-12-18.md');
-  assert.match(catalogue, /30,000 agent catalogue templates/);
-  assert.match(catalogue, /awaiting owner approval/);
-  assert.match(catalogue, /no approved PFO amount/);
-  assert.match(pricingDoc, /price_per_compute_unit_pfos/);
-  assert.match(pricingDoc, /policy_status='awaiting_owner_approval'/);
+  assert.ok(catalogue.includes('30,000 agent catalogue templates'));
+  assert.ok(catalogue.includes('Awaiting owner approval'));
+  assert.ok(catalogue.includes('no approved PFO amount'));
+  assert.ok(pricingDoc.includes('price_per_compute_unit_pfos'));
+  assert.ok(pricingDoc.includes("policy_status='awaiting_owner_approval'"));
 });
 
 test('the public reference calculator is never a payment or wallet operation', async () => {
   const catalogue = await read('../components/ServicePricingCatalog.tsx');
   const engine = await read('../lib/marketplace-reference-pricing.mjs');
-  assert.match(catalogue, /calculateMarketplaceReferencePrice/);
-  assert.match(engine, /payable: false/);
-  assert.match(engine, /indicative_policy_only/);
+  assert.ok(catalogue.includes('calculateMarketplaceReferencePrice'));
+  assert.ok(engine.includes('payable: false'));
+  assert.ok(engine.includes('indicative_policy_only'));
   assert.doesNotMatch(catalogue, /createPayment|approvePayment|completePayment|transfer|signTransaction|A2U/);
 });
 
