@@ -28,7 +28,7 @@ test('Pi flow network includes only successful native payment operations with tw
 
   assert.equal(graph.successfulNativePaymentOperations, 2);
   assert.equal(graph.uniqueTransactions, 2);
-  assert.equal(graph.nativePaymentVolumePi, 1.75);
+  assert.equal(graph.nativePaymentVolumePi, '1.75');
   assert.equal(graph.displayedAccounts, 3);
   assert.equal(graph.displayedPairs, 2);
   assert.equal(graph.unlinkedPaymentOperations, 2);
@@ -46,7 +46,7 @@ test('repeated real sender-recipient routes are aggregated without losing unique
   assert.equal(graph.edges.length, 1);
   assert.equal(graph.edges[0].operationCount, 3);
   assert.equal(graph.edges[0].transactionCount, 2);
-  assert.equal(graph.edges[0].nativePiVolume, 1.5);
+  assert.equal(graph.edges[0].nativePiVolume, '1.5');
   assert.equal(graph.accounts.find((item) => item.address === 'G-SENDER').sentOperations, 3);
   assert.equal(graph.accounts.find((item) => item.address === 'G-RECEIVER').receivedOperations, 3);
 });
@@ -81,9 +81,29 @@ test('invalid, missing and non-finite amounts do not affect the native Pi volume
     payment('3', 'G-SENDER', 'G-RECEIVER', null, 'tx-3'),
   ];
   const graph = buildPiNativePaymentNetwork(rows);
-  assert.equal(graph.nativePaymentVolumePi, 1.125);
+  assert.equal(graph.nativePaymentVolumePi, '1.125');
   assert.equal(graph.amountRecords, 1);
   assert.equal(graph.edges[0].amountRecords, 1);
+});
+
+test('Pi payment volumes preserve individual stroops when large amounts are aggregated', () => {
+  const rows = [
+    payment('1', 'G-SENDER', 'G-RECEIVER', '100000000.0000000', 'tx-large'),
+    payment('2', 'G-SENDER', 'G-RECEIVER', '0.0000001', 'tx-micro'),
+  ];
+  const graph = buildPiNativePaymentNetwork(rows);
+  assert.equal(graph.nativePaymentVolumePi, '100000000.0000001');
+  assert.equal(graph.edges[0].nativePiVolume, '100000000.0000001');
+  assert.equal(graph.accounts.find((account) => account.address === 'G-SENDER').sentPi, '100000000.0000001');
+  assert.equal(graph.accounts.find((account) => account.address === 'G-RECEIVER').receivedPi, '100000000.0000001');
+});
+
+test('indexed payment volumes reject floating-point amount values instead of coercing them', () => {
+  const graph = buildPiNativePaymentNetwork([
+    payment('1', 'G-SENDER', 'G-RECEIVER', 0.00001, 'tx-number'),
+  ]);
+  assert.equal(graph.nativePaymentVolumePi, '0');
+  assert.equal(graph.amountRecords, 0);
 });
 
 
@@ -98,13 +118,13 @@ test('gold thread metadata is attached only to explicit verified receipt hashes'
   });
 
   assert.equal(graph.verifiedAppReceiptOperations, 2);
-  assert.equal(graph.verifiedAppReceiptVolumePi, 0.0002);
+  assert.equal(graph.verifiedAppReceiptVolumePi, '0.0002');
   assert.equal(graph.edges.length, 2);
   const sharedRoute = graph.edges.find((edge) => edge.from === 'G-SENDER');
   assert.equal(sharedRoute.operationCount, 2);
   assert.equal(sharedRoute.verifiedAppOperationCount, 1);
   assert.equal(sharedRoute.verifiedAppTransactionCount, 1);
-  assert.equal(sharedRoute.verifiedAppNativePiVolume, 0.0001);
+  assert.equal(sharedRoute.verifiedAppNativePiVolume, '0.0001');
   const otherRoute = graph.edges.find((edge) => edge.from === 'G-OTHER');
   assert.equal(otherRoute.verifiedAppOperationCount, 1);
 });
