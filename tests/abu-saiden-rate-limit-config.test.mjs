@@ -8,6 +8,7 @@ const primaryConfig = readJson('../wrangler.jsonc');
 const backupConfig = readJson('../wrangler.mainnet-backup.jsonc');
 const limiterWorker = readFileSync(new URL('../workers/abu-saiden-limiter.ts', import.meta.url), 'utf8');
 const provisionWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-abu-saiden-limiter-provision.yml', import.meta.url), 'utf8');
+const assistantRoute = readFileSync(new URL('../app/api/abu-saiden/route.ts', import.meta.url), 'utf8');
 
 test('limiter Worker has no public workers.dev or version-preview endpoint', () => {
   assert.equal(limiterConfig.name, 'foresight-abu-saiden-limiter');
@@ -31,9 +32,34 @@ test('limiter Worker exports only the default entrypoint and two isolated SQLite
   assert.equal('migrations' in limiterConfig, false, 'declarative exports and legacy migrations must not be mixed');
 });
 
-test('Mainnet and Testnet application Workers remain unbound until the limiter is provisioned and integration-tested', () => {
-  assert.equal(primaryConfig.durable_objects, undefined);
-  assert.equal(backupConfig.durable_objects, undefined);
+test('Mainnet primary and backup share the external Mainnet namespace while Preview uses isolated Testnet', () => {
+  const primaryBinding = primaryConfig.durable_objects.bindings.find((binding) => binding.name === 'ABU_SAIDEN_RATE_LIMITER');
+  const backupBinding = backupConfig.durable_objects.bindings.find((binding) => binding.name === 'ABU_SAIDEN_RATE_LIMITER');
+  const previewBinding = primaryConfig.previews.durable_objects.bindings.find((binding) => binding.name === 'ABU_SAIDEN_RATE_LIMITER');
+
+  assert.deepEqual(primaryBinding, {
+    name: 'ABU_SAIDEN_RATE_LIMITER',
+    class_name: 'AbuSaidenMainnetRateLimiter',
+    script_name: 'foresight-abu-saiden-limiter',
+  });
+  assert.deepEqual(backupBinding, primaryBinding, 'Primary and backup must share the same Mainnet Durable Object namespace.');
+  assert.deepEqual(previewBinding, {
+    name: 'ABU_SAIDEN_RATE_LIMITER',
+    class_name: 'AbuSaidenTestnetRateLimiter',
+    script_name: 'foresight-abu-saiden-limiter',
+  });
+});
+
+test('assistant route consumes shared quota using a SHA-256 pseudonym and fails closed when the binding is unavailable', () => {
+  assert.match(assistantRoute, /getCloudflareContext\(\{\s*async: true\s*\}\)/);
+  assert.match(assistantRoute, /createHash\('sha256'\)/);
+  assert.match(assistantRoute, /ABU_SAIDEN_RATE_LIMITER/);
+  assert.match(assistantRoute, /namespace\.get\(objectId\)\.consume\(\)/);
+  assert.match(assistantRoute, /shared_limiter_unavailable/);
+  assert.doesNotMatch(assistantRoute, /consumeAbuSaidenRateLimit/);
+});
+
+test('AI gates remain disabled until runtime and privacy acceptance completes', () => {
   for (const name of [
     'ABU_SAIDEN_AI_ENABLED',
     'GEMINI_FREE_TIER_CONFIRMED',
