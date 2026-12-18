@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 
@@ -56,18 +57,16 @@ const SUGGESTIONS: Record<string, string[]> = {
   vi: ['Nhãn bằng chứng hoạt động thế nào?', 'Động cơ 4D dùng dữ liệu Pi Mainnet ra sao?', 'Hermes có thể làm gì?', 'Tính năng nào vẫn chỉ là bản nháp?'],
 };
 
+const NEURAL4D_STARTER_QUESTION = 'حلّل حالة مرصد 4D الحالية للشبكة النشطة. وضّح حداثة المصادر، أساس نبض سجل Pi، مؤشر Rnext بوصفه تقديرًا إرشاديًا، حالة Hermes، الفجوات، وما إذا كانت أي حلول مجرد مسودات. ميّز القياسات الفعلية عن المؤشرات البديلة، ولا تفترض قيمًا غير متاحة.';
+
 export default function UserGuideAssistant() {
+  const searchParams = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => searchParams.get('from') === 'neural4d' ? NEURAL4D_STARTER_QUESTION : '');
   const [counter, setCounter] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<AssistantMode>('local_fallback');
 
-  useEffect(() => {
-    const source = new URLSearchParams(window.location.search).get('from');
-    if (source !== 'neural4d') return;
-    setDraft('حلّل حالة مرصد 4D الحالية للشبكة النشطة. وضّح حداثة المصادر، أساس نبض سجل Pi، مؤشر Rnext بوصفه تقديرًا إرشاديًا، حالة Hermes، الفجوات، وما إذا كانت أي حلول مجرد مسودات. ميّز القياسات الفعلية عن المؤشرات البديلة، ولا تفترض قيمًا غير متاحة.');
-  }, []);
   const currentLocale = useMemo(() => messages.at(-1)?.locale || 'ar', [messages]);
   const labels = LABELS[currentLocale] || LABELS.en;
 
