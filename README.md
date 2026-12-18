@@ -16,7 +16,10 @@
   <a href="https://foresight-paths-mainnet.vercel.app/privacy">Privacy policy</a>
 </p>
 
-> **Version 2.0.42 — 18 December 2026:** Adds PioneerVault — Obsidian Brain at `/obsidian-canvas` with private browser-local Markdown notes, search, tags, Obsidian-compatible JSON Canvas export, versioned backups and Observatory snapshot capture; adds responsive account settings and accessibility preferences. Imported note content is inert and validated. The vault is local to this browser and is not cloud-synced; manual export is the backup path. No Pi payment, fee collection, wallet signing, transfer, settlement or community voice activation is introduced. Release promotion is gated by exact-commit Mainnet CI, staged Vercel smoke tests and Cloudflare Primary/Backup smoke tests.
+> **Version 2.0.43 — 18 December 2026:** Refines the shared portal shell, navigation, account/profile presentation and Pi-native informational service catalogue. Adds a non-payable marketplace reference calculator, corrects the Neural 4D Mainnet portal destination, and adds Community voice-room admission/signaling groundwork. Live microphone capture and voice calls remain disabled pending browser integration and moderation acceptance. No Mainnet payment, subscription, receipt, entitlement, wallet, fee or PFO/PFOs ledger behavior changed. Production deployment is verified through exact CI, Cloudflare Primary/Backup and Vercel Production smoke gates.
+
+> **Previous release v2.0.42 — 18 December 2026:** Added PioneerVault — Obsidian Brain at `/obsidian-canvas` with browser-local Markdown notes, Obsidian-compatible JSON Canvas export, versioned backups, Observatory snapshot capture and responsive account settings. Imported note content is inert and validated; no cloud vault sync or payment changes were introduced.
+
 
 > **Previous release v2.0.41 — 18 December 2026:** Added strict `BigInt` Pi amount parsing and exact integer-stroop transaction aggregation, preserving one-stroop payments and rejecting malformed, over-precision and overflow values. This release did not change tariffs, entitlements, payment feature gates, balances, A2U or settlement permissions. Premium remained 0.0001 Pi / 30 days; Link Sentinel remained a prepared 0.00005 Pi / 500-stroop tariff with checkout disabled pending Pi Testnet acceptance/read-back.
 >
