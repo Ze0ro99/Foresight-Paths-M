@@ -1,3 +1,24 @@
+## [2.0.43] — 2026-12-18
+
+### Added
+- Refine the responsive portal shell, specialist navigation, account settings and profile presentation.
+- Add a Pi-native service catalogue and an informational marketplace reference-price calculator; reference quotes are non-payable.
+- Add Community voice-room admission and broadcast-only Realtime signaling policy groundwork for a future peer-to-peer WebRTC client.
+
+### Fixed
+- Correct the Neural 4D Observatory Mainnet registry destination to the verified standalone portal domain and add a regression assertion.
+
+### Security and rollout boundaries
+- Community browser call controls, microphone capture and live voice sessions are not activated; browser/device integration, user consent and moderation acceptance remain required.
+- No Community schema migration was applied to Mainnet. No Mainnet Pi payment, receipt, subscription, entitlement, wallet, fee, PFO/PFOs balance, settlement or ledger data was changed.
+- No wallet signing, A2U, transfer, x402 settlement, external agent action or contract execution was enabled.
+
+### Validation
+- Exact-head Mainnet CI passed: lint, 1,032 unit tests, TypeScript, Supabase Edge Function checks, Next.js production build and OpenNext artifact verification.
+- Cloudflare Preview and Vercel Preview passed exact-head smoke tests before merge.
+- Post-merge Cloudflare Primary and Backup deployments passed candidate validation, promotion and stable endpoint smoke tests.
+- Vercel Production passed staged candidate validation, promotion and canonical-domain smoke checks. Hermes MCP production smoke passed.
+
 ## [2.0.42] — 2026-12-18
 
 ### Added
