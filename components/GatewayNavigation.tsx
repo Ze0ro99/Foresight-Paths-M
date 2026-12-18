@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Wallet,
   UserRound,
+  Settings,
   Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -90,6 +91,7 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Account', ar: 'الحساب', fr: 'Compte', id: 'Akun', vi: 'Tài khoản' },
     items: [
       { id: 'profile', href: '/portals/profile', icon: UserRound, label: { en: 'Pi profile', ar: 'الملف الشخصي', fr: 'Profil Pi', id: 'Profil Pi', vi: 'Hồ sơ Pi' } },
+      { id: 'settings', href: '/portals/settings', icon: Settings, label: { en: 'Account settings', ar: 'إعدادات الحساب', fr: 'Paramètres du compte', id: 'Pengaturan akun', vi: 'Cài đặt tài khoản' } },
     ],
   },
 ];
