@@ -391,10 +391,10 @@ export default function VoiceRoomPanel({
     localStreamRef.current = null;
 
     if (client && roomId && peerId && voiceReservedRef.current) {
-      await client.rpc('community_leave_voice_room', {
+      await Promise.resolve(client.rpc('community_leave_voice_room', {
         _room_id: roomId,
         _peer_id: peerId,
-      }).then(() => undefined).catch(() => undefined);
+      })).catch(() => undefined);
     }
     voiceReservedRef.current = false;
     localPeerIdRef.current = null;
