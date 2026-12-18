@@ -6,9 +6,9 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('Link Sentinel checkout discloses the exact 0.00005 Pi per-use price', () => {
   const panel = read('components/LinkScannerPanel.tsx');
-  assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00003/);
+  assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00005/);
   assert.match(panel, /amount:\s*LINK_INSPECTION_AMOUNT_PI/);
-  assert.match(panel, /0\.00003 Pi/);
+  assert.match(panel, /0\.00005 Pi/);
   assert.match(panel, /copy\.networkFeeEstimate/);
   assert.match(panel, /copy\.estimatedTotal/);
   assert.match(panel, /the credit remains available for a retry/);
