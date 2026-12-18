@@ -43,6 +43,19 @@ test('the existing Mainnet backup Worker configuration remains isolated and unch
   assert.equal(backupWorker.assets.run_worker_first, false, 'backup static assets must bypass Worker invocation');
 });
 
+test('Abu Saiden model activation gates are explicitly disabled on primary, backup, and Preview Workers', () => {
+  const gateNames = [
+    'ABU_SAIDEN_AI_ENABLED',
+    'GEMINI_FREE_TIER_CONFIRMED',
+    'ABU_SAIDEN_SHARED_LIMITER_READY',
+  ];
+  for (const name of gateNames) {
+    assert.equal(mainWorker.vars[name], 'false', 'primary Mainnet gate ' + name);
+    assert.equal(mainWorker.previews.vars[name], 'false', 'Testnet Preview gate ' + name);
+    assert.equal(backupWorker.vars[name], 'false', 'backup Mainnet gate ' + name);
+  }
+});
+
 test('main and backup deployments do not retain dashboard-only plaintext variables', () => {
   assert.doesNotMatch(primaryWorkflow, /--keep-vars/);
   assert.doesNotMatch(backupWorkflow, /--keep-vars/);
