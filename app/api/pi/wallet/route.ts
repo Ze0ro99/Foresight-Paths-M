@@ -38,6 +38,116 @@ function stroopsToPi(value: unknown): string | null {
   return fraction ? whole.toString() + '.' + fraction : whole.toString();
 }
 
+
+type FinancialJournalRpcReceipt = {
+  paymentId?: unknown;
+  network?: unknown;
+  sourceKind?: unknown;
+  sourceReference?: unknown;
+  amountStroops?: unknown;
+  txid?: unknown;
+  completedAt?: unknown;
+  entries?: unknown;
+};
+
+async function readPiFinancialJournalReceipts(
+  base: string,
+  headers: Record<string, string>,
+  uid: string,
+): Promise<{ ready: boolean; receipts: Array<Record<string, unknown>> }> {
+  try {
+    const response = await fetch(new URL('/rest/v1/rpc/get_pi_financial_journal_receipts', base), {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        p_pi_uid: uid,
+        p_network: 'Pi Network',
+        p_limit: 25,
+      }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) return { ready: false, receipts: [] };
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ready: false, receipts: [] };
+    }
+    const result = payload as { ready?: unknown; network?: unknown; receipts?: unknown };
+    if (result.ready !== true || result.network !== 'Pi Network' || !Array.isArray(result.receipts)) {
+      return { ready: false, receipts: [] };
+    }
+
+    const receipts = result.receipts.flatMap((value) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+      const receipt = value as FinancialJournalRpcReceipt;
+      const amountStroops = typeof receipt.amountStroops === 'string'
+        && /^\d{1,18}$/.test(receipt.amountStroops) ? receipt.amountStroops : null;
+      const amountPi = amountStroops ? stroopsToPi(amountStroops) : null;
+      const sourceKind = receipt.sourceKind === 'premium_subscription' || receipt.sourceKind === 'link_inspection'
+        ? receipt.sourceKind : null;
+      const entries = Array.isArray(receipt.entries) ? receipt.entries.flatMap((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+        const entry = item as Record<string, unknown>;
+        if (
+          !['pi_u2a_incoming_control', 'premium_subscription_revenue', 'link_inspection_revenue'].includes(String(entry.accountCode))
+          || !['debit', 'credit'].includes(String(entry.side))
+          || typeof entry.amountStroops !== 'string'
+          || !/^\d{1,18}$/.test(entry.amountStroops)
+        ) return [];
+        return [{
+          accountCode: entry.accountCode,
+          side: entry.side,
+          amountStroops: entry.amountStroops,
+        }];
+      }) : [];
+      if (
+        typeof receipt.paymentId !== 'string'
+        || !/^[A-Za-z0-9_-]{8,160}$/.test(receipt.paymentId)
+        || receipt.network !== 'Pi Network'
+        || !sourceKind
+        || !amountPi
+        || typeof receipt.txid !== 'string'
+        || !/^[A-Za-z0-9a-fA-F]{32,160}$/.test(receipt.txid)
+        || typeof receipt.completedAt !== 'string'
+        || !Number.isFinite(Date.parse(receipt.completedAt))
+        || entries.length !== 2
+      ) return [];
+      const debit = entries.find((entry) => entry.side === 'debit');
+      const credit = entries.find((entry) => entry.side === 'credit');
+      if (
+        !debit || !credit
+        || debit.amountStroops !== amountStroops
+        || credit.amountStroops !== amountStroops
+        || debit.accountCode !== 'pi_u2a_incoming_control'
+        || (sourceKind === 'premium_subscription' && credit.accountCode !== 'premium_subscription_revenue')
+        || (sourceKind === 'link_inspection' && credit.accountCode !== 'link_inspection_revenue')
+      ) return [];
+      return [{
+        paymentId: receipt.paymentId,
+        network: 'Pi Network',
+        sourceKind,
+        sourceReference: receipt.sourceReference === 'monthly-30d' || receipt.sourceReference === 'link-inspection'
+          ? receipt.sourceReference : '',
+        amountStroops,
+        amountPi,
+        txid: receipt.txid,
+        completedAt: new Date(receipt.completedAt).toISOString(),
+        entries,
+        balanced: true,
+      }];
+    });
+
+    return { ready: true, receipts };
+  } catch {
+    // The wallet remains available when the additive financial journal has not yet been migrated.
+    return { ready: false, receipts: [] };
+  }
+}
+
 async function readRows<T>(base: string, headers: Record<string, string>, table: string, params: URLSearchParams): Promise<T[] | null> {
   try {
     const url = new URL('/rest/v1/' + table, base);
@@ -71,7 +181,7 @@ export async function GET(request: NextRequest) {
     const uid = identity.user.uid;
     const owner = 'eq.' + uid;
 
-    const [walletRows, ledgerRows, paymentsRows, entitlement] = await Promise.all([
+    const [walletRows, ledgerRows, paymentsRows, entitlement, financialJournal] = await Promise.all([
       readRows<Record<string, unknown>>(base, headers, 'user_wallets', new URLSearchParams({
         select: 'pfos_balance,approved_prizes_rewards,fpo_locked,pfo_accrued_earnings,updated_at',
         pi_uid: owner,
@@ -90,6 +200,7 @@ export async function GET(request: NextRequest) {
         limit: '20',
       })),
       getStoredPremiumEntitlement(uid),
+      readPiFinancialJournalReceipts(base, headers, uid),
     ]);
 
     if (!walletRows || !ledgerRows || !paymentsRows) {
@@ -133,6 +244,7 @@ export async function GET(request: NextRequest) {
         completedAt: typeof row.completed_at === 'string' ? row.completed_at : null,
         expiresAt: typeof row.entitlement_expires_at === 'string' ? row.entitlement_expires_at : null,
       })),
+      financialJournal,
       notices: {
         internalCreditsOnly: true,
         piWalletCustody: false,
