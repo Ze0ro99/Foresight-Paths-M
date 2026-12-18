@@ -25,10 +25,17 @@ All three feature gates remain explicitly `false` in the primary Mainnet Worker,
 - Redacts common bearer/API credentials, Stellar secret-seed patterns, private-key hex strings, emails and UUID-like identifiers.
 - Model output limit: 560 tokens and 8,000 characters. One generation request with one fallback attempt only for retryable provider errors; no search grounding or model tools.
 - Provider abort after 9 seconds is a client-side cancellation; it does not prove Google stopped processing or avoid usage if the request was already received.
-- In-memory per-user cap: 3 requests/minute and 10/day per runtime isolate. This is best-effort and is **not a globally atomic or durable limit** across Cloudflare isolates. The third gate, `ABU_SAIDEN_SHARED_LIMITER_READY`, prevents model calls while this process-local guard is the only limit. Provision a globally consistent Cloudflare Durable Object limiter, test it across primary/backup Workers and locations, and only then set the readiness flag.
+- Shared SQLite Durable Object quota: 3 requests/minute and 10/day per verified Pioneer, keyed by a SHA-256 pseudonym of the verified Pi UID. Primary and backup Workers bind to the same Mainnet class; Testnet Preview binds to a separate Testnet class. The API fails closed to the local guide with HTTP 503 if the binding/RPC is unavailable. `ABU_SAIDEN_SHARED_LIMITER_READY` remains false until cross-worker sharing and persistence tests pass.
 - No raw prompt/response logging or server persistence. Browser conversation state is local to the page.
 - Local deterministic response is returned when AI flags are off, the provider is unavailable, the quota is exhausted or the request fails.
 
 ## Verification gates
 
 Run exact-head GitHub CI including tests, lint and production build. Test the Pi Browser and desktop web path with a verified Pi session, confirm free-tier model availability and quotas within AI Studio without enabling billing, test 429/403/timeouts and the local fallback, and complete a privacy/security review. All three flags must remain off until the shared limiter, free-tier eligibility, and these checks pass.
+
+
+## Shared Durable Object status — 18 December 2026
+
+The dedicated internal limiter Worker has been provisioned on the verified Cloudflare Workers Free account with separate SQLite namespaces for Mainnet and Testnet. The integration PR binds Primary and Backup to the same Mainnet namespace and the Preview configuration to the separate Testnet namespace. The route uses a SHA-256 pseudonym and the Durable Object `consume()` RPC; it no longer uses an in-memory per-isolate quota map.
+
+The model gates remain false. A live Gemini response is not claimed. The shared-limiter readiness flag must not be enabled until exact-head CI/Preview, runtime RPC checks through both Mainnet Workers, Testnet separation and persistence checks have passed.
