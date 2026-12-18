@@ -24,6 +24,21 @@ type WalletData = {
   membership?: { active: boolean; status: string; source: string | null; planKey: string | null; startedAt: string | null; expiresAt: string | null };
   ledger?: Array<{ actionType: string; pfosDelta: string; approvedRewardsDelta: string; accruedPfoDelta: string; createdAt: string | null }>;
   payments?: Array<{ network: string; planKey: string; amountPi: string | null; completedAt: string | null; expiresAt: string | null }>;
+  financialJournal?: {
+    ready: boolean;
+    receipts: Array<{
+      paymentId: string;
+      network: string;
+      sourceKind: 'premium_subscription' | 'link_inspection';
+      sourceReference: string;
+      amountStroops: string;
+      amountPi: string;
+      txid: string;
+      completedAt: string;
+      balanced: boolean;
+      entries: Array<{ accountCode: string; side: 'debit' | 'credit'; amountStroops: string }>;
+    }>;
+  };
 };
 
 const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
@@ -39,6 +54,7 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     noLedger: 'No wallet ledger entries are recorded for this account yet.',
     history: 'Recent wallet accounting', action: 'Entry', amount: 'Change', time: 'Recorded',
     payments: 'Pi subscription receipts', noPayments: 'No completed Pi subscription payments are recorded for this account.',
+    financialJournal: 'Verified Pi U2A receipts', journalUnavailable: 'The verified Pi receipt journal is not yet available.', noJournalReceipts: 'No verified Pi U2A receipts are recorded for this account.', premiumReceipt: 'Premium subscription', linkInspectionReceipt: 'Link Sentinel', receiptTxid: 'Pi transaction ID', receiptEntries: 'Balanced journal entries', incomingControl: 'Incoming U2A control', debit: 'Debit', credit: 'Credit',
     premium: 'Premium access', active: 'Active', inactive: 'Not active', expires: 'Expires',
     controls: 'Safety controls', noSigning: 'Wallet signing: disabled', noTransfers: 'Transfers and withdrawals: disabled', noSettlement: 'PFO marketplace settlement: disabled',
     accountNotCreated: 'No internal balance row exists yet; balances below are shown as zero and no account was created by this read.',
@@ -56,6 +72,7 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     noLedger: 'لا توجد قيود محفظة مسجلة لهذا الحساب بعد.',
     history: 'أحدث قيود المحفظة', action: 'القيد', amount: 'التغيير', time: 'التاريخ',
     payments: 'إيصالات اشتراكات Pi', noPayments: 'لا توجد مدفوعات اشتراك Pi مكتملة مسجلة لهذا الحساب.',
+    financialJournal: 'إيصالات Pi U2A الموثقة', journalUnavailable: 'دفتر إيصالات Pi الموثق غير متاح بعد.', noJournalReceipts: 'لا توجد إيصالات Pi U2A موثقة لهذا الحساب.', premiumReceipt: 'اشتراك Premium', linkInspectionReceipt: 'خدمة Link Sentinel', receiptTxid: 'معرّف معاملة Pi', receiptEntries: 'قيود محاسبية متوازنة', incomingControl: 'حساب مراقبة المقبوضات', debit: 'مدين', credit: 'دائن',
     premium: 'صلاحية Premium', active: 'نشط', inactive: 'غير نشط', expires: 'ينتهي',
     controls: 'ضوابط الأمان', noSigning: 'توقيع المحفظة: معطّل', noTransfers: 'التحويل والسحب: معطّلان', noSettlement: 'تسوية سوق PFO: معطّلة',
     accountNotCreated: 'لا يوجد صف رصيد داخلي لهذا الحساب حتى الآن؛ تُعرض الأرصدة بصفر ولم تُنشأ محفظة أو بيانات جديدة.',
@@ -72,6 +89,7 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     custody: 'Foresight ne conserve pas votre phrase secrète ni vos clés Pi. Votre portefeuille personnel reste dans Pi Browser.',
     noLedger: 'Aucune écriture de portefeuille enregistrée.', history: 'Écritures récentes', action: 'Écriture', amount: 'Variation', time: 'Date',
     payments: 'Reçus d’abonnement Pi', noPayments: 'Aucun paiement d’abonnement Pi terminé n’est enregistré.',
+    financialJournal: 'Reçus Pi U2A vérifiés', journalUnavailable: 'Le journal des reçus Pi vérifiés n’est pas encore disponible.', noJournalReceipts: 'Aucun reçu Pi U2A vérifié pour ce compte.', premiumReceipt: 'Abonnement Premium', linkInspectionReceipt: 'Link Sentinel', receiptTxid: 'Identifiant de transaction Pi', receiptEntries: 'Écritures équilibrées', incomingControl: 'Compte de contrôle U2A', debit: 'Débit', credit: 'Crédit',
     premium: 'Accès Premium', active: 'Actif', inactive: 'Inactif', expires: 'Expire',
     controls: 'Contrôles de sécurité', noSigning: 'Signature du portefeuille : désactivée', noTransfers: 'Transferts et retraits : désactivés', noSettlement: 'Règlement du marché PFO : désactivé',
     accountNotCreated: 'Aucune ligne de solde interne; les soldes affichés sont nuls et aucune donnée n’a été créée.',
@@ -88,6 +106,7 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     custody: 'Foresight tidak menyimpan seed atau kunci privat Pi Anda. Dompet Pi pribadi tetap berada di Pi Browser.',
     noLedger: 'Belum ada entri buku besar dompet.', history: 'Riwayat akuntansi terbaru', action: 'Entri', amount: 'Perubahan', time: 'Waktu',
     payments: 'Tanda terima langganan Pi', noPayments: 'Tidak ada pembayaran langganan Pi yang selesai tercatat.',
+    financialJournal: 'Tanda terima Pi U2A terverifikasi', journalUnavailable: 'Jurnal tanda terima Pi terverifikasi belum tersedia.', noJournalReceipts: 'Belum ada tanda terima Pi U2A terverifikasi untuk akun ini.', premiumReceipt: 'Langganan Premium', linkInspectionReceipt: 'Link Sentinel', receiptTxid: 'ID transaksi Pi', receiptEntries: 'Entri jurnal seimbang', incomingControl: 'Kontrol penerimaan U2A', debit: 'Debit', credit: 'Kredit',
     premium: 'Akses Premium', active: 'Aktif', inactive: 'Tidak aktif', expires: 'Kedaluwarsa',
     controls: 'Kontrol keamanan', noSigning: 'Penandatanganan dompet: nonaktif', noTransfers: 'Transfer dan penarikan: nonaktif', noSettlement: 'Penyelesaian pasar PFO: nonaktif',
     accountNotCreated: 'Belum ada baris saldo internal; saldo ditampilkan nol dan tidak ada akun baru dibuat.',
@@ -104,6 +123,7 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     custody: 'Foresight không lưu seed hoặc khóa riêng Pi của bạn. Ví Pi cá nhân vẫn nằm trong Pi Browser.',
     noLedger: 'Chưa có mục sổ cái ví.', history: 'Giao dịch kế toán gần đây', action: 'Mục', amount: 'Thay đổi', time: 'Thời gian',
     payments: 'Biên nhận đăng ký Pi', noPayments: 'Không có khoản thanh toán đăng ký Pi đã hoàn tất nào được ghi nhận.',
+    financialJournal: 'Biên nhận Pi U2A đã xác minh', journalUnavailable: 'Sổ biên nhận Pi đã xác minh chưa khả dụng.', noJournalReceipts: 'Chưa có biên nhận Pi U2A đã xác minh cho tài khoản này.', premiumReceipt: 'Đăng ký Premium', linkInspectionReceipt: 'Link Sentinel', receiptTxid: 'Mã giao dịch Pi', receiptEntries: 'Bút toán cân bằng', incomingControl: 'Tài khoản kiểm soát U2A', debit: 'Nợ', credit: 'Có',
     premium: 'Quyền Premium', active: 'Đang hoạt động', inactive: 'Không hoạt động', expires: 'Hết hạn',
     controls: 'Kiểm soát an toàn', noSigning: 'Ký ví: đã tắt', noTransfers: 'Chuyển và rút: đã tắt', noSettlement: 'Thanh toán thị trường PFO: đã tắt',
     accountNotCreated: 'Chưa có dòng số dư nội bộ; số dư hiển thị bằng không và không tạo dữ liệu mới.',
@@ -366,6 +386,60 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                       <span className="text-xs text-slate-300">{payment.network} · {payment.planKey}</span>
                       <span className="text-xs font-semibold text-cyan-100">{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}</span>
                       <span className="text-[10px] text-slate-500">{date(payment.completedAt, locale)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+
+            <article className="mt-4 rounded-xl border border-violet-300/20 bg-violet-300/[0.035] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-violet-100">{copy.financialJournal}</h2>
+                {payload.financialJournal?.ready === true && (
+                  <span className="rounded-full border border-emerald-300/20 px-2 py-1 text-[10px] text-emerald-100">Verified · append-only</span>
+                )}
+              </div>
+              {payload.financialJournal?.ready !== true ? (
+                <p className="mt-3 text-xs leading-6 text-slate-400">{copy.journalUnavailable}</p>
+              ) : payload.financialJournal.receipts.length === 0 ? (
+                <p className="mt-3 text-xs leading-6 text-slate-400">{copy.noJournalReceipts}</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {payload.financialJournal.receipts.map((receipt) => (
+                    <div key={receipt.paymentId} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-white">
+                            {receipt.sourceKind === 'premium_subscription' ? copy.premiumReceipt : copy.linkInspectionReceipt}
+                          </p>
+                          <p className="mt-1 text-[10px] text-slate-400">{receipt.network} · {receipt.sourceReference}</p>
+                        </div>
+                        <p className="text-sm font-bold tabular-nums text-cyan-100">
+                          {showBalances ? receipt.amountPi + ' Pi' : '••••••'}
+                        </p>
+                      </div>
+                      <p className="mt-3 text-[10px] text-slate-400">{copy.receiptTxid}</p>
+                      <code className="mt-1 block break-all text-[10px] leading-5 text-slate-300">{receipt.txid}</code>
+                      <p className="mt-2 text-[10px] text-slate-500">{date(receipt.completedAt, locale)}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {receipt.entries.map((entry) => (
+                          <span key={entry.accountCode} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.025] px-2 py-1 text-[10px]">
+                            <span className={entry.side === 'debit' ? 'text-amber-200' : 'text-emerald-200'}>
+                              {entry.side === 'debit' ? copy.debit : copy.credit}
+                            </span>
+                            <span className="text-slate-400">
+                              {entry.accountCode === 'pi_u2a_incoming_control'
+                                ? copy.incomingControl
+                                : entry.accountCode === 'premium_subscription_revenue'
+                                  ? copy.premiumReceipt
+                                  : copy.linkInspectionReceipt}
+                            </span>
+                            <span className="tabular-nums text-slate-200">
+                              {showBalances ? entry.amountStroops + ' ' + 'stroops' : '••••'}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
