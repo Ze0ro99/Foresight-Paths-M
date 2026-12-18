@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () => {
+test('Link Sentinel checkout discloses the exact 0.00005 Pi per-use price', () => {
   const panel = read('components/LinkScannerPanel.tsx');
   assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00003/);
   assert.match(panel, /amount:\s*LINK_INSPECTION_AMOUNT_PI/);
@@ -66,6 +66,10 @@ test('per-use ledger is separate from Premium and restricted to server-side func
     + read('supabase/migrations/20261216150642_pi_service_usage_credit_reservations.sql')
     + read('supabase/migrations/20261216153000_fix_pi_service_usage_credit_reservations.sql');
   assert.match(migration, /amount_stroops bigint not null check \(amount_stroops = 300\)/);
+  const repricing = read('supabase/migrations/20261218100000_link_sentinel_price_500_stroops.sql');
+  assert.ok(repricing.includes('check (amount_stroops = 500)'));
+  assert.ok(repricing.includes('v_existing.amount_stroops is distinct from 500'));
+
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
   assert.match(migration, /txid text unique/);
   assert.equal(migration.includes('references public.user_wallets'), false);
