@@ -126,7 +126,7 @@
 ### Data and operational boundaries
 - News and global intelligence remain source-dependent and may report partial coverage or cached observations; no missing coordinates or corroboration are fabricated.
 - Community text/voice chat, live translation, teams, reputation, autonomous agent networks and marketplace settlement are specifications, not production capabilities in this release.
-- Link Sentinel per-use pricing of 0.00003 Pi (300 stroops) remains a draft only; Mainnet and Testnet payment flags remain disabled pending real Pi Testnet wallet acceptance and server-side payment DTO read-back.
+- Link Sentinel per-use pricing of 0.00005 Pi (500 stroops) remains a draft only; Mainnet and Testnet payment flags remain disabled pending real Pi Testnet wallet acceptance and server-side payment DTO read-back.
 - Existing Premium remains 0.0001 Pi (1,000 stroops) for 30 days with manual renewal. No payment lifecycle, historic receipt, entitlement, wallet signing, PFO/PFOs balance/reward, smart-contract execution, or x402 settlement is changed by these features.
 
 ### Validation
