@@ -76,6 +76,24 @@
       "PI_PAYMENT_INTENT_LEDGER_READY": "false",
       "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
       "PI_MAINNET_PAYMENTS_APPROVED": "false"
+    },
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "ABU_SAIDEN_RATE_LIMITER",
+          "class_name": "AbuSaidenTestnetRateLimiter",
+          "script_name": "foresight-abu-saiden-limiter"
+        }
+      ]
     }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ABU_SAIDEN_RATE_LIMITER",
+        "class_name": "AbuSaidenMainnetRateLimiter",
+        "script_name": "foresight-abu-saiden-limiter"
+      }
+    ]
   }
 }
