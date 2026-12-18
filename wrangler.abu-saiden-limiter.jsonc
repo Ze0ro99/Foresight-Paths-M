@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "foresight-abu-saiden-limiter",
+  "main": "workers/abu-saiden-limiter.ts",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "exports": {
+    "default": {
+      "type": "worker"
+    },
+    "AbuSaidenMainnetRateLimiter": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "AbuSaidenTestnetRateLimiter": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "observability": {
+    "enabled": false
+  }
+}
