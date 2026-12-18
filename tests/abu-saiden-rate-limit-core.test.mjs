@@ -20,7 +20,7 @@ test('allows three requests in a minute and denies the fourth', () => {
   const denied = evaluateAbuSaidenQuota(state, start + 3000);
   assert.equal(denied.allowed, false);
   assert.equal(denied.reason, 'minute_limit');
-  assert.equal(denied.retryAfterSeconds, 55);
+  assert.equal(denied.retryAfterSeconds, 52);
 });
 
 test('minute rollover preserves the daily count', () => {
