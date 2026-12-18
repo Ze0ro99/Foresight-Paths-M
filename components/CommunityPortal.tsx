@@ -261,6 +261,7 @@ function isMessageId(value: unknown): value is string {
 export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale] ?? COPY.en!;
   const { status, user, signIn } = usePiSession();
+  const piUid = user?.uid ?? null;
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [bridgeReady, setBridgeReady] = useState(false);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -275,6 +276,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [realtimeRoomId, setRealtimeRoomId] = useState<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const rtl = locale === 'ar' || locale === 'fa' || locale === 'ur';
 
@@ -290,8 +292,8 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
           .in('status', ['open', 'locked'])
           .order('created_at', { ascending: false })
           .limit(50),
-        user?.uid
-          ? supabase.from('community_room_members').select('room_id,status').eq('user_id', user.uid)
+        piUid
+          ? supabase.from('community_room_members').select('room_id,status').eq('user_id', piUid)
           : Promise.resolve({ data: [], error: null }),
       ]);
       if (roomResult.error) throw roomResult.error;
@@ -307,10 +309,10 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     } finally {
       setRoomsLoading(false);
     }
-  }, [copy.loadError, user?.uid]);
+  }, [copy.loadError, piUid]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || !user) return;
+    if (status !== 'authenticated' || !piUid) return;
     let active = true;
     void (async () => {
       try {
@@ -333,7 +335,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     return () => {
       active = false;
     };
-  }, [status, user?.uid, refreshRooms, user]);
+  }, [status, piUid, refreshRooms]);
 
   const refreshMessages = useCallback(async (supabase: SupabaseClient, roomId: string) => {
     setMessagesLoading(true);
@@ -354,10 +356,12 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     }
   }, [copy.loadError]);
 
+  const roomId = activeRoom?.id;
+
   useEffect(() => {
-    if (!client || !activeRoom) return;
+    if (!client || !roomId) return;
     let disposed = false;
-    const channel = client.channel('community:room:' + activeRoom.id, {
+    const channel = client.channel('community:room:' + roomId, {
       config: { private: true, broadcast: { self: false } },
     });
     channelRef.current = channel;
@@ -381,24 +385,25 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
 
     channel.subscribe((channelStatus) => {
       if (disposed) return;
-      setRealtimeConnected(channelStatus === 'SUBSCRIBED');
+      const connected = channelStatus === 'SUBSCRIBED';
+      setRealtimeConnected(connected);
+      setRealtimeRoomId(connected ? roomId : null);
     });
 
-    void refreshMessages(client, activeRoom.id);
+    void refreshMessages(client, roomId);
     return () => {
       disposed = true;
       channelRef.current = null;
-      setRealtimeConnected(false);
       void client.removeChannel(channel);
     };
-  }, [client, activeRoom?.id, refreshMessages]);
+  }, [client, roomId, refreshMessages]);
 
   const joinRoom = useCallback(async (room: Room) => {
-    if (!client || !user?.uid) return;
+    if (!client || !piUid) return;
     setError('');
     const { error: joinError } = await client.from('community_room_members').insert({
       room_id: room.id,
-      user_id: user.uid,
+      user_id: piUid,
       role: 'member',
       status: 'active',
     });
@@ -407,7 +412,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         .from('community_room_members')
         .select('status')
         .eq('room_id', room.id)
-        .eq('user_id', user.uid)
+        .eq('user_id', piUid)
         .maybeSingle();
       if (existing?.status !== 'active' && existing?.status !== 'muted') {
         setError(copy.joinError);
@@ -419,11 +424,11 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     }
     setJoinedRoomIds((current) => current.includes(room.id) ? current : [...current, room.id]);
     setActiveRoom(room);
-  }, [client, user?.uid, copy.joinError]);
+  }, [client, piUid, copy.joinError]);
 
   const sendMessage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!client || !user?.uid || !activeRoom || activeRoom.status !== 'open') return;
+    if (!client || !piUid || !activeRoom || activeRoom.status !== 'open') return;
     const body = draft.trim();
     if (!body || body.length > 8000 || sending) return;
 
@@ -433,7 +438,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       .from('community_messages')
       .insert({
         room_id: activeRoom.id,
-        author_id: user.uid,
+        author_id: piUid,
         original_body: body,
         original_locale: locale,
         translation_consent: false,
@@ -458,18 +463,20 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         payload: { messageId: message.id },
       }).catch(() => undefined);
     }
-  }, [client, user?.uid, activeRoom, draft, sending, locale, copy.sendError]);
+  }, [client, piUid, activeRoom, draft, sending, locale, copy.sendError]);
 
   const reportMessage = useCallback(async (messageId: string) => {
-    if (!client || !user?.uid) return;
+    if (!client || !piUid) return;
     const { error: reportError } = await client.from('community_reports').insert({
       message_id: messageId,
-      reporter_id: user.uid,
+      reporter_id: piUid,
       reason: reportReason,
       details: '',
     });
     setNotice(reportError ? copy.reportFailed : copy.reportDone);
-  }, [client, user?.uid, reportReason, copy.reportDone, copy.reportFailed]);
+  }, [client, piUid, reportReason, copy.reportDone, copy.reportFailed]);
+
+  const isActiveRoomRealtime = realtimeConnected && realtimeRoomId === activeRoom?.id;
 
   const formatDate = (value: string) => {
     try {
@@ -547,8 +554,8 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
             <h2 className="font-semibold text-white">{activeRoom?.title ?? copy.messages}</h2>
             {activeRoom && <p className="mt-1 text-[10px] text-slate-500">{copy.roomMember} · {activeRoom.slug}</p>}
           </div>
-          <span className={'rounded-full border px-2 py-1 text-[10px] ' + (realtimeConnected ? 'border-emerald-300/20 text-emerald-200' : 'border-white/10 text-slate-400')}>
-            {realtimeConnected ? copy.realtimeOn : copy.realtimeOff}
+          <span className={'rounded-full border px-2 py-1 text-[10px] ' + (isActiveRoomRealtime ? 'border-emerald-300/20 text-emerald-200' : 'border-white/10 text-slate-400')}>
+            {isActiveRoomRealtime ? copy.realtimeOn : copy.realtimeOff}
           </span>
         </div>
 
