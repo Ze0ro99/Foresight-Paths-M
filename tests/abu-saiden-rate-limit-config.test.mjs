@@ -104,6 +104,10 @@ test('namespace provisioning is manual, Free-plan-confirmed and main-branch-only
   assert.match(provisionWorkflow, /Foresight Paths Mainnet CI \(bounded GDELT budget\)/);
   assert.match(provisionWorkflow, /github.event.workflow_run.conclusion == 'success'/);
   assert.match(provisionWorkflow, /github.event.workflow_run.head_branch == 'main'/);
+  assert.match(provisionWorkflow, /ref: \\$\\{\\{ github\\.event\\.workflow_run\\.head_branch \\|\\| github\\.ref \\}\\}/);
+  assert.match(provisionWorkflow, /Verify the checked-out branch is the successful Mainnet CI source/);
+  assert.match(provisionWorkflow, /git rev-parse HEAD/);
+  assert.match(provisionWorkflow, /Skipping stale limiter deployment/);
   assert.match(provisionWorkflow, /workflow_dispatch:/);
   assert.match(provisionWorkflow, /confirm_free_tier:/);
   assert.match(provisionWorkflow, /type: boolean/);
