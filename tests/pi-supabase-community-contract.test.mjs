@@ -20,7 +20,8 @@ test('community identity subjects use Pi UID text, not auth.users UUIDs or auth.
   assert.match(migration, /reporter_id text not null/);
   assert.match(migration, /actor_id text not null/);
   assert.match(migration, /auth\\.jwt\\(\\) ->> 'sub'/);
-  assert.doesNotMatch(migration, /auth\\.uid\\(\\)/);
+  const executableMigration = migration.split('\\n').filter((line) => !line.trimStart().startsWith('--')).join('\\n');
+  assert.doesNotMatch(executableMigration, /auth\\.uid\\(\\)/);
   assert.doesNotMatch(migration, /references auth\\.users/);
 });
 
@@ -48,7 +49,7 @@ test('moderation events are append-only and private report details stay owner/mo
 });
 
 test('follow-up RLS policies wrap auth JWT lookups in a statement-level SELECT', () => {
-  assert.match(performanceMigration, /\\(select auth\\.jwt\\(\\) ->> 'sub'\\)/);
+  assert.match(performanceMigration, /\\(\\(select auth\\.jwt\\(\\)\\) ->> 'sub'\\)/);
   assert.match(performanceMigration, /community_trusted_issuers_deny_api_roles/);
 });
 
