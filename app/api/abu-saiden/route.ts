@@ -78,7 +78,7 @@ async function loadFourDSnapshot() {
       status: row.sync_status,
       lastSyncedAt: row.last_synced_at,
     })),
-    enabledSourceCount: sourceRows.length,
+    enabledSourceSampleCount: sourceRows.length,
   });
 }
 
