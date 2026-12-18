@@ -7,7 +7,7 @@ This dedicated Worker exports two SQLite-backed Durable Object classes and has n
 - AbuSaidenMainnetRateLimiter is shared by the Foresight Mainnet primary and backup Workers.
 - AbuSaidenTestnetRateLimiter is a separate namespace for Testnet and Preview.
 
-Each verified Pioneer is assigned a deterministic object name derived from a SHA-256 hash of the Pi UID. The raw UID is not sent in the RPC request and is not stored in SQLite. Each object persists one anonymous quota row with minute/day window counters and an update timestamp. It stores no question, prompt, response, username, wallet address, receipt or payment data.
+Each verified Pioneer is assigned a deterministic object name derived from a SHA-256 hash of the Pi UID. The raw UID is not sent in the RPC request and is not stored in SQLite. Each object persists one pseudonymous quota row with minute/day window counters and an update timestamp. The Durable Object name is derived from a one-way SHA-256 hash of the verified UID; it is not an anonymization guarantee and is never displayed or stored in the quota row. It stores no question, prompt, response, username, wallet address, receipt or payment data.
 
 ## Quota policy
 
