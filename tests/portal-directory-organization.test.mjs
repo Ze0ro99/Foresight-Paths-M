@@ -19,6 +19,9 @@ test('portal directory separates same-origin core workspaces from independent ap
   assert.match(page, /البوابات المتخصصة/);
   assert.match(page, /SPECIALIST PORTALS/);
   assert.match(page, /SPECIALIST_PORTALS/);
+  assert.match(page, /GatewayNavigation locale="ar"/);
+  assert.match(page, /foresight-theme-surface/);
+  assert.match(page, /gateway-content-offset/);
   assert.match(page, /تفتح في تبويب جديد/);
   assert.match(page, /may require their own sign-in until a secure cross-domain handoff is available/);
 });
