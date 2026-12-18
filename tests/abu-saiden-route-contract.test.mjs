@@ -71,7 +71,7 @@ test('Workers AI is the preferred keyless provider and consumes a shared neuron 
   assert.match(route, /extractWorkersAiAnswer\(result\)/);
   assert.match(route, /reserveAbuSaidenAiBudget\(namespace\)/);
   const reserve = route.indexOf('const budget = await reserveAbuSaidenAiBudget(namespace)');
-  const modelRun = route.indexOf('workersAi.run(WORKERS_AI_MODEL');
+  const modelRun = route.indexOf('workersAi.run(WORKERS_AI_MODEL', reserve);
   assert.ok(reserve >= 0 && modelRun > reserve);
   assert.match(helper, /AI_BUDGET_OBJECT_NAME|OBJECT_NAME/);
   assert.match(helper, /stub\.reserveAiBudget\(\)/);
