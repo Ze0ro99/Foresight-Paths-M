@@ -31,6 +31,11 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
 }
 
+function getRuntimeSetting(env: Record<string, unknown>, name: string) {
+  const value = env[name];
+  return typeof value === 'string' ? value : process.env[name] || '';
+}
+
 async function readPublicRows(base: string, key: string, path: string) {
   const response = await fetch(base + '/rest/v1/' + path, {
     method: 'GET',
@@ -134,11 +139,21 @@ export async function POST(request: NextRequest) {
   const question = normalized.question;
   const local = buildGuideReply(question);
 
-  // Return the local fallback before contacting Pi Platform when the model is gated.
-  const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
-  const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
-  const sharedLimiterReady = process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true';
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  // Resolve runtime Worker settings for this request, not build-time snapshots.
+  // Local Next.js development may not have a Cloudflare context; in that case
+  // process.env remains a development-only fallback and the limiter still fails closed.
+  let cloudflareEnv: Record<string, unknown> = {};
+  try {
+    const context = await getCloudflareContext({ async: true });
+    cloudflareEnv = context.env as unknown as Record<string, unknown>;
+  } catch {
+    // A local Node.js dev process has no Worker bindings.
+  }
+
+  const enabled = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_AI_ENABLED') === 'true';
+  const freeTierConfirmed = getRuntimeSetting(cloudflareEnv, 'GEMINI_FREE_TIER_CONFIRMED') === 'true';
+  const sharedLimiterReady = getRuntimeSetting(cloudflareEnv, 'ABU_SAIDEN_SHARED_LIMITER_READY') === 'true';
+  const apiKey = getRuntimeSetting(cloudflareEnv, 'GEMINI_API_KEY').trim();
   if (!enabled || !freeTierConfirmed || !sharedLimiterReady || !apiKey) {
     return reply({
       mode: 'local_fallback',
@@ -171,11 +186,7 @@ export async function POST(request: NextRequest) {
     return reply({ error: 'A same-origin request is required.' }, 403);
   }
 
-  let cloudflareEnv: Record<string, unknown>;
-  try {
-    const context = await getCloudflareContext({ async: true });
-    cloudflareEnv = context.env as unknown as Record<string, unknown>;
-  } catch {
+  if (!Object.keys(cloudflareEnv).length) {
     return reply({
       mode: 'local_fallback',
       reason: 'shared_limiter_unavailable',
@@ -227,7 +238,7 @@ export async function POST(request: NextRequest) {
           abortSignal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         },
       },
-      process.env,
+      { ...process.env, GEMINI_API_KEY: apiKey, GEMINI_MODEL: getRuntimeSetting(cloudflareEnv, 'GEMINI_MODEL') || process.env.GEMINI_MODEL || '' },
     );
     const answer = typeof response?.text === 'string' ? response.text.trim().slice(0, 8000) : '';
     if (!answer) throw new Error('ABU_SAIDEN_EMPTY_RESPONSE');
