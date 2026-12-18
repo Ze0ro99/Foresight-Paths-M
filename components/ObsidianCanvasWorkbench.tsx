@@ -1,158 +1,412 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
-import { Download, FileJson, FolderOpen, ShieldCheck, Workflow } from 'lucide-react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Download, FileJson, FileText, FolderOpen, Network, Plus, Save, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import PortalFrame from '@/components/PortalFrame';
+import { isRtlLocale, getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
+import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+import type { AppLocale } from '@/lib/types';
+import {
+  buildMarkdownNote,
+  buildVaultCanvas,
+  createLocalVaultNoteId,
+  normalizeVaultNote,
+  parseMarkdownNote,
+  parseVaultBackup,
+  serializeVaultBackup,
+  persistLocalVaultNotes,
+  removeLocalVaultNote,
+  getLocalVaultNotesSnapshot,
+  getServerLocalVaultNotesSnapshot,
+  subscribeToLocalVaultNotes,
+} from '@/lib/obsidian/pioneer-vault.mjs';
+import { validateJsonCanvas } from '@/lib/obsidian/json-canvas.mjs';
 
+type VaultNote = {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  sourceUrl: string;
+  createdAt: string;
+  updatedAt: string;
+};
+type Draft = { title: string; body: string; tags: string; sourceUrl: string };
 type CanvasNode = {
-  id: string;
-  type: 'text' | 'file' | 'link' | 'group';
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  text?: string;
-  file?: string;
-  url?: string;
-  label?: string;
-  color?: string;
+  id: string; type: 'text' | 'file' | 'link' | 'group';
+  x: number; y: number; width: number; height: number;
+  text?: string; file?: string; url?: string; label?: string; color?: string;
 };
-type CanvasEdge = {
-  id: string;
-  fromNode: string;
-  toNode: string;
-  fromSide?: 'top' | 'right' | 'bottom' | 'left';
-  toSide?: 'top' | 'right' | 'bottom' | 'left';
-  label?: string;
-};
+type CanvasEdge = { id: string; fromNode: string; toNode: string; label?: string };
 type CanvasDoc = { nodes: CanvasNode[]; edges: CanvasEdge[] };
 
-const SAMPLE: CanvasDoc = {
-  nodes: [
-    { id: 'evidence', type: 'text', x: 40, y: 50, width: 250, height: 130, text: '# Evidence\n\nObserved event and source context.', color: '3' },
-    { id: 'source', type: 'link', x: 350, y: 50, width: 250, height: 110, url: 'https://example.org/source', label: 'Open source record' },
-    { id: 'analysis', type: 'text', x: 350, y: 230, width: 250, height: 130, text: '# Analysis draft\n\nSeparate facts, inference and uncertainty.' },
-  ],
-  edges: [
-    { id: 'e1', fromNode: 'evidence', toNode: 'source', label: 'cited by' },
-    { id: 'e2', fromNode: 'evidence', toNode: 'analysis', label: 'informs' },
-  ],
-};
+const EMPTY_DRAFT: Draft = { title: '', body: '', tags: '', sourceUrl: '' };
+const COPY = withLocaleTreeFallback({
+  en: {
+    title: 'PioneerVault — Obsidian Brain',
+    subtitle: 'A private, local-first knowledge workspace for Foresight notes, source evidence and linked Canvas maps.',
+    eyebrow: 'FORESIGHT · LOCAL KNOWLEDGE LAYER',
+    newNote: 'New note', search: 'Search notes and evidence', allTags: 'All tags',
+    notes: 'Notes', nodes: 'Canvas nodes', links: 'Knowledge links',
+    local: 'Local-only vault', stored: 'Saved on this device', tabOnly: 'Saved for this tab only; browser storage is unavailable.',
+    titleLabel: 'Note title', bodyLabel: 'Markdown content', tagsLabel: 'Tags (comma separated)',
+    sourceLabel: 'Source URL (optional)', save: 'Save note', delete: 'Delete note',
+    exportNote: 'Export .md', importFiles: 'Import files', backup: 'Export vault backup',
+    buildGraph: 'Build knowledge graph', notesView: 'Notes', canvasView: 'Canvas graph',
+    emptyNotes: 'No notes yet. Create your first note or import Markdown.',
+    selectNote: 'Select a note or create a new one to begin editing.',
+    preview: 'Knowledge graph preview', connections: 'Explicit connections',
+    noConnections: 'No explicit wiki links or source links in this Canvas.',
+    noGraph: 'Create a note to build the first graph.',
+    importedMarkdown: 'Markdown note imported locally.',
+    importedBackup: 'Vault backup merged locally.',
+    importedCanvas: 'Canvas validated and opened locally.',
+    saved: 'Note saved in PioneerVault.',
+    deleted: 'Note removed from this device.',
+    graphReady: 'Knowledge graph built from saved notes and explicit [[wikilinks]].',
+    backupReady: 'PioneerVault backup exported.',
+    importFailed: 'Import failed validation. Nothing was uploaded or executed.',
+    titleRequired: 'Enter a title before saving.',
+    safeNotice: 'Imported Markdown is shown as text. HTML, scripts, embeds and plugin instructions are never executed.',
+    noSource: 'No source URL supplied',
+    openSource: 'Open source',
+    exportBlocked: 'The file could not be validated for export.',
+    sourceInvalid: 'Source URL must be a valid HTTP(S) address without credentials.',
+    importedCount: 'Imported notes',
+    backupHelp: 'Portable JSON backup; it contains only notes saved in this browser vault.',
+    privacy: 'Your vault is stored in browser storage on this device. It is not sent to Foresight APIs, Supabase, an agent or a hosted model.',
+  },
+  ar: {
+    title: 'PioneerVault — عقل Obsidian',
+    subtitle: 'مساحة معرفة خاصة ومحلية لملاحظات Foresight والأدلة المصدرية وخرائط Canvas المترابطة.',
+    eyebrow: 'FORESIGHT · طبقة المعرفة المحلية',
+    newNote: 'ملاحظة جديدة', search: 'ابحث في الملاحظات والأدلة', allTags: 'كل الوسوم',
+    notes: 'الملاحظات', nodes: 'عُقد Canvas', links: 'روابط المعرفة',
+    local: 'خزنة محلية فقط', stored: 'محفوظ على هذا الجهاز', tabOnly: 'حُفظ لهذه الصفحة فقط؛ تخزين المتصفح غير متاح.',
+    titleLabel: 'عنوان الملاحظة', bodyLabel: 'محتوى Markdown', tagsLabel: 'الوسوم (مفصولة بفواصل)',
+    sourceLabel: 'رابط المصدر (اختياري)', save: 'حفظ الملاحظة', delete: 'حذف الملاحظة',
+    exportNote: 'تصدير .md', importFiles: 'استيراد ملفات', backup: 'نسخة احتياطية للخزنة',
+    buildGraph: 'إنشاء خريطة المعرفة', notesView: 'الملاحظات', canvasView: 'رسم Canvas',
+    emptyNotes: 'لا توجد ملاحظات بعد. أنشئ أول ملاحظة أو استورد ملف Markdown.',
+    selectNote: 'اختر ملاحظة أو أنشئ واحدة جديدة لبدء التحرير.',
+    preview: 'معاينة رسم المعرفة', connections: 'الروابط الصريحة',
+    noConnections: 'لا توجد روابط Wikilinks أو روابط مصادر صريحة في هذا الرسم.',
+    noGraph: 'أنشئ ملاحظة لبناء أول رسم معرفي.',
+    importedMarkdown: 'تم استيراد ملاحظة Markdown محلياً.',
+    importedBackup: 'تم دمج النسخة الاحتياطية محلياً.',
+    importedCanvas: 'تم التحقق من Canvas وفتحه محلياً.',
+    saved: 'تم حفظ الملاحظة في PioneerVault.',
+    deleted: 'تم حذف الملاحظة من هذا الجهاز.',
+    graphReady: 'تم بناء الرسم من الملاحظات المحفوظة وروابط [[wikilinks]] الصريحة.',
+    backupReady: 'تم تصدير نسخة PioneerVault الاحتياطية.',
+    importFailed: 'فشل التحقق من الملف. لم يتم رفعه أو تنفيذ محتواه.',
+    titleRequired: 'أدخل عنواناً قبل الحفظ.',
+    safeNotice: 'يُعرض Markdown المستورد كنص فقط. لا يتم تنفيذ HTML أو البرامج النصية أو التضمينات أو تعليمات الإضافات.',
+    noSource: 'لم يُضف رابط مصدر',
+    openSource: 'فتح المصدر',
+    exportBlocked: 'تعذر التحقق من الملف المطلوب تصديره.',
+    sourceInvalid: 'يجب أن يكون رابط المصدر HTTP(S) صالحاً دون بيانات اعتماد.',
+    importedCount: 'ملاحظات مستوردة',
+    backupHelp: 'نسخة JSON قابلة للنقل؛ تحتوي فقط على الملاحظات المحفوظة في خزنة هذا المتصفح.',
+    privacy: 'تُخزّن خزنتك في المتصفح على هذا الجهاز. لا تُرسل إلى واجهات Foresight أو Supabase أو وكيل أو نموذج مستضاف.',
+  },
+});
 
-function validateCanvas(value: unknown): { document?: CanvasDoc; errors: string[] } {
-  const errors: string[] = [];
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return { errors: ['Canvas root must be a JSON object.'] };
+function downloadText(fileName: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function parseCanvas(value: unknown): CanvasDoc {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Canvas root must be an object.');
   const root = value as Record<string, unknown>;
-  if (!Array.isArray(root.nodes) || !Array.isArray(root.edges)) return { errors: ['Canvas must contain nodes[] and edges[].'] };
-  if (root.nodes.length > 500 || root.edges.length > 1000) errors.push('Canvas exceeds the local safety limits (500 nodes / 1,000 edges).');
-  const ids = new Set<string>();
-  const nodes: CanvasNode[] = [];
-  for (const [i, item] of root.nodes.entries()) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(`nodes[${i}] must be an object.`); continue; }
-    const n = item as Record<string, unknown>;
-    if (typeof n.id !== 'string' || !n.id.trim() || ids.has(n.id)) { errors.push(`nodes[${i}] has a missing or duplicate id.`); continue; }
-    ids.add(n.id);
-    if (!['text', 'file', 'link', 'group'].includes(String(n.type))) errors.push(`Node ${n.id} has an unsupported type.`);
-    for (const key of ['x', 'y', 'width', 'height']) if (!Number.isInteger(n[key])) errors.push(`Node ${n.id}: ${key} must be an integer.`);
-    if (Number(n.width) < 1 || Number(n.height) < 1 || Number(n.width) > 10000 || Number(n.height) > 10000) errors.push(`Node ${n.id} has unsafe dimensions.`);
-    if (n.type === 'link') {
-      try { const u = new URL(String(n.url)); if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password) errors.push(`Node ${n.id} has an unsafe link URL.`); }
-      catch { errors.push(`Node ${n.id} has an invalid link URL.`); }
-    }
-    if (n.type === 'file' && (typeof n.file !== 'string' || n.file.startsWith('/') || n.file.includes('..') || n.file.includes('\\'))) errors.push(`Node ${n.id} has an unsafe relative vault path.`);
-    nodes.push(n as unknown as CanvasNode);
-  }
-  const edgeIds = new Set<string>();
-  const edges: CanvasEdge[] = [];
-  for (const [i, item] of root.edges.entries()) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(`edges[${i}] must be an object.`); continue; }
-    const e = item as Record<string, unknown>;
-    if (typeof e.id !== 'string' || !e.id.trim() || edgeIds.has(e.id)) errors.push(`edges[${i}] has a missing or duplicate id.`);
-    if (!ids.has(String(e.fromNode)) || !ids.has(String(e.toNode))) errors.push(`Edge ${String(e.id)} refers to a missing node.`);
-    edgeIds.add(String(e.id));
-    edges.push(e as unknown as CanvasEdge);
-  }
-  return errors.length ? { errors } : { document: { nodes, edges }, errors };
+  if (!Array.isArray(root.nodes) || !Array.isArray(root.edges)) throw new TypeError('Canvas must contain nodes[] and edges[].');
+  const result = validateJsonCanvas(value);
+  if (!result.valid) throw new TypeError(result.errors.slice(0, 5).join(' '));
+  return value as CanvasDoc;
 }
 
 export default function ObsidianCanvasWorkbench() {
-  const [doc, setDoc] = useState<CanvasDoc>(SAMPLE);
-  const [status, setStatus] = useState('Sample loaded. Everything stays in this browser tab.');
-  const [fileName, setFileName] = useState('foresight-sample.canvas');
+  const locale = useSyncExternalStore(subscribeToLocale, getStoredLocaleSnapshot, getServerLocaleSnapshot);
+  const copy = COPY[locale];
+  const vaultSnapshot = useSyncExternalStore(
+    subscribeToLocalVaultNotes,
+    getLocalVaultNotesSnapshot,
+    getServerLocalVaultNotesSnapshot,
+  );
+  const notes = JSON.parse(vaultSnapshot) as VaultNote[];
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [search, setSearch] = useState('');
+  const [tagFilter, setTagFilter] = useState('all');
+  const [mode, setMode] = useState<'notes' | 'canvas'>('notes');
+  const [canvas, setCanvas] = useState<CanvasDoc>({ nodes: [], edges: [] });
+  const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
-  const nodeById = useMemo(() => new Map(doc.nodes.map((n) => [n.id, n])), [doc]);
+
+  const visibleNotes = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return notes.filter((note) => {
+      const matchesTag = tagFilter === 'all' || note.tags.includes(tagFilter);
+      const haystack = [note.title, note.body, ...note.tags].join(' ').toLowerCase();
+      return matchesTag && (!query || haystack.includes(query));
+    });
+  }, [notes, search, tagFilter]);
+  const allTags = useMemo(() => [...new Set(notes.flatMap((note) => note.tags))].sort(), [notes]);
+  const selectedNote = notes.find((note) => note.id === activeId) || null;
+
+  function chooseNote(note: VaultNote) {
+    setActiveId(note.id);
+    setDraft({ title: note.title, body: note.body, tags: note.tags.join(', '), sourceUrl: note.sourceUrl });
+    setMode('notes');
+  }
+
+  function startNewNote() {
+    setActiveId('__new__');
+    setDraft(EMPTY_DRAFT);
+    setMode('notes');
+  }
+
+  function saveNote() {
+    if (!draft.title.trim()) { setNotice(copy.titleRequired); return; }
+    try {
+      const oldNote = notes.find((note) => note.id === activeId);
+      const now = new Date().toISOString();
+      const updated = normalizeVaultNote({
+        id: activeId && activeId !== '__new__' ? activeId : createLocalVaultNoteId(),
+        title: draft.title,
+        body: draft.body,
+        tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+        sourceUrl: draft.sourceUrl.trim(),
+        createdAt: oldNote?.createdAt || now,
+        updatedAt: now,
+      });
+      const result = persistLocalVaultNotes([updated, ...notes.filter((note) => note.id !== updated.id)]);
+      setActiveId(updated.id);
+      setDraft({ title: updated.title, body: updated.body, tags: updated.tags.join(', '), sourceUrl: updated.sourceUrl });
+      setNotice(result.persisted ? copy.saved : copy.tabOnly);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.importFailed);
+    }
+  }
+
+  function deleteNote() {
+    if (!activeId || activeId === '__new__') return;
+    const result = removeLocalVaultNote(activeId);
+    setActiveId(null);
+    setDraft(EMPTY_DRAFT);
+    setNotice(result.persisted ? copy.deleted : copy.tabOnly);
+  }
+
+  function exportMarkdown() {
+    try {
+      const now = new Date().toISOString();
+      const note = normalizeVaultNote({
+        id: activeId && activeId !== '__new__' ? activeId : createLocalVaultNoteId(),
+        title: draft.title,
+        body: draft.body,
+        tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+        sourceUrl: draft.sourceUrl.trim(),
+        createdAt: selectedNote?.createdAt || now,
+        updatedAt: now,
+      });
+      const fileName = note.title.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60) || 'pioneervault-note';
+      downloadText(fileName + '.md', buildMarkdownNote(note), 'text/markdown;charset=utf-8');
+      setNotice(copy.exportNote);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.exportBlocked);
+    }
+  }
+
+  function exportBackup() {
+    try {
+      downloadText('pioneervault-backup.json', serializeVaultBackup(notes), 'application/json;charset=utf-8');
+      setNotice(copy.backupReady);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.exportBlocked);
+    }
+  }
+
+  function buildGraph() {
+    try {
+      setCanvas(buildVaultCanvas(notes));
+      setMode('canvas');
+      setNotice(copy.graphReady);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.noGraph);
+    }
+  }
 
   async function importFile(file?: File) {
     if (!file) return;
-    if (!file.name.endsWith('.canvas') && !file.name.endsWith('.json')) {
-      setStatus('Choose a .canvas or JSON file. No upload was made.'); return;
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.md') && !lowerName.endsWith('.canvas') && !lowerName.endsWith('.json')) {
+      setNotice(copy.importFailed);
+      return;
     }
-    if (file.size > 1024 * 1024) { setStatus('File exceeds the 1 MiB local preview limit.'); return; }
+    if (file.size > 1024 * 1024) {
+      setNotice('File exceeds the 1 MiB local import limit.');
+      return;
+    }
     try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const result = validateCanvas(parsed);
-      if (!result.document) { setStatus(`Validation failed: ${result.errors.slice(0, 4).join(' ')}`); return; }
-      setDoc(result.document); setFileName(file.name.replace(/[^a-zA-Z0-9._-]/g, '_'));
-      setStatus(`Validated ${result.document.nodes.length} nodes and ${result.document.edges.length} edges locally. Nothing was uploaded.`);
-    } catch { setStatus('Could not parse JSON. Check the file and try again.'); }
+      const source = await file.text();
+      if (lowerName.endsWith('.md')) {
+        const imported = parseMarkdownNote(source, file.name, createLocalVaultNoteId());
+        const result = persistLocalVaultNotes([imported, ...notes]);
+        setActiveId(imported.id);
+        setDraft({ title: imported.title, body: imported.body, tags: imported.tags.join(', '), sourceUrl: imported.sourceUrl });
+        setMode('notes');
+        setNotice(result.persisted ? copy.importedMarkdown : copy.tabOnly);
+      } else {
+        const parsed: unknown = JSON.parse(source);
+        if (lowerName.endsWith('.json') && parsed && typeof parsed === 'object'
+            && (parsed as Record<string, unknown>).format === 'foresight-pioneervault') {
+          const backup = parseVaultBackup(source);
+          const occupied = new Set(notes.map((note) => note.id));
+          const imported = backup.notes.map((note) => {
+            if (!occupied.has(note.id)) { occupied.add(note.id); return note; }
+            const replacement = { ...note, id: createLocalVaultNoteId() };
+            occupied.add(replacement.id);
+            return replacement;
+          });
+          const result = persistLocalVaultNotes([...imported, ...notes]);
+          const first = imported[0];
+          if (first) chooseNote(first);
+          setNotice(result.persisted ? copy.importedBackup + ' (' + imported.length + ')' : copy.tabOnly);
+        } else {
+          const checked = parseCanvas(parsed);
+          setCanvas(checked);
+          setMode('canvas');
+          setNotice(copy.importedCanvas);
+        }
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.importFailed);
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
   }
 
-  function exportFile() {
-    const result = validateCanvas(doc);
-    if (!result.document) { setStatus(`Export blocked: ${result.errors.join(' ')}`); return; }
-    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = fileName.endsWith('.canvas') ? fileName : 'foresight.canvas';
-    anchor.click(); URL.revokeObjectURL(url);
-    setStatus('Validated Canvas exported locally.');
-  }
+  const rtl = isRtlLocale(locale);
 
   return (
-    <main className="min-h-screen bg-[#080914] text-slate-100">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-violet-300">FORESIGHT · OBSIDIAN BRIDGE</p>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Local Canvas Workbench</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">JSON Canvas 1.0 preview, safety validation and file round-trip. This is a local-first draft workspace—not an agent execution console.</p>
-          </div>
+    <PortalFrame locale={locale} portalId="obsidian-brain" title={copy.title} description={copy.subtitle}>
+      <section dir={rtl ? 'rtl' : 'ltr'} className="space-y-4 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">{copy.eyebrow}</p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-400/10 px-4 py-2 text-sm font-semibold hover:bg-violet-400/20"><FolderOpen size={16}/> Import Canvas</button>
-            <button onClick={exportFile} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold hover:bg-violet-500"><Download size={16}/> Export .canvas</button>
-            <input ref={fileRef} type="file" accept=".canvas,.json,application/json" className="hidden" onChange={(e) => importFile(e.target.files?.[0])}/>
+            <button type="button" onClick={startNewNote} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-600 px-3 text-xs font-bold text-white hover:bg-violet-500"><Plus className="h-4 w-4" aria-hidden="true" />{copy.newNote}</button>
+            <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.05]"><FolderOpen className="h-4 w-4" aria-hidden="true" />{copy.importFiles}</button>
+            <button type="button" onClick={exportBackup} disabled={!notes.length} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/20 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40"><Download className="h-4 w-4" aria-hidden="true" />{copy.backup}</button>
+            <input ref={fileRef} type="file" accept=".md,.canvas,.json,text/markdown,application/json" className="hidden" onChange={(event) => void importFile(event.target.files?.[0])} />
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-700/70 bg-slate-900/50 p-4"><FileJson className="mb-2 text-violet-300" size={19}/><div className="text-2xl font-bold tabular-nums">{doc.nodes.length}</div><div className="text-xs text-slate-400">Validated nodes</div></div>
-          <div className="rounded-xl border border-slate-700/70 bg-slate-900/50 p-4"><Workflow className="mb-2 text-cyan-300" size={19}/><div className="text-2xl font-bold tabular-nums">{doc.edges.length}</div><div className="text-xs text-slate-400">Graph connections</div></div>
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-4"><ShieldCheck className="mb-2 text-emerald-300" size={19}/><div className="text-sm font-bold text-emerald-200">Local / no upload</div><div className="mt-1 text-xs text-slate-400">Files are parsed in your browser only</div></div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <article className="rounded-xl border border-violet-300/20 bg-violet-300/[0.05] p-3"><p className="text-xs text-violet-100">{copy.notes}</p><p className="mt-1 text-2xl font-bold tabular-nums">{notes.length}</p></article>
+          <article className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><p className="text-xs text-cyan-100">{copy.nodes}</p><p className="mt-1 text-2xl font-bold tabular-nums">{canvas.nodes.length}</p></article>
+          <article className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.04] p-3"><p className="text-xs text-emerald-100">{copy.links}</p><p className="mt-1 text-2xl font-bold tabular-nums">{canvas.edges.length}</p></article>
         </div>
 
-        <div role="status" aria-live="polite" className="mt-4 rounded-lg border border-slate-700 bg-slate-900/70 px-4 py-3 text-sm text-slate-300">{status}</div>
-
-        <section className="mt-6 rounded-2xl border border-slate-700/70 bg-[#0D1020] p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Canvas graph preview</h2><span className="text-xs text-slate-500">Cards are schematic; original coordinates preserved on export</span></div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {doc.nodes.map((node) => (
-              <article key={node.id} className="min-w-0 rounded-xl border border-violet-300/20 bg-[#13162A] p-4 shadow-sm">
-                <div className="mb-2 flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold uppercase tracking-wide text-violet-300">{node.type} · {node.id}</span><span className="text-[10px] text-slate-500">{node.width}×{node.height}</span></div>
-                {node.type === 'link' ? <a className="break-all text-sm text-cyan-300 underline" href={node.url} target="_blank" rel="noopener noreferrer">{node.label || node.url}</a>
-                  : node.type === 'file' ? <p className="break-all text-sm text-slate-200">{node.file}</p>
-                  : <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-6 text-slate-200">{node.text || node.label || '(empty node)'}</pre>}
-                {node.color && <div className="mt-3 text-[10px] text-slate-500">Canvas color tag: {node.color}</div>}
-              </article>
-            ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setMode('notes')} aria-pressed={mode === 'notes'} className={mode === 'notes' ? 'min-h-10 rounded-lg bg-violet-500/20 px-3 text-xs font-bold text-violet-100' : 'min-h-10 rounded-lg px-3 text-xs text-slate-400 hover:bg-white/[0.05]'}><FileText className="mr-1.5 inline h-4 w-4" aria-hidden="true" />{copy.notesView}</button>
+            <button type="button" onClick={() => setMode('canvas')} aria-pressed={mode === 'canvas'} className={mode === 'canvas' ? 'min-h-10 rounded-lg bg-cyan-500/20 px-3 text-xs font-bold text-cyan-100' : 'min-h-10 rounded-lg px-3 text-xs text-slate-400 hover:bg-white/[0.05]'}><Network className="mr-1.5 inline h-4 w-4" aria-hidden="true" />{copy.canvasView}</button>
           </div>
-        </section>
+          <button type="button" onClick={buildGraph} disabled={!notes.length} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40"><Network className="h-4 w-4" aria-hidden="true" />{copy.buildGraph}</button>
+        </div>
 
-        <section className="mt-6 rounded-2xl border border-slate-700/70 bg-slate-900/40 p-4 sm:p-6">
-          <h2 className="mb-3 text-lg font-semibold">Connections</h2>
-          {doc.edges.length ? <ul className="grid gap-2 sm:grid-cols-2">{doc.edges.map((edge) => <li key={edge.id} className="rounded-lg border border-slate-700/60 bg-slate-950/50 p-3 text-sm"><span className="text-violet-300">{nodeById.get(edge.fromNode)?.id || edge.fromNode}</span><span className="mx-2 text-slate-500">→</span><span className="text-cyan-300">{nodeById.get(edge.toNode)?.id || edge.toNode}</span>{edge.label && <span className="ml-2 text-xs text-slate-400">({edge.label})</span>}</li>)}</ul> : <p className="text-sm text-slate-400">No edges in this Canvas.</p>}
-        </section>
+        {mode === 'notes' ? (
+          <div className="grid gap-4 lg:grid-cols-[minmax(250px,0.8fr)_minmax(0,1.7fr)]">
+            <aside className="min-w-0 rounded-2xl border border-white/10 bg-[#0B1020] p-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-slate-500" aria-hidden="true" />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={copy.search} className="min-h-11 w-full rounded-xl border border-white/10 bg-black/20 ps-9 pe-3 text-sm text-white outline-none focus:border-violet-300/50" />
+              </div>
+              <select aria-label={copy.allTags} value={tagFilter} onChange={(event) => setTagFilter(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#0A0D18] px-3 text-xs text-slate-200">
+                <option value="all">{copy.allTags}</option>
+                {allTags.map((tag) => <option value={tag} key={tag}>#{tag}</option>)}
+              </select>
+              <div className="mt-3 space-y-2">
+                {visibleNotes.length ? visibleNotes.map((note) => (
+                  <button type="button" key={note.id} onClick={() => chooseNote(note)} aria-pressed={note.id === activeId} className={note.id === activeId ? 'block min-h-16 w-full rounded-xl border border-violet-300/35 bg-violet-300/[0.09] p-3 text-start' : 'block min-h-16 w-full rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-start hover:bg-white/[0.05]'}>
+                    <span className="block truncate text-sm font-semibold text-slate-100">{note.title}</span>
+                    <span className="mt-1 block truncate text-[11px] text-slate-500">{note.tags.map((tag) => '#' + tag).join(' · ') || copy.noSource}</span>
+                  </button>
+                )) : <p className="px-2 py-5 text-xs leading-6 text-slate-500">{copy.emptyNotes}</p>}
+              </div>
+            </aside>
 
-        <footer className="mt-8 border-t border-slate-800 pt-4 text-xs leading-5 text-slate-500">Safety: imported notes, links and Canvas content are untrusted data. This preview does not execute code, invoke agents, sync a vault, or trigger Pi payments, rewards, contracts or compute settlement. Cloud sync and real vault integration require a separate reviewed phase.</footer>
-      </div>
-    </main>
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0B1020] p-4 sm:p-5">
+              {activeId ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">{activeId === '__new__' ? copy.newNote : selectedNote?.updatedAt || copy.notes}</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={exportMarkdown} disabled={!draft.title.trim()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs text-slate-200 hover:bg-white/[0.05] disabled:opacity-40"><Download className="h-3.5 w-3.5" aria-hidden="true" />{copy.exportNote}</button>
+                      {activeId !== '__new__' && <button type="button" onClick={deleteNote} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-300/20 px-3 text-xs text-rose-200 hover:bg-rose-300/[0.06]"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{copy.delete}</button>}
+                    </div>
+                  </div>
+                  <label className="block text-xs font-semibold text-slate-300">{copy.titleLabel}
+                    <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} maxLength={160} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-violet-300/50" />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-300">{copy.bodyLabel}
+                    <textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} maxLength={20000} rows={14} className="mt-2 min-h-64 w-full resize-y rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs leading-6 text-slate-100 outline-none focus:border-violet-300/50" />
+                  </label>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="block text-xs font-semibold text-slate-300">{copy.tagsLabel}
+                      <input value={draft.tags} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} placeholder="research, pi-network, evidence" className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-violet-300/50" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-300">{copy.sourceLabel}
+                      <input type="url" value={draft.sourceUrl} onChange={(event) => setDraft({ ...draft, sourceUrl: event.target.value })} placeholder="https://example.org/source" className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-violet-300/50" />
+                    </label>
+                  </div>
+                  <button type="button" onClick={saveNote} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white hover:bg-violet-500"><Save className="h-4 w-4" aria-hidden="true" />{copy.save}</button>
+                </div>
+              ) : <div className="grid min-h-80 place-items-center text-center"><div className="max-w-sm"><FileJson className="mx-auto h-9 w-9 text-violet-300" aria-hidden="true" /><p className="mt-3 text-sm font-semibold text-slate-200">{copy.selectNote}</p></div></div>}
+            </div>
+          </div>
+        ) : (
+          <section className="rounded-2xl border border-white/10 bg-[#0B1020] p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-bold text-white">{copy.preview}</h2>
+              <button type="button" onClick={() => downloadText('pioneervault-knowledge.canvas', JSON.stringify(canvas, null, 2) + '\n', 'application/json;charset=utf-8')} disabled={!canvas.nodes.length} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white disabled:opacity-40"><Download className="h-4 w-4" aria-hidden="true" />Export .canvas</button>
+            </div>
+            {canvas.nodes.length ? (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {canvas.nodes.map((node) => (
+                  <article key={node.id} className="min-w-0 rounded-xl border border-violet-300/15 bg-[#13172A] p-3">
+                    <p className="mb-2 truncate text-[10px] font-bold uppercase tracking-wide text-violet-300">{node.type} · {node.id}</p>
+                    {node.type === 'link' && node.url
+                      ? <a href={node.url} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-cyan-200 underline">{node.label || node.url}</a>
+                      : node.type === 'file'
+                        ? <p className="break-all text-xs text-slate-200">{node.file}</p>
+                        : <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-5 text-slate-200">{node.text || node.label || '(empty node)'}</pre>}
+                  </article>
+                ))}
+              </div>
+            ) : <p className="py-10 text-center text-sm text-slate-500">{copy.noGraph}</p>}
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <h3 className="mb-3 text-xs font-bold text-slate-200">{copy.connections}</h3>
+              {canvas.edges.length ? <ul className="grid gap-2 md:grid-cols-2">{canvas.edges.map((edge) => <li key={edge.id} className="rounded-lg border border-white/[0.07] bg-black/20 p-3 text-xs"><span className="text-violet-200">{edge.fromNode}</span><span className="mx-2 text-slate-500">→</span><span className="text-cyan-200">{edge.toNode}</span><span className="ms-2 text-slate-500">{edge.label || ''}</span></li>)}</ul> : <p className="text-xs text-slate-500">{copy.noConnections}</p>}
+            </div>
+          </section>
+        )}
+
+        {notice && <p role="status" aria-live="polite" className="rounded-xl border border-violet-300/15 bg-violet-300/[0.04] px-4 py-3 text-xs leading-6 text-violet-100">{notice}</p>}
+        <div className="rounded-xl border border-emerald-300/15 bg-emerald-300/[0.035] p-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-emerald-100"><ShieldCheck className="h-4 w-4" aria-hidden="true" />{copy.local}</div>
+          <p className="mt-2 text-xs leading-6 text-slate-400">{copy.privacy}</p>
+          <p className="mt-2 text-[11px] leading-5 text-slate-500">{copy.backupHelp} {copy.safeNotice}</p>
+        </div>
+      </section>
+    </PortalFrame>
   );
 }
