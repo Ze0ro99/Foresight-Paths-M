@@ -411,7 +411,9 @@ export default function VoiceRoomPanel({
     }
   }, [client, roomId]);
 
-  stopRef.current = stopVoice;
+  useEffect(() => {
+    stopRef.current = stopVoice;
+  }, [stopVoice]);
 
   const startVoice = useCallback(async () => {
     if (status === 'starting' || status === 'waiting' || status === 'active') return;
