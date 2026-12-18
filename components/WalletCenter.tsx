@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
+import AdaptiveFeeQuotePanel from '@/components/payments/AdaptiveFeeQuotePanel';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 
 type WalletData = {
@@ -373,6 +374,8 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
           </>
         )}
       </section>
+
+      <AdaptiveFeeQuotePanel locale={locale} />
 
       <PiMonthlySubscriptionPanel locale={locale} />
     </main>
