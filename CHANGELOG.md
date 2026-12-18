@@ -1,3 +1,25 @@
+## [2.0.42] — 2026-12-18
+
+### Added
+- Add **PioneerVault — Obsidian Brain** at `/obsidian-canvas`: a local-first Markdown knowledge workspace for creating, editing, searching and tagging notes.
+- Import Markdown notes, validated Obsidian JSON Canvas files and versioned PioneerVault JSON backups; export Markdown notes, `.canvas` knowledge graphs and portable vault backups.
+- Build a JSON Canvas knowledge graph from explicit `[[wikilinks]]` and validated HTTP(S) source links.
+- Add a Command Center action that saves a public, source-attributed Observatory snapshot directly into the local PioneerVault.
+- Add a dedicated responsive Account & App Settings portal with localized language, reduced-motion, text-size and shared Pi-session controls.
+
+### Updated
+- Add the Obsidian Brain to the Operations gateway and document its local-first storage, import/export limits and integration boundaries.
+- Keep application preferences and PioneerVault notes browser-local; a clear tab-memory fallback is reported when browser storage is unavailable.
+
+### Privacy and payment boundaries
+- Imported Markdown and Canvas content is treated as data, not executable code. Scripts, HTML, plugin instructions, Dataview, shell blocks and embedded automation are not run.
+- Observatory snapshots exclude Pi usernames, wallet addresses, balances, entitlements, session tokens and payment records.
+- No cloud vault sync, Supabase migration, hosted-model call, Pi payment, adaptive-fee collection, wallet signing, A2U transfer, reward settlement or chat/voice activation is introduced by this release.
+- PioneerVault is a local-first knowledge workbench that exports Obsidian-compatible Markdown and JSON Canvas; it is not a full native Obsidian spatial editor, plugin runtime or synced vault. Manual backup remains user-controlled.
+
+### Validation
+- Exact-commit Mainnet CI, Cloudflare Primary/Backup promotion and smoke tests, Vercel Production promotion and canonical-domain checks, and Hermes production smoke must pass before publishing this version.
+
 ## [2.0.41] — 2026-12-18
 
 ### Fixed
