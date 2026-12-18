@@ -100,6 +100,10 @@ test('Durable Object quota methods keep only counters and have no identity or pr
 });
 
 test('namespace provisioning is manual, Free-plan-confirmed and main-branch-only', () => {
+  assert.match(provisionWorkflow, /workflow_run:/);
+  assert.match(provisionWorkflow, /Foresight Paths Mainnet CI \(bounded GDELT budget\)/);
+  assert.match(provisionWorkflow, /github.event.workflow_run.conclusion == 'success'/);
+  assert.match(provisionWorkflow, /github.event.workflow_run.head_branch == 'main'/);
   assert.match(provisionWorkflow, /workflow_dispatch:/);
   assert.match(provisionWorkflow, /confirm_free_tier:/);
   assert.match(provisionWorkflow, /type: boolean/);
