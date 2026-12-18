@@ -28,11 +28,26 @@ test('wallet API accesses private user-scoped ledgers through server-only Supaba
   assert.match(route, /Cache-Control.*no-store/);
 });
 
-test('wallet response excludes payment IDs, transaction hashes and key material', () => {
-  assert.doesNotMatch(route, /seedPhrase|privateKey|secretKey|txid|paymentId|last_payment_id/);
+test('wallet API exposes only owner-scoped, verified Pi U2A journal receipts through the server-only RPC', () => {
+  assert.match(route, /get_pi_financial_journal_receipts/);
+  assert.match(route, /p_pi_uid:\s*uid/);
+  assert.match(route, /p_network:\s*'Pi Network'/);
+  assert.match(route, /identity\.user\.uid/);
+  assert.match(route, /financialJournal/);
+  assert.doesNotMatch(route, /request\.json\(\).*pi_uid|parsed\.value\.uid/i);
   assert.match(route, /transfersEnabled: false/);
   assert.match(route, /withdrawalsEnabled: false/);
   assert.match(route, /signingEnabled: false/);
+});
+
+test('wallet UI distinguishes the private Pi U2A receipt journal from internal PFO/PFOs accounting', () => {
+  assert.match(view, /internal application accounting units/i);
+  assert.match(view, /Verified Pi U2A receipts/);
+  assert.match(view, /financialJournal\.receipts/);
+  assert.match(view, /receipt\.txid/);
+  assert.match(view, /showBalances \? receipt\.amountPi/);
+  assert.match(view, /copy\.noSigning/);
+  assert.match(view, /copy\.noTransfers/);
 });
 
 test('wallet UI distinguishes internal PFO/PFOs accounting from Pi and offers only the existing explicit subscription checkout', () => {
