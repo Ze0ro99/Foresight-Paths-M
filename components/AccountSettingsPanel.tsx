@@ -87,6 +87,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   noSigning: string;
   localOnly: string;
   saved: string;
+  sessionOnly: string;
   signOut: string;
   signingOut: string;
   signOutFailed: string;
@@ -114,6 +115,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
     noSigning: 'App-side wallet signing, withdrawals and A2U payouts are disabled.',
     localOnly: 'Preferences are saved on this device only; they are not account or payment records.',
     saved: 'Saved on this device',
+    sessionOnly: 'Saved for this tab only; browser storage is unavailable.',
     signOut: 'Sign out of Foresight',
     signingOut: 'Signing out…',
     signOutFailed: 'Sign-out could not be confirmed. Check your connection and retry.',
@@ -141,6 +143,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
     noSigning: 'توقيع المحفظة من الخادم والسحب ومدفوعات A2U معطلة.',
     localOnly: 'تُحفظ التفضيلات على هذا الجهاز فقط، ولا تُعد سجلات حساب أو مدفوعات.',
     saved: 'محفوظ على هذا الجهاز',
+    sessionOnly: 'تم الحفظ لهذه الصفحة فقط؛ تخزين المتصفح غير متاح.',
     signOut: 'تسجيل الخروج من Foresight',
     signingOut: 'جارٍ تسجيل الخروج…',
     signOutFailed: 'تعذر تأكيد تسجيل الخروج. تحقق من الاتصال ثم أعد المحاولة.',
@@ -168,6 +171,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
     noSigning: 'La signature côté application, les retraits et les paiements A2U sont désactivés.',
     localOnly: 'Les préférences sont enregistrées sur cet appareil uniquement.',
     saved: 'Enregistré sur cet appareil',
+    sessionOnly: 'Enregistré uniquement dans cet onglet ; stockage du navigateur indisponible.',
     signOut: 'Se déconnecter de Foresight',
     signingOut: 'Déconnexion…',
     signOutFailed: 'La déconnexion n’a pas pu être confirmée. Réessayez.',
@@ -195,6 +199,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
     noSigning: 'Penandatanganan dompet oleh aplikasi, penarikan, dan pembayaran A2U dinonaktifkan.',
     localOnly: 'Preferensi hanya disimpan di perangkat ini.',
     saved: 'Tersimpan di perangkat ini',
+    sessionOnly: 'Disimpan hanya untuk tab ini; penyimpanan browser tidak tersedia.',
     signOut: 'Keluar dari Foresight',
     signingOut: 'Sedang keluar…',
     signOutFailed: 'Keluar belum dapat dikonfirmasi. Periksa koneksi lalu coba lagi.',
@@ -222,6 +227,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
     noSigning: 'Ký ví phía ứng dụng, rút tiền và thanh toán A2U đã bị tắt.',
     localOnly: 'Tùy chọn chỉ được lưu trên thiết bị này.',
     saved: 'Đã lưu trên thiết bị này',
+    sessionOnly: 'Chỉ lưu trong tab này; bộ nhớ trình duyệt không khả dụng.',
     signOut: 'Đăng xuất khỏi Foresight',
     signingOut: 'Đang đăng xuất…',
     signOutFailed: 'Chưa xác nhận được đăng xuất. Hãy kiểm tra kết nối và thử lại.',
@@ -271,13 +277,15 @@ export default function AccountSettingsPanel() {
   const updatePreferences = useCallback((next: Partial<LocalPreferences>) => {
     const merged = { ...readPreferences(), ...next };
     inMemoryPreferences = merged;
+    let persisted = false;
     try {
       window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(merged));
+      persisted = true;
     } catch {
-      // The updated preference still applies when storage is restricted.
+      // The updated preference still applies to this tab while storage is restricted.
     }
     window.dispatchEvent(new Event('foresight-paths:settings-updated'));
-    setNotice(copy.saved);
+    setNotice(persisted ? copy.saved : copy.sessionOnly);
   }, [copy.saved]);
 
   const handleSignOut = async () => {
