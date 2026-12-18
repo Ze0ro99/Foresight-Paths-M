@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { buildGuideReply } from '@/lib/guide-assistant.mjs';
 
@@ -62,6 +62,12 @@ export default function UserGuideAssistant() {
   const [counter, setCounter] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<AssistantMode>('local_fallback');
+
+  useEffect(() => {
+    const source = new URLSearchParams(window.location.search).get('from');
+    if (source !== 'neural4d') return;
+    setDraft('حلّل حالة مرصد 4D الحالية للشبكة النشطة. وضّح حداثة المصادر، أساس نبض سجل Pi، مؤشر Rnext بوصفه تقديرًا إرشاديًا، حالة Hermes، الفجوات، وما إذا كانت أي حلول مجرد مسودات. ميّز القياسات الفعلية عن المؤشرات البديلة، ولا تفترض قيمًا غير متاحة.');
+  }, []);
   const currentLocale = useMemo(() => messages.at(-1)?.locale || 'ar', [messages]);
   const labels = LABELS[currentLocale] || LABELS.en;
 
