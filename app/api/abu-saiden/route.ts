@@ -1,0 +1,170 @@
+import { GoogleGenAI } from '@google/genai';
+import { NextRequest, NextResponse } from 'next/server';
+import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { buildGuideReply } from '@/lib/guide-assistant.mjs';
+import {
+  ABU_SAIDEN_SYSTEM_INSTRUCTION,
+  buildAbuSaidenPrompt,
+  consumeAbuSaidenRateLimit,
+  normalizeAbuSaidenQuestion,
+  sanitizeAbuSaiden4DSnapshot,
+} from '@/lib/abu-saiden-assistant.mjs';
+import { generateGeminiContentWithFallback } from '@/lib/gemini-config.mjs';
+import { exchangePiAccessToken } from '@/lib/pi-appstudio-auth.mjs';
+import { PI_APP_SESSION_COOKIE, openPiAppStudioSession } from '@/lib/pi-appstudio-session.mjs';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const maxDuration = 30;
+
+const MAX_BODY_BYTES = 4096;
+const PROVIDER_TIMEOUT_MS = 9000;
+const HEADERS = { 'Cache-Control': 'no-store, private', Vary: 'Cookie' };
+
+function reply(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: HEADERS });
+}
+
+async function readPublicRows(base: string, key: string, path: string) {
+  const response = await fetch(base + '/rest/v1/' + path, {
+    method: 'GET',
+    headers: { apikey: key, Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(1800),
+  });
+  if (!response.ok) throw new Error('FOUR_D_READ_FAILED');
+  const raw = await response.text();
+  if (new TextEncoder().encode(raw).byteLength > 12_000) throw new Error('FOUR_D_RESPONSE_TOO_LARGE');
+  const rows: unknown = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error('FOUR_D_INVALID_RESPONSE');
+  return rows as Array<Record<string, unknown>>;
+}
+
+async function loadFourDSnapshot() {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) {
+    return sanitizeAbuSaiden4DSnapshot({ status: 'unavailable' });
+  }
+  const [ledgerResult, indexerResult, sourceResult] = await Promise.allSettled([
+    readPublicRows(base, key, 'pi_chain_ledgers?select=sequence,protocol_version,closed_at&order=sequence.desc&limit=1'),
+    readPublicRows(base, key, 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at&order=resource.asc&limit=5'),
+    readPublicRows(base, key, 'source_registry?select=source_key&enabled=eq.true&limit=30'),
+  ]);
+  const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
+  const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
+  const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
+  const first = ledgerRows[0] || {};
+  const hasAny = ledgerRows.length + indexerRows.length + sourceRows.length > 0;
+  const state = ledgerResult.status === 'fulfilled' && indexerResult.status === 'fulfilled' && sourceResult.status === 'fulfilled'
+    ? 'connected' : hasAny ? 'partial' : 'unavailable';
+  return sanitizeAbuSaiden4DSnapshot({
+    status: state,
+    fetchedAtUtc: new Date().toISOString(),
+    ledger: { sequence: first.sequence, protocolVersion: first.protocol_version, closedAt: first.closed_at },
+    indexer: indexerRows.map((row) => ({
+      resource: row.resource,
+      status: row.sync_status,
+      lastSyncedAt: row.last_synced_at,
+    })),
+    enabledSourceCount: sourceRows.length,
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const contentType = request.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) return reply({ error: 'Content-Type must be application/json.' }, 415);
+  const parsed = await readBoundedJsonObject(request, MAX_BODY_BYTES);
+  if (!parsed.ok) return reply({ error: parsed.error }, parsed.status);
+
+  const normalized = normalizeAbuSaidenQuestion(parsed.value.question);
+  if (!normalized.ok) return reply({ error: normalized.error }, 400);
+  const question = normalized.question;
+  const local = buildGuideReply(question);
+
+  const sessionSecret = process.env.PI_APP_SESSION_SECRET?.trim() || '';
+  const cookieValue = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
+  if (sessionSecret.length < 32 || !cookieValue) return reply({ error: 'A verified Pi application session is required.' }, 401);
+  const session = openPiAppStudioSession(cookieValue, sessionSecret);
+  if (!session) return reply({ error: 'The Pi application session is invalid or expired.' }, 401);
+
+  let identity: Awaited<ReturnType<typeof exchangePiAccessToken>>;
+  try {
+    identity = await exchangePiAccessToken(session.sessionToken);
+  } catch {
+    return reply({ error: 'Pi identity verification is temporarily unavailable.' }, 503);
+  }
+  if (identity.user.uid !== session.uid) return reply({ error: 'The verified Pi identity does not match this session.' }, 401);
+
+  // Fail closed unless the owner explicitly confirms this AI Studio project has
+  // no billing attachment and the model is available on its free quota.
+  const enabled = process.env.ABU_SAIDEN_AI_ENABLED === 'true';
+  const freeTierConfirmed = process.env.GEMINI_FREE_TIER_CONFIRMED === 'true';
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  if (!enabled || !freeTierConfirmed || !apiKey) {
+    return reply({
+      mode: 'local_fallback',
+      reason: !enabled ? 'assistant_disabled' : !freeTierConfirmed ? 'free_tier_not_confirmed' : 'provider_unavailable',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+    });
+  }
+
+  const quota = consumeAbuSaidenRateLimit(identity.user.uid);
+  if (!quota.allowed) {
+    return reply({
+      mode: 'local_fallback',
+      reason: 'rate_limited',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_loaded',
+      retryAfterSeconds: quota.retryAfterSeconds,
+    }, 429);
+  }
+
+  try {
+    const fourDSnapshot = await loadFourDSnapshot().catch(() => sanitizeAbuSaiden4DSnapshot({ status: 'unavailable' }));
+    const ai = new GoogleGenAI({ apiKey });
+    const { response, model, fallbackUsed } = await generateGeminiContentWithFallback(
+      ai,
+      {
+        contents: buildAbuSaidenPrompt({ question, curatedGuideAnswer: local.answer, fourDSnapshot }),
+        config: {
+          systemInstruction: ABU_SAIDEN_SYSTEM_INSTRUCTION,
+          maxOutputTokens: 560,
+          temperature: 0.2,
+          automaticContinuation: false,
+          abortSignal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        },
+      },
+      process.env,
+    );
+    const answer = typeof response?.text === 'string' ? response.text.trim().slice(0, 8000) : '';
+    if (!answer) throw new Error('ABU_SAIDEN_EMPTY_RESPONSE');
+    return reply({
+      mode: 'gemini',
+      answer,
+      locale: local.locale,
+      provider: 'Gemini API',
+      model,
+      fallbackUsed,
+      fourDSnapshotStatus: fourDSnapshot.status,
+      fourDSnapshotAtUtc: fourDSnapshot.fetchedAtUtc,
+      redactionsApplied: normalized.redactionsApplied,
+    });
+  } catch (error) {
+    const status = error && typeof error === 'object' ? Number((error as { status?: unknown }).status) : 0;
+    return reply({
+      mode: 'local_fallback',
+      reason: status === 429 ? 'provider_quota_limited' : status === 403 ? 'provider_not_available' : 'provider_error',
+      answer: local.answer,
+      locale: local.locale,
+      provider: null,
+      fourDSnapshotStatus: 'not_returned',
+    });
+  }
+}
