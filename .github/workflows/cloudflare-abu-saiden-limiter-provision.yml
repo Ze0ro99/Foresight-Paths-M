@@ -50,7 +50,7 @@ jobs:
           fi
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "refs/heads/${SOURCE_BRANCH}"
+          git fetch --no-tags --depth=2 origin "refs/heads/${SOURCE_BRANCH}"
           git checkout --detach FETCH_HEAD
           checked_out_sha="$(git rev-parse HEAD)"
           if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
@@ -64,6 +64,25 @@ jobs:
               exit 0
             fi
           fi
+          if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            parent_sha=$(git rev-parse "${SOURCE_SHA}^1")
+            changed_files=$(git diff --name-only "${parent_sha}" "${SOURCE_SHA}")
+            deploy_needed=false
+            while IFS= read -r changed_file; do
+              case "${changed_file}" in
+                workers/abu-saiden-limiter.ts|lib/abu-saiden-rate-limit-core.mjs|wrangler.abu-saiden-limiter.jsonc|package.json|package-lock.json)
+                  deploy_needed=true
+                  break
+                  ;;
+              esac
+            done <<< "${changed_files}"
+            if [[ "${deploy_needed}" != "true" ]]; then
+              echo "::notice::Skipping limiter provisioning because no limiter source or build input changed."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          fi
+
           echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Node.js 24
