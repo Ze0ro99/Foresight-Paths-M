@@ -13,37 +13,37 @@ const LABELS: Record<string, {
   local: string; connected: string; workersAi: string; thinking: string; privacy: string;
 }> = {
   en: {
-    title: 'Abu Saiden · Foresight assistant',
+    title: 'Obsidian AI Brain · Foresight assistant',
     subtitle: 'A multilingual guide with read-only 4D Observatory context when model mode is enabled.',
-    placeholder: 'Ask Abu Saiden about the app or its 4D observatory…',
+    placeholder: 'Ask Obsidian AI Brain about the app or its 4D observatory…',
     send: 'Send', clear: 'Clear conversation', local: 'Local guide · AI gated', connected: 'Gemini · 4D snapshot', workersAi: 'Cloudflare Workers AI · 4D snapshot', thinking: 'Checking the guide…',
     privacy: 'When enabled, your redacted question and limited aggregate 4D metadata are processed by Cloudflare Workers AI. Cloudflare states that standard stateless inference does not retain prompts or responses after processing and does not use them to train models. The Gemini alternative remains separately gated. Do not submit personal, wallet, payment or confidential data.',
   },
   ar: {
-    title: 'أبو سايدن · مساعد Foresight',
+    title: 'Obsidian AI Brain · مساعد Foresight',
     subtitle: 'مرشد متعدد اللغات مع سياق مرصد 4D للقراءة فقط عند تفعيل وضع النموذج.',
-    placeholder: 'اسأل أبا سايدن عن التطبيق أو مرصد 4D…',
+    placeholder: 'اسأل Obsidian AI Brain عن التطبيق أو مرصد 4D…',
     send: 'إرسال', clear: 'مسح المحادثة', local: 'المرشد المحلي · الذكاء الاصطناعي مقيّد', connected: 'Gemini · بيانات 4D', workersAi: 'Cloudflare Workers AI · بيانات 4D', thinking: 'يجري التحقق من الإجابة…',
     privacy: 'عند التفعيل تُعالج سؤالك بعد تنقيح الأنماط الحساسة وبيانات 4D الإجمالية المحدودة عبر Cloudflare Workers AI. توضح Cloudflare أن الاستدلال القياسي غير المعتمد على التخزين لا يحتفظ بالمطالبات أو الردود بعد المعالجة ولا يستخدمها لتدريب النماذج. يظل بديل Gemini خاضعًا لبوابة منفصلة. لا ترسل بيانات شخصية أو محفظة أو مدفوعات أو بيانات سرية.',
   },
   fr: {
-    title: 'Abu Saiden · Assistant Foresight',
+    title: 'Obsidian AI Brain · Assistant Foresight',
     subtitle: 'Guide multilingue avec contexte 4D en lecture seule lorsque le mode IA est activé.',
-    placeholder: 'Interrogez Abu Saiden sur l’application ou l’observatoire 4D…',
+    placeholder: 'Interrogez Obsidian AI Brain sur l’application ou l’observatoire 4D…',
     send: 'Envoyer', clear: 'Effacer la conversation', local: 'Guide local · IA verrouillée', connected: 'Gemini · instantané 4D', workersAi: 'Cloudflare Workers AI · instantané 4D', thinking: 'Vérification…',
     privacy: 'Lorsque cette fonction est activée, la question expurgée et les métadonnées 4D agrégées sont traitées par Cloudflare Workers AI. Cloudflare indique que l’inférence standard sans état ne conserve pas les entrées ni les réponses après traitement et ne les utilise pas pour entraîner des modèles. Gemini reste soumis à une validation distincte. Ne transmettez aucune donnée personnelle, financière ou de portefeuille.',
   },
   id: {
-    title: 'Abu Saiden · Asisten Foresight',
+    title: 'Obsidian AI Brain · Asisten Foresight',
     subtitle: 'Panduan multibahasa dengan konteks Observatorium 4D hanya-baca saat mode AI aktif.',
     placeholder: 'Tanyakan tentang aplikasi atau observatorium 4D…',
     send: 'Kirim', clear: 'Hapus percakapan', local: 'Panduan lokal · AI terkunci', connected: 'Gemini · snapshot 4D', workersAi: 'Cloudflare Workers AI · snapshot 4D', thinking: 'Memeriksa…',
     privacy: 'Saat aktif, pertanyaan yang telah disamarkan dan metadata 4D agregat diproses oleh Cloudflare Workers AI. Cloudflare menyatakan inferensi standar tanpa status tidak menyimpan prompt atau respons setelah diproses dan tidak menggunakannya untuk melatih model. Gemini tetap memerlukan persetujuan terpisah. Jangan kirim data pribadi, dompet, pembayaran, atau rahasia.',
   },
   vi: {
-    title: 'Abu Saiden · Trợ lý Foresight',
+    title: 'Obsidian AI Brain · Trợ lý Foresight',
     subtitle: 'Hướng dẫn đa ngôn ngữ với ngữ cảnh Đài quan sát 4D chỉ đọc khi bật AI.',
-    placeholder: 'Hỏi Abu Saiden về ứng dụng hoặc đài quan sát 4D…',
+    placeholder: 'Hỏi Obsidian AI Brain về ứng dụng hoặc đài quan sát 4D…',
     send: 'Gửi', clear: 'Xóa cuộc trò chuyện', local: 'Hướng dẫn cục bộ · AI bị khóa', connected: 'Gemini · ảnh chụp 4D', workersAi: 'Cloudflare Workers AI · ảnh chụp 4D', thinking: 'Đang kiểm tra…',
     privacy: 'Khi bật, câu hỏi đã được lọc và siêu dữ liệu 4D tổng hợp được xử lý bởi Cloudflare Workers AI. Cloudflare cho biết suy luận tiêu chuẩn không trạng thái không lưu giữ prompt hoặc phản hồi sau khi xử lý và không dùng chúng để huấn luyện mô hình. Gemini vẫn cần phê duyệt riêng. Không gửi dữ liệu cá nhân, ví, thanh toán hoặc bí mật.',
   },
@@ -99,10 +99,10 @@ export default function UserGuideAssistant() {
         {
           id: nextId + 1, role: 'assistant', text: payload.answer.trim(), locale,
           source: answerMode === 'workers_ai'
-            ? 'Abu Saiden · Cloudflare Workers AI · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
+            ? 'Obsidian AI Brain · Cloudflare Workers AI · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
             : answerMode === 'gemini'
-              ? 'Abu Saiden · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
-              : 'Abu Saiden · local guide',
+              ? 'Obsidian AI Brain · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
+              : 'Obsidian AI Brain · local guide',
         },
       ]);
     } catch {
@@ -111,7 +111,7 @@ export default function UserGuideAssistant() {
       setMessages((existing) => [
         ...existing,
         { id: nextId, role: 'user', text, locale: fallback.locale },
-        { id: nextId + 1, role: 'assistant', text: fallback.answer, locale: fallback.locale, source: 'Abu Saiden · offline fallback' },
+        { id: nextId + 1, role: 'assistant', text: fallback.answer, locale: fallback.locale, source: 'Obsidian AI Brain · offline fallback' },
       ]);
     } finally {
       setBusy(false);
@@ -128,7 +128,7 @@ export default function UserGuideAssistant() {
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-10 text-white sm:px-6">
       <header className="space-y-3">
         <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Foresight Paths</Link>
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Abu Saiden · Multilingual · 4D aware</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Obsidian AI Brain · Multilingual · 4D aware</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{labels.title}</h1>
         <p className="max-w-2xl text-sm leading-6 text-slate-300">{labels.subtitle}</p>
         <p role="status" aria-live="polite" className="inline-flex rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300">{statusLabel}</p>

@@ -9,7 +9,7 @@ test('Neural 4D exposes a direct Abu Saiden entry that requests current observat
   const guide = await read('../components/UserGuideAssistant.tsx');
   const route = await read('../app/api/abu-saiden/route.ts');
   assert.ok(engine.includes('href="/guide?from=neural4d"'));
-  assert.ok(engine.includes('Ask Abu Saiden'));
+  assert.ok(engine.includes('Open Obsidian AI Brain'));
   assert.ok(guide.includes("searchParams.get('from') === 'neural4d'"));
   assert.ok(guide.includes('NEURAL4D_STARTER_QUESTION'));
   const page = await read('../app/guide/page.tsx');

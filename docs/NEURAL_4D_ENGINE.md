@@ -26,9 +26,9 @@
 - A frequency is measured only from two fresh, healthy samples with a positive ledger-sequence delta and a bounded sample interval. Missing, stale or inconsistent samples fall back to an explicitly labelled Φπ proxy.
 
 
-## Abu Saiden hand-off — v2.0.46
+## Obsidian AI Brain hand-off — v2.0.46
 
-- The Neural 4D panel links directly to the existing Abu Saiden guide using `/guide?from=neural4d`.
+- The Neural 4D panel links directly to the existing Obsidian AI Brain guide using `/guide?from=neural4d`.
 - The URL contains only a fixed source marker. It does not serialize the 4D telemetry snapshot, Pi UID, wallet address, payment, receipt, bearer token or session secret.
 - The guide pre-fills a bounded Arabic question about source freshness, Pi ledger pulse basis, the Rnext heuristic, Hermes liveness and draft-only outputs.
 - The existing server route obtains the allowlisted, aggregate-only active-network snapshot. The browser does not push private telemetry into the URL.

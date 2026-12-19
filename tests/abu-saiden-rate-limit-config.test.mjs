@@ -105,7 +105,7 @@ test('namespace provisioning is manual, Free-plan-confirmed and main-branch-only
   assert.match(provisionWorkflow, /github.event.workflow_run.conclusion == 'success'/);
   assert.match(provisionWorkflow, /github.event.workflow_run.head_branch == 'main'/);
   assert.match(provisionWorkflow, /git init --object-format=sha256/);
-  assert.match(provisionWorkflow, /git fetch --no-tags --depth=1 origin/);
+  assert.match(provisionWorkflow, /git fetch --no-tags --depth=2 origin/);
   assert.ok(provisionWorkflow.includes('SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}'));
   assert.match(provisionWorkflow, /git rev-parse HEAD/);
   assert.match(provisionWorkflow, /Skipping stale limiter deployment/);

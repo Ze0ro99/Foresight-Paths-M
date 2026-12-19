@@ -1,14 +1,14 @@
 ## [2.0.46] — 2026-12-19
 
 ### Added
-- Connect the Neural 4D engine directly to Abu Saiden with a prefilled Arabic observatory-analysis prompt; the browser URL carries only a fixed source marker, not telemetry or Pioneer data.
+- Connect the Neural 4D engine directly to Obsidian AI Brain with a prefilled Arabic observatory-analysis prompt; the browser URL carries only a fixed source marker, not telemetry or Pioneer data.
 - Add an optional Cloudflare Workers AI provider using `@cf/zai-org/glm-4.7-flash`, with bounded output, no function tools, Arabic-capable responses and explicit provider-mode disclosure.
 - Add a shared SQLite-backed daily Workers AI neuron budget: 7,000 Neurons for Foresight per UTC day, with a 50-Neuron reservation per inference attempt and the existing per-Pioneer limit of 3 requests/minute and 10/day.
-- Deploy the private Abu Saiden limiter Worker with separate Mainnet and Testnet SQLite Durable Object classes. Primary and Backup share the Mainnet namespace; Testnet Preview remains isolated.
+- Deploy the private Obsidian AI Brain limiter Worker with separate Mainnet and Testnet SQLite Durable Object classes. Primary and Backup share the Mainnet namespace; Testnet Preview remains isolated.
 - Automate limiter provisioning after successful Mainnet CI using SHA-256-safe Git checkout and exact commit verification.
 
 ### Security, privacy and rollout boundaries
-- Workers AI and Abu Saiden are deployed but **not activated for end users**. `ABU_SAIDEN_AI_ENABLED`, `ABU_SAIDEN_WORKERS_AI_ENABLED`, `ABU_SAIDEN_SHARED_LIMITER_READY` and `GEMINI_FREE_TIER_CONFIRMED` remain `false` on Mainnet Primary, Backup and Testnet Preview. The guide continues to use its truthful local fallback.
+- Workers AI and Obsidian AI Brain are deployed but **not activated for end users**. `ABU_SAIDEN_AI_ENABLED`, `ABU_SAIDEN_WORKERS_AI_ENABLED`, `ABU_SAIDEN_SHARED_LIMITER_READY` and `GEMINI_FREE_TIER_CONFIRMED` remain `false` on Mainnet Primary, Backup and Testnet Preview. The guide continues to use its truthful local fallback.
 - The 7,000-Neuron application cap leaves at least 3,000 Neurons from the published 10,000-Neuron Workers Free daily allocation for other account workloads. Reservations are conservative and are not refunded after failed inference.
 - The internal limiter has no public Worker endpoint, route, workers.dev hostname or preview URL. Its observability logs, traces and previews remain disabled.
 - A successful Arabic Workers AI account-level smoke test is an integration check only; it is not a live Pi Browser user acceptance test. Cross-worker RPC, persistence-after-restart and authenticated Pi Browser/desktop acceptance must pass before enabling the model flags.
@@ -45,7 +45,7 @@
 ## [2.0.44] — 2026-12-18
 
 ### Added
-- Add Abu Saiden as a multilingual Foresight assistant in the main guide experience, with a server-side endpoint and a deterministic local fallback.
+- Add Obsidian AI Brain as a multilingual Foresight assistant in the main guide experience, with a server-side endpoint and a deterministic local fallback.
 - Connect the assistant to a bounded, read-only 4D Observatory snapshot containing only allowlisted active-network ledger/indexer metadata and a capped enabled-source sample.
 - Add explicit Mainnet, backup and Testnet Preview provider gates, request-size limits, secret-pattern redaction, bounded provider output and helper regression tests.
 
@@ -55,7 +55,7 @@
 - Document provider privacy limits and rollout requirements in `docs/ABU_SAIDEN_ASSISTANT.md`.
 
 ### Safety and current limits
-- Gemini provider invocation remains disabled on Mainnet and Testnet Preview. Abu Saiden currently uses the deterministic local fallback; no live provider-backed response is claimed by this release.
+- Gemini provider invocation remains disabled on Mainnet and Testnet Preview. Obsidian AI Brain currently uses the deterministic local fallback; no live provider-backed response is claimed by this release.
 - The in-process rate guard is best-effort only. A globally consistent Durable Object limiter, project-specific free-tier verification in Google AI Studio, privacy review and Pi Browser/desktop acceptance tests remain prerequisites before model activation.
 - The assistant has no wallet, Pi payment, entitlement, database-write, GitHub-write, Cloudflare-administration, Hermes-command, agent-execution or contract-signing tools.
 - No Pi payment, receipt, subscription, entitlement, wallet, PFO/PFOs balance, Supabase schema/data or production secret value was changed.

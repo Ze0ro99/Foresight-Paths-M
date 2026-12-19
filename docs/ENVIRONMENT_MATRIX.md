@@ -11,7 +11,7 @@
 | Default branch | `main` |
 | Main SHA at snapshot | `2abb6503d2da942a1caffa0fcdf5a21d38cae097d56c92527cc25489a49d2a97` |
 | Release version in package / changelog | `2.0.46` |
-| Neural 4D → Abu Saiden integration | PR [#352](https://github.com/Ze0ro99/Foresight-Paths-M/pull/352), merged |
+| Neural 4D → Obsidian AI Brain integration | PR [#352](https://github.com/Ze0ro99/Foresight-Paths-M/pull/352), merged |
 | Pi subscription contract artifact check | Mainnet CI on the recorded SHA reports success; no signing or payment action was run in this audit |
 
 ## 2. Runtime hosting and deployments
@@ -22,9 +22,9 @@
 |---|---|---|
 | Primary `foresight-paths-m` | `8d548979-fa44-43c0-94c0-99a1673182c2`, version `eefe9b9a-439e-4e2c-b759-6b0c643976a1` | 100% |
 | Backup `foresight-paths-mainnet-backup` | `40c9f474-ca6c-4c6e-a88e-341a324d53b5`, version `90bc4545-e877-44f3-adfe-de8dd3096ead` | 100% |
-| Internal Abu Saiden limiter `foresight-abu-saiden-limiter` | `1059367b-65d7-4163-bfe7-c7d6342a8b37`, version `cd050390-49af-4894-b8ad-24595ef225f9` | Internal Durable Object service; no public `workers.dev` endpoint |
+| Internal Obsidian AI Brain limiter `foresight-abu-saiden-limiter` | `1059367b-65d7-4163-bfe7-c7d6342a8b37`, version `cd050390-49af-4894-b8ad-24595ef225f9` | Internal Durable Object service; no public `workers.dev` endpoint |
 
-The Primary and Backup bind to the same Mainnet Durable Object class/namespace for the Abu Saiden limiter. The Testnet Preview configuration uses a separate Testnet class/namespace. Do not share the Mainnet namespace with Testnet.
+The Primary and Backup bind to the same Mainnet Durable Object class/namespace for the Obsidian AI Brain limiter. The Testnet Preview configuration uses a separate Testnet class/namespace. Do not share the Mainnet namespace with Testnet.
 
 ### Vercel — build/release artifact, not the observed serving runtime
 
@@ -40,11 +40,15 @@ The recorded production serving path is Cloudflare Primary/Backup. The Vercel RE
 
 The separate legacy Vercel project `foresight-paths-m` is non-live and its latest deployment is in an error state. Do not delete or retire it until Pi Developer Portal, PiNet, custom URL and external references have been checked.
 
+## Product naming and compatibility
+
+The only public assistant name is **Obsidian AI Brain**. Existing `ABU_SAIDEN_*` variables, `/api/abu-saiden` route, internal module/file names and Durable Object binding/class names are legacy compatibility identifiers. Keep them intact until a staged rename preserves existing SQLite quota state and Primary/Backup/Testnet isolation.
+
 ## 3. Pi network and runtime flags
 
 The Mainnet Cloudflare Primary/Backup runtime is configured for `PI_NETWORK=Pi Network`, `PI_SANDBOX_MODE=false`, `NEXT_PUBLIC_PI_SANDBOX_MODE=false`, and `PI_MAINNET_APP_ENABLED=true`.
 
-### Abu Saiden activation
+### Obsidian AI Brain activation
 
 The live Primary and Backup Worker settings show the following gates as `false`:
 
@@ -53,7 +57,7 @@ The live Primary and Backup Worker settings show the following gates as `false`:
 - `GEMINI_FREE_TIER_CONFIRMED`
 - `ABU_SAIDEN_SHARED_LIMITER_READY`
 
-The Workers AI binding and the dedicated shared limiter Worker are deployed, but model invocation remains disabled. Neural 4D can route a Pioneer to the Abu Saiden guide and provide its read-only context path; it is **not** evidence that model-backed answers are enabled for Mainnet users. Keep the gates closed until cross-worker RPC, Durable Object persistence/restart, verified Pi Browser session, privacy and free-tier acceptance are complete.
+The Workers AI binding and the dedicated shared limiter Worker are deployed, but model invocation remains disabled. Neural 4D can route a Pioneer to the Obsidian AI Brain guide and provide its read-only context path; it is **not** evidence that model-backed answers are enabled for Mainnet users. Keep the gates closed until cross-worker RPC, Durable Object persistence/restart, verified Pi Browser session, privacy and free-tier acceptance are complete.
 
 The code records a conservative application budget of 7,000 Neurons/day, 50 Neurons reserved per inference attempt, and per-Pioneer limits of 3 requests/minute and 10/day. These are application guardrails, not permission to enable model invocation.
 
@@ -103,7 +107,7 @@ The `verify_jwt=false` functions require a reviewed custom-auth boundary. Keep f
 ## 6. Mainnet identity, AI and financial boundaries
 
 - Keep Pi Mainnet identity, Supabase ref, wallet address, session cookies, SSO keys, payment intents, entitlements and ledger records independent from Testnet.
-- Abu Saiden has no wallet, signing, payment, write, agent-execution, deploy or external-tool permissions in its documented read-only route.
+- Obsidian AI Brain has no wallet, signing, payment, write, agent-execution, deploy or external-tool permissions in its documented read-only route.
 - Do not enable Gemini or Workers AI without the explicit activation gates above and an accepted privacy/provider review.
 - Do not enable A2U, outgoing transfers, wallet signing, recurring payments, PFO top-up/redemption, marketplace settlement, paid x402 or paid service charges without a separately reviewed, owner-approved release.
 - Never mark a payment complete manually. Reconcile every pending payment from Pi Platform first and keep identifiers out of logs/reports.
@@ -113,7 +117,7 @@ The `verify_jwt=false` functions require a reviewed custom-auth boundary. Keep f
 
 1. Resolve the Mainnet Vercel-versus-Cloudflare payment flag discrepancy by documenting the actual runtime source for each route; do not activate any gate as part of that reconciliation.
 2. Complete custom authentication and GRANT/RLS review for every `verify_jwt=false` Edge Function.
-3. Accept Abu Saiden's shared limiter through Primary/Backup RPC, DO persistence/restart and authenticated Pi Browser tests while keeping model flags off.
+3. Accept Obsidian AI Brain's shared limiter through Primary/Backup RPC, DO persistence/restart and authenticated Pi Browser tests while keeping model flags off.
 4. Complete Pi Browser Neural 4D device acceptance: FPS, heap, WebGL context loss, shader fallback, reduced motion, touch, visibility pause and Canvas fallback.
 5. Keep all six Community/Voice production migrations pending until their OIDC/RLS/Realtime gates pass.
 6. Keep the legacy Vercel project untouched until external references have been checked.
