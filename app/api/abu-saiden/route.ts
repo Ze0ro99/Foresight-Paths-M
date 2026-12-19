@@ -221,45 +221,50 @@ export async function POST(request: NextRequest) {
       && cloudflareContextAvailable
       && request.headers.get('origin') === request.nextUrl.origin
     ) {
-      const localSessionSecret = getRuntimeSetting(cloudflareEnv, 'PI_APP_SESSION_SECRET', cloudflareContextAvailable).trim();
-      const localCookie = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
-      if (localSessionSecret.length >= 32 && localCookie) {
-        try {
-          const localSession = openPiAppStudioSession(localCookie, localSessionSecret);
-          if (localSession) {
-            const localIdentity = await exchangePiAccessToken(localSession.sessionToken);
-            if (localIdentity.user.uid === localSession.uid) {
-              const activeNetwork = resolveAbuSaidenNetwork(cloudflareEnv);
-              if (!sharedLimiterReady) {
-                // The deterministic guide remains available, but local 4D reads
-                // must never bypass the shared abuse-control readiness gate.
-                fourDSnapshotStatus = 'not_loaded';
-              } else if (!activeNetwork) {
-                fourDSnapshotStatus = 'unavailable';
-              } else {
-                const localNamespace = resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork);
-                const localQuota = await consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid);
-                if (localQuota.allowed) {
-                  const snapshot = await loadFourDSnapshot(activeNetwork, cloudflareEnv);
-                  localAnswer = buildAbuSaidenLocal4DSnapshotAnswer({
-                    curatedGuideAnswer: local.answer,
-                    fourDSnapshot: snapshot,
-                    locale: local.locale,
-                  });
-                  fourDSnapshotStatus = snapshot.status;
-                  localNetwork = activeNetwork;
-                } else {
-                  // Missing bindings, RPC failure, and exhausted quotas all fail closed
-                  // before any Supabase telemetry request is made.
-                  fourDSnapshotStatus = localQuota.reason === 'rate_limited' ? 'rate_limited' : 'unavailable';
+      if (!sharedLimiterReady) {
+        // Do not call Pi Platform or Supabase until the shared abuse-control
+        // readiness gate has been accepted for this Worker.
+        fourDSnapshotStatus = 'not_loaded';
+      } else {
+        const activeNetwork = resolveAbuSaidenNetwork(cloudflareEnv);
+        const localNamespace = activeNetwork
+          ? resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork)
+          : null;
+        if (!activeNetwork || !localNamespace) {
+          fourDSnapshotStatus = 'unavailable';
+        } else {
+          fourDSnapshotStatus = 'unavailable';
+          const localSessionSecret = getRuntimeSetting(cloudflareEnv, 'PI_APP_SESSION_SECRET', cloudflareContextAvailable).trim();
+          const localCookie = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
+          if (localSessionSecret.length >= 32 && localCookie) {
+            try {
+              const localSession = openPiAppStudioSession(localCookie, localSessionSecret);
+              if (localSession) {
+                const localIdentity = await exchangePiAccessToken(localSession.sessionToken);
+                if (localIdentity.user.uid === localSession.uid) {
+                  const localQuota = await consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid);
+                  if (localQuota.allowed) {
+                    const snapshot = await loadFourDSnapshot(activeNetwork, cloudflareEnv);
+                    localAnswer = buildAbuSaidenLocal4DSnapshotAnswer({
+                      curatedGuideAnswer: local.answer,
+                      fourDSnapshot: snapshot,
+                      locale: local.locale,
+                    });
+                    fourDSnapshotStatus = snapshot.status;
+                    localNetwork = activeNetwork;
+                  } else {
+                    // Missing bindings/RPC and exhausted quotas fail closed
+                    // before any Supabase telemetry request is made.
+                    fourDSnapshotStatus = localQuota.reason === 'rate_limited' ? 'rate_limited' : 'unavailable';
+                  }
                 }
               }
+            } catch {
+              // Keep deterministic guide output when identity or read-only telemetry
+              // is unavailable; do not replace missing values with guesses.
+              fourDSnapshotStatus = 'unavailable';
             }
           }
-        } catch {
-          // Keep the deterministic local guide available when session or public
-          // telemetry reads fail; never substitute guessed values.
-          fourDSnapshotStatus = 'unavailable';
         }
       }
     }
