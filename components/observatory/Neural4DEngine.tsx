@@ -6,6 +6,7 @@ import { Download, Layers, Sparkles } from 'lucide-react';
 import type { ObservatoryTelemetry } from '@/lib/obsidian/canvas-mapper';
 import { createSingleFlightTask, derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
 import { saveNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
+import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 import { createNeural4DCanvasExport, createNeural4DDraft, deriveNeural4DModel, NEURAL4D_PHASES } from '@/lib/obsidian/neural4d-model.mjs';
 
 type PiHeartbeat = {
@@ -218,6 +219,11 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       if (document.visibilityState === 'visible') void refreshPiHeartbeat();
     };
 
+    const unsubscribe = subscribeToObservatoryRealtime((event) => {
+      if (event.dataset === 'pi-chain-operations' && document.visibilityState === 'visible') {
+        void refreshPiHeartbeat();
+      }
+    });
     void refreshPiHeartbeat();
     timer = window.setInterval(() => void refreshPiHeartbeat(), 60_000);
     document.addEventListener('visibilitychange', onVisibility);
@@ -225,6 +231,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      unsubscribe();
     };
   }, []);
 
