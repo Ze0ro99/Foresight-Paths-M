@@ -27,6 +27,7 @@ test('Primary Worker secrets and deployment steps are gated behind a successful 
     primary.indexOf('name: Check deployment credentials without printing values'),
   );
   assert.match(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.equal((gate.match(/^\\s+GH_TOKEN:/gm) || []).length, 1, 'primary exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
   assert.match(gate, /for attempt in \{1\.\.120\}/);
@@ -41,6 +42,7 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
     backup.indexOf('name: Check Cloudflare and Vercel credentials'),
   );
   assert.match(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.equal((gate.match(/^\\s+GH_TOKEN:/gm) || []).length, 1, 'backup exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
   assert.match(gate, /for attempt in \{1\.\.120\}/);
