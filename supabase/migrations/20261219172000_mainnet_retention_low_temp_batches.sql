@@ -15,7 +15,7 @@ declare
   v_ledgers bigint := 0;
   v_cron_runs bigint := 0;
 begin
-  select pg_catalog.coalesce(pg_catalog.array_agg(distinct pg_catalog.lower(x.txid)), array[]::text[])
+  select coalesce(pg_catalog.array_agg(distinct pg_catalog.lower(x.txid)), array[]::text[])
     into v_protected_hashes
   from (
     select p.txid from public.pi_subscription_payments p where p.txid is not null
