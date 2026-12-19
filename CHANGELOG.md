@@ -1,3 +1,27 @@
+## [2.0.48] — 2026-12-19
+
+### Observatory reliability
+- Make Pi Mainnet Observatory polling single-flight so a slow request cannot overlap the next 60-second refresh.
+- Pause automatic polling while the browser tab is hidden and refresh immediately when it becomes visible again.
+- Preserve the last successful ledger and flow snapshot when a refresh fails, with an explicit localized stale-refresh notice in Arabic and English.
+
+### Mainnet Supabase Edge Function project-boundary enforcement
+- Deploy the canonical HTTPS Mainnet Supabase origin guard and shared `_shared/project-boundary.mjs` helper to all five privileged runtime functions.
+- Verified active versions: `news-refresh` v11, `hazard-refresh` v7, `cisa-kev-refresh` v2, `pi-mainnet-indexer` v11 and `hermes-runtime` v2.
+- Each function rejects a non-canonical Supabase project origin, credentials, custom ports, path, query or fragment before creating/using its privileged client.
+- Existing `verify_jwt=false` settings are preserved; the existing function-specific request/authentication contracts remain unchanged.
+
+### Rollout and safety boundaries
+- The public read-model ACL migration is merged into the repository, but **has not been applied to Supabase Mainnet**. Its Community helper dependencies and the pending Community/Voice rollout still require separate review and approval.
+- The authenticated local Neural 4D snapshot handoff to **Obsidian AI Brain** remains in draft PR #365 and is not included in this release.
+- Workers AI, Gemini, the shared-limiter readiness gate and all Pi payments/entitlement gates remain disabled. No wallet action, payment, payout, A2U or settlement capability is enabled.
+- The private shared-limiter Durable Object was not re-provisioned for the Observatory polling change; Mainnet and Testnet quota namespaces remain untouched.
+
+### Validation
+- Exact-head Mainnet CI, TypeScript, Deno/Supabase checks, unit tests and Cloudflare Preview passed for the Observatory polling change.
+- Supabase Mainnet project health, security and performance checks reported no issues after the five Edge Function deployments.
+- Release publication remains gated on the exact `v2.0.48` Mainnet production candidate being promoted and passing the existing post-promotion smoke checks.
+
 ## [2.0.47] — 2026-12-19
 
 ### Product identity
