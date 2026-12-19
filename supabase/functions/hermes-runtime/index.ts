@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {getSupabaseAdminCredential} from "./supabase-admin-key.mjs";
+import {isExpectedSupabaseProjectUrl} from "../_shared/project-boundary.mjs";
 import {canonicalHeartbeatMessage,hashPairingCode,hashHex,isUuid,verifyEd25519Heartbeat} from "./protocol.mjs";
 const H={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"apikey, content-type","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const PROJECT="zbnhrfndkonltgvwsiev.supabase.co";
@@ -7,7 +8,7 @@ function json(body:unknown,status=200){return new Response(JSON.stringify(body),
 function admin(): any {
  const url=Deno.env.get("SUPABASE_URL");
  const key=getSupabaseAdminCredential(Deno.env.get("SUPABASE_SECRET_KEYS"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))?.key;
- if(!url||!key||new URL(url).hostname!==PROJECT)return null;
+ if(!url||!key||!isExpectedSupabaseProjectUrl(url,PROJECT))return null;
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 async function bodyOf(req:Request){

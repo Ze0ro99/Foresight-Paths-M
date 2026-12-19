@@ -8,6 +8,7 @@ import {
   toGdacsHazardPersistenceRows,
 } from "./global-sense-normalization.mjs";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 
 const USGS_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson";
 const EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open";
@@ -301,7 +302,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const base = Deno.env.get("SUPABASE_URL")?.trim() || "";
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)) {
+  if (!isExpectedSupabaseProjectUrl(base, "zbnhrfndkonltgvwsiev.supabase.co")) {
     return json({ ok: false, error: "Supabase project URL is unavailable." }, 503);
   }
   const credential = adminCredential();
