@@ -7,19 +7,21 @@ const secretSync = await readFile(new URL('../scripts/sync-vercel-secrets-to-clo
 const piAuthRoute = await readFile(new URL('../app/api/pi/auth/route.ts', import.meta.url), 'utf8');
 const piOAuthRoute = await readFile(new URL('../app/api/pi/oauth-auth/route.ts', import.meta.url), 'utf8');
 
-test('Cloudflare backup runs for workflow events, then explicitly gates on successful Mainnet CI', () => {
-  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(workflow.includes("github.event.workflow_run.event == 'push'"));
-  assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
-  assert.ok(workflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')"));
-  assert.ok(workflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'docs')"));
-  assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?UPSTREAM_CONCLUSION/);
-  assert.ok(workflow.includes('UPSTREAM_EVENT'));
+test('Cloudflare backup runs on main pushes and gates on successful exact-SHA Mainnet CI', () => {
+  assert.match(workflow, /on:\s*\n\s+push:\s*\n\s+branches:\s+\[main\]/);
+  assert.ok(workflow.includes('workflow_dispatch:'));
+  assert.doesNotMatch(workflow, /workflow_run:/);
+  assert.ok(workflow.includes('PUSH_COMMIT_MESSAGE'));
+  assert.ok(workflow.includes('== feat\\(portal*'));
+  assert.ok(workflow.includes('== docs*'));
+  assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?head_sha=\$\{TARGET_SHA\}/);
   assert.ok(workflow.includes('  actions: read'));
   assert.ok(workflow.includes('GITHUB_REF_NAME') && workflow.includes('!= "main"'));
   assert.ok(workflow.includes('/actions/workflows/ci.yml/runs?branch=main&head_sha='));
+  assert.ok(workflow.includes('ci_status'));
   assert.ok(workflow.includes('ci_conclusion'));
-  assert.ok(workflow.includes('exact main SHA has no successful Mainnet CI run'));
+  assert.ok(workflow.includes('for attempt in {1..120}'));
+  assert.ok(workflow.includes('exact-SHA Mainnet CI'));
   assert.match(workflow, /steps\.upstream\.outputs\.ready == 'true'/);
   assert.doesNotMatch(workflow, /CLOUDFLARE_BACKUP_DEPLOY_ENABLED/);
 });
@@ -70,10 +72,9 @@ test('Cloudflare backup stays on an isolated hostname and is promoted only after
 });
 
 test('existing Worker session secrets are detected by name and only created when absent', () => {
-  assert.match(workflow, /wrangler secret list --config wrangler.mainnet-backup.jsonc --name foresight-paths-mainnet-backup --format json/);
+  assert.match(workflow, /wrangler secret list --config wrangler\.mainnet-backup\.jsonc --name foresight-paths-mainnet-backup --format json/);
   assert.match(workflow, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
   assert.match(secretSync, /CLOUDFLARE_SESSION_SECRET_EXISTS/);
   assert.match(secretSync, /Existing Worker had no session secret/);
   assert.match(secretSync, /Preserving the existing Cloudflare Worker session secret/);
 });
-

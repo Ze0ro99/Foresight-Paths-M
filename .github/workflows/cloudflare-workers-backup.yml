@@ -1,10 +1,7 @@
 name: Cloudflare Workers Mainnet Backup Deploy
 
 on:
-  workflow_run:
-    workflows:
-      - Foresight Paths Mainnet CI (bounded GDELT budget)
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -18,8 +15,6 @@ concurrency:
 
 jobs:
   deploy:
-    # Try the isolated backup after successful Mainnet CI. Credential and runtime-secret checks run before any Cloudflare write.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && !startsWith(github.event.workflow_run.head_commit.message, 'feat(portal') && !startsWith(github.event.workflow_run.head_commit.message, 'docs'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -32,37 +27,65 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          UPSTREAM_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          UPSTREAM_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
+          PUSH_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
-            if [[ "${UPSTREAM_CONCLUSION}" != "success" || "${UPSTREAM_BRANCH}" != "main" || "${UPSTREAM_EVENT}" != "push" ]]; then
-              echo "::notice::Skipping Cloudflare backup: upstream Mainnet CI did not succeed on a main push."
+          if [[ "${EVENT_NAME}" == "push" ]]; then
+            if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+              echo "::error::Backup promotion is allowed only from a push to main."
+              exit 1
+            fi
+            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* ]]; then
+              echo "::notice::Skipping backup promotion for portal-preview/documentation-only change."
               echo "ready=false" >> "${GITHUB_OUTPUT}"
               exit 0
             fi
-          else
+          elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
-              echo "::error::Manual Cloudflare backup promotion is allowed only from main."
+              echo "::error::Manual backup promotion is allowed only from main."
               exit 1
             fi
+          else
+            echo "::notice::Unsupported backup deployment event; no Cloudflare write will be attempted."
+            echo "ready=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          TARGET_SHA="${GITHUB_SHA}"
+          if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Expected an exact 64-character SHA-256 source commit."
+            exit 1
+          fi
+
+          ci_status=""
+          ci_conclusion=""
+          for attempt in {1..120}; do
             response="$(curl --fail --silent --show-error \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${GITHUB_SHA}&event=push&per_page=100")"
-            ci_conclusion="$(jq -r --arg sha "${GITHUB_SHA}" \
-              '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and .event == "push")] | sort_by(.created_at) | last | .conclusion // empty' \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${TARGET_SHA}&event=push&per_page=100")"
+            ci_run="$(jq -c --arg sha "${TARGET_SHA}" \
+              '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and .event == "push")] | sort_by(.created_at) | last // {}' \
               <<< "${response}")"
-            if [[ "${ci_conclusion}" != "success" ]]; then
-              echo "::error::Manual backup promotion blocked: exact main SHA has no successful Mainnet CI run."
-              exit 1
+            ci_status="$(jq -r '.status // empty' <<< "${ci_run}")"
+            ci_conclusion="$(jq -r '.conclusion // empty' <<< "${ci_run}")"
+            if [[ "${ci_status}" == "completed" ]]; then
+              if [[ "${ci_conclusion}" != "success" ]]; then
+                echo "::error::Exact Mainnet CI for ${TARGET_SHA} completed with conclusion ${ci_conclusion:-unknown}."
+                exit 1
+              fi
+              break
             fi
+            sleep 10
+          done
+
+          if [[ "${ci_status}" != "completed" || "${ci_conclusion}" != "success" ]]; then
+            echo "::error::Timed out waiting for successful exact-SHA Mainnet CI; backup deployment is blocked."
+            exit 1
           fi
-          echo "ready=true" >> "${GITHUB_OUTPUT}"
+          echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
       - name: Check Cloudflare and Vercel credentials
         if: steps.upstream.outputs.ready == 'true'
         id: credentials
@@ -88,14 +111,10 @@ jobs:
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
-          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          GATE_SHA: ${{ steps.upstream.outputs.sha }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
-            TARGET_SHA="${WORKFLOW_RUN_SHA}"
-          else
-            TARGET_SHA="${GITHUB_SHA}"
-          fi
+          TARGET_SHA="${GATE_SHA}"
           if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Expected a 64-character SHA-256 commit identifier."
             exit 1

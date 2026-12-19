@@ -94,8 +94,26 @@ jobs:
         run: |
           set -euo pipefail
           workflow=".github/workflows/cloudflare-workers-primary-deploy.yml"
-          grep -q "UPSTREAM_CONCLUSION" "${workflow}"
-          grep -q "UPSTREAM_BRANCH" "${workflow}"
+          backup_workflow=".github/workflows/cloudflare-workers-backup.yml"
+
+          # Automatic Production promotion is driven by main pushes, not a job-level
+          # workflow_run condition that could skip the diagnostics before they run.
+          for candidate in "${workflow}" "${backup_workflow}"; do
+            grep -Fq 'push:' "${candidate}"
+            grep -Fq 'branches: [main]' "${candidate}"
+            grep -Fq 'workflow_dispatch:' "${candidate}"
+            ! grep -Fq 'workflow_run:' "${candidate}"
+            grep -Fq 'PUSH_COMMIT_MESSAGE' "${candidate}"
+            grep -Fq 'head_sha=${TARGET_SHA}' "${candidate}"
+            grep -Fq 'for attempt in {1..120}' "${candidate}"
+          done
+
+          grep -Fq "steps.target.outputs.eligible == 'true'" "${workflow}"
+          grep -Fq "steps.credentials.outputs.ready == 'true'" "${workflow}"
+          grep -Fq "GATE_SHA: ${{ steps.upstream.outputs.sha }}" "${backup_workflow}"
+          grep -Fq "steps.upstream.outputs.ready == 'true'" "${backup_workflow}"
+          grep -Fq "steps.credentials.outputs.ready == 'true'" "${backup_workflow}"
+
           grep -q "wrangler versions upload" "${workflow}"
           grep -q "wrangler versions deploy" "${workflow}"
           grep -q "wrangler rollback" "${workflow}"
