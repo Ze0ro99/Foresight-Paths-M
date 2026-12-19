@@ -20,7 +20,7 @@ create policy observatory_private_broadcast_select
   on realtime.messages for select to authenticated
   using (
     extension = 'broadcast'
-    and topic = 'observatory:aggregate:mainnet'
+    and (select realtime.topic()) = 'observatory:aggregate:mainnet'
     and (select private.community_is_pi_identity())
   );
 

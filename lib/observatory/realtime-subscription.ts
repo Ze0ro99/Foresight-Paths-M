@@ -31,6 +31,7 @@ let channel: PiChannel | null = null;
 let retryTimer: number | null = null;
 let retryAttempt = 0;
 let generation = 0;
+let authRefreshTimer: number | null = null;
 let visibilityListenerInstalled = false;
 let status: ObservatoryRealtimeStatus = REALTIME_ENABLED ? 'fallback' : 'disabled';
 
@@ -47,6 +48,8 @@ function clearRetry() {
 }
 
 function removeActiveChannel() {
+  if (authRefreshTimer !== null && typeof window !== 'undefined') window.clearTimeout(authRefreshTimer);
+  authRefreshTimer = null;
   const previous = channel;
   const currentClient = client;
   channel = null;
@@ -69,6 +72,20 @@ function scheduleReconnect() {
   }, delay);
 }
 
+function scheduleTokenRefresh(currentGeneration: number) {
+  if (authRefreshTimer !== null) window.clearTimeout(authRefreshTimer);
+  // The Pi OIDC token lasts five minutes. Refresh with a 25-second margin.
+  authRefreshTimer = window.setTimeout(() => {
+    authRefreshTimer = null;
+    const activeClient = client;
+    if (!activeClient || generation !== currentGeneration || !channel) return;
+    void activeClient.realtime.setAuth().then(() => {
+      if (generation === currentGeneration && channel) scheduleTokenRefresh(currentGeneration);
+    }).catch(() => {
+      scheduleReconnect();
+    });
+  }, 275_000);
+}
 function connectPrivateChannel() {
   if (!REALTIME_ENABLED || listeners.size === 0 || channel || retryTimer !== null || document.visibilityState === 'hidden') return;
   notifyStatus('connecting');
@@ -91,6 +108,7 @@ function connectPrivateChannel() {
         if (nextStatus === 'SUBSCRIBED') {
           retryAttempt = 0;
           notifyStatus('subscribed');
+          scheduleTokenRefresh(currentGeneration);
         } else if (nextStatus === 'CHANNEL_ERROR' || nextStatus === 'TIMED_OUT' || nextStatus === 'CLOSED') {
           scheduleReconnect();
         }

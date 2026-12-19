@@ -9,7 +9,7 @@ test('Observatory Broadcast migration authorizes only private authenticated Pi s
   assert.match(sql, /private\.community_is_pi_identity\(\)/);
   assert.match(sql, /on realtime\.messages for select to authenticated/i);
   assert.match(sql, /extension = 'broadcast'/i);
-  assert.match(sql, /topic = 'observatory:aggregate:mainnet'/i);
+  assert.match(sql, /\(select realtime\.topic\(\)\) = 'observatory:aggregate:mainnet'/i);
   assert.match(sql, /'observatory:aggregate:mainnet',[\s\S]*?true\s*\)/i);
   assert.doesNotMatch(sql, /on realtime\.messages for insert/i);
   assert.doesNotMatch(sql, /alter publication|add table .*supabase_realtime/i);
@@ -39,6 +39,8 @@ test('Realtime consumers retain polling fallback and the stream is disabled unle
   assert.match(client, /config: \{ private: true \}/);
   assert.match(client, /scheduleReconnect/);
   assert.match(client, /visibilitychange/);
+  assert.match(client, /realtime\.setAuth\(\)/);
+  assert.match(client, /275_000/);
   assert.match(globalPage, /GLOBAL_SENSE_POLL_INTERVAL_MS/);
   assert.match(piPage, /setInterval\(\(\) => \{ void refresh\(\); \}, 60000\)/);
   assert.match(neural, /setInterval\(\(\) => void refreshPiHeartbeat\(\), 60_000\)/);

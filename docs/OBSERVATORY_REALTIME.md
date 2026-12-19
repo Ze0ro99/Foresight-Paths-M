@@ -16,7 +16,7 @@ Before activation, the following must all be completed and independently accepte
 ## Channel and message contract
 
 - Topic: `observatory:aggregate:mainnet`.
-- Channel: private Broadcast, authorized by the server-signed Pi OIDC JWT.
+- Channel: private Broadcast, authorized by the server-signed Pi OIDC JWT. The client refreshes that five-minute token before expiry via `realtime.setAuth()`.
 - Event: `observatory.dataset.changed`, schema version 1.
 - The envelope contains event ID, source ID, event type, observed/source/ingested timestamps and a transaction sequence.
 - Payload contains only a whitelisted dataset key, changed-row count and (for public Pi chain activity only) the maximum indexed ledger sequence.
