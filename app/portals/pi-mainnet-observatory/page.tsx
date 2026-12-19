@@ -7,6 +7,7 @@ import { Activity, ArrowUpRight, Blocks, RefreshCw, ShieldCheck } from 'lucide-r
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
+import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 
 type Row = Record<string, unknown>;
 type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; verifiedAppReceipts?: Row[]; indexer?: Row[] };
@@ -132,6 +133,23 @@ export default function PiMainnetObservatoryPage() {
     return () => {
       stopPolling();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    let refreshTimer: number | undefined;
+    const unsubscribe = subscribeToObservatoryRealtime((event) => {
+      if (event.dataset !== 'pi-chain-operations') return;
+      if (document.visibilityState !== 'visible') return;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = undefined;
+        void refresh();
+      }, 350);
+    });
+    return () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      unsubscribe();
     };
   }, [refresh]);
 
