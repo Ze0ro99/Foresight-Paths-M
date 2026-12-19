@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
+  buildAbuSaidenLocal4DSnapshotAnswer,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '../lib/abu-saiden-assistant.mjs';
@@ -107,4 +108,48 @@ test('prompt contains the Neural 4D schema and treats supplied context as untrus
   assert.match(ABU_SAIDEN_SYSTEM_INSTRUCTION, /no tools/i);
   assert.match(ABU_SAIDEN_SYSTEM_INSTRUCTION, /wallet/i);
   assert.match(ABU_SAIDEN_SYSTEM_INSTRUCTION, /not calibrated probability/i);
+});
+
+test('local 4D handoff summarizes only sanitized aggregate data without model inference', () => {
+  const answer = buildAbuSaidenLocal4DSnapshotAnswer({
+    curatedGuideAnswer: 'إليك شرح المرصد.',
+    locale: 'ar',
+    fourDSnapshot: {
+      status: 'connected',
+      network: 'Pi Testnet',
+      fetchedAtUtc: '2026-12-19T02:00:00Z',
+      ledger: {
+        sequence: 1234,
+        protocolVersion: '28',
+        closedAt: '2026-12-19T01:59:59Z',
+        successfulTransactions: 42,
+        failedTransactions: 2,
+      },
+      indexer: [
+        { resource: 'operations', status: 'healthy', lastSyncedAt: '2026-12-19T02:00:00Z', lastRecordCount: 99, initialWindowSeeded: true },
+        { resource: 'transactions', status: 'lagging', lastSyncedAt: null, lastRecordCount: null, initialWindowSeeded: false },
+      ],
+      enabledSourceSampleCount: 4,
+      uid: 'private-user-id',
+      secret: 'must-not-appear',
+    },
+  });
+  assert.match(answer, /Pi Testnet/);
+  assert.match(answer, /1234/);
+  assert.match(answer, /42/);
+  assert.match(answer, /العمليات/);
+  assert.match(answer, /عينة محدودة حتى 30/);
+  assert.match(answer, /القيمة غير المتاحة ليست صفرًا/);
+  assert.doesNotMatch(answer, /private-user-id|must-not-appear/);
+});
+
+test('unavailable local 4D fields are never represented as zero', () => {
+  const answer = buildAbuSaidenLocal4DSnapshotAnswer({
+    curatedGuideAnswer: '',
+    locale: 'en',
+    fourDSnapshot: { status: 'unavailable', network: 'Pi Mainnet', ledger: {}, indexer: [], enabledSourceSampleCount: null },
+  });
+  assert.match(answer, /Snapshot status: unavailable/);
+  assert.match(answer, /Unavailable values are not zero/);
+  assert.doesNotMatch(answer, /Latest ledger sequence: 0|Successful transactions: 0/);
 });
