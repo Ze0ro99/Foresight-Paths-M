@@ -78,6 +78,26 @@ test('Coinbase normalizer calculates percentage movement without exposing quote 
   assert.equal(normalizeCoinbaseMarketStats({open:'NaN',last:'110'}, 'BTC'), null);
 });
 
+
+test('Coinbase normalizer calculates percentage movement without exposing quote prices or volumes', () => {
+  const result = normalizeCoinbaseMarketStats(
+    { open: '100', last: '110', high: '125', low: '95', volume: '1234' },
+    'BTC',
+    '2026-12-19T13:00:00.000Z',
+  );
+  assert.deepEqual(result, {
+    symbol: 'BTC',
+    changePercent: 10,
+    observedAtUtc: '2026-12-19T13:00:00.000Z',
+  });
+  for (const field of ['open','last','high','low','volume']) {
+    assert.equal(field in result, false);
+  }
+  assert.equal(normalizeCoinbaseMarketStats({open:'100',last:'110'}, 'PI'), null);
+  assert.equal(normalizeCoinbaseMarketStats({open:'0',last:'110'}, 'BTC'), null);
+  assert.equal(normalizeCoinbaseMarketStats({open:'NaN',last:'110'}, 'BTC'), null);
+});
+
 test('Kraken normalizer fails closed for provider errors, malformed tickers, and zero open values', () => {
   assert.deepEqual(normalizeKrakenMarketTickers(null),[]);
   assert.deepEqual(normalizeKrakenMarketTickers({error:['EGeneral:Temporary lockout'],result:{}}),[]);
