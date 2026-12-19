@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, RefreshCw, ShieldCheck } from 'lucide-react';
@@ -23,7 +23,7 @@ type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?
 const TEXT = {
   en: {
     title: 'Pi Mainnet Chain Observatory', subtitle: 'Public ledger ingestion and source-attributed transaction-flow analytics.',
-    refresh: 'Refresh network data', loading: 'Loading Mainnet activity…', unavailable: 'Indexed chain data is currently unavailable.',
+    refresh: 'Refresh network data', loading: 'Loading Mainnet activity…', unavailable: 'Indexed chain data is currently unavailable.', refreshDelayed: 'The latest refresh failed; showing the last successful snapshot.',
     connected: 'Indexer connected', awaiting: 'Waiting for the first indexer cycle', partial: 'Partially available',
     latest: 'Latest indexed ledger', protocol: 'Protocol', tx: 'Transactions · 24h', ops: 'Operations · 24h',
     volume: 'Native payment volume · 24h', last: 'Latest indexed activity', windows: 'Activity windows',
@@ -40,7 +40,7 @@ const TEXT = {
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات العامة مع إظهار مصدر البيانات وتوقيتها.',
-    refresh: 'تحديث بيانات الشبكة', loading: 'جارٍ تحميل حركة Mainnet…', unavailable: 'بيانات السلسلة المفهرسة غير متاحة حالياً.',
+    refresh: 'تحديث بيانات الشبكة', loading: 'جارٍ تحميل حركة Mainnet…', unavailable: 'بيانات السلسلة المفهرسة غير متاحة حالياً.', refreshDelayed: 'تعذر تحديث البيانات الآن؛ ما زالت آخر لقطة ناجحة معروضة.',
     connected: 'الفهرس متصل', awaiting: 'بانتظار دورة الفهرسة الأولى', partial: 'البيانات متاحة جزئياً',
     latest: 'آخر دفتر مفهرس', protocol: 'البروتوكول', tx: 'المعاملات · 24 ساعة', ops: 'العمليات · 24 ساعة',
     volume: 'حجم المدفوعات الأصلية · 24 ساعة', last: 'أحدث حركة مفهرسة', windows: 'نوافذ النشاط',
@@ -91,21 +91,47 @@ export default function PiMainnetObservatoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState('');
+  const inFlightRef = useRef(false);
+  const hasPayloadRef = useRef(false);
   const refresh = useCallback(async () => {
-    setLoading(true); setError(null);
+    if (document.visibilityState !== 'visible' || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setLoading(true);
     try {
       const response = await fetch('/api/pi/mainnet-activity', { cache: 'no-store' });
       const value = await response.json() as Payload;
       if (!response.ok && !value.data) throw new Error('indexer_unavailable');
       setPayload(value);
-    } catch { setError(c.unavailable); } finally { setLoading(false); }
-  }, [c.unavailable]);
+      hasPayloadRef.current = Boolean(value.data);
+      setError(null);
+    } catch {
+      setError(hasPayloadRef.current ? c.refreshDelayed : c.unavailable);
+    } finally {
+      inFlightRef.current = false;
+      setLoading(false);
+    }
+  }, [c.refreshDelayed, c.unavailable]);
   useEffect(() => {
-    const kickoff = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { void refresh(); }, 60000);
-    return () => {
-      window.clearTimeout(kickoff);
+    let timer: number | null = null;
+    const stopPolling = () => {
+      if (timer === null) return;
       window.clearInterval(timer);
+      timer = null;
+    };
+    const startPolling = () => {
+      if (document.visibilityState !== 'visible' || timer !== null) return;
+      void refresh();
+      timer = window.setInterval(() => { void refresh(); }, 60000);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') startPolling();
+      else stopPolling();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    startPolling();
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [refresh]);
 
