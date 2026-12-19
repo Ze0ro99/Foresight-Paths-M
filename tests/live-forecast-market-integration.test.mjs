@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const workspace = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 const marketRoute = readFileSync(new URL('../app/api/market-indicators/route.ts', import.meta.url), 'utf8');
+const marketHelper = readFileSync(new URL('../lib/market-indicators.mjs', import.meta.url), 'utf8');
 const marketPanel = readFileSync(new URL('../components/MarketIndicatorsPanel.tsx', import.meta.url), 'utf8');
 const mapCanvas = readFileSync(new URL('../components/FullScreenMapCanvas.tsx', import.meta.url), 'utf8');
 const i18n = readFileSync(new URL('../lib/i18n.ts', import.meta.url), 'utf8');
@@ -20,8 +21,10 @@ test('global scenario pipeline consumes live source observations, not demo seeds
 
 test('live market indicators are displayed separately from Pi and PFO economics', () => {
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} \/>/);
-  assert.match(marketRoute, /data-api\.binance\.vision/);
-  assert.match(marketRoute, /revalidate: 300/);
+  assert.match(marketRoute, /fetchMarketTickersWithFallback/);
+  assert.match(marketHelper, /https:\/\/data-api\.binance\.vision/);
+  assert.match(marketHelper, /https:\/\/api\.binance\.com/);
+  assert.match(marketHelper, /revalidate: 300/);
   assert.match(marketPanel, /PI\/PFO prices/i);
   assert.match(marketPanel, /24-hour spot-market movement|تغيرات سوق التداول الفوري/);
 });
