@@ -53,6 +53,23 @@ test('all public portals, including service status, are reachable from gateway n
   assert.match(files.workspace, /role="dialog"/);
 });
 
+test('market analytics and pricing copy is registered in the portal registry, not service-status translations', () => {
+  const portalCopy = files.chrome.slice(
+    files.chrome.indexOf('export const PORTAL_PAGE_COPY'),
+    files.chrome.indexOf('export const SERVICE_STATUS_COPY'),
+  );
+  const statusCopy = files.chrome.slice(
+    files.chrome.indexOf('export const SERVICE_STATUS_COPY'),
+    files.chrome.indexOf('export const PI_PROTOCOL_COPY'),
+  );
+
+  for (const portal of ['market-analytics', 'pricing']) {
+    assert.ok(portalCopy.includes("'" + portal + "'"), 'Missing portal page-copy registration: ' + portal);
+    assert.ok(files.route.includes("case '" + portal + "'"), 'Missing portal renderer: ' + portal);
+  }
+  assert.doesNotMatch(statusCopy, /'market-analytics'|'pricing'/);
+});
+
 test('section-aware navigation schedules its initial measurement and highlights anchor sections', () => {
   assert.match(files.nav, /window\.requestAnimationFrame\(updateActiveSection\)/);
   assert.match(files.nav, /window\.addEventListener\('scroll'/);
