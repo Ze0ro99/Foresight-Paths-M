@@ -17,7 +17,7 @@ test('Obsidian AI Brain is the only user-facing assistant brand', async () => {
     assert.doesNotMatch(content, /Abu Saiden|أبو سايدن|أبا سايدن/i);
   }
   assert.match(canonicalDoc, /^# Obsidian AI Brain/m);
-  assert.match(canonicalDoc, /legacy compatibility identifiers/i);
+  assert.match(canonicalDoc, /legacy implementation compatibility/i);
 });
 
 test('the existing assistant endpoint remains available as a compatibility route', async () => {
