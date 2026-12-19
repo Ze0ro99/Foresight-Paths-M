@@ -1,3 +1,24 @@
+## [2.0.47] — 2026-12-19
+
+### Product identity
+- Standardize the public assistant identity as **Obsidian AI Brain** across the guide, Neural 4D handoff entry, documentation and test contracts.
+- Preserve the historic `/api/abu-saiden` route, `ABU_SAIDEN_*` environment names and Durable Object binding/class names as internal compatibility identifiers. No namespace recreation or quota-state migration is part of this release.
+
+### Mainnet security source hardening
+- Add an exact HTTPS Mainnet Supabase-origin validator to the source for `news-refresh`, `hazard-refresh`, `cisa-kev-refresh`, `pi-mainnet-indexer` and `hermes-runtime`; reject cross-project hosts, credentials, custom ports, path/query/fragment overrides.
+- Add a least-privilege ACL migration and regression tests for six public read models, retaining client SELECT while revoking client DML. Add explicit dependency-order coverage for the prior Community moderation helper definitions.
+- Gate internal shared-limiter provisioning so unrelated UI, documentation and security-source changes do not re-provision its Durable Object Worker.
+
+### Rollout boundaries — important
+- The ACL migration is present in the repository but **has not been applied to Supabase Mainnet**. Its Community helper dependencies and the pending Community/Voice rollout must be reviewed and accepted before a separately approved migration run.
+- The five Supabase Edge Functions have **not been redeployed by these source changes**; their live Mainnet versions remain the previously deployed versions until a separately validated function deployment.
+- Workers AI, Gemini, the shared-limiter readiness flag and all Pi payment/entitlement gates remain disabled. This version does not activate model inference, payments, wallet actions, payouts, A2U or settlement.
+- The authenticated local Neural 4D snapshot handoff is tracked in a separate **draft PR #365** and is not included in this release.
+
+### Validation
+- Mainnet exact-head CI and Cloudflare Preview passed for the merged branding, Supabase-origin source guard and ACL migration/test changes.
+- Cloudflare Primary/Backup production smoke passed for the preceding application release. This changelog does not claim that the new Edge Function source guards or ACL migration have been deployed to the live database/runtime.
+
 ## [2.0.46] — 2026-12-19
 
 ### Added
