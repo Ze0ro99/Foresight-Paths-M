@@ -45,6 +45,9 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
   assert.match(gate, /for attempt in \{1\.\.120\}/);
   assert.match(gate, /echo "sha=\$\{TARGET_SHA\}"/);
+  const shaOutput = gate.indexOf('echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"');
+  const readyOutput = gate.indexOf('echo "ready=true" >> "${GITHUB_OUTPUT}"');
+  assert.ok(shaOutput >= 0 && readyOutput > shaOutput, "backup readiness must be emitted after exact-SHA CI succeeds");
   assert.match(backup, /GATE_SHA: \$\{\{ steps\.upstream\.outputs\.sha \}\}/);
   assert.match(backup, /if: steps\.upstream\.outputs\.ready == 'true'/);
   assert.match(backup, /if: steps\.credentials\.outputs\.ready == 'true'/);
