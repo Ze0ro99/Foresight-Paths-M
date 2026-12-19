@@ -24,6 +24,7 @@ mcp_servers:
         - get_scenario_forecasts
         - get_read_only_agent_templates
         - get_agent_catalog_drafts
+        - get_pi_mainnet_fee_quote
 ```
 
 ## Exposed read-only tools
@@ -34,6 +35,7 @@ mcp_servers:
 - `get_risk_assessments` — public assessment summaries and confidence labels
 - `get_scenario_forecasts` — published scenario snapshots with horizon, impact, and evidence labels
 - `get_source_status` — enabled source registry and refresh status
+- `get_pi_mainnet_fee_quote` — read-only Pi Mainnet fee estimate; accepts a decimal Pi amount as a string and never creates a payment
 - `get_read_only_agent_templates` — approved Mainnet read-only agent templates
 - `get_agent_catalog_drafts` — browse the public 30,000-item blueprint catalogue, filtered by family, paginated with a zero-based `offset`, and limited to 30 records per call
 
@@ -44,6 +46,10 @@ The endpoint reads only through the Supabase publishable key and public RLS-prot
 The 4D snapshot reads only aggregate public Pi views; it does not expose transaction account identifiers, Hermes devices, receipts, attestations, or user ownership. The signed-in Observatory may separately show a Pioneer’s own Hermes liveness through an owner-scoped, server-authenticated route.
 
 It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
+
+## Current operational verification (2026-12-19)
+
+The production endpoint completed a real Streamable HTTP POST JSON-RPC initialize and tools/list handshake. It returned nine tools, all annotated read-only and non-destructive. A call to `get_source_status` returned a temporary public-data-service error; `get_4d_observatory_snapshot` returned a valid but partial snapshot with the ledger, indexer and source registry temporarily unavailable. Therefore transport and tool discovery are verified, while live data availability is degraded. GET requests return 405 by design; use Streamable HTTP POST for MCP verification. See the recovery record in Notion and the current Mainnet health endpoints before treating the connector as fully operational.
 
 ## Operational boundary
 
