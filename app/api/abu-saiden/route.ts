@@ -7,6 +7,7 @@ import { reserveAbuSaidenAiBudget } from '@/lib/abu-saiden-ai-budget.mjs';
 import {
   ABU_SAIDEN_SYSTEM_INSTRUCTION,
   buildAbuSaidenPrompt,
+  buildAbuSaidenLocal4DSnapshotAnswer,
   normalizeAbuSaidenQuestion,
   sanitizeAbuSaiden4DSnapshot,
 } from '@/lib/abu-saiden-assistant.mjs';
@@ -209,6 +210,64 @@ export async function POST(request: NextRequest) {
   const geminiReady = geminiFreeTierConfirmed && apiKey.length > 0;
   const providerReady = workersAiReady || geminiReady;
   if (!enabled || !sharedLimiterReady || !providerReady) {
+    // Neural 4D can still provide an authenticated, read-only operational snapshot
+    // in local-guide mode. This never calls a model and is not available to
+    // anonymous, cross-origin, or unverified browser requests.
+    let localAnswer = local.answer;
+    let fourDSnapshotStatus = 'not_loaded';
+    let localNetwork: 'Pi Mainnet' | 'Pi Testnet' | null = null;
+    if (
+      parsed.value.include4DSnapshot === true
+      && cloudflareContextAvailable
+      && request.headers.get('origin') === request.nextUrl.origin
+    ) {
+      if (!sharedLimiterReady) {
+        // Do not call Pi Platform or Supabase until the shared abuse-control
+        // readiness gate has been accepted for this Worker.
+        fourDSnapshotStatus = 'not_loaded';
+      } else {
+        const activeNetwork = resolveAbuSaidenNetwork(cloudflareEnv);
+        const localNamespace = activeNetwork
+          ? resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork)
+          : null;
+        if (!activeNetwork || !localNamespace) {
+          fourDSnapshotStatus = 'unavailable';
+        } else {
+          fourDSnapshotStatus = 'unavailable';
+          const localSessionSecret = getRuntimeSetting(cloudflareEnv, 'PI_APP_SESSION_SECRET', cloudflareContextAvailable).trim();
+          const localCookie = request.cookies.get(PI_APP_SESSION_COOKIE)?.value;
+          if (localSessionSecret.length >= 32 && localCookie) {
+            try {
+              const localSession = openPiAppStudioSession(localCookie, localSessionSecret);
+              if (localSession) {
+                const localIdentity = await exchangePiAccessToken(localSession.sessionToken);
+                if (localIdentity.user.uid === localSession.uid) {
+                  const localQuota = await consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid);
+                  if (localQuota.allowed) {
+                    const snapshot = await loadFourDSnapshot(activeNetwork, cloudflareEnv);
+                    localAnswer = buildAbuSaidenLocal4DSnapshotAnswer({
+                      curatedGuideAnswer: local.answer,
+                      fourDSnapshot: snapshot,
+                      locale: local.locale,
+                    });
+                    fourDSnapshotStatus = snapshot.status;
+                    localNetwork = activeNetwork;
+                  } else {
+                    // Missing bindings/RPC and exhausted quotas fail closed
+                    // before any Supabase telemetry request is made.
+                    fourDSnapshotStatus = localQuota.reason === 'rate_limited' ? 'rate_limited' : 'unavailable';
+                  }
+                }
+              }
+            } catch {
+              // Keep deterministic guide output when identity or read-only telemetry
+              // is unavailable; do not replace missing values with guesses.
+              fourDSnapshotStatus = 'unavailable';
+            }
+          }
+        }
+      }
+    }
     return reply({
       mode: 'local_fallback',
       reason: !enabled ? 'assistant_disabled'
@@ -216,10 +275,11 @@ export async function POST(request: NextRequest) {
           : workersAiEnabled && !workersAi ? 'workers_ai_binding_unavailable'
             : !workersAiReady && !geminiFreeTierConfirmed ? 'free_tier_not_confirmed'
               : 'provider_unavailable',
-      answer: local.answer,
+      answer: localAnswer,
       locale: local.locale,
       provider: null,
-      fourDSnapshotStatus: 'not_loaded',
+      network: localNetwork,
+      fourDSnapshotStatus,
     });
   }
 

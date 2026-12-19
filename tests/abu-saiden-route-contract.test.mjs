@@ -88,3 +88,35 @@ test('Workers AI uses no function tools, is bounded, and preserves the local fai
   assert.match(route, /mode: 'local_fallback'/);
   assert.match(route, /ABU_SAIDEN_AI_ENABLED/);
 });
+
+test('local 4D handoff requires an explicit request, same-origin, and a verified Pi cookie session', async () => {
+  const route = await read('../app/api/abu-saiden/route.ts');
+  const localGate = route.indexOf('if (!enabled || !sharedLimiterReady || !providerReady)');
+  const localSnapshot = route.indexOf('parsed.value.include4DSnapshot === true', localGate);
+  const origin = route.indexOf("request.headers.get('origin') === request.nextUrl.origin", localSnapshot);
+  const readyGate = route.indexOf('if (!sharedLimiterReady)', origin);
+  const activeNetwork = route.indexOf('const activeNetwork = resolveAbuSaidenNetwork(cloudflareEnv)', readyGate);
+  const namespace = route.indexOf('resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork)', activeNetwork);
+  const open = route.indexOf('openPiAppStudioSession(localCookie, localSessionSecret)', namespace);
+  const verify = route.indexOf('exchangePiAccessToken(localSession.sessionToken)', open);
+  const uidMatch = route.indexOf('localIdentity.user.uid === localSession.uid', verify);
+  const quota = route.indexOf('consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid)', uidMatch);
+  const quotaAllowed = route.indexOf('if (localQuota.allowed)', quota);
+  const readSnapshot = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', quotaAllowed);
+  const compose = route.indexOf('buildAbuSaidenLocal4DSnapshotAnswer', readSnapshot);
+  assert.ok(localGate >= 0);
+  assert.ok(localSnapshot > localGate);
+  assert.ok(origin > localSnapshot);
+  assert.ok(readyGate > origin);
+  assert.ok(activeNetwork > readyGate);
+  assert.ok(namespace > activeNetwork);
+  assert.ok(open > namespace);
+  assert.ok(verify > open);
+  assert.ok(uidMatch > verify);
+  assert.ok(quota > uidMatch);
+  assert.ok(quotaAllowed > quota);
+  assert.ok(readSnapshot > quotaAllowed);
+  assert.ok(compose > readSnapshot);
+  assert.match(route, /fourDSnapshotStatus,/);
+  assert.match(route, /provider: null/);
+});
