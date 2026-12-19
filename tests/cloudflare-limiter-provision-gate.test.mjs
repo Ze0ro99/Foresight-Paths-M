@@ -7,7 +7,7 @@ const workflow = await readFile(new URL('../.github/workflows/cloudflare-abu-sai
 test('shared limiter deployment runs only when its code or build inputs changed', () => {
   assert.ok(workflow.includes('git fetch --no-tags --depth=2'));
   assert.ok(workflow.includes('git diff --name-only'));
-  assert.ok(workflow.includes('case "$changed_file" in'));
+  assert.ok(workflow.includes('case "${changed_file}" in'));
   for (const path of [
     'workers/abu-saiden-limiter.ts',
     'lib/abu-saiden-rate-limit-core.mjs',
