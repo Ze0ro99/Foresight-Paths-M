@@ -45,3 +45,20 @@ test('Realtime consumers retain polling fallback and the stream is disabled unle
   assert.match(piPage, /setInterval\(\(\) => \{ void refresh\(\); \}, 60000\)/);
   assert.match(neural, /setInterval\(\(\) => void refreshPiHeartbeat\(\), 60_000\)/);
 });
+
+test('Global Sense Broadcast refresh reads only the persisted hazard snapshot and never re-runs source ingestion', async () => {
+  const [snapshotRoute, workspace] = await Promise.all([
+    read('../app/api/global-sense/snapshot/route.ts'),
+    read('../components/ResearchWorkspace.tsx'),
+  ]);
+  assert.match(snapshotRoute, /fetchCachedHazards\(/);
+  assert.match(snapshotRoute, /getSupabaseServerHeaders\(/);
+  assert.match(snapshotRoute, /zbnhrfndkonltgvwsiev\.supabase\.co/);
+  assert.match(snapshotRoute, /read_only_persisted_observations/);
+  assert.doesNotMatch(snapshotRoute, /fetchBoundedJson|persistHazards|claim_source_refresh|ingest_hazard_batch|USGS_URL|GDACS_APP_FEED_URL/);
+  const broadcastEffect = workspace.slice(workspace.indexOf('subscribeToObservatoryRealtime'), workspace.indexOf('useEffect(() => {', workspace.indexOf('subscribeToObservatoryRealtime')) + 1);
+  assert.match(broadcastEffect, /event\.dataset !== 'hazards'/);
+  assert.match(broadcastEffect, /refreshCachedHazards\(\)/);
+  assert.doesNotMatch(broadcastEffect, /handleSenseNow\(\)/);
+  assert.match(workspace, /GLOBAL_SENSE_POLL_INTERVAL_MS/);
+});

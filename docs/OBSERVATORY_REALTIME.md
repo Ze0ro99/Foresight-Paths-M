@@ -27,7 +27,7 @@ Before activation, the following must all be completed and independently accepte
 
 The shared subscription manager creates one private channel for all mounted views. It validates the event schema, deduplicates event IDs, rejects stale or out-of-order messages, uses bounded exponential reconnect with jitter, and pauses when the page is hidden. Subscribers re-fetch the existing read-only API endpoints; the Broadcast payload is never used as a data-row substitute.
 
-Global Sense refreshes only for news/hazard invalidations. The Pi Mainnet Observatory and Neural 4D heartbeat refresh only for public indexed Pi-chain invalidations. Agent Activity remains a timeline of persisted workbench runs; it is not represented as an autonomous live stream.
+Global Sense hazard invalidations call a dedicated `/api/global-sense/snapshot` read-only endpoint that reads the previously persisted hazard cache only. The event handler does not call the full upstream refresh/ingestion route; USGS/EMSC/GDACS/EONET refresh and persistence remain in the existing bounded 90-second/manual ingestion path. The Pi Mainnet Observatory and Neural 4D heartbeat refresh only for public indexed Pi-chain invalidations. Agent Activity remains a timeline of persisted workbench runs; it is not represented as an autonomous live stream.
 
 ## Migration safety
 

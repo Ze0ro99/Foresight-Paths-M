@@ -117,6 +117,45 @@ export default function ResearchWorkspace() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSubscriptionOpen]);
 
+  const refreshCachedHazards = useCallback(async () => {
+    try {
+      const response = await fetch('/api/global-sense/snapshot', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        fetchedAtUtc: string;
+        coverageNote?: string;
+        sourceStatus?: Record<string, string>;
+        signals: GlobalSensedSignal[];
+      };
+      if (!Array.isArray(data.signals)) return;
+
+      setGlobalSignals((current) => {
+        const merged = new Map(current.map((signal) => [signal.id, signal]));
+        for (const incoming of data.signals) {
+          const existing = merged.get(incoming.id);
+          const incomingAt = Date.parse(incoming.observedAtIso ?? incoming.publishedAtIso);
+          const existingAt = existing
+            ? Date.parse(existing.observedAtIso ?? existing.publishedAtIso)
+            : Number.NEGATIVE_INFINITY;
+          if (!existing || !Number.isFinite(existingAt) || (Number.isFinite(incomingAt) && incomingAt >= existingAt)) {
+            merged.set(incoming.id, incoming);
+          }
+        }
+        return Array.from(merged.values());
+      });
+      setLastSenseUtc(data.fetchedAtUtc);
+      setSenseCoverageNote(data.coverageNote ?? null);
+      if (data.sourceStatus) {
+        setSenseSourceStatus((current) => ({ ...(current ?? {}), ...data.sourceStatus }));
+      }
+    } catch {
+      // A Broadcast event is only an invalidation hint; keep the current snapshot on failure.
+    }
+  }, []);
   const handleSenseNow = useCallback(async () => {
     setIsSensingNow(true);
     try {
@@ -151,19 +190,19 @@ export default function ResearchWorkspace() {
   useEffect(() => {
     let refreshTimer: number | undefined;
     const unsubscribe = subscribeToObservatoryRealtime((event) => {
-      if (event.dataset !== 'news' && event.dataset !== 'hazards') return;
+      if (event.dataset !== 'hazards') return;
       if (document.visibilityState !== 'visible') return;
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
         refreshTimer = undefined;
-        void handleSenseNow();
+        void refreshCachedHazards();
       }, 350);
     });
     return () => {
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
       unsubscribe();
     };
-  }, [handleSenseNow]);
+  }, [refreshCachedHazards]);
 
   useEffect(() => {
     let cancelled = false;
