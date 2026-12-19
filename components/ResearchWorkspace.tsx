@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, X } from 'lucide-react';
@@ -53,6 +53,7 @@ import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
+import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 import MarketIndicatorsPanel from './MarketIndicatorsPanel';
 import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
 
@@ -116,7 +117,7 @@ export default function ResearchWorkspace() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSubscriptionOpen]);
 
-  const handleSenseNow = async () => {
+  const handleSenseNow = useCallback(async () => {
     setIsSensingNow(true);
     try {
       const res = await fetch('/api/global-sense', {
@@ -145,7 +146,24 @@ export default function ResearchWorkspace() {
     } finally {
       setIsSensingNow(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let refreshTimer: number | undefined;
+    const unsubscribe = subscribeToObservatoryRealtime((event) => {
+      if (event.dataset !== 'news' && event.dataset !== 'hazards') return;
+      if (document.visibilityState !== 'visible') return;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = undefined;
+        void handleSenseNow();
+      }, 350);
+    });
+    return () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      unsubscribe();
+    };
+  }, [handleSenseNow]);
 
   useEffect(() => {
     let cancelled = false;
