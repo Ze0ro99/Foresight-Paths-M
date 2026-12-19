@@ -25,7 +25,7 @@ test('Mainnet recovery migration never mutates protected Pi financial data', () 
     'pi_financial_transactions',
   ]) {
     const writeTargets = new RegExp(
-      String.raw`(?:delete\\s+from|truncate\\s+(?:table\\s+)?|drop\\s+table|alter\\s+table|update|insert\\s+into)\\s+(?:public\\.|private\\.)?${protectedName}`,
+      '(?:delete\\s+from|truncate\\s+(?:table\\s+)?|drop\\s+table|alter\\s+table|update|insert\\s+into)\\s+(?:public\\.|private\\.)?' + protectedName,
       'i',
     );
     assert.doesNotMatch(migration, writeTargets, `unexpected write to ${protectedName}`);
