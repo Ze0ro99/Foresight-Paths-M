@@ -70,14 +70,30 @@ jobs:
             deploy_needed=false
             while IFS= read -r changed_file; do
               case "${changed_file}" in
-                workers/abu-saiden-limiter.ts|lib/abu-saiden-rate-limit-core.mjs|wrangler.abu-saiden-limiter.jsonc|package.json|package-lock.json)
+                workers/abu-saiden-limiter.ts|lib/abu-saiden-rate-limit-core.mjs|wrangler.abu-saiden-limiter.jsonc)
                   deploy_needed=true
                   break
+                  ;;
+                package.json)
+                  package_before="$(git show "${parent_sha}:package.json" | jq -S 'del(.version)')"
+                  package_after="$(git show "${SOURCE_SHA}:package.json" | jq -S 'del(.version)')"
+                  if [[ "${package_before}" != "${package_after}" ]]; then
+                    deploy_needed=true
+                    break
+                  fi
+                  ;;
+                package-lock.json)
+                  lock_before="$(git show "${parent_sha}:package-lock.json" | jq -S 'del(.version, .packages[\"\"].version)')"
+                  lock_after="$(git show "${SOURCE_SHA}:package-lock.json" | jq -S 'del(.version, .packages[\"\"].version)')"
+                  if [[ "${lock_before}" != "${lock_after}" ]]; then
+                    deploy_needed=true
+                    break
+                  fi
                   ;;
               esac
             done <<< "${changed_files}"
             if [[ "${deploy_needed}" != "true" ]]; then
-              echo "::notice::Skipping limiter provisioning because no limiter source or build input changed."
+              echo "::notice::Skipping limiter provisioning because no limiter code, Wrangler config or dependency change was detected."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
             fi
