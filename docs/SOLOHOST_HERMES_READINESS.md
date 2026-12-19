@@ -1,6 +1,6 @@
 # SoloHost + Hermes Integration Readiness
 
-Status: **Hermes SoloHost package updated with a read-only Foresight MCP connector; hosted MCP deployment and local runtime validation remain pending**. Hermes connects outbound to the hosted public-data endpoint; the hosted app does not connect inbound to the local dashboard.
+Status (2026-12-19): **Foresight MCP production transport and nine-tool discovery are verified; live data calls are degraded while Mainnet PostgreSQL is unavailable. Local Hermes container health and SoloHost validation are operator-reported, but dashboard authentication and local model inference still require acceptance testing.** Hermes connects outbound to the hosted public-data endpoint; the hosted app does not connect inbound to the local dashboard.
 
 ## Current verified boundary
 
@@ -13,6 +13,8 @@ Status: **Hermes SoloHost package updated with a read-only Foresight MCP connect
 - The package has a local Docker Model Runner mode, a native Gemini provider mode, and a custom HTTPS OpenAI-compatible provider mode.
 - The SoloHost form does not request Pi Mainnet API credentials, Pi wallet seeds, signing keys, or Supabase elevated keys.
 - The package connects to the hosted app only through `https://foresight-paths-mainnet.vercel.app/api/mcp`, a public read-only MCP endpoint. It has no direct Supabase connection and receives no elevated keys.
+- The live endpoint completed a real Streamable HTTP POST initialize and tools/list test on 2026-12-19. Nine tools were returned, each with readOnlyHint=true and destructiveHint=false. The source-status tool currently returns a temporary data-service error, and the 4D snapshot is partial while the Mainnet database/indexer is unavailable.
+- The Compose file declares Docker Model Runner through the Compose models integration (endpoint_var HERMES_DMR_URL and model_var HERMES_DMR_MODEL). These values are provided by Compose when the declared local model service is available; do not treat HERMES_DMR_URL as a missing plain-text form field.
 - The MCP allowlist includes `get_agent_catalog_drafts`, which reads only public `available_draft` metadata from the 30,000-item catalogue, returns at most 30 items per call, and accepts only the three fixed blueprint-family filters. It cannot save private drafts or execute anything.
 
 ## Hermes image and provider references
@@ -40,10 +42,13 @@ Static checks completed:
 - The image tag is pinned to a released version.
 - Only named volumes are used; no privileged mode, host networking, Docker socket, host bind mounts, or host devices are configured.
 
-Not completed:
-- The authoritative SoloHost hosted validator has not been run from this execution environment.
-- Docker is not installed in this environment, so the package has not been started locally.
-- Pi Desktop installation, dashboard login, model selection, persistence, restart, and uninstall have not yet been exercised.
+Local runtime acceptance still pending:
+- The operator's Docker agent reports that the official Pi SoloHost validator passed, Compose/settings were copied into the Pi Desktop app directory, the existing Hermes containers and UI are responsive, and no restart/redeploy, .env change, or persistent-volume change was made. This result is operator-reported; the remote repository audit cannot independently inspect the host Docker daemon.
+- The operator's Docker agent reports that Docker Model Runner and a local inference engine/model are not installed or available. No local inference has been verified.
+- The dashboard password variable is missing. The running installation has not been redeployed; the operator does not have an existing password. Generate and store a high-entropy password locally in a protected secret store before any controlled redeploy; never disclose it in logs or reports. The generated .dashboard-auth-secret is an HMAC/session secret, not the dashboard login password.
+- Verify dashboard authentication, local workspace persistence, and restart persistence only after a backup/preflight. Keep the dashboard bound to 127.0.0.1:19119 and preserve both named volumes.
+- Docker is not installed in the remote audit environment, so local container/image/volume state remains dependent on the operator agent's report.
+- Do not install or pull another model on the constrained 4 GB device until available RAM/storage and actual Docker Model Runner compatibility are checked.
 
 ## Target architecture
 
