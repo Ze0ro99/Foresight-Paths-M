@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { fetchMarketTickersWithFallback } from '@/lib/market-indicators.mjs';
+import {
+  fetchMarketTickersWithFallback,
+  MARKET_INDICATOR_SYMBOLS,
+} from '@/lib/market-indicators.mjs';
 
 export const runtime = 'nodejs';
 export const maxDuration = 10;
 
 export async function GET() {
   try {
-    const result = await fetchMarketTickersWithFallback({ timeoutMs: 2500 });
+    const result = await fetchMarketTickersWithFallback({ timeoutMs: 1800 });
     const { markets } = result;
 
     if (markets.length === 0 || !result.sourceHost || !result.provider) {
@@ -21,17 +24,24 @@ export async function GET() {
       markets[0].observedAtUtc,
     );
 
-    const sourceLabel = result.provider === 'kraken'
-      ? 'Kraken public 24-hour ticker'
-      : 'Binance Spot public 24-hour ticker';
+    const sourceLabels = {
+      binance: 'Binance Spot public 24-hour ticker',
+      kraken: 'Kraken public 24-hour ticker',
+      coinbase: 'Coinbase Exchange public 24-hour stats',
+    };
 
     return NextResponse.json(
       {
         status: 'connected',
-        source: sourceLabel + ' (' + result.sourceHost + ')',
+        source: (sourceLabels[result.provider] || 'Public 24-hour market data') + ' (' + result.sourceHost + ')',
         marketWindow: '24h',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
+        coverage: {
+          availableSymbols: markets.length,
+          requestedSymbols: MARKET_INDICATOR_SYMBOLS.length,
+          partial: markets.length !== MARKET_INDICATOR_SYMBOLS.length,
+        },
         markets,
         measurement: '24-hour percentage movement only',
         disclaimer: 'Directional indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
