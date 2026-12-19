@@ -230,17 +230,29 @@ export async function POST(request: NextRequest) {
             const localIdentity = await exchangePiAccessToken(localSession.sessionToken);
             if (localIdentity.user.uid === localSession.uid) {
               const activeNetwork = resolveAbuSaidenNetwork(cloudflareEnv);
-              if (activeNetwork) {
-                const snapshot = await loadFourDSnapshot(activeNetwork, cloudflareEnv);
-                localAnswer = buildAbuSaidenLocal4DSnapshotAnswer({
-                  curatedGuideAnswer: local.answer,
-                  fourDSnapshot: snapshot,
-                  locale: local.locale,
-                });
-                fourDSnapshotStatus = snapshot.status;
-                localNetwork = activeNetwork;
-              } else {
+              if (!sharedLimiterReady) {
+                // The deterministic guide remains available, but local 4D reads
+                // must never bypass the shared abuse-control readiness gate.
+                fourDSnapshotStatus = 'not_loaded';
+              } else if (!activeNetwork) {
                 fourDSnapshotStatus = 'unavailable';
+              } else {
+                const localNamespace = resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork);
+                const localQuota = await consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid);
+                if (localQuota.allowed) {
+                  const snapshot = await loadFourDSnapshot(activeNetwork, cloudflareEnv);
+                  localAnswer = buildAbuSaidenLocal4DSnapshotAnswer({
+                    curatedGuideAnswer: local.answer,
+                    fourDSnapshot: snapshot,
+                    locale: local.locale,
+                  });
+                  fourDSnapshotStatus = snapshot.status;
+                  localNetwork = activeNetwork;
+                } else {
+                  // Missing bindings, RPC failure, and exhausted quotas all fail closed
+                  // before any Supabase telemetry request is made.
+                  fourDSnapshotStatus = localQuota.reason === 'rate_limited' ? 'rate_limited' : 'unavailable';
+                }
               }
             }
           }
