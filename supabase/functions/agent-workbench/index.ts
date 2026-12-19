@@ -30,11 +30,31 @@ function getServiceKey() {
   )?.key ?? "";
 }
 
+const EXPECTED_MAINNET_SUPABASE_HOST = "zbnhrfndkonltgvwsiev.supabase.co";
+
 function getAdminClient() {
-  const url = Deno.env.get("SUPABASE_URL");
+  const rawUrl = Deno.env.get("SUPABASE_URL");
   const key = getServiceKey();
-  if (!url || !key) return null;
-  return createClient(url, key, {
+  if (!rawUrl || !key) return null;
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+  if (
+    url.protocol !== "https:"
+    || url.hostname.toLowerCase() !== EXPECTED_MAINNET_SUPABASE_HOST
+    || url.username
+    || url.password
+    || url.port
+    || url.pathname !== "/"
+    || url.search
+    || url.hash
+  ) return null;
+
+  return createClient(rawUrl.trim(), key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { "X-Client-Info": "foresight-agent-workbench/1.0" } },
   });

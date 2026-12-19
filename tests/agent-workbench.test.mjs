@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate } from "../supabase/functions/agent-workbench/workbench.mjs";
 
@@ -210,4 +211,22 @@ test("space agent reports source-attributed CNEOS coordinates without extraordin
   assert.ok(result.limits.some((item) => /لا تثبت أصلًا خارج الأرض/.test(item)));
   assert.equal(result.riskScore, null);
   assert.equal(result.forecast, null);
+});
+
+test("Mainnet agent workbench only creates its admin client for the fixed Mainnet Supabase host", async () => {
+  const source = await readFile(
+    new URL("../supabase/functions/agent-workbench/index.ts", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes('EXPECTED_MAINNET_SUPABASE_HOST = "zbnhrfndkonltgvwsiev.supabase.co"'));
+  const getAdmin = source.slice(source.indexOf("function getAdminClient()"), source.indexOf("async function verifyPiToken"));
+  assert.ok(getAdmin.includes('url.protocol !== "https:"'));
+  assert.ok(getAdmin.includes("url.hostname.toLowerCase() !== EXPECTED_MAINNET_SUPABASE_HOST"));
+  assert.ok(getAdmin.includes("url.username"));
+  assert.ok(getAdmin.includes("url.password"));
+  assert.ok(getAdmin.includes("url.port"));
+  assert.ok(getAdmin.includes('url.pathname !== "/"'));
+  assert.ok(getAdmin.includes("url.search"));
+  assert.ok(getAdmin.includes("url.hash"));
+  assert.ok(getAdmin.indexOf("EXPECTED_MAINNET_SUPABASE_HOST") < getAdmin.indexOf("createClient("));
 });
