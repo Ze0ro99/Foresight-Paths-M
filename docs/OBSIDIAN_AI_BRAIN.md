@@ -44,3 +44,11 @@ Do not rename or recreate the Durable Object namespace as a standalone configura
 ## Localization
 
 The current guide UI provides English, Arabic, French, Indonesian and Vietnamese labels. Arabic uses RTL for assistant messages. Additional languages and complete locale coverage are follow-up work and must not be claimed as complete until all UI, assistant guidance, error states and accessibility flows are translated and tested.
+
+## Neural 4D local snapshot handoff
+
+The `/guide?from=neural4d` entry point may request one sanitized, read-only aggregate snapshot using `include4DSnapshot: true`. The client clears this flag in `finally`, including after network errors.
+
+Before telemetry is read, the server requires same-origin traffic, a valid encrypted HttpOnly Pi session, successful Pi Platform identity revalidation, UID equality, an enabled shared limiter, the active network's isolated Durable Object namespace and an allowed shared quota reservation. If any gate fails, no Supabase telemetry query runs and the deterministic local guide still responds.
+
+The response is localized in Arabic, English, French, Indonesian and Vietnamese; source samples are capped at 30, missing values remain unavailable rather than zero, and the answer does not claim causal inference or a calibrated Rnext forecast. No token, UID, wallet, payment or secret data is returned. No model call, database write, wallet action or agent execution occurs.
