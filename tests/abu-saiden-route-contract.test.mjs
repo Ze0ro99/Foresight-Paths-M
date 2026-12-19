@@ -98,7 +98,11 @@ test('local 4D handoff requires an explicit request, same-origin, and a verified
   const open = route.indexOf('openPiAppStudioSession(localCookie, localSessionSecret)', origin);
   const verify = route.indexOf('exchangePiAccessToken(localSession.sessionToken)', open);
   const uidMatch = route.indexOf('localIdentity.user.uid === localSession.uid', verify);
-  const read = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', uidMatch);
+  const readyGate = route.indexOf('if (!sharedLimiterReady)', uidMatch);
+  const namespace = route.indexOf('resolveAbuSaidenLimiterNamespace(cloudflareEnv, activeNetwork)', readyGate);
+  const quota = route.indexOf('consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid)', namespace);
+  const quotaAllowed = route.indexOf('if (localQuota.allowed)', quota);
+  const read = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', quotaAllowed);
   const compose = route.indexOf('buildAbuSaidenLocal4DSnapshotAnswer', read);
   assert.ok(localGate >= 0);
   assert.ok(localSnapshot > localGate);
@@ -106,7 +110,11 @@ test('local 4D handoff requires an explicit request, same-origin, and a verified
   assert.ok(open > origin);
   assert.ok(verify > open);
   assert.ok(uidMatch > verify);
-  assert.ok(read > uidMatch);
+  assert.ok(readyGate > uidMatch);
+  assert.ok(namespace > readyGate);
+  assert.ok(quota > namespace);
+  assert.ok(quotaAllowed > quota);
+  assert.ok(read > quotaAllowed);
   assert.ok(compose > read);
   assert.match(route, /fourDSnapshotStatus,/);
   assert.match(route, /provider: null/);
