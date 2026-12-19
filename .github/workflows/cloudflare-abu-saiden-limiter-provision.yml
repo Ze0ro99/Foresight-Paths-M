@@ -68,7 +68,22 @@ jobs:
             parent_sha=$(git rev-parse "$SOURCE_SHA^1")
             changed_files=$(git diff --name-only "$parent_sha" "$SOURCE_SHA")
             printf '%s\n' "$changed_files"
-            if ! printf '%s\n' "$changed_files" | grep -Eq '^(workers/abu-saiden-limiter\.ts|lib/abu-saiden-rate-limit-core\.mjs|wrangler\.abu-saiden-limiter\.jsonc|package\.json|package-lock\.json)
+            deploy_needed=false
+            while IFS= read -r changed_file; do
+              case "$changed_file" in
+                workers/abu-saiden-limiter.ts|lib/abu-saiden-rate-limit-core.mjs|wrangler.abu-saiden-limiter.jsonc|package.json|package-lock.json)
+                  deploy_needed=true
+                  break
+                  ;;
+              esac
+            done <<< "$changed_files"
+            if [[ "$deploy_needed" != "true" ]]; then
+              echo "::notice::Skipping limiter provisioning because no limiter source or build input changed."
+              echo "eligible=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          fi
+          echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Node.js 24
         if: steps.source.outputs.eligible == 'true'
