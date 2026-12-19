@@ -83,8 +83,8 @@ jobs:
                   fi
                   ;;
                 package-lock.json)
-                  lock_before="$(git show "${parent_sha}:package-lock.json" | jq -S 'del(.version, .packages[\"\"].version)')"
-                  lock_after="$(git show "${SOURCE_SHA}:package-lock.json" | jq -S 'del(.version, .packages[\"\"].version)')"
+                  lock_before="$(git show "${parent_sha}:package-lock.json" | jq -S 'del(.version, .packages[""].version)')"
+                  lock_after="$(git show "${SOURCE_SHA}:package-lock.json" | jq -S 'del(.version, .packages[""].version)')"
                   if [[ "${lock_before}" != "${lock_after}" ]]; then
                     deploy_needed=true
                     break

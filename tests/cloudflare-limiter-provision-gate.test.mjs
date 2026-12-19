@@ -17,7 +17,7 @@ test('shared limiter deployment runs only when its code or build inputs changed'
   ]) {
     assert.ok(workflow.includes(path), `missing allowlisted limiter input: ${path}`);
   }
-  assert.ok(workflow.includes('Skipping limiter provisioning because no limiter source or build input changed.'));
+  assert.ok(workflow.includes('Skipping limiter provisioning because no limiter code, Wrangler config or dependency change was detected.'));
   assert.ok(workflow.includes('echo "eligible=false" >> "${GITHUB_OUTPUT}"'));
 });
 
@@ -29,7 +29,7 @@ test('manual provisioning keeps the explicit Free-plan confirmation gate', () =>
 test('package version-only bumps do not re-provision the shared limiter', () => {
   assert.ok(workflow.includes("git show \"${parent_sha}:package.json\" | jq -S 'del(.version)'"));
   assert.ok(workflow.includes("git show \"${SOURCE_SHA}:package.json\" | jq -S 'del(.version)'"));
-  assert.ok(workflow.includes("jq -S 'del(.version, .packages[\\\"\\\"].version)'"));
+  assert.ok(workflow.includes("jq -S 'del(.version, .packages[\""].version)'"));
   assert.ok(workflow.includes('no limiter code, Wrangler config or dependency change was detected.'));
   assert.ok(!workflow.includes('wrangler.abu-saiden-limiter.jsonc|package.json|package-lock.json)'));
 });
