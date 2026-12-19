@@ -103,8 +103,8 @@ test('local 4D handoff requires an explicit request, same-origin, and a verified
   const uidMatch = route.indexOf('localIdentity.user.uid === localSession.uid', verify);
   const quota = route.indexOf('consumeAbuSaidenSharedRateLimit(localNamespace, localIdentity.user.uid)', uidMatch);
   const quotaAllowed = route.indexOf('if (localQuota.allowed)', quota);
-  const read = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', quotaAllowed);
-  const compose = route.indexOf('buildAbuSaidenLocal4DSnapshotAnswer', read);
+  const readSnapshot = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', quotaAllowed);
+  const compose = route.indexOf('buildAbuSaidenLocal4DSnapshotAnswer', readSnapshot);
   assert.ok(localGate >= 0);
   assert.ok(localSnapshot > localGate);
   assert.ok(origin > localSnapshot);
@@ -116,8 +116,8 @@ test('local 4D handoff requires an explicit request, same-origin, and a verified
   assert.ok(uidMatch > verify);
   assert.ok(quota > uidMatch);
   assert.ok(quotaAllowed > quota);
-  assert.ok(read > quotaAllowed);
-  assert.ok(compose > read);
+  assert.ok(readSnapshot > quotaAllowed);
+  assert.ok(compose > readSnapshot);
   assert.match(route, /fourDSnapshotStatus,/);
   assert.match(route, /provider: null/);
 });
