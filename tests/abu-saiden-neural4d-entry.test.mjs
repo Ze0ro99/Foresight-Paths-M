@@ -45,3 +45,9 @@ test('Neural 4D requests a one-time local snapshot handoff and labels its source
   assert.match(guide, /local guide · 4D /);
   assert.doesNotMatch(guide, /accessToken|sessionStorage|localStorage/);
 });
+
+
+test('Neural 4D handoff request is one-shot, including network errors', async () => {
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  assert.match(guide, /finally\s*\{[\s\S]*?setInclude4DSnapshot\(false\);[\s\S]*?setBusy\(false\);/);
+});
