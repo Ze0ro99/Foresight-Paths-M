@@ -50,7 +50,7 @@ jobs:
           fi
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "refs/heads/${SOURCE_BRANCH}"
+          git fetch --no-tags --depth=2 origin "refs/heads/${SOURCE_BRANCH}"
           git checkout --detach FETCH_HEAD
           checked_out_sha="$(git rev-parse HEAD)"
           if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
@@ -64,6 +64,77 @@ jobs:
               exit 0
             fi
           fi
+          if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            parent_sha=$(git rev-parse "$SOURCE_SHA^1")
+            changed_files=$(git diff --name-only "$parent_sha" "$SOURCE_SHA")
+            printf '%s\n' "$changed_files"
+            if ! printf '%s\n' "$changed_files" | grep -Eq '^(workers/abu-saiden-limiter\.ts|lib/abu-saiden-rate-limit-core\.mjs|wrangler\.abu-saiden-limiter\.jsonc|package\.json|package-lock\.json)
+
+      - name: Set up Node.js 24
+        if: steps.source.outputs.eligible == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        if: steps.source.outputs.eligible == 'true'
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Run shared quota evaluator tests
+        if: steps.source.outputs.eligible == 'true'
+        run: node --test tests/abu-saiden-rate-limit-core.test.mjs
+
+      - name: Verify Cloudflare account credentials
+        if: steps.source.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${CLOUDFLARE_ACCOUNT_ID}"
+          test -n "${CLOUDFLARE_API_TOKEN}"
+          npx wrangler whoami
+
+      - name: Validate the isolated limiter Worker without deploying
+        if: steps.source.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --config wrangler.abu-saiden-limiter.jsonc --dry-run --outdir "${RUNNER_TEMP}/abu-saiden-limiter-dry-run"
+          find "${RUNNER_TEMP}/abu-saiden-limiter-dry-run" -maxdepth 2 -type f -print
+          test -n "$(find "${RUNNER_TEMP}/abu-saiden-limiter-dry-run" -maxdepth 2 -type f -print -quit)"
+
+      - name: Provision the isolated SQLite-backed Mainnet and Testnet namespaces
+        if: steps.source.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --config wrangler.abu-saiden-limiter.jsonc
+
+      - name: Verify both isolated SQLite namespaces
+        if: steps.source.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="${RUNNER_TEMP}/abu-saiden-limiter-namespaces.json"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/durable_objects/namespaces?page=1&per_page=100" \
+            --output "${response}"
+          jq -e '
+            .success == true and
+            any(.result[]; .script == "foresight-abu-saiden-limiter" and .class == "AbuSaidenMainnetRateLimiter" and .use_sqlite == true) and
+            any(.result[]; .script == "foresight-abu-saiden-limiter" and .class == "AbuSaidenTestnetRateLimiter" and .use_sqlite == true)
+          ' "${response}" >/dev/null
+          jq -r '.result[] | select(.script == "foresight-abu-saiden-limiter") | "Verified SQLite Durable Object class: " + .class' "${response}"
+          rm -f "${response}"
+; then
+              echo "::notice::Skipping limiter provisioning because no limiter source or build input changed."
+              echo "eligible=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
           echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Node.js 24
