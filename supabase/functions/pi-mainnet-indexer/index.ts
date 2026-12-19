@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import { classifyRequestTimeout } from "./timeout-diagnostics.mjs";
 import { runIndexerSync } from "./sync-outcome.mjs";
 import {
@@ -389,7 +390,7 @@ Deno.serve(async (request) => {
 
   const base = Deno.env.get("SUPABASE_URL")?.trim();
   const credential = adminCredential();
-  if (!base || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !credential) {
+  if (!base || !isExpectedSupabaseProjectUrl(base, "zbnhrfndkonltgvwsiev.supabase.co") || !credential) {
     return json({ ok: false, error: "Indexer service is not configured." }, 503);
   }
 
