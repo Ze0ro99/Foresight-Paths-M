@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(
-  new URL('../supabase/migrations/20261219125000_pi_financial_entries_account_code_idx.sql', import.meta.url),
+  new URL('../supabase/migrations/20261219141551_pi_financial_entries_account_code_idx.sql', import.meta.url),
   'utf8',
 );
 
