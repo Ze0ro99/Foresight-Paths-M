@@ -9,7 +9,7 @@ export async function GET() {
     const result = await fetchMarketTickersWithFallback({ timeoutMs: 2500 });
     const { markets } = result;
 
-    if (markets.length === 0 || !result.sourceHost) {
+    if (markets.length === 0 || !result.sourceHost || !result.provider) {
       return NextResponse.json(
         { status: 'unavailable', errorCode: result.errorCode || 'MARKET_SOURCE_UNAVAILABLE' },
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
@@ -17,14 +17,18 @@ export async function GET() {
     }
 
     const updatedAtUtc = markets.reduce(
-      (latest, item) => item.closeTimeUtc > latest ? item.closeTimeUtc : latest,
-      markets[0].closeTimeUtc,
+      (latest, item) => item.observedAtUtc > latest ? item.observedAtUtc : latest,
+      markets[0].observedAtUtc,
     );
+
+    const sourceLabel = result.provider === 'kraken'
+      ? 'Kraken public 24-hour ticker'
+      : 'Binance Spot public 24-hour ticker';
 
     return NextResponse.json(
       {
         status: 'connected',
-        source: 'Binance Spot public 24-hour ticker (' + result.sourceHost + ')',
+        source: sourceLabel + ' (' + result.sourceHost + ')',
         marketWindow: '24h',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
