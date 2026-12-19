@@ -33,6 +33,6 @@ test('pending Community wrappers remove default PUBLIC and anon execution', () =
 });
 
 test('Mainnet ACL migration does not change rows, RLS policies, or financial gates', () => {
-  assert.doesNotMatch(migration, /drop table|truncate|delete from|update public\\.|insert into|enable.*payment|enable.*payout/i);
+  assert.doesNotMatch(migration, /drop table|truncate|delete\\s+from|update\\s+public|insert\\s+into|enable.*payment|enable.*payout/i);
   assert.doesNotMatch(migration, /alter table .*disable row level security/i);
 });
