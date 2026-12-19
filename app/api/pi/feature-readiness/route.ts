@@ -21,8 +21,21 @@ export async function GET() {
     paymentEvidence: { checked: false, verified: false, completedAt: null },
   }));
   const { subscriptionLedgerReady, creatorRightsRegistryReady, paymentEvidence } = backendReadiness;
+  const ledgerAvailable = backendReadiness.availability === 'available';
+  const paymentEvidenceStatus = !paymentEvidence.checked
+    ? 'unavailable'
+    : paymentEvidence.verified
+      ? 'verified'
+      : 'not_verified';
 
   const checkoutEnabled = pi.paymentsEnabled && subscriptionLedgerReady;
+  const checkoutMode = !pi.paymentsEnabled
+    ? 'disabled'
+    : !ledgerAvailable
+      ? 'temporarily_unavailable'
+      : !subscriptionLedgerReady
+        ? 'ledger_not_ready'
+        : 'gated_mainnet_checkout';
   const identityConfigured = pi.mainnetIdentityReady;
   const paymentReadiness = {
     diagnosticsSchemaVersion: 1,
@@ -33,7 +46,9 @@ export async function GET() {
     paymentIntentLedgerFlag: pi.paymentIntentLedgerFlagReady,
     entitlementLedgerFlag: pi.entitlementLedgerEnabled,
     featureFlagEnabled: pi.paymentFlagEnabled,
+    ledgerAvailability: ledgerAvailable ? 'available' : 'unavailable',
     ledgerSchemaReachable: subscriptionLedgerReady,
+    paymentEvidenceStatus,
     checkoutEnabled,
     missingRequirements: pi.paymentRequirements,
     livePiBrowserTransactionVerified: paymentEvidence.verified,
@@ -58,7 +73,7 @@ export async function GET() {
       monthlySubscription: {
         ledgerReady: subscriptionLedgerReady,
         checkoutEnabled,
-        mode: checkoutEnabled ? 'gated_mainnet_checkout' : 'preview_only',
+        mode: checkoutMode,
         billing: 'one_time_30_day_pass_manual_renewal',
         nativeRecurringSubscription: false,
       },
@@ -78,9 +93,13 @@ export async function GET() {
         piPaymentsEnabled: false,
       },
     },
-    note: paymentEvidence.verified
-      ? 'The completed-payment evidence flag is based on a private server-ledger record created only after Pi Platform completion and transaction read-back verification for a Mainnet U2A payment. It does not prove the current visitor\'s Pi Browser session or identity, legal ownership, or on-chain token issuance.'
-      : 'Readiness checks confirm configuration and schema reachability only. No completed, read-back-verified Mainnet U2A payment record is currently available. This does not prove the current visitor\'s Pi Browser authentication, legal ownership, or on-chain token issuance.',
+    note: !ledgerAvailable
+      ? 'The private Mainnet subscription ledger is currently unreachable. Existing payment receipts and entitlements have not been assessed; this response must not be interpreted as an empty or deleted ledger.'
+      : paymentEvidence.verified
+        ? 'The completed-payment evidence flag is based on a private server-ledger record created only after Pi Platform completion and transaction read-back verification for a Mainnet U2A payment. It does not prove the current visitor\'s Pi Browser session or identity, legal ownership, or on-chain token issuance.'
+        : paymentEvidence.checked
+          ? 'The private ledger was reached, but no completed, read-back-verified Mainnet U2A payment evidence was verified by this aggregate check. This does not prove the current visitor\'s Pi Browser authentication, legal ownership, or on-chain token issuance.'
+          : 'Mainnet payment evidence could not be checked. No conclusion about historical payment receipts or entitlements can be drawn.',
   }, {
     status: 200,
     headers: { 'Cache-Control': 'no-store' },
