@@ -34,6 +34,8 @@ export async function GET() {
     x402SettlementEnabled: false,
     note: getPiVerificationNote({
       paymentsEnabled,
+      paymentConfigurationReady,
+      ledgerAvailable,
       paymentEvidenceChecked: paymentEvidence.checked,
       paymentEvidenceVerified: paymentEvidence.verified,
     }),
