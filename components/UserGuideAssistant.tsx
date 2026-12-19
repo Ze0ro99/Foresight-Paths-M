@@ -94,7 +94,6 @@ export default function UserGuideAssistant() {
       const answerMode: AssistantMode = payload.mode === 'workers_ai' ? 'workers_ai' : payload.mode === 'gemini' ? 'gemini' : 'local_fallback';
       const locale = typeof payload.locale === 'string' && LABELS[payload.locale] ? payload.locale : 'en';
       setMode(answerMode);
-      setInclude4DSnapshot(false);
       setMessages((existing) => [
         ...existing,
         { id: nextId, role: 'user', text, locale },
@@ -118,6 +117,8 @@ export default function UserGuideAssistant() {
         { id: nextId + 1, role: 'assistant', text: fallback.answer, locale: fallback.locale, source: 'Abu Saiden · offline fallback' },
       ]);
     } finally {
+      // The Neural 4D snapshot flag is a one-shot handoff, even after network errors.
+      setInclude4DSnapshot(false);
       setBusy(false);
     }
   }
