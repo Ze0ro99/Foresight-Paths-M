@@ -27,11 +27,12 @@ test('Primary Worker secrets and deployment steps are gated behind a successful 
     primary.indexOf('name: Check deployment credentials without printing values'),
   );
   assert.match(gate, /PUSH_COMMIT_MESSAGE/);
-  assert.equal((gate.match(/^\\s+GH_TOKEN:/gm) || []).length, 1, 'primary exact-SHA gate must define GH_TOKEN exactly once');
+  assert.equal((gate.match(/^\s+GH_TOKEN:/gm) || []).length, 1, 'primary exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
   assert.match(gate, /for attempt in \{1\.\.120\}/);
   assert.match(gate, /ci_conclusion.*success/);
+  assert.ok(gate.includes('echo "eligible=true" >> "${GITHUB_OUTPUT}"'), "primary gate must mark exact-SHA CI success as eligible");
   assert.match(primary, /if: steps\.target\.outputs\.eligible == 'true'/);
   assert.match(primary, /if: steps\.credentials\.outputs\.ready == 'true'/);
 });
@@ -42,11 +43,12 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
     backup.indexOf('name: Check Cloudflare and Vercel credentials'),
   );
   assert.match(gate, /PUSH_COMMIT_MESSAGE/);
-  assert.equal((gate.match(/^\\s+GH_TOKEN:/gm) || []).length, 1, 'backup exact-SHA gate must define GH_TOKEN exactly once');
+  assert.equal((gate.match(/^\s+GH_TOKEN:/gm) || []).length, 1, 'backup exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
   assert.match(gate, /for attempt in \{1\.\.120\}/);
   assert.match(gate, /echo "sha=\$\{TARGET_SHA\}"/);
+  assert.ok(gate.includes('echo "ready=true" >> "${GITHUB_OUTPUT}"'), "backup gate must mark exact-SHA CI success as ready");
   assert.match(backup, /GATE_SHA: \$\{\{ steps\.upstream\.outputs\.sha \}\}/);
   assert.match(backup, /if: steps\.upstream\.outputs\.ready == 'true'/);
   assert.match(backup, /if: steps\.credentials\.outputs\.ready == 'true'/);
