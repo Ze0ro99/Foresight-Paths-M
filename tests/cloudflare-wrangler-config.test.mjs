@@ -154,17 +154,20 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 });
 
 
-test('source-sync chores are excluded from Vercel production while portal UI changes remain eligible for protected promotion', () => {
+test('source-sync chores and portal-only changes remain excluded from Worker Production while Vercel promotion stays protected', () => {
   const sourceSyncReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'chore(portals):')";
-  const workerPortalReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')";
   const docsReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'docs')";
   assert.ok(vercelWorkflow.includes(sourceSyncReleaseGuard));
-  assert.ok(!vercelWorkflow.includes(workerPortalReleaseGuard), 'portal UI updates must be allowed through the staged Vercel promotion gate');
-  assert.ok(primaryWorkflow.includes(workerPortalReleaseGuard), 'portal-only changes must not trigger a Cloudflare Worker release');
-  assert.ok(backupWorkflow.includes(workerPortalReleaseGuard), 'portal-only changes must not trigger a backup Worker release');
   assert.ok(vercelWorkflow.includes(docsReleaseGuard));
-  assert.ok(primaryWorkflow.includes(docsReleaseGuard));
-  assert.ok(backupWorkflow.includes(docsReleaseGuard));
+  assert.ok(!vercelWorkflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')"), 'portal UI updates must remain eligible for staged Vercel promotion');
+
+  for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
+    assert.ok(workflow.includes('PUSH_COMMIT_MESSAGE'), name + ' must inspect the pushed commit message before production deployment');
+    assert.ok(workflow.includes('== feat\\(portal*'), name + ' must exclude portal-only changes from Worker promotion');
+    assert.ok(workflow.includes('== docs*'), name + ' must exclude documentation-only changes from Worker promotion');
+    assert.ok(workflow.includes('push:'), name + ' must deploy from main pushes after exact-SHA CI');
+    assert.ok(!workflow.includes('workflow_run:'), name + ' must not use the skipped workflow_run job condition');
+  }
   assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
 });
 
