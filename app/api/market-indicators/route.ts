@@ -24,16 +24,16 @@ export async function GET() {
       markets[0].observedAtUtc,
     );
 
-    const sourceLabels = {
-      binance: 'Binance Spot public 24-hour ticker',
-      kraken: 'Kraken public 24-hour ticker',
-      coinbase: 'Coinbase Exchange public 24-hour stats',
-    };
+    const sourceLabel = result.provider === 'coinbase'
+      ? 'Coinbase Exchange public 24-hour stats'
+      : result.provider === 'kraken'
+        ? 'Kraken public 24-hour ticker'
+        : 'Binance Spot public 24-hour ticker';
 
     return NextResponse.json(
       {
         status: 'connected',
-        source: (sourceLabels[result.provider] || 'Public 24-hour market data') + ' (' + result.sourceHost + ')',
+        source: sourceLabel + ' (' + result.sourceHost + ')',
         marketWindow: '24h',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
