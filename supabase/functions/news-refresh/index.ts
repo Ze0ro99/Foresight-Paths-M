@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import {
   GDELT_BROAD_QUERY,
   GDELT_PRIMARY_TIMEOUT_MS,
@@ -398,7 +399,7 @@ Deno.serve(async (request: Request) => {
 
   const base = Deno.env.get("SUPABASE_URL")?.trim();
   const credential = getAdminCredential();
-  if (!base || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !credential) {
+  if (!base || !isExpectedSupabaseProjectUrl(base, "zbnhrfndkonltgvwsiev.supabase.co") || !credential) {
     return json({ ok: false, error: "The source-ingestion service is not configured." }, 503);
   }
 
