@@ -56,7 +56,10 @@ test('Global Sense Broadcast refresh reads only the persisted hazard snapshot an
   assert.match(snapshotRoute, /zbnhrfndkonltgvwsiev\.supabase\.co/);
   assert.match(snapshotRoute, /read_only_persisted_observations/);
   assert.doesNotMatch(snapshotRoute, /fetchBoundedJson|persistHazards|claim_source_refresh|ingest_hazard_batch|USGS_URL|GDACS_APP_FEED_URL/);
-  const broadcastEffect = workspace.slice(workspace.indexOf('subscribeToObservatoryRealtime'), workspace.indexOf('useEffect(() => {', workspace.indexOf('subscribeToObservatoryRealtime')) + 1);
+  const broadcastStart = workspace.indexOf('const unsubscribe = subscribeToObservatoryRealtime');
+  const broadcastEnd = workspace.indexOf('  }, [refreshCachedHazards]);', broadcastStart);
+  assert.ok(broadcastStart >= 0 && broadcastEnd > broadcastStart);
+  const broadcastEffect = workspace.slice(broadcastStart, broadcastEnd);
   assert.match(broadcastEffect, /event\.dataset !== 'hazards'/);
   assert.match(broadcastEffect, /refreshCachedHazards\(\)/);
   assert.doesNotMatch(broadcastEffect, /handleSenseNow\(\)/);
