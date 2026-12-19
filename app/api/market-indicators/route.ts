@@ -1,36 +1,17 @@
 import { NextResponse } from 'next/server';
-import {
-  MARKET_INDICATOR_SYMBOLS,
-  normalizeMarketTickers,
-} from '@/lib/market-indicators.mjs';
+import { fetchMarketTickersWithFallback } from '@/lib/market-indicators.mjs';
 
 export const runtime = 'nodejs';
-
-const MARKET_DATA_URL = 'https://data-api.binance.vision/api/v3/ticker/24hr';
+export const maxDuration = 10;
 
 export async function GET() {
   try {
-    const url = new URL(MARKET_DATA_URL);
-    url.searchParams.set('symbols', JSON.stringify(MARKET_INDICATOR_SYMBOLS));
+    const result = await fetchMarketTickersWithFallback({ timeoutMs: 2500 });
+    const { markets } = result;
 
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(7000),
-    });
-
-    if (!response.ok) {
+    if (markets.length === 0 || !result.sourceHost) {
       return NextResponse.json(
-        { status: 'unavailable', errorCode: 'MARKET_SOURCE_UNAVAILABLE' },
-        { status: 503, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
-
-    const payload: unknown = await response.json();
-    const markets = normalizeMarketTickers(payload);
-    if (markets.length === 0) {
-      return NextResponse.json(
-        { status: 'unavailable', errorCode: 'MARKET_DATA_EMPTY' },
+        { status: 'unavailable', errorCode: result.errorCode || 'MARKET_SOURCE_UNAVAILABLE' },
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
@@ -43,13 +24,13 @@ export async function GET() {
     return NextResponse.json(
       {
         status: 'connected',
-        source: 'Binance Spot public 24-hour ticker',
+        source: 'Binance Spot public 24-hour ticker (' + result.sourceHost + ')',
         marketWindow: '24h',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
         markets,
         measurement: '24-hour percentage movement only',
-        disclaimer: 'Directional movement indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
+        disclaimer: 'Directional indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
       },
       {
         headers: {
