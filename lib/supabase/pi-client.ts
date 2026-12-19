@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isMainnetSupabaseUrl } from '@/lib/supabase/project-policy.mjs';
 
 type PiAccessTokenResponse = {
   accessToken?: unknown;
@@ -69,6 +70,7 @@ async function getPiSupabaseAccessToken(): Promise<string | null> {
 /**
  * Community-only Supabase client. It uses a short-lived, server-signed JWT
  * derived from the existing HttpOnly Pi session, not a second email session.
+ * The public client also enforces the dedicated Mainnet project origin.
  */
 export function createPiSupabaseBrowserClient(): SupabaseClient {
   if (typeof window === 'undefined') {
@@ -78,8 +80,8 @@ export function createPiSupabaseBrowserClient(): SupabaseClient {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) {
-    throw new Error('Supabase is not configured for this deployment.');
+  if (!url || !isMainnetSupabaseUrl(url) || !publishableKey) {
+    throw new Error('Supabase is not configured for this Mainnet deployment.');
   }
 
   if (!listenerInstalled) {

@@ -125,7 +125,7 @@ test('approval and completion callbacks persist a private payment intent before 
 
 test('approved Mainnet payments keep their original receiving wallet across a wallet rotation', async () => {
   const env = {
-    SUPABASE_URL: 'https://example-project.supabase.co',
+    SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
     SUPABASE_SECRET_KEY: 'sb_secret_test_key',
   };
   const originalRecipient = 'G' + 'B'.repeat(55);
@@ -171,7 +171,7 @@ test('approved Mainnet payments keep their original receiving wallet across a wa
 
 test('missing original approval intent is never replaced by the current app wallet', async () => {
   const env = {
-    SUPABASE_URL: 'https://example-project.supabase.co',
+    SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
     SUPABASE_SECRET_KEY: 'sb_secret_test_key',
   };
   const intent = await readPiSubscriptionPaymentIntent({
@@ -184,7 +184,7 @@ test('missing original approval intent is never replaced by the current app wall
 });
 
 const evidenceEnv = {
-  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test_key',
 };
 
@@ -214,7 +214,7 @@ test('public readiness can verify a completed payment without reading private id
 test('payment evidence fails closed when no elevated server credential exists', async () => {
   let called = false;
   const evidence = await getCompletedMainnetPaymentEvidence({
-    SUPABASE_URL: 'https://example-project.supabase.co',
+    SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
   }, async () => {
     called = true;
