@@ -88,3 +88,26 @@ test('Workers AI uses no function tools, is bounded, and preserves the local fai
   assert.match(route, /mode: 'local_fallback'/);
   assert.match(route, /ABU_SAIDEN_AI_ENABLED/);
 });
+
+
+test('local 4D handoff requires an explicit request, same-origin, and a verified Pi cookie session', async () => {
+  const route = await read('../app/api/abu-saiden/route.ts');
+  const localGate = route.indexOf('if (!enabled || !sharedLimiterReady || !providerReady)');
+  const localSnapshot = route.indexOf('parsed.value.include4DSnapshot === true', localGate);
+  const origin = route.indexOf("request.headers.get('origin') === request.nextUrl.origin", localSnapshot);
+  const open = route.indexOf('openPiAppStudioSession(localCookie, localSessionSecret)', origin);
+  const verify = route.indexOf('exchangePiAccessToken(localSession.sessionToken)', open);
+  const uidMatch = route.indexOf('localIdentity.user.uid === localSession.uid', verify);
+  const read = route.indexOf('loadFourDSnapshot(activeNetwork, cloudflareEnv)', uidMatch);
+  const compose = route.indexOf('buildAbuSaidenLocal4DSnapshotAnswer', read);
+  assert.ok(localGate >= 0);
+  assert.ok(localSnapshot > localGate);
+  assert.ok(origin > localSnapshot);
+  assert.ok(open > origin);
+  assert.ok(verify > open);
+  assert.ok(uidMatch > verify);
+  assert.ok(read > uidMatch);
+  assert.ok(compose > read);
+  assert.match(route, /fourDSnapshotStatus,/);
+  assert.match(route, /provider: null/);
+});
