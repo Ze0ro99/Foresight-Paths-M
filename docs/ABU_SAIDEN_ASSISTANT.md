@@ -1,8 +1,10 @@
-# Abu Saiden — Foresight 4D Assistant
+# Obsidian AI Brain — Foresight 4D Assistant
+
+> Canonical product identity. This legacy filename and the implementation identifiers below remain compatibility paths, not product names. Preserve the existing route, environment bindings and Durable Object state until a versioned, state-preserving migration is validated.
 
 ## Scope and data boundary
 
-Abu Saiden is the multilingual in-app Foresight Paths guide. Its server endpoint is read-only and has no tools, browser access, wallet access, payment access, or write capabilities.
+Obsidian AI Brain is the multilingual in-app Foresight Paths guide. Its server endpoint is read-only and has no tools, browser access, wallet access, payment access, or write capabilities.
 
 The prompt is grounded in the existing deterministic guide answer and a bounded aggregate snapshot sourced from the public 4D data surface for the active network: latest ledger metadata, operations/transactions indexer states, and a sampled enabled-source count (up to 30 public rows). The sample field is not represented as an exact total. The route labels the snapshot as Pi Testnet when the Worker is in sandbox mode, and Pi Mainnet otherwise; it never treats the Preview dataset as Mainnet. It does not receive Pi access tokens, UID, wallet data, payment or entitlement records, private database keys, individual transactions, private Hermes rows or raw source narratives. It cannot call Hermes, execute agents/contracts, sign, transfer, mutate records or deploy.
 
@@ -43,7 +45,7 @@ The model gates remain false. A live Gemini response is not claimed. The shared-
 
 ## Cloudflare Workers AI provider — 19 December 2026
 
-Cloudflare Workers AI is the preferred optional provider for Abu Saiden. The selected model is `@cf/zai-org/glm-4.7-flash`, verified with a real short Arabic inference against the connected Cloudflare account. The returned Arabic text was valid; the observed test call reported approximately 0.732 Neurons. This is an integration smoke test, not an end-user Pi Browser acceptance test.
+Cloudflare Workers AI is the preferred optional provider for Obsidian AI Brain. The selected model is `@cf/zai-org/glm-4.7-flash`, verified with a real short Arabic inference against the connected Cloudflare account. The returned Arabic text was valid; the observed test call reported approximately 0.732 Neurons. This is an integration smoke test, not an end-user Pi Browser acceptance test.
 
 Cloudflare currently documents:
 - A Workers Free allocation of 10,000 Neurons per account per day, resetting at 00:00 UTC.

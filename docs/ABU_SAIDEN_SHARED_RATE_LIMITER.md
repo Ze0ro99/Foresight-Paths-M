@@ -1,4 +1,6 @@
-# Abu Saiden Shared Rate Limiter
+> Durable Object class and namespace names in this document remain internal compatibility identifiers. Do not rename or recreate them while quota state is in use.
+
+# Obsidian AI Brain — Shared Rate Limiter (legacy internal bindings)
 
 ## Purpose and isolation
 
