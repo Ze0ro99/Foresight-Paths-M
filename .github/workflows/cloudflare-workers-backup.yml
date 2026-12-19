@@ -86,6 +86,7 @@ jobs:
             exit 1
           fi
           echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
       - name: Check Cloudflare and Vercel credentials
         if: steps.upstream.outputs.ready == 'true'
         id: credentials
