@@ -19,13 +19,16 @@ test('global scenario pipeline consumes live source observations, not demo seeds
   assert.match(workspace, /eventCount=\{analysisEvents\.length\}/);
 });
 
-test('live market indicators are displayed separately from Pi and PFO economics', () => {
+test('live market indicators use bounded public fallbacks and remain separate from Pi and PFO economics', () => {
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} \/>/);
   assert.match(marketRoute, /fetchMarketTickersWithFallback/);
+  assert.match(marketRoute, /availableSymbols/);
+  assert.match(marketRoute, /partial/);
+  assert.match(marketRoute, /s-maxage=300/);
   assert.match(marketHelper, /https:\/\/data-api\.binance\.vision/);
   assert.match(marketHelper, /https:\/\/api\.binance\.com/);
   assert.match(marketHelper, /https:\/\/api\.kraken\.com\/0\/public\/Ticker/);
-  assert.match(marketHelper, /revalidate: 300/);
+  assert.match(marketHelper, /https:\/\/api\.exchange\.coinbase\.com\/products/);
   assert.match(marketPanel, /PI\/PFO prices/i);
   assert.match(marketPanel, /24-hour spot-market movement|تغيرات سوق التداول الفوري/);
 });
