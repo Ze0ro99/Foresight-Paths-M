@@ -26,7 +26,7 @@ const payment = {
   transaction: null,
 };
 const env = {
-  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test_key',
 };
 
