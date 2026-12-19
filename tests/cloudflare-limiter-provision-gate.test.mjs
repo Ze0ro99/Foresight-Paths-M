@@ -29,7 +29,7 @@ test('manual provisioning keeps the explicit Free-plan confirmation gate', () =>
 test('package version-only bumps do not re-provision the shared limiter', () => {
   assert.ok(workflow.includes("git show \"${parent_sha}:package.json\" | jq -S 'del(.version)'"));
   assert.ok(workflow.includes("git show \"${SOURCE_SHA}:package.json\" | jq -S 'del(.version)'"));
-  assert.ok(workflow.includes("jq -S 'del(.version, .packages[\""].version)'"));
+  assert.match(workflow, /jq -S 'del\(\.version, \.packages\[""\]\.version\)'/);
   assert.ok(workflow.includes('no limiter code, Wrangler config or dependency change was detected.'));
   assert.ok(!workflow.includes('wrangler.abu-saiden-limiter.jsonc|package.json|package-lock.json)'));
 });
