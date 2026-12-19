@@ -85,9 +85,12 @@ test('market ticker fetch rejects malformed provider data and fails closed when 
   });
 });
 
-test('market API route delegates to the bounded fallback and never exposes quote prices', () => {
+test('market API route delegates to the shared bounded fallback and never exposes quote prices', () => {
   const route = readFileSync(new URL('../app/api/market-indicators/route.ts', import.meta.url), 'utf8');
+  const helper = readFileSync(new URL('../lib/market-indicators.mjs', import.meta.url), 'utf8');
   assert.match(route, /fetchMarketTickersWithFallback/);
   assert.match(route, /MARKET_SOURCE_UNAVAILABLE/);
+  assert.match(helper, /https:\/\/data-api\.binance\.vision/);
+  assert.match(helper, /https:\/\/api\.binance\.com/);
   assert.doesNotMatch(route, /lastPrice|quoteVolume|weightedAvgPrice/);
 });
