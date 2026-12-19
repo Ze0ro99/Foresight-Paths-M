@@ -115,6 +115,20 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     id: { title: 'Status platform', description: 'Ringkasan sederhana ketersediaan layanan inti platform dan waktu pemeriksaan terakhir.' },
     vi: { title: 'Trạng thái nền tảng', description: 'Tóm tắt đơn giản về khả năng hoạt động của các dịch vụ cốt lõi và thời điểm kiểm tra gần nhất.' },
   },
+  'market-analytics': {
+    en: { title: 'Markets & analytics', description: 'A dedicated workspace for public market movement indicators, source status, and observatory-derived analytics. Market indicators are not Pi or PFO token prices.' },
+    ar: { title: 'الأسواق والتحليلات', description: 'مساحة مستقلة لمؤشرات حركة الأسواق العامة وحالة المصادر والتحليلات المشتقة من المرصد. هذه المؤشرات ليست أسعاراً لرموز Pi أو PFO.' },
+    fr: { title: 'Marchés et analyses', description: 'Un espace dédié aux mouvements publics des marchés, à l’état des sources et aux analyses de l’observatoire. Ces indicateurs ne sont pas des prix Pi ou PFO.' },
+    id: { title: 'Pasar & analitik', description: 'Ruang khusus untuk indikator pergerakan pasar publik, status sumber, dan analitik observatorium. Indikator ini bukan harga token Pi atau PFO.' },
+    vi: { title: 'Thị trường và phân tích', description: 'Không gian riêng cho chỉ số biến động thị trường công khai, trạng thái nguồn và phân tích từ đài quan sát. Đây không phải giá token Pi hoặc PFO.' },
+  },
+  'pricing': {
+    en: { title: 'Service pricing catalogue', description: 'Review approved Pi service prices, disabled payment gates, and non-payable marketplace reference calculations. Draft catalogue items remain unpriced until owner approval.' },
+    ar: { title: 'كتالوج تسعير الخدمات', description: 'راجع أسعار خدمات Pi المعتمدة وبوابات الدفع المعطلة وحسابات السوق المرجعية غير القابلة للتحصيل. تبقى مسودات الكتالوج بلا سعر حتى موافقة المالك.' },
+    fr: { title: 'Catalogue de tarification', description: 'Consultez les tarifs Pi approuvés, les paiements désactivés et les calculs de référence non payables. Les brouillons restent sans prix jusqu’à approbation.' },
+    id: { title: 'Katalog harga layanan', description: 'Tinjau harga layanan Pi yang disetujui, gerbang pembayaran yang dinonaktifkan, dan perhitungan referensi yang tidak dapat ditagih. Draf tetap tanpa harga sampai disetujui pemilik.' },
+    vi: { title: 'Danh mục giá dịch vụ', description: 'Xem giá dịch vụ Pi đã được phê duyệt, cổng thanh toán đang tắt và phép tính tham chiếu không thể thu tiền. Bản nháp chưa có giá cho đến khi chủ sở hữu phê duyệt.' },
+  },
 });
 
 export const SERVICE_STATUS_COPY: Record<AppLocale, {
@@ -258,20 +272,7 @@ export const SERVICE_STATUS_COPY: Record<AppLocale, {
     },
   },
 
-  'market-analytics': {
-    en: { title: 'Markets & analytics', description: 'A dedicated workspace for public market movement indicators, source status, and observatory-derived analytics. Market indicators are not Pi or PFO token prices.' },
-    ar: { title: 'الأسواق والتحليلات', description: 'مساحة مستقلة لمؤشرات حركة الأسواق العامة وحالة المصادر والتحليلات المشتقة من المرصد. هذه المؤشرات ليست أسعاراً لرموز Pi أو PFO.' },
-    fr: { title: 'Marchés et analyses', description: 'Un espace dédié aux mouvements publics des marchés, à l’état des sources et aux analyses de l’observatoire. Ces indicateurs ne sont pas des prix Pi ou PFO.' },
-    id: { title: 'Pasar & analitik', description: 'Ruang khusus untuk indikator pergerakan pasar publik, status sumber, dan analitik observatorium. Indikator ini bukan harga token Pi atau PFO.' },
-    vi: { title: 'Thị trường và phân tích', description: 'Không gian riêng cho chỉ số biến động thị trường công khai, trạng thái nguồn và phân tích từ đài quan sát. Đây không phải giá token Pi hoặc PFO.' },
-  },
-  'pricing': {
-    en: { title: 'Service pricing catalogue', description: 'Review approved Pi service prices, disabled payment gates, and non-payable marketplace reference calculations. Draft catalogue items remain unpriced until owner approval.' },
-    ar: { title: 'كتالوج تسعير الخدمات', description: 'راجع أسعار خدمات Pi المعتمدة وبوابات الدفع المعطلة وحسابات السوق المرجعية غير القابلة للتحصيل. تبقى مسودات الكتالوج بلا سعر حتى موافقة المالك.' },
-    fr: { title: 'Catalogue de tarification', description: 'Consultez les tarifs Pi approuvés, les paiements désactivés et les calculs de référence non payables. Les brouillons restent sans prix jusqu’à approbation.' },
-    id: { title: 'Katalog harga layanan', description: 'Tinjau harga layanan Pi yang disetujui, gerbang pembayaran yang dinonaktifkan, dan perhitungan referensi yang tidak dapat ditagih. Draf tetap tanpa harga sampai disetujui pemilik.' },
-    vi: { title: 'Danh mục giá dịch vụ', description: 'Xem giá dịch vụ Pi đã được phê duyệt, cổng thanh toán đang tắt và phép tính tham chiếu không thể thu tiền. Bản nháp chưa có giá cho đến khi chủ sở hữu phê duyệt.' },
-  },
+
 
 });
 
