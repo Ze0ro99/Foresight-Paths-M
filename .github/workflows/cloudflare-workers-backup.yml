@@ -36,8 +36,8 @@ jobs:
               echo "::error::Backup promotion is allowed only from a push to main."
               exit 1
             fi
-            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* ]]; then
-              echo "::notice::Skipping backup promotion for portal-preview/documentation-only change."
+            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* || "${PUSH_COMMIT_MESSAGE}" == fix\(db\):* || "${PUSH_COMMIT_MESSAGE}" == chore\(db\):* || "${PUSH_COMMIT_MESSAGE}" == test\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(db\):* ]]; then
+              echo "::notice::Skipping backup Worker promotion for portal-preview/documentation/database-only change."
               echo "ready=false" >> "${GITHUB_OUTPUT}"
               exit 0
             fi
