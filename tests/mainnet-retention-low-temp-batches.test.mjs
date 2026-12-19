@@ -20,7 +20,7 @@ test('retention preserves all historical payment and payment-intent transaction 
   assert.match(migration, /pi_subscription_payment_intents/i);
   assert.match(migration, /array_agg\(distinct/i);
   assert.match(migration, /any\(v_protected_hashes\)/i);
-  assert.match(migration, /pi_chain_verified_app_receipts/i) === false;
+  assert.doesNotMatch(migration, /pi_chain_verified_app_receipts/i);
 });
 
 test('retention does not modify protected wallet, subscription, or financial records', () => {
