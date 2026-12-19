@@ -35,3 +35,13 @@ test('the assistant remains truthfully local when model gates are closed', async
   assert.ok(route.includes(": !workersAiReady && !geminiFreeTierConfirmed ? 'free_tier_not_confirmed'"));
   assert.ok(route.includes(": !sharedLimiterReady ? 'shared_limiter_not_ready'"));
 });
+
+
+test('Neural 4D requests a one-time local snapshot handoff and labels its source', async () => {
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  assert.match(guide, /useState\(\(\) => searchParams\.get\('from'\) === 'neural4d'\)/);
+  assert.match(guide, /JSON\.stringify\(\{ question: text, include4DSnapshot \}\)/);
+  assert.match(guide, /setInclude4DSnapshot\(false\)/);
+  assert.match(guide, /local guide · 4D /);
+  assert.doesNotMatch(guide, /accessToken|sessionStorage|localStorage/);
+});
