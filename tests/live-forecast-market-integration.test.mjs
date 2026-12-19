@@ -24,6 +24,7 @@ test('live market indicators are displayed separately from Pi and PFO economics'
   assert.match(marketRoute, /fetchMarketTickersWithFallback/);
   assert.match(marketHelper, /https:\/\/data-api\.binance\.vision/);
   assert.match(marketHelper, /https:\/\/api\.binance\.com/);
+  assert.match(marketHelper, /https:\/\/api\.kraken\.com\/0\/public\/Ticker/);
   assert.match(marketHelper, /revalidate: 300/);
   assert.match(marketPanel, /PI\/PFO prices/i);
   assert.match(marketPanel, /24-hour spot-market movement|تغيرات سوق التداول الفوري/);
