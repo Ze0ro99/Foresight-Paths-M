@@ -72,3 +72,17 @@ Gemini remains a separately gated alternative and is not silently used as an ove
 - The four provider/limiter activation flags remain explicitly false in Mainnet Primary, Backup and Testnet Preview. Therefore the model-backed route is not enabled for end users; deterministic local fallback remains the active response.
 - Cross-worker runtime RPC, SQLite persistence after Durable Object restart, and verified-Pi-session acceptance in Pi Browser/desktop are still required before setting `ABU_SAIDEN_SHARED_LIMITER_READY=true` or enabling Workers AI.
 - The account-level Arabic Workers AI inference smoke test is evidence that the selected model responds, not proof of authenticated application integration or user acceptance.
+
+
+## Authenticated local-mode Neural 4D handoff
+
+When a Pioneer opens Abu Saiden through \`/guide?from=neural4d\`, the first assistant request may ask for a single current operational snapshot using the explicit \`include4DSnapshot: true\` request field.
+
+- The local snapshot path is considered only when the model/limiter/provider gates keep the assistant in deterministic local mode and the request includes that explicit handoff flag.
+- The server requires an exact same-origin \`Origin\`, opens the canonical encrypted HttpOnly Pi session cookie, verifies its Pi access token against the Pi identity endpoint, and compares the verified UID with the cookie session UID.
+- Only after verification does the server read the active network's allowlisted public aggregate ledger, indexer and enabled-source sample data. The network-to-Supabase host mapping remains fixed in code; the client cannot choose a database host.
+- The deterministic response is localized for Arabic, English, French, Indonesian and Vietnamese. It labels the snapshot as read-only, shows unavailable fields as unavailable (never zero), caps the source sample at 30 rows, and states that this metadata does not prove causality or produce a calibrated Rnext forecast.
+- The response never returns a Pi token, UID, wallet address, payment record, secret or private database row. It performs no model call, database write, wallet action or agent execution.
+- The normal local guide path remains unchanged for requests that are not explicitly handed off from Neural 4D or do not have a valid same-origin Pi session.
+
+This gives authenticated users a useful deterministic 4D snapshot even while Workers AI and Gemini remain disabled. It does **not** change any activation gate or imply that model inference is enabled.
