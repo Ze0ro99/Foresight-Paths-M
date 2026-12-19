@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import { normalizeCisaKevCatalog } from "./cisa-kev.mjs";
 
 const CISA_FEED_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
@@ -227,7 +228,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const base = Deno.env.get("SUPABASE_URL")?.trim() || "";
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)) {
+  if (!isExpectedSupabaseProjectUrl(base, "zbnhrfndkonltgvwsiev.supabase.co")) {
     return json({ ok: false, error: "Supabase project URL is unavailable." }, 503);
   }
   const credential = adminCredential();
