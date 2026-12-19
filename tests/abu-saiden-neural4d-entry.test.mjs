@@ -25,7 +25,7 @@ test('4D handoff carries no telemetry, Pi UID, wallet, payment or bearer credent
   assert.ok(engine.includes('href="/guide?from=neural4d"'));
   assert.doesNotMatch(engine, /href=\{[^}]+(?:telemetry|uid|wallet|token|receipt|payment)/i);
   assert.doesNotMatch(guide, /localStorage|sessionStorage|accessToken/);
-  assert.ok(guide.includes("body: JSON.stringify({ question: text })"));
+  assert.ok(guide.includes("body: JSON.stringify({ question: text, include4DSnapshot })"));
 });
 
 test('the assistant remains truthfully local when model gates are closed', async () => {
@@ -34,4 +34,19 @@ test('the assistant remains truthfully local when model gates are closed', async
   assert.ok(route.includes("reason: !enabled ? 'assistant_disabled'"));
   assert.ok(route.includes(": !workersAiReady && !geminiFreeTierConfirmed ? 'free_tier_not_confirmed'"));
   assert.ok(route.includes(": !sharedLimiterReady ? 'shared_limiter_not_ready'"));
+});
+
+test('Neural 4D requests a one-time local snapshot handoff and labels its source', async () => {
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  assert.match(guide, /useState\(\(\) => searchParams\.get\('from'\) === 'neural4d'\)/);
+  assert.match(guide, /JSON\.stringify\(\{ question: text, include4DSnapshot \}\)/);
+  assert.match(guide, /setInclude4DSnapshot\(false\)/);
+  assert.match(guide, /local guide · 4D /);
+  assert.doesNotMatch(guide, /accessToken|sessionStorage|localStorage/);
+});
+
+
+test('Neural 4D handoff request is one-shot, including network errors', async () => {
+  const guide = await read('../components/UserGuideAssistant.tsx');
+  assert.match(guide, /finally\s*\{[\s\S]*?setInclude4DSnapshot\(false\);[\s\S]*?setBusy\(false\);/);
 });
