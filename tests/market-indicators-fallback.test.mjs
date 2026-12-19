@@ -164,7 +164,47 @@ test('market ticker fetch falls back to Coinbase when Binance and Kraken are unr
   }
 });
 
-test('market ticker fetch rejects malformed provider data and fails closed when all hosts fail', async () => {
+
+test('market ticker fetch falls back to Coinbase when Binance and Kraken are unreachable from Worker egress', async () => {
+  const calls = [];
+  const result = await fetchMarketTickersWithFallback({
+    timeoutMs: 100,
+    fetchImpl: async (input) => {
+      const url = new URL(input);
+      calls.push(url);
+      if (calls.length <= 2) return new Response('region restricted', { status: 451 });
+      if (calls.length === 3) return new Response('upstream TLS failure', { status: 526 });
+
+      const productId = url.pathname.split('/')[2];
+      const symbol = productId.split('-')[0];
+      const open = symbol === 'BTC' ? 100 : 20;
+      const last = symbol === 'BTC' ? 110 : 19;
+      return new Response(JSON.stringify({ open: String(open), last: String(last) }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  });
+
+  assert.equal(calls.length, 3 + COINBASE_MARKET_PRODUCTS.length);
+  assert.ok(calls.slice(3).every(url => url.hostname === 'api.exchange.coinbase.com' && url.pathname.endsWith('/stats')));
+  assert.deepEqual(calls.slice(3).map(url => url.pathname.split('/')[2]), COINBASE_MARKET_PRODUCTS.map(p => p.productId));
+  assert.equal(result.sourceHost, 'api.exchange.coinbase.com');
+  assert.equal(result.provider, 'coinbase');
+  assert.equal(result.errorCode, null);
+  assert.deepEqual(result.markets.map(item => item.symbol), ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'ADA', 'DOGE']);
+  assert.equal(result.markets[0].changePercent, 10);
+  assert.equal(result.markets[1].changePercent, -5);
+  for (const item of result.markets) {
+    assert.equal('price' in item, false);
+    assert.equal('lastPrice' in item, false);
+    assert.equal('open' in item, false);
+    assert.equal('high' in item, false);
+    assert.equal('volume' in item, false);
+  }
+});
+
+test('market ticker fetch rejects malformed provider data and fails closed when all providers fail', async () => {
   const calls = [];
   const result = await fetchMarketTickersWithFallback({
     timeoutMs: 100,
@@ -194,6 +234,7 @@ test('market API route delegates to the shared bounded fallback and never expose
   assert.match(helper, /https:\/\/data-api\.binance\.vision/);
   assert.match(helper, /https:\/\/api\.binance\.com/);
   assert.match(helper, /https:\/\/api\.kraken\.com\/0\/public\/Ticker/);
+  assert.match(helper, /https:\/\/api\.exchange\.coinbase\.com\/products/);
   assert.match(helper, /https:\/\/api\.exchange\.coinbase\.com\/products/);
   assert.doesNotMatch(route, /lastPrice|quoteVolume|weightedAvgPrice/);
 });
