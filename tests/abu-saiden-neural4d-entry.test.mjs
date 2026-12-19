@@ -25,7 +25,7 @@ test('4D handoff carries no telemetry, Pi UID, wallet, payment or bearer credent
   assert.ok(engine.includes('href="/guide?from=neural4d"'));
   assert.doesNotMatch(engine, /href=\{[^}]+(?:telemetry|uid|wallet|token|receipt|payment)/i);
   assert.doesNotMatch(guide, /localStorage|sessionStorage|accessToken/);
-  assert.ok(guide.includes("body: JSON.stringify({ question: text })"));
+  assert.ok(guide.includes("body: JSON.stringify({ question: text, include4DSnapshot })"));
 });
 
 test('the assistant remains truthfully local when model gates are closed', async () => {
