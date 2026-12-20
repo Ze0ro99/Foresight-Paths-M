@@ -77,5 +77,15 @@
       "database_id": "a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900",
       "migrations_dir": "d1/migrations"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "foresight-paths-d1-preview",
+        "database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc",
+        "migrations_dir": "d1/migrations"
+      }
+    ]
+  }
 }
