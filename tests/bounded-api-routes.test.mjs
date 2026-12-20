@@ -9,7 +9,9 @@ test('Pi verification route bounds identity requests and rejects financial actio
   assert.match(route, /readBoundedJsonObject\(request, MAX_AUTH_BODY_BYTES\)/);
   assert.match(route, /action !== 'auth_me'/);
   assert.match(route, /const backendReadiness = await getMainnetReleaseReadinessSnapshot\(\)/);
-  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && backendReadiness\.subscriptionLedgerReady/);
+  assert.match(route, /const paymentConfigurationReady = readiness\.paymentsEnabled/);
+  assert.match(route, /const paymentsEnabled = paymentConfigurationReady && backendReadiness\.subscriptionLedgerReady/);
+  assert.match(route, /ledgerAvailable = backendReadiness\.availability === 'available'/);
   assert.match(route, /paymentsEnabled,/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
@@ -41,7 +43,9 @@ test('public health route exposes service states without environment or credenti
   assert.match(route, /getMainnetReleaseReadinessSnapshot/);
   assert.match(route, /mainnet_u2a_payment_recorded/);
   assert.match(route, /manual_monthly_pass_with_completed_record/);
-  assert.match(route, /u2aUserWalletSignature: paymentsReady \? 'required_at_checkout' : 'unavailable'/);
+  assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !pi\.paymentsEnabled\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
+  assert.match(route, /payments: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
+  assert.match(route, /subscriptions: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
   assert.match(route, /a2u: 'disabled'/);
   assert.match(route, /signing: 'disabled'/);
   assert.match(route, /signingScope: 'server_side_a2u_only'/);
