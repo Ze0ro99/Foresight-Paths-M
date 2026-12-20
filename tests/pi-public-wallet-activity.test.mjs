@@ -106,5 +106,7 @@ test('the API route is public-read-only and does not depend on Supabase or payme
   assert.match(source, /PI_APP_WALLET_ADDRESS/);
   assert.match(source, /Cache-Control/);
   assert.doesNotMatch(source, /SUPABASE|PI_API_KEY|PINETWORK_API_KEY|SUPABASE_SECRET_KEY/);
-  assert.doesNotMatch(source, /createPayment|completePayment|approvePayment|walletSign|insert\\(|update\\(|delete\\(/i);
+  for (const forbidden of ['createPayment(', 'completePayment(', 'approvePayment(', 'walletSign', 'insert(', 'update(', 'delete(']) {
+    assert.equal(source.includes(forbidden), false, forbidden);
+  }
 });
