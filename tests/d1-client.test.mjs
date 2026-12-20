@@ -22,7 +22,8 @@ test('news normalizer accepts trusted HTTPS sources and drops malformed or untru
     publishedAt: now,
     observedAt: now,
   }, now);
-  assert.equal(valid, null, 'publisher URLs are constrained to the source allowlist');
+  assert.equal(valid?.url, 'https://www.example.com/story', 'publisher canonical URLs may use independent HTTPS domains');
+  assert.equal(normalizeNewsItem({ ...valid, sourceUrl: 'https://evil.example/feed' }, now), null, 'feed provenance must remain allowlisted');
 
   const accepted = normalizeNewsItem({
     sourceKey: 'bbc-news-rss',
