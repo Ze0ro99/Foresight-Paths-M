@@ -16,7 +16,7 @@ The existing Pi U2A journal is double-entry receipt accounting. It is not a spen
 
 Both Worker configurations bind `DB` to the Mainnet database and set Wrangler's `preview_database_id` to the isolated Preview database. The same migration is applied to both; Preview cannot write to the Mainnet database.
 
-The migration is data-free. It creates normalized news, hazard, CISA KEV, chain-verification, Pi payment-intent, verified subscription receipt, double-entry accounting, user-agent receipt, and Obsidian note/FTS5 tables. Unique keys and CHECK constraints reject malformed and duplicate identifiers. User data remains empty until authenticated import and row-level ownership rules are implemented.
+The migrations are data-free. The baseline creates normalized news, hazard, CISA KEV, chain-verification, Pi payment-intent, verified subscription receipt, double-entry accounting, user-agent receipt, and Obsidian note/FTS5 tables. The second migration adds immutable, independently referenced evidence for hazards and Mainnet chain records, plus verified-only read views. Unique keys and CHECK constraints reject malformed and duplicate identifiers. User data remains empty until authenticated import and row-level ownership rules are implemented.
 
 ## D1 free-tier constraints
 
