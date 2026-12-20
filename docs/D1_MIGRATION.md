@@ -24,7 +24,7 @@ Cloudflare currently documents 5 GB total account storage, with a 500 MB per-dat
 
 ## Verified-only ingestion
 
-Use `lib/db/d1-client.mjs` only in server-side code. Source URLs must be HTTPS and match the configured source allowlist. News and hazards are deduplicated by database uniqueness constraints; CISA KEV items are normalized by CVE ID. Pi chain rows require an independent Mainnet Horizon verification envelope matching txid, ledger sequence, successful status, and network. No client-supplied `verified=true` field is sufficient on its own.
+Use `lib/db/d1-client.mjs` only in server-side code. Source URLs must be HTTPS and match the configured source allowlist. News and hazards are deduplicated by database uniqueness constraints; CISA KEV items are normalized by CVE ID. Hazard and Pi chain writes fail closed unless the server injects a trusted verifier. A verified event/transaction and its independent evidence hash/reference are written in the same atomic D1 batch; read paths join against the evidence table. Pi chain evidence must match Mainnet Horizon txid, ledger sequence, successful status, and network. No client-supplied `verified=true` field or JSON envelope is sufficient on its own.
 
 The adapter writes through D1 `batch()` in bounded groups. It stores selected normalized fields, not redundant upstream raw JSON payloads. The FTS5 table indexes note titles and content; searches must always be scoped to the authenticated Pi UID.
 
