@@ -261,3 +261,15 @@ test('D1 initial migration is repeatable and never drops or truncates production
     assert.ok(line.includes(' IF NOT EXISTS '), 'migration statement must be repeatable: ' + line);
   }
 });
+
+test('D1 verification evidence migration adds immutable proof tables and verified-only read models', () => {
+  const migration = readFileSync(new URL('../d1/migrations/0002_verification_evidence.sql', import.meta.url), 'utf8');
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS hazard_event_verifications'));
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS pi_chain_record_verifications'));
+  assert.ok(migration.includes('CREATE VIEW IF NOT EXISTS verified_hazard_events'));
+  assert.ok(migration.includes('CREATE VIEW IF NOT EXISTS pi_chain_records_with_verification'));
+  assert.ok(migration.includes('HAZARD_VERIFICATION_APPEND_ONLY'));
+  assert.ok(migration.includes('PI_CHAIN_VERIFICATION_APPEND_ONLY'));
+  assert.equal(migration.includes('DROP TABLE'), false);
+  assert.equal(migration.includes('DELETE FROM'), false);
+});
