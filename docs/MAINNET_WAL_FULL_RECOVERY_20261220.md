@@ -154,6 +154,57 @@ Firecrawl retrieved the current official Supabase Logs, Logs Query, and Logs in 
 
 The latest Management API read still reports project status `ACTIVE_HEALTHY`, but a fresh SQL readiness probe still fails with `57P03` (`the database system is not accepting connections; hot standby mode is disabled`). The Supabase issue-check endpoint returned no warning findings, but security and performance advisor checks were marked unavailable because their data source could not be reached. This is not proof of database recovery.
 
+## Recovery-source inventory (2026-12-20)
+
+The owner requested a source-by-source check for recoverable data before any deletion or rollback.
+
+### Supabase account and projects
+
+The organization `gjyxdjhkgljmptthsyix` is confirmed as Free (`tier_free`).
+
+Supabase project inventory:
+- Mainnet `zbnhrfndkonltgvwsiev`: Management API reports `ACTIVE_HEALTHY`; direct SQL still fails with `57P03`.
+- Dev `mlrbbnjoczpfmbgewgrm`: separate project, `ACTIVE_HEALTHY`, region `eu-central-1`; it is not a copy of Mainnet financial/user data.
+- Mainnet branch inventory returned only a default `main` branch record with `with_data=false`; no data-bearing recovery branch was listed. Dev branch inventory returned no branches.
+
+A read-only schema inspection of Dev showed testnet-constrained payment/ledger tables (e.g. `private.payment_intents.network = 'testnet'`) and test/demo-oriented datasets. Do not promote Dev as a replacement for Mainnet or copy its payment/entitlement data into Mainnet.
+
+### Supabase backups
+
+The current [Supabase Database Backups documentation](https://supabase.com/docs/guides/platform/backups) states that automatic daily backups are provided for Pro, Team, and Enterprise. Free projects are advised to export with `supabase db dump` and keep off-site backups.
+
+The account is Free, and no managed daily backup inventory or PITR restore points were exposed by the connected Supabase tools. The available Supabase MCP exposes `restore_project` (for restoring paused projects) but no list/download/restore-backup operation. The current Mainnet project is not reported as paused.
+
+The [Pause and Restore procedure](https://supabase.com/docs/guides/platform/upgrading#pause-and-restore) is documented for Free projects in the context of PostgreSQL version upgrades; it is not the documented recovery action for a database stopped by physical disk exhaustion. Using it would introduce downtime and a physical-backup restore point that may roll back transactions. It was not attempted.
+
+Supabase's [Database and Disk Size guidance](https://supabase.com/docs/guides/platform/database-size) says that if a Free project's PostgreSQL is down because the disk is full, the documented path is to upgrade to Pro and then select Restart project. This is a paid route and was not authorized or performed.
+
+### GitHub and Cloudflare backup inventory
+
+Repository file inventory found:
+- `.github/workflows/cloudflare-workers-backup.yml` is a **Cloudflare Worker deployment/failover workflow**, not a database backup/export workflow.
+- `docs/CLOUDFLARE_MAINNET_BACKUP.md` describes the secondary Worker runtime and configuration transfer, not Postgres data backups.
+- `.github/workflows/portal-branch-export.yml` exports portal source-code workstreams and opens PRs; it is not a database export.
+- `docs/DATA_EXPORTS.md` and `lib/data-export.mjs` implement a browser-side JSON/CSV export of public, read-only API responses and the current client workspace. They explicitly exclude Auth/session records, subscription entitlements, payment records, wallets, transaction ledgers, API keys, and environment variables. This is not a database backup.
+
+Cloudflare account inventory:
+- R2 bucket listing returned HTTP 403 with code `10042`: R2 has not been enabled for the account.
+- D1 inventory returned an empty array; no D1 database is available as a backup target.
+- The deployed Cloudflare Workers have no R2 or D1 bindings, based on their live settings inventory.
+
+No GitHub repository path matching a SQL/pg_dump backup, database dump, or restore archive was found in the tracked file tree. No usable database-backup artifact has been established by these checks.
+
+### Consequence and safe recovery decision
+
+At this point, there is **no verified, restorable Mainnet data backup exposed by the connected cloud resources**. Therefore:
+- Do not delete any Mainnet tables or data.
+- Do not restore Mainnet from Dev.
+- Do not invoke `pause_project` / `restore_project` as a speculative restart.
+- Do not promote the browser-side JSON/CSV export as a full backup.
+- Do not claim that Mainnet can be safely rolled back to a known point in time.
+
+The only safe no-cost data-recovery route still open is to locate an owner-held logical export (e.g. `.backup`, `.dump`, or a complete `pg_dump` archive) on the local PC, OneDrive/Drive, or a GitHub Actions artifact and validate its timestamp/schema before restoring to an isolated target. The latest local Docker audit confirms the Windows engine itself is reachable, but no backup file inventory has yet been returned by the local agent.
+
 ## Explicit non-actions
 
 No production SQL writes, row deletions, migrations, `VACUUM`, WAL file manipulation, replication-slot changes, project pause/restore, restart, plan upgrade, entitlement extension, payment activation, or production deployment were performed as part of this review.
