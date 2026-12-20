@@ -1,72 +1,103 @@
 # Mainnet WAL Disk-Full Recovery — 2026-12-20
 
-**Status: PostgreSQL unavailable; recovery is blocked by physical disk exhaustion.** This is an incident record and operator runbook, not evidence that the database has recovered.
+**Status: PostgreSQL is still unavailable to SQL clients; automatic WAL redo was progressing in the latest available logs, but recovery has not been verified complete.** This is an incident record and runbook, not evidence that the database has recovered.
 
-## Verified evidence
+## Verified disk-full evidence
 
 Supabase Management API reported project `zbnhrfndkonltgvwsiev` as `ACTIVE_HEALTHY`, but database SQL connections failed with PostgreSQL SQLSTATE `57P03` (`the database system is not accepting connections`). The management-plane status is not sufficient to establish PostgreSQL readiness.
 
-The Supabase unified Postgres logs, queried using the documented `log_attributes['parsed.sql_state_code']` field, returned:
+The Supabase unified Postgres logs returned:
 
 - `2026-12-20T15:34:18.236Z`: FATAL `53100`, `could not write to file "pg_wal/xlogtemp.47587": No space left on device`.
 - `2026-12-20T15:38:23.124Z`: FATAL `53100`, `could not write to file "pg_wal/xlogtemp.48921": No space left on device`.
-- At `15:39:42Z`, logs showed an interrupted, unclean shutdown and automatic recovery starting again. WAL redo then advanced, but connections still returned `57P03` through `15:39:59Z`.
+- Repeated `57P03` connection rejections continued through at least `2026-12-20T16:47:38.918Z`.
 
 This confirms a physical disk-full failure during WAL/recovery writes. It is not merely the organization-level 500 MB fair-use restriction, and it is not only a read-only transaction error (`25006`).
 
-The owner supplied Dashboard screenshots showing Supabase's warning that the project is nearing disk exhaustion. A disk chart rendered as `0 bytes` / no data must not be interpreted as a zero-usage measurement during this incident: Supabase states disk metrics are updated daily, and the server logs contain direct `53100` evidence.
+## Distinguish the three kinds of "logs"
+
+The owner's reported **196 GB** has not yet been independently verified against a Postgres relation size or a disk metric. The phrase "logs" can refer to three different storage locations:
+
+1. **Supabase Logs Explorer:** Supabase's current observability documentation states that the unified `logs` table is queried through ClickHouse. These log events are not rows inside the project's Postgres `cron.job_run_details` table. A `DELETE` in Postgres cannot prune Logs Explorer's ClickHouse events.
+2. **Postgres WAL and system files:** These consume physical Postgres disk in addition to database tables. The `53100` errors above directly prove that Postgres could not write a WAL temporary file.
+3. **The Postgres `cron.job_run_details` table:** Supabase's upgrade documentation explicitly states that `pg_cron` does not automatically clean historical run records and that this table can become extremely large if it is not pruned. This is a plausible database-side source if the reported 196 GB refers to cron run history, but the actual size cannot be queried while Postgres rejects connections.
+
+A short Logs Explorer sample from `16:30:00Z` to `16:47:23Z` returned:
+- `postgres_logs`: 478 events, 24,255 UTF-8 bytes of event-message text.
+- `postgrest_logs`: 269 events, 46,062 UTF-8 bytes of event-message text.
+- `auth_logs`: 66 events, 12,144 UTF-8 bytes of event-message text.
+
+The total sample message text was 82,461 bytes (about 80.5 KiB). This measures only the returned `event_message` text in that 17-minute sample; it is **not** total ClickHouse storage, Postgres table size, WAL size, or proof that the user's 196 GB figure is wrong. The sample does demonstrate that Logs Explorer is a separate diagnostic surface.
+
+## WAL recovery progress and current state
+
+The same recovery process reported:
+- `2026-12-20T16:31:20.537Z`: redo LSN `2C/BE085FF8`.
+- `2026-12-20T16:47:40.534Z`: redo LSN `2C/C07D99F8`, elapsed redo time `3470.02 s`.
+
+The LSN increased during that interval, which is evidence that WAL redo was advancing. However, SQL probes still failed with `57P03` at the end of the available sample. The hourly log aggregation showed no new `53100` rows during the `16:00Z` hour, while `57P03` continued. This is a positive sign but does not prove free disk headroom or completed recovery.
 
 ## Quota distinction
 
-Supabase's [Understanding Database and Disk Size](https://supabase.com/docs/guides/platform/database-size) documentation distinguishes:
+Supabase's [Understanding Database and Disk Size](https://supabase.com/docs/guides/platform/database-size) documentation, updated 2026-12-18, states:
 
-- Free Plan physical disk is fixed and does not autoscale.
-- The current English documentation content retrieved by Supabase's documentation search states that Free Plan projects include **1 GB of disk space**. The Arabic excerpt supplied by the owner states **2 GB**. This discrepancy is unresolved; verify the actual allocated disk size in the project's Database Settings before using either number in a capacity calculation.
-- WAL and system files consume disk in addition to the database's data/index size.
-- The 500 MB database-size quota is a separate organization-level fair-use restriction (averaged over the billing period); it does not itself trigger physical disk exhaustion.
-- At 95% disk utilization, Supabase attempts to put the database into read-only mode. WAL and in-flight writes may still fill the disk. If the disk becomes full, Postgres shuts down.
+- Free Plan physical disk is fixed at **2 GB** and does not autoscale.
+- The 500 MB database-size quota is a separate organization-level fair-use restriction; it is not the physical disk limit.
+- WAL and system files consume disk in addition to database data and indexes.
+- When physical disk usage reaches 95%, Supabase attempts to place Postgres into read-only mode. WAL and in-flight writes can still fill the disk; if the disk becomes full, Postgres shuts down.
 
-Therefore, reducing table rows or remaining below 500 MB does not prove that the physical disk has safe headroom.
+Therefore a claim that **196 GB is physically stored inside this Free project's Postgres disk** is inconsistent with the documented 2 GB disk allowance. The 196 GB value may be an external/aggregated log metric, a different project/storage system, or a unit/context mismatch. It must be tied to its exact dashboard metric before treating it as physical Postgres disk usage.
 
-## Recovery constraint
+## Scheduled jobs found in repository migrations
 
-The same Supabase documentation states that when a database is down because its disk is full, the documented recovery path is:
+The following schedules are defined in tracked Mainnet migrations; their **currently applied/live state is unknown** while SQL is unavailable:
 
-1. Upgrade to Pro.
-2. Select **Restart project** from General Settings.
-3. Allow the project to recover.
+- `pi-mainnet-chain-indexer`: every minute; invokes the Pi chain indexer Edge Function.
+- `pi-mainnet-public-24h-overview-refresh`: every five minutes; refreshes the materialized 24-hour overview.
+- `prune-mainnet-operational-chain-window`: every five minutes; runs bounded retention.
+- `foresight-mainnet-hazard-refresh`: every 15 minutes.
+- `foresight-mainnet-cisa-kev-refresh`: every 15 minutes.
+- `prune-pi-user-analysis-history`: daily at 03:17.
 
-This is a paid path. It was **not** performed or authorized in this incident. No plan change, spend-cap change, project restart, pause/restore, or other billing action was taken.
+Supabase's [Cron documentation](https://supabase.com/docs/guides/cron) says each scheduled run and status is recorded in `cron.job_run_details`. Supabase's [Upgrading documentation](https://supabase.com/docs/guides/platform/upgrading) states that pg_cron does not automatically remove old run details, and a very large table can create serious disk pressure. During an in-place upgrade that table is duplicated, which can amplify disk pressure.
 
-The [Database Backups](https://supabase.com/docs/guides/platform/backups) documentation says automatic daily backups are provided for Pro, Team, and Enterprise; Free projects are advised to export regularly with Supabase CLI and maintain off-site backups. Do not assume a daily managed backup exists for this Free project. An existing owner-held export or backup must be located and verified before relying on it.
+The recovery migration `20261219220000_mainnet_pause_retention_cron_for_recovery.sql` unschedules **only** `prune-mainnet-operational-chain-window`; it does not stop the other scheduled jobs. After PostgreSQL is reachable, inspect the complete live `cron.job` inventory before deciding which nonessential refresh jobs should remain paused during the cleanup window.
 
-## Safe recovery gate
+## Existing retention migration and its limits
+
+The current low-temp migration `20261219172000_mainnet_retention_low_temp_batches.sql`:
+- Deletes at most 20,000 `pi_chain_operations` rows per invocation.
+- Deletes at most 20,000 `pi_chain_transactions` rows per invocation.
+- Deletes at most 2,500 `pi_chain_ledgers` rows per invocation.
+- Deletes at most 5,000 `cron.job_run_details` rows older than seven days per invocation.
+- Preserves payment/intent transaction hashes and keeps the latest five ledger records.
+
+This migration is present in GitHub, but its applied state on Mainnet is unknown. It does not create `public.pi_chain_24h_summary`. It also does not perform `ANALYZE` between the deletion batches.
+
+## Recovery constraint and safe sequence
 
 Do not execute SQL, run retention, or perform database maintenance while SQL returns `57P03` / `53100`.
 
 If PostgreSQL begins accepting connections again without a paid restart:
 
-1. Immediately verify SQL connectivity and recovery state; do not infer readiness from `ACTIVE_HEALTHY` alone.
-2. Apply the repository's recovery migration `20261219220000_mainnet_pause_retention_cron_for_recovery.sql` and verify the named job `prune-mainnet-operational-chain-window` is absent. The migration file exists in the repository, but its applied state on the live database is unknown while SQL is unavailable.
-3. Confirm a recent restorable backup/export and inspect physical disk and WAL headroom.
-4. Confirm `20261219172000_mainnet_retention_low_temp_batches.sql` is in the live migration history. Do not run the older ordered 50,000-row implementation.
-5. Only after headroom is established, manually invoke the low-temp retention function once. Review its counts and health before any further invocation. Keep cron unscheduled during recovery.
-6. Follow the repository retention runbook: do not use `VACUUM FULL`; run ordinary `ANALYZE` only after the backlog has drained and PostgreSQL is stable.
-7. Reconcile Pi Platform receipts, payment intents, and entitlements only after the financial database is readable. Any two-day compensation must be eligibility-checked, auditable, and idempotent.
+1. First verify SQL connectivity, `pg_is_in_recovery()`, and the actual database size. Do not infer readiness from `ACTIVE_HEALTHY` alone.
+2. Inspect physical disk/WAL headroom from the Database Settings page. Do not infer disk headroom from the size of ClickHouse Logs Explorer results.
+3. Inspect `cron.job` and `cron.job_run_details` using metadata-first queries (`pg_total_relation_size`, `pg_relation_size`, `pg_indexes_size`, `pg_class.reltuples`). Avoid a full `count(*)` scan of a suspected huge table before measuring it.
+4. Apply `20261219220000_mainnet_pause_retention_cron_for_recovery.sql` and verify the named five-minute retention job is absent. Then inspect the other scheduled jobs and temporarily pause only those not required for recovery.
+5. Confirm the applied history contains `20261219172000_mainnet_retention_low_temp_batches.sql`; do not run the older 50,000-row ordered implementation.
+6. Verify that a recent restorable backup/export exists. Keep payment and wallet tables intact.
+7. Once disk/WAL headroom is established, manually run a bounded cron-history cleanup in small transactions (start smaller than the existing 5,000-row batch if row size or WAL pressure is uncertain). Check row counts, relation size, and database health after each transaction. Retain the approved diagnostic window; do not truncate all history blindly.
+8. After the backlog is drained and the database is stable, use ordinary `VACUUM` to make dead-tuple space reusable; do not use `VACUUM FULL` as an emergency action. Use `ANALYZE` to refresh statistics after cleanup. Neither operation should be started while recovery is active or disk headroom is unknown.
+9. Re-enable only the essential schedules after confirming stable operation and bounded run-history growth.
+10. Reconcile Pi Platform receipts, payment intents, and entitlements only after the financial database is readable. Any two-day compensation must be eligibility-checked, auditable, and idempotent.
+
+The official [Free project Pause and Restore documentation](https://supabase.com/docs/guides/platform/upgrading#pause-and-restore) describes a physical-backup restore flow for Free projects in the context of Postgres upgrades. It is not a confirmed way to prune a 196 GB table, and could roll the database back to a backup point. Do not use it as a disk-cleanup shortcut without first establishing the backup timestamp and acceptable data-loss window.
+
+## Explicit non-actions
+
+No production SQL writes, row deletions, migrations, `VACUUM`, WAL file manipulation, replication-slot changes, project pause/restore, restart, plan upgrade, entitlement extension, payment activation, or production deployment were performed as part of this review.
 
 Existing repository references:
 - `supabase/migrations/20261219172000_mainnet_retention_low_temp_batches.sql`
 - `supabase/migrations/20261219220000_mainnet_pause_retention_cron_for_recovery.sql`
 - `docs/DATABASE_RETENTION_MAINNET.md`
-
-## Cloudflare application-level failures observed
-
-The CI observability report for 2026-12-20 showed 148 account-wide Worker requests out of the configured 100,000/day allowance (0.15%), 99,852 remaining, 368 subrequests, and zero invocation errors. It separately returned 88 Primary Production Worker exception events in the last 24 hours (PR Preview traffic excluded). The sample includes repeated `GET /api/news` failures and `[scheduled-refresh] endpoint returned non-success` events.
-
-These are application-level fetch/scheduled-refresh failures, not Cloudflare Worker invocation errors. The current `/api/news` route reads the cached `news_items` and `source_registry` tables from Supabase and returns 503 if the news-cache query fails. The Cloudflare cron invokes `/api/news` and `/api/global-sense` every 30 minutes. The exception sample is consistent with the Mainnet Postgres outage; exact HTTP status/error details are not present in the emitted sample and must not be invented. The daily Cloudflare allowance is healthy, but application data availability is not.
-
-## Explicit non-actions
-
-No production SQL writes, row deletions, migrations, `VACUUM`, WAL file manipulation, replication-slot changes, project restart, plan upgrade, entitlement extension, payment activation, or production deployment were performed as part of this incident review.
-
-The retention migration does not create `public.pi_chain_24h_summary`; that requested summary remains a separate, schema-reviewed follow-up and must not be improvised while the database is unavailable.
