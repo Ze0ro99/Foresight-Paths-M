@@ -56,7 +56,9 @@ test('Pi verify route reads the shared app session and rejects financial operati
   assert.match(route, /getPiRequestIdentity\(request\)/);
   assert.match(route, /action !== 'auth_me'/);
   assert.match(route, /getMainnetReleaseReadinessSnapshot\(\)/);
-  assert.match(route, /const paymentsEnabled = readiness\.paymentsEnabled && backendReadiness\.subscriptionLedgerReady/);
+  assert.match(route, /const paymentConfigurationReady = readiness\.paymentsEnabled/);
+  assert.match(route, /const paymentsEnabled = paymentConfigurationReady && backendReadiness\.subscriptionLedgerReady/);
+  assert.match(route, /ledgerAvailable = backendReadiness\.availability === 'available'/);
   assert.match(route, /signingEnabled: false/);
   assert.match(route, /transfersEnabled: false/);
   assert.match(route, /status: 'financial_operations_disabled'/);
