@@ -16,6 +16,7 @@ export async function GET() {
   const sessionSecret = process.env.PI_APP_SESSION_SECRET;
   const piSessionConfigured = typeof sessionSecret === 'string' && sessionSecret.length >= 32;
   const backendReadiness = await getMainnetReleaseReadinessSnapshot().catch(() => ({
+    availability: 'unavailable',
     subscriptionLedgerReady: false,
     creatorRightsRegistryReady: false,
     paymentEvidence: { checked: false, verified: false, completedAt: null },
