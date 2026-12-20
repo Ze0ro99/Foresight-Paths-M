@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
+import PiPublicWalletActivity from '@/components/observatory/PiPublicWalletActivity';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 
@@ -201,6 +202,7 @@ export default function PiMainnetObservatoryPage() {
         <Stat label={c.source} value="Pi Horizon" icon={Blocks} /><Stat label={c.status} value={indexer.length ? indexer.filter(x => x.sync_status === 'healthy').length + '/' + indexer.length : '—'} icon={Activity} />
       </section>
       <section className="mt-7"><PiTransactionFlowGraph operations={data?.flow ?? []} verifiedAppReceipts={data?.verifiedAppReceipts ?? []} locale={locale} fetchedAtUtc={payload?.fetchedAtUtc} /></section>
+      <section className="mt-7"><PiPublicWalletActivity locale={locale} /></section>
       <section className="mt-8"><h2 className="mb-3 text-lg font-semibold">{c.windows}</h2><div className="grid gap-3 lg:grid-cols-3">
         {windows.map((row,i) => <div key={String(row.window_key ?? i)} className="rounded-2xl border border-white/10 bg-[#101722] p-4"><div className="text-xs uppercase tracking-widest text-cyan-200">{String(row.window_key ?? '—')}</div><div className="mt-3 grid grid-cols-2 gap-3 text-sm">
           <div><div className="text-slate-500">{c.payments}</div><div className="mt-1 text-xl font-semibold">{fmt(row.payment_count,dateLocale)}</div></div>
