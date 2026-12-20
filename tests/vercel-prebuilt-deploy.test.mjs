@@ -114,3 +114,17 @@ test('production deployment allows an explicit restricted-mode database outage o
   assert.ok(workflow.includes("u2a.livePiBrowserTransactionVerified !== false"));
   assert.ok(workflow.includes("Restricted deployment accepted: private Mainnet ledger unavailable; checkout and entitlement verification remain disabled."));
 });
+
+ 
+test('production smoke allows only the explicit empty news-cache timeout during confirmed Mainnet database outage', () => {
+  assert.ok(workflow.includes('if [[ "${path}" == "/api/news" && "${code}" == "503" ]]'));
+  assert.ok(workflow.includes("health.services?.dataBackend === 'temporarily_unavailable'"));
+  assert.ok(workflow.includes("health.services?.payments === 'ledger_unavailable'"));
+  assert.ok(workflow.includes("health.services?.subscriptions === 'ledger_unavailable'"));
+  assert.ok(workflow.includes("news.status === 'unavailable'"));
+  assert.ok(workflow.includes("news.observationFreshness === 'unavailable'"));
+  assert.ok(workflow.includes("news.sourceError === 'NEWS_CACHE_READ_TIMEOUT'"));
+  assert.ok(workflow.includes("news.articles.length === 0"));
+  assert.ok(workflow.includes('production-health-response'));
+  assert.ok(workflow.includes('Post-promotion production smoke test failed for ${path}: HTTP ${code}.'));
+});
