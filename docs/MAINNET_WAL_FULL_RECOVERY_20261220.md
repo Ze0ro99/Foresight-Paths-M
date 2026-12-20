@@ -110,6 +110,50 @@ If PostgreSQL begins accepting connections again without a paid restart:
 
 The official [Free project Pause and Restore documentation](https://supabase.com/docs/guides/platform/upgrading#pause-and-restore) describes a physical-backup restore flow for Free projects in the context of Postgres upgrades. It is not a confirmed way to clear the Postgres WAL disk-full state and could roll the database back to a backup point. Do not use it as a disk-cleanup shortcut without first establishing the backup timestamp and acceptable data-loss window.
 
+## Supabase Logs Query operating policy (confirmed from the Usage screenshot and live docs)
+
+The Usage screenshot is set to **All projects** and shows a billing window of `2026-12-14` through `2027-01-14`:
+
+- Logs Query: `196.027 GB / 100 GB` (196%).
+- Logs Ingest: `0.223 GB / 1 GB` (22%).
+- Database Size: `0.078 GB / 0.5 GB` (16%).
+- Egress: `0.262 GB / 5 GB` (5%).
+- Edge Function Invocations: `11,619 / 500,000` (about 2%).
+
+The 100 GB Logs Query allowance matches Supabase's current rule: the Free Plan includes 1 GB of Logs Ingest and the query allowance is 100 times included ingest. Logs Query is the total volume of log data scanned by Studio, Management API, CLI, or other log-reading interfaces. It is **not stored log size**, a Postgres table size, disk use, or WAL size.
+
+Supabase's current [Manage Logs usage](https://supabase.com/docs/guides/platform/manage-your-usage/logs) and [Manage Logs Query usage](https://supabase.com/docs/guides/platform/manage-your-usage/logs-query) pages say Logs Query is not billed directly and enforcement is **not yet live**. When enforcement takes effect, a Free organization that exceeds its allowance enters a degraded state the following month: log queries are rate-limited to 10/minute and retention is reduced to one hour. If it exceeds again during the degraded month, Logs API and Studio access can be cut off for the following month. Therefore the 196% warning should be addressed by reducing future scans; it is not a reason to delete Postgres data or upgrade the plan.
+
+The screenshot's All projects selector means this is organization-wide usage. It does not attribute the 196.027 GB to Mainnet. The per-project usage page should be inspected once, manually, for Mainnet and other projects to attribute future usage; do not repeatedly refresh it through scripts.
+
+Earlier incident diagnostics included multiple broad `query_logs` / Management API reads over repeated time windows. Those reads are included in Logs Query scanning, and may have contributed to the measured total. Their exact volume cannot be reconstructed from the screenshot. Do not run further routine or broad `query_logs` polls. Future Supabase log inspection must be ad hoc, source-filtered, time-bounded to the smallest useful interval, and limited to the few fields needed. Supabase recommends Logs Explorer for manual investigation and Log Drains for continuous export; do not enable a Log Drain until its external destination and billing are separately confirmed.
+
+## Cloudflare as the low-scan application observability plane
+
+Cloudflare's live account APIs were used for a bounded, read-only inspection of the deployed Workers and Observability quota. The account reports:
+
+- Plan: `free`.
+- Observability usage-limit status: `normal`.
+- Daily ingestion limit: `500,000,000 bytes` (500 MB).
+- Current account sampling rate: `1` (no account-level throttling).
+- Usage endpoint: `8,530` events in the queried seven-day range. Summed `eventSize` across the returned daily dataset breakdown is `27,463,134 bytes` (about 27.5 MB); the largest returned daily bin is about 10.3 MB.
+
+The deployed Primary and Backup Workers both have Workers Logs enabled, persisted, with invocation logs enabled and 100% log sampling. Query-string redaction is enabled. Workers Traces are enabled and persisted at a 10% sampling rate. The limiter Worker exists; its settings response did not include an Observability block. The three Worker architecture diagrams were retrieved from the live Cloudflare API.
+
+Cloudflare's [Observability pricing](https://developers.cloudflare.com/observability/pricing/) documentation (effective 2026-12-01) states Free includes 0.5 GB/day ingestion and seven-day retention; ingestion stops for the rest of the UTC day after the limit is reached. Workers Logs and Workers Traces share account-level ingestion/storage allowances. Cloudflare's [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) docs explain that `head_sampling_rate` controls the fraction of requests logged. Traces at 10% therefore contribute to this separate Cloudflare Observability meter, not Supabase Logs Query.
+
+The account is currently well below its Free daily ingestion limit, so no Cloudflare sampling change was made. Keeping 100% invocation logs preserves failure evidence; keeping traces at 10% provides sampled request-flow detail. If the account approaches 500 MB/day, reduce trace sampling first (for example, to 1–5%) while preserving invocation logs for failures, then recheck Billable Usage. Do not enable Logpush or an external destination without separate cost confirmation.
+
+A single six-hour Cloudflare telemetry aggregate returned 44 `ok` observations for Primary and no other group in that result; it read 247,305,081 bytes internally. This is Cloudflare's telemetry-query read statistic, **not** Supabase Logs Query and not Cloudflare ingestion. Cloudflare documents no additional charge for queries, dashboards, alerts, and analytics. Do not repeat wide telemetry scans when a cached aggregate or the usage endpoint is sufficient.
+
+## Firecrawl documentation and credit guardrail
+
+Firecrawl retrieved the current official Supabase Logs, Logs Query, and Logs in Studio documentation pages. Its account usage endpoint reports `350 / 1,000` credits remaining for the period `2026-12-09` through `2027-01-09`. No Firecrawl web-search or autonomous-research job was launched; only the supplied documentation URLs were scraped.
+
+## Latest Supabase readiness check
+
+The latest Management API read still reports project status `ACTIVE_HEALTHY`, but a fresh SQL readiness probe still fails with `57P03` (`the database system is not accepting connections; hot standby mode is disabled`). The Supabase issue-check endpoint returned no warning findings, but security and performance advisor checks were marked unavailable because their data source could not be reached. This is not proof of database recovery.
+
 ## Explicit non-actions
 
 No production SQL writes, row deletions, migrations, `VACUUM`, WAL file manipulation, replication-slot changes, project pause/restore, restart, plan upgrade, entitlement extension, payment activation, or production deployment were performed as part of this review.
