@@ -14,7 +14,7 @@ The existing Pi U2A journal is double-entry receipt accounting. It is not a spen
 - Schema migration: `d1/migrations/0001_verified_only_mainnet_core.sql`
 - Preview database: `foresight-paths-d1-preview` (`893fbc23-93d0-4342-838b-b9c7480fe8cc`), also isolated in the EU jurisdiction.
 
-Both Worker configurations bind `DB` to the Mainnet database in production and to the isolated Preview database in the `previews` block. The same migration is applied to both; Preview cannot write to the Mainnet database.
+Both Worker configurations bind `DB` to the Mainnet database and set Wrangler's `preview_database_id` to the isolated Preview database. The same migration is applied to both; Preview cannot write to the Mainnet database.
 
 The migration is data-free. It creates normalized news, hazard, CISA KEV, chain-verification, Pi payment-intent, verified subscription receipt, double-entry accounting, user-agent receipt, and Obsidian note/FTS5 tables. Unique keys and CHECK constraints reject malformed and duplicate identifiers. User data remains empty until authenticated import and row-level ownership rules are implemented.
 
