@@ -73,8 +73,8 @@ test('CISA KEV normalization accepts only structurally valid CVEs and catalog va
   assert.equal(normalizeKevItem({ ...accepted, sourceUrl: 'https://evil.example/cisa' }, now), null);
 });
 
-test('hazard normalizer enforces source allowlist, severity, status, and geographic bounds', () => {
-  const accepted = normalizeHazardEvent({
+test('hazard normalizer requires trusted source verification evidence and bounded coordinates', () => {
+  const event = {
     sourceKey: 'gdacs',
     externalId: 'gdacs:123',
     sourceUrl: 'https://www.gdacs.org',
@@ -85,14 +85,28 @@ test('hazard normalizer enforces source allowlist, severity, status, and geograp
     latitude: 31.9,
     longitude: 35.9,
     observedAt: now,
-  }, now);
+  };
+  const evidence = {
+    provider: 'gdacs',
+    confirmed: true,
+    externalId: 'gdacs:123',
+    sourceUrl: 'https://www.gdacs.org',
+    reference: 'gdacs-feed:123',
+    evidenceSha256: 'f'.repeat(64),
+    verifiedAt: now,
+  };
+  assert.equal(normalizeHazardEvent(event), null, 'a client record alone cannot declare itself verified');
+  const accepted = normalizeHazardEvent(event, evidence, now);
   assert.equal(accepted?.verified, 1);
-  assert.equal(normalizeHazardEvent({ ...accepted, latitude: 100 }, now), null);
-  assert.equal(normalizeHazardEvent({ ...accepted, severity: 'extreme' }, now), null);
+  assert.equal(accepted?.evidenceSha256, 'f'.repeat(64));
+  assert.equal(normalizeHazardEvent({ ...event, latitude: 100 }, evidence, now), null);
+  assert.equal(normalizeHazardEvent({ ...event, severity: 'extreme' }, evidence, now), null);
+  assert.equal(normalizeHazardEvent(event, { ...evidence, sourceUrl: 'https://evil.example/feed' }, now), null);
 });
 
-test('Pi chain records require a matching Mainnet Horizon verification envelope', () => {
-  const accepted = normalizeVerifiedChainRecord({
+
+test('Pi chain records require independent Mainnet Horizon evidence', () => {
+  const record = {
     txid: 'a'.repeat(64),
     operationId: 'operation-123',
     ledgerSeq: 1234,
@@ -101,32 +115,27 @@ test('Pi chain records require a matching Mainnet Horizon verification envelope'
     amountStroops: '1000',
     feeStroops: 100,
     createdAt: now,
-    verification: {
-      provider: 'pi_horizon_mainnet',
-      network: 'Pi Network',
-      confirmed: true,
-      transactionSuccessful: true,
-      txid: 'a'.repeat(64),
-      ledgerSeq: 1234,
-    },
-  });
+  };
+  const evidence = {
+    provider: 'pi_horizon_mainnet',
+    network: 'Pi Network',
+    confirmed: true,
+    transactionSuccessful: true,
+    txid: 'a'.repeat(64),
+    ledgerSeq: 1234,
+    reference: 'horizon:tx:a',
+    evidenceSha256: 'e'.repeat(64),
+    verifiedAt: now,
+  };
+  assert.equal(normalizeVerifiedChainRecord(record), null, 'a caller-supplied verified flag is insufficient');
+  const accepted = normalizeVerifiedChainRecord(record, evidence);
   assert.equal(accepted?.verified, 1);
-  assert.equal(normalizeVerifiedChainRecord({ amountStroops: null, verification: {
-    provider: 'pi_horizon_mainnet', network: 'Pi Network', confirmed: true,
-    transactionSuccessful: true, txid: 'a'.repeat(64), ledgerSeq: 1234,
-  } }), null);
-  assert.equal(normalizeVerifiedChainRecord({
-    txid: 'b'.repeat(64),
-    operationId: 'operation-124',
-    ledgerSeq: 1235,
-    sourceAccount: 'G' + 'A'.repeat(55),
-    destinationAccount: 'G' + 'B'.repeat(55),
-    amountStroops: 1000,
-    feeStroops: 100,
-    createdAt: now,
-    verification: { provider: 'pi_horizon_mainnet', network: 'Pi Network', confirmed: true, transactionSuccessful: false, txid: 'b'.repeat(64), ledgerSeq: 1235 },
-  }), null);
+  assert.equal(accepted?.evidenceSha256, 'e'.repeat(64));
+  assert.equal(normalizeVerifiedChainRecord({ ...record, amountStroops: null }, evidence), null);
+  assert.equal(normalizeVerifiedChainRecord({ ...record, txid: 'b'.repeat(64) }, evidence), null);
+  assert.equal(normalizeVerifiedChainRecord(record, { ...evidence, transactionSuccessful: false }), null);
 });
+
 
 test('D1 client uses bounded atomic batches and never sends invalid rows', async () => {
   const batches = [];
