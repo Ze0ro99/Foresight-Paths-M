@@ -305,6 +305,7 @@ test('Mainnet release readiness fails closed for timeout, malformed data, or pub
   }, async () => { called = true; throw new Error('must not call'); });
   assert.equal(called, false);
   assert.deepEqual(publicKeyOnly, {
+    availability: 'unavailable',
     subscriptionLedgerReady: false,
     creatorRightsRegistryReady: false,
     paymentEvidence: { checked: false, verified: false, completedAt: null },
