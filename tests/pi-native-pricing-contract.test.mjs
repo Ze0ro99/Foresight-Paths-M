@@ -40,7 +40,10 @@ test('feature readiness distinguishes verified server-ledger settlement from the
   assert.match(source, /completedMainnetPaymentRecorded: paymentEvidence\.verified/);
   assert.match(source, /private server-ledger record created only after Pi Platform completion and transaction read-back verification/);
   assert.match(source, /does not prove the current visitor/);
-  assert.match(source, /No completed, read-back-verified Mainnet U2A payment record is currently available/);
+  assert.match(source, /note: !ledgerAvailable/);
+  assert.match(source, /private Mainnet subscription ledger is currently unreachable/);
+  assert.match(source, /Existing payment receipts and entitlements have not been assessed/);
+  assert.doesNotMatch(source, /No completed, read-back-verified Mainnet U2A payment record is currently available/);
 });
 
 test('Pi identity sign-in does not request the payments scope until checkout is explicitly selected', async () => {

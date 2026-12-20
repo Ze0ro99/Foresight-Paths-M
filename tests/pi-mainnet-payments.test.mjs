@@ -262,6 +262,7 @@ test('Mainnet release readiness uses one service_role RPC and returns only aggre
   assert.equal(calls, 1);
   assert.match(requestedUrl, /rpc\/pi_mainnet_release_readiness_snapshot$/);
   assert.deepEqual(snapshot, {
+    availability: 'available',
     subscriptionLedgerReady: true,
     creatorRightsRegistryReady: true,
     paymentEvidence: {
@@ -278,6 +279,7 @@ test('Mainnet release readiness fails closed for timeout, malformed data, or pub
     new Response('unavailable', { status: 503 }),
   );
   assert.deepEqual(failed, {
+    availability: 'unavailable',
     subscriptionLedgerReady: false,
     creatorRightsRegistryReady: false,
     paymentEvidence: { checked: false, verified: false, completedAt: null },
@@ -303,6 +305,7 @@ test('Mainnet release readiness fails closed for timeout, malformed data, or pub
   }, async () => { called = true; throw new Error('must not call'); });
   assert.equal(called, false);
   assert.deepEqual(publicKeyOnly, {
+    availability: 'unavailable',
     subscriptionLedgerReady: false,
     creatorRightsRegistryReady: false,
     paymentEvidence: { checked: false, verified: false, completedAt: null },
@@ -324,4 +327,18 @@ test('Mainnet readiness RPC migration keeps execution private to service_role', 
   assert.match(migration, /has_table_privilege\([\s\S]*public\.pi_subscription_payments[\s\S]*'SELECT'/i);
   assert.match(migration, /payment_evidence_verified/);
   assert.match(migration, /first_completed_payment_at/);
+});
+
+
+test('public readiness distinguishes an unavailable ledger from an empty payment ledger', () => {
+  const featureReadiness = readFileSync(new URL('../app/api/pi/feature-readiness/route.ts', import.meta.url), 'utf8');
+  const health = readFileSync(new URL('../app/api/health/route.ts', import.meta.url), 'utf8');
+
+  assert.match(featureReadiness, /ledgerAvailability/);
+  assert.match(featureReadiness, /paymentEvidenceStatus/);
+  assert.match(featureReadiness, /temporarily_unavailable/);
+  assert.match(featureReadiness, /Existing payment receipts and entitlements have not been assessed/);
+  assert.match(health, /ledger_unavailable/);
+  assert.match(health, /temporarily_unavailable/);
+  assert.match(health, /manual_monthly_pass_with_completed_record/);
 });

@@ -12,6 +12,20 @@ test('keeps payment checkout disabled when Mainnet payment prerequisites are not
   assert.doesNotMatch(note, /completed payment/i);
 });
 
+test('distinguishes a temporary Mainnet ledger outage from missing payment configuration', () => {
+  const note = getPiVerificationNote({
+    paymentsEnabled: false,
+    paymentConfigurationReady: true,
+    ledgerAvailable: false,
+    paymentEvidenceChecked: false,
+    paymentEvidenceVerified: false,
+  });
+  assert.match(note, /private subscription ledger is temporarily unavailable/);
+  assert.match(note, /Existing receipts and entitlements have not been assessed/);
+  assert.match(note, /do not submit another payment/);
+  assert.doesNotMatch(note, /remains disabled until the App Wallet/);
+});
+
 test('reports completed Mainnet U2A evidence as a prior transaction, not current user identity', () => {
   const note = getPiVerificationNote({
     paymentsEnabled: true,

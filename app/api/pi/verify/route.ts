@@ -16,7 +16,9 @@ function noStore(body: unknown, status = 200) {
 export async function GET() {
   const readiness = getPiGatewayReadiness();
   const backendReadiness = await getMainnetReleaseReadinessSnapshot();
-  const paymentsEnabled = readiness.paymentsEnabled && backendReadiness.subscriptionLedgerReady;
+  const paymentConfigurationReady = readiness.paymentsEnabled;
+  const ledgerAvailable = backendReadiness.availability === 'available';
+  const paymentsEnabled = paymentConfigurationReady && backendReadiness.subscriptionLedgerReady;
   const paymentEvidence = paymentsEnabled
     ? backendReadiness.paymentEvidence
     : { checked: false, verified: false, completedAt: null };
@@ -32,6 +34,8 @@ export async function GET() {
     x402SettlementEnabled: false,
     note: getPiVerificationNote({
       paymentsEnabled,
+      paymentConfigurationReady,
+      ledgerAvailable,
       paymentEvidenceChecked: paymentEvidence.checked,
       paymentEvidenceVerified: paymentEvidence.verified,
     }),

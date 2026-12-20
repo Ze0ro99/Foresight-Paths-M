@@ -13,6 +13,7 @@ export async function GET() {
   const pi = getPiGatewayReadiness();
   const backendReadiness = await getMainnetReleaseReadinessSnapshot();
   const ledgerReady = backendReadiness.subscriptionLedgerReady;
+  const ledgerAvailable = backendReadiness.availability === 'available';
   const paymentEvidence = backendReadiness.paymentEvidence;
   const paymentsReady = pi.paymentsEnabled && ledgerReady;
   const completedU2aPaymentRecorded = paymentsReady && paymentEvidence.verified;
@@ -24,7 +25,11 @@ export async function GET() {
     services: {
       application: 'ok',
       piIdentity: pi.mainnetIdentityReady ? 'configured_not_runtime_verified' : 'setup_required',
-      dataBackend: pi.supabaseUrlConfigured ? 'configured_not_runtime_verified' : 'unavailable',
+      dataBackend: !pi.supabaseUrlConfigured
+        ? 'unavailable'
+        : !ledgerAvailable
+          ? 'temporarily_unavailable'
+          : 'configured_not_runtime_verified',
       aiAnalysis: geminiConfigured ? 'configured_not_runtime_verified' : 'unavailable',
       aiModel: getGeminiModel(),
       newsAndGlobalSignals: 'source_availability_varies',
@@ -35,13 +40,29 @@ export async function GET() {
       agentExternalActions: 'disabled',
       agentWalletSigning: 'disabled',
       smartContracts: 'draft_only',
-      payments: !paymentsReady ? 'disabled' : completedU2aPaymentRecorded ? 'mainnet_u2a_payment_recorded' : 'configured_not_runtime_verified',
-      subscriptions: !paymentsReady
-        ? 'preview_only'
-        : completedU2aPaymentRecorded
-          ? 'manual_monthly_pass_with_completed_record'
-          : 'manual_monthly_purchase_ready_for_verification',
-      u2aUserWalletSignature: paymentsReady ? 'required_at_checkout' : 'unavailable',
+      payments: !pi.paymentsEnabled
+        ? 'disabled'
+        : !ledgerAvailable
+          ? 'ledger_unavailable'
+          : !ledgerReady
+            ? 'ledger_not_ready'
+            : completedU2aPaymentRecorded
+              ? 'mainnet_u2a_payment_recorded'
+              : 'configured_not_runtime_verified',
+      subscriptions: !pi.paymentsEnabled
+        ? 'disabled'
+        : !ledgerAvailable
+          ? 'ledger_unavailable'
+          : !ledgerReady
+            ? 'ledger_not_ready'
+            : completedU2aPaymentRecorded
+              ? 'manual_monthly_pass_with_completed_record'
+              : 'manual_monthly_purchase_ready_for_verification',
+      u2aUserWalletSignature: paymentsReady
+        ? 'required_at_checkout'
+        : !pi.paymentsEnabled
+          ? 'disabled'
+          : 'temporarily_unavailable',
       a2u: 'disabled',
       signing: 'disabled',
       signingScope: 'server_side_a2u_only',
