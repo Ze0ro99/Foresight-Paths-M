@@ -14,20 +14,37 @@ The Supabase unified Postgres logs returned:
 
 This confirms a physical disk-full failure during WAL/recovery writes. It is not merely the organization-level 500 MB fair-use restriction, and it is not only a read-only transaction error (`25006`).
 
-## Distinguish the three kinds of "logs"
+## Clarification of the owner's 196 GB Usage screenshot
 
-The owner's reported **196 GB** has not yet been independently verified against a Postgres relation size or a disk metric. The phrase "logs" can refer to three different storage locations:
+The owner supplied a Supabase organization Usage screenshot for the billing cycle **2026-12-14 through 2027-01-14**. The project selector in the screenshot is **All projects**. Its visible metrics are:
 
-1. **Supabase Logs Explorer:** Supabase's current observability documentation states that the unified `logs` table is queried through ClickHouse. These log events are not rows inside the project's Postgres `cron.job_run_details` table. A `DELETE` in Postgres cannot prune Logs Explorer's ClickHouse events.
-2. **Postgres WAL and system files:** These consume physical Postgres disk in addition to database tables. The `53100` errors above directly prove that Postgres could not write a WAL temporary file.
-3. **The Postgres `cron.job_run_details` table:** Supabase's upgrade documentation explicitly states that `pg_cron` does not automatically clean historical run records and that this table can become extremely large if it is not pruned. This is a plausible database-side source if the reported 196 GB refers to cron run history, but the actual size cannot be queried while Postgres rejects connections.
+- **Logs Query** (Arabic label: log query): allowance displayed as **100 GB**, scanned usage **196.027 GB**, showing **196%**.
+- **Logs Ingest**: allowance **1 GB**, ingested volume **0.223 GB**, showing **22%**.
+- **Database Size**: allowance **0.5 GB**, measured database size **0.078 GB**, showing **16%**.
+- **Egress**: allowance **5 GB**, usage **0.262 GB**, showing **5%**.
+- **Edge Function Invocations**: **11,619 / 500,000** (about 2%).
 
-A short Logs Explorer sample from `16:30:00Z` to `16:47:23Z` returned:
-- `postgres_logs`: 478 events, 24,255 UTF-8 bytes of event-message text.
-- `postgrest_logs`: 269 events, 46,062 UTF-8 bytes of event-message text.
-- `auth_logs`: 66 events, 12,144 UTF-8 bytes of event-message text.
+This establishes that the displayed **196.027 GB is Logs Query volume**: the total volume of log data scanned when logs are read in Supabase Studio, the Management API, the CLI, or another interface. It is **not** 196 GB of stored log files, Postgres rows, WAL, or database size. It is also an organization-wide/all-projects figure in this screenshot, not a Mainnet-only measurement.
 
-The total sample message text was 82,461 bytes (about 80.5 KiB). This measures only the returned `event_message` text in that 17-minute sample; it is **not** total ClickHouse storage, Postgres table size, WAL size, or proof that the user's 196 GB figure is wrong. The sample does demonstrate that Logs Explorer is a separate diagnostic surface.
+The separate Logs Ingest figure is only 0.223 GB / 1 GB in the screenshot. The separate Database Size figure is 0.078 GB / 0.5 GB. These figures do not show 196 GB stored in Postgres.
+
+Supabase's [Manage Logs usage](https://supabase.com/docs/guides/platform/manage-your-usage/logs) and [Manage Logs Query usage](https://supabase.com/docs/guides/platform/manage-your-usage/logs-query) docs describe Logs Query as bytes scanned by log-reading queries. The current documentation page retrieved during this review says billing/enforcement is not yet live. It also advises narrowing time ranges, filtering early, and avoiding frequent programmatic log polling.
+
+**Allowance discrepancy to resolve:** the owner's screenshot displays a 100 GB Logs Query allowance, while the current Logs Query documentation content retrieved during this review lists a 1,000 GB Free allowance. Keep the account's visible Usage page as the recorded account-specific snapshot and verify the allowance with Supabase if the discrepancy persists. This discrepancy does not change the meaning of the 196.027 GB metric: it is query-scanned volume, not stored data.
+
+Some earlier diagnostics in this incident used the Supabase Management API `query_logs` tool to scan Postgres logs over repeated time windows. Supabase explicitly counts Management API log reads toward Logs Query usage. Those diagnostic calls may therefore have contributed to the displayed metric; their exact contribution cannot be reconstructed from the available usage screenshot. Stop routine/broad log scans now. Future diagnostics must use one source at a time, narrow time ranges, minimal columns/fields, and a specific SQLSTATE or timestamp anchor.
+
+Logs Explorer events are queried through Supabase's ClickHouse log store and are not rows in the Postgres `cron.job_run_details` table. A Postgres `DELETE` cannot prune Logs Query usage retroactively or delete ClickHouse log history.
+
+## Separate PostgreSQL disk-full incident
+
+The **196 GB Logs Query metric did not cause the Postgres WAL disk-full incident**. These are separate meters/systems.
+
+Postgres WAL and system files consume physical database disk in addition to table data. The previously verified `53100` errors (`No space left on device` while writing `pg_wal/xlogtemp`) remain direct evidence of a physical Postgres disk problem. The Usage screenshot's 0.078 GB Database Size is logical database size; it does not show WAL/system-file use or prove physical disk headroom.
+
+The Postgres `cron.job_run_details` table remains a separate possible source of database bloat because Supabase documents that pg_cron does not automatically clean old run details. Its physical size cannot be confirmed while SQL connections are rejected. Do not infer that it is 196 GB from the Usage screenshot.
+
+The Logs Ingest value of 0.223 GB / 1 GB and Database Size value of 0.078 GB / 0.5 GB are both within the screenshot's displayed quotas. No Postgres row deletion should be performed to resolve Logs Query usage.
 
 ## WAL recovery progress and current state
 
@@ -65,7 +82,7 @@ The recovery migration `20261219220000_mainnet_pause_retention_cron_for_recovery
 
 ## Existing retention migration and its limits
 
-The current low-temp migration `20261219172000_mainnet_retention_low_temp_batches.sql`:
+The current low-temp migration `20261219172000_mainnet_retention_low_temp_batches.sql` is for operational-table/WAL pressure only; it is not a remedy for Logs Query scanned-volume usage:
 - Deletes at most 20,000 `pi_chain_operations` rows per invocation.
 - Deletes at most 20,000 `pi_chain_transactions` rows per invocation.
 - Deletes at most 2,500 `pi_chain_ledgers` rows per invocation.
@@ -76,7 +93,7 @@ This migration is present in GitHub, but its applied state on Mainnet is unknown
 
 ## Recovery constraint and safe sequence
 
-Do not execute SQL, run retention, or perform database maintenance while SQL returns `57P03` / `53100`.
+Do not execute SQL, run retention, or perform database maintenance while SQL returns `57P03` / `53100`. Do not run further broad `query_logs` scans to investigate the 196 GB metric; that meter tracks scanned log data and cannot free Postgres disk.
 
 If PostgreSQL begins accepting connections again without a paid restart:
 
@@ -91,7 +108,7 @@ If PostgreSQL begins accepting connections again without a paid restart:
 9. Re-enable only the essential schedules after confirming stable operation and bounded run-history growth.
 10. Reconcile Pi Platform receipts, payment intents, and entitlements only after the financial database is readable. Any two-day compensation must be eligibility-checked, auditable, and idempotent.
 
-The official [Free project Pause and Restore documentation](https://supabase.com/docs/guides/platform/upgrading#pause-and-restore) describes a physical-backup restore flow for Free projects in the context of Postgres upgrades. It is not a confirmed way to prune a 196 GB table, and could roll the database back to a backup point. Do not use it as a disk-cleanup shortcut without first establishing the backup timestamp and acceptable data-loss window.
+The official [Free project Pause and Restore documentation](https://supabase.com/docs/guides/platform/upgrading#pause-and-restore) describes a physical-backup restore flow for Free projects in the context of Postgres upgrades. It is not a confirmed way to clear the Postgres WAL disk-full state and could roll the database back to a backup point. Do not use it as a disk-cleanup shortcut without first establishing the backup timestamp and acceptable data-loss window.
 
 ## Explicit non-actions
 
