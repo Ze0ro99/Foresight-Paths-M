@@ -18,11 +18,12 @@ The owner supplied Dashboard screenshots showing Supabase's warning that the pro
 
 ## Quota distinction
 
-Supabase's [Understanding Database and Disk Size](https://supabase.com/docs/guides/platform/database-size) documentation (updated 2026-12-18) distinguishes:
+Supabase's [Understanding Database and Disk Size](https://supabase.com/docs/guides/platform/database-size) documentation distinguishes:
 
-- Free Plan physical disk: fixed 2 GB; it does not autoscale.
+- Free Plan physical disk is fixed and does not autoscale.
+- The current English documentation content retrieved by Supabase's documentation search states that Free Plan projects include **1 GB of disk space**. The Arabic excerpt supplied by the owner states **2 GB**. This discrepancy is unresolved; verify the actual allocated disk size in the project's Database Settings before using either number in a capacity calculation.
 - WAL and system files consume disk in addition to the database's data/index size.
-- The 500 MB database-size quota is a separate organization-level fair-use restriction (averaged over the billing period); it does not itself trigger disk read-only mode.
+- The 500 MB database-size quota is a separate organization-level fair-use restriction (averaged over the billing period); it does not itself trigger physical disk exhaustion.
 - At 95% disk utilization, Supabase attempts to put the database into read-only mode. WAL and in-flight writes may still fill the disk. If the disk becomes full, Postgres shuts down.
 
 Therefore, reducing table rows or remaining below 500 MB does not prove that the physical disk has safe headroom.
@@ -57,6 +58,12 @@ Existing repository references:
 - `supabase/migrations/20261219172000_mainnet_retention_low_temp_batches.sql`
 - `supabase/migrations/20261219220000_mainnet_pause_retention_cron_for_recovery.sql`
 - `docs/DATABASE_RETENTION_MAINNET.md`
+
+## Cloudflare application-level failures observed
+
+The CI observability report for 2026-12-20 showed 148 account-wide Worker requests out of the configured 100,000/day allowance (0.15%), 99,852 remaining, 368 subrequests, and zero invocation errors. It separately returned 88 Primary Production Worker exception events in the last 24 hours (PR Preview traffic excluded). The sample includes repeated `GET /api/news` failures and `[scheduled-refresh] endpoint returned non-success` events.
+
+These are application-level fetch/scheduled-refresh failures, not Cloudflare Worker invocation errors. The current `/api/news` route reads the cached `news_items` and `source_registry` tables from Supabase and returns 503 if the news-cache query fails. The Cloudflare cron invokes `/api/news` and `/api/global-sense` every 30 minutes. The exception sample is consistent with the Mainnet Postgres outage; exact HTTP status/error details are not present in the emitted sample and must not be invented. The daily Cloudflare allowance is healthy, but application data availability is not.
 
 ## Explicit non-actions
 
