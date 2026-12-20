@@ -199,3 +199,31 @@ test('Mainnet deployment workflow guards use balanced GitHub expressions', () =>
     assert.ok(isBalanced(expressionFor(source)), name + ' deployment condition has unbalanced parentheses or quotes');
   }
 });
+
+test('primary and backup Workers bind the D1 Mainnet database and an isolated Preview database', () => {
+  const expectedMainnet = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
+  const expectedPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
+  for (const worker of [mainWorker, backupWorker]) {
+    assert.equal(worker.d1_databases?.length, 1);
+    assert.equal(worker.d1_databases[0].binding, 'DB');
+    assert.equal(worker.d1_databases[0].database_name, 'foresight-paths-mainnet-d1');
+    assert.equal(worker.d1_databases[0].database_id, expectedMainnet);
+    assert.equal(worker.d1_databases[0].migrations_dir, 'd1/migrations');
+    assert.equal(worker.previews.d1_databases?.length, 1);
+    assert.equal(worker.previews.d1_databases[0].binding, 'DB');
+    assert.equal(worker.previews.d1_databases[0].database_id, expectedPreview);
+    assert.notEqual(worker.previews.d1_databases[0].database_id, worker.d1_databases[0].database_id);
+    assert.equal(worker.previews.d1_databases[0].migrations_dir, 'd1/migrations');
+  }
+});
+
+test('database binding rollout keeps payment and AI production gates fail-closed', () => {
+  for (const worker of [mainWorker, backupWorker]) {
+    assert.equal(worker.vars.PI_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
+    assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');
+    assert.equal(worker.vars.ABU_SAIDEN_AI_ENABLED, 'false');
+    assert.equal(worker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
+  }
+});
