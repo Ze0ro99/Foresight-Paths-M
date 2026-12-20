@@ -209,11 +209,9 @@ test('primary and backup Workers bind the D1 Mainnet database and an isolated Pr
     assert.equal(worker.d1_databases[0].database_name, 'foresight-paths-mainnet-d1');
     assert.equal(worker.d1_databases[0].database_id, expectedMainnet);
     assert.equal(worker.d1_databases[0].migrations_dir, 'd1/migrations');
-    assert.equal(worker.previews.d1_databases?.length, 1);
-    assert.equal(worker.previews.d1_databases[0].binding, 'DB');
-    assert.equal(worker.previews.d1_databases[0].database_id, expectedPreview);
-    assert.notEqual(worker.previews.d1_databases[0].database_id, worker.d1_databases[0].database_id);
-    assert.equal(worker.previews.d1_databases[0].migrations_dir, 'd1/migrations');
+    assert.equal(worker.d1_databases[0].preview_database_id, expectedPreview);
+    assert.notEqual(worker.d1_databases[0].preview_database_id, worker.d1_databases[0].database_id);
+    assert.equal(worker.previews.d1_databases, undefined, 'Wrangler uses preview_database_id on the D1 binding, not a previews.d1_databases list');
   }
 });
 
