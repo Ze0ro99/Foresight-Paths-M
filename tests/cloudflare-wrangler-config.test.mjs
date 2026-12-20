@@ -248,7 +248,9 @@ test('D1 initial migration is repeatable and never drops or truncates production
   assert.ok(migration.includes('CREATE VIRTUAL TABLE IF NOT EXISTS obsidian_vault_fts'));
   assert.equal(migration.includes('DROP TABLE'), false);
   assert.equal(migration.includes('DROP INDEX'), false);
-  assert.equal(migration.includes('DELETE FROM'), false);
+  assert.equal(migration.includes('DELETE FROM user_obsidian_notes'), false);
+  assert.equal(migration.includes('DELETE FROM pi_financial_entries'), false);
+  assert.ok(migration.includes('DELETE FROM obsidian_vault_fts'), 'the FTS5 shadow index must be kept in sync by the note update/delete triggers');
   assert.equal(/available_stroops|locked_stroops/i.test(migration), false);
   const createLines = migration.split(String.fromCharCode(10)).filter((line) =>
     line.startsWith('CREATE TABLE ') ||
