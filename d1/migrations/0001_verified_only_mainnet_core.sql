@@ -91,6 +91,25 @@ CREATE TABLE IF NOT EXISTS pi_financial_entries (
   UNIQUE(transaction_group_id, side)
 );
 
+CREATE TABLE IF NOT EXISTS pi_payment_intents (
+  payment_id TEXT PRIMARY KEY CHECK(length(payment_id) BETWEEN 8 AND 160),
+  idempotency_key TEXT NOT NULL UNIQUE CHECK(length(trim(idempotency_key)) BETWEEN 8 AND 200),
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  network TEXT NOT NULL CHECK(network='Pi Network'),
+  product_key TEXT NOT NULL CHECK(product_key IN ('monthly-30d','link-inspection')),
+  expected_amount_stroops INTEGER NOT NULL CHECK(expected_amount_stroops IN (500,1000)),
+  receiving_wallet_address TEXT NOT NULL CHECK(length(receiving_wallet_address)=56 AND substr(receiving_wallet_address,1,1)='G' AND receiving_wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  status TEXT NOT NULL CHECK(status IN ('approved','completed','cancelled')),
+  txid TEXT UNIQUE CHECK(txid IS NULL OR (length(txid) BETWEEN 32 AND 160 AND txid NOT GLOB '*[^0-9A-Fa-f]*')),
+  verified_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  CHECK((product_key='monthly-30d' AND expected_amount_stroops=1000) OR (product_key='link-inspection' AND expected_amount_stroops=500)),
+  CHECK(status<>'completed' OR (txid IS NOT NULL AND verified_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS pi_payment_intents_uid_status_idx
+  ON pi_payment_intents(pi_uid,status,created_at DESC);
+
 CREATE TABLE IF NOT EXISTS pi_financial_transactions (
   transaction_group_id TEXT PRIMARY KEY,
   network TEXT NOT NULL CHECK(network='Pi Network'),
