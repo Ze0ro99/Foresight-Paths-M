@@ -228,20 +228,36 @@ test('database binding rollout keeps payment and AI production gates fail-closed
   }
 });
 
+
 test('production and backup deploy workflows apply remote D1 migrations before rollout', () => {
-  assert.match(primaryWorkflow, /Apply idempotent D1 migrations to Mainnet before Worker rollout[\\s\\S]*?wrangler d1 migrations apply DB --remote --force --config wrangler\\.jsonc/);
-  assert.match(backupWorkflow, /Apply idempotent D1 migrations to Mainnet before backup rollout[\\s\\S]*?wrangler d1 migrations apply DB --remote --force --config wrangler\\.mainnet-backup\\.jsonc/);
-  assert.match(previewWorkflow, /Apply D1 migrations to the isolated Preview database only[\\s\\S]*?wrangler d1 migrations apply DB --remote --preview --force --config wrangler\\.jsonc/);
+  const assertions = [
+    [primaryWorkflow, 'Apply idempotent D1 migrations to Mainnet before Worker rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.jsonc'],
+    [backupWorkflow, 'Apply idempotent D1 migrations to Mainnet before backup rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.mainnet-backup.jsonc'],
+    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB --remote --preview --force --config wrangler.jsonc'],
+  ];
+  for (const [workflow, label, command] of assertions) {
+    const labelAt = workflow.indexOf(label);
+    assert.notEqual(labelAt, -1, 'expected workflow step: ' + label);
+    assert.ok(workflow.indexOf(command, labelAt) > labelAt, 'expected migration command after step: ' + label);
+  }
 });
 
 test('D1 initial migration is repeatable and never drops or truncates production data', () => {
   const migration = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS pi_payment_intents/);
-  assert.match(migration, /CREATE VIRTUAL TABLE IF NOT EXISTS obsidian_vault_fts/);
-  assert.doesNotMatch(migration, /\\bDROP\\s+(TABLE|INDEX|TRIGGER)\\b/i);
-  assert.doesNotMatch(migration, /\\bDELETE\\s+FROM\\b/i);
-  assert.doesNotMatch(migration, /available_stroops|locked_stroops/i);
-  for (const line of migration.split('\\n').filter((row) => /^CREATE (TABLE|VIRTUAL TABLE|INDEX|TRIGGER)\\b/.test(row))) {
-    assert.match(line, /^CREATE (TABLE|VIRTUAL TABLE|INDEX|TRIGGER) IF NOT EXISTS\\b/);
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS pi_payment_intents'));
+  assert.ok(migration.includes('CREATE VIRTUAL TABLE IF NOT EXISTS obsidian_vault_fts'));
+  assert.equal(migration.includes('DROP TABLE'), false);
+  assert.equal(migration.includes('DROP INDEX'), false);
+  assert.equal(migration.includes('DELETE FROM'), false);
+  assert.equal(/available_stroops|locked_stroops/i.test(migration), false);
+  const createLines = migration.split(String.fromCharCode(10)).filter((line) =>
+    line.startsWith('CREATE TABLE ') ||
+    line.startsWith('CREATE VIRTUAL TABLE ') ||
+    line.startsWith('CREATE INDEX ') ||
+    line.startsWith('CREATE TRIGGER '),
+  );
+  assert.ok(createLines.length >= 30, 'expected a complete baseline schema');
+  for (const line of createLines) {
+    assert.ok(line.includes(' IF NOT EXISTS '), 'migration statement must be repeatable: ' + line);
   }
 });
