@@ -57,7 +57,7 @@ test('normalizes only successful incoming native Pi payments with exact decimal 
     transactionHash: HASH,
     createdAtUtc: '2026-12-18T22:19:04.000Z',
     amountPi: '0.0001000',
-    senderMasked: 'G' + 'A'.repeat(5) + '…' + 'B'.repeat(4),
+    senderMasked: 'G' + 'B'.repeat(5) + '…' + 'B'.repeat(5),
     asset: 'Pi',
     direction: 'incoming',
     onChainSuccessful: true,
