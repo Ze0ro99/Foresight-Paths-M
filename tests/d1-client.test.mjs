@@ -40,6 +40,21 @@ test('news normalizer accepts trusted HTTPS sources and drops malformed or untru
   assert.equal(normalizeNewsItem({ ...accepted, title: '   ' }, now), null);
 });
 
+test('news source provenance is separated from publisher canonical URLs', () => {
+  const accepted = normalizeNewsItem({
+    sourceKey: 'gdelt-doc',
+    externalId: 'gdelt:story-1',
+    url: 'https://www.example.net/world/story-1',
+    sourceUrl: 'https://api.gdeltproject.org/api/v2/doc/doc',
+    category: 'world',
+    title: 'Independent publisher article',
+    publishedAt: now,
+    observedAt: now,
+  }, now);
+  assert.equal(accepted?.url, 'https://www.example.net/world/story-1');
+  assert.equal(normalizeNewsItem({ ...accepted, sourceUrl: 'https://evil.example/feed' }, now), null);
+});
+
 test('CISA KEV normalization accepts only structurally valid CVEs and catalog values', () => {
   const accepted = normalizeKevItem({
     cveId: 'CVE-2026-12345',
@@ -82,7 +97,7 @@ test('Pi chain records require a matching Mainnet Horizon verification envelope'
     ledgerSeq: 1234,
     sourceAccount: 'G' + 'A'.repeat(55),
     destinationAccount: 'G' + 'B'.repeat(55),
-    amountStroops: 1000,
+    amountStroops: '1000',
     feeStroops: 100,
     createdAt: now,
     verification: {
@@ -95,6 +110,10 @@ test('Pi chain records require a matching Mainnet Horizon verification envelope'
     },
   });
   assert.equal(accepted?.verified, 1);
+  assert.equal(normalizeVerifiedChainRecord({ amountStroops: null, verification: {
+    provider: 'pi_horizon_mainnet', network: 'Pi Network', confirmed: true,
+    transactionSuccessful: true, txid: 'a'.repeat(64), ledgerSeq: 1234,
+  } }), null);
   assert.equal(normalizeVerifiedChainRecord({
     txid: 'b'.repeat(64),
     operationId: 'operation-124',
