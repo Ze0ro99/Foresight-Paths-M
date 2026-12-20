@@ -101,3 +101,16 @@ test('Neural 4D Preview is allow-listed and smoke-tested behind Vercel protectio
   assert.ok(!smoke.includes('/api/news'));
   assert.ok(!smoke.includes('payment-intent'));
 });
+
+test('production deployment allows an explicit restricted-mode database outage only while checkout and payment evidence remain disabled', () => {
+  assert.match(workflow, /const databaseUnavailable = health\.services\?\.dataBackend === 'temporarily_unavailable'/);
+  assert.ok(workflow.includes("health.services?.payments === 'ledger_unavailable'"));
+  assert.ok(workflow.includes("health.services?.subscriptions === 'ledger_unavailable'"));
+  assert.ok(workflow.includes("readiness.features?.monthlySubscription?.mode === 'temporarily_unavailable'"));
+  assert.ok(workflow.includes("u2a.checkoutEnabled !== false"));
+  assert.ok(workflow.includes("u2a.ledgerAvailability !== 'unavailable'"));
+  assert.ok(workflow.includes("u2a.paymentEvidenceStatus !== 'unavailable'"));
+  assert.ok(workflow.includes("u2a.completedMainnetPaymentRecorded !== false"));
+  assert.ok(workflow.includes("u2a.livePiBrowserTransactionVerified !== false"));
+  assert.ok(workflow.includes("Restricted deployment accepted: private Mainnet ledger unavailable; checkout and entitlement verification remain disabled."));
+});

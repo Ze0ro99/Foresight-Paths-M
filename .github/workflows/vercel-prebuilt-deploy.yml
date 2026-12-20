@@ -512,10 +512,18 @@ jobs:
           if (readiness.features?.piSession?.configured !== true) {
             throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
           }
-          if (readiness.features?.monthlySubscription?.ledgerReady !== true) {
-            throw new Error('Staged candidate monthly subscription ledger is not reachable.');
+          const databaseUnavailable = health.services?.dataBackend === 'temporarily_unavailable' &&
+            health.services?.payments === 'ledger_unavailable' &&
+            health.services?.subscriptions === 'ledger_unavailable' &&
+            readiness.features?.piU2aPayments?.ledgerAvailability === 'unavailable' &&
+            readiness.features?.piU2aPayments?.checkoutEnabled === false &&
+            readiness.features?.monthlySubscription?.ledgerReady === false &&
+            readiness.features?.monthlySubscription?.checkoutEnabled === false &&
+            readiness.features?.monthlySubscription?.mode === 'temporarily_unavailable';
+          if (readiness.features?.monthlySubscription?.ledgerReady !== true && !databaseUnavailable) {
+            throw new Error('Staged candidate monthly subscription ledger is not reachable and no explicit safe outage mode is reported.');
           }
-          if (readiness.features?.creatorRights?.registryReady !== true) {
+          if (readiness.features?.creatorRights?.registryReady !== true && !databaseUnavailable) {
             throw new Error('Staged candidate creator-rights registry is not reachable.');
           }
           if (readiness.features?.microEconomy?.mode !== 'simulation_only' ||
@@ -536,23 +544,37 @@ jobs:
             livePiBrowserTransactionVerified: u2a.livePiBrowserTransactionVerified === true,
             missingRequirements: Array.isArray(u2a.missingRequirements) ? u2a.missingRequirements : [],
           }));
-          if (
-            u2a.integrationImplemented !== true ||
-            u2a.checkoutEnabled !== true ||
-            u2a.serverApiKeyConfigured !== true ||
-            u2a.receivingWalletAddressConfigured !== true ||
-            u2a.portalApprovalFlag !== true ||
-            u2a.paymentIntentLedgerFlag !== true ||
-            u2a.entitlementLedgerFlag !== true ||
-            u2a.ledgerSchemaReachable !== true ||
-            u2a.completedMainnetPaymentRecorded !== true ||
-            u2a.livePiBrowserTransactionVerified !== true ||
-            (Array.isArray(u2a.missingRequirements) && u2a.missingRequirements.length > 0)
-          ) {
-            throw new Error('Mainnet U2A checkout must be server-configured, approved, ledger-ready, and backed by completed Pi Platform read-back evidence before production promotion.');
+          if (databaseUnavailable) {
+            if (
+              u2a.checkoutEnabled !== false ||
+              u2a.ledgerSchemaReachable !== false ||
+              u2a.ledgerAvailability !== 'unavailable' ||
+              u2a.paymentEvidenceStatus !== 'unavailable' ||
+              u2a.completedMainnetPaymentRecorded !== false ||
+              u2a.livePiBrowserTransactionVerified !== false
+            ) {
+              throw new Error('Database-outage deployment is unsafe: Mainnet checkout or unverified payment evidence is not fail-closed.');
+            }
+            console.log('Restricted deployment accepted: private Mainnet ledger unavailable; checkout and entitlement verification remain disabled.');
+          } else {
+            if (
+              u2a.integrationImplemented !== true ||
+              u2a.checkoutEnabled !== true ||
+              u2a.serverApiKeyConfigured !== true ||
+              u2a.receivingWalletAddressConfigured !== true ||
+              u2a.portalApprovalFlag !== true ||
+              u2a.paymentIntentLedgerFlag !== true ||
+              u2a.entitlementLedgerFlag !== true ||
+              u2a.ledgerSchemaReachable !== true ||
+              u2a.completedMainnetPaymentRecorded !== true ||
+              u2a.livePiBrowserTransactionVerified !== true ||
+              (Array.isArray(u2a.missingRequirements) && u2a.missingRequirements.length > 0)
+            ) {
+              throw new Error('Mainnet U2A checkout must be server-configured, approved, ledger-ready, and backed by completed Pi Platform read-back evidence before production promotion.');
+            }
+            console.log('Mainnet U2A checkout release gate: configured, approved, ledger-ready, and backed by completed Pi payment read-back evidence.');
           }
-          console.log('Mainnet U2A checkout release gate: configured, approved, ledger-ready, and backed by completed Pi payment read-back evidence.');
-          console.log('Staged candidate core health, Pi identity/session, subscription ledger, creator registry, economy safety, and U2A payment readiness diagnostics passed.');
+          console.log('Staged candidate core health, Pi identity/session, restricted database state, economy safety, and payment readiness diagnostics passed.');
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
