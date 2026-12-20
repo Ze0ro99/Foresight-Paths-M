@@ -468,6 +468,30 @@ jobs:
               -H 'Cache-Control: no-cache' \
               -o "$output" -w '%{http_code}' "${base}${path}")"
             if [[ "${code}" != "200" ]]; then
+              if [[ "${path}" == "/api/news" && "${code}" == "503" ]]; then
+                if node --input-type=module - "$RUNNER_TEMP/candidate-response-_api_health" "$output" <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const news = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+          const ledgerUnavailable =
+            health.status === 'operational_with_restricted_features' &&
+            health.services?.dataBackend === 'temporarily_unavailable' &&
+            health.services?.payments === 'ledger_unavailable' &&
+            health.services?.subscriptions === 'ledger_unavailable';
+          const safeNewsFallback =
+            news.status === 'unavailable' &&
+            news.observationFreshness === 'unavailable' &&
+            news.sourceError === 'NEWS_CACHE_READ_TIMEOUT' &&
+            Array.isArray(news.articles) &&
+            news.articles.length === 0;
+          if (!ledgerUnavailable || !safeNewsFallback) process.exit(1);
+          NODE
+                then
+                  echo "::warning::News cache is unavailable during the confirmed Mainnet database outage; keeping the news feature explicitly unavailable while allowing the restricted application to start." >&2
+                  printf '%s' "$output"
+                  return 0
+                fi
+              fi
               echo "::error::Staged route ${path} returned HTTP ${code}; refusing production promotion."
               head -c 500 "$output" >&2 || true
               exit 1
@@ -600,9 +624,35 @@ jobs:
               --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
               -w '%{http_code}' "${base}${path}")" || code="000"
             if [[ "${code}" != "200" ]]; then
+              if [[ "${path}" == "/api/news" && "${code}" == "503" ]]; then
+                if node --input-type=module - "$RUNNER_TEMP/production-health-response" "$RUNNER_TEMP/production-response" <<'NODE'
+          import fs from 'node:fs';
+          const health = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const news = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+          const ledgerUnavailable =
+            health.status === 'operational_with_restricted_features' &&
+            health.services?.dataBackend === 'temporarily_unavailable' &&
+            health.services?.payments === 'ledger_unavailable' &&
+            health.services?.subscriptions === 'ledger_unavailable';
+          const safeNewsFallback =
+            news.status === 'unavailable' &&
+            news.observationFreshness === 'unavailable' &&
+            news.sourceError === 'NEWS_CACHE_READ_TIMEOUT' &&
+            Array.isArray(news.articles) &&
+            news.articles.length === 0;
+          if (!ledgerUnavailable || !safeNewsFallback) process.exit(1);
+          NODE
+                then
+                  echo "::warning::Production news cache remains unavailable during the confirmed Mainnet database outage; the route is explicitly degraded and all other smoke checks remain mandatory."
+                  continue
+                fi
+              fi
               echo "::error::Post-promotion production smoke test failed for ${path}: HTTP ${code}."
               failed=true
               break
+            fi
+            if [[ "${path}" == "/api/health" ]]; then
+              cp "$RUNNER_TEMP/production-response" "$RUNNER_TEMP/production-health-response"
             fi
             echo "${path}: HTTP ${code}"
           done
@@ -621,4 +671,5 @@ jobs:
             "$RUNNER_TEMP/vercel-stage.log" \
             "$RUNNER_TEMP/deployment-inspect.json" \
             "$RUNNER_TEMP/candidate-response-"* \
+            "$RUNNER_TEMP/production-health-response" \
             "$RUNNER_TEMP/production-response"
