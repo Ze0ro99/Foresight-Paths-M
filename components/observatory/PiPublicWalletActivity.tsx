@@ -121,11 +121,16 @@ export default function PiPublicWalletActivity({ locale }: { locale: string }) {
   }, []);
 
   useEffect(() => {
-    void loadPage();
+    const initialLoad = window.setTimeout(() => {
+      void loadPage();
+    }, 0);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadPage();
     }, 300000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(timer);
+    };
   }, [loadPage]);
 
   const payments = payload?.data || [];
