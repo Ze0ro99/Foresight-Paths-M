@@ -105,6 +105,47 @@ test('hazard normalizer requires trusted source verification evidence and bounde
 });
 
 
+test('D1 hazard writes require injected verifier and atomically persist evidence with the event', async () => {
+  const batches = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...values) { return { sql, values }; } };
+    },
+    async batch(statements) {
+      batches.push(statements);
+      return statements.map(() => ({ success: true }));
+    },
+  };
+  const event = {
+    sourceKey: 'gdacs',
+    externalId: 'gdacs:124',
+    sourceUrl: 'https://www.gdacs.org',
+    eventType: 'earthquake',
+    title: 'Confirmed alert',
+    severity: 'high',
+    status: 'active',
+    observedAt: now,
+  };
+  const clientWithoutVerifier = createD1Client(db);
+  await assert.rejects(() => clientWithoutVerifier.upsertHazardEvents([event], now), /trusted server-side hazard verifier/);
+  const client = createD1Client(db, {
+    verifyHazardEvent: async (candidate) => ({
+      provider: candidate.sourceKey,
+      confirmed: true,
+      externalId: candidate.externalId,
+      sourceUrl: candidate.sourceUrl,
+      reference: 'gdacs-feed:124',
+      evidenceSha256: 'f'.repeat(64),
+      verifiedAt: now,
+    }),
+  });
+  const result = await client.upsertHazardEvents([event], now);
+  assert.deepEqual(result, { accepted: 1, rejected: 0, truncated: false });
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].length, 3, 'source, event and verification proof share one atomic batch');
+  assert.match(batches[0][2].sql, /hazard_event_verifications/);
+});
+
 test('Pi chain records require independent Mainnet Horizon evidence', () => {
   const record = {
     txid: 'a'.repeat(64),
@@ -136,6 +177,48 @@ test('Pi chain records require independent Mainnet Horizon evidence', () => {
   assert.equal(normalizeVerifiedChainRecord(record, { ...evidence, transactionSuccessful: false }), null);
 });
 
+
+test('D1 chain writes require an injected Mainnet Horizon verifier', async () => {
+  const batches = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...values) { return { sql, values }; } };
+    },
+    async batch(statements) {
+      batches.push(statements);
+      return statements.map(() => ({ success: true }));
+    },
+  };
+  const record = {
+    txid: 'c'.repeat(64),
+    operationId: 'operation-125',
+    ledgerSeq: 1236,
+    sourceAccount: 'G' + 'A'.repeat(55),
+    destinationAccount: 'G' + 'B'.repeat(55),
+    amountStroops: 1000,
+    feeStroops: 100,
+    createdAt: now,
+  };
+  await assert.rejects(() => createD1Client(db).upsertVerifiedChainRecords([record]), /trusted Mainnet Horizon transaction verifier/);
+  const client = createD1Client(db, {
+    verifyChainRecord: async (candidate) => ({
+      provider: 'pi_horizon_mainnet',
+      network: 'Pi Network',
+      confirmed: true,
+      transactionSuccessful: true,
+      txid: candidate.txid,
+      ledgerSeq: candidate.ledgerSeq,
+      reference: 'horizon:ledger:1236:tx:c',
+      evidenceSha256: 'e'.repeat(64),
+      verifiedAt: now,
+    }),
+  });
+  const result = await client.upsertVerifiedChainRecords([record]);
+  assert.deepEqual(result, { accepted: 1, rejected: 0, truncated: false });
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].length, 2, 'transaction and evidence proof share one atomic batch');
+  assert.match(batches[0][1].sql, /pi_chain_record_verifications/);
+});
 
 test('D1 client uses bounded atomic batches and never sends invalid rows', async () => {
   const batches = [];
