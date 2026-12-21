@@ -113,7 +113,8 @@ function safeFailureCode(error: unknown) {
 /**
  * Serve the already-ingested public feed first. If its private Supabase cache
  * cannot be read, use exactly one short, read-only GDELT request as a temporary
- * fallback. Successful fallback responses are CDN-cached and never persisted.
+ * bounded GDELT and BBC RSS fallbacks. Successful responses are CDN-cached
+ * briefly and never persisted; RSS publication and observation timestamps stay separate.
  */
 async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
   const fallback = await fetchLiveGdeltNewsFallback({ cacheFailureCode });
