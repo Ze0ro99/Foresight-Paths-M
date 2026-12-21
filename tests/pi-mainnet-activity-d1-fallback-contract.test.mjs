@@ -25,12 +25,11 @@ test('D1 evidence fallback does not replace the private subscription readiness g
 });
 
 
-test('Vercel falls back to the fixed Mainnet Worker only when no direct D1 binding exists', async () => {
+test('Vercel uses the Mainnet Worker when direct D1 is unavailable or empty', async () => {
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
-  assert.match(route, /fetchD1WorkerProxyEvidence/);
-  assert.match(route, /d1Read\.bindingAvailable/);
-  assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
-  assert.match(route, /process\.env\.VERCEL === '1'/);
-  assert.match(route, /requestHost\.endsWith\('\.vercel\.app'\)/);
-  assert.match(route, /d1Read\.rows/);
+  assert.match(route, /resolveD1EvidenceRows/);
+  assert.match(route, /directRows: d1Read\\.rows/);
+  assert.match(route, /const useWorkerProxy = isVercelProduction && requestHost\\.endsWith\\('\\.vercel\\.app'\\)/);
+  assert.match(route, /process\\.env\\.VERCEL_ENV === 'production'/);
+  assert.match(route, /process\\.env\\.VERCEL === '1'/);
 });
