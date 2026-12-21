@@ -141,3 +141,17 @@ Recovery is not complete until all of the following are evidenced:
 - SoloHost/Hermes completes a real local Pi Desktop lifecycle test.
 
 **Current outcome: not recovered, not imported, not cleaned, and not cut over.** This status is intentionally explicit to prevent a schema-only D1 database or a green Preview from being mistaken for restored Mainnet data.
+
+
+## 9. Backup-source discovery update — 2026-12-21 12:27 UTC
+
+A second, explicit inventory was completed after the initial recovery report:
+
+- The Supabase organization currently reports `plan=free` / `tier_free`. Supabase's current Free-plan guidance says automatic daily backups and PITR are not included. The Management API documents `GET /v1/projects/{ref}/database/backups`, but the connected Supabase toolset exposes no backup-list, backup-download, or restore-point action. Do not interpret `restore_project` as a database-backup restore API; it is a project restore operation, not a backup inventory/download endpoint.
+- The linked Library was exhaustively paged: 107 files across two pages. No PostgreSQL dump/archive (`.dump`, `.backup`, `.pgdump`, `.pgcustom`, `.sql.gz`, or equivalent) was present. The similarly named recovery ZIPs were opened and contain Pi Horizon reconciliation CSV/JSON, a README, and an aggregate read-only entitlement-audit SQL file; they do not contain PostgreSQL schema/data.
+- GitHub default-branch searches for `supabase db dump`, `pg_dump`, and `SUPABASE_DB_URL` did not find a database backup workflow or dump. The Actions artifact inventory returned six `github-pages` artifacts, not database archives.
+- Cloudflare R2 bucket inventory returned API error `10042` (“Please enable R2 through the Cloudflare Dashboard”). R2 was not enabled. The existing Cloudflare D1 remains a separate schema-only landing database and is not a copy of Mainnet.
+- A read-only local discovery script `Find-ForesightDbBackups.ps1` exists in the user's Library. It is a script, not a scan result. It currently searches selected standard folders and `C:\\ServerAutomation`; it does not exhaustively scan every fixed volume or all AppData locations. No output inventory from the Windows host was returned in this verification.
+- A fresh read-only SQL probe at 2026-12-21 12:27 UTC still failed with `FATAL 57P03` / `Hot standby mode is disabled`.
+
+**Conclusion:** no independently restorable Mainnet database backup has yet been found or verified. This is not proof that no local/off-site backup exists. The remaining no-cost discovery gate is an actual read-only inventory from the Windows host and any external/OneDrive/Drive backup location. Do not restore, overwrite, or import anything until a candidate is identified, its file type and timestamp are established, and its archive/schema integrity is checked.
