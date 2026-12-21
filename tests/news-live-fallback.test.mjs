@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fetchLiveGdeltNewsFallback,
+  fetchLiveNewsFallback,
   BBC_RSS_LIVE_FALLBACK_TIMEOUT_MS,
   GDELT_LIVE_FALLBACK_CACHE_SECONDS,
   GDELT_LIVE_FALLBACK_TIMEOUT_MS,
@@ -42,7 +42,17 @@ const validBbcRss = `<?xml version="1.0" encoding="UTF-8"?>
   <pubDate>Mon, 21 Dec 2026 19:58:00 GMT</pubDate>
   <description><![CDATA[The latest publisher report from BBC News.]]></description>
 </item>
-</channel></rss>`;
+<item>
+  <title>Unsafe off-site story must not be exposed</title>
+  <link>https://untrusted.example.org/story</link>
+  <pubDate>Mon, 21 Dec 2026 19:59:00 GMT</pubDate>
+</item>
+<item>
+  <title>Insecure BBC link must not be exposed</title>
+  <link>http://www.bbc.com/news/world-87654321</link>
+  <pubDate>Mon, 21 Dec 2026 19:59:00 GMT</pubDate>
+</item>
+</channel></rss>`
 
 function timeoutError(name = 'TimeoutError') {
   const error = new Error('private upstream URL and header details');
@@ -54,7 +64,7 @@ test('GDELT fallback is one bounded public request and reports unpersisted parti
   let calls = 0;
   let requestedUrl;
   let requestedOptions;
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     cacheFailureCode: 'NEWS_CACHE_READ_TIMEOUT',
     fetchImpl: async (url, options) => {
@@ -96,7 +106,7 @@ test('GDELT fallback is one bounded public request and reports unpersisted parti
 
 test('GDELT timeout falls back once to fixed BBC World RSS and preserves publisher and observation times', async () => {
   const requested = [];
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     cacheFailureCode: 'NEWS_CACHE_READ_TIMEOUT',
     fetchImpl: async (url, options) => {
@@ -131,7 +141,7 @@ test('GDELT timeout falls back once to fixed BBC World RSS and preserves publish
 
 test('GDELT success does not trigger an unnecessary BBC RSS request', async () => {
   let calls = 0;
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     fetchImpl: async () => {
       calls += 1;
@@ -145,7 +155,7 @@ test('GDELT success does not trigger an unnecessary BBC RSS request', async () =
 
 test('GDELT fallback rejects malformed, unsafe and stale records without fabricating articles', async () => {
   let calls = 0;
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     fetchImpl: async () => {
       calls += 1;
@@ -171,7 +181,7 @@ test('GDELT fallback rejects malformed, unsafe and stale records without fabrica
 
 test('GDELT fallback uses RSS only after a rate-limited upstream response and does not retry either provider', async () => {
   let calls = 0;
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     fetchImpl: async (url) => {
       calls += 1;
@@ -188,7 +198,7 @@ test('GDELT fallback uses RSS only after a rate-limited upstream response and do
 
 test('GDELT timeout plus BBC timeout returns explicit unavailable status and hides exception details', async () => {
   let calls = 0;
-  const result = await fetchLiveGdeltNewsFallback({
+  const result = await fetchLiveNewsFallback({
     now: NOW,
     fetchImpl: async () => {
       calls += 1;
