@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
 import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
-import { fetchLiveGdeltNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
+import { fetchLiveNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 8;
@@ -117,9 +117,9 @@ function safeFailureCode(error: unknown) {
  * briefly and never persisted; RSS publication and observation timestamps stay separate.
  */
 async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
-  const fallback = await fetchLiveGdeltNewsFallback({ cacheFailureCode });
+  const fallback = await fetchLiveNewsFallback({ cacheFailureCode });
   if (fallback.usedFallback) {
-    console.warn('Public news cache unavailable; serving bounded GDELT fallback', {
+    console.warn('Public news cache unavailable; serving bounded live news fallback', {
       cacheCode: cacheFailureCode,
       articleCount: fallback.payload.articles.length,
     });
