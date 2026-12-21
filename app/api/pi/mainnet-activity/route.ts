@@ -31,14 +31,7 @@ async function readD1VerifiedChainRows(): Promise<{ bindingAvailable: boolean; r
     if (!binding || typeof binding !== 'object') return { bindingAvailable: false, rows: [] };
     bindingAvailable = true;
     const client = createD1Client(binding as never);
-    // D1's query API does not expose an AbortSignal here. Bound this read so a
-    // stalled runtime binding cannot hold the activity route until Vercel's
-    // hard function timeout; production then uses the fixed read-only Worker proxy.
-    const rows = await resolveWithin(
-      client.listVerifiedChainRecords(100),
-      D1_DIRECT_READ_TIMEOUT_MS,
-      null,
-    );
+    const rows = await client.listVerifiedChainRecords(100);
     return { bindingAvailable: true, rows: Array.isArray(rows) ? rows : [] };
   } catch {
     // A present but failing D1 binding must not recurse through the public Worker proxy.
@@ -83,7 +76,13 @@ export async function GET(request: Request) {
   }
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const d1RowsPromise = readD1VerifiedChainRows();
+  // Bound the entire runtime-binding path, including getCloudflareContext().
+  // A stalled binding or context lookup falls through to the fixed read-only Worker proxy.
+  const d1RowsPromise = resolveWithin(
+    readD1VerifiedChainRows(),
+    D1_DIRECT_READ_TIMEOUT_MS,
+    { bindingAvailable: false, rows: [] },
+  );
   const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
