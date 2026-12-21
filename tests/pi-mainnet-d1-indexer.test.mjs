@@ -20,37 +20,39 @@ function createFakeD1({ cursor = '100' } = {}) {
   };
   const db = {
     prepare(sql) {
-      return {
-        bind(...values) {
-          const statement = { sql, values };
+      const makeStatement = (values = []) => ({
+        sql,
+        values,
+        bind(...boundValues) {
+          const statement = makeStatement(boundValues);
           statements.push(statement);
-          return {
-            async first() {
-              if (sql.includes('pi_horizon_indexer_state')) return { ...state };
-              if (sql.includes('MAX(operation_id)')) return { paging_token: null };
-              return null;
-            },
-            async run() {
-              if (sql.includes('UPDATE pi_horizon_indexer_state')) {
-                state.last_paging_token = values[0] ?? state.last_paging_token;
-                state.last_ledger_sequence = values[1];
-                state.last_attempted_at = values[2];
-                state.last_successful_at = values[3];
-                state.last_status = values[4];
-                state.last_records_scanned = values[5];
-                state.last_records_verified = values[6];
-                state.last_error_code = null;
-                state.updated_at = values[7];
-              } else if (sql.includes('last_error_code')) {
-                state.last_attempted_at = values[0];
-                state.last_status = 'error';
-                state.last_error_code = values[1];
-              }
-              return { success: true, meta: { changes: 1 } };
-            },
-          };
+          return statement;
         },
-      };
+        async first() {
+          if (sql.includes('pi_horizon_indexer_state') && /^\\s*SELECT/i.test(sql)) return { ...state };
+          if (sql.includes('pi_verified_chain_records') && /^\\s*SELECT/i.test(sql)) return null;
+          return null;
+        },
+        async run() {
+          if (sql.includes('last_error_code')) {
+            state.last_attempted_at = values[0];
+            state.last_status = 'error';
+            state.last_error_code = values[1];
+          } else if (sql.includes('UPDATE pi_horizon_indexer_state')) {
+            state.last_paging_token = values[0] ?? state.last_paging_token;
+            state.last_ledger_sequence = values[1];
+            state.last_attempted_at = values[2];
+            state.last_successful_at = values[3];
+            state.last_status = values[4];
+            state.last_records_scanned = values[5];
+            state.last_records_verified = values[6];
+            state.last_error_code = null;
+            state.updated_at = values[7];
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+      });
+      return makeStatement();
     },
     async batch(batch) {
       batches.push(batch);
