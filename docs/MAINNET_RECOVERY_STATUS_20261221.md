@@ -1,8 +1,8 @@
 # Mainnet Recovery Status and Cloudflare Cutover Plan — 2026-12-21
 
-**Status: recovery is not complete. PostgreSQL is still rejecting SQL connections with 57P03. The existing Cloudflare D1 database contains the schema but no core business records. No data has been deleted, imported, or reconciled by this runbook.**
+**Status: full recovery is not complete. PostgreSQL still rejects SQL connections with 57P03. A bounded emergency import has staged 17 verified Pi Horizon payment-operation records and 17 matching evidence hashes in Cloudflare D1. This is chain-evidence preservation only: no Pioneer UID, Pi Platform payment ID, subscription payment, or entitlement has been fabricated or activated.**
 
-This document records a read-only verification snapshot and the required safe sequence. It is not approval to alter Supabase, D1, Worker production settings, Pi payments, or Mainnet deployments.
+This document records verified incident findings plus a bounded, idempotent, evidence-only D1 import. It is not approval to alter Supabase, Worker production settings, Pi payment gates, or Mainnet deployments.
 
 ## 1. Verified incident snapshot
 
@@ -24,9 +24,9 @@ Existing Cloudflare resources were inspected without writes:
 - Worker primary: `foresight-paths-m`.
 - Worker backup: `foresight-paths-mainnet-backup`.
 - Both Workers have a D1 binding to the same database: `foresight-paths-mainnet-d1` (`a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900`). The backup Worker is therefore not an independent database backup.
-- D1 is in the EU jurisdiction and its reported size was 376,832 bytes (about 0.36 MB), with read replication disabled.
-- Core business table counts were all zero at verification time: `user_wallets`, `pi_payment_intents`, `pi_subscription_payments`, `pi_subscription_entitlements`, `pi_financial_transactions`, `pi_financial_entries`, `agent_execution_receipts`, `news_items`, `source_registry`, `user_agents`, `user_obsidian_notes`, and `hazard_events`.
-- The D1 schema is a landing structure, not recovered user data.
+- D1 is in the EU jurisdiction. Its size was 376,832 bytes before the emergency evidence import and 385,024 bytes after it (about 0.37 MB), with read replication disabled.
+- Before the emergency import, the core business tables were empty. After the import, the evidence tables contain 17 `pi_verified_chain_records` and 17 linked `pi_chain_record_verifications`; all 17 links read back successfully. Counts remain zero in `user_wallets`, `pi_payment_intents`, `pi_subscription_payments`, `pi_subscription_entitlements`, `pi_financial_transactions`, `pi_financial_entries`, `agent_execution_receipts`, `news_items`, `source_registry`, `user_agents`, `user_obsidian_notes`, and `hazard_events`.
+- The D1 schema is an evidence/landing structure, not a recovered copy of Supabase user data or a populated subscription ledger.
 - Primary and backup Worker observability both had logs enabled with 100% head sampling and persistence; traces were enabled and sampled at 10%; query strings were redacted. No production observability setting was changed.
 - The current Worker configuration still contains the canonical Supabase URL, a required Supabase secret binding, and public Supabase client configuration. The presence of a D1 binding does not prove that all application routes have been migrated away from Supabase.
 - Mainnet Pi payments, payment-ledger readiness and entitlement-ledger feature gates remain disabled. They must remain disabled until receipt reconciliation and the new ledger are independently verified.
@@ -159,13 +159,13 @@ A second, explicit inventory was completed after the initial recovery report:
 
 ## 10. Pi Mainnet 0.0001-Pi subscription reactivation review — 2026-12-21
 
-A separate read-only recheck was performed against the user's supplied transaction and the 16 inbound amount-match candidates in `pi_mainnet_payment_reconciliation_2026-12-20.csv`.
+A live recheck was performed against the configured app wallet's complete Horizon payments history, including the user's supplied transaction and the 16 external amount-match candidates in `pi_mainnet_payment_reconciliation_2026-12-20.csv`.
 
 ### Chain evidence
 
 - The supplied transaction `94fae05a7b55913f052238d688474a2fb8e6d7206a42080fd14317849432b5ea` was fetched live from Pi Horizon. Its transaction is successful and its only operation is a native-Pi `payment` for `0.0001000` Pi, to the same recipient account seen in the candidate set.
-- All 16 CSV candidates have successful chain transaction status, inbound direction, native asset, amount `0.0001000` Pi, one operation, 16 distinct 28-character text memos, and 64-character transaction hashes. The 16 transfers came from 13 distinct source accounts; some source accounts sent more than once.
-- Individual Horizon operation read-backs confirmed the same destination, native payment type and exact amount for this candidate set. This establishes that the transfers reached one destination; it does not establish that each transfer was a valid app subscription purchase.
+- The complete account-history page contained 27 payment operations; its next-page cursor returned an empty page. Exact filter (successful native `payment`, destination equal to the app wallet, amount exactly `0.0001000` Pi) returns **17 operations**: **16 external inbound transfers** from **13 distinct source wallets**, plus **one self-transfer** from the app wallet back to itself. The 16 external transfers total `0.0016` Pi; the self-transfer is `0.0001` Pi and is not a customer-originating payment.
+- Horizon transaction-detail read-backs confirmed all 17 transactions successful with one operation each. The 16 external transactions have distinct opaque 28-character memos. This proves the chain transfers reached the app wallet; it does not establish that any of the 16 was a valid app subscription purchase.
 
 ### App-level subscription requirements
 
@@ -173,12 +173,12 @@ The current Mainnet subscription implementation in `lib/pi-mainnet-payments.mjs`
 
 The current `app/api/pi/subscriptions/complete/route.ts` also requires an existing server-approved payment intent for that verified UID/payment ID, then completes and re-reads the PaymentDTO and checks `developer_completed`, `transaction_verified`, `transaction.verified`, exact txid and recipient before invoking the subscription ledger RPC.
 
-The 16 Horizon candidate memos are distinct 28-character values, not the fixed subscription memo above. The CSV itself marks every candidate `pending_server_api_readback`, `not_available_from_public_horizon` for UID matching, `not_checked_database_unavailable` for entitlement matching, and `amount_match_candidate`. Therefore none of these should be promoted to a paid entitlement solely from amount, sender wallet, destination or Horizon memo.
+The 16 external Horizon candidate memos are distinct 28-character values, not the fixed subscription memo above. They do not disclose a Pioneer UID or Pi Platform payment ID. Therefore none should be promoted to a paid entitlement solely from amount, sender wallet, destination or Horizon memo.
 
 ### Current write-path readiness
 
 - A fresh Supabase `SELECT 1` still fails with PostgreSQL `57P03` / `Hot standby mode is disabled`.
-- Read-only Cloudflare D1 counts remain zero for `pi_subscription_payments`, `pi_subscription_entitlements`, `user_wallets`, `pi_payment_intents`, and `entitlement_adjustments`. D1 cannot currently activate a subscription for any of these wallets and is not the production source of truth.
+- Cloudflare D1 now contains 17 chain records and 17 linked Horizon proofs, with zero missing proof links. Counts remain zero for `pi_subscription_payments`, `pi_subscription_entitlements`, `user_wallets`, `pi_payment_intents`, and `entitlement_adjustments`. D1 preserves chain facts but cannot yet activate a subscription for any of these senders.
 - The existing Mainnet migration `20261212100000_subscriber_outage_recovery_gift.sql` states that its idempotent 3-day extension was applied on 2026-12-12 to active, unexpired paid entitlements. The live per-user gift rows cannot be inspected while PostgreSQL rejects SQL connections.
 - A new five-day outage compensation has **not** been applied. It must use a separate campaign key and auditable, idempotent adjustment records, avoid duplicating the earlier three-day gift, and update only entitlements tied to server-verified paid records.
 
@@ -189,15 +189,35 @@ No subscription was reactivated, no 30-day pass was replayed, and no five-day co
 
 ## 11. Live payment/service gate recheck — 2026-12-21 13:07 UTC
 
-The latest live verification resolves the receiving-wallet question but confirms that payment fulfillment is still blocked:
+The latest live verification resolves the receiving-wallet question but confirms that payment fulfillment is still blocked. The Horizon account history now resolves the count as 17 chain operations (16 external candidates plus one self-transfer), and those chain facts have been staged separately in D1:
 
 - The Vercel Production `PI_APP_WALLET_ADDRESS` is `GB7EKKXHOCCMVN5SQNJ6IVILY53KSVH2DPMJ66P6272CWCJO7DUJMFVZ`. This exactly matches the destination (`to`) of the supplied transaction and the 16 Horizon candidate transfers. Therefore those chain transfers reached the currently configured Mainnet app receiving wallet.
 - Vercel Production environment flags read back as: `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, `PI_ENTITLEMENT_LEDGER_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_SANDBOX_MODE=false`, and `NEXT_PUBLIC_PI_SANDBOX_MODE=false`. The separate compatibility flag `PI_PAYMENTS_ENABLED` remains `false`.
 - Live `/api/pi/feature-readiness` reports the Mainnet U2A integration, server API key presence, receiving wallet and the four payment/approval/ledger flags as configured/enabled, but reports `ledgerAvailability=unavailable`, `ledgerSchemaReachable=false`, `paymentEvidenceStatus=unavailable`, `checkoutEnabled=false`, and `monthlySubscription.ledgerReady=false`. It explicitly says existing receipts and entitlements have not been assessed; this must not be mistaken for an empty ledger.
 - Live Vercel `/api/health` reports `dataBackend=temporarily_unavailable`, `payments=ledger_unavailable`, and `subscriptions=ledger_unavailable`.
-- Cloudflare primary and backup Worker settings both still target the same D1 database and Supabase Mainnet project. Both have `PI_PAYMENTS_ENABLED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PI_MAINNET_PAYMENTS_APPROVED=false`. Both public Worker `/api/health` endpoints report data backend temporarily unavailable and payments/subscriptions disabled. The Workers do not have an independent, populated subscription ledger.
+- Cloudflare primary and backup Worker settings both still target the same D1 database and Supabase Mainnet project. Both have `PI_PAYMENTS_ENABLED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PI_MAINNET_PAYMENTS_APPROVED=false`. Both public Worker `/api/health` endpoints report data backend temporarily unavailable and payments/subscriptions disabled. The Workers do not have an independent, populated subscription ledger; the D1 chain-evidence staging is not an entitlement ledger.
 - The latest Vercel Production deployment remains `READY` for commit `9908410b87f282c1e8c8fd120eb06fa762f1c8f534c7f0f5145b2e20da603dae`; this is application deployment readiness, not payment ledger readiness.
 
-**Action taken:** no payment, entitlement, wallet, Worker, Vercel, Supabase, AI, agent, or service gate was changed. Reopening U2A checkout while the private ledger is unreachable risks taking new payments without durable intent/completion records or subscription fulfillment. Enabling the Worker-side flags would not repair this: its D1 ledger is empty and its bindings still point to the failing Supabase backend. A2U, outgoing transfers, signing, x402, autonomous external agent actions, and smart-contract execution remain disabled. No paid update or resource upgrade was initiated.
+**Action taken:** no payment, entitlement, wallet, Worker, Vercel, Supabase, AI, agent, or service gate was changed. Reopening U2A checkout while the private ledger is unreachable risks taking new payments without durable intent/completion records or subscription fulfillment. Enabling the Worker-side flags would not repair this: D1 subscription, payment-intent, and user tables remain empty, and Worker bindings still point to the failing Supabase backend. The 17 staged Horizon rows are chain evidence only. A2U, outgoing transfers, signing, x402, autonomous external agent actions, and smart-contract execution remain disabled. No paid update or resource upgrade was initiated.
 
-**Next activation gate:** recover read access to the existing Supabase ledger or produce and validate an independent export; reconcile the 16 wallet-to-app transactions to Pi Platform payment identifiers, UIDs and completed/verified receipts; apply the separate five-day compensating entitlement adjustment once per verified eligible Pioneer; then perform the Pi Browser U2A smoke test and enable checkout only after successful server-side approval, completion, read-back and durable entitlement write.
+**Next activation gate:** recover read access to the existing Supabase ledger or produce and validate an independent export; reconcile the 16 external wallet-to-app transactions to Pi Platform payment identifiers, UIDs and completed/verified receipts; apply the separate five-day compensating entitlement adjustment once per verified eligible Pioneer; then perform the Pi Browser U2A smoke test and enable checkout only after successful server-side approval, completion, read-back and durable entitlement write.
+
+
+## 12. Emergency Pi Horizon evidence intake to Cloudflare D1 — 2026-12-21 13:40 UTC
+
+This bounded fallback used the independent public Horizon API and Cloudflare D1; it did not start or restore Supabase.
+
+- Retrieved the live Pi Mainnet Horizon root. It declares network passphrase `Pi Network`, protocol version 28, and indexed ledger `30,385,155` at the time of verification.
+- Retrieved the configured app wallet's full `/accounts/{wallet}/payments?limit=200&order=desc` page. It returned 27 operations. The supplied next-page cursor returned zero records, so there were no additional older operations in the account history.
+- Exact filter: successful `payment` operation, native Pi asset, destination equal to the configured app wallet, amount exactly `0.0001000` Pi. Result: **17 operations**.
+- Breakdown: **16 external inbound transfers** from **13 distinct source wallets**, totaling **0.0016 Pi**, plus **one self-transfer** from the app wallet to itself, totaling **0.0001 Pi**. The self-transfer is a real chain operation, but not a customer payment. All 17 amounts sum to 0.0017 Pi in operation records.
+- Fetched all 17 transaction-detail records from Horizon. Each transaction was successful and had one operation. The 16 external transactions each had a distinct opaque 28-character memo; none was treated as a UID or Platform payment ID.
+- Imported all 17 chain facts into `pi_verified_chain_records` and all 17 matching evidence fingerprints into `pi_chain_record_verifications`. Each proof records `pi_horizon_mainnet`, `Pi Network`, exact transaction URL, ledger sequence and SHA-256 evidence fingerprint. Inserts are idempotent via `ON CONFLICT(txid) DO NOTHING`.
+- Post-import read-back: **17 chain records**, **17 linked proof records**, **0 missing proof links**, **16 external transfers**, **1 self-transfer**. D1 Studio returned all 17 joined rows.
+- No rows were inserted into `user_wallets`, `pi_payment_intents`, `pi_subscription_payments`, `pi_subscription_entitlements`, or `entitlement_adjustments`; all remain at zero. No expiry or status changed.
+- Supabase Management API still reports the project `ACTIVE_HEALTHY`, but its SQL probe still fails with `57P03` / `Hot standby mode is disabled`. The existing `pi-mainnet-indexer` Edge Function was inspected: it writes chain records to Supabase PostgREST and requires a private scheduler credential plus a database RPC; it does not provide a D1 import path while PostgreSQL rejects connections.
+- No Supabase project start/restore, Supabase database write, Worker/Vercel setting change, payment-gate change, wallet action, outgoing transaction, paid upgrade, or production deployment was performed.
+
+**Reconciliation conclusion:** the expected 17-operation count is now represented in D1 as chain evidence. It is **not 17 subscriptions**. The 16 external payments remain subscription candidates until each can be mapped through Pi Platform server-side payment records to a real payment ID, authenticated Pioneer UID, and the original approved/completed receipt. The current subscription completion route requires that Platform/API evidence and a server-approved intent; Horizon alone cannot satisfy that route.
+
+**Companion export:** the JSON and CSV audit files contain all 17 records, including memo, source/destination, amount, ledger, operation ID, tx hash, self-transfer classification, Horizon link, and evidence fingerprint. They are chain-evidence exports, not entitlement import files.
