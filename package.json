@@ -10,7 +10,10 @@
     "clean": "next clean",
     "test": "node --test tests/*.test.mjs \"tests/**/*.test.mjs\"",
     "smoke:mcp": "node scripts/smoke-foresight-mcp.mjs",
-    "build:cloudflare": "npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build"
+    "build:cloudflare": "npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build",
+    "supabase:preflight": "node scripts/supabase-recovery.mjs --preflight",
+    "supabase:backup": "node scripts/supabase-recovery.mjs --backup",
+    "supabase:diagnostics": "node scripts/supabase-recovery.mjs --diagnostics"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
