@@ -29,6 +29,8 @@ test('Vercel falls back to the fixed Mainnet Worker only when no direct D1 bindi
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
   assert.match(route, /fetchD1WorkerProxyEvidence/);
   assert.match(route, /d1Read\.bindingAvailable/);
+  assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
+  assert.match(route, /process\.env\.VERCEL === '1'/);
   assert.match(route, /requestHost\.endsWith\('\.vercel\.app'\)/);
   assert.match(route, /d1Read\.rows/);
 });
