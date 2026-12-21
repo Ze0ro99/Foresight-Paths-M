@@ -1,8 +1,5 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
-import {
-  createUnavailableNewsPayload,
-} from '@/lib/news-refresh-response.mjs';
 import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
 import { fetchLiveGdeltNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
 
@@ -118,7 +115,7 @@ function safeFailureCode(error: unknown) {
  * cannot be read, use exactly one short, read-only GDELT request as a temporary
  * fallback. Successful fallback responses are CDN-cached and never persisted.
  */
-async function serveLiveFallback(cacheFailureCode: string) {
+async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
   const fallback = await fetchLiveGdeltNewsFallback({ cacheFailureCode });
   if (fallback.usedFallback) {
     console.warn('Public news cache unavailable; serving bounded GDELT fallback', {
@@ -133,7 +130,7 @@ async function serveLiveFallback(cacheFailureCode: string) {
     fallbackCode: fallback.errorCode,
     fallbackHttpStatus: fallback.httpStatus,
   });
-  return jsonResponse(fallback.payload, 503);
+  return jsonResponse(fallback.payload, unavailableHttpStatus);
 }
 
 export async function GET() {
@@ -172,7 +169,7 @@ export async function GET() {
   const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
   const sourceDiagnosticsUnavailable = sourceResult.status === 'rejected' || sourceRows.length === 0;
   if (newsResult.value.length === 0) {
-    return serveLiveFallback('NEWS_CACHE_EMPTY');
+    return serveLiveFallback('NEWS_CACHE_EMPTY', 200);
   }
   const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now, {
     sourceDiagnosticsUnavailable,
