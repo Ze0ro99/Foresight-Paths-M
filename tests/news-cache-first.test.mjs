@@ -190,3 +190,13 @@ test('route marks missing enabled source rows as unavailable diagnostics without
   assert.match(route, /sourceResult\.status === 'rejected' \|\| sourceRows\.length === 0/);
   assert.match(route, /sourceDiagnosticsUnavailable/);
 });
+
+test('news cache failure uses one bounded read-only GDELT fallback without invoking the refresh Edge Function', async () => {
+  const route = await readFile(new URL('../app/api/news/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /fetchLiveGdeltNewsFallback\(\{ cacheFailureCode \}\)/);
+  assert.match(route, /newsResult\.status === 'rejected'[\\s\\S]*serveLiveFallback\(code\)/);
+  assert.match(route, /newsResult\.value\.length === 0[\\s\\S]*serveLiveFallback\('NEWS_CACHE_EMPTY'\)/);
+  assert.match(route, /GDELT_LIVE_FALLBACK_CACHE_SECONDS/);
+  assert.match(route, /Public news cache unavailable; serving bounded GDELT fallback/);
+  assert.doesNotMatch(route, /\/functions\/v1\/news-refresh/);
+});
