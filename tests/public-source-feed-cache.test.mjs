@@ -2,15 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+const NEWS_FALLBACK = new URL('../lib/news-live-fallback.mjs', import.meta.url);
+
 const NEWS = new URL('../app/api/news/route.ts', import.meta.url);
 const GLOBAL = new URL('../app/api/global-sense/route.ts', import.meta.url);
 
 test('public news responses are CDN cached only when a usable feed is available', async () => {
-  const route = await readFile(NEWS, 'utf8');
+  const [route, fallback] = await Promise.all([
+    readFile(NEWS, 'utf8'),
+    readFile(NEWS_FALLBACK, 'utf8'),
+  ]);
   assert.match(route, /const cacheable = status === 200/);
   assert.match(route, /\.status !== 'unavailable'/);
-  assert.match(route, /'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180'/);
-  assert.match(route, /'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180'/);
+  assert.match(route, /Cache-Control': `public, max-age=0, s-maxage=\${cacheSeconds}, stale-while-revalidate=180`/);
+  assert.match(route, /Vercel-CDN-Cache-Control': `public, s-maxage=\${cacheSeconds}, stale-while-revalidate=180`/);
+  assert.match(fallback, /GDELT_LIVE_FALLBACK_CACHE_SECONDS = 120/);
+  assert.match(route, /jsonResponse\(fallback\.payload, 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS\)/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
   assert.match(route, /return jsonResponse\(payload, 200\)/);
 });

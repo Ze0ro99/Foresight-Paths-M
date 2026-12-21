@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
-import {
-  createUnavailableNewsPayload,
-} from '@/lib/news-refresh-response.mjs';
 import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
+import { fetchLiveGdeltNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 8;
@@ -21,14 +19,14 @@ type SupabasePublicConfig = {
   keyKind: string;
 };
 
-function jsonResponse(payload: unknown, status = 200) {
+function jsonResponse(payload: unknown, status = 200, cacheSeconds = 30) {
   const cacheable = status === 200 &&
     typeof payload === 'object' && payload !== null &&
     (payload as { status?: unknown }).status !== 'unavailable';
   const headers: Record<string, string> = cacheable
     ? {
-        'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=180',
-        'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=180',
+        'Cache-Control': `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=180`,
+        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheSeconds}, stale-while-revalidate=180`,
       }
     : { 'Cache-Control': 'no-store' };
   return NextResponse.json(payload, { status, headers });
@@ -113,14 +111,32 @@ function safeFailureCode(error: unknown) {
 }
 
 /**
- * Serve the already-ingested public feed. The five-minute Supabase cron job
- * remains responsible for source refreshes; a visitor request must never wait
- * for GDELT or publisher RSS network calls.
+ * Serve the already-ingested public feed first. If its private Supabase cache
+ * cannot be read, use exactly one short, read-only GDELT request as a temporary
+ * fallback. Successful fallback responses are CDN-cached and never persisted.
  */
+async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
+  const fallback = await fetchLiveGdeltNewsFallback({ cacheFailureCode });
+  if (fallback.usedFallback) {
+    console.warn('Public news cache unavailable; serving bounded GDELT fallback', {
+      cacheCode: cacheFailureCode,
+      articleCount: fallback.payload.articles.length,
+    });
+    return jsonResponse(fallback.payload, 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS);
+  }
+
+  console.warn('Public news fallback unavailable', {
+    cacheCode: cacheFailureCode,
+    fallbackCode: fallback.errorCode,
+    fallbackHttpStatus: fallback.httpStatus,
+  });
+  return jsonResponse(fallback.payload, unavailableHttpStatus);
+}
+
 export async function GET() {
   const config = getPublicSupabaseConfig();
   if (!config) {
-    return jsonResponse(createUnavailableNewsPayload('SUPABASE_PUBLIC_CONFIG_MISSING'), 503);
+    return serveLiveFallback('SUPABASE_PUBLIC_CONFIG_MISSING');
   }
 
   const now = Date.now();
@@ -145,13 +161,16 @@ export async function GET() {
   if (newsResult.status === 'rejected') {
     const code = safeFailureCode(newsResult.reason);
     console.warn('Public news cache read failed', { code });
-    return jsonResponse(createUnavailableNewsPayload(code), 503);
+    return serveLiveFallback(code);
   }
 
   // Source diagnostics are useful context, but their temporary unavailability
   // must not make already-readable news disappear.
   const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
   const sourceDiagnosticsUnavailable = sourceResult.status === 'rejected' || sourceRows.length === 0;
+  if (newsResult.value.length === 0) {
+    return serveLiveFallback('NEWS_CACHE_EMPTY', 200);
+  }
   const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now, {
     sourceDiagnosticsUnavailable,
   });
