@@ -29,8 +29,8 @@ function createFakeD1({ cursor = '100' } = {}) {
           return statement;
         },
         async first() {
-          if (sql.includes('pi_horizon_indexer_state') && /^\\s*SELECT/i.test(sql)) return { ...state };
-          if (sql.includes('pi_verified_chain_records') && /^\\s*SELECT/i.test(sql)) return null;
+          if (sql.includes('pi_horizon_indexer_state') && sql.trimStart().toUpperCase().startsWith('SELECT')) return { ...state };
+          if (sql.includes('pi_verified_chain_records') && sql.trimStart().toUpperCase().startsWith('SELECT')) return null;
           return null;
         },
         async run() {
@@ -191,6 +191,22 @@ test('indexer does not advance the cursor when a parent transaction cannot be ve
   assert.equal(state.last_error_code, 'HORIZON_TRANSACTION_VERIFICATION_FAILED');
   assert.equal(batches.length, 0);
 });
+
+
+test('indexer rejects oversized Horizon responses without advancing the cursor', async () => {
+  const { db, batches, state } = createFakeD1();
+  const fetchImpl = async () => new Response('x'.repeat(128 * 1024 + 1), { status: 200 });
+
+  await assert.rejects(
+    () => indexPiMainnetOperationsToD1({ db, walletAddress: wallet, fetchImpl, now }),
+    /HORIZON_RESPONSE_TOO_LARGE/,
+  );
+  assert.equal(state.last_paging_token, '100');
+  assert.equal(state.last_status, 'error');
+  assert.equal(state.last_error_code, 'HORIZON_RESPONSE_TOO_LARGE');
+  assert.equal(batches.length, 0);
+});
+
 
 test('indexer clamps page size and rejects an invalid receiving wallet before network access', async () => {
   const { db } = createFakeD1();
