@@ -123,7 +123,9 @@ test('production smoke allows only the explicit empty news-cache timeout during 
   assert.ok(workflow.includes("health.services?.subscriptions === 'ledger_unavailable'"));
   assert.ok(workflow.includes("news.status === 'unavailable'"));
   assert.ok(workflow.includes("news.observationFreshness === 'unavailable'"));
-  assert.ok(workflow.includes("news.sourceError === 'NEWS_CACHE_READ_TIMEOUT'"));
+  assert.ok(workflow.includes("['NEWS_CACHE_READ_TIMEOUT', 'NEWS_CACHE_READ_HTTP_503'].includes(news.sourceError)"));
+  assert.equal(workflow.split("['NEWS_CACHE_READ_TIMEOUT', 'NEWS_CACHE_READ_HTTP_503'].includes(news.sourceError)").length - 1, 2);
+  assert.ok(!workflow.includes("news.sourceError === 'NEWS_CACHE_READ_TIMEOUT'"));
   assert.ok(workflow.includes("news.articles.length === 0"));
   assert.ok(workflow.includes('production-health-response'));
   assert.ok(workflow.includes('Post-promotion production smoke test failed for ${path}: HTTP ${code}.'));
