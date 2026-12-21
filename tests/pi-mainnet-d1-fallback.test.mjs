@@ -5,6 +5,7 @@ import {
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
   normalizeD1WorkerActivityEnvelope,
+  resolveD1EvidenceRows,
 } from '../lib/pi-mainnet-d1-fallback.mjs';
 
 const txid = 'a'.repeat(64);
@@ -219,4 +220,49 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
   assert.equal(requestedOptions.redirect, 'error');
   assert.equal(requestedOptions.cache, 'no-store');
   assert.deepEqual(Object.keys(requestedOptions.headers).sort(), ['Accept', 'Cache-Control']);
+});
+
+
+test('direct non-empty D1 evidence always wins over the Worker proxy', async () => {
+  const directRows = [{ txid, amount_stroops: 1000 }];
+  let proxyCalls = 0;
+  const rows = await resolveD1EvidenceRows({
+    directRows,
+    useWorkerProxy: true,
+    fetchProxy: async () => { proxyCalls += 1; return [{ txid: 'b'.repeat(64) }]; },
+  });
+  assert.equal(rows, directRows);
+  assert.equal(proxyCalls, 0);
+});
+
+test('an empty direct D1 binding on Vercel falls back to verified Worker evidence', async () => {
+  const fallbackRows = [{ txid, amount_stroops: 1000 }];
+  let proxyCalls = 0;
+  const rows = await resolveD1EvidenceRows({
+    directRows: [],
+    useWorkerProxy: true,
+    fetchProxy: async () => { proxyCalls += 1; return fallbackRows; },
+  });
+  assert.equal(rows, fallbackRows);
+  assert.equal(proxyCalls, 1);
+});
+
+test('empty direct D1 evidence never calls the Worker outside the production gate', async () => {
+  let proxyCalls = 0;
+  const rows = await resolveD1EvidenceRows({
+    directRows: [],
+    useWorkerProxy: false,
+    fetchProxy: async () => { proxyCalls += 1; return [{ txid }]; },
+  });
+  assert.deepEqual(rows, []);
+  assert.equal(proxyCalls, 0);
+});
+
+test('Worker proxy failure preserves the empty direct D1 result without throwing', async () => {
+  const rows = await resolveD1EvidenceRows({
+    directRows: [],
+    useWorkerProxy: true,
+    fetchProxy: async () => { throw new Error('worker unavailable'); },
+  });
+  assert.deepEqual(rows, []);
 });
