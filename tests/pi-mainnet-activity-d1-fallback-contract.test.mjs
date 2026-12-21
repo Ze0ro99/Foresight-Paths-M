@@ -37,3 +37,11 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   assert.match(route, /mainnet_worker_read_only_proxy/);
   assert.doesNotMatch(route, /process\.env\.VERCEL === '1'/);
 });
+
+
+test('Vercel starts the read-only Worker proxy alongside Supabase activity reads', async () => {
+  const route = await read('../app/api/pi/mainnet-activity/route.ts');
+  assert.match(route, /const resultsPromise = Promise\\.allSettled/);
+  assert.match(route, /const workerProxyRowsPromise = shouldUseWorkerProxy/);
+  assert.match(route, /Promise\\.all\\(\\[resultsPromise, workerProxyRowsPromise\\]\\)/);
+});

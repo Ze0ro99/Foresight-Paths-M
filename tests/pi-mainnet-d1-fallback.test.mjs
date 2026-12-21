@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
   fetchD1WorkerProxyEvidence,
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
@@ -219,4 +220,9 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
   assert.equal(requestedOptions.redirect, 'error');
   assert.equal(requestedOptions.cache, 'no-store');
   assert.deepEqual(Object.keys(requestedOptions.headers).sort(), ['Accept', 'Cache-Control']);
+});
+
+
+test('Worker proxy default timeout covers the 7-second upstream read budget', () => {
+  assert.equal(D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, 8000);
 });

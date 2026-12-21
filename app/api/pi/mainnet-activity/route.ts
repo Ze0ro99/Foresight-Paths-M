@@ -77,7 +77,7 @@ export async function GET(request: Request) {
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
   const d1RowsPromise = readD1VerifiedChainRows();
-  const results = await Promise.allSettled(names.map(async (name) => {
+  const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
@@ -91,9 +91,10 @@ export async function GET(request: Request) {
     isVercelProduction &&
     requestHost.endsWith('.vercel.app') &&
     !hasDirectD1Evidence;
-  const workerProxyRows = shouldUseWorkerProxy
-    ? await fetchD1WorkerProxyEvidence()
-    : [];
+  const workerProxyRowsPromise = shouldUseWorkerProxy
+    ? fetchD1WorkerProxyEvidence()
+    : Promise.resolve([]);
+  const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
   const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
