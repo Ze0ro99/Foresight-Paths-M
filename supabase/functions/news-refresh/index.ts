@@ -403,10 +403,6 @@ Deno.serve(async (request: Request) => {
     return json({ ok: false, error: "The source-ingestion service is not configured." }, 503);
   }
 
-  // Refresh official health and atmospheric-observation sources independently.
-  // A failure in either supplemental feed must not block the GDELT/BBC news path.
-  await refreshSupplementalOfficialSources(base, credential);
-
   try {
     const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh", {
       p_source_key: SOURCE_KEY,
@@ -433,6 +429,10 @@ Deno.serve(async (request: Request) => {
   } catch {
     return fallback(base, credential, "GDELT_REFRESH_GUARD_UNAVAILABLE");
   }
+
+  // Run supplemental feeds only after the shared primary cadence lock is acquired.
+  // This avoids extra Supabase RPCs and upstream fetches on throttled or unavailable runs.
+  await refreshSupplementalOfficialSources(base, credential);
 
   const primary = await fetchGdeltArticles(GDELT_BROAD_QUERY, "30", GDELT_PRIMARY_TIMEOUT_MS);
   const gdeltError = primary.error || (primary.articles.length === 0 ? "GDELT_EMPTY_RESULT" : null);
