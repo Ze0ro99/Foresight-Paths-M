@@ -293,7 +293,7 @@ test('D1 Mainnet identity model allows a Pi UID without a linked wallet address'
   assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_payments'));
   assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_entitlements'));
   assert.ok(migration.includes('INSERT INTO user_wallets_v2 (pi_uid,wallet_address,network,updated_at)'));
-  assert.ok(migration.replace(/\\s+/g, ' ').includes('SELECT pi_uid,wallet_address,network,updated_at FROM user_wallets'));
+  assert.ok(migration.replaceAll(String.fromCharCode(10), ' ').includes('SELECT pi_uid,wallet_address,network,updated_at FROM user_wallets'));
   assert.ok(migration.includes('ALTER TABLE user_wallets_v2 RENAME TO user_wallets'));
   assert.ok(migration.includes('pi_entitlements_one_per_uid'));
   assert.equal(migration.includes('DELETE FROM'), false);
