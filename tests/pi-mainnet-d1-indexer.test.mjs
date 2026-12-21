@@ -34,7 +34,7 @@ function createFakeD1({ cursor = '100' } = {}) {
           return null;
         },
         async run() {
-          if (sql.includes('last_error_code')) {
+          if (sql.includes("last_status = 'error'")) {
             state.last_attempted_at = values[0];
             state.last_status = 'error';
             state.last_error_code = values[1];
