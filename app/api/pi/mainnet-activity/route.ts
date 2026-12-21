@@ -85,12 +85,16 @@ export async function GET(request: Request) {
   }));
   const d1Read = await d1RowsPromise;
   const requestHost = new URL(request.url).hostname.toLowerCase();
-  const isVercelProduction = process.env.VERCEL_ENV === 'production' && process.env.VERCEL === '1';
-  const d1Rows = d1Read.bindingAvailable
-    ? d1Read.rows
-    : isVercelProduction && requestHost.endsWith('.vercel.app')
-      ? await fetchD1WorkerProxyEvidence()
-      : [];
+  const isVercelProduction = process.env.VERCEL_ENV === 'production';
+  const hasDirectD1Evidence = d1Read.rows.length > 0;
+  const shouldUseWorkerProxy =
+    isVercelProduction &&
+    requestHost.endsWith('.vercel.app') &&
+    !hasDirectD1Evidence;
+  const workerProxyRows = shouldUseWorkerProxy
+    ? await fetchD1WorkerProxyEvidence()
+    : [];
+  const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
@@ -176,6 +180,7 @@ export async function GET(request: Request) {
     },
     chainEvidence: {
       source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+      transport: hasDirectD1Evidence ? 'direct_d1_binding' : d1EvidenceRows.length > 0 ? 'mainnet_worker_read_only_proxy' : 'unavailable',
       recordCount: d1EvidenceRows.length,
       fallbackRecordsAdded: d1FallbackRows.length,
       pioneerUidMapped: false,
