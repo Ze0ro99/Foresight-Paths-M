@@ -29,11 +29,22 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
   assert.match(route, /fetchD1WorkerProxyEvidence/);
   assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
-  assert.match(route, /requestHost\.endsWith\('\.vercel\.app'\)/);
+  assert.doesNotMatch(route, /requestHost\\.endsWith/);
+  assert.match(route, /const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence/);
+  assert.match(route, /proxyDiagnostics:/);
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
   assert.match(route, /const d1Rows = hasDirectD1Evidence \? d1Read\.rows : workerProxyRows/);
   assert.match(route, /mainnet_worker_read_only_proxy/);
   assert.doesNotMatch(route, /process\.env\.VERCEL === '1'/);
+});
+
+
+test('Vercel starts the read-only Worker proxy alongside Supabase activity reads', async () => {
+  const route = await read('../app/api/pi/mainnet-activity/route.ts');
+  assert.match(route, /const resultsPromise = Promise\.allSettled\(names\.map/);
+  assert.match(route, /const workerProxyRowsPromise = shouldUseWorkerProxy/);
+  assert.match(route, /timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS/);
+  assert.match(route, /Promise\.all\(\[resultsPromise, workerProxyRowsPromise\]\)/);
 });

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -77,23 +77,36 @@ export async function GET(request: Request) {
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
   const d1RowsPromise = readD1VerifiedChainRows();
-  const results = await Promise.allSettled(names.map(async (name) => {
+  const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
     return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
   }));
   const d1Read = await d1RowsPromise;
-  const requestHost = new URL(request.url).hostname.toLowerCase();
   const isVercelProduction = process.env.VERCEL_ENV === 'production';
   const hasDirectD1Evidence = d1Read.rows.length > 0;
-  const shouldUseWorkerProxy =
-    isVercelProduction &&
-    requestHost.endsWith('.vercel.app') &&
-    !hasDirectD1Evidence;
-  const workerProxyRows = shouldUseWorkerProxy
-    ? await fetchD1WorkerProxyEvidence()
-    : [];
+  // This project is the Pi Mainnet app; VERCEL_ENV is the deployment boundary.
+  // Do not additionally gate on request.url hostname: Vercel may expose an
+  // internal hostname to the Node.js Request while the stable alias is external.
+  const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence;
+  let workerProxyDiagnostic: Record<string, unknown> = { code: 'not_attempted' };
+  const workerProxyRowsPromise = shouldUseWorkerProxy
+    ? fetchD1WorkerProxyEvidence({
+        timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
+        onDiagnostic: (diagnostic: Record<string, unknown>) => {
+          workerProxyDiagnostic = {
+            code: typeof diagnostic.code === 'string' ? diagnostic.code : 'unknown',
+            httpStatus: typeof diagnostic.httpStatus === 'number' ? diagnostic.httpStatus : null,
+            candidateRows: typeof diagnostic.candidateRows === 'number' ? diagnostic.candidateRows : null,
+            reportedRecordCount: typeof diagnostic.reportedRecordCount === 'number' ? diagnostic.reportedRecordCount : null,
+            acceptedRows: typeof diagnostic.acceptedRows === 'number' ? diagnostic.acceptedRows : null,
+            errorName: typeof diagnostic.errorName === 'string' ? diagnostic.errorName : null,
+          };
+        },
+      })
+    : Promise.resolve([]);
+  const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
   const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
@@ -183,6 +196,14 @@ export async function GET(request: Request) {
       transport: hasDirectD1Evidence ? 'direct_d1_binding' : d1EvidenceRows.length > 0 ? 'mainnet_worker_read_only_proxy' : 'unavailable',
       recordCount: d1EvidenceRows.length,
       fallbackRecordsAdded: d1FallbackRows.length,
+      proxyDiagnostics: {
+        attempted: shouldUseWorkerProxy,
+        environment: isVercelProduction ? 'production' : 'not_production',
+        directBindingRows: d1Read.rows.length,
+        normalizedDirectRows: hasDirectD1Evidence ? d1EvidenceRows.length : 0,
+        proxyRows: workerProxyRows.length,
+        result: workerProxyDiagnostic,
+      },
       pioneerUidMapped: false,
       subscriptionEntitlementVerified: false,
     },
