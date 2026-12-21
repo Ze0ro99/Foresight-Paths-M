@@ -199,3 +199,102 @@ test('Mainnet deployment workflow guards use balanced GitHub expressions', () =>
     assert.ok(isBalanced(expressionFor(source)), name + ' deployment condition has unbalanced parentheses or quotes');
   }
 });
+
+test('primary and backup Workers bind the D1 Mainnet database and an isolated Preview database', () => {
+  const expectedMainnet = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
+  const expectedPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
+  for (const worker of [mainWorker, backupWorker]) {
+    assert.equal(worker.d1_databases?.length, 1);
+    assert.equal(worker.d1_databases[0].binding, 'DB');
+    assert.equal(worker.d1_databases[0].database_name, 'foresight-paths-mainnet-d1');
+    assert.equal(worker.d1_databases[0].database_id, expectedMainnet);
+    assert.equal(worker.d1_databases[0].migrations_dir, 'd1/migrations');
+    assert.equal(worker.d1_databases[0].preview_database_id, expectedPreview);
+    assert.notEqual(worker.d1_databases[0].preview_database_id, worker.d1_databases[0].database_id);
+    assert.equal(worker.previews?.d1_databases, undefined, 'Wrangler uses preview_database_id on the D1 binding, not a previews.d1_databases list');
+  }
+});
+
+test('database binding rollout keeps payment and AI production gates fail-closed', () => {
+  for (const worker of [mainWorker, backupWorker]) {
+    assert.equal(worker.vars.PI_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
+    assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');
+    assert.equal(worker.vars.ABU_SAIDEN_AI_ENABLED, 'false');
+    assert.equal(worker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
+  }
+});
+
+
+test('production and backup deploy workflows apply remote D1 migrations before rollout', () => {
+  const assertions = [
+    [primaryWorkflow, 'Apply idempotent D1 migrations to Mainnet before Worker rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.jsonc'],
+    [backupWorkflow, 'Apply idempotent D1 migrations to Mainnet before backup rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.mainnet-backup.jsonc'],
+    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB --remote --preview --force --config wrangler.jsonc'],
+  ];
+  for (const [workflow, label, command] of assertions) {
+    const labelAt = workflow.indexOf(label);
+    assert.notEqual(labelAt, -1, 'expected workflow step: ' + label);
+    assert.ok(workflow.indexOf(command, labelAt) > labelAt, 'expected migration command after step: ' + label);
+  }
+});
+
+test('D1 initial migration is repeatable and never drops or truncates production data', () => {
+  const migration = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS pi_payment_intents'));
+  assert.ok(migration.includes('CREATE VIRTUAL TABLE IF NOT EXISTS obsidian_vault_fts'));
+  assert.equal(migration.includes('DROP TABLE'), false);
+  assert.equal(migration.includes('DROP INDEX'), false);
+  assert.equal(migration.includes('DELETE FROM user_obsidian_notes'), false);
+  assert.equal(migration.includes('DELETE FROM pi_financial_entries'), false);
+  assert.ok(migration.includes('DELETE FROM obsidian_vault_fts'), 'the FTS5 shadow index must be kept in sync by the note update/delete triggers');
+  assert.equal(/available_stroops|locked_stroops/i.test(migration), false);
+  const createLines = migration.split(String.fromCharCode(10)).filter((line) =>
+    line.startsWith('CREATE TABLE ') ||
+    line.startsWith('CREATE VIRTUAL TABLE ') ||
+    line.startsWith('CREATE INDEX ') ||
+    line.startsWith('CREATE TRIGGER '),
+  );
+  assert.ok(createLines.length >= 30, 'expected a complete baseline schema');
+  for (const line of createLines) {
+    assert.ok(line.includes(' IF NOT EXISTS '), 'migration statement must be repeatable: ' + line);
+  }
+});
+
+test('D1 verification evidence migration adds immutable proof tables and verified-only read models', () => {
+  const migration = readFileSync(new URL('../d1/migrations/0002_verification_evidence.sql', import.meta.url), 'utf8');
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS hazard_event_verifications'));
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS pi_chain_record_verifications'));
+  assert.ok(migration.includes('CREATE VIEW IF NOT EXISTS verified_hazard_events'));
+  assert.ok(migration.includes('CREATE VIEW IF NOT EXISTS pi_chain_records_with_verification'));
+  assert.ok(migration.includes('HAZARD_VERIFICATION_APPEND_ONLY'));
+  assert.ok(migration.includes('PI_CHAIN_VERIFICATION_APPEND_ONLY'));
+  assert.equal(migration.includes('DROP TABLE'), false);
+  assert.equal(migration.includes('DELETE FROM'), false);
+});
+
+test('primary and backup Mainnet rollout workflows serialize shared D1 migrations', () => {
+  assert.ok(primaryWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
+  assert.ok(backupWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
+});
+
+test('D1 schema does not create a second competing migration-history table', () => {
+  const migration = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
+  assert.equal(migration.includes('CREATE TABLE IF NOT EXISTS schema_migrations'), false);
+});
+
+test('D1 Mainnet identity model allows a Pi UID without a linked wallet address', () => {
+  const baseline = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
+  assert.match(baseline, /wallet_address TEXT UNIQUE CHECK\(wallet_address IS NULL OR/);
+  const migration = readFileSync(new URL('../d1/migrations/0003_identity_wallet_address_optional.sql', import.meta.url), 'utf8');
+  assert.ok(migration.includes('CREATE TABLE d1_wallet_rebuild_guard'));
+  assert.equal(migration.includes('CREATE TEMP TABLE'), false);
+  assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_payments'));
+  assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_entitlements'));
+  assert.ok(migration.includes('INSERT INTO user_wallets_v2 (pi_uid,wallet_address,network,updated_at)'));
+  assert.ok(migration.replaceAll(String.fromCharCode(10), ' ').includes('SELECT pi_uid,wallet_address,network,updated_at FROM user_wallets'));
+  assert.ok(migration.includes('ALTER TABLE user_wallets_v2 RENAME TO user_wallets'));
+  assert.ok(migration.includes('pi_entitlements_one_per_uid'));
+  assert.equal(migration.includes('DELETE FROM'), false);
+});
