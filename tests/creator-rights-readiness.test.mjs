@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isCreatorRightsRegistryReady } from '../lib/creator-rights-readiness.mjs';
 
 const env = {
-  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test_key_for_readiness_only',
 };
 

@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { isConfiguredSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate, normalizeCisaKevCatalog } from "./workbench.mjs";
 import { MARKETPLACE_BILLING_PERIODS, MARKETPLACE_CATEGORIES, MARKETPLACE_LICENSES, normalizeMarketplaceCapabilityManifest, parseStroops, parsePfos, parseCreatorShareBps, isPfoMarketplaceSettlementEnabled } from "./marketplace.mjs";
 import { hashCreatorAgentFingerprint, isCreatorAssetPermissionScope } from "./creator-rights.mjs";
@@ -33,7 +34,14 @@ function getServiceKey() {
 function getAdminClient() {
   const url = Deno.env.get("SUPABASE_URL");
   const key = getServiceKey();
-  if (!url || !key) return null;
+  const projectEnvironment = {
+    PI_SANDBOX_MODE: Deno.env.get("PI_SANDBOX_MODE"),
+    NEXT_PUBLIC_PI_SANDBOX_MODE: Deno.env.get("NEXT_PUBLIC_PI_SANDBOX_MODE"),
+    PI_MAINNET_APP_ENABLED: Deno.env.get("PI_MAINNET_APP_ENABLED"),
+    PI_NETWORK: Deno.env.get("PI_NETWORK"),
+    NEXT_PUBLIC_PI_NETWORK: Deno.env.get("NEXT_PUBLIC_PI_NETWORK"),
+  };
+  if (!url || !key || !isConfiguredSupabaseProjectUrl(url, projectEnvironment)) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { "X-Client-Info": "foresight-agent-workbench/1.0" } },

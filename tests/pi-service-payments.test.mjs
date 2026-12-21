@@ -26,7 +26,7 @@ const payment = {
   transaction: null,
 };
 const env = {
-  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_URL: 'https://zbnhrfndkonltgvwsiev.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test_key',
 };
 
@@ -158,7 +158,15 @@ test('records an isolated Pi Testnet receipt using its Testnet app identity and 
     txid: 'b'.repeat(64),
     walletAddress: wallet,
     metadata: testnetProduct.metadata,
-    env: { ...env, PI_NETWORK: 'Pi Testnet' },
+    env: {
+      ...env,
+      PI_NETWORK: 'Pi Testnet',
+      NEXT_PUBLIC_PI_NETWORK: 'Pi Testnet',
+      PI_MAINNET_APP_ENABLED: 'false',
+      PI_SANDBOX_MODE: 'false',
+      NEXT_PUBLIC_PI_SANDBOX_MODE: 'false',
+      SUPABASE_URL: 'https://mlrbbnjoczpfmbgewgrm.supabase.co',
+    },
     product: testnetProduct,
     network: 'Pi Testnet',
     fetchImpl: async (_url, options) => {

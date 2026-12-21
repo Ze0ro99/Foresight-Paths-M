@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import { buildAgentRunSummary, isMainnetReadOnlyAgentTemplate } from "../supabase/functions/agent-workbench/workbench.mjs";
 
 const observedAt = "2026-11-25T14:30:00.000Z";
@@ -210,4 +211,16 @@ test("space agent reports source-attributed CNEOS coordinates without extraordin
   assert.ok(result.limits.some((item) => /لا تثبت أصلًا خارج الأرض/.test(item)));
   assert.equal(result.riskScore, null);
   assert.equal(result.forecast, null);
+});
+
+test("Mainnet workbench validates the configured Supabase project before creating an admin client", async () => {
+  const source = await readFile(
+    new URL("../supabase/functions/agent-workbench/index.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /isConfiguredSupabaseProjectUrl\(url, projectEnvironment\)/);
+  assert.match(source, /PI_MAINNET_APP_ENABLED: Deno\.env\.get\("PI_MAINNET_APP_ENABLED"\)/);
+  assert.match(source, /PI_SANDBOX_MODE: Deno\.env\.get\("PI_SANDBOX_MODE"\)/);
+  const getAdmin = source.slice(source.indexOf("function getAdminClient()"), source.indexOf("async function verifyPiToken"));
+  assert.ok(getAdmin.indexOf("isConfiguredSupabaseProjectUrl") < getAdmin.indexOf("createClient("));
 });

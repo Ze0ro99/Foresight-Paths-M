@@ -95,7 +95,7 @@ test('only an active Hermes earned entitlement with a future expiry grants Premi
 async function withPrivateSupabaseCredentials(callback) {
   const previousUrl = process.env.SUPABASE_URL;
   const previousKey = process.env.SUPABASE_SECRET_KEY;
-  process.env.SUPABASE_URL = 'https://supabase.example.test';
+  process.env.SUPABASE_URL = 'https://zbnhrfndkonltgvwsiev.supabase.co';
   process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_opaque';
   try {
     return await callback();
