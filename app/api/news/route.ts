@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
 import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
-import { fetchLiveGdeltNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
+import { fetchLiveNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 8;
@@ -111,14 +111,15 @@ function safeFailureCode(error: unknown) {
 }
 
 /**
- * Serve the already-ingested public feed first. If its private Supabase cache
- * cannot be read, use exactly one short, read-only GDELT request as a temporary
- * fallback. Successful fallback responses are CDN-cached and never persisted.
+ * Serve the already-ingested public feed first. If its Supabase cache cannot
+ * be read, try one bounded GDELT request and then one conditional BBC World
+ * RSS request. Successful live responses are briefly CDN-cached and never
+ * persisted; publisher publication and observation timestamps remain separate.
  */
 async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
-  const fallback = await fetchLiveGdeltNewsFallback({ cacheFailureCode });
+  const fallback = await fetchLiveNewsFallback({ cacheFailureCode });
   if (fallback.usedFallback) {
-    console.warn('Public news cache unavailable; serving bounded GDELT fallback', {
+    console.warn('Public news cache unavailable; serving bounded live news fallback', {
       cacheCode: cacheFailureCode,
       articleCount: fallback.payload.articles.length,
     });
