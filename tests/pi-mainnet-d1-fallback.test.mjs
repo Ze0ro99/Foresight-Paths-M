@@ -203,6 +203,7 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
   });
   const records = await fetchD1WorkerProxyEvidence({
     timeoutMs: 1800,
+    onDiagnostic: (value) => { diagnostic = value; },
     fetchImpl: async (url, options) => {
       requestedUrl = url;
       requestedOptions = options;
