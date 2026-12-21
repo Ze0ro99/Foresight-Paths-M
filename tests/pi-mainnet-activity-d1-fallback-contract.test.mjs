@@ -8,6 +8,10 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
   assert.match(route, /getCloudflareContext\(\{ async: true \}\)/);
   assert.match(route, /createD1Client\(binding as never\)/);
+  assert.match(route, /resolveWithin\(/);
+  assert.match(route, /D1_DIRECT_READ_TIMEOUT_MS/);
+  assert.ok(route.includes('const d1RowsPromise = resolveWithin('));
+  assert.ok(route.includes('readD1VerifiedChainRows(),'));
   assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /chainEvidence: d1EvidenceRows/);
@@ -35,7 +39,7 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
-  assert.match(route, /const d1Rows = hasDirectD1Evidence \? d1Read\.rows : workerProxyRows/);
+  assert.ok(route.includes('const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;'));
   assert.match(route, /mainnet_worker_read_only_proxy/);
   assert.doesNotMatch(route, /process\.env\.VERCEL === '1'/);
 });

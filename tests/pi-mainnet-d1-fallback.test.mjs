@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  D1_DIRECT_READ_TIMEOUT_MS,
   D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
   fetchD1WorkerProxyEvidence,
+  resolveWithin,
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
   normalizeD1WorkerActivityEnvelope,
@@ -256,4 +258,23 @@ test('Vercel Worker proxy reports sanitized HTTP and timeout diagnostics', async
 
 test('Worker proxy default timeout covers the bounded seven-second upstream read budget', () => {
   assert.equal(D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, 8000);
+});
+
+
+test('direct D1 runtime-context reads have a bounded wait deadline', async () => {
+  assert.equal(D1_DIRECT_READ_TIMEOUT_MS, 2500);
+  const stalledRead = new Promise(() => {});
+  const fallback = await resolveWithin(stalledRead, 10, { bindingAvailable: false, rows: [] });
+  assert.deepEqual(fallback, { bindingAvailable: false, rows: [] });
+});
+
+test('bounded D1 helper returns immediate values and preserves read errors', async () => {
+  assert.deepEqual(
+    await resolveWithin(Promise.resolve({ bindingAvailable: true, rows: [] }), 100, null),
+    { bindingAvailable: true, rows: [] },
+  );
+  await assert.rejects(
+    resolveWithin(Promise.reject(new Error('D1 runtime read failed')), 100, null),
+    /D1 runtime read failed/,
+  );
 });

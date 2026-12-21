@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -76,7 +76,13 @@ export async function GET(request: Request) {
   }
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const d1RowsPromise = readD1VerifiedChainRows();
+  // Bound the entire runtime-binding path, including getCloudflareContext().
+  // A stalled binding or context lookup falls through to the fixed read-only Worker proxy.
+  const d1RowsPromise = resolveWithin(
+    readD1VerifiedChainRows(),
+    D1_DIRECT_READ_TIMEOUT_MS,
+    { bindingAvailable: false, rows: [] },
+  );
   const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
@@ -107,7 +113,7 @@ export async function GET(request: Request) {
       })
     : Promise.resolve([]);
   const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
-  const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
+  const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
