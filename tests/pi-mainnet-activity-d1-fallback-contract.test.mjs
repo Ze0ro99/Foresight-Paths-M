@@ -23,3 +23,12 @@ test('D1 evidence fallback does not replace the private subscription readiness g
   assert.doesNotMatch(readiness, /listVerifiedChainRecords/);
   assert.doesNotMatch(readiness, /chainEvidence/);
 });
+
+
+test('Vercel falls back to the fixed Mainnet Worker only when no direct D1 binding exists', async () => {
+  const route = await read('../app/api/pi/mainnet-activity/route.ts');
+  assert.match(route, /fetchD1WorkerProxyEvidence/);
+  assert.match(route, /d1Read\.bindingAvailable/);
+  assert.match(route, /requestHost\.endsWith\('\.vercel\.app'\)/);
+  assert.match(route, /d1Read\.rows/);
+});
