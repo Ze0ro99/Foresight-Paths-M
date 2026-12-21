@@ -1,0 +1,143 @@
+# Mainnet Recovery Status and Cloudflare Cutover Plan — 2026-12-21
+
+**Status: recovery is not complete. PostgreSQL is still rejecting SQL connections with 57P03. The existing Cloudflare D1 database contains the schema but no core business records. No data has been deleted, imported, or reconciled by this runbook.**
+
+This document records a read-only verification snapshot and the required safe sequence. It is not approval to alter Supabase, D1, Worker production settings, Pi payments, or Mainnet deployments.
+
+## 1. Verified incident snapshot
+
+Verification date: 2026-12-21. The Supabase log query covered a 24-hour interval around 2026-12-20/21.
+
+- Supabase Management API reports project `zbnhrfndkonltgvwsiev` as `ACTIVE_HEALTHY`, but a read-only SQL probe (`select 1`) fails with `FATAL 57P03: the database system is not accepting connections; Hot standby mode is disabled`.
+- Unified logs show PostgreSQL `57P03` repeatedly (30,263 occurrences in the sampled 24-hour query; latest returned at 2026-12-21 10:57:21 UTC). Related Auth, Storage and workflow logs also contain 57P03.
+- PostgreSQL `53100` occurred 58 times in the same query; the newest returned at 2026-12-21 07:15:15 UTC. Sample messages explicitly say PostgreSQL could not write to `pg_wal/xlogtemp.*` because there was `No space left on device`.
+- This proves a PostgreSQL disk/WAL write failure. It is not merely a dashboard status issue.
+- The 196.027 GB figure from the owner's Usage screenshot is **Logs Query bytes scanned**, across the `All projects` selector. It is not stored logs, WAL, or PostgreSQL database bytes. Deleting PostgreSQL rows cannot reverse historical Logs Query bytes scanned.
+- The separate 500 MB Database Size and 2 GB physical Free-plan disk figures are different meters. A small logical database size does not prove physical WAL/system-file headroom.
+
+Do not run SQL maintenance, retention, bulk deletes, `VACUUM FULL`, log polling loops, or Supabase pause/restore as a disk-cleanup shortcut while SQL returns 57P03.
+
+## 2. What Cloudflare currently has
+
+Existing Cloudflare resources were inspected without writes:
+
+- Worker primary: `foresight-paths-m`.
+- Worker backup: `foresight-paths-mainnet-backup`.
+- Both Workers have a D1 binding to the same database: `foresight-paths-mainnet-d1` (`a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900`). The backup Worker is therefore not an independent database backup.
+- D1 is in the EU jurisdiction and its reported size was 376,832 bytes (about 0.36 MB), with read replication disabled.
+- Core business table counts were all zero at verification time: `user_wallets`, `pi_payment_intents`, `pi_subscription_payments`, `pi_subscription_entitlements`, `pi_financial_transactions`, `pi_financial_entries`, `agent_execution_receipts`, `news_items`, `source_registry`, `user_agents`, `user_obsidian_notes`, and `hazard_events`.
+- The D1 schema is a landing structure, not recovered user data.
+- Primary and backup Worker observability both had logs enabled with 100% head sampling and persistence; traces were enabled and sampled at 10%; query strings were redacted. No production observability setting was changed.
+- The current Worker configuration still contains the canonical Supabase URL, a required Supabase secret binding, and public Supabase client configuration. The presence of a D1 binding does not prove that all application routes have been migrated away from Supabase.
+- Mainnet Pi payments, payment-ledger readiness and entitlement-ledger feature gates remain disabled. They must remain disabled until receipt reconciliation and the new ledger are independently verified.
+
+## 3. Hard technical boundary
+
+Cloudflare Workers and D1 cannot remotely free the managed Supabase PostgreSQL filesystem or replay its private WAL. Cloudflare can serve as the replacement application/data layer, but it cannot extract records from a database that rejects connections unless one of these exists:
+
+1. a valid existing export/backup that can be read independently; or
+2. a provider-managed recovery that makes PostgreSQL readable long enough to produce a verified export.
+
+A temporary Supabase recovery/restore may require the project to run while the export is taken. This is not the same as keeping Supabase as the long-term production database. If a no-cost provider-managed recovery/export is not available, do not claim that data has been recovered; locate an independently restorable backup or prior export first.
+
+## 4. Safe recovery and migration sequence
+
+### Gate A — preserve and recover the source
+
+1. Keep the database unchanged while 57P03/53100 persist. Do not run retention or pruning.
+2. Request/confirm a no-cost provider-managed disk/WAL recovery path, if offered for this Free project. Do not upgrade the plan or trigger a paid resize.
+3. If PostgreSQL becomes readable, first perform only read-only health checks: connectivity, recovery state, logical DB size, and physical disk/WAL headroom.
+4. Inspect the live `cron.job` inventory and relation-size metadata before touching any history table. The applied state of tracked migrations is not proof of live state.
+5. Confirm a restorable backup/export and its timestamp before changing scheduled jobs or removing any rows.
+6. If necessary, use the tracked low-temperature recovery procedure in `docs/MAINNET_WAL_FULL_RECOVERY_20261220.md` and `docs/DATABASE_RETENTION_MAINNET.md`. Verify migration history and job state first; do not run an older, larger-batch implementation.
+
+### Gate B — produce a verifiable export
+
+1. Export to an encrypted, access-controlled artifact outside the failing database.
+2. Record the export timestamp, schema revision, table row counts, per-file SHA-256 hashes, and export completeness.
+3. Separate data into at least four classes:
+   - verified successful Pi chain receipts/payments;
+   - pending/approved intents with no verified final receipt;
+   - expired/cancelled/failed intents;
+   - non-financial operational records (news, hazards, source registry, notes, agent metadata).
+4. Never convert a pending intent into a successful payment, entitlement, wallet balance, or financial journal entry.
+5. Validate Pi network, transaction hash, receiving wallet, amount in stroops, confirmation/finality evidence, and idempotency key against authoritative Pi chain/platform evidence before importing any successful financial record.
+
+### Gate C — stage and import into D1
+
+1. Use the isolated Preview D1 database first. Do not write a recovered export directly to the production D1 database.
+2. Validate the export against the exact D1 schema. The current schema must be reviewed for a separate, explicit pending-intent state before importing records whose source state cannot map safely to the current constraints.
+3. Import in bounded, restartable batches. Use deterministic idempotency keys and upserts only where the source identity is authoritative. Persist a batch checkpoint and source-file hash.
+4. Respect D1 Free quotas: 5 million rows read/day, 100,000 rows written/day, 5 GB total account storage, and 10 databases. Usage limits reset at 00:00 UTC; a daily read/write cap can stop further queries until reset.
+5. Reconcile every table: source count, accepted count, rejected count, duplicate count, and SHA-256/checksum evidence. Stop on any unexplained difference.
+6. Keep financial imports disabled until every payment row is chain-verified and every entitlement has a matching verified payment. Preserve pending intents as pending; do not grant entitlements.
+7. Only after a successful Preview comparison should a separate reviewed production cutover be proposed.
+
+### Gate D — only then clean obsolete data
+
+- Never delete the 196 GB Logs Query metric; it is scanned-volume accounting, not a stored table.
+- PostgreSQL `cron.job_run_details` is a separate possible source of row bloat. Its size is currently unknown because SQL is unavailable.
+- After verified export, verified import, and a clean reconciliation report, consider only bounded retention of explicitly eligible operational rows.
+- Preserve payment, intent, transaction-hash, wallet, entitlement, private financial and audit records.
+- Use ordinary `VACUUM`/statistics maintenance only after database recovery and disk headroom are confirmed. Do not use `VACUUM FULL` as emergency cleanup.
+
+## 5. Workload distribution and free-tier guardrails
+
+The current official Cloudflare limits retrieved for this plan are:
+
+- Workers Free: 100,000 requests/day, 10 ms CPU per invocation, 128 MB memory, 50 external subrequests per request.
+- D1 Free: 5 million rows read/day, 100,000 rows written/day, 5 GB total account storage, 10 databases.
+
+The migration and steady-state design must therefore:
+
+- Cache public read-only news, source and hazard snapshots; avoid hitting PostgreSQL or D1 for every page render.
+- Run refreshes on one shared cadence/lock, with backoff and jitter; never trigger multiple independent source crawlers for the same refresh window.
+- Batch D1 writes and record a checkpoint; enforce idempotency and bounded retries.
+- Reserve D1 write budget first for identity/financial reconciliation and verified entitlements; low-priority news refreshes must defer when quota is low.
+- Keep expensive inference local on Hermes where feasible; cloud inference must remain opt-in and budget-gated.
+- Sample diagnostic logs intentionally. Do not continuously query broad Supabase log windows; the query scan itself contributes to Logs Query bytes scanned.
+- Treat the backup Worker as compute/route redundancy only until it has an independent data recovery strategy.
+
+## 6. Atlassian, local collector, and SoloHost/Hermes
+
+### Atlassian
+
+The Atlassian connector returned an empty accessible-resource list during this verification. No Jira/Confluence site was available to create or synchronize work items. A successful Atlassian identity lookup alone does not establish site access.
+
+After the user connects the intended Atlassian site, create an incident epic and linked tasks for: PostgreSQL recovery/export, D1 schema/import, receipt reconciliation, workload controls, Vercel cutover, and local SoloHost acceptance. A local computer startup does not automatically start a cloud Jira connector; local collection requires an installed and operator-authorized local agent/service.
+
+### SoloHost/Hermes
+
+The repository already contains a SoloHost Hermes package and readiness documentation. Its intended boundary is a local, user-controlled Hermes runtime with a public read-only Foresight MCP connection; it is not an autonomous production database administrator.
+
+The current repository configuration still points Hermes pairing/heartbeat at the Supabase `hermes-runtime` Edge Function. That path must be moved to a reviewed Cloudflare Worker/D1 implementation before Hermes can be an independent collector during a Supabase outage.
+
+The package should continue to follow Pi's SoloHost contract: immutable public image tags, `docker-compose.yml` plus `config_options.yml`, one `pi.ui.primary: "true"` UI service, loopback-only published UI port, named volumes, and no host bind mounts or privileged access. Verify the exact files with the authoritative SoloHost validator and then test install, login, selected model, read-only MCP, restart persistence, update and uninstall on the user's Pi Desktop device. Remote cloud tools cannot verify the local Docker daemon or start containers on the user's computer.
+
+Keep Hermes read-only for public datasets and draft artifacts. Do not mount Pi API keys, wallet seeds, signing keys, Supabase secret/service keys, payment ledgers, or browser session tokens into Hermes. Local model use requires Docker Model Runner to be enabled on the host and sufficient memory; a package validator does not prove inference works on the actual device.
+
+## 7. Tool applicability
+
+- Coding Agent: suitable for implementation planning and bounded code review; it does not restore the remote database by itself.
+- GitHub: use isolated branches and PRs; do not merge/deploy to Mainnet without separate approval.
+- Cloudflare: suitable for the replacement Worker/D1 layer and observability, subject to free quotas.
+- Vercel: keep the current application deployment separate from the database incident; the latest deployment was READY and the last 24-hour runtime-error query returned no errors.
+- Atlassian: blocked until a site is connected to the connector.
+- AJAXX Data Scrubber: a personal data-broker privacy/removal service, not a database-row scrubber, WAL cleanup tool, or ETL pipeline.
+- Plugin Creator: no new plugin is required to perform the current recovery; creating one would not add database access or make local agents run at computer startup.
+
+## 8. Completion criteria
+
+Recovery is not complete until all of the following are evidenced:
+
+- PostgreSQL either returns a verified export or an independent backup is restored/readable.
+- Export metadata, row counts and hashes are retained.
+- D1 Preview import passes schema, idempotency, count and checksum checks.
+- Verified Pi receipts reconcile to payment rows and entitlements; pending intents remain separate.
+- Production cutover passes read/write smoke tests with all financial gates still disabled until a separately reviewed activation.
+- Supabase retention/log cleanup is bounded, source-backed and performed only after verified export and disk headroom.
+- Worker/D1/Vercel quota monitors and backpressure tests pass under expected load.
+- Jira/Confluence tasks synchronize only after the intended Atlassian site is accessible.
+- SoloHost/Hermes completes a real local Pi Desktop lifecycle test.
+
+**Current outcome: not recovered, not imported, not cleaned, and not cut over.** This status is intentionally explicit to prevent a schema-only D1 database or a green Preview from being mistaken for restored Mainnet data.
