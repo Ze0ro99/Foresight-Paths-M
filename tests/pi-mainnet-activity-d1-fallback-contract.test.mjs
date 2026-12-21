@@ -29,7 +29,9 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
   assert.match(route, /fetchD1WorkerProxyEvidence/);
   assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
-  assert.match(route, /requestHost\.endsWith\('\.vercel\.app'\)/);
+  assert.doesNotMatch(route, /requestHost\\.endsWith/);
+  assert.match(route, /const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence/);
+  assert.match(route, /proxyDiagnostics:/);
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
