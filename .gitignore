@@ -5,3 +5,10 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Supabase recovery artifacts and local CLI state
+backup_pre_agent*.sql
+backup_pre_agent*.dump
+recovery-backups/
+supabase/.temp/
+.supabase/
