@@ -11,8 +11,6 @@ import {
   PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS,
 } from '@/lib/pi-mainnet-data-freshness.mjs';
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 const TABLES = {
   ledger: 'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
@@ -75,12 +73,14 @@ export async function GET() {
   }
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const [results, d1Rows] = await Promise.all([Promise.allSettled(names.map(async (name) => {
+  const d1RowsPromise = readD1VerifiedChainRows();
+  const results = await Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
     return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
-  })), readD1VerifiedChainRows()]);
+  }));
+  const d1Rows = await d1RowsPromise;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
