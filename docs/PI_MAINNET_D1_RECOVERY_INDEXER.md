@@ -10,7 +10,7 @@ This is an activity-indexing fallback only. It does not replace Supabase Auth/Po
 
 - Mainnet only: requires `PI_MAINNET_APP_ENABLED=true`, `PI_SANDBOX_MODE=false`, and `PI_HORIZON_D1_INDEXER_ENABLED=true`.
 - The backup Worker and Testnet Preview explicitly keep the indexer disabled. Only the existing primary Worker Cron runs it, avoiding duplicate schedules.
-- One Horizon account-operations page per run, at most 25 operations. Parent transactions are fetched with concurrency capped at 4 and a 5-second timeout.
+- One Horizon account-operations page per run, at most 25 operations. Every Horizon response is capped at 128 KiB; parent transactions are fetched with concurrency capped at 4 and a 5-second timeout.
 - Amounts are converted to stroops with BigInt arithmetic (1 Pi = 10,000,000 stroops).
 - Only successful native `payment` operations involving the configured receiving account are candidates. The parent transaction must independently confirm the same hash, success, ledger, fee and timestamp.
 - A transaction with multiple payment operations is skipped because the D1 evidence table uses one transaction hash per row. The cursor still advances and the run is marked `partial`; this must remain visible in the indexer state.
