@@ -10,8 +10,8 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /createD1Client\(binding as never\)/);
   assert.match(route, /resolveWithin\(/);
   assert.match(route, /D1_DIRECT_READ_TIMEOUT_MS/);
-  assert.match(route, /const d1RowsPromise = resolveWithin\\(/);
-  assert.match(route, /readD1VerifiedChainRows\\(\\),\\s*D1_DIRECT_READ_TIMEOUT_MS/);
+  assert.ok(route.includes('const d1RowsPromise = resolveWithin('));
+  assert.ok(route.includes('readD1VerifiedChainRows(),'));
   assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /chainEvidence: d1EvidenceRows/);
