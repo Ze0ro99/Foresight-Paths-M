@@ -155,3 +155,33 @@ A second, explicit inventory was completed after the initial recovery report:
 - A fresh read-only SQL probe at 2026-12-21 12:27 UTC still failed with `FATAL 57P03` / `Hot standby mode is disabled`.
 
 **Conclusion:** no independently restorable Mainnet database backup has yet been found or verified. This is not proof that no local/off-site backup exists. The remaining no-cost discovery gate is an actual read-only inventory from the Windows host and any external/OneDrive/Drive backup location. Do not restore, overwrite, or import anything until a candidate is identified, its file type and timestamp are established, and its archive/schema integrity is checked.
+
+
+## 10. Pi Mainnet 0.0001-Pi subscription reactivation review — 2026-12-21
+
+A separate read-only recheck was performed against the user's supplied transaction and the 16 inbound amount-match candidates in `pi_mainnet_payment_reconciliation_2026-12-20.csv`.
+
+### Chain evidence
+
+- The supplied transaction `94fae05a7b55913f052238d688474a2fb8e6d7206a42080fd14317849432b5ea` was fetched live from Pi Horizon. Its transaction is successful and its only operation is a native-Pi `payment` for `0.0001000` Pi, to the same recipient account seen in the candidate set.
+- All 16 CSV candidates have successful chain transaction status, inbound direction, native asset, amount `0.0001000` Pi, one operation, 16 distinct 28-character text memos, and 64-character transaction hashes. The 16 transfers came from 13 distinct source accounts; some source accounts sent more than once.
+- Individual Horizon operation read-backs confirmed the same destination, native payment type and exact amount for this candidate set. This establishes that the transfers reached one destination; it does not establish that each transfer was a valid app subscription purchase.
+
+### App-level subscription requirements
+
+The current Mainnet subscription implementation in `lib/pi-mainnet-payments.mjs` requires all of the following from the authenticated Pi Platform PaymentDTO: a payment identifier, `user_uid` matching the authenticated Pi session, `direction=user_to_app`, `network=Pi Network`, exactly 1,000 stroops, the fixed memo `Foresight Paths Premium — 30 days`, matching app/plan/duration/schema metadata, no cancellation, and the configured receiving wallet.
+
+The current `app/api/pi/subscriptions/complete/route.ts` also requires an existing server-approved payment intent for that verified UID/payment ID, then completes and re-reads the PaymentDTO and checks `developer_completed`, `transaction_verified`, `transaction.verified`, exact txid and recipient before invoking the subscription ledger RPC.
+
+The 16 Horizon candidate memos are distinct 28-character values, not the fixed subscription memo above. The CSV itself marks every candidate `pending_server_api_readback`, `not_available_from_public_horizon` for UID matching, `not_checked_database_unavailable` for entitlement matching, and `amount_match_candidate`. Therefore none of these should be promoted to a paid entitlement solely from amount, sender wallet, destination or Horizon memo.
+
+### Current write-path readiness
+
+- A fresh Supabase `SELECT 1` still fails with PostgreSQL `57P03` / `Hot standby mode is disabled`.
+- Read-only Cloudflare D1 counts remain zero for `pi_subscription_payments`, `pi_subscription_entitlements`, `user_wallets`, `pi_payment_intents`, and `entitlement_adjustments`. D1 cannot currently activate a subscription for any of these wallets and is not the production source of truth.
+- The existing Mainnet migration `20261212100000_subscriber_outage_recovery_gift.sql` states that its idempotent 3-day extension was applied on 2026-12-12 to active, unexpired paid entitlements. The live per-user gift rows cannot be inspected while PostgreSQL rejects SQL connections.
+- A new five-day outage compensation has **not** been applied. It must use a separate campaign key and auditable, idempotent adjustment records, avoid duplicating the earlier three-day gift, and update only entitlements tied to server-verified paid records.
+
+### Recovery decision
+
+No subscription was reactivated, no 30-day pass was replayed, and no five-day compensation was written. The 16 chain transfers remain candidates pending Pi Platform PaymentDTO / server ledger reconciliation and a working database. After recovery, reconcile payment IDs and txids to authenticated Pi UIDs, deduplicate by payment identity without discarding separate genuine renewals, preserve the original payment timestamps when reconstructing expiry, inspect the earlier gift audit rows, then apply the five-day campaign exactly once per eligible verified Pioneer.
