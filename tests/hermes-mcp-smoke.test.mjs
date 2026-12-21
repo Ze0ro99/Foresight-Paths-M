@@ -338,7 +338,7 @@ test('smoke test rejects a snapshot missing a required core Pi indexer resource'
   };
   await assert.rejects(
     runMcpSmoke({ fetchImpl }),
-    /missing a required core Pi indexer resource or contains duplicates/,
+    /marked the indexer available without its required core resources/,
   );
 });
 
