@@ -113,7 +113,7 @@ export async function GET(request: Request) {
       })
     : Promise.resolve([]);
   const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
-  const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
+  const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
