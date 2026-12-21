@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { normalizeD1VerifiedChainActivity, resolveD1EvidenceRows } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -86,11 +86,11 @@ export async function GET(request: Request) {
   const d1Read = await d1RowsPromise;
   const requestHost = new URL(request.url).hostname.toLowerCase();
   const isVercelProduction = process.env.VERCEL_ENV === 'production' && process.env.VERCEL === '1';
-  const d1Rows = d1Read.bindingAvailable
-    ? d1Read.rows
-    : isVercelProduction && requestHost.endsWith('.vercel.app')
-      ? await fetchD1WorkerProxyEvidence()
-      : [];
+  const useWorkerProxy = isVercelProduction && requestHost.endsWith('.vercel.app');
+  const d1Rows = await resolveD1EvidenceRows({
+    directRows: d1Read.rows,
+    useWorkerProxy,
+  });
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
