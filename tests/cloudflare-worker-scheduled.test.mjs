@@ -8,7 +8,8 @@ test('OpenNext custom entrypoint forwards HTTP fetch and exports scheduled()', (
   assert.match(worker, /from ["']\.\/\.open-next\/worker\.js["']/);
   assert.match(worker, /fetch:\s*handler\.fetch/);
   assert.match(worker, /export\s+async\s+function\s+scheduled\s*\(/);
-  assert.match(worker, /context\.waitUntil\(refreshAll/);
+  assert.match(worker, /context\.waitUntil\(Promise\.allSettled/);
+  assert.match(worker, /refreshAll\(service, controller\)/);
 });
 
 test('Cron refresh skips sandbox and calls the existing application refresh routes', () => {
