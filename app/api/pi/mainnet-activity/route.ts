@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -22,17 +22,20 @@ const TABLES = {
 };
 const DEFERRED_DATASETS = ['activity_windows'];
 const AGGREGATE_CACHE_TTL_SECONDS = 300;
-async function readD1VerifiedChainRows(): Promise<unknown[]> {
+async function readD1VerifiedChainRows(): Promise<{ bindingAvailable: boolean; rows: unknown[] }> {
+  let bindingAvailable = false;
   try {
     const context = await getCloudflareContext({ async: true });
     const runtimeEnv = context.env as unknown as Record<string, unknown>;
     const binding = runtimeEnv.DB;
-    if (!binding || typeof binding !== 'object') return [];
+    if (!binding || typeof binding !== 'object') return { bindingAvailable: false, rows: [] };
+    bindingAvailable = true;
     const client = createD1Client(binding as never);
-    return await client.listVerifiedChainRecords(100);
+    const rows = await client.listVerifiedChainRecords(100);
+    return { bindingAvailable: true, rows: Array.isArray(rows) ? rows : [] };
   } catch {
-    // Vercel/local Node runtimes may not expose Cloudflare D1. The Supabase path remains intact.
-    return [];
+    // A present but failing D1 binding must not recurse through the public Worker proxy.
+    return { bindingAvailable, rows: [] };
   }
 }
 
@@ -56,7 +59,7 @@ async function readTable<T>(base: string, headers: Record<string, string>, path:
   if (!Array.isArray(value)) throw new Error('SUPABASE_INVALID_DATA');
   return value as T[];
 }
-export async function GET() {
+export async function GET(request: Request) {
   const base = getSupabaseServerUrl();
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const serverKey = getSupabaseServerKey();
@@ -80,7 +83,14 @@ export async function GET() {
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
     return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
   }));
-  const d1Rows = await d1RowsPromise;
+  const d1Read = await d1RowsPromise;
+  const requestHost = new URL(request.url).hostname.toLowerCase();
+  const isVercelProduction = process.env.VERCEL_ENV === 'production' && process.env.VERCEL === '1';
+  const d1Rows = d1Read.bindingAvailable
+    ? d1Read.rows
+    : isVercelProduction && requestHost.endsWith('.vercel.app')
+      ? await fetchD1WorkerProxyEvidence()
+      : [];
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {

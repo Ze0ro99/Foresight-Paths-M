@@ -513,6 +513,7 @@ jobs:
           test -s "$validation"
           pi="$(check_route "/api/pi/verify")"
           feature_readiness="$(check_route "/api/pi/feature-readiness")"
+          pi_activity="$(check_route "/api/pi/mainnet-activity")"
 
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -520,6 +521,7 @@ jobs:
           const health = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_health', 'utf8'));
           const pi = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_verify', 'utf8'));
           const readiness = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_feature_readiness', 'utf8'));
+          const activity = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_pi_mainnet_activity', 'utf8'));
           const catalog = JSON.parse(fs.readFileSync(base + 'candidate-response-_api_agent_catalog_kind_ai_agent_limit_1_offset_0', 'utf8'));
           if (catalog.ok !== true || catalog.total !== 10000 || !Array.isArray(catalog.items) ||
               catalog.items.length !== 1 || catalog.execution?.mainnet !== false ||
@@ -535,6 +537,24 @@ jobs:
           }
           if (readiness.features?.piSession?.configured !== true) {
             throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
+          }
+          const chainEvidence = activity.chainEvidence ?? {};
+          const chainEvidenceRows = activity.data?.chainEvidence;
+          if (activity.network !== 'Pi Mainnet' ||
+              !['partial', 'connected'].includes(activity.status) ||
+              !Number.isSafeInteger(chainEvidence.recordCount) ||
+              chainEvidence.recordCount < 1 ||
+              !Array.isArray(chainEvidenceRows) ||
+              chainEvidenceRows.length !== chainEvidence.recordCount ||
+              chainEvidence.pioneerUidMapped !== false ||
+              chainEvidence.subscriptionEntitlementVerified !== false ||
+              !chainEvidenceRows.every((row) =>
+                row?.data_source === 'cloudflare_d1_horizon_verified_evidence' &&
+                row?.evidence_provider === 'pi_horizon_mainnet' &&
+                row?.pioneer_uid_mapped === false &&
+                row?.entitlement_verified === false
+              )) {
+            throw new Error('Vercel Mainnet candidate did not receive the validated read-only Cloudflare D1 Horizon evidence envelope.');
           }
           const databaseUnavailable = health.services?.dataBackend === 'temporarily_unavailable' &&
             health.services?.payments === 'ledger_unavailable' &&
@@ -598,7 +618,7 @@ jobs:
             }
             console.log('Mainnet U2A checkout release gate: configured, approved, ledger-ready, and backed by completed Pi payment read-back evidence.');
           }
-          console.log('Staged candidate core health, Pi identity/session, restricted database state, economy safety, and payment readiness diagnostics passed.');
+          console.log('Staged candidate core health, Pi identity/session, D1 Horizon bridge, restricted database state, economy safety, and payment readiness diagnostics passed.');
           NODE
 
       - name: Promote the exact smoke-tested staged Production deployment
