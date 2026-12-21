@@ -39,7 +39,7 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
-  assert.match(route, /const d1Rows = hasDirectD1Evidence \? d1Read\.rows : workerProxyRows/);
+  assert.ok(route.includes('const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;'));
   assert.match(route, /mainnet_worker_read_only_proxy/);
   assert.doesNotMatch(route, /process\.env\.VERCEL === '1'/);
 });
