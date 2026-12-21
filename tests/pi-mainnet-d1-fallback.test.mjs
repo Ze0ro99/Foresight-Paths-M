@@ -103,9 +103,9 @@ test('Vercel Worker evidence proxy returns only explicitly verified Pi Mainnet r
   };
   const converted = normalizeD1WorkerActivityEnvelope(envelope);
   assert.equal(converted.length, 1);
-  assert.equal(converted[0].transaction_hash, txid);
-  assert.equal(converted[0].amount, '0.0001000');
-  assert.equal(converted[0].entitlement_verified, false);
+  assert.equal(converted[0].txid, txid);
+  assert.equal(converted[0].amount_stroops, 1000);
+  assert.equal(normalizeD1VerifiedChainActivity(converted[0]).entitlement_verified, false);
 });
 
 test('Vercel Worker evidence proxy rejects incorrect provenance and entitlement claims', () => {
