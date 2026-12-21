@@ -12,6 +12,7 @@
   "vars": {
     "PI_NETWORK": "Pi Network",
     "PI_MAINNET_APP_ENABLED": "true",
+    "PI_HORIZON_D1_INDEXER_ENABLED": "false",
     "PI_SANDBOX_MODE": "false",
     "NEXT_PUBLIC_PI_SANDBOX_MODE": "false",
     "NEXT_PUBLIC_SITE_URL": "https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev",
