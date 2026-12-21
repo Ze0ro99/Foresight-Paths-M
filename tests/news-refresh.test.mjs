@@ -122,5 +122,5 @@ test('supplemental official feeds run only after the primary refresh cadence is 
   assert.ok(rejectedGate > gate, 'the unavailable lock path must remain explicit');
   assert.ok(supplemental > rejectedGate, 'supplemental feeds must not run before a successful lock');
   assert.ok(primary > supplemental, 'the gated supplemental refresh should precede the primary upstream fetch');
-  assert.equal((source.match(/await refreshSupplementalOfficialSources\\(base, credential\\);/g) || []).length, 1);
+  assert.equal(source.split('await refreshSupplementalOfficialSources(base, credential);').length - 1, 1);
 });
