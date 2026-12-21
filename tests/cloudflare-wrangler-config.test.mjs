@@ -283,3 +283,17 @@ test('D1 schema does not create a second competing migration-history table', () 
   const migration = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
   assert.equal(migration.includes('CREATE TABLE IF NOT EXISTS schema_migrations'), false);
 });
+
+test('D1 Mainnet identity model allows a Pi UID without a linked wallet address', () => {
+  const baseline = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
+  assert.match(baseline, /wallet_address TEXT UNIQUE CHECK\(wallet_address IS NULL OR/);
+  const migration = readFileSync(new URL('../d1/migrations/0003_identity_wallet_address_optional.sql', import.meta.url), 'utf8');
+  assert.ok(migration.includes('CREATE TEMP TABLE d1_wallet_rebuild_guard'));
+  assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_payments'));
+  assert.ok(migration.includes('SELECT COUNT(*) FROM pi_subscription_entitlements'));
+  assert.ok(migration.includes('INSERT INTO user_wallets_v2 (pi_uid,wallet_address,network,updated_at)'));
+  assert.ok(migration.includes('SELECT pi_uid,wallet_address,network,updated_at FROM user_wallets'));
+  assert.ok(migration.includes('ALTER TABLE user_wallets_v2 RENAME TO user_wallets'));
+  assert.ok(migration.includes('pi_entitlements_one_per_uid'));
+  assert.equal(migration.includes('DELETE FROM'), false);
+});
