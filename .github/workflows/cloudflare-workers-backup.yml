@@ -10,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: foresight-mainnet-cloudflare-backup
+  group: foresight-mainnet-cloudflare-rollout
   cancel-in-progress: false
 
 jobs:
