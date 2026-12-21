@@ -273,3 +273,13 @@ test('D1 verification evidence migration adds immutable proof tables and verifie
   assert.equal(migration.includes('DROP TABLE'), false);
   assert.equal(migration.includes('DELETE FROM'), false);
 });
+
+test('primary and backup Mainnet rollout workflows serialize shared D1 migrations', () => {
+  assert.match(primaryWorkflow, /concurrency:\\s*group:\\s*foresight-mainnet-cloudflare-rollout/);
+  assert.match(backupWorkflow, /concurrency:\\s*group:\\s*foresight-mainnet-cloudflare-rollout/);
+});
+
+test('D1 schema does not create a second competing migration-history table', () => {
+  const migration = readFileSync(new URL('../d1/migrations/0001_verified_only_mainnet_core.sql', import.meta.url), 'utf8');
+  assert.equal(migration.includes('CREATE TABLE IF NOT EXISTS schema_migrations'), false);
+});
