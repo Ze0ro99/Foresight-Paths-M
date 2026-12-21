@@ -1,7 +1,7 @@
 -- Rebuild the identity index without requiring a linked Pi wallet address.
 -- Abort if any dependent personal/payment records exist; copy every identity row before the swap.
 
-CREATE TEMP TABLE d1_wallet_rebuild_guard (
+CREATE TABLE d1_wallet_rebuild_guard (
   ok INTEGER NOT NULL CHECK(ok=1)
 );
 INSERT INTO d1_wallet_rebuild_guard(ok)
