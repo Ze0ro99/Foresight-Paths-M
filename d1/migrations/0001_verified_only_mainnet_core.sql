@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS user_obsidian_notes (
 
 CREATE TABLE IF NOT EXISTS user_wallets (
   pi_uid TEXT PRIMARY KEY CHECK(length(trim(pi_uid)) BETWEEN 3 AND 160),
-  wallet_address TEXT NOT NULL UNIQUE CHECK(length(wallet_address)=56 AND substr(wallet_address,1,1)='G' AND wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  wallet_address TEXT UNIQUE CHECK(wallet_address IS NULL OR (length(wallet_address)=56 AND substr(wallet_address,1,1)='G' AND wallet_address NOT GLOB '*[^A-Z2-7]*')),
   network TEXT NOT NULL DEFAULT 'Pi Network' CHECK(network='Pi Network'),
   updated_at TEXT NOT NULL
 );
