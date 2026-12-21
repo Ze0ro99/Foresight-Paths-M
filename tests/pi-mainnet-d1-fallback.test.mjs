@@ -168,6 +168,7 @@ test('Vercel Worker evidence proxy rejects incorrect provenance and entitlement 
 test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async () => {
   let requestedUrl = '';
   let requestedOptions;
+  let diagnostic = null;
   const body = JSON.stringify({
     status: 'partial',
     network: 'Pi Mainnet',
@@ -207,6 +208,7 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
       requestedOptions = options;
       return {
         ok: true,
+        status: 200,
         url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity',
         headers: { get: () => String(Buffer.byteLength(body)) },
         text: async () => body,
@@ -214,9 +216,37 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
     },
   });
   assert.equal(records.length, 1);
+  assert.deepEqual(diagnostic, {
+    code: 'accepted',
+    httpStatus: 200,
+    candidateRows: 1,
+    reportedRecordCount: 1,
+    acceptedRows: 1,
+  });
   assert.equal(requestedUrl, 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity');
   assert.equal(requestedOptions.method, 'GET');
   assert.equal(requestedOptions.redirect, 'error');
   assert.equal(requestedOptions.cache, 'no-store');
   assert.deepEqual(Object.keys(requestedOptions.headers).sort(), ['Accept', 'Cache-Control']);
+});
+
+test('Vercel Worker proxy reports sanitized HTTP and timeout diagnostics', async () => {
+  let diagnostic = null;
+  const rejected = await fetchD1WorkerProxyEvidence({
+    fetchImpl: async () => ({ ok: false, status: 503 }),
+    onDiagnostic: (value) => { diagnostic = value; },
+  });
+  assert.deepEqual(rejected, []);
+  assert.deepEqual(diagnostic, { code: 'http_error', httpStatus: 503 });
+
+  diagnostic = null;
+  const timeout = new Error('private request detail must not be emitted');
+  timeout.name = 'TimeoutError';
+  const timedOut = await fetchD1WorkerProxyEvidence({
+    fetchImpl: async () => { throw timeout; },
+    onDiagnostic: (value) => { diagnostic = value; },
+  });
+  assert.deepEqual(timedOut, []);
+  assert.deepEqual(diagnostic, { code: 'timeout', errorName: 'TimeoutError' });
+  assert.equal(JSON.stringify(diagnostic).includes('private request detail'), false);
 });
