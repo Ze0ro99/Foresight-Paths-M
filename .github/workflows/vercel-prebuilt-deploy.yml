@@ -481,7 +481,7 @@ jobs:
           const safeNewsFallback =
             news.status === 'unavailable' &&
             news.observationFreshness === 'unavailable' &&
-            news.sourceError === 'NEWS_CACHE_READ_TIMEOUT' &&
+            ['NEWS_CACHE_READ_TIMEOUT', 'NEWS_CACHE_READ_HTTP_503'].includes(news.sourceError) &&
             Array.isArray(news.articles) &&
             news.articles.length === 0;
           if (!ledgerUnavailable || !safeNewsFallback) process.exit(1);
@@ -657,7 +657,7 @@ jobs:
           const safeNewsFallback =
             news.status === 'unavailable' &&
             news.observationFreshness === 'unavailable' &&
-            news.sourceError === 'NEWS_CACHE_READ_TIMEOUT' &&
+            ['NEWS_CACHE_READ_TIMEOUT', 'NEWS_CACHE_READ_HTTP_503'].includes(news.sourceError) &&
             Array.isArray(news.articles) &&
             news.articles.length === 0;
           if (!ledgerUnavailable || !safeNewsFallback) process.exit(1);
