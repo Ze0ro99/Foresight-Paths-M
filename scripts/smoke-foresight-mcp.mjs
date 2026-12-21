@@ -165,12 +165,27 @@ export async function runMcpSmoke({
   const sourceStatusPayload = await readJsonResponse(sourceStatusResponse, 'MCP source-status tool');
   const sourceStatusResult = requireJsonRpcResult(sourceStatusPayload, 'MCP source-status tool');
   if (sourceStatusResult.isError === true) {
-    throw new Error('MCP source-status tool returned an application error.');
+    throw new Error('MCP source-status tool returned an application error instead of an explicit availability state.');
   }
   const content = sourceStatusResult.structuredContent;
   const data = content?.data;
-  if (!content || content.ok !== true || !data || !Array.isArray(data.records)) {
-    throw new Error('MCP source-status tool returned an unexpected data shape.');
+  if (
+    !content ||
+    content.ok !== true ||
+    !data ||
+    !Array.isArray(data.records) ||
+    !['available', 'temporarily_unavailable'].includes(data.availability)
+  ) {
+    throw new Error('MCP source-status tool returned an unexpected data shape or omitted availability.');
+  }
+  if (
+    data.availability === 'temporarily_unavailable' &&
+    (data.records.length !== 0 || data.count !== 0 || data.errorCode !== 'MCP_SOURCE_REGISTRY_UNAVAILABLE')
+  ) {
+    throw new Error('MCP source-status outage was not represented as an empty, explicit unavailable result.');
+  }
+  if (data.availability === 'available' && data.errorCode !== undefined) {
+    throw new Error('MCP source-status marked healthy while also returning an error code.');
   }
 
   const snapshotResponse = await postJson(fetchImpl, target, {
@@ -192,35 +207,6 @@ export async function runMcpSmoke({
   }
 
   const piMainnet = snapshot?.piMainnet;
-  const latestLedgerSequence = Number(piMainnet?.latestLedgerSequence);
-  const totalResources = Number(piMainnet?.totalResources);
-  if (
-    !Number.isSafeInteger(latestLedgerSequence) ||
-    latestLedgerSequence <= 0 ||
-    !Number.isSafeInteger(totalResources) ||
-    totalResources <= 0 ||
-    !Array.isArray(piMainnet?.indexerResources) ||
-    piMainnet.indexerResources.length !== totalResources ||
-    piMainnet.indexerResources.some((resource) =>
-      !resource ||
-      typeof resource.resource !== 'string' ||
-      resource.resource.trim().length === 0 ||
-      typeof resource.status !== 'string' ||
-      resource.status.trim().length === 0
-    )
-  ) {
-    throw new Error('MCP 4D observatory core Pi ledger/indexer data is empty or malformed.');
-  }
-
-  const requiredIndexerResources = ['operations', 'transactions'];
-  const indexerResourceNames = piMainnet.indexerResources.map((resource) => resource.resource.trim());
-  if (
-    new Set(indexerResourceNames).size !== indexerResourceNames.length ||
-    !requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource))
-  ) {
-    throw new Error('MCP 4D observatory is missing a required core Pi indexer resource or contains duplicates.');
-  }
-
   const availabilityKeys = ['ledger', 'activityWindows', 'indexerStatus', 'sourceRegistry'];
   const availability = snapshot?.availability;
   if (
@@ -229,9 +215,50 @@ export async function runMcpSmoke({
   ) {
     throw new Error('MCP 4D observatory tool omitted its per-source availability status.');
   }
-  if (availability.ledger !== 'available' || availability.indexerStatus !== 'available') {
-    throw new Error('MCP 4D observatory core Pi ledger/indexer data is unavailable.');
+
+  const latestLedgerSequence = piMainnet?.latestLedgerSequence;
+  const totalResources = piMainnet?.totalResources;
+  const indexerResources = piMainnet?.indexerResources;
+  if (
+    !piMainnet ||
+    !Number.isSafeInteger(totalResources) ||
+    totalResources < 0 ||
+    !Array.isArray(indexerResources) ||
+    indexerResources.length !== totalResources ||
+    indexerResources.some((resource) =>
+      !resource ||
+      typeof resource.resource !== 'string' ||
+      resource.resource.trim().length === 0 ||
+      typeof resource.status !== 'string' ||
+      resource.status.trim().length === 0
+    )
+  ) {
+    throw new Error('MCP 4D observatory indexer inventory is malformed or inconsistent.');
   }
+
+  const indexerResourceNames = indexerResources.map((resource) => resource.resource.trim());
+  if (new Set(indexerResourceNames).size !== indexerResourceNames.length) {
+    throw new Error('MCP 4D observatory indexer inventory contains duplicate resources.');
+  }
+
+  if (availability.ledger === 'available') {
+    if (!Number.isSafeInteger(latestLedgerSequence) || latestLedgerSequence <= 0) {
+      throw new Error('MCP 4D observatory marked the ledger available without a valid ledger sequence.');
+    }
+  } else if (latestLedgerSequence !== null) {
+    throw new Error('MCP 4D observatory exposed a ledger sequence while the ledger is unavailable.');
+  }
+
+  if (availability.indexerStatus === 'available') {
+    const requiredIndexerResources = ['operations', 'transactions'];
+    if (
+      totalResources <= 0 ||
+      !requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource))
+    ) {
+      throw new Error('MCP 4D observatory marked the indexer available without its required core resources.');
+    }
+  }
+
   const degraded = availabilityKeys.some((key) => availability[key] !== 'available');
   if (snapshot.partial !== degraded) {
     throw new Error('MCP 4D observatory partial flag does not match source availability.');
@@ -247,7 +274,9 @@ export async function runMcpSmoke({
     piMainnetStatus: snapshot.piMainnet?.status || 'unavailable',
     availability,
     degraded,
+    sourceStatusAvailability: data.availability,
     sourceStatusRecords: data.records.length,
+    dataReadiness: degraded || data.availability !== 'available' ? 'degraded' : 'available',
     checkedAt: new Date().toISOString(),
   };
 }
