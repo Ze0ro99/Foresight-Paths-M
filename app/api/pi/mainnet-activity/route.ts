@@ -84,15 +84,27 @@ export async function GET(request: Request) {
     return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
   }));
   const d1Read = await d1RowsPromise;
-  const requestHost = new URL(request.url).hostname.toLowerCase();
   const isVercelProduction = process.env.VERCEL_ENV === 'production';
   const hasDirectD1Evidence = d1Read.rows.length > 0;
-  const shouldUseWorkerProxy =
-    isVercelProduction &&
-    requestHost.endsWith('.vercel.app') &&
-    !hasDirectD1Evidence;
+  // This project is the Pi Mainnet app; VERCEL_ENV is the deployment boundary.
+  // Do not additionally gate on request.url hostname: Vercel may expose an
+  // internal hostname to the Node.js Request while the stable alias is external.
+  const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence;
+  let workerProxyDiagnostic: Record<string, unknown> = { code: 'not_attempted' };
   const workerProxyRows = shouldUseWorkerProxy
-    ? await fetchD1WorkerProxyEvidence()
+    ? await fetchD1WorkerProxyEvidence({
+        timeoutMs: 5000,
+        onDiagnostic: (diagnostic: Record<string, unknown>) => {
+          workerProxyDiagnostic = {
+            code: typeof diagnostic.code === 'string' ? diagnostic.code : 'unknown',
+            httpStatus: typeof diagnostic.httpStatus === 'number' ? diagnostic.httpStatus : null,
+            candidateRows: typeof diagnostic.candidateRows === 'number' ? diagnostic.candidateRows : null,
+            reportedRecordCount: typeof diagnostic.reportedRecordCount === 'number' ? diagnostic.reportedRecordCount : null,
+            acceptedRows: typeof diagnostic.acceptedRows === 'number' ? diagnostic.acceptedRows : null,
+            errorName: typeof diagnostic.errorName === 'string' ? diagnostic.errorName : null,
+          };
+        },
+      })
     : [];
   const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
@@ -183,6 +195,14 @@ export async function GET(request: Request) {
       transport: hasDirectD1Evidence ? 'direct_d1_binding' : d1EvidenceRows.length > 0 ? 'mainnet_worker_read_only_proxy' : 'unavailable',
       recordCount: d1EvidenceRows.length,
       fallbackRecordsAdded: d1FallbackRows.length,
+      proxyDiagnostics: {
+        attempted: shouldUseWorkerProxy,
+        environment: isVercelProduction ? 'production' : 'not_production',
+        directBindingRows: d1Read.rows.length,
+        normalizedDirectRows: hasDirectD1Evidence ? d1EvidenceRows.length : 0,
+        proxyRows: workerProxyRows.length,
+        result: workerProxyDiagnostic,
+      },
       pioneerUidMapped: false,
       subscriptionEntitlementVerified: false,
     },
