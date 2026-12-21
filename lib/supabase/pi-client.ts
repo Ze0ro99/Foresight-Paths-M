@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isConfiguredSupabaseProjectUrl } from '../../supabase/functions/_shared/project-boundary.mjs';
 
 type PiAccessTokenResponse = {
   accessToken?: unknown;
@@ -78,8 +79,15 @@ export function createPiSupabaseBrowserClient(): SupabaseClient {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) {
-    throw new Error('Supabase is not configured for this deployment.');
+  if (
+    !url ||
+    !isConfiguredSupabaseProjectUrl(url, {
+      NEXT_PUBLIC_PI_SANDBOX_MODE: process.env.NEXT_PUBLIC_PI_SANDBOX_MODE,
+      NEXT_PUBLIC_PI_NETWORK: process.env.NEXT_PUBLIC_PI_NETWORK,
+    }) ||
+    !publishableKey
+  ) {
+    throw new Error('Supabase is not configured for the expected Pi network.');
   }
 
   if (!listenerInstalled) {
