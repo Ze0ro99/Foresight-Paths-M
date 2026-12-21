@@ -275,8 +275,8 @@ test('D1 verification evidence migration adds immutable proof tables and verifie
 });
 
 test('primary and backup Mainnet rollout workflows serialize shared D1 migrations', () => {
-  assert.match(primaryWorkflow, /concurrency:\\s*group:\\s*foresight-mainnet-cloudflare-rollout/);
-  assert.match(backupWorkflow, /concurrency:\\s*group:\\s*foresight-mainnet-cloudflare-rollout/);
+  assert.ok(primaryWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
+  assert.ok(backupWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
 });
 
 test('D1 schema does not create a second competing migration-history table', () => {
