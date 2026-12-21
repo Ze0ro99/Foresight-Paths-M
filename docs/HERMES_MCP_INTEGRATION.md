@@ -47,9 +47,9 @@ The 4D snapshot reads only aggregate public Pi views; it does not expose transac
 
 It does not create or execute agents, deploy contracts, start subscriptions, approve payments, sign transactions, transfer Pi, or perform x402 settlement. Risk scores and forecasts remain explicitly provisional; returned records include provenance fields where available.
 
-## Current operational verification (2026-12-19)
+## Current operational verification (2026-12-21)
 
-The production endpoint completed a real Streamable HTTP POST JSON-RPC initialize and tools/list handshake. It returned nine tools, all annotated read-only and non-destructive. A call to `get_source_status` returned a temporary public-data-service error; `get_4d_observatory_snapshot` returned a valid but partial snapshot with the ledger, indexer and source registry temporarily unavailable. Therefore transport and tool discovery are verified, while live data availability is degraded. GET requests return 405 by design; use Streamable HTTP POST for MCP verification. See the recovery record in Notion and the current Mainnet health endpoints before treating the connector as fully operational.
+The production endpoint completed the Streamable HTTP POST JSON-RPC initialize, initialized notification, ping, and tools/list handshake. It returned nine tools, all annotated read-only and non-destructive. When the Supabase public source registry cannot be read, `get_source_status` now returns an explicit `temporarily_unavailable` state with an empty record set and a stable error code; it does not claim sources are healthy or fabricate rows. `get_4d_observatory_snapshot` continues to return a partial snapshot and marks ledger, indexer, and source registry availability independently. The smoke check distinguishes transport/catalogue readiness from live-data readiness and reports the connector as degraded when those sources are unavailable. The Mainnet PostgreSQL SQL probe most recently returned `57P03`; historical/private data has not been imported into D1. GET requests return 405 by design; use Streamable HTTP POST for MCP verification. Do not treat the connector as fully data-ready until PostgreSQL recovery or a separately verified public-data ingestion path restores those sources.
 
 ## Operational boundary
 

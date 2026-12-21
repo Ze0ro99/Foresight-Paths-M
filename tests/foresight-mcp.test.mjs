@@ -167,3 +167,14 @@ test('4D MCP snapshot is aggregate-only and keeps personal Hermes status private
   assert.match(snapshot, /walletSigning: false/);
   assert.match(snapshot, /modelLocation: 'configured_by_device_operator'/);
 });
+
+
+test('MCP source-status read failures are exposed as explicit unavailable metadata, not healthy empty data', async () => {
+  const route = await readFile(new URL('../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /toolName === 'get_source_status'/);
+  assert.match(route, /availability: 'temporarily_unavailable'/);
+  assert.match(route, /errorCode: 'MCP_SOURCE_REGISTRY_UNAVAILABLE'/);
+  assert.match(route, /The source registry could not be read\. No source availability or freshness is asserted\./);
+  assert.match(route, /toolName === 'get_source_status' \? \{ availability: 'available' \} : \{\}/);
+  assert.match(route, /return toolResult\(body\.id as string \| number \| null, \{/);
+});

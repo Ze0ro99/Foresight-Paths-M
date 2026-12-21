@@ -59,7 +59,7 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
         id: request.id,
         result: {
           isError: false,
-          structuredContent: { ok: true, data: { records: [{ source_key: 'test-source' }] } },
+          structuredContent: { ok: true, data: { records: [{ source_key: 'test-source' }], count: 1, availability: 'available' } },
         },
       });
       }
@@ -98,7 +98,9 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
   assert.equal(result.piMainnetStatus, 'stale');
   assert.equal(result.degraded, true);
   assert.equal(result.availability.activityWindows, 'deferred');
+  assert.equal(result.sourceStatusAvailability, 'available');
   assert.equal(result.sourceStatusRecords, 1);
+  assert.equal(result.dataReadiness, 'degraded');
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
     'initialize',
@@ -173,7 +175,7 @@ test('smoke test rejects missing or unexpected MCP tools', async () => {
   await assert.rejects(runMcpSmoke({ fetchImpl }), /expected nine-tool read-only allowlist/);
 });
 
-test('smoke test rejects a snapshot without core ledger or indexer status', async () => {
+test('smoke reports explicit Supabase and Pi ledger outages as degraded without inventing records', async () => {
   const fetchImpl = async (_url, init) => {
     const request = JSON.parse(init.body);
     if (request.method === 'initialize') {
@@ -192,7 +194,12 @@ test('smoke test rejects a snapshot without core ledger or indexer status', asyn
     if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
       return jsonResponse({
         jsonrpc: '2.0', id: request.id,
-        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+        result: { isError: false, structuredContent: { ok: true, data: {
+          records: [],
+          count: 0,
+          availability: 'temporarily_unavailable',
+          errorCode: 'MCP_SOURCE_REGISTRY_UNAVAILABLE',
+        } } },
       });
     }
     if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
@@ -206,16 +213,16 @@ test('smoke test rejects a snapshot without core ledger or indexer status', asyn
             hermes: { availableToPublicMcp: false },
             piMainnet: {
               status: 'unavailable',
-              latestLedgerSequence: 30218941,
-              totalResources: 2,
-              indexerResources: [{ resource: 'operations', status: 'healthy' }, { resource: 'transactions', status: 'healthy' }],
+              latestLedgerSequence: null,
+              totalResources: 0,
+              indexerResources: [],
             },
             partial: true,
             availability: {
               ledger: 'temporarily_unavailable',
               activityWindows: 'deferred',
               indexerStatus: 'temporarily_unavailable',
-              sourceRegistry: 'available',
+              sourceRegistry: 'temporarily_unavailable',
             },
           } },
         },
@@ -223,7 +230,15 @@ test('smoke test rejects a snapshot without core ledger or indexer status', asyn
     }
     throw new Error('Unexpected MCP call');
   };
-  await assert.rejects(runMcpSmoke({ fetchImpl }), /core Pi ledger\/indexer data is unavailable/);
+  const result = await runMcpSmoke({ fetchImpl });
+  assert.equal(result.ok, true);
+  assert.equal(result.degraded, true);
+  assert.equal(result.dataReadiness, 'degraded');
+  assert.equal(result.sourceStatusAvailability, 'temporarily_unavailable');
+  assert.equal(result.sourceStatusRecords, 0);
+  assert.equal(result.piMainnetStatus, 'unavailable');
+  assert.equal(result.availability.ledger, 'temporarily_unavailable');
+  assert.equal(result.availability.indexerStatus, 'temporarily_unavailable');
 });
 
 
@@ -246,7 +261,7 @@ test('smoke test rejects empty core ledger/indexer rows even when requests retur
     if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
       return jsonResponse({
         jsonrpc: '2.0', id: request.id,
-        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+        result: { isError: false, structuredContent: { ok: true, data: { records: [], count: 0, availability: 'available' } } },
       });
     }
     if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
@@ -274,7 +289,7 @@ test('smoke test rejects empty core ledger/indexer rows even when requests retur
   };
   await assert.rejects(
     runMcpSmoke({ fetchImpl }),
-    /core Pi ledger\/indexer data is empty or malformed/,
+    /marked the ledger available without a valid ledger sequence/,
   );
 });
 
@@ -293,7 +308,7 @@ test('smoke test rejects a snapshot missing a required core Pi indexer resource'
     if (request.method === 'tools/call' && request.params.name === 'get_source_status') {
       return jsonResponse({
         jsonrpc: '2.0', id: request.id,
-        result: { isError: false, structuredContent: { ok: true, data: { records: [] } } },
+        result: { isError: false, structuredContent: { ok: true, data: { records: [], count: 0, availability: 'available' } } },
       });
     }
     if (request.method === 'tools/call' && request.params.name === 'get_4d_observatory_snapshot') {
@@ -323,7 +338,7 @@ test('smoke test rejects a snapshot missing a required core Pi indexer resource'
   };
   await assert.rejects(
     runMcpSmoke({ fetchImpl }),
-    /missing a required core Pi indexer resource or contains duplicates/,
+    /marked the indexer available without its required core resources/,
   );
 });
 

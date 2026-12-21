@@ -482,9 +482,26 @@ export async function POST(request: NextRequest) {
         offset,
         nextOffset: rows.length === datasetArgs.limit && offset + rows.length < 30000 ? offset + rows.length : null,
         source: 'Supabase public read-only dataset',
+        ...(toolName === 'get_source_status' ? { availability: 'available' } : {}),
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
       }, responseProtocol);
     } catch {
+      if (toolName === 'get_source_status') {
+        const failedArgs = normalized.value as { limit: number; offset?: number };
+        const failedOffset = failedArgs.offset ?? 0;
+        return toolResult(body.id as string | number | null, {
+          records: [],
+          count: 0,
+          limit: failedArgs.limit,
+          offset: failedOffset,
+          nextOffset: null,
+          availability: 'temporarily_unavailable',
+          errorCode: 'MCP_SOURCE_REGISTRY_UNAVAILABLE',
+          source: 'Supabase public read-only dataset',
+          note: 'The source registry could not be read. No source availability or freshness is asserted.',
+          readOnly: true,
+        }, responseProtocol);
+      }
       return toolError(body.id as string | number | null, 'The public data service is temporarily unavailable. No external action was taken.', responseProtocol);
     }
   }
