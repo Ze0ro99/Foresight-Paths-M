@@ -89,7 +89,7 @@ async function refreshAll(service: WorkerServiceBinding, controller: ScheduledCo
 
 async function refreshPiMainnetD1Index(env: Env, controller: ScheduledControllerLike) {
   if (env.PI_HORIZON_D1_INDEXER_ENABLED !== "true") return;
-  if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true") return;
+  if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true" || env.PI_NETWORK !== "Pi Network") return;
   if (!env.DB || !env.PI_APP_WALLET_ADDRESS) {
     console.warn("[scheduled-pi-d1-indexer] skipped because DB or receiving wallet binding is unavailable", {
       cron: controller.cron,
