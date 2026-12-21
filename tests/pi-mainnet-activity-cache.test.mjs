@@ -34,7 +34,8 @@ test('only verified receipt provenance uses the server-only Supabase key', () =>
 });
 
 test('observatory reads a bounded 24-hour overview while keeping expensive short windows deferred', () => {
-  assert.match(route, /const results = await Promise\.allSettled\(names\.map/);
+  assert.match(route, /const resultsPromise = Promise\.allSettled\(names\.map/);
+  assert.match(route, /Promise\.all\(\[resultsPromise, workerProxyRowsPromise\]\)/);
   for (const name of ['ledger', 'networkOverview', 'recent', 'flow', 'indexer']) {
     assert.match(route, new RegExp('\\b' + name + ':'));
   }

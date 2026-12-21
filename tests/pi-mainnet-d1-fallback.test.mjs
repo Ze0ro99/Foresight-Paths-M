@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
   fetchD1WorkerProxyEvidence,
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
@@ -250,4 +251,9 @@ test('Vercel Worker proxy reports sanitized HTTP and timeout diagnostics', async
   assert.deepEqual(timedOut, []);
   assert.deepEqual(diagnostic, { code: 'timeout', errorName: 'TimeoutError' });
   assert.equal(JSON.stringify(diagnostic).includes('private request detail'), false);
+});
+
+
+test('Worker proxy default timeout covers the bounded seven-second upstream read budget', () => {
+  assert.equal(D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, 8000);
 });

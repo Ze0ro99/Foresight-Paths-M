@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
   const d1RowsPromise = readD1VerifiedChainRows();
-  const results = await Promise.allSettled(names.map(async (name) => {
+  const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
@@ -91,9 +91,9 @@ export async function GET(request: Request) {
   // internal hostname to the Node.js Request while the stable alias is external.
   const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence;
   let workerProxyDiagnostic: Record<string, unknown> = { code: 'not_attempted' };
-  const workerProxyRows = shouldUseWorkerProxy
-    ? await fetchD1WorkerProxyEvidence({
-        timeoutMs: 5000,
+  const workerProxyRowsPromise = shouldUseWorkerProxy
+    ? fetchD1WorkerProxyEvidence({
+        timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
         onDiagnostic: (diagnostic: Record<string, unknown>) => {
           workerProxyDiagnostic = {
             code: typeof diagnostic.code === 'string' ? diagnostic.code : 'unknown',
@@ -105,7 +105,8 @@ export async function GET(request: Request) {
           };
         },
       })
-    : [];
+    : Promise.resolve([]);
+  const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
   const d1Rows = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
