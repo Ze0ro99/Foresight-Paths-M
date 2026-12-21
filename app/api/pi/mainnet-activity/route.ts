@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -31,7 +31,14 @@ async function readD1VerifiedChainRows(): Promise<{ bindingAvailable: boolean; r
     if (!binding || typeof binding !== 'object') return { bindingAvailable: false, rows: [] };
     bindingAvailable = true;
     const client = createD1Client(binding as never);
-    const rows = await client.listVerifiedChainRecords(100);
+    // D1's query API does not expose an AbortSignal here. Bound this read so a
+    // stalled runtime binding cannot hold the activity route until Vercel's
+    // hard function timeout; production then uses the fixed read-only Worker proxy.
+    const rows = await resolveWithin(
+      client.listVerifiedChainRecords(100),
+      D1_DIRECT_READ_TIMEOUT_MS,
+      null,
+    );
     return { bindingAvailable: true, rows: Array.isArray(rows) ? rows : [] };
   } catch {
     // A present but failing D1 binding must not recurse through the public Worker proxy.
