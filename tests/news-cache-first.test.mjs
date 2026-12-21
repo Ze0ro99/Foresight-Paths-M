@@ -198,6 +198,6 @@ test('news cache failure uses one bounded read-only GDELT fallback without invok
   assert.ok(route.includes("if (newsResult.value.length === 0)"));
   assert.ok(route.includes("return serveLiveFallback('NEWS_CACHE_EMPTY', 200);"));
   assert.match(route, /GDELT_LIVE_FALLBACK_CACHE_SECONDS/);
-  assert.match(route, /Public news cache unavailable; serving bounded GDELT fallback/);
+  assert.ok(route.includes('Public news cache unavailable; serving bounded live news fallback'));
   assert.doesNotMatch(route, /\/functions\/v1\/news-refresh/);
 });
