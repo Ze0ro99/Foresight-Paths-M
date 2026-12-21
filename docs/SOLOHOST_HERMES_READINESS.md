@@ -1,6 +1,6 @@
 # SoloHost + Hermes Integration Readiness
 
-Status (2026-12-19): **Foresight MCP production transport and nine-tool discovery are verified; live data calls are degraded while Mainnet PostgreSQL is unavailable. Local Hermes container health and SoloHost validation are operator-reported, but dashboard authentication and local model inference still require acceptance testing.** Hermes connects outbound to the hosted public-data endpoint; the hosted app does not connect inbound to the local dashboard.
+Status (2026-12-21): **Foresight MCP production transport and nine-tool discovery are verified; public data availability remains degraded while Mainnet PostgreSQL returns 57P03. Source-status now reports temporary unavailability explicitly instead of claiming healthy empty data. Local Hermes container health and SoloHost validation are operator-reported, but dashboard authentication and local model inference still require acceptance testing.** Hermes connects outbound to the hosted public-data endpoint; the hosted app does not connect inbound to the local dashboard.
 
 ## Current verified boundary
 
@@ -13,7 +13,7 @@ Status (2026-12-19): **Foresight MCP production transport and nine-tool discover
 - The package has a local Docker Model Runner mode, a native Gemini provider mode, and a custom HTTPS OpenAI-compatible provider mode.
 - The SoloHost form does not request Pi Mainnet API credentials, Pi wallet seeds, signing keys, or Supabase elevated keys.
 - The package connects to the hosted app only through `https://foresight-paths-mainnet.vercel.app/api/mcp`, a public read-only MCP endpoint. It has no direct Supabase connection and receives no elevated keys.
-- The live endpoint completed a real Streamable HTTP POST initialize and tools/list test on 2026-12-19. Nine tools were returned, each with readOnlyHint=true and destructiveHint=false. The source-status tool currently returns a temporary data-service error, and the 4D snapshot is partial while the Mainnet database/indexer is unavailable.
+- The live endpoint completed a real Streamable HTTP POST initialize and tools/list test on 2026-12-21. Nine tools were returned, each with readOnlyHint=true and destructiveHint=false. When the source registry cannot be read, source-status returns an explicit temporary-unavailability result with zero records; the 4D snapshot is partial while the Mainnet database/indexer is unavailable. This is a degraded data state, not a fully data-ready MCP service.
 - The Compose file declares Docker Model Runner through the Compose models integration (endpoint_var HERMES_DMR_URL and model_var HERMES_DMR_MODEL). These values are provided by Compose when the declared local model service is available; do not treat HERMES_DMR_URL as a missing plain-text form field.
 - The MCP allowlist includes `get_agent_catalog_drafts`, which reads only public `available_draft` metadata from the 30,000-item catalogue, returns at most 30 items per call, and accepts only the three fixed blueprint-family filters. It cannot save private drafts or execute anything.
 
