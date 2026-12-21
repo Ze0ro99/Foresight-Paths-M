@@ -185,3 +185,19 @@ The 16 Horizon candidate memos are distinct 28-character values, not the fixed s
 ### Recovery decision
 
 No subscription was reactivated, no 30-day pass was replayed, and no five-day compensation was written. The 16 chain transfers remain candidates pending Pi Platform PaymentDTO / server ledger reconciliation and a working database. After recovery, reconcile payment IDs and txids to authenticated Pi UIDs, deduplicate by payment identity without discarding separate genuine renewals, preserve the original payment timestamps when reconstructing expiry, inspect the earlier gift audit rows, then apply the five-day campaign exactly once per eligible verified Pioneer.
+
+
+## 11. Live payment/service gate recheck — 2026-12-21 13:07 UTC
+
+The latest live verification resolves the receiving-wallet question but confirms that payment fulfillment is still blocked:
+
+- The Vercel Production `PI_APP_WALLET_ADDRESS` is `GB7EKKXHOCCMVN5SQNJ6IVILY53KSVH2DPMJ66P6272CWCJO7DUJMFVZ`. This exactly matches the destination (`to`) of the supplied transaction and the 16 Horizon candidate transfers. Therefore those chain transfers reached the currently configured Mainnet app receiving wallet.
+- Vercel Production environment flags read back as: `PI_MAINNET_APP_ENABLED=true`, `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=true`, `PI_ENTITLEMENT_LEDGER_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_SANDBOX_MODE=false`, and `NEXT_PUBLIC_PI_SANDBOX_MODE=false`. The separate compatibility flag `PI_PAYMENTS_ENABLED` remains `false`.
+- Live `/api/pi/feature-readiness` reports the Mainnet U2A integration, server API key presence, receiving wallet and the four payment/approval/ledger flags as configured/enabled, but reports `ledgerAvailability=unavailable`, `ledgerSchemaReachable=false`, `paymentEvidenceStatus=unavailable`, `checkoutEnabled=false`, and `monthlySubscription.ledgerReady=false`. It explicitly says existing receipts and entitlements have not been assessed; this must not be mistaken for an empty ledger.
+- Live Vercel `/api/health` reports `dataBackend=temporarily_unavailable`, `payments=ledger_unavailable`, and `subscriptions=ledger_unavailable`.
+- Cloudflare primary and backup Worker settings both still target the same D1 database and Supabase Mainnet project. Both have `PI_PAYMENTS_ENABLED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PI_MAINNET_PAYMENTS_APPROVED=false`. Both public Worker `/api/health` endpoints report data backend temporarily unavailable and payments/subscriptions disabled. The Workers do not have an independent, populated subscription ledger.
+- The latest Vercel Production deployment remains `READY` for commit `9908410b87f282c1e8c8fd120eb06fa762f1c8f534c7f0f5145b2e20da603dae`; this is application deployment readiness, not payment ledger readiness.
+
+**Action taken:** no payment, entitlement, wallet, Worker, Vercel, Supabase, AI, agent, or service gate was changed. Reopening U2A checkout while the private ledger is unreachable risks taking new payments without durable intent/completion records or subscription fulfillment. Enabling the Worker-side flags would not repair this: its D1 ledger is empty and its bindings still point to the failing Supabase backend. A2U, outgoing transfers, signing, x402, autonomous external agent actions, and smart-contract execution remain disabled. No paid update or resource upgrade was initiated.
+
+**Next activation gate:** recover read access to the existing Supabase ledger or produce and validate an independent export; reconcile the 16 wallet-to-app transactions to Pi Platform payment identifiers, UIDs and completed/verified receipts; apply the separate five-day compensating entitlement adjustment once per verified eligible Pioneer; then perform the Pi Browser U2A smoke test and enable checkout only after successful server-side approval, completion, read-back and durable entitlement write.
