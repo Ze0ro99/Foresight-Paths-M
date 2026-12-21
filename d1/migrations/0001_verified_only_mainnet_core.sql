@@ -164,12 +164,6 @@ CREATE TABLE IF NOT EXISTS pi_verified_chain_records (
   created_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS schema_migrations (
-  migration_id TEXT PRIMARY KEY,
-  applied_at TEXT NOT NULL,
-  checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64 AND checksum_sha256 NOT GLOB '*[^0-9a-f]*')
-);
-
 CREATE TABLE IF NOT EXISTS settlement_batches (
   batch_id TEXT PRIMARY KEY,
   total_volume_stroops INTEGER NOT NULL CHECK(total_volume_stroops>=0),
