@@ -85,9 +85,10 @@ export async function GET(request: Request) {
   }));
   const d1Read = await d1RowsPromise;
   const requestHost = new URL(request.url).hostname.toLowerCase();
+  const isVercelProduction = process.env.VERCEL_ENV === 'production' && process.env.VERCEL === '1';
   const d1Rows = d1Read.bindingAvailable
     ? d1Read.rows
-    : requestHost.endsWith('.vercel.app')
+    : isVercelProduction && requestHost.endsWith('.vercel.app')
       ? await fetchD1WorkerProxyEvidence()
       : [];
   const data: Record<string, unknown[]> = {};
