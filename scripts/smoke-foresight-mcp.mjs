@@ -259,10 +259,11 @@ export async function runMcpSmoke({
     }
   }
 
-  const degraded = availabilityKeys.some((key) => availability[key] !== 'available');
-  if (snapshot.partial !== degraded) {
+  const snapshotDegraded = availabilityKeys.some((key) => availability[key] !== 'available');
+  if (snapshot.partial !== snapshotDegraded) {
     throw new Error('MCP 4D observatory partial flag does not match source availability.');
   }
+  const degraded = snapshotDegraded || data.availability !== 'available';
 
   return {
     ok: true,
