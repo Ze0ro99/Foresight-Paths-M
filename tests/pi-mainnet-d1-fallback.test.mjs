@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fetchD1WorkerProxyEvidence,
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
+  normalizeD1WorkerActivityEnvelope,
 } from '../lib/pi-mainnet-d1-fallback.mjs';
 
 const txid = 'a'.repeat(64);
@@ -60,4 +62,161 @@ test('untrusted or malformed chain evidence is rejected', () => {
   assert.equal(normalizeD1VerifiedChainActivity({ ...record, amount_stroops: -1 }), null);
   assert.equal(normalizeD1VerifiedChainActivity({ ...record, source_account: 'not-an-account' }), null);
   assert.equal(normalizeD1VerifiedChainActivity({ ...record, txid: 'bad' }), null);
+});
+
+
+test('Vercel Worker evidence proxy returns only explicitly verified Pi Mainnet records', () => {
+  const publicRow = {
+    id: 'pi-horizon:' + record.operation_id,
+    transaction_hash: txid,
+    ledger_sequence: record.ledger_seq,
+    operation_type: 'payment',
+    created_at: record.created_at,
+    transaction_successful: true,
+    source_account: record.source_account,
+    from_account: record.source_account,
+    to_account: record.destination_account,
+    asset_type: 'native',
+    asset_code: null,
+    amount: '0.0001000',
+    fee_charged_stroops: record.fee_stroops,
+    data_source: 'cloudflare_d1_horizon_verified_evidence',
+    evidence_provider: 'pi_horizon_mainnet',
+    evidence_reference: record.verification_reference,
+    evidence_sha256: record.evidence_sha256,
+    evidence_verified_at: record.verified_at,
+    pioneer_uid_mapped: false,
+    entitlement_verified: false,
+  };
+  const envelope = {
+    status: 'partial',
+    network: 'Pi Mainnet',
+    source: 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback',
+    data: { chainEvidence: [publicRow] },
+    chainEvidence: {
+      source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+      recordCount: 1,
+      fallbackRecordsAdded: 1,
+      pioneerUidMapped: false,
+      subscriptionEntitlementVerified: false,
+    },
+  };
+  const converted = normalizeD1WorkerActivityEnvelope(envelope);
+  assert.equal(converted.length, 1);
+  assert.equal(converted[0].transaction_hash, txid);
+  assert.equal(converted[0].amount, '0.0001000');
+  assert.equal(converted[0].entitlement_verified, false);
+});
+
+test('Vercel Worker evidence proxy rejects incorrect provenance and entitlement claims', () => {
+  const validRow = {
+    id: 'pi-horizon:' + record.operation_id,
+    transaction_hash: txid,
+    ledger_sequence: record.ledger_seq,
+    operation_type: 'payment',
+    created_at: record.created_at,
+    transaction_successful: true,
+    source_account: record.source_account,
+    from_account: record.source_account,
+    to_account: record.destination_account,
+    asset_type: 'native',
+    amount: '0.0001000',
+    fee_charged_stroops: record.fee_stroops,
+    data_source: 'cloudflare_d1_horizon_verified_evidence',
+    evidence_provider: 'pi_horizon_mainnet',
+    evidence_reference: record.verification_reference,
+    evidence_sha256: record.evidence_sha256,
+    evidence_verified_at: record.verified_at,
+    pioneer_uid_mapped: false,
+    entitlement_verified: false,
+  };
+  const envelope = {
+    status: 'partial',
+    network: 'Pi Mainnet',
+    source: 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback',
+    data: { chainEvidence: [validRow] },
+    chainEvidence: {
+      source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+      recordCount: 1,
+      fallbackRecordsAdded: 1,
+      pioneerUidMapped: false,
+      subscriptionEntitlementVerified: false,
+    },
+  };
+  assert.equal(normalizeD1WorkerActivityEnvelope({
+    ...envelope,
+    chainEvidence: { ...envelope.chainEvidence, pioneerUidMapped: true },
+  }).length, 0);
+  assert.equal(normalizeD1WorkerActivityEnvelope({
+    ...envelope,
+    chainEvidence: { ...envelope.chainEvidence, subscriptionEntitlementVerified: true },
+  }).length, 0);
+  assert.equal(normalizeD1WorkerActivityEnvelope({
+    ...envelope,
+    data: { chainEvidence: [{ ...validRow, data_source: 'unverified' }] },
+  }).length, 0);
+  assert.equal(normalizeD1WorkerActivityEnvelope({
+    ...envelope,
+    data: { chainEvidence: [{ ...validRow, amount: '0.00010001' }] },
+  }).length, 0);
+  assert.equal(normalizeD1WorkerActivityEnvelope({
+    ...envelope,
+    chainEvidence: { ...envelope.chainEvidence, recordCount: 2 },
+  }).length, 0);
+});
+
+test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async () => {
+  let requestedUrl = '';
+  let requestedOptions;
+  const body = JSON.stringify({
+    status: 'partial',
+    network: 'Pi Mainnet',
+    source: 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback',
+    data: { chainEvidence: [{
+      id: 'pi-horizon:' + record.operation_id,
+      transaction_hash: txid,
+      ledger_sequence: record.ledger_seq,
+      operation_type: 'payment',
+      created_at: record.created_at,
+      transaction_successful: true,
+      source_account: record.source_account,
+      from_account: record.source_account,
+      to_account: record.destination_account,
+      asset_type: 'native',
+      amount: '0.0001000',
+      fee_charged_stroops: record.fee_stroops,
+      data_source: 'cloudflare_d1_horizon_verified_evidence',
+      evidence_provider: 'pi_horizon_mainnet',
+      evidence_reference: record.verification_reference,
+      evidence_sha256: record.evidence_sha256,
+      evidence_verified_at: record.verified_at,
+      pioneer_uid_mapped: false,
+      entitlement_verified: false,
+    }] },
+    chainEvidence: {
+      source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+      recordCount: 1,
+      pioneerUidMapped: false,
+      subscriptionEntitlementVerified: false,
+    },
+  });
+  const records = await fetchD1WorkerProxyEvidence({
+    timeoutMs: 1800,
+    fetchImpl: async (url, options) => {
+      requestedUrl = url;
+      requestedOptions = options;
+      return {
+        ok: true,
+        url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity',
+        headers: { get: () => String(Buffer.byteLength(body)) },
+        text: async () => body,
+      };
+    },
+  });
+  assert.equal(records.length, 1);
+  assert.equal(requestedUrl, 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity');
+  assert.equal(requestedOptions.method, 'GET');
+  assert.equal(requestedOptions.redirect, 'error');
+  assert.equal(requestedOptions.cache, 'no-store');
+  assert.deepEqual(Object.keys(requestedOptions.headers).sort(), ['Accept', 'Cache-Control']);
 });
