@@ -110,3 +110,17 @@ test('GDELT errors use publisher RSS instead of issuing a second DOC request', a
   assert.ok(!source.includes('secondary = await fetchGdeltArticles('));
   assert.match(source, /GDELT asks clients to keep at least five seconds between requests/);
 });
+
+test('supplemental official feeds run only after the primary refresh cadence is claimed', async () => {
+  const source = await readFile(new URL('../supabase/functions/news-refresh/index.ts', import.meta.url), 'utf8');
+  const gate = source.indexOf('const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh"');
+  const rejectedGate = source.indexOf('GDELT_REFRESH_GUARD_UNAVAILABLE');
+  const supplemental = source.indexOf('await refreshSupplementalOfficialSources(base, credential);');
+  const primary = source.indexOf('const primary = await fetchGdeltArticles(');
+
+  assert.ok(gate >= 0, 'the primary cadence lock must exist');
+  assert.ok(rejectedGate > gate, 'the unavailable lock path must remain explicit');
+  assert.ok(supplemental > rejectedGate, 'supplemental feeds must not run before a successful lock');
+  assert.ok(primary > supplemental, 'the gated supplemental refresh should precede the primary upstream fetch');
+  assert.equal((source.match(/await refreshSupplementalOfficialSources\\(base, credential\\);/g) || []).length, 1);
+});
