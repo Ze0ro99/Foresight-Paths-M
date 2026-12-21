@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { createD1Client } from '@/lib/db/d1-client.mjs';
+import { normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -8,6 +11,8 @@ import {
   PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS,
 } from '@/lib/pi-mainnet-data-freshness.mjs';
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 const TABLES = {
   ledger: 'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
@@ -19,6 +24,26 @@ const TABLES = {
 };
 const DEFERRED_DATASETS = ['activity_windows'];
 const AGGREGATE_CACHE_TTL_SECONDS = 300;
+async function readD1VerifiedChainRows(): Promise<unknown[]> {
+  try {
+    const context = await getCloudflareContext({ async: true });
+    const runtimeEnv = context.env as unknown as Record<string, unknown>;
+    const binding = runtimeEnv.DB;
+    if (!binding || typeof binding !== 'object') return [];
+    const client = createD1Client(binding as never);
+    return await client.listVerifiedChainRecords(100);
+  } catch {
+    // Vercel/local Node runtimes may not expose Cloudflare D1. The Supabase path remains intact.
+    return [];
+  }
+}
+
+function timestampDescending(left: unknown, right: unknown) {
+  const leftTime = left && typeof left === 'object' ? String((left as Record<string, unknown>).created_at ?? '') : '';
+  const rightTime = right && typeof right === 'object' ? String((right as Record<string, unknown>).created_at ?? '') : '';
+  return rightTime.localeCompare(leftTime);
+}
+
 async function readTable<T>(base: string, headers: Record<string, string>, path: string, cacheSeconds: number | null = PI_MAINNET_DATA_CACHE_TTL_SECONDS): Promise<T[]> {
   const cacheOptions = cacheSeconds === null
     ? { cache: 'no-store' as const }
@@ -50,12 +75,12 @@ export async function GET() {
   }
   const publicHeaders = { apikey: publishableKey };
   const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const results = await Promise.allSettled(names.map(async (name) => {
+  const [results, d1Rows] = await Promise.all([Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
     if (!requestHeaders) throw new Error('SUPABASE_SERVER_CREDENTIALS_UNAVAILABLE');
     return [name, await readTable<unknown>(base, requestHeaders, TABLES[name], cacheSeconds)] as const;
-  }));
+  })), readD1VerifiedChainRows()]);
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
@@ -65,7 +90,30 @@ export async function GET() {
 
   const ledger = (data.ledger?.[0] ?? null) as Record<string, unknown> | null;
   const indexerRows = data.indexer ?? [];
-  const recentRows = data.recent ?? [];
+  const supabaseRecentRows = data.recent ?? [];
+  const d1EvidenceRows = d1Rows
+    .map((row) => normalizeD1VerifiedChainActivity(row))
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+  const supabaseRecentTxids = new Set(supabaseRecentRows
+    .map((row) => row && typeof row === 'object' ? String((row as Record<string, unknown>).transaction_hash ?? '').toLowerCase() : '')
+    .filter(Boolean));
+  const d1FallbackRows = d1EvidenceRows.filter((row) => !supabaseRecentTxids.has(row.transaction_hash));
+  const recentRows = [...supabaseRecentRows, ...d1FallbackRows]
+    .sort(timestampDescending)
+    .slice(0, 100);
+  const supabaseFlowRows = data.flow ?? [];
+  const supabaseFlowTxids = new Set(supabaseFlowRows
+    .map((row) => row && typeof row === 'object' ? String((row as Record<string, unknown>).transaction_hash ?? '').toLowerCase() : '')
+    .filter(Boolean));
+  const d1FlowRows = d1FallbackRows.filter((row) =>
+    row.operation_type === 'payment' &&
+    row.asset_type === 'native' &&
+    row.transaction_successful === true &&
+    !supabaseFlowTxids.has(row.transaction_hash)
+  );
+  const flowRows = [...supabaseFlowRows, ...d1FlowRows]
+    .sort(timestampDescending)
+    .slice(0, 150);
   const dataFreshness = buildPiMainnetDataFreshness(indexerRows);
   const aggregate = (data.networkOverview?.[0] ?? null) as Record<string, unknown> | null;
   if (!unavailable.includes('networkOverview') && !aggregate) unavailable.push('networkOverview');
@@ -96,29 +144,39 @@ export async function GET() {
   const generatedAtUtc = new Date().toISOString();
   const rawNetworkInsights = buildPiMainnetNetworkInsights({
     windows: data.windows ?? [],
-    flow: data.flow ?? [],
+    flow: flowRows,
     recent: recentRows,
     generatedAtUtc,
   });
   const networkInsights = toPublicPiMainnetNetworkInsights(rawNetworkInsights, generatedAtUtc);
   const partial = unavailable.length > 0 || deferred.length > 0;
   return NextResponse.json({
-    status: partial ? (hasLedger ? 'partial' : 'indexer_unavailable') : (hasLedger ? 'connected' : 'awaiting_indexer'),
-    network: 'Pi Mainnet', source: 'Pi Mainnet indexed ledger and cached 24-hour overview',
+    status: partial ? (hasLedger || d1EvidenceRows.length > 0 ? 'partial' : 'indexer_unavailable') : (hasLedger ? 'connected' : 'awaiting_indexer'),
+    network: 'Pi Mainnet', source: d1EvidenceRows.length > 0
+      ? 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback'
+      : 'Pi Mainnet indexed ledger and cached 24-hour overview',
     data: {
       overview,
       windows: [],
       recent: recentRows,
-      flow: data.flow ?? [],
+      flow: flowRows,
       verifiedAppReceipts: data.verifiedAppReceipts ?? [],
+      chainEvidence: d1EvidenceRows,
       indexer: indexerRows,
+    },
+    chainEvidence: {
+      source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+      recordCount: d1EvidenceRows.length,
+      fallbackRecordsAdded: d1FallbackRows.length,
+      pioneerUidMapped: false,
+      subscriptionEntitlementVerified: false,
     },
     unavailable,
     deferred,
     fetchedAtUtc: generatedAtUtc,
     dataFreshness,
     networkInsights,
-    coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync', fullHistoricalArchive: false, storesTransactionEnvelopes: false, storesRawTransactionMemos: false, storesRawTransactionSignatures: false, storesFingerprintOnlyTransactionProvenance: true, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
+    coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync-with-d1-evidence-fallback', fullHistoricalArchive: false, d1VerifiedChainEvidence: d1EvidenceRows.length > 0, chainEvidenceProvesSubscription: false, storesTransactionEnvelopes: false, storesRawTransactionMemos: false, storesRawTransactionSignatures: false, storesFingerprintOnlyTransactionProvenance: true, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
     'Vercel-CDN-Cache-Control': sharedCacheControl,
