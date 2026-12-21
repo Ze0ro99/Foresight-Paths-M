@@ -9,6 +9,7 @@ type WorkerServiceBinding = {
 type Env = {
   PI_SANDBOX_MODE?: string;
   PI_MAINNET_APP_ENABLED?: string;
+  PI_NETWORK?: string;
   PI_HORIZON_D1_INDEXER_ENABLED?: string;
   PI_APP_WALLET_ADDRESS?: string;
   DB?: unknown;
