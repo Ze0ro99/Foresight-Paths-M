@@ -98,7 +98,9 @@ test('production smoke negotiates MCP, checks the exact safe tool allowlist, and
   assert.equal(result.piMainnetStatus, 'stale');
   assert.equal(result.degraded, true);
   assert.equal(result.availability.activityWindows, 'deferred');
+  assert.equal(result.sourceStatusAvailability, 'available');
   assert.equal(result.sourceStatusRecords, 1);
+  assert.equal(result.dataReadiness, 'degraded');
   assert.equal(result.endpoint, DEFAULT_MCP_ENDPOINT);
   assert.deepEqual(calls.map((item) => item.request.method), [
     'initialize',
