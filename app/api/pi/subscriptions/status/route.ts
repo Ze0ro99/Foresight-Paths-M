@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
-import { getPiPaymentConfiguration, isPiSubscriptionLedgerReady, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
+import { getPiPaymentConfiguration, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
 import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +27,14 @@ export async function GET(request: NextRequest) {
       }, 401);
     }
 
-    const paymentsReady = paymentsConfigured && await isPiSubscriptionLedgerReady();
+    // The entitlement read below already verifies both private ledgers.
+    // Do not run a separate readiness RPC before repeating those same database reads.
     const resolved = await getStoredPremiumEntitlement(identity.user.uid);
     if (resolved.status === 'ledger_unavailable') {
-      return reply({ authenticated: true, active: false, status: 'ledger_unavailable' }, 503);
+      return reply({ authenticated: true, active: false, status: 'ledger_unavailable', paymentsReady: false }, 503);
     }
+    const paymentsReady = paymentsConfigured &&
+      ['active', 'expired', 'not_subscribed'].includes(resolved.status);
     if (resolved.status === 'invalid_identity') {
       return reply({ authenticated: false, active: false, status: 'identity_mismatch' }, 401);
     }
