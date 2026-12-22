@@ -31,6 +31,10 @@ test('export rejects service-role and secret keys before issuing any request', a
     () => validateDevExportCredentials({ ...credentials, publishableKey: 'sb_secret_privileged_key_example' }),
     /PUBLIC_DEV_EXPORT_PUBLIC_KEY_REQUIRED/
   );
+  assert.throws(
+    () => validateDevExportCredentials({ ...credentials, publishableKey: 'unverified_key_value_that_is_long_enough' }),
+    /PUBLIC_DEV_EXPORT_PUBLIC_KEY_REQUIRED/
+  );
   const jwt = Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url');
   assert.throws(
     () => validateDevExportCredentials({ ...credentials, publishableKey: 'a.' + jwt + '.c' }),
