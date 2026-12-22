@@ -140,7 +140,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     } finally {
       setRefreshing(false);
     }
-  }, [copy.connectionUnavailable, copy.statusUnavailable, loadNetworkFeeQuote]);
+  }, [copy.connectionUnavailable, copy.statusUnavailable]);
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
