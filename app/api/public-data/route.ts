@@ -20,6 +20,20 @@ function response(payload: unknown, status: number, cacheable = false) {
   });
 }
 
+async function resolveWithin<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise<T>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('PUBLIC_READ_TIMEOUT')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
+}
+
 function errorCode(error: unknown) {
   if (error instanceof Error && /^PUBLIC_READ_[A-Z0-9_]+$/.test(error.message)) {
     return error.message;
@@ -37,24 +51,18 @@ export async function GET(request: Request) {
   const since = url.searchParams.get('since') ?? undefined;
 
   try {
-    const context = await getCloudflareContext({ async: true });
-    const runtimeEnv = context.env as unknown as Record<string, unknown>;
-    const binding = runtimeEnv.PUBLIC_DB as { prepare?: (sql: string) => unknown } | undefined;
-    if (!binding || typeof binding.prepare !== 'function') {
-      return response({ status: 'unavailable', code: 'PUBLIC_READ_BINDING_UNAVAILABLE' }, 503);
-    }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2500);
-    let result;
-    try {
-      result = await readPublicDataset(binding as never, dataset, {
-        limit: Number(rawLimit),
+    const result = await resolveWithin((async () => {
+      const context = await getCloudflareContext({ async: true });
+      const runtimeEnv = context.env as unknown as Record<string, unknown>;
+      const binding = runtimeEnv.PUBLIC_DB as { prepare?: (sql: string) => unknown } | undefined;
+      if (!binding || typeof binding.prepare !== 'function') {
+        throw new Error('PUBLIC_READ_BINDING_UNAVAILABLE');
+      }
+      return readPublicDataset(binding as never, dataset, {
+        limit: rawLimit,
         since,
       });
-    } finally {
-      clearTimeout(timeout);
-    }
+    })(), 2500);
 
     const payload = {
       status: result.rowCount > 0 ? 'ok' : 'empty',
