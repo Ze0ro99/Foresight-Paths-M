@@ -70,5 +70,13 @@ export async function GET() {
       x402Settlement: 'disabled',
     },
     note: 'The agent workbench supports only Pioneer-triggered read-only simulations; it does not perform autonomous external actions or wallet signing. A recorded Mainnet U2A status means the private server receipt ledger contains at least one Pi Platform-completed and read-back-verified payment. It does not prove the current visitor session. The one-time 30-day U2A pass requires the Pioneer to authorize and sign in Pi Wallet; the signing=disabled status below refers only to app-side A2U/server wallet signing. A2U payouts, outgoing transfers, PFO settlement and x402 remain disabled.',
-  }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
+  }, {
+    status: 200,
+    headers: {
+      // Public aggregate status is non-personal; shared-cache it briefly so
+      // multiple open clients do not all probe Supabase during recovery.
+      'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=60',
+      'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
+    },
+  });
 }
