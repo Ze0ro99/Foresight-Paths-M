@@ -41,9 +41,9 @@ export async function GET() {
     if (!binding || typeof binding !== 'object') return unavailable();
 
     const client = createD1Client(binding as never);
-    const storedRows = await client.listVerifiedChainRecords(100);
+    const storedRows: unknown[] = await client.listVerifiedChainRecords(100) as unknown[];
     const chainEvidence = storedRows
-      .map((row) => normalizeD1VerifiedChainActivity(row))
+      .map((row: unknown) => normalizeD1VerifiedChainActivity(row))
       .filter((row): row is NonNullable<typeof row> => row !== null);
 
     if (chainEvidence.length === 0) return unavailable();
