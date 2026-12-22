@@ -74,7 +74,7 @@ test('export rejects service-role and secret keys before issuing any request', a
   );
 });
 
-test('export reads only explicitly allowlisted public tables and leaves CISA out under anon RLS', async () => {
+test('export reads allowlisted Dev tables and the separate public CISA catalog without privileged access', async () => {
   const requests = [];
   const fetchImpl = async (url, init) => {
     requests.push({ url: String(url), init });
@@ -107,6 +107,7 @@ test('export reads only explicitly allowlisted public tables and leaves CISA out
   ]);
   assert.ok(requests.every(x => x.init.headers.Authorization.startsWith('Bearer sb_publishable_')));
   assert.ok(requests.every(x => x.init.headers.Authorization !== 'Bearer service_role'));
+  assert.equal(requests.some(x => new URL(x.url).pathname.endsWith('/cisa_kev_items')), false);
   assert.match(requests[0].url, /enabled=eq\.true/);
 });
 
