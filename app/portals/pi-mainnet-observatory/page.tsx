@@ -123,7 +123,7 @@ export default function PiMainnetObservatoryPage() {
     const startPolling = () => {
       if (document.visibilityState !== 'visible' || timer !== null) return;
       void refresh();
-      timer = window.setInterval(() => { void refresh(); }, 60000);
+      timer = window.setInterval(() => { void refresh(); }, 300_000);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') startPolling();
