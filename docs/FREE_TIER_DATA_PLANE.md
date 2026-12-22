@@ -27,8 +27,9 @@
 - Require HTTPS source URLs without credentials in URL user-info or sensitive query parameters.
 - Limit each import batch to 100 rows and 1 MiB; limit each record to 128 KiB. The app's operational budgets should be lower where practical.
 - Freshness states are explicit (`fresh`, `stale`, `unknown`); source timestamps are retained, never fabricated.
-- The read-only `/api/public-data` route accepts only `news`, `hazards`, `kev`, or `sources`; query construction uses fixed table/column allowlists and bound values.
-- Each public read is capped at 8 rows, optional timestamp filters are validated, request execution is bounded, only explicit public columns are returned, and successful responses are briefly CDN-cacheable.
+- The Cloudflare Worker intercepts `GET /api/public-data` before OpenNext and reads through its dedicated `PUBLIC_DB` binding. The Vercel `/api/public-data` route is a server-side proxy to the fixed Worker origin; it forwards only `dataset`, `limit` and `since`, rejects redirects and validates the upstream response shape.
+- The public route accepts only `news`, `hazards`, `kev`, or `sources`; query construction uses fixed table/column allowlists and bound values.
+- Each public read is capped at 8 rows, optional timestamp filters are validated, request execution is bounded, only explicit public columns are returned, the response is capped at 256 KiB, and successful responses are briefly CDN-cacheable.
 - The Preview workflow exercises all four datasets against the isolated Preview database; an empty cache is a valid smoke-test result.
 - The offline reconciliation command is `npm run public-data:dry-run -- ./public-snapshot.json`. The JSON snapshot must contain only `source_registry`, `news_items`, `hazard_events`, and `cisa_kev_items` arrays. It emits aggregate validation results, checksums, freshness counts and bounded batch manifests; it never connects to a database and never emits the original row contents.
 - A dry-run report is not an import authorization. Review rejected rows, source freshness, duplicate identifiers, data ownership and checksums before any future ingestion job is designed.
