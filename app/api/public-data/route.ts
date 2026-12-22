@@ -16,6 +16,7 @@ function unavailable(status = 503) {
 
 export async function GET(request: Request) {
   const incoming = new URL(request.url);
+  const expectedDataset = incoming.searchParams.get('dataset') ?? 'news';
   const target = new URL('/api/public-data', PUBLIC_WORKER_ORIGIN);
   for (const key of ['dataset', 'limit', 'since']) {
     const value = incoming.searchParams.get(key);
@@ -43,10 +44,18 @@ export async function GET(request: Request) {
     } catch {
       return unavailable(502);
     }
+    const data = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as { data?: unknown; count?: unknown; dataset?: unknown; status?: unknown }).data
+      : undefined;
+    const count = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as { count?: unknown }).count
+      : undefined;
     if (
       !payload || typeof payload !== 'object' || Array.isArray(payload) ||
       !['ok', 'empty'].includes(String((payload as { status?: unknown }).status)) ||
-      !Array.isArray((payload as { data?: unknown }).data)
+      (payload as { dataset?: unknown }).dataset !== expectedDataset ||
+      !Array.isArray(data) ||
+      typeof count !== 'number' || !Number.isInteger(count) || count !== data.length
     ) {
       return unavailable(502);
     }
