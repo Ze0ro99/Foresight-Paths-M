@@ -50,7 +50,7 @@ test('dry run maps public rows, validates references and produces deterministic 
   const second = await buildPublicDataDryRun(snapshot, { nowMs: Date.parse('2026-12-22T16:00:00Z') });
   assert.equal(first.mode, 'dry_run_only');
   assert.equal(first.writesPerformed, false);
-  assert.equal(first.privateDataIncluded, false);
+  assert.equal(first.privacyKeyScanPassed, true);
   assert.equal(first.summary.acceptedRows, 2);
   assert.equal(first.summary.rejectedRows, 0);
   assert.equal(first.datasets.news_items.acceptedRows, 1);
