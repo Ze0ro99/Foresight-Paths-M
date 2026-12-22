@@ -185,6 +185,18 @@ jobs:
               exit 1
             fi
           done
+
+          # Exercise the read-only public D1 API against the isolated Preview schema.
+          # An empty newly-created cache is a valid result; database/shape errors are not.
+          for dataset in news hazards kev sources; do
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 12 --max-time 30 \
+              "${PREVIEW_URL}/api/public-data?dataset=${dataset}&limit=3" \
+              --output "${RUNNER_TEMP}/public-data-${dataset}.json"
+            jq -e --arg dataset "${dataset}" \
+              '(.status == "empty" or .status == "ok") and .dataset == $dataset and (.count | type == "number") and (.data | type == "array") and (.data | length) == .count' \
+              "${RUNNER_TEMP}/public-data-${dataset}.json" >/dev/null
+          done
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
             --connect-timeout 12 --max-time 45 "${PREVIEW_URL}/api/health" \
             --output "${RUNNER_TEMP}/foresight-preview-health.json"
