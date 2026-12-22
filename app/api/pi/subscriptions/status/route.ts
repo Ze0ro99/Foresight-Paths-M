@@ -11,21 +11,23 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  const paymentsReady = getPiGatewayReadiness().paymentsEnabled &&
-    getPiPaymentConfiguration().configured &&
-    await isPiSubscriptionLedgerReady();
   try {
     const identity = await getPiRequestIdentity(request);
     if (!identity) {
+      // An unauthenticated status check must not probe the private Supabase
+      // ledger. The signed-in UI will recheck readiness after Pi Auth succeeds.
       return reply({
         authenticated: false,
         active: false,
         status: 'signed_out',
-        paymentsReady,
+        paymentsReady: false,
         plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       }, 401);
     }
 
+    const paymentsReady = getPiGatewayReadiness().paymentsEnabled &&
+      getPiPaymentConfiguration().configured &&
+      await isPiSubscriptionLedgerReady();
     const resolved = await getStoredPremiumEntitlement(identity.user.uid);
     if (resolved.status === 'ledger_unavailable') {
       return reply({ authenticated: true, active: false, status: 'ledger_unavailable' }, 503);
