@@ -30,6 +30,8 @@
 - The read-only `/api/public-data` route accepts only `news`, `hazards`, `kev`, or `sources`; query construction uses fixed table/column allowlists and bound values.
 - Each public read is capped at 8 rows, optional timestamp filters are validated, request execution is bounded, only explicit public columns are returned, and successful responses are briefly CDN-cacheable.
 - The Preview workflow exercises all four datasets against the isolated Preview database; an empty cache is a valid smoke-test result.
+- The offline reconciliation command is `npm run public-data:dry-run -- ./public-snapshot.json`. The JSON snapshot must contain only `source_registry`, `news_items`, `hazard_events`, and `cisa_kev_items` arrays. It emits aggregate validation results, checksums, freshness counts and bounded batch manifests; it never connects to a database and never emits the original row contents.
+- A dry-run report is not an import authorization. Review rejected rows, source freshness, duplicate identifiers, data ownership and checksums before any future ingestion job is designed.
 - Retention should be policy-driven by dataset. No TTL deletion or automatic pruning is enabled by this migration.
 
 ## Optional local analytics
