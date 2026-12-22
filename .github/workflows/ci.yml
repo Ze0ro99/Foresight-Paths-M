@@ -231,6 +231,53 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Reconcile public Dev datasets (anon-only, no writes)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 410 && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PUBLIC_DEV_REF: mlrbbnjoczpfmbgewgrm
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SUPABASE_URL="$(jq -er '.previews.vars.NEXT_PUBLIC_SUPABASE_URL' wrangler.jsonc)"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' wrangler.jsonc)"
+          snapshot="${RUNNER_TEMP}/foresight-public-snapshot.json"
+          export_report="${RUNNER_TEMP}/foresight-public-export-report.json"
+          dry_run_report="${RUNNER_TEMP}/foresight-public-dry-run-report.json"
+          npm run public-data:export-dev -- --project-ref "${PUBLIC_DEV_REF}" --out "${snapshot}" > "${export_report}"
+          npm run public-data:dry-run -- "${snapshot}" > "${dry_run_report}"
+          node --input-type=module - "${export_report}" "${dry_run_report}" <<'NODE'
+          import fs from 'node:fs';
+          const exported = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const dry = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+          const datasets = Object.fromEntries(Object.entries(dry.datasets).map(([name, value]) => [
+            name,
+            {
+              inputRows: value.inputRows,
+              acceptedRows: value.acceptedRows,
+              rejectedRows: value.rejectedRows,
+              rejectedByCode: value.rejectedByCode,
+              batchCount: value.batchCount,
+              encodedBytes: value.encodedBytes,
+              freshness: value.freshness,
+              provenanceSha256: value.provenanceSha256,
+            },
+          ]));
+          const summary = {
+            export: exported,
+            dryRun: {
+              mode: dry.mode,
+              writesPerformed: dry.writesPerformed,
+              privacyKeyScanPassed: dry.privacyKeyScanPassed,
+              batchLimits: dry.batchLimits,
+              summary: dry.summary,
+              datasets,
+            },
+          };
+          process.stdout.write(JSON.stringify(summary, null, 2) + '\\n');
+          if (dry.summary.rejectedRows > 0) {
+            process.stdout.write('::warning::Public Dev dry-run rejected ' + dry.summary.rejectedRows + ' row(s); review the aggregate rejection codes before any import.\\n');
+          }
+          NODE
       - name: Validate SoloHost Hermes package with the official validator
         if: |
           (github.event_name == 'pull_request' &&
