@@ -1,89 +1,64 @@
 import { NextResponse } from 'next/server';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
-import { readPublicDataset } from '@/lib/public-cache-reader.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const PUBLIC_WORKER_ORIGIN = 'https://foresight-paths-m.kamelkadah910.workers.dev';
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=30, stale-while-revalidate=60';
 
-function response(payload: unknown, status: number, cacheable = false) {
-  return NextResponse.json(payload, {
-    status,
-    headers: cacheable
-      ? {
-          'Cache-Control': CACHE_CONTROL,
-          'Vercel-CDN-Cache-Control': CACHE_CONTROL,
-        }
-      : { 'Cache-Control': 'no-store' },
-  });
-}
-
-async function resolveWithin<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      Promise.resolve(promise),
-      new Promise<T>((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('PUBLIC_READ_TIMEOUT')), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
-  }
-}
-
-function errorCode(error: unknown) {
-  if (error instanceof Error && /^PUBLIC_READ_[A-Z0-9_]+$/.test(error.message)) {
-    return error.message;
-  }
-  if (error instanceof Error && error.name === 'TimeoutError') {
-    return 'PUBLIC_READ_TIMEOUT';
-  }
-  return 'PUBLIC_READ_UNAVAILABLE';
+function unavailable(status = 503) {
+  return NextResponse.json(
+    { status: 'unavailable', code: 'PUBLIC_READ_UPSTREAM_UNAVAILABLE' },
+    { status, headers: { 'Cache-Control': 'no-store' } },
+  );
 }
 
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const dataset = url.searchParams.get('dataset') ?? 'news';
-  const rawLimit = url.searchParams.get('limit') ?? '8';
-  const since = url.searchParams.get('since') ?? undefined;
+  const incoming = new URL(request.url);
+  const target = new URL('/api/public-data', PUBLIC_WORKER_ORIGIN);
+  for (const key of ['dataset', 'limit', 'since']) {
+    const value = incoming.searchParams.get(key);
+    if (value !== null) target.searchParams.set(key, value);
+  }
 
   try {
-    const result = await resolveWithin((async () => {
-      const context = await getCloudflareContext({ async: true });
-      const runtimeEnv = context.env as unknown as Record<string, unknown>;
-      const binding = runtimeEnv.PUBLIC_DB as { prepare?: (sql: string) => unknown } | undefined;
-      if (!binding || typeof binding.prepare !== 'function') {
-        throw new Error('PUBLIC_READ_BINDING_UNAVAILABLE');
-      }
-      return readPublicDataset(binding as never, dataset, {
-        limit: rawLimit,
-        since,
-      });
-    })(), 2500);
+    const upstream = await fetch(target, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!upstream.ok) return unavailable(upstream.status === 413 ? 413 : 503);
 
-    const payload = {
-      status: result.rowCount > 0 ? 'ok' : 'empty',
-      dataset: result.dataset,
-      count: result.rowCount,
-      limit: result.limit,
-      since: result.since,
-      data: result.rows,
-      fetchedAtUtc: new Date().toISOString(),
-    };
-    const bodyBytes = new TextEncoder().encode(JSON.stringify(payload)).byteLength;
-    if (bodyBytes > MAX_RESPONSE_BYTES) {
-      return response({
-        status: 'unavailable',
-        code: 'PUBLIC_READ_RESPONSE_TOO_LARGE',
-        dataset,
-      }, 413);
+    const raw = await upstream.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
+      return unavailable(502);
     }
 
-    return response(payload, 200, true);
-  } catch (error) {
-    return response({ status: 'unavailable', code: errorCode(error) }, 503);
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return unavailable(502);
+    }
+    if (
+      !payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      !['ok', 'empty'].includes(String((payload as { status?: unknown }).status)) ||
+      !Array.isArray((payload as { data?: unknown }).data)
+    ) {
+      return unavailable(502);
+    }
+
+    return NextResponse.json(payload, {
+      status: 200,
+      headers: {
+        'Cache-Control': CACHE_CONTROL,
+        'Vercel-CDN-Cache-Control': CACHE_CONTROL,
+      },
+    });
+  } catch {
+    return unavailable();
   }
 }
