@@ -16,6 +16,8 @@
 - `PUBLIC_DB` is a distinct D1 database for public news, hazards, KEV and source metadata only.
 - The production public-cache database is `foresight-mainnet-public-cache`.
 - `foresight-public-cache-preview` is a dedicated isolated D1 preview database in the EU jurisdiction.
+- Worker Previews do not inherit production D1 bindings. `wrangler.jsonc` declares both D1 bindings under `previews.d1_databases`, pointing at `foresight-paths-d1-preview` and `foresight-public-cache-preview` only.
+- `wrangler.preview-migrations.jsonc` is a separate migration-only config with those two Preview database IDs and no production IDs; CI applies migrations through `DB_PREVIEW` and `PUBLIC_DB_PREVIEW` from this file.
 - The preview workflow applies only `d1/public-cache-migrations` to the preview database. It does not seed any data.
 - No production binding switch, data import, schedule activation or payment/entitlement operation is performed by the schema migration.
 
