@@ -243,3 +243,20 @@ test('CISA KEV mapping rejects malformed CVE identifiers', async () => {
     /PUBLIC_DATA_INVALID_FIELD:cve_id/
   );
 });
+
+test('nested metadata cannot carry credential-bearing or insecure URLs', async () => {
+  await assert.rejects(
+    mapPublicSourceRegistryRow({
+      ...source,
+      metadata: { endpoint: 'https://feeds.example.org/rss?access_token=secret' },
+    }, { nowMs: NOW }),
+    /PUBLIC_DATA_URL_CONTAINS_CREDENTIAL/
+  );
+  await assert.rejects(
+    mapPublicSourceRegistryRow({
+      ...source,
+      metadata: { endpoint: 'http://feeds.example.org/rss' },
+    }, { nowMs: NOW }),
+    /PUBLIC_DATA_UNSAFE_EMBEDDED_URL/
+  );
+});
