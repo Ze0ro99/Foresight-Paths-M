@@ -273,6 +273,26 @@ test('CISA mapper enforces catalog CVE and CWE identifier patterns', async () =>
   );
 });
 
+test('hazard freshness reflects the source observation time', async () => {
+  const base = {
+    id: 'hazard-freshness',
+    source_id: source.id,
+    external_id: 'hazard:1',
+    hazard_type: 'earthquake',
+    title: 'Public hazard event',
+    source_url: 'https://example.org/hazard/1',
+    status: 'active',
+    observed_at: '2026-12-22T15:00:00.000Z',
+  };
+  const fresh = await mapPublicHazardEvent(base, source.source_key, { nowMs: NOW });
+  const stale = await mapPublicHazardEvent({
+    ...base,
+    observed_at: '2026-12-01T00:00:00.000Z',
+  }, source.source_key, { nowMs: NOW });
+  assert.equal(fresh.freshness_state, 'fresh');
+  assert.equal(stale.freshness_state, 'stale');
+});
+
 test('CISA freshness reflects the catalog release date, not merely the recent fetch time', async () => {
   const mapped = await mapPublicCisaKevItem({
     cve_id: 'CVE-2026-12345',
