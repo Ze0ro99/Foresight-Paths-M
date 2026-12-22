@@ -95,3 +95,16 @@ test('dry run enforces a bounded total snapshot size before row mapping', async 
     /PUBLIC_DATA_SNAPSHOT_ROW_LIMIT_EXCEEDED/
   );
 });
+
+test('dry run rejects primary-key collisions even when external IDs differ', async () => {
+  const report = await buildPublicDataDryRun({
+    source_registry: [source],
+    news_items: [
+      news,
+      { ...news, external_id: 'bbc:article:different', title: 'Different item' },
+    ],
+  });
+  assert.equal(report.datasets.news_items.acceptedRows, 1);
+  assert.equal(report.datasets.news_items.rejectedByCode.PUBLIC_DATA_DUPLICATE_EXTERNAL_ID, 1);
+});
+
