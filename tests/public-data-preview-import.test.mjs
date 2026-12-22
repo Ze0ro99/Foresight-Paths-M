@@ -255,3 +255,18 @@ test('SQL literal encoding rejects null bytes and non-finite numeric fields', as
   const row = { ...mapped, imported_at: new Date(NOW).toISOString(), title: 'bad\0value' };
   assert.throws(() => buildUpsertSql('news_items', row), /PUBLIC_DATA_PREVIEW_IMPORT_TEXT_FIELD_INVALID:title/);
 });
+
+test('import plan rejects a single SQL statement above the D1 limit before any D1 write', async () => {
+  await assert.rejects(
+    buildPublicDataPreviewImportPlan({
+      source_registry: [source],
+      news_items: [{
+        ...news,
+        metadata: { notes: 'x'.repeat(95_000) },
+      }],
+      hazard_events: [],
+      cisa_kev_items: [],
+    }, { nowMs: NOW }),
+    /PUBLIC_DATA_PREVIEW_IMPORT_SQL_STATEMENT_TOO_LARGE/
+  );
+});
