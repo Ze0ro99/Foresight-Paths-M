@@ -1,13 +1,21 @@
 // OpenNext generates this module during the Cloudflare build.
 // @ts-ignore -- generated OpenNext worker entrypoint
 import { default as handler } from "./.open-next/worker.js";
+import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
 };
+type D1PreparedStatementLike = {
+  bind(...values: unknown[]): { all(): Promise<{ results?: unknown[] }> };
+};
+type D1DatabaseLike = {
+  prepare(query: string): D1PreparedStatementLike;
+};
 type Env = {
   PI_SANDBOX_MODE?: string;
   PI_MAINNET_APP_ENABLED?: string;
+  PUBLIC_DB?: D1DatabaseLike;
   WORKER_SELF_REFERENCE?: WorkerServiceBinding;
 };
 type ScheduledControllerLike = { cron: string; scheduledTime: number };
@@ -83,21 +91,29 @@ async function refreshAll(service: WorkerServiceBinding, controller: ScheduledCo
   });
 }
 
+export async function fetchRequest(request: Request, env: Env, context: ExecutionContextLike) {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/public-data") {
+    return handlePublicDataRequest(request, env.PUBLIC_DB);
+  }
+  return handler.fetch(request, env, context);
+}
+
 export async function scheduled(
   controller: ScheduledControllerLike,
   env: Env,
   context: ExecutionContextLike,
 ) {
-    if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true") {
-      console.log("[scheduled-refresh] skipped outside the approved Mainnet Worker");
-      return;
-    }
-    const service = env.WORKER_SELF_REFERENCE;
-    if (!service || typeof service.fetch !== "function") {
-      console.error("[scheduled-refresh] WORKER_SELF_REFERENCE binding is missing");
-      throw new Error("WORKER_SELF_REFERENCE_BINDING_MISSING");
-    }
-    context.waitUntil(refreshAll(service, controller));
+  if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true") {
+    console.log("[scheduled-refresh] skipped outside the approved Mainnet Worker");
+    return;
+  }
+  const service = env.WORKER_SELF_REFERENCE;
+  if (!service || typeof service.fetch !== "function") {
+    console.error("[scheduled-refresh] WORKER_SELF_REFERENCE binding is missing");
+    throw new Error("WORKER_SELF_REFERENCE_BINDING_MISSING");
+  }
+  context.waitUntil(refreshAll(service, controller));
 }
 
-export default { fetch: handler.fetch, scheduled };
+export default { fetch: fetchRequest, scheduled };
