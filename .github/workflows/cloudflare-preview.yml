@@ -323,18 +323,24 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
           PREVIEW_URL: ${{ steps.deploy_preview.outputs.preview_url }}
+          PUBLIC_DATA_PREVIEW_SEEDED: ${{ steps.public_data_import.outcome == 'success' }}
         run: |
           set -euo pipefail
-          body="$(printf '%s\n' \
-            '<!-- foresight-cloudflare-preview -->' \
-            '## Cloudflare Preview — GitHub Actions' \
-            '' \
-            "Preview: ${PREVIEW_URL}" \
-            '' \
-            "Exact source SHA: \`${PR_HEAD_SHA}\`" \
-            'Environment: Cloudflare Preview (Testnet / Supabase Dev configuration)' \
-            'Smoke tests: homepage, /api/health and all four read-only public D1 datasets passed (empty cache is valid).' \
-            '' \
+          if [[ "${PUBLIC_DATA_PREVIEW_SEEDED}" == "true" ]]; then
+            smoke_result='Smoke tests: homepage, /api/health and all four public D1 read endpoints passed with non-empty seeded Preview records.'
+          else
+            smoke_result='Smoke tests: homepage, /api/health and all four read-only public D1 datasets passed (empty cache is valid for this Preview).'
+          fi
+          body="$(printf '%s\\n' \\
+            '<!-- foresight-cloudflare-preview -->' \\
+            '## Cloudflare Preview — GitHub Actions' \\
+            '' \\
+            "Preview: ${PREVIEW_URL}" \\
+            '' \\
+            "Exact source SHA: \`${PR_HEAD_SHA}\`" \\
+            'Environment: Cloudflare Preview (Testnet / Supabase Dev configuration)' \\
+            "${smoke_result}" \\
+            '' \\
             'This is an isolated Preview only; no Production deployment or Mainnet data migration was performed.')"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="${body}" >/dev/null
 
