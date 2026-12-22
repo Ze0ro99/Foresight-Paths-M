@@ -9,8 +9,6 @@ on:
       - 'config/portal-repositories.json'
       - 'tests/portal-source-sync.test.mjs'
   workflow_dispatch:
-  schedule:
-    - cron: '17 */6 * * *'
 
 permissions:
   contents: write
