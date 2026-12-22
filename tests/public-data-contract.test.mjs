@@ -219,3 +219,27 @@ test('batch limits cannot be raised and batch rows must be plain objects', () =>
   assert.throws(() => validatePublicBatch([null]), /PUBLIC_DATA_BATCH_ROW_INVALID/);
   assert.throws(() => validatePublicBatch(['not-an-object']), /PUBLIC_DATA_BATCH_ROW_INVALID/);
 });
+
+test('CISA KEV mapping rejects malformed CVE identifiers', async () => {
+  await assert.rejects(
+    mapPublicCisaKevItem({
+      cve_id: 'not-a-cve',
+      vendor_project: 'Example vendor',
+      product: 'Example product',
+      vulnerability_name: 'Example vulnerability',
+      date_added: '2026-12-01',
+      short_description: 'Public vulnerability detail',
+      required_action: 'Apply the vendor patch',
+      due_date: '2026-12-30',
+      known_ransomware_campaign_use: 'Unknown',
+      forensic_triage: null,
+      cwes: [],
+      catalog_version: '2026.12',
+      catalog_date_released: '2026-12-21T00:00:00.000Z',
+      source_url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+      observed_at: '2026-12-22T15:00:00.000Z',
+      updated_at: '2026-12-22T15:00:00.000Z',
+    }, 'cisa-kev', { nowMs: NOW }),
+    /PUBLIC_DATA_INVALID_FIELD:cve_id/
+  );
+});
