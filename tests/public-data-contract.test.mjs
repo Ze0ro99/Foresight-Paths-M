@@ -167,3 +167,55 @@ test('batch contract caps rows, record bytes and aggregate bytes before D1 write
     /PUBLIC_DATA_BATCH_BYTE_LIMIT_EXCEEDED/
   );
 });
+
+test('public contract rejects private field-name variants', async () => {
+  const row = {
+    id: 'x', source_id: source.id, external_id: 'x', category: 'world', title: 'Public',
+    canonical_url: 'https://example.org/story', source_domain: 'example.org',
+    observed_at: '2026-12-22T15:00:00Z', fetched_at: '2026-12-22T15:00:00Z',
+    evidence_class: 'rss', metadata: { contact_email: 'private@example.org' },
+  };
+  await assert.rejects(
+    mapPublicNewsItem(row, source.source_key, { nowMs: NOW }),
+    /PUBLIC_DATA_PRIVATE_FIELD_REJECTED/
+  );
+  await assert.rejects(
+    mapPublicSourceRegistryRow({ ...source, metadata: { secret_key: 'never-copy' } }, { nowMs: NOW }),
+    /PUBLIC_DATA_PRIVATE_FIELD_REJECTED/
+  );
+});
+
+test('news and hazard provenance hashes are stable for reordered metadata', async () => {
+  const news = {
+    id: 'x', source_id: source.id, external_id: 'x', category: 'world', title: 'Public',
+    canonical_url: 'https://example.org/story', source_domain: 'example.org',
+    observed_at: '2026-12-22T15:00:00Z', fetched_at: '2026-12-22T15:00:00Z',
+    evidence_class: 'rss', metadata: { provider: 'BBC', feed: 'world' },
+  };
+  const newsReordered = { ...news, metadata: { feed: 'world', provider: 'BBC' } };
+  const firstNews = await mapPublicNewsItem(news, source.source_key, { nowMs: NOW });
+  const secondNews = await mapPublicNewsItem(newsReordered, source.source_key, { nowMs: NOW });
+  assert.equal(firstNews.provenance_sha256, secondNews.provenance_sha256);
+  assert.equal(firstNews.metadata_json, secondNews.metadata_json);
+
+  const hazard = {
+    id: 'h', source_id: source.id, external_id: 'h', hazard_type: 'earthquake',
+    title: 'Public event', observed_at: '2026-12-22T15:00:00Z',
+    source_url: 'https://example.org/event', status: 'active',
+    properties: { provider: 'USGS', magnitude_type: 'mb' },
+  };
+  const hazardReordered = { ...hazard, properties: { magnitude_type: 'mb', provider: 'USGS' } };
+  const firstHazard = await mapPublicHazardEvent(hazard, source.source_key, { nowMs: NOW });
+  const secondHazard = await mapPublicHazardEvent(hazardReordered, source.source_key, { nowMs: NOW });
+  assert.equal(firstHazard.provenance_sha256, secondHazard.provenance_sha256);
+  assert.equal(firstHazard.properties_json, secondHazard.properties_json);
+});
+
+test('batch limits cannot be raised and batch rows must be plain objects', () => {
+  assert.throws(
+    () => validatePublicBatch([{ id: 'x' }], { maxBytes: 2 * 1024 * 1024 }),
+    /PUBLIC_DATA_BATCH_BYTE_LIMIT_INVALID/
+  );
+  assert.throws(() => validatePublicBatch([null]), /PUBLIC_DATA_BATCH_ROW_INVALID/);
+  assert.throws(() => validatePublicBatch(['not-an-object']), /PUBLIC_DATA_BATCH_ROW_INVALID/);
+});
