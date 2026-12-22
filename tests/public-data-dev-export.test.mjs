@@ -70,7 +70,7 @@ test('export reads only explicitly allowlisted public tables and leaves CISA out
   ]);
   assert.ok(requests.every(x => x.init.headers.Authorization.startsWith('Bearer sb_publishable_')));
   assert.ok(requests.every(x => x.init.headers.Authorization !== 'Bearer service_role'));
-  assert.match(requests[0].url, /enabled=eq\\.true/);
+  assert.match(requests[0].url, /enabled=eq\.true/);
 });
 
 test('export paginates all rows deterministically and enforces a total row cap', async () => {
