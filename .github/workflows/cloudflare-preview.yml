@@ -235,7 +235,7 @@ jobs:
             '' \
             "Exact source SHA: \`${PR_HEAD_SHA}\`" \
             'Environment: Cloudflare Preview (Testnet / Supabase Dev configuration)' \
-            'Smoke tests: homepage and /api/health passed.' \
+            'Smoke tests: homepage, /api/health and all four read-only public D1 datasets passed (empty cache is valid).' \
             '' \
             'This is an isolated Preview only; no Production deployment or Mainnet data migration was performed.')"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="${body}" >/dev/null
