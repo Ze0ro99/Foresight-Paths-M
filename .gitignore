@@ -12,3 +12,7 @@ backup_pre_agent*.dump
 recovery-backups/
 supabase/.temp/
 .supabase/
+
+# Local public-data export and dry-run artifacts (never commit snapshots)
+public-snapshot*.json
+public-data-dry-run*.json
