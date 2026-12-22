@@ -6,6 +6,7 @@ const migration = readFileSync(new URL('../d1/public-cache-migrations/0001_publi
 const mainWorker = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
 const backupWorker = JSON.parse(readFileSync(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
 const previewConfig = JSON.parse(readFileSync(new URL('../wrangler.public-cache-preview.jsonc', import.meta.url), 'utf8'));
+const previewMigrations = JSON.parse(readFileSync(new URL('../wrangler.preview-migrations.jsonc', import.meta.url), 'utf8'));
 
 test('public cache creates only public content and import-manifest tables', () => {
   for (const table of ['public_source_registry', 'public_news_items', 'public_hazard_events', 'public_cisa_kev_items', 'public_data_import_runs']) {
@@ -42,4 +43,9 @@ test('Primary and backup Workers use a dedicated public D1 database, not the pri
   assert.equal(previewConfig.d1_databases[0].database_id, previewId);
   assert.equal(previewConfig.d1_databases[0].binding, 'PUBLIC_DB');
   assert.equal(previewConfig.d1_databases[0].migrations_dir, 'd1/public-cache-migrations');
+  assert.equal(mainWorker.previews.d1_databases.find(x => x.binding === 'PUBLIC_DB').database_id, previewId);
+  assert.equal(mainWorker.previews.d1_databases.find(x => x.binding === 'PUBLIC_DB').database_name, 'foresight-public-cache-preview');
+  assert.equal(previewMigrations.d1_databases.find(x => x.binding === 'PUBLIC_DB_PREVIEW').database_id, previewId);
+  assert.equal(previewMigrations.d1_databases.find(x => x.binding === 'PUBLIC_DB_PREVIEW').database_name, 'foresight-public-cache-preview');
+  assert.equal(previewMigrations.d1_databases.some(x => x.database_id === publicId), false, 'migration config must not point at public production D1');
 });
