@@ -347,7 +347,7 @@ test('Hermes MCP smoke is manual/post-deploy only during database recovery', asy
     new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
     'utf8',
   );
-  assert.doesNotMatch(workflow, /^\\s*schedule:/m);
+  assert.equal(workflow.includes('schedule:'), false);
   assert.match(workflow, /workflow_run:/);
   assert.match(workflow, /permissions:\s+contents: read/);
   assert.match(workflow, /workflow_dispatch:/);
