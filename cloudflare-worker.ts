@@ -116,4 +116,6 @@ export async function scheduled(
   context.waitUntil(refreshAll(service, controller));
 }
 
-export default { fetch: fetchRequest, scheduled };
+const worker = { fetch: fetchRequest, scheduled };
+
+export default worker;
