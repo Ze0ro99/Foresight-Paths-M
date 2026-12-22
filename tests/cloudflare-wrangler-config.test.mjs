@@ -5,6 +5,7 @@ import test from 'node:test';
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const mainWorker = readJson('../wrangler.jsonc');
 const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
+const publicCachePreview = readJson('../wrangler.public-cache-preview.jsonc');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 const primaryWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-primary-deploy.yml', import.meta.url), 'utf8');
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
@@ -221,7 +222,11 @@ test('primary and backup Workers keep private Mainnet D1 separate from the publi
     assert.notEqual(pub.preview_database_id, main.preview_database_id);
     assert.equal(worker.previews?.d1_databases, undefined);
   }
-  assert.equal(previewConfig?.d1_databases, undefined, 'preview config is loaded separately by its dedicated filename');
+  assert.equal(publicCachePreview.name, 'foresight-public-cache-preview');
+  assert.equal(publicCachePreview.d1_databases?.length, 1);
+  assert.equal(publicCachePreview.d1_databases[0].binding, 'PUBLIC_DB');
+  assert.equal(publicCachePreview.d1_databases[0].database_id, expectedPublicPreview);
+  assert.equal(publicCachePreview.d1_databases[0].migrations_dir, 'd1/public-cache-migrations');
 });
 
 test('database binding rollout keeps payment and AI production gates fail-closed', () => {
