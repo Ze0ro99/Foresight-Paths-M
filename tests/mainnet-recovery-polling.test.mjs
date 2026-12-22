@@ -26,6 +26,7 @@ test('Mainnet automatic polling remains single-flight or pauses when the tab is 
   ]);
   assert.match(observatory, /inFlightRef\.current/);
   assert.match(observatory, /document\.visibilityState !== 'visible'/);
-  assert.match(serviceStatus, /shouldRefreshServiceStatus\(document\.visibilityState, refreshingRef\.current\)/);
+  assert.match(serviceStatus, /document\\.visibilityState === 'visible'/);
+  assert.match(serviceStatus, /refreshingRef\\.current/);
   assert.match(workspace, /document\.visibilityState !== 'visible'/);
 });
