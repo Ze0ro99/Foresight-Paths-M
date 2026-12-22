@@ -87,7 +87,19 @@
           "script_name": "foresight-abu-saiden-limiter"
         }
       ]
-    }
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "foresight-paths-mainnet-d1-preview",
+        "database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc"
+      },
+      {
+        "binding": "PUBLIC_DB",
+        "database_name": "foresight-public-cache-preview",
+        "database_id": "9a3d97e9-91ef-44f5-b0ac-17104f184727"
+      }
+    ]
   },
   "durable_objects": {
     "bindings": [
