@@ -96,7 +96,7 @@ test('hazard mapping preserves severity, magnitude, coordinates, location and so
   assert.equal(mapped.longitude, 35.91);
   assert.equal(mapped.location_label, row.location_label);
   assert.deepEqual(JSON.parse(mapped.properties_json), row.properties);
-  assert.throws(() => mapPublicHazardEvent({ ...row, latitude: 180 }, source.source_key, { nowMs: NOW }), /PUBLIC_DATA_INVALID_FIELD:latitude/);
+  await assert.rejects(mapPublicHazardEvent({ ...row, latitude: 180 }, source.source_key, { nowMs: NOW }), /PUBLIC_DATA_INVALID_FIELD:latitude/);
 });
 
 test('CISA KEV mapping retains triage, CWEs and catalog provenance', async () => {
