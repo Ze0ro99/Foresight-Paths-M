@@ -24,7 +24,7 @@ test('Mainnet recovery migration unschedules recurring project-owned jobs by sta
 
 test('Mainnet recovery migration changes only schedule metadata and preserves data', () => {
   // Ignore explanatory comments; inspect only executable SQL tokens.
-  const executableSql = migration.replace(/^\\s*--.*$/gm, '');
+  const executableSql = migration.split('\n').filter((line) => !line.trimStart().startsWith('--')).join('\n');
   assert.doesNotMatch(executableSql.toUpperCase(), /DELETE FROM|TRUNCATE|DROP TABLE|VACUUM|UPDATE PUBLIC[.]|INSERT INTO/);
   assert.match(migration, /does not delete rows/);
   assert.match(migration, /Apply only after PostgreSQL accepts SQL connections again/);
