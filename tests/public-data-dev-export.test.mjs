@@ -6,6 +6,38 @@ import {
   validateDevExportCredentials,
 } from '../lib/public-data-dev-export.mjs';
 
+const emptyCisaCatalog = async () => new Response(JSON.stringify({
+  catalogVersion: '2026.12-test',
+  dateReleased: '2026-12-21T00:00:00.000Z',
+  count: 0,
+  vulnerabilities: [],
+}), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+const sampleCisaCatalog = async (url, init) => {
+  assert.match(String(url), /raw\.githubusercontent\.com\/cisagov\/kev-data\/develop\/known_exploited_vulnerabilities\.json$/);
+  assert.equal(init.method, 'GET');
+  assert.equal(init.redirect, 'error');
+  assert.deepEqual(init.headers, { Accept: 'application/json' });
+  return new Response(JSON.stringify({
+    catalogVersion: '2026.12',
+    dateReleased: '2026-12-21T00:00:00.000Z',
+    count: 1,
+    vulnerabilities: [{
+      cveID: 'CVE-2026-12345',
+      vendorProject: 'Example Vendor',
+      product: 'Example Product',
+      vulnerabilityName: 'Example remote code execution',
+      dateAdded: '2026-12-01',
+      shortDescription: 'A publicly exploited example vulnerability.',
+      requiredAction: 'Apply the vendor security update.',
+      dueDate: '2026-12-30',
+      knownRansomwareCampaignUse: 'Unknown',
+      forensicTriage: 'No',
+      cwes: ['CWE-79'],
+    }],
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+
 const credentials = {
   projectRef: APPROVED_DEV_PROJECT_REF,
   supabaseUrl: 'https://' + APPROVED_DEV_PROJECT_REF + '.supabase.co',
@@ -60,11 +92,16 @@ test('export reads only explicitly allowlisted public tables and leaves CISA out
   const result = await fetchPublicDevSnapshot({
     ...credentials,
     fetchImpl,
+    cisaFetchImpl: sampleCisaCatalog,
     pageSize: 10,
   });
   assert.equal(result.report.totalRows, 3);
-  assert.equal(result.report.cisaKev, 'omitted: the Dev RLS policy does not grant anon SELECT on cisa_kev_items');
-  assert.deepEqual(result.snapshot.cisa_kev_items, []);
+  assert.equal(result.report.cisaKev.catalogVersion, '2026.12');
+  assert.equal(result.report.cisaKev.catalogCount, 1);
+  assert.equal(result.snapshot.cisa_kev_items.length, 1);
+  assert.equal(result.snapshot.cisa_kev_items[0].cve_id, 'CVE-2026-12345');
+  assert.equal(result.snapshot.cisa_kev_items[0].source_key, 'cisa-kev');
+  assert.equal(result.snapshot.source_registry.find(row => row.source_key === 'cisa-kev').id, 'cisa-kev-public');
   assert.deepEqual(requests.map(x => new URL(x.url).pathname.split('/').pop()), [
     'source_registry','news_items','hazard_events',
   ]);
@@ -103,7 +140,47 @@ test('export fails closed when an RLS protected table denies anon access', async
     return new Response('[]', { status: 200 });
   };
   await assert.rejects(
-    fetchPublicDevSnapshot({ ...credentials, fetchImpl }),
+    fetchPublicDevSnapshot({ ...credentials, fetchImpl, cisaFetchImpl: emptyCisaCatalog }),
     /PUBLIC_DEV_EXPORT_RLS_DENIED:news_items/
   );
+});
+
+test('CISA catalog import rejects mismatched counts, malformed versions and oversized payloads', async () => {
+  const invalid = async () => new Response(JSON.stringify({
+    catalogVersion: '2026.12',
+    dateReleased: '2026-12-21T00:00:00.000Z',
+    count: 2,
+    vulnerabilities: [],
+  }), { status: 200 });
+  await assert.rejects(
+    fetchPublicDevSnapshot({
+      ...credentials,
+      fetchImpl: async (url) => new Response(JSON.stringify(
+        new URL(url).pathname.endsWith('/source_registry') ? [] : []
+      ), { status: 200 }),
+      cisaFetchImpl: invalid,
+    }),
+    /PUBLIC_CISA_KEV_INVALID_CATALOG/
+  );
+});
+
+test('CISA data source replaces an existing stale Dev registry row without creating duplicates', async () => {
+  const fetchImpl = async (url) => {
+    const table = new URL(url).pathname.split('/').pop();
+    const rows = {
+      source_registry: [
+        { id: 'stale-cisa-id', source_key: 'cisa-kev', display_name: 'Old CISA entry', enabled: true },
+      ],
+      news_items: [],
+      hazard_events: [],
+    };
+    return new Response(JSON.stringify(rows[table] ?? []), { status: 200 });
+  };
+  const result = await fetchPublicDevSnapshot({
+    ...credentials,
+    fetchImpl,
+    cisaFetchImpl: sampleCisaCatalog,
+  });
+  assert.equal(result.snapshot.source_registry.filter(row => row.source_key === 'cisa-kev').length, 1);
+  assert.equal(result.snapshot.source_registry.find(row => row.source_key === 'cisa-kev').id, 'cisa-kev-public');
 });
