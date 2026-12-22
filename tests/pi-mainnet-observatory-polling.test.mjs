@@ -11,7 +11,7 @@ test('Pi Mainnet observatory polling is single-flight and pauses while the tab i
   assert.match(page, /inFlightRef\.current = false/);
   assert.match(page, /document\.addEventListener\('visibilitychange', onVisibilityChange\)/);
   assert.match(page, /window\.clearInterval\(timer\)/);
-  assert.match(page, /window\.setInterval\(\(\) => \{ void refresh\(\); \}, 60000\)/);
+  assert.match(page, /window\.setInterval\(\(\) => \{ void refresh\(\); \}, 300_000\)/);
   assert.doesNotMatch(page, /const kickoff = window\.setTimeout/);
 });
 
