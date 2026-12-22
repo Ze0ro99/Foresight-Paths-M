@@ -267,8 +267,8 @@ test('production and backup deploy workflows apply remote D1 migrations before r
     [primaryWorkflow, 'Apply additive public-content D1 migrations before Worker rollout', 'wrangler d1 migrations apply PUBLIC_DB --remote --force --config wrangler.jsonc'],
     [backupWorkflow, 'Apply idempotent D1 migrations to Mainnet before backup rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.mainnet-backup.jsonc'],
     [backupWorkflow, 'Apply additive public-content D1 migrations before Worker rollout', 'wrangler d1 migrations apply PUBLIC_DB --remote --force --config wrangler.mainnet-backup.jsonc'],
-    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB --remote --preview --force --config wrangler.jsonc'],
-    [previewWorkflow, 'Apply public-content migrations to the isolated Public D1 Preview database only', 'wrangler d1 migrations apply PUBLIC_DB --remote --preview --force --config wrangler.jsonc'],
+    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB_PREVIEW --remote --force --config wrangler.preview-migrations.jsonc'],
+    [previewWorkflow, 'Apply public-content migrations to the isolated Public D1 Preview database only', 'wrangler d1 migrations apply PUBLIC_DB_PREVIEW --remote --force --config wrangler.preview-migrations.jsonc'],
   ];
   for (const [workflow, label, command] of assertions) {
     const labelAt = workflow.indexOf(label);
