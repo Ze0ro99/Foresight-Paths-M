@@ -273,9 +273,9 @@ jobs:
               datasets,
             },
           };
-          process.stdout.write(JSON.stringify(summary, null, 2) + '\\n');
+          process.stdout.write(JSON.stringify(summary, null, 2) + String.fromCharCode(10));
           if (dry.summary.rejectedRows > 0) {
-            process.stdout.write('::warning::Public Dev dry-run rejected ' + dry.summary.rejectedRows + ' row(s); review the aggregate rejection codes before any import.\\n');
+            process.stdout.write('::warning::Public Dev dry-run rejected ' + dry.summary.rejectedRows + ' row(s); review the aggregate rejection codes before any import.' + String.fromCharCode(10));
           }
           NODE
       - name: Validate SoloHost Hermes package with the official validator
