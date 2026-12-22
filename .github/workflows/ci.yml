@@ -243,8 +243,8 @@ jobs:
           snapshot="${RUNNER_TEMP}/foresight-public-snapshot.json"
           export_report="${RUNNER_TEMP}/foresight-public-export-report.json"
           dry_run_report="${RUNNER_TEMP}/foresight-public-dry-run-report.json"
-          npm run public-data:export-dev -- --project-ref "${PUBLIC_DEV_REF}" --out "${snapshot}" > "${export_report}"
-          npm run public-data:dry-run -- "${snapshot}" > "${dry_run_report}"
+          node scripts/export-public-data-dev.mjs --project-ref "${PUBLIC_DEV_REF}" --out "${snapshot}" > "${export_report}"
+          node scripts/public-data-dry-run.mjs "${snapshot}" > "${dry_run_report}"
           node --input-type=module - "${export_report}" "${dry_run_report}" <<'NODE'
           import fs from 'node:fs';
           const exported = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
