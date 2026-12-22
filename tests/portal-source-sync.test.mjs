@@ -63,3 +63,11 @@ test('source clones use native SHA-256 Git objects alongside the read-only token
   assert.ok(script.includes("GIT_CONFIG_KEY_1: 'init.defaultObjectFormat'"));
   assert.ok(script.includes("GIT_CONFIG_VALUE_1: 'sha256'"));
 });
+
+
+test('portal source snapshots remain manually triggerable but are not polled during Mainnet recovery', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/portal-source-sync.yml', import.meta.url), 'utf8');
+  assert.equal(workflow.includes('schedule:'), false);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /push:/);
+});
