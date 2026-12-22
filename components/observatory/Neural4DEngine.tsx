@@ -225,7 +225,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       }
     });
     void refreshPiHeartbeat();
-    timer = window.setInterval(() => void refreshPiHeartbeat(), 60_000);
+    timer = window.setInterval(() => void refreshPiHeartbeat(), 300_000);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
