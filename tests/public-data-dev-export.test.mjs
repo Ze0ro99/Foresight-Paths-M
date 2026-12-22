@@ -95,7 +95,7 @@ test('export reads allowlisted Dev tables and the separate public CISA catalog w
     cisaFetchImpl: sampleCisaCatalog,
     pageSize: 10,
   });
-  assert.equal(result.report.totalRows, 3);
+  assert.equal(result.report.totalRows, 5);
   assert.equal(result.report.cisaKev.catalogVersion, '2026.12');
   assert.equal(result.report.cisaKev.catalogCount, 1);
   assert.equal(result.snapshot.cisa_kev_items.length, 1);
