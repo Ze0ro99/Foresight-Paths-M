@@ -149,7 +149,7 @@ test('URLs with credentials or non-HTTPS schemes are rejected', async () => {
       observed_at: '2026-12-22T15:00:00Z', fetched_at: '2026-12-22T15:00:00Z',
       evidence_class: 'rss', metadata: {},
     }, source.source_key, { nowMs: NOW }),
-    /PUBLIC_DATA_UNSAFE_URL/
+    /PUBLIC_DATA_UNSAFE_URL|PUBLIC_DATA_UNSAFE_EMBEDDED_URL/
   );
   await assert.rejects(
     mapPublicSourceRegistryRow({ ...source, attribution_url: 'https://example.org/?access_token=secret' }, { nowMs: NOW }),
