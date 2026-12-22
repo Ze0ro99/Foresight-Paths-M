@@ -66,15 +66,27 @@ test('Vercel can read D1 evidence through a minimal D1-only Worker route', async
   assert.doesNotMatch(route, /rest\/v1|adminRpc|fetch\s*\(/i);
 });
 
-test('signed-out subscription status checks do not touch the private Supabase ledger', async () => {
+test('subscription status avoids duplicate readiness RPCs and skips database reads for signed-out visitors', async () => {
   const route = await read('../app/api/pi/subscriptions/status/route.ts');
   const identityCheck = route.indexOf('const identity = await getPiRequestIdentity(request);');
-  const ledgerCheck = route.indexOf('await isPiSubscriptionLedgerReady();');
   const signedOut = route.indexOf("status: 'signed_out'");
+  const entitlementRead = route.indexOf('await getStoredPremiumEntitlement(identity.user.uid);');
   assert.ok(identityCheck >= 0 && signedOut > identityCheck);
-  assert.ok(ledgerCheck > signedOut, 'ledger readiness is checked only after Pi identity exists');
-  assert.match(route.slice(signedOut, ledgerCheck), /paymentsReady: paymentsConfigured/);
+  assert.match(route.slice(signedOut, entitlementRead), /paymentsReady: paymentsConfigured/);
   assert.ok(route.indexOf('const paymentsConfigured =') < identityCheck, 'configuration-only readiness remains available without a ledger call');
+  assert.ok(entitlementRead > signedOut, 'private ledger reads occur only after Pi identity exists');
+  assert.doesNotMatch(route, /isPiSubscriptionLedgerReady/);
+  assert.match(route, /\['active', 'expired', 'not_subscribed'\]\.includes\(resolved\.status\)/);
+});
+
+test('subscription panel loads the fee quote once on mount, not on every status refresh', async () => {
+  const panel = await read('../components/PiMonthlySubscriptionPanel.tsx');
+  const refreshStart = panel.indexOf('const refresh = useCallback');
+  const refreshEnd = panel.indexOf('  }, [copy.connectionUnavailable', refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
+  const refreshBody = panel.slice(refreshStart, refreshEnd);
+  assert.doesNotMatch(refreshBody, /loadNetworkFeeQuote/);
+  assert.match(panel, /void loadNetworkFeeQuote\(\)\.then\(\(quote\) =>/);
 });
 
 test('public health readiness is briefly shared-cached to prevent duplicate recovery probes', async () => {
