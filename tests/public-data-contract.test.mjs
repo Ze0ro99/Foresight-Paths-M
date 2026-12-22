@@ -244,6 +244,35 @@ test('CISA KEV mapping rejects malformed CVE identifiers', async () => {
   );
 });
 
+test('CISA mapper enforces catalog CVE and CWE identifier patterns', async () => {
+  const validRow = {
+    cve_id: 'CVE-2026-12345',
+    vendor_project: 'Example vendor',
+    product: 'Example product',
+    vulnerability_name: 'Example vulnerability',
+    date_added: '2026-12-01',
+    short_description: 'Public vulnerability detail',
+    required_action: 'Apply the vendor patch',
+    due_date: '2026-12-30',
+    known_ransomware_campaign_use: 'Unknown',
+    forensic_triage: null,
+    cwes: ['CWE-79'],
+    catalog_version: '2026.12',
+    catalog_date_released: '2026-12-21T00:00:00.000Z',
+    source_url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+    observed_at: '2026-12-22T15:00:00.000Z',
+    updated_at: '2026-12-21T00:00:00.000Z',
+  };
+  await assert.rejects(
+    mapPublicCisaKevItem({ ...validRow, cve_id: 'CVE-2026-' + '1'.repeat(20) }, 'cisa-kev', { nowMs: NOW }),
+    /PUBLIC_DATA_INVALID_FIELD:cve_id/
+  );
+  await assert.rejects(
+    mapPublicCisaKevItem({ ...validRow, cwes: ['not-a-cwe'] }, 'cisa-kev', { nowMs: NOW }),
+    /PUBLIC_DATA_INVALID_FIELD:cwes/
+  );
+});
+
 test('CISA freshness reflects the catalog release date, not merely the recent fetch time', async () => {
   const mapped = await mapPublicCisaKevItem({
     cve_id: 'CVE-2026-12345',
