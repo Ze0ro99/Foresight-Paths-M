@@ -52,3 +52,33 @@ test('Vercel starts the read-only Worker proxy alongside Supabase activity reads
   assert.match(route, /timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS/);
   assert.match(route, /Promise\.all\(\[resultsPromise, workerProxyRowsPromise\]\)/);
 });
+
+
+test('Vercel can read D1 evidence through a minimal D1-only Worker route', async () => {
+  const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
+  assert.match(route, /getCloudflareContext\\(\\{ async: true \\}\\)/);
+  assert.match(route, /createD1Client\\(binding as never\\)/);
+  assert.match(route, /listVerifiedChainRecords\\(100\\)/);
+  assert.match(route, /normalizeD1VerifiedChainActivity/);
+  assert.match(route, /subscriptionEntitlementVerified: false/);
+  assert.match(route, /pioneerUidMapped: false/);
+  assert.match(route, /max-age=15, stale-while-revalidate=45/);
+  assert.doesNotMatch(route, /rest\\/v1|adminRpc|fetch\\s*\\(/i);
+});
+
+test('signed-out subscription status checks do not touch the private Supabase ledger', async () => {
+  const route = await read('../app/api/pi/subscriptions/status/route.ts');
+  const identityCheck = route.indexOf('const identity = await getPiRequestIdentity(request);');
+  const ledgerCheck = route.indexOf('await isPiSubscriptionLedgerReady();');
+  const signedOut = route.indexOf("status: 'signed_out'");
+  assert.ok(identityCheck >= 0 && signedOut > identityCheck);
+  assert.ok(ledgerCheck > signedOut, 'ledger readiness is checked only after Pi identity exists');
+  assert.match(route.slice(signedOut, ledgerCheck), /paymentsReady: false/);
+});
+
+test('public health readiness is briefly shared-cached to prevent duplicate recovery probes', async () => {
+  const route = await read('../app/api/health/route.ts');
+  assert.match(route, /s-maxage=30, stale-while-revalidate=60/);
+  assert.match(route, /Vercel-CDN-Cache-Control/);
+  assert.match(route, /getMainnetReleaseReadinessSnapshot/);
+});
