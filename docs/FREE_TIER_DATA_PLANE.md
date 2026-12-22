@@ -1,0 +1,47 @@
+# Free-tier public data plane
+
+## Data ownership
+
+| Data | Authority | Read model / archive |
+|---|---|---|
+| Pi Platform U2A receipts, payment intents, subscription payments, entitlements, financial journal, identities and user content | Supabase Mainnet | Verified encrypted backup only; never copied into the public cache |
+| Public news, hazard events, CISA KEV and public source metadata | Public providers, with Supabase Dev only as a development source | Dedicated Cloudflare D1 public cache |
+| Historical public exports and large research files | Public source / approved export | Optional R2 Standard, only after owner-side enablement is confirmed free |
+| Browser-only public CSV/JSON/Parquet analysis | User's current browser session | DuckDB-Wasm, lazy loaded and opt-in |
+| Application source and migrations | GitHub | CI artifacts and release history |
+
+## Database isolation
+
+- `DB` remains the existing Mainnet D1 database with identity/payment/evidence schemas.
+- `PUBLIC_DB` is a distinct D1 database for public news, hazards, KEV and source metadata only.
+- The production public-cache database is `foresight-mainnet-public-cache`.
+- `foresight-public-cache-preview` is a dedicated isolated D1 preview database in the EU jurisdiction.
+- The preview workflow applies only `d1/public-cache-migrations` to the preview database. It does not seed any data.
+- No production binding switch, data import, schedule activation or payment/entitlement operation is performed by the schema migration.
+
+## Data quality and ingestion contract
+
+- Preserve source IDs and source keys, original provider IDs, URLs, timestamps, category/language/country fields, metadata, hazard severity/magnitude/coordinates/properties and CISA CWE/forensic fields.
+- Hash canonicalized public records with SHA-256. Upserts use stable source keys and external IDs.
+- Reject records or nested metadata with private identifiers, wallet keys, payment identifiers, receipts, entitlements, balances, credentials, email, phone, or session fields.
+- Require HTTPS source URLs without credentials in URL user-info or sensitive query parameters.
+- Limit each import batch to 100 rows and 1 MiB; limit each record to 128 KiB. The app's operational budgets should be lower where practical.
+- Freshness states are explicit (`fresh`, `stale`, `unknown`); source timestamps are retained, never fabricated.
+- Retention should be policy-driven by dataset. No TTL deletion or automatic pruning is enabled by this migration.
+
+## Optional local analytics
+
+DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parquet. It must be lazy loaded, keep files in the browser, enforce file/memory/query limits and never open private payment or user data. Add the exact MIT-licensed package version only in a separate reviewed change after the schema/Preview contract is accepted.
+
+## Rollout
+
+1. Create the public-cache schema in isolated Preview and verify table definitions.
+2. Add a read-only schema smoke check and pure mapping/privacy tests.
+3. After CI and Preview pass, merge through review. Production Worker deployment applies additive DDL to the separate, currently empty public-cache database.
+4. Add a bounded read path in a later PR.
+5. Generate a read-only export from Dev and reconcile counts/checksums before any public data seed. Do not use stale sources as current.
+6. Keep Mainnet Supabase and its payments untouched until PostgreSQL accepts connections and a verified backup exists.
+
+## Rollback
+
+This migration only adds tables and indexes. Rollback is an application-level flag/binding disable; keep the empty tables in place. Do not drop tables automatically, because a later seed may have populated them.
