@@ -181,7 +181,7 @@ test('upsert SQL uses a fixed table/column allowlist and escapes embedded apostr
 
   assert.match(sql, /^INSERT INTO public_news_items \(/);
   assert.match(sql, /ON CONFLICT \(source_key, external_id\) DO UPDATE SET/);
-  assert.match(sql, /O''Reilly\'\); DROP TABLE public_news_items; --/);
+  assert.match(sql, /O''Reilly''\); DROP TABLE public_news_items; --/);
   assert.equal((sql.match(/DROP TABLE/g) ?? []).length, 1, 'the text appears only as an escaped data literal');
   assert.throws(() => buildUpsertSql('users', row), /PUBLIC_DATA_PREVIEW_IMPORT_DATASET_FORBIDDEN/);
 });
