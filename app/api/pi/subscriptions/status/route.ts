@@ -11,6 +11,8 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
+  const paymentsConfigured = getPiGatewayReadiness().paymentsEnabled &&
+    getPiPaymentConfiguration().configured;
   try {
     const identity = await getPiRequestIdentity(request);
     if (!identity) {
@@ -20,14 +22,12 @@ export async function GET(request: NextRequest) {
         authenticated: false,
         active: false,
         status: 'signed_out',
-        paymentsReady: false,
+        paymentsReady: paymentsConfigured,
         plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
       }, 401);
     }
 
-    const paymentsReady = getPiGatewayReadiness().paymentsEnabled &&
-      getPiPaymentConfiguration().configured &&
-      await isPiSubscriptionLedgerReady();
+    const paymentsReady = paymentsConfigured && await isPiSubscriptionLedgerReady();
     const resolved = await getStoredPremiumEntitlement(identity.user.uid);
     if (resolved.status === 'ledger_unavailable') {
       return reply({ authenticated: true, active: false, status: 'ledger_unavailable' }, 503);
