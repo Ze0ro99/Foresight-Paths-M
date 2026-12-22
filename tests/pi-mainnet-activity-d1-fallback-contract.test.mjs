@@ -73,7 +73,8 @@ test('signed-out subscription status checks do not touch the private Supabase le
   const signedOut = route.indexOf("status: 'signed_out'");
   assert.ok(identityCheck >= 0 && signedOut > identityCheck);
   assert.ok(ledgerCheck > signedOut, 'ledger readiness is checked only after Pi identity exists');
-  assert.match(route.slice(signedOut, ledgerCheck), /paymentsReady: false/);
+  assert.match(route.slice(signedOut, ledgerCheck), /paymentsReady: paymentsConfigured/);
+  assert.ok(route.indexOf('const paymentsConfigured =') < identityCheck, 'configuration-only readiness remains available without a ledger call');
 });
 
 test('public health readiness is briefly shared-cached to prevent duplicate recovery probes', async () => {
