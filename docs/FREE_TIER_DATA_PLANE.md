@@ -57,9 +57,11 @@ DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parqu
 1. Create the public-cache schema in isolated Preview and verify table definitions.
 2. Add a read-only schema smoke check and pure mapping/privacy tests.
 3. After CI and Preview pass, merge through review. Production Worker deployment applies additive DDL to the separate, currently empty public-cache database.
-4. Add a bounded read path in a later PR.
-5. Generate a read-only export from Dev and reconcile counts/checksums before any public data seed. Do not use stale sources as current.
-6. Keep Mainnet Supabase and its payments untouched until PostgreSQL accepts connections and a verified backup exists.
+4. Route reads through the Cloudflare Worker `PUBLIC_DB` binding and validate the Vercel proxy against the isolated Preview environment.
+5. Export only anonymously readable Dev public rows with the fixed Dev-only exporter; record that CISA is omitted by RLS rather than bypassing the policy.
+6. Run the offline dry-run and review rejected rows, duplicate identifiers, source freshness and checksums. Do not use stale sources as current.
+7. Add a separate idempotent ingestion writer only after dry-run reconciliation, privacy review, retry/rollback tests and owner approval.
+8. Keep Mainnet Supabase, its payments and production Workers untouched until PostgreSQL accepts SQL connections, a verified backup exists, and a separate production rollout has been reviewed.
 
 ## Rollback
 
