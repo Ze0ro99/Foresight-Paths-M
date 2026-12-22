@@ -108,7 +108,7 @@ test('export reads allowlisted Dev tables and the separate public CISA catalog w
   assert.ok(requests.every(x => x.init.headers.Authorization.startsWith('Bearer sb_publishable_')));
   assert.ok(requests.every(x => x.init.headers.Authorization !== 'Bearer service_role'));
   assert.equal(requests.some(x => new URL(x.url).pathname.endsWith('/cisa_kev_items')), false);
-  assert.match(requests[0].url, /enabled=eq\.true/);
+  assert.equal(new URL(requests[0].url).searchParams.has('enabled'), false, 'include disabled source rows to preserve historical source links');
 });
 
 test('export paginates all rows deterministically and enforces a total row cap', async () => {
