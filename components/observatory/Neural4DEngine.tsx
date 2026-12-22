@@ -179,7 +179,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       if (document.visibilityState === 'visible') void refreshHermesStatus();
     };
     void refreshHermesStatus();
-    const timer = window.setInterval(() => void refreshHermesStatus(), 60_000);
+    const timer = window.setInterval(() => void refreshHermesStatus(), 300_000);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
