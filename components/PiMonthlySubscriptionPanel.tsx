@@ -122,7 +122,6 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   }, [loadNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
-    void loadNetworkFeeQuote().then(setNetworkFeeQuote);
     setRefreshing(true);
     try {
       const response = await fetch('/api/pi/subscriptions/status', {
