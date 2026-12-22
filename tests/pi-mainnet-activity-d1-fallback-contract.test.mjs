@@ -56,14 +56,14 @@ test('Vercel starts the read-only Worker proxy alongside Supabase activity reads
 
 test('Vercel can read D1 evidence through a minimal D1-only Worker route', async () => {
   const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
-  assert.match(route, /getCloudflareContext\\(\\{ async: true \\}\\)/);
-  assert.match(route, /createD1Client\\(binding as never\\)/);
-  assert.match(route, /listVerifiedChainRecords\\(100\\)/);
+  assert.match(route, /getCloudflareContext\(\{ async: true \}\)/);
+  assert.match(route, /createD1Client\(binding as never\)/);
+  assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /subscriptionEntitlementVerified: false/);
   assert.match(route, /pioneerUidMapped: false/);
   assert.match(route, /max-age=15, stale-while-revalidate=45/);
-  assert.doesNotMatch(route, /rest\\/v1|adminRpc|fetch\\s*\\(/i);
+  assert.doesNotMatch(route, /rest\/v1|adminRpc|fetch\s*\(/i);
 });
 
 test('signed-out subscription status checks do not touch the private Supabase ledger', async () => {
