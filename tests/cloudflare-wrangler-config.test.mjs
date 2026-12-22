@@ -137,7 +137,8 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   assert.ok(worker.includes('WORKER_SELF_REFERENCE'));
   assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
   assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
-  assert.ok(worker.includes('export default { fetch: fetchRequest, scheduled }'));
+  assert.ok(worker.includes('const worker = { fetch: fetchRequest, scheduled };'));
+  assert.ok(worker.includes('export default worker;'));
 });
 
 test('Cloudflare Preview builds use a valid deterministic per-PR canonical origin', () => {
