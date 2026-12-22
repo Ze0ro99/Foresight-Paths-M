@@ -27,6 +27,9 @@
 - Require HTTPS source URLs without credentials in URL user-info or sensitive query parameters.
 - Limit each import batch to 100 rows and 1 MiB; limit each record to 128 KiB. The app's operational budgets should be lower where practical.
 - Freshness states are explicit (`fresh`, `stale`, `unknown`); source timestamps are retained, never fabricated.
+- The read-only `/api/public-data` route accepts only `news`, `hazards`, `kev`, or `sources`; query construction uses fixed table/column allowlists and bound values.
+- Each public read is capped at 8 rows, optional timestamp filters are validated, request execution is bounded, only explicit public columns are returned, and successful responses are briefly CDN-cacheable.
+- The Preview workflow exercises all four datasets against the isolated Preview database; an empty cache is a valid smoke-test result.
 - Retention should be policy-driven by dataset. No TTL deletion or automatic pruning is enabled by this migration.
 
 ## Optional local analytics
