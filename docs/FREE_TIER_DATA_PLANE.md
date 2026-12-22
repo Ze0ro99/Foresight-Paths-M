@@ -34,6 +34,17 @@
 - A dry-run report is not an import authorization. Review rejected rows, source freshness, duplicate identifiers, data ownership and checksums before any future ingestion job is designed.
 - Retention should be policy-driven by dataset. No TTL deletion or automatic pruning is enabled by this migration.
 
+## Read-only Dev export shape
+
+Prepare one local JSON file with these top-level arrays. Export only the listed columns; do not include user, wallet, payment, entitlement, agent-execution or authentication tables.
+
+- `source_registry`: `id, source_key, display_name, source_type, endpoint_host, attribution_url, enabled, coverage_note, last_checked_at, last_success_at, last_error_at, last_error_code, metadata, created_at, updated_at`.
+- `news_items`: `id, source_id, external_id, category, title, summary, canonical_url, source_domain, language_code, source_country, published_at, observed_at, fetched_at, content_hash, evidence_class, metadata`.
+- `hazard_events`: `id, source_id, external_id, hazard_type, title, description, severity_label, magnitude, latitude, longitude, location_label, occurred_at, observed_at, source_url, status, properties`.
+- `cisa_kev_items`: `cve_id, vendor_project, product, vulnerability_name, date_added, short_description, required_action, due_date, known_ransomware_campaign_use, forensic_triage, cwes, catalog_version, catalog_date_released, source_url, observed_at, updated_at`. The dry-run resolves this dataset to the `cisa-kev` source-registry key; it never accepts a user-supplied or payment identity.
+
+The source IDs in news and hazard rows must match the exported `source_registry.id` values. The snapshot is a local working file and must be handled as public data only after review of metadata and descriptions. Keep it outside the repository and delete it securely after the approved reconciliation window.
+
 ## Optional local analytics
 
 DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parquet. It must be lazy loaded, keep files in the browser, enforce file/memory/query limits and never open private payment or user data. Add the exact MIT-licensed package version only in a separate reviewed change after the schema/Preview contract is accepted.
