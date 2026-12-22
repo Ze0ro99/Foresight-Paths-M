@@ -91,7 +91,7 @@
     "d1_databases": [
       {
         "binding": "DB",
-        "database_name": "foresight-paths-mainnet-d1-preview",
+        "database_name": "foresight-paths-d1-preview",
         "database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc"
       },
       {
