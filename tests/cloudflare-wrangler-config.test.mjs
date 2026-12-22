@@ -6,6 +6,7 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url
 const mainWorker = readJson('../wrangler.jsonc');
 const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
 const publicCachePreview = readJson('../wrangler.public-cache-preview.jsonc');
+const previewMigrations = readJson('../wrangler.preview-migrations.jsonc');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 const primaryWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-primary-deploy.yml', import.meta.url), 'utf8');
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
@@ -40,6 +41,11 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
   assert.notEqual(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, mainWorker.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_ODM5FyObpvsoo28oLBGwLw_9NdeCvZs');
   assert.equal(mainWorker.previews.services, undefined);
+  assert.equal(mainWorker.previews.d1_databases.length, 2);
+  assert.deepEqual(mainWorker.previews.d1_databases.map(binding => binding.binding).sort(), ['DB', 'PUBLIC_DB']);
+  assert.equal(mainWorker.previews.d1_databases.find(binding => binding.binding === 'DB').database_id, '893fbc23-93d0-4342-838b-b9c7480fe8cc');
+  assert.equal(mainWorker.previews.d1_databases.find(binding => binding.binding === 'PUBLIC_DB').database_id, '9a3d97e9-91ef-44f5-b0ac-17104f184727');
+  assert.equal(mainWorker.previews.d1_databases.find(binding => binding.binding === 'PUBLIC_DB').database_name, 'foresight-public-cache-preview');
   assert.equal(mainWorker.services[0].service, 'foresight-paths-m');
   assert.equal(mainWorker.assets.run_worker_first, false, 'static assets must bypass Worker invocation on the Free plan');
 });
@@ -221,13 +227,26 @@ test('primary and backup Workers keep private Mainnet D1 separate from the publi
     assert.equal(pub.preview_database_id, expectedPublicPreview);
     assert.notEqual(pub.database_id, main.database_id);
     assert.notEqual(pub.preview_database_id, main.preview_database_id);
-    assert.equal(worker.previews?.d1_databases, undefined);
+    if (worker.name === 'foresight-paths-m') {
+      assert.equal(worker.previews?.d1_databases?.length, 2);
+      assert.equal(worker.previews.d1_databases.find(binding => binding.binding === 'DB').database_id, expectedMainnetPreview);
+      assert.equal(worker.previews.d1_databases.find(binding => binding.binding === 'PUBLIC_DB').database_id, expectedPublicPreview);
+    } else {
+      assert.equal(worker.previews?.d1_databases, undefined, 'backup config remains unchanged until separately reviewed');
+    }
   }
   assert.equal(publicCachePreview.name, 'foresight-public-cache-preview');
   assert.equal(publicCachePreview.d1_databases?.length, 1);
   assert.equal(publicCachePreview.d1_databases[0].binding, 'PUBLIC_DB');
   assert.equal(publicCachePreview.d1_databases[0].database_id, expectedPublicPreview);
   assert.equal(publicCachePreview.d1_databases[0].migrations_dir, 'd1/public-cache-migrations');
+  assert.equal(previewMigrations.d1_databases.length, 2);
+  assert.deepEqual(previewMigrations.d1_databases.map(binding => binding.binding).sort(), ['DB_PREVIEW', 'PUBLIC_DB_PREVIEW']);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'DB_PREVIEW').database_id, expectedMainnetPreview);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'DB_PREVIEW').database_name, 'foresight-paths-d1-preview');
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').database_id, expectedPublicPreview);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').database_name, 'foresight-public-cache-preview');
+  assert.ok(previewMigrations.d1_databases.every(binding => ![expectedMainnet, expectedPublic].includes(binding.database_id)), 'migration config must never reference production databases');
 });
 
 test('database binding rollout keeps payment and AI production gates fail-closed', () => {
