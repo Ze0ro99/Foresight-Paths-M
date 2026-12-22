@@ -18,7 +18,7 @@
 - `foresight-public-cache-preview` is a dedicated isolated D1 preview database in the EU jurisdiction.
 - Worker Previews do not inherit production D1 bindings. `wrangler.jsonc` declares both D1 bindings under `previews.d1_databases`, pointing at `foresight-paths-d1-preview` and `foresight-public-cache-preview` only.
 - `wrangler.preview-migrations.jsonc` is a separate migration-only config with those two Preview database IDs and no production IDs; CI applies migrations through `DB_PREVIEW` and `PUBLIC_DB_PREVIEW` from this file.
-- The preview workflow applies only `d1/public-cache-migrations` to the preview database. It does not seed any data.
+- The Preview workflow applies `d1/public-cache-migrations` to the dedicated public-cache Preview database. For the same-repository PR #410 only, it then runs a separately gated, bounded public-data seed after a clean dry-run. Other pull-request Previews do not run the importer.
 - No production binding switch, data import, schedule activation or payment/entitlement operation is performed by the schema migration.
 
 ## Data quality and ingestion contract
@@ -32,11 +32,14 @@
 - The Cloudflare Worker intercepts `GET /api/public-data` before OpenNext and reads through its dedicated `PUBLIC_DB` binding. The Vercel `/api/public-data` route is a server-side proxy to the fixed Worker origin; it forwards only `dataset`, `limit` and `since`, rejects redirects and validates the upstream response shape.
 - The public route accepts only `news`, `hazards`, `kev`, or `sources`; query construction uses fixed table/column allowlists and bound values.
 - Each public read is capped at 8 rows, optional timestamp filters are validated, request execution is bounded, only explicit public columns are returned, the response is capped at 256 KiB, and successful responses are briefly CDN-cacheable.
-- The Preview workflow exercises all four datasets against the isolated Preview database; an empty cache is a valid smoke-test result.
+- The Preview workflow exercises all four datasets against the isolated Preview database. PR #410 must return non-empty `news`, `hazards`, `kev`, and `sources` results after its import; for other Previews, an empty cache remains a valid smoke-test result.
 - The least-privilege Dev export command is `npm run public-data:export-dev -- --project-ref mlrbbnjoczpfmbgewgrm --out ./public-snapshot.json`. It refuses every project ref except the explicit Dev ref and accepts only a publishable/anon key; it rejects `sb_secret_*` and JWTs that are not explicitly `role=anon`. It reads `source_registry` (including disabled sources so historical news/hazard foreign references remain resolvable), `news_items` and `hazard_events` through the Data API with fixed column allowlists and bounded pagination; CISA comes from its separate public CC0 catalog URL and never from the RLS-protected Supabase table. It never writes to Supabase.
 - The Dev RLS policies do not grant `anon` SELECT on `cisa_kev_items`; the exporter never queries that table. It separately fetches the official public CISA JSON catalog from `cisagov/kev-data`, verifies its catalog count/version/date and CVE/CWE shapes, and adds a synthetic `cisa-kev` source-registry record with CISA attribution. The repository documents the catalog data as CC0: https://github.com/cisagov/kev-data. No RLS policy is weakened and no service-role key is used. The catalog-level `dateReleased` is retained as the catalog snapshot update time; the separate observation timestamp records when the export fetched it.
 - The offline reconciliation command is `npm run public-data:dry-run -- ./public-snapshot.json`. The JSON snapshot must contain only `source_registry`, `news_items`, `hazard_events`, and `cisa_kev_items` arrays. It emits aggregate validation results, checksums, freshness counts and bounded batch manifests; it never connects to a database and never emits the original row contents.
-- A dry-run report is not an import authorization. Review rejected rows, source freshness, duplicate identifiers, data ownership and checksums before any future ingestion job is designed.
+- A clean dry-run is a required technical precondition for the PR #410 Preview seed, not authorization to seed Production. It must report zero rejected rows, all input rows accepted, and a passed privacy-key scan. The importer independently revalidates the snapshot before writing.
+- The Preview importer is exposed as `npm run public-data:import-preview -- ./public-snapshot.json`; it requires Cloudflare credentials, validates the dedicated `wrangler.preview-migrations.jsonc` file against the exact Preview database IDs, and fails closed if either Production D1 ID is present. CI invokes it only for the same-repository PR #410 after migrations and a clean Dev/CISA dry-run.
+- Ingestion is restartable and idempotent: each dataset receives a deterministic run ID from its sorted provenance hashes; fixed table/column allowlists and `UPSERT` conflict keys prevent duplicate records; import manifests record `started`, `partial`, or `completed` progress. Each SQL file contains at most 99 record statements plus one manifest statement and is bounded in size. Temporary SQL files and the public snapshot are removed from the CI runner after use.
+- The importer targets `PUBLIC_DB_PREVIEW` (`foresight-public-cache-preview`, ID `9a3d97e9-91ef-44f5-b0ac-17104f184727`) only. It cannot select the Mainnet public cache (`78fb7912-0803-4cba-b562-79fb48ba75a2`) or private Mainnet D1. No Supabase rows are written or changed.
 - Retention should be policy-driven by dataset. No TTL deletion or automatic pruning is enabled by this migration.
 
 ## Read-only Dev export shape
@@ -62,8 +65,8 @@ DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parqu
 4. Route reads through the Cloudflare Worker `PUBLIC_DB` binding and validate the Vercel proxy against the isolated Preview environment.
 5. Export only anonymously readable Dev public rows with the fixed Dev-only exporter; record that CISA is omitted by RLS rather than bypassing the policy.
 6. Run the offline dry-run and review rejected rows, duplicate identifiers, source freshness and checksums. Do not use stale sources as current.
-7. Add a separate idempotent ingestion writer only after dry-run reconciliation, privacy review, retry/rollback tests and owner approval.
-8. Keep Mainnet Supabase, its payments and production Workers untouched until PostgreSQL accepts SQL connections, a verified backup exists, and a separate production rollout has been reviewed.
+7. Run the idempotent importer only against the exact dedicated Preview D1 database, verify all four read endpoints return non-empty records, and inspect per-dataset import manifests and row counts.
+8. Keep Mainnet Supabase, its payments, the Production public cache and production Workers untouched until PostgreSQL accepts SQL connections, a verified backup exists, Dev-to-Production ownership is explicitly reviewed, and a separate Production migration/import is approved.
 
 ## Rollback
 
