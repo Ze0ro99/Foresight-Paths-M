@@ -6,7 +6,9 @@ const worker = await readFile(new URL('../cloudflare-worker.ts', import.meta.url
 
 test('OpenNext custom entrypoint forwards HTTP fetch and exports scheduled()', () => {
   assert.match(worker, /from ["']\.\/\.open-next\/worker\.js["']/);
-  assert.match(worker, /fetch:\s*handler\.fetch/);
+  assert.match(worker, /export\\s+async\\s+function\\s+fetchRequest\\s*\\(/);
+  assert.match(worker, /handlePublicDataRequest/);
+  assert.match(worker, /fetch:\\s*fetchRequest/);
   assert.match(worker, /export\s+async\s+function\s+scheduled\s*\(/);
   assert.match(worker, /context\.waitUntil\(refreshAll/);
 });
