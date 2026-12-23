@@ -460,6 +460,7 @@ begin
 
   return pg_catalog.jsonb_build_object(
     'campaignActive', v_now >= v_campaign.starts_at and v_now < v_campaign.ends_at,
+    'serverNow', v_now,
     'startsAt', v_campaign.starts_at,
     'endsAt', v_campaign.ends_at,
     'nominatedCount', v_nominated,
