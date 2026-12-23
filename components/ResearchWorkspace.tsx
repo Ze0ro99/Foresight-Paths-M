@@ -54,7 +54,7 @@ import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
-import MarketIndicatorsPanel from './MarketIndicatorsPanel';
+import MarketIndicatorsPanel, { type MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
 import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
 
 export default function ResearchWorkspace() {
@@ -97,6 +97,7 @@ export default function ResearchWorkspace() {
     osintCount?: number;
   } | null>(null);
   const [senseSourceStatus, setSenseSourceStatus] = useState<Record<string, string> | null>(null);
+  const [marketSnapshot, setMarketSnapshot] = useState<MarketIndicatorsSnapshot | null>(null);
   const [isSensingNow, setIsSensingNow] = useState(false);
   const [autoSenseEnabled, setAutoSenseEnabled] = useState(true);
   const [qClockMinuteTick, setQClockMinuteTick] = useState(() =>
@@ -950,6 +951,7 @@ export default function ResearchWorkspace() {
         locale={locale}
         signals={globalSignals}
         forecasts={mapPresentation.forecasts}
+        marketSnapshot={marketSnapshot}
         lastSenseUtc={lastSenseUtc}
         sourceStatus={senseSourceStatus}
         coverageNote={senseCoverageNote}
@@ -973,7 +975,7 @@ export default function ResearchWorkspace() {
 
       <ProjectEconomicsPanel locale={locale} />
       <PFOPlanEconomicsPanel locale={locale} />
-      <MarketIndicatorsPanel locale={locale} />
+      <MarketIndicatorsPanel locale={locale} onSnapshotChange={setMarketSnapshot} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}
