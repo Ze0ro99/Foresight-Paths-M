@@ -11,15 +11,12 @@ if ($Apply -and $Restore) { throw "Choose -Apply or -Restore, not both." }
 $dockerCmd = Get-Command docker.exe -ErrorAction Stop | Select-Object -First 1
 $docker = $dockerCmd.Source
 $backupRoot = "C:\ServerAutomation\ForesightHomeAgent\Backups"
-if (!(Test-Path -LiteralPath $backupRoot)) {
-    New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
-}
 
 # Only the existing Hermes and SoloHost application containers are targeted.
 # Pi Node, testnet2, Stellar, Horizon and unrelated containers are excluded.
 $targets = @(
-    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-webui-1"; Image = "ghcr.io/nesquena/hermes-webui:0.52.458"; Memory = "512m"; MemorySwap = "768m" },
-    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-agent-1"; Image = "nousresearch/hermes-agent:v2026.9.24"; Memory = "768m"; MemorySwap = "1g" },
+    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-webui-1"; Image = "ghcr.io/nesquena/hermes-webui:0.52.458@sha256:187518489fa11430f71c2bdc246b210e0cb61d20a92de50aef22a66aa325403a"; Memory = "512m"; MemorySwap = "768m" },
+    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-agent-1"; Image = "nousresearch/hermes-agent:v2026.9.24@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7"; Memory = "768m"; MemorySwap = "1g" },
     [pscustomobject]@{ Name = "pi-app-solohost-remote-gateway-1"; Image = "pinetwork/solohost-remote-gateway:v2.0.0"; Memory = "192m"; MemorySwap = "384m" }
 )
 
@@ -72,7 +69,7 @@ function Get-Baseline {
 
         $result += [pscustomobject]@{
             Name = $target.Name
-            Image = $target.Image
+            Image = [string]$item.Config.Image
             Id = $item.Id
             Running = $item.State.Running
             CurrentMemory = [long]$item.HostConfig.Memory
@@ -123,6 +120,9 @@ if (!$Apply) {
 }
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+if (!(Test-Path -LiteralPath $backupRoot)) {
+    New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+}
 $BackupFile = Join-Path $backupRoot "DockerResourceBackup-$stamp.json"
 [pscustomobject]@{
     SchemaVersion = 1
