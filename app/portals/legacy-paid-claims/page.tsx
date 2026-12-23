@@ -19,7 +19,7 @@ export default function LegacyPaidClaimsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (status !== 'authenticated' || !user) { setLoading(false); return; }
+    if (status !== 'authenticated' || !user) return;
     let active = true;
     void fetch('/api/pi/legacy-paid-claims', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
@@ -68,7 +68,9 @@ export default function LegacyPaidClaimsPage() {
   const locale: AppLocale = 'ar';
   return (
     <PortalFrame locale={locale} portalId="legacy-paid-claims" title="استحقاقات الدافعين السابقين" description="استيراد آمن لمرة واحدة لإثبات 18 عملية دفع مكتملة سابقة.">
-      {status !== 'authenticated' ? (
+      {status === 'loading' ? (
+        <p className="text-sm text-slate-300">جارٍ التحقق من جلسة Pi…</p>
+      ) : status !== 'authenticated' ? (
         <section className="rounded-xl border border-white/10 bg-[#0D0D17] p-5 text-white">
           <p>سجّل الدخول بحساب Pi المصرح له بإدارة التعويضات.</p>
           <button type="button" onClick={() => void signIn().catch(() => undefined)} className="mt-3 rounded-lg bg-cyan-200 px-4 py-2 text-sm font-semibold text-slate-950">تسجيل الدخول عبر Pi</button>
