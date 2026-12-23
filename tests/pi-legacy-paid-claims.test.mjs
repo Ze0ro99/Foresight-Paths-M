@@ -48,7 +48,7 @@ test('legacy import accepts exactly 18 unique verified records and awards one 30
 
 test('legacy payer import form requires UID, wallet address and original Pi payment ID, not wallet address alone', async () => {
   const page = await read('../app/portals/legacy-paid-claims/page.tsx');
-  assert.match(page, /PI UID/);
+  assert.match(page, /Pi UID/);
   assert.match(page, /G\.\.\. wallet address/);
   assert.match(page, /Original Pi payment ID/);
   assert.match(page, /18/);
@@ -58,5 +58,5 @@ test('legacy payer import form requires UID, wallet address and original Pi paym
   assert.match(provider, /method: 'POST'[\s\S]*action: 'claim'/);
   assert.match(provider, /foresight:legacy-paid-claim-granted/);
   const toast = await read('../components/LegacyPaidClaimToast.tsx');
-  assert.match(toast, /تم تفعيل شهر مجاني لحسابك/);
+  assert.match(toast, /تم تسجيل استحقاق شهر مجاني لحسابك/);
 });
