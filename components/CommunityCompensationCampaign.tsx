@@ -82,15 +82,12 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const [uids, setUids] = useState(['', '', '', '', '']);
   const [referrerUid, setReferrerUid] = useState('');
 
   const refresh = useCallback(async () => {
-    if (sessionStatus !== 'authenticated' || !user) {
-      setLoading(false);
-      return;
-    }
+    if (sessionStatus !== 'authenticated' || !user) return;
     try {
       const response = await fetch('/api/pi/community-compensation', {
         credentials: 'same-origin',
@@ -100,6 +97,7 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || copy.saveError);
       setCampaign(payload as CampaignStatus);
+      setNow(Date.now());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.saveError);
     } finally {
