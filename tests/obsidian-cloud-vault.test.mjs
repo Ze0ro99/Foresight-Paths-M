@@ -112,7 +112,7 @@ test('cloud sync schema is server-only and has no plaintext note columns or publ
   assert.match(migration, /revoke all privileges[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.doesNotMatch(migration, /create policy/i);
-  const tableDefinition = migration.match(/create table if not exists public\\.pioneer_vault_syncs \\([\\s\\S]*?\\n\\);/i)?.[0];
+  const tableDefinition = migration.match(/create table if not exists public\.pioneer_vault_syncs \([\s\S]*?\n\);/i)?.[0];
   assert.ok(tableDefinition, 'encrypted sync table definition must be present');
   assert.doesNotMatch(tableDefinition, /note_body|note_title|plaintext/i);
 });
