@@ -112,6 +112,7 @@ test('future, invalid, unknown-source and duplicate records are excluded from th
       signal('bad-lat', 60, 'USGS_Seismic', 'seismic', { lat: 95 }),
     ],
     forecasts,
+    sourceStatus: { usgs: 'ok' },
     lastSenseUtc: new Date(NOW - 10_000).toISOString(),
     now: NOW,
   });
@@ -181,4 +182,17 @@ test('recent fetch time cannot make old market observations appear fresh', () =>
   });
   assert.equal(result.digitalAssets.state, 'stale');
   assert.notEqual(result.crossDomainSignal, 'convergent_watch');
+});
+
+test('recent-looking records from unavailable or unknown source states cannot enable forecasts', () => {
+  const result = buildMapPredictiveOutlook({
+    signals: [signal('a', 10), signal('b', 20), signal('c', 30)],
+    forecasts,
+    sourceStatus: { usgs: 'unavailable' },
+    lastSenseUtc: new Date(NOW - 10_000).toISOString(),
+    now: NOW,
+  });
+  assert.equal(result.status, 'insufficient_evidence');
+  assert.equal(result.evidence.activeSourceCount, 0);
+  assert.equal(result.forecasts.length, 0);
 });
