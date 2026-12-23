@@ -44,6 +44,9 @@ test('Community campaign UI hides after the server-provided 30-hour window and e
   const ui = await read('../components/CommunityCompensationCampaign.tsx');
   assert.match(ui, /campaign\?\.campaignActive/);
   assert.match(ui, /Date\.parse\(campaign\.endsAt\)/);
+  assert.match(ui, /payload\.serverNow/);
+  assert.match(ui, /serverOffsetMs/);
+  assert.match(migration, /'serverNow', v_now/);
   assert.match(ui, /submit_nominations/);
   assert.match(ui, /confirm_referrer/);
   assert.match(ui, /Pi UID/);
