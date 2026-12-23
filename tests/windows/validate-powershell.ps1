@@ -53,6 +53,9 @@ try {
     if ([Convert]::ToBase64String($restoredBytes) -ne [Convert]::ToBase64String($originalBytes)) {
         throw "WSL restore did not preserve the original configuration byte-for-byte."
     }
+    if (Test-Path -LiteralPath "$configPath.foresight-managed") { throw "Successful restore should remove the ownership marker." }
+    $archived = @(Get-ChildItem -LiteralPath (Join-Path $backupDirectory "Restored") -Filter ".wslconfig.original-*.bak" -File)
+    if ($archived.Count -ne 1) { throw "Successful restore should archive and retain exactly one original backup." }
     Write-Host "WSL fixture passed: apply, idempotency, verified backup and byte-exact restore."
 
     $conflictConfig = Join-Path $fixtureRoot "conflict.wslconfig"
@@ -88,7 +91,18 @@ try {
         Set-ForesightWslConfig -ConfigPath $legacyConfig -StatePath $legacyState -BackupDirectory $backupDirectory -LegacyBackupPath $legacyBackup -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "legacy-marker") -Content $managedContent | Out-Null
     } catch { $legacyRejected = $true }
     if (!$legacyRejected) { throw "Legacy markers without state must require manual review." }
-    Write-Host "WSL legacy fixture passed: ambiguous prior backups are rejected."
+
+    $orphanConfig = Join-Path $fixtureRoot "orphan.wslconfig"
+    $orphanState = Join-Path $fixtureRoot "orphan.state.json"
+    [System.IO.File]::WriteAllText($orphanConfig, "original" + $nl)
+    Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
+    Remove-Item -LiteralPath $orphanState -Force
+    $orphanRejected = $false
+    try {
+        Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
+    } catch { $orphanRejected = $true }
+    if (!$orphanRejected) { throw "A missing state file with a remaining ownership marker must fail closed." }
+    Write-Host "WSL legacy fixture passed: ambiguous backup and orphaned ownership markers are rejected."
 } finally {
     Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
