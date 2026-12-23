@@ -365,7 +365,7 @@ test('one post-expiry campaign reconciliation grants every Pioneer who met the t
       for (let i = 0; i < 5; i++) {
         const paymentId = user.prefix + String(i).padStart(8, '0');
         const at = new Date(base + (userIndex * 10 + i) * 60_000).toISOString();
-        await createAvailableCredit(disabledLedger, paymentId, String.fromCharCode(97 + userIndex * 5 + i), at, user.uid, user.sender);
+        await createAvailableCredit(disabledLedger, paymentId, 'abcde01234'[userIndex * 5 + i], at, user.uid, user.sender);
         const used = await runPaidServiceUse(disabledLedger, paymentId, String(201 + userIndex * 5 + i), at, user.uid);
         assert.equal(used.ok, true);
       }
