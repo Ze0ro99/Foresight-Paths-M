@@ -32,7 +32,8 @@
     "ABU_SAIDEN_WORKERS_AI_ENABLED": "false",
     "PI_SUBSCRIPTIONS_MAINTENANCE": "true",
     "PI_D1_SERVICE_LEDGER_ENABLED": "false",
-    "PI_SERVICE_FIVE_USE_PROMOTION_ENABLED": "false"
+    "PI_SERVICE_FIVE_USE_PROMOTION_ENABLED": "false",
+    "PI_LINK_INSPECTION_PAYMENTS_ENABLED": "false"
   },
   "assets": {
     "directory": ".open-next/assets",
