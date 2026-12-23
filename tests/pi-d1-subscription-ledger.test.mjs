@@ -167,7 +167,7 @@ test('D1 subscription selector stays disabled by default and requires verified l
       PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED: 'false',
     } }),
   });
-  assert.equal(unverifiedLegacy.enabled, true);
+  assert.equal(unverifiedLegacy.enabled, false);
   assert.equal(unverifiedLegacy.ready, false);
   assert.equal(unverifiedLegacy.ledger, null);
   assert.equal(unverifiedLegacy.reason, 'legacy_subscription_entitlements_not_verified');
