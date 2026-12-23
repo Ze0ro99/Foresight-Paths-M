@@ -61,6 +61,27 @@ async function enrollReferralAfterSignIn() {
   }
 }
 
+async function claimLegacyPaidEntitlementAfterSignIn() {
+  try {
+    const response = await fetch('/api/pi/legacy-paid-claims', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return;
+    const payload = await response.json().catch(() => null);
+    if (payload?.admin === true || payload?.claim?.status !== 'granted') return;
+    window.dispatchEvent(new CustomEvent('foresight:legacy-paid-claim-granted', {
+      detail: {
+        rewardDays: payload.claim.rewardDays,
+        subscriptionExpiresAt: payload.claim.subscriptionExpiresAt,
+      },
+    }));
+  } catch {
+    // A later authenticated refresh can retry; sign-in must remain available.
+  }
+}
+
 export function PiSessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<PiSessionStatus>('loading');
   const [user, setUser] = useState<PiSessionUser | null>(null);
@@ -94,6 +115,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
       setError(null);
       void enrollReferralAfterSignIn();
+      void claimLegacyPaidEntitlementAfterSignIn();
     }
     return payload.user;
   }, []);
@@ -117,6 +139,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
         setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
         window.dispatchEvent(new CustomEvent('foresight:pi-session-updated', { detail: { authenticated: true } }));
         void enrollReferralAfterSignIn();
+        void claimLegacyPaidEntitlementAfterSignIn();
         return;
       }
       if (response.status === 401) {
