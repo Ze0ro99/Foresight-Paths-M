@@ -74,8 +74,9 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
   const completed = Math.max(0, Math.min(5, Number(promotion?.completedUses ?? 0)));
   const granted = promotion?.granted === true;
   const active = promotion?.status === 'active';
-  const notStarted = promotion?.status === 'not_started';
+  const notStarted = promotion?.status === 'not_started' && promotion?.enabled === true;
   const ended = promotion?.status === 'ended';
+  const disabled = promotion?.enabled !== true && !granted && !ended;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-amber-200/20 bg-[radial-gradient(ellipse_at_top_right,rgba(217,119,6,0.14),transparent_55%),linear-gradient(135deg,#101523,#151224)] p-4 text-white md:p-5">
@@ -116,19 +117,19 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
           <span className="rounded-full border border-slate-200/15 px-3 py-1 text-slate-300">
             {isArabic ? 'انتهت الحملة' : 'Campaign ended'}
           </span>
-        ) : notStarted ? (
-          <span className="rounded-full border border-amber-100/15 px-3 py-1 text-amber-100">
-            {isArabic ? 'بانتظار أول استخدام' : 'Waiting for first use'}
-          </span>
         ) : active ? (
           <span className="rounded-full border border-amber-100/15 px-3 py-1 text-amber-100">
             {isArabic ? 'الحملة نشطة' : 'Campaign active'}
           </span>
-        ) : (
-          <span className="rounded-full border border-white/10 px-3 py-1 text-slate-300">
-            {isArabic ? 'الحملة غير مفعلة' : 'Campaign not enabled'}
+        ) : notStarted ? (
+          <span className="rounded-full border border-amber-100/15 px-3 py-1 text-amber-100">
+            {isArabic ? 'بانتظار أول استخدام' : 'Waiting for first use'}
           </span>
-        )}
+        ) : disabled ? (
+          <span className="rounded-full border border-white/10 px-3 py-1 text-slate-300">
+            {isArabic ? 'الحملة غير مفعلة بعد' : 'Campaign not enabled'}
+          </span>
+        ) : null}
       </div>
 
       {(promotion?.startsAt || promotion?.endsAt) && (
