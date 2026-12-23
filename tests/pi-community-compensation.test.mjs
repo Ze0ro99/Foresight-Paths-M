@@ -41,6 +41,7 @@ test('Community campaign API derives both participants from verified Pi sessions
 });
 
 test('Community campaign UI hides after the server-provided 30-hour window and exposes both confirmation sides', async () => {
+  const migration = await read('../supabase/migrations/20261223110000_pi_community_compensation_and_legacy_paid.sql');
   const ui = await read('../components/CommunityCompensationCampaign.tsx');
   assert.match(ui, /campaign\?\.campaignActive/);
   assert.match(ui, /Date\.parse\(campaign\.endsAt\)/);
