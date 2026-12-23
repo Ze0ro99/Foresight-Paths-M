@@ -29,7 +29,10 @@
     "PI_PAYMENT_INTENT_LEDGER_READY": "false",
     "PI_ENTITLEMENT_LEDGER_ENABLED": "false",
     "PI_MAINNET_PAYMENTS_APPROVED": "false",
-    "ABU_SAIDEN_WORKERS_AI_ENABLED": "false"
+    "ABU_SAIDEN_WORKERS_AI_ENABLED": "false",
+    "PI_SUBSCRIPTIONS_MAINTENANCE": "true",
+    "PI_D1_SERVICE_LEDGER_ENABLED": "false",
+    "PI_SERVICE_FIVE_USE_PROMOTION_ENABLED": "false"
   },
   "assets": {
     "directory": ".open-next/assets",
