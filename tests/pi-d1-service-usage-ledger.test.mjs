@@ -106,7 +106,7 @@ async function createAvailableCredit(ledger, paymentId, txLetter, at) {
   return ledger.recordCompletedPayment(completed(paymentId, TXID(txLetter), at));
 }
 
-async function useCredit(ledger, paymentId, suffix, at) {
+async function runPaidServiceUse(ledger, paymentId, suffix, at) {
   const requestId = '123e4567-e89b-42d3-a456-' + suffix.padStart(12,'0');
   const targetHash = suffix.padStart(64,'a').slice(-64);
   const reserved = await ledger.reserveUsageCredit({ piUid: UID, paymentId, requestId, targetHash, now: at });
@@ -325,7 +325,7 @@ test('five completed and consumed paid service uses inside seven days grant exac
       const paymentId='links-promo-'+String(i).padStart(8,'0');
       const at=new Date(base+i*24*60*60*1000).toISOString();
       await createAvailableCredit(ledger,paymentId,String.fromCharCode(97+i),at);
-      const used=await useCredit(ledger,paymentId,String(i+1),at);
+      const used=await runPaidServiceUse(ledger,paymentId,String(i+1),at);
       assert.equal(used.ok,true);
     }
     assert.equal(harness.count('pi_service_promotion_events'),5);
@@ -352,7 +352,7 @@ test('a sixth consumed service use does not produce a second reward grant', asyn
       const paymentId='links-six-'+String(i).padStart(8,'0');
       const at=new Date(base+i*60_000).toISOString();
       await createAvailableCredit(ledger,paymentId,String.fromCharCode(97+i),at);
-      await useCredit(ledger,paymentId,String(i+1),at);
+      await runPaidServiceUse(ledger,paymentId,String(i+1),at);
     }
     assert.equal(harness.count('pi_service_promotion_events'),6);
     assert.equal(harness.count('pi_service_promotion_grants'),1);
@@ -368,7 +368,7 @@ test('a fifth service use after the seven-day window does not create a Premium g
       const paymentId='links-expire-'+String(i).padStart(8,'0');
       const at=new Date(base+(i===4?7*24*60*60*1000+1000:i*60_000)).toISOString();
       await createAvailableCredit(ledger,paymentId,String.fromCharCode(97+i),at);
-      await useCredit(ledger,paymentId,String(i+1),at);
+      await runPaidServiceUse(ledger,paymentId,String(i+1),at);
     }
     assert.equal(harness.count('pi_service_promotion_events'),4);
     assert.equal(harness.count('pi_service_promotion_grants'),0);
@@ -383,7 +383,7 @@ test('promotion is independently disabled when its environment gate is off', asy
   const { harness, ledger } = setup({promotionEnabled:false});
   try {
     await createAvailableCredit(ledger,'links-no-promo-123456','a','2026-12-23T12:00:00.000Z');
-    await useCredit(ledger,'links-no-promo-123456','1','2026-12-23T12:00:01.000Z');
+    await runPaidServiceUse(ledger,'links-no-promo-123456','1','2026-12-23T12:00:01.000Z');
     assert.equal(harness.count('pi_service_promotion_events'),0);
     assert.equal(harness.count('pi_service_promotion_grants'),0);
     const campaign=harness.one('SELECT status FROM pi_service_promotion_campaigns WHERE campaign_key=?','five-paid-service-uses-7d-v1');
