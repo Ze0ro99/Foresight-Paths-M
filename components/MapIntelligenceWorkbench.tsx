@@ -8,8 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
-import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
-import type { MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
+import type { MapPredictiveOutlook } from '@/lib/types';
 import MapPredictiveOutlookPanel from './MapPredictiveOutlookPanel';
 
 type DeskTab = 'observations' | 'forecasts' | 'risk';
@@ -20,7 +19,7 @@ type Props = {
   lastSenseUtc: string | null;
   sourceStatus?: Record<string, string> | null;
   coverageNote?: string | null;
-  marketSnapshot?: MarketIndicatorsSnapshot | null;
+  outlook: MapPredictiveOutlook;
   onSelectItem: (item: SelectedMapItem) => void;
 };
 
@@ -149,7 +148,7 @@ function sourceStateLabel(value: string, copy: typeof COPY[AppLocale]) {
 }
 
 export default function MapIntelligenceWorkbench({
-  locale, signals, forecasts, lastSenseUtc, sourceStatus, coverageNote, marketSnapshot, onSelectItem,
+  locale, signals, forecasts, lastSenseUtc, sourceStatus, coverageNote, outlook, onSelectItem,
 }: Props) {
   const [tab, setTab] = useState<DeskTab>('forecasts');
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -174,14 +173,6 @@ export default function MapIntelligenceWorkbench({
   const snapshot = useMemo(() => buildMapIntelligenceSnapshot({
     signals, forecasts, sourceStatus: sourceStatus ?? {}, lastSenseUtc, now: clockNow,
   }), [signals, forecasts, sourceStatus, lastSenseUtc, clockNow]);
-  const outlook = useMemo(() => buildMapPredictiveOutlook({
-    signals,
-    forecasts,
-    sourceStatus: sourceStatus ?? {},
-    lastSenseUtc,
-    marketSnapshot,
-    now: clockNow,
-  }), [signals, forecasts, sourceStatus, lastSenseUtc, marketSnapshot, clockNow]);
   const dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
   const freshnessText = snapshot.freshness === 'fresh'
     ? copy.fresh
