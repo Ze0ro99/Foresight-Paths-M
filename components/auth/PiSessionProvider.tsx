@@ -64,9 +64,11 @@ async function enrollReferralAfterSignIn() {
 async function claimLegacyPaidEntitlementAfterSignIn() {
   try {
     const response = await fetch('/api/pi/legacy-paid-claims', {
+      method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ action: 'claim' }),
     });
     if (!response.ok) return;
     const payload = await response.json().catch(() => null);
