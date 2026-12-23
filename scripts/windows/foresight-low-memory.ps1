@@ -15,8 +15,12 @@ $totalRamGB = [math]::Round($computer.TotalPhysicalMemory / 1GB, 2)
 $processorCount = [math]::Max(1, (Get-CimInstance -ClassName Win32_Processor | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum)
 $profile = [Environment]::GetFolderPath("UserProfile")
 $wslConfigPath = Join-Path $profile ".wslconfig"
-$backupPath = Join-Path $profile ".wslconfig.foresight-backup"
-$createdMarkerPath = Join-Path $profile ".wslconfig.foresight-created"
+$wslStatePath = Join-Path $profile ".wslconfig.foresight-state.json"
+$legacyBackupPath = Join-Path $profile ".wslconfig.foresight-backup"
+$legacyCreatedMarkerPath = Join-Path $profile ".wslconfig.foresight-created"
+$backupDirectory = Join-Path $profile "ForesightWslBackups"
+
+Import-Module (Join-Path $PSScriptRoot "ForesightWslConfig.psm1") -Force
 
 Write-Host ""
 Write-Host "Foresight Paths - Windows / Docker / Pi Desktop low-memory check" -ForegroundColor Cyan
@@ -76,22 +80,11 @@ if ($ApplyWslLimits) {
         throw "Refusing to apply the profile because physical RAM is below 3.5 GB."
     }
 
-    if (Test-Path $wslConfigPath -PathType Leaf) {
-        if (-not (Test-Path $backupPath -PathType Leaf)) {
-            Copy-Item -LiteralPath $wslConfigPath -Destination $backupPath
-            Write-Host ("Backed up the existing WSL configuration to: {0}" -f $backupPath) -ForegroundColor Green
-        } else {
-            Write-Host ("Keeping the original backup already present at: {0}" -f $backupPath) -ForegroundColor Yellow
-        }
-    } elseif (-not (Test-Path $createdMarkerPath -PathType Leaf)) {
-        Set-Content -LiteralPath $createdMarkerPath -Value "Foresight created .wslconfig; remove it during rollback." -Encoding ASCII
-    }
-
     $cpuLimit = [math]::Min(2, $processorCount)
     $wslSettings = @"
-# Foresight low-memory profile. Remove with -RestoreWslLimits.
+# Foresight low-memory profile. Managed with hash-guarded apply/restore.
 [wsl2]
-memory=1536MB
+memory=2048MB
 processors=$cpuLimit
 swap=2GB
 localhostForwarding=true
@@ -99,29 +92,24 @@ localhostForwarding=true
 [experimental]
 autoMemoryReclaim=gradual
 "@
-    Set-Content -LiteralPath $wslConfigPath -Value $wslSettings -Encoding ASCII
+
+    $applyResult = Set-ForesightWslConfig -ConfigPath $wslConfigPath -StatePath $wslStatePath -BackupDirectory $backupDirectory -LegacyBackupPath $legacyBackupPath -LegacyCreatedMarkerPath $legacyCreatedMarkerPath -Content $wslSettings
+
     Write-Host ""
-    Write-Host "Applied a per-user WSL2 cap: 1536 MB RAM, up to 2 CPU cores, 2 GB swap, gradual memory reclaim." -ForegroundColor Green
-    Write-Host "No running process was stopped. The settings take effect the next time WSL2 starts; this script deliberately does not stop WSL or restart Docker/Pi Desktop."
+    Write-Host ("WSL profile result: {0}" -f $applyResult) -ForegroundColor Green
+    Write-Host "Per-user WSL2 cap: 2048 MB RAM, up to 2 CPU cores, 2 GB swap, gradual memory reclaim."
+    Write-Host "The Docker container memory ceilings in the companion helper total 1152 MiB (56.25% of this WSL cap), leaving at least 896 MiB of WSL headroom."
+    Write-Host "No running process was stopped. Settings take effect the next time WSL2 starts; this script deliberately does not stop WSL or restart Docker/Pi Desktop."
+    Write-Host ("State file: {0}" -f $wslStatePath)
+    if (Test-Path -LiteralPath $backupDirectory -PathType Container) {
+        Write-Host ("Original configuration backups: {0}" -f $backupDirectory)
+    }
 }
 
 if ($RestoreWslLimits) {
-    if (Test-Path $backupPath -PathType Leaf) {
-        Copy-Item -LiteralPath $backupPath -Destination $wslConfigPath -Force
-        Remove-Item -LiteralPath $backupPath -Force
-        if (Test-Path $createdMarkerPath -PathType Leaf) {
-            Remove-Item -LiteralPath $createdMarkerPath -Force
-        }
-        Write-Host "Restored the original .wslconfig from backup." -ForegroundColor Green
-    } elseif (Test-Path $createdMarkerPath -PathType Leaf) {
-        if (Test-Path $wslConfigPath -PathType Leaf) {
-            Remove-Item -LiteralPath $wslConfigPath -Force
-        }
-        Remove-Item -LiteralPath $createdMarkerPath -Force
-        Write-Host "Removed the .wslconfig created by the Foresight helper." -ForegroundColor Green
-    } else {
-        Write-Warning "No Foresight backup or creation marker was found; nothing was changed."
-    }
+    $restoreResult = Restore-ForesightWslConfig -ConfigPath $wslConfigPath -StatePath $wslStatePath
+    Write-Host ("WSL profile result: {0}" -f $restoreResult) -ForegroundColor Green
+    Write-Host "Original user configuration was restored byte-for-byte. The verified backup is retained."
 }
 
 Write-Host ""
