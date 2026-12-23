@@ -185,12 +185,14 @@ export default function MapIntelligenceWorkbench({
   const dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
   const freshnessText = snapshot.freshness === 'fresh'
     ? copy.fresh
-    : snapshot.freshness === 'stale'
-      ? copy.stale
-      : copy.unavailable;
+    : snapshot.freshness === 'cached'
+      ? copy.cached
+      : snapshot.freshness === 'stale'
+        ? copy.stale
+        : copy.unavailable;
   const freshnessTone = snapshot.freshness === 'fresh'
     ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100'
-    : snapshot.freshness === 'stale'
+    : snapshot.freshness === 'cached' || snapshot.freshness === 'stale'
       ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
       : 'border-slate-300/20 bg-slate-300/[0.06] text-slate-300';
 
