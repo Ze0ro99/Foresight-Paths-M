@@ -106,7 +106,20 @@ try {
         Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $orphanBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
     } catch { $orphanRejected = $true }
     if (!$orphanRejected) { throw "A missing state file with a remaining ownership marker must fail closed." }
-    Write-Host "WSL legacy fixture passed: ambiguous backup and orphaned ownership markers are rejected."
+
+    $orphanBackupConfig = Join-Path $fixtureRoot "orphan-backup.wslconfig"
+    $orphanBackupState = Join-Path $fixtureRoot "orphan-backup.state.json"
+    $orphanBackupDirectory = Join-Path $fixtureRoot "orphan-backup-directory"
+    [System.IO.Directory]::CreateDirectory($orphanBackupDirectory) | Out-Null
+    [System.IO.File]::WriteAllText($orphanBackupConfig, "user configuration" + $nl)
+    [System.IO.File]::WriteAllText((Join-Path $orphanBackupDirectory ".wslconfig.original-orphan.bak"), "orphaned user backup")
+    $orphanBackupRejected = $false
+    try {
+        Set-ForesightWslConfig -ConfigPath $orphanBackupConfig -StatePath $orphanBackupState -BackupDirectory $orphanBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-backup-legacy") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-backup-marker") -Content $managedContent | Out-Null
+    } catch { $orphanBackupRejected = $true }
+    if (!$orphanBackupRejected) { throw "A hidden orphaned WSL backup must require manual review." }
+    if ([System.IO.File]::ReadAllText($orphanBackupConfig) -ne ("user configuration" + $nl)) { throw "Orphan backup rejection overwrote the current WSL config." }
+    Write-Host "WSL legacy fixture passed: ambiguous backup, orphaned marker and hidden orphaned backup are rejected."
 } finally {
     Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
