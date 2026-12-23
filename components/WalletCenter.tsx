@@ -7,6 +7,7 @@ import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import AdaptiveFeeQuotePanel from '@/components/payments/AdaptiveFeeQuotePanel';
+import ServiceFiveUsePromotionPanel from '@/components/ServiceFiveUsePromotionPanel';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 
 type PublicIncomingPayment = {
@@ -327,7 +328,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
           <div className="flex items-start gap-3">
             <span className="rounded-xl border border-violet-200/25 bg-violet-300/10 p-3 text-violet-100"><Wallet className="h-6 w-6" aria-hidden="true" /></span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/75">PI MAINNET · U2A TREASURY</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/75">PI MAINNET · APP RECEIVING ADDRESS</p>
               <h2 className="mt-1 text-lg font-bold text-white">{copy.appWalletTitle}</h2>
               <p className="mt-1 max-w-3xl text-xs leading-6 text-slate-300">{copy.appWalletSubtitle}</p>
             </div>
@@ -600,6 +601,8 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       </section>
 
       <AdaptiveFeeQuotePanel locale={locale} />
+
+      <ServiceFiveUsePromotionPanel locale={locale} />
 
       <PiMonthlySubscriptionPanel locale={locale} />
     </main>
