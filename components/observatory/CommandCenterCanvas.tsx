@@ -716,7 +716,7 @@ export default function CommandCenterCanvas({
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'اتساع هبوط الأصول الرقمية' : 'Digital-asset downside breadth'}</p>
                 <p className="mt-1 font-mono text-xl font-bold text-white">
-                  {predictiveOutlook.digitalAssets.downsideBreadthPct === null ? '—' : \`\${predictiveOutlook.digitalAssets.downsideBreadthPct}%\`}
+                  {predictiveOutlook.digitalAssets.downsideBreadthPct === null ? '—' : String(predictiveOutlook.digitalAssets.downsideBreadthPct) + '%'}
                 </p>
                 <p className="text-[9px] text-slate-500">{predictiveOutlook.digitalAssets.sampleCount} {locale === 'ar' ? 'أصول في العينة' : 'assets sampled'}</p>
               </div>
