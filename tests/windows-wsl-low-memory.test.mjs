@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const helper = await readFile(new URL('../scripts/windows/foresight-low-memory.ps1', import.meta.url), 'utf8');
+const module = await readFile(new URL('../scripts/windows/ForesightWslConfig.psm1', import.meta.url), 'utf8');
 
 test('Windows low-memory helper is inspection-first and does not restart or stop services', () => {
   assert.match(helper, /docker\.exe stats --no-stream/);
@@ -12,18 +13,26 @@ test('Windows low-memory helper is inspection-first and does not restart or stop
   assert.doesNotMatch(helper, /wsl\.exe\s+--shutdown/i);
   assert.doesNotMatch(helper, /docker\.exe\s+(?:stop|kill|rm|restart)\b/i);
   assert.doesNotMatch(helper, /Stop-Process|Restart-Service|Stop-Service/i);
-  assert.match(helper, /memory=1536MB/);
+  assert.match(helper, /memory=2048MB/);
   assert.match(helper, /processors=\$cpuLimit/);
   assert.match(helper, /swap=2GB/);
   assert.match(helper, /autoMemoryReclaim=gradual/);
-  assert.match(helper, /RestoreWslLimits/);
-  assert.match(helper, /\.wslconfig\.foresight-backup/);
+  assert.match(helper, /Set-ForesightWslConfig/);
+  assert.match(helper, /Restore-ForesightWslConfig/);
 });
 
-test('Windows low-memory helper only writes WSL limits when explicitly requested', () => {
+test('WSL settings are only written when explicitly requested and are hash-guarded', () => {
   assert.match(helper, /\[switch\]\$ApplyWslLimits/);
   assert.match(helper, /if \(\$ApplyWslLimits\) \{/);
   assert.match(helper, /if \(\$RestoreWslLimits\) \{/);
   assert.match(helper, /does not elevate privileges/);
   assert.match(helper, /settings take effect the next time WSL2 starts/);
+  assert.match(helper, /\.wslconfig\.foresight-state\.json/);
+  assert.match(module, /Refusing to overwrite user changes/);
+  assert.match(module, /Refusing to overwrite user changes/);
+  assert.match(module, /OriginalSha256/);
+  assert.match(module, /ManagedSha256/);
+  assert.match(module, /ReadAllBytes/);
+  assert.match(module, /WriteAllBytes/);
+  assert.match(module, /Legacy Foresight WSL backup markers/);
 });
