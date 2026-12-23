@@ -11,6 +11,8 @@ test('legacy-payer import is restricted to the configured exact Pi UID allowlist
   assert.match(route, /allowed\.includes\(uid\)/);
   assert.match(route, /records\.length !== 18/);
   assert.match(route, /readPiPayment\(cleanPaymentId/);
+  assert.match(route, /const piUid = payment\?\.user_uid/);
+  assert.doesNotMatch(route, /record\.piUid/);
   assert.match(route, /parsed\.value\.action === 'claim'/);
   assert.match(route, /request\.headers\.get\('origin'\) !== request\.nextUrl\.origin/);
   assert.match(route, /export async function POST\(request: NextRequest\)/);
@@ -46,9 +48,9 @@ test('legacy import accepts exactly 18 unique verified records and awards one 30
   assert.match(migration, /grant execute on function public\.import_pi_legacy_paid_accounts\(text, jsonb\) to service_role/i);
 });
 
-test('legacy payer import form requires UID, wallet address and original Pi payment ID, not wallet address alone', async () => {
+test('legacy payer import form requires wallet address and original Pi payment ID while deriving UID from the official receipt', async () => {
   const page = await read('../app/portals/legacy-paid-claims/page.tsx');
-  assert.match(page, /Pi UID/);
+  assert.doesNotMatch(page, /row\.piUid/);
   assert.match(page, /G\.\.\. wallet address/);
   assert.match(page, /Original Pi payment ID/);
   assert.match(page, /18/);
