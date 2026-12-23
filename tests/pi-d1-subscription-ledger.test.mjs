@@ -204,8 +204,8 @@ test('D1 subscription selector accepts a ready schema only after legacy import i
 test('Mainnet and Preview config keep the subscription D1 and legacy import gates disabled', () => {
   const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
-  assert.equal((wrangler.match(/"PI_D1_PAYMENT_LEDGER_ENABLED"\\s*:\\s*"false"/g) ?? []).length, 2);
-  assert.equal((wrangler.match(/"PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED"\\s*:\\s*"false"/g) ?? []).length, 2);
+  assert.equal((wrangler.match(/"PI_D1_PAYMENT_LEDGER_ENABLED"\s*:\s*"false"/g) ?? []).length, 2);
+  assert.equal((wrangler.match(/"PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED"\s*:\s*"false"/g) ?? []).length, 2);
   assert.match(example, /^PI_D1_PAYMENT_LEDGER_ENABLED=false$/m);
   assert.match(example, /^PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED=false$/m);
 });
