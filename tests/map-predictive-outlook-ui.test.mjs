@@ -18,7 +18,7 @@ test('the predictive panel distinguishes scenario weights from calibrated probab
   assert.match(panel, /scenarioWeightPct\.toFixed\(1\)/);
   assert.match(panel, /copy\.noCollapse/);
   assert.match(panel, /NOT CALIBRATED/);
-  assert.match(panel, /not calibrated/);
+  assert.match(panel, /copy\.economicProbability/);
   assert.match(types, /calibratedEconomicCollapseProbability: null/);
 });
 
