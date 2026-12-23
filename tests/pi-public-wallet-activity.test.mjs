@@ -100,6 +100,13 @@ test('accepts a next-page cursor only from the exact account payments endpoint',
   assert.equal(extractPiPublicWalletNextCursor('https://api.mainnet.minepi.com/accounts/' + WALLET + '/payments?cursor=bad', WALLET), null);
 });
 
+test('the API route returns the configured public app receiving address without exposing wallet secrets', async () => {
+  const source = await readFile(new URL('../app/api/pi/public-wallet-activity/route.ts', import.meta.url), 'utf8');
+  assert.match(source, /receivingWalletAddress:\s*walletAddress/);
+  assert.match(source, /PI_APP_WALLET_ADDRESS/);
+  assert.doesNotMatch(source, /PI_APP_WALLET_SECRET|SEED_PHRASE|PRIVATE_KEY|SECRET_KEY/);
+});
+
 test('the API route is public-read-only and does not depend on Supabase or payment secrets', async () => {
   const source = await readFile(new URL('../app/api/pi/public-wallet-activity/route.ts', import.meta.url), 'utf8');
   assert.match(source, /https|buildPiPublicWalletPaymentsUrl/);
