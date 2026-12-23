@@ -10,7 +10,7 @@ test('market indicator UI marks stale snapshots and does not fabricate movement 
   assert.match(source, /const positive = displayChange > 0/);
   assert.match(source, /const negative = displayChange < 0/);
   assert.match(source, /displayChange === 0 \? '0\.00'/);
-  assert.match(source, /const barWidth = Math\.min\(100, Math\.abs\(item\.changePercent\) \* 3\)/);
+  assert.match(source, /const barWidth = Math\.min\(100, Math\.abs\(displayChange\) \* 3\)/);
   assert.match(source, /No change/);
   assert.match(source, /دون تغير/);
   assert.match(source, /لا تتوفر قراءات حركة سوق صالحة/);
