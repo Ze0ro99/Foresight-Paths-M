@@ -290,14 +290,17 @@ begin
     return pg_catalog.jsonb_build_object('ok', false, 'status', 'invalid_or_duplicate_ids');
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended('community-compensation:community-compensation-2026-12-23:' || p_referrer_pi_uid, 0)
-  );
+  -- Lock referred identities in a stable sorted order before the referrer.
+  -- Confirmation uses the same referred -> referrer order when it awards.
+  -- This prevents nominee races without creating a lock-order deadlock.
   foreach v_lock_uid in array v_ids loop
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended('community-compensation-referred:' || v_lock_uid, 0)
     );
   end loop;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('community-compensation:community-compensation-2026-12-23:' || p_referrer_pi_uid, 0)
+  );
 
   select * into v_campaign
     from public.pi_community_compensation_campaigns
