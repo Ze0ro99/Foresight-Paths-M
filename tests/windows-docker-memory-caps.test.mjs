@@ -11,7 +11,7 @@ test('Live Docker memory helper targets only the existing Hermes and SoloHost ga
   assert.match(helper, /Memory = "256MiB"/);
   assert.match(helper, /Memory = "768MiB"/);
   assert.match(helper, /Memory = "128MiB"/);
-  assert.match(helper, /docker update/);
+  assert.match(helper, /Invoke-ForesightDocker -Arguments @\("update"/);
   assert.match(helper, /Immutable RepoDigest mismatch/);
   assert.match(helper, /ConfigImage = \[string\]\$item\.Config\.Image/);
   assert.match(helper, /ImageId = \[string\]\$item\.Image/);
