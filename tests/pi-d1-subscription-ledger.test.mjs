@@ -165,7 +165,6 @@ test('D1 subscription selector stays disabled by default and requires verified l
     contextResolver: async () => ({ env: {
       PI_D1_PAYMENT_LEDGER_ENABLED: 'true',
       PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED: 'false',
-      DB: new SqliteD1Harness(),
     } }),
   });
   assert.equal(unverifiedLegacy.enabled, true);
