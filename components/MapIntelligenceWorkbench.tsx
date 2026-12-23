@@ -6,9 +6,8 @@ import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
-import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
+import type { AppLocale, ForecastBranch, GlobalSensedSignal, MapPredictiveOutlook, SelectedMapItem } from '@/lib/types';
 import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
-import type { MapPredictiveOutlook } from '@/lib/types';
 import MapPredictiveOutlookPanel from './MapPredictiveOutlookPanel';
 
 type DeskTab = 'observations' | 'forecasts' | 'risk';
