@@ -1,6 +1,10 @@
 ## [2.1.0] — Integration candidate (unreleased; Mainnet activation gated)
 
 ### Integrated release train
+### Dependency security
+- Replace the vulnerable `postcss-selector-parser@6.1.5` override with patched `6.1.6` on the 6.x compatibility line and synchronize its npm lockfile integrity.
+- Add a regression assertion that package override and lockfile remain on the patched release.
+
 - Consolidate the verified application lineage from the v2.0.42 stable baseline through the v2.0.48 release and the subsequent Mainnet recovery fixes on the current `main` head.
 - Retain Pi integer-stroop arithmetic, account settings, PioneerVault/Canvas, Pi referral milestones, server-verified U2A payment callbacks, private receipt journaling, portal/catalogue work, Neural 4D, Obsidian AI Brain fallback, Mainnet project-boundary checks, and Observatory polling safeguards.
 - Retain the bounded D1 verified-chain evidence fallback as public chain evidence only; it is not a payment, subscription, entitlement, or financial ledger.
