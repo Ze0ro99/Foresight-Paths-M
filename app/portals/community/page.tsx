@@ -48,8 +48,8 @@ export default function CommunityPage() {
       title={copy.title}
       description={copy.description}
     >
-      <CommunityPortal locale={locale} />
       <CommunityCompensationCampaign locale={locale} />
+      <CommunityPortal locale={locale} />
     </PortalFrame>
   );
 }
