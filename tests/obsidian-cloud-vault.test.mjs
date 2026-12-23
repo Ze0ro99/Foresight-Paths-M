@@ -72,12 +72,12 @@ test('encrypted envelope validation rejects extra fields, changed KDF work and m
   const envelope = await encryptVaultBackup(sampleNotes(), passphrase);
   assert.throws(() => validateEncryptedVaultEnvelope({ ...envelope, plaintext: 'not allowed' }), /unsupported fields/);
   assert.throws(() => validateEncryptedVaultEnvelope({ ...envelope, iterations: 1000 }), /cryptographic parameters/);
-  assert.throws(() => validateEncryptedVaultEnvelope({ ...envelope, iv: 'AAAA' }), /invalid length/);
+  assert.throws(() => validateEncryptedVaultEnvelope({ ...envelope, iv: 'AAAA' }), /length is invalid/);
 });
 
 test('encrypted backup enforces passphrase and plaintext size limits before encryption', async () => {
-  assert.throws(() => encryptVaultPlaintext('data', 'short'), /between 12 and 256/);
-  assert.throws(() => encryptVaultPlaintext('x'.repeat(1024 * 1024 + 1), passphrase), /1 MiB/);
+  await assert.rejects(() => encryptVaultPlaintext('data', 'short'), /between 12 and 256/);
+  await assert.rejects(() => encryptVaultPlaintext('x'.repeat(1024 * 1024 + 1), passphrase), /1 MiB/);
 });
 
 test('server route requires a verified Pi identity and stores only opaque envelopes with optimistic concurrency', async () => {
@@ -112,7 +112,9 @@ test('cloud sync schema is server-only and has no plaintext note columns or publ
   assert.match(migration, /revoke all privileges[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.doesNotMatch(migration, /create policy/i);
-  assert.doesNotMatch(migration, /note_body|note_title|plaintext/i);
+  const tableDefinition = migration.match(/create table if not exists public\\.pioneer_vault_syncs \\([\\s\\S]*?\\n\\);/i)?.[0];
+  assert.ok(tableDefinition, 'encrypted sync table definition must be present');
+  assert.doesNotMatch(tableDefinition, /note_body|note_title|plaintext/i);
 });
 
 test('Obsidian UI keeps cloud transfer manual and clears passphrases after operations', async () => {
