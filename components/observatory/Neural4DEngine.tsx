@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Layers, Sparkles } from 'lucide-react';
 import type { ObservatoryTelemetry } from '@/lib/obsidian/canvas-mapper';
+import type { MapPredictiveOutlook } from '@/lib/types';
 import { createSingleFlightTask, derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
 import { saveNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
@@ -30,6 +31,7 @@ type HermesStatus = {
 
 type Props = {
   telemetry: ObservatoryTelemetry;
+  predictiveOutlook?: MapPredictiveOutlook | null;
   onGenerateSolution?: (draft: ReturnType<typeof createNeural4DDraft>) => void;
 };
 
@@ -41,6 +43,7 @@ attribute float aStage;
 uniform float uTime;
 uniform float uPulse;
 uniform float uRisk;
+uniform float uMapActivity;
 uniform float uRotation;
 uniform float uTilt;
 uniform float uPhaseFilter;
@@ -58,8 +61,9 @@ void main() {
   gl_Position = vec4(x * perspective, y * perspective, depth, 1.0);
   float pulse = 0.5 + 0.5 * sin(uTime * (0.6 + uPulse) + aPhase * 6.28318);
   gl_PointSize = (2.0 + pulse * (3.0 + uRisk * 4.0)) * perspective;
-  vColor = aColor;
-  vAlpha = 0.25 + pulse * 0.65;
+  float mapActivity = clamp(uMapActivity, 0.0, 1.0);
+  vColor = mix(aColor, vec3(0.12, 0.78, 1.0), mapActivity * 0.28);
+  vAlpha = 0.25 + pulse * (0.65 + mapActivity * 0.22);
   vVisible = (uPhaseFilter < 0.0 || abs(aStage - uPhaseFilter) < 0.5) ? 1.0 : 0.0;
 }
 `;
@@ -109,7 +113,7 @@ function downloadFile(filename: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props) {
+export default function Neural4DEngine({ telemetry, predictiveOutlook = null, onGenerateSolution }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState('ALL');
@@ -129,8 +133,8 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       hermesLastSeenAt: hermesStatus.lastSeenAt,
     },
   }), [telemetry, hermesStatus]);
-  const model = useMemo(() => deriveNeural4DModel(engineTelemetry, piHeartbeat), [engineTelemetry, piHeartbeat]);
-  const draft = useMemo(() => createNeural4DDraft(engineTelemetry, piHeartbeat), [engineTelemetry, piHeartbeat]);
+  const model = useMemo(() => deriveNeural4DModel(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
+  const draft = useMemo(() => createNeural4DDraft(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
 
 
   useEffect(() => {
@@ -440,6 +444,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
       gl.uniform1f(gl.getUniformLocation(program, 'uTime'), now);
       gl.uniform1f(gl.getUniformLocation(program, 'uPulse'), model.pulseHz);
       gl.uniform1f(gl.getUniformLocation(program, 'uRisk'), model.risk);
+      gl.uniform1f(gl.getUniformLocation(program, 'uMapActivity'), model.mapOutlook.activityIntensity);
       gl.uniform1f(gl.getUniformLocation(program, 'uRotation'), rotationRef.current.yaw);
       gl.uniform1f(gl.getUniformLocation(program, 'uTilt'), rotationRef.current.pitch);
       gl.uniform1f(gl.getUniformLocation(program, 'uPhaseFilter'), phase === 'ALL' ? -1 : NEURAL4D_PHASES.indexOf(phase));
@@ -499,7 +504,7 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
     };
   }, [model, phase]);
 
-  const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat), null, 2), 'application/json');
+  const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat, predictiveOutlook), null, 2), 'application/json');
   const generateSolution = () => {
     if (onGenerateSolution) {
       onGenerateSolution(draft);
@@ -518,6 +523,9 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
     '- Source status: ' + model.dataStatus,
     '- Source timestamp: ' + (model.dataTimestamp || 'unavailable'),
     '- Rnext: ' + (model.risk * 100).toFixed(1) + '% (heuristic)',
+    '- Map outlook: ' + model.mapOutlook.status + ' · 24h records: ' + (model.mapOutlook.evidenceCount24h ?? 'unavailable'),
+    '- Map momentum / cross-domain: ' + model.mapOutlook.momentum + ' / ' + model.mapOutlook.crossDomainSignal,
+    '- Map scenario branches: ' + model.mapOutlook.forecastCount + ' (uncalibrated weights only)',
     '- Φπ: ' + engineTelemetry.metrics.phiPi.toFixed(3),
     '- Documented / disputed / symbolic: ' + engineTelemetry.metrics.evidenceDocumented + ' / ' + engineTelemetry.metrics.evidenceDisputed + ' / ' + engineTelemetry.metrics.evidenceSymbolic,
     '- Pi SDK connected: ' + engineTelemetry.piNetwork.sdkConnected,
@@ -549,14 +557,15 @@ export default function Neural4DEngine({ telemetry, onGenerateSolution }: Props)
         <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive WebGL 4D causal flow with depth and temporal pulses; visual threads are render cues" />
         {renderMode === 'unavailable' && <p className="absolute inset-0 grid place-items-center p-5 text-center text-xs text-slate-400">This device cannot initialize WebGL or Canvas 2D rendering. Telemetry and exports remain available.</p>}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs md:grid-cols-5">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-xs md:grid-cols-6">
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Verified-source records</p><p className="font-bold text-white">{model.sourceCount}</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Rnext heuristic</p><p className="font-bold text-rose-200">{(model.risk * 100).toFixed(1)}%</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">{model.pulseMode === 'pi-mainnet-measured' ? 'Pi ledger pulse (measured)' : 'Φπ pulse proxy (not ledger Hz)'}</p><p className="font-bold text-cyan-200">{model.pulseHz.toFixed(2)} Hz</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Pi Mainnet index heartbeat</p><p className="font-bold text-amber-200">{model.piHeartbeatStatus === 'live' ? 'Live' : model.piHeartbeatStatus === 'stale' ? 'Stale' : 'Unavailable'}</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Hermes SoloHost</p><p className="font-bold text-emerald-200">{hermesStatus.status === 'live' ? 'Paired · Live' : hermesStatus.status === 'stale' ? 'Paired · Stale' : hermesStatus.status === 'unpaired' ? 'Not paired' : hermesStatus.status === 'signed_out' ? 'Pi sign-in required' : 'Not verified'}</p><p className="mt-1 text-[10px] text-slate-500">{model.densityMultiplier.toFixed(1)}× density · device paired</p></div>
+        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Map evidence activity</p><p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'} · 24h</p><p className="mt-1 text-[10px] text-slate-500">{model.mapOutlook.status} · {model.mapOutlook.momentum}</p></div>
       </div>
-      <p className="mt-2 text-[10px] leading-5 text-slate-500">T uses elapsed browser time and, after two fresh indexed samples, the average Pi ledger-close interval from the same-origin read-only index. Latest ledger: {model.piLedgerSequence ?? '—'} · index sync: {model.piIndexerSyncedAt || '—'}. A Φπ proxy is clearly labelled until a measured ledger pulse is available. Hermes status requires the signed-in Pioneer session and a recent signed device heartbeat; the device&apos;s model provider may be local or remote and is not inferred from pairing. Visual strands do not represent individual transactions.</p>
+      <p className="mt-2 text-[10px] leading-5 text-slate-500">T uses elapsed browser time and, after two fresh indexed samples, the average Pi ledger-close interval from the same-origin read-only index. Latest ledger: {model.piLedgerSequence ?? '—'} · index sync: {model.piIndexerSyncedAt || '—'}. A Φπ proxy is clearly labelled until a measured ledger pulse is available. The cyan map glow reflects source-observation volume only; Pi heartbeat frequency remains a separate input. Hermes status requires the signed-in Pioneer session and a recent signed device heartbeat; the device&apos;s model provider may be local or remote and is not inferred from pairing. Visual strands do not represent individual transactions.</p>
       {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-amber-200" /><p className="flex-1 text-xs text-amber-100">Risk threshold or local Hermes pairing suggests draft-only agent and hash-only Soroban work.</p><button type="button" onClick={generateSolution} className="rounded bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950">Draft Agent & Contract</button></div>}
     </section>
   );
