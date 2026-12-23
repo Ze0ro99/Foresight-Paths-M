@@ -64,6 +64,8 @@ Other agent, contract, chat-translation, marketplace, Hermes and PFO services mu
 |---|---|---|
 | `PI_SUBSCRIPTIONS_MAINTENANCE` | true | Pause new Premium sales/renewals |
 | `PI_D1_SERVICE_LEDGER_ENABLED` | false | Select the isolated D1 Link Sentinel service ledger |
+| `PI_D1_PAYMENT_LEDGER_ENABLED` | false | Select the D1 Premium subscription ledger; requires a verified legacy entitlement import first |
+| `PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED` | false | Prove that all currently active legacy Premium entitlements were imported and read back before D1 can replace Supabase status reads |
 | `PI_SERVICE_FIVE_USE_PROMOTION_ENABLED` | false | Enable the seven-day five-use campaign |
 | `PI_LINK_INSPECTION_PAYMENTS_ENABLED` | false | Allow new Link Sentinel U2A checkout |
 | `PI_MAINNET_PAYMENTS_ENABLED` | false | Pi Platform Mainnet payment gate |
@@ -71,10 +73,13 @@ Other agent, contract, chat-translation, marketplace, Hermes and PFO services mu
 
 Do not set service payment flags true until exact-head CI, isolated D1 Preview migration, receipt/journal/credit tests, Pi Browser acceptance and wallet/API secret readiness are verified. The D1 service ledger must fail closed when enabled but its binding or schema is unavailable.
 
+The Premium subscription D1 selector has an additional independent continuity gate. Keep `PI_D1_PAYMENT_LEDGER_ENABLED=false` and `PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED=false` until a separately reviewed import/reconciliation has copied every currently active, unexpired Supabase Premium entitlement into D1 and verified the per-Pi-UID readback and expiry values. The D1 schema being ready is not proof that historic entitlements exist there. When the subscription D1 flag is set but the legacy-verification flag is absent/false, the subscription routes fail closed as unavailable; they must not silently switch users to an empty D1 entitlement table. This gate does not affect the separate Link Sentinel service ledger.
+
 ## 7. Production rollout boundary
 
 - The D1 service migration is additive and does not delete or migrate existing Supabase records.
 - The Production Mainnet D1 schema is not changed by this source branch.
+- No legacy Premium entitlement import or reconciliation has been completed by this branch; the subscription D1 activation gate remains false in both root and Preview configuration.
 - Do not copy the 17 Horizon evidence rows into subscription payments, entitlements or wallet records.
 - Supabase Mainnet is separately affected by PostgreSQL disk exhaustion/WAL error `53100` and connection rejection `57P03`. The D1 service line can be prepared independently, but it does not restore private Supabase identity or historical paid subscriptions.
 - The branch is not a declaration that Mainnet checkout is live. New checkout must remain closed until the final acceptance gate passes.
