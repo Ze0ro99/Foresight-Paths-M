@@ -226,3 +226,34 @@ test('subscription status endpoint reports the union of paid and earned entitlem
   assert.match(source, /getStoredPremiumEntitlement/);
   assert.match(source, /source,/);
 });
+
+test('legacy-payer and Community compensation entitlements are recognized as valid server-side sources', async () => {
+  await withPrivateSupabaseCredentials(async () => {
+    for (const [source, expectedSource] of [
+      ['legacy_paid_compensation', 'legacy_paid_compensation'],
+      ['community_compensation', 'community_compensation'],
+      ['mixed', 'combined_entitlements'],
+    ]) {
+      const result = await getStoredPremiumEntitlement('pi-user-123', async (url) => {
+        const parsed = new URL(url);
+        if (parsed.pathname.endsWith('/pi_subscription_entitlements')) {
+          return {
+            ok: true,
+            json: async () => [{
+              plan_key: PI_MONTHLY_PLAN_KEY,
+              status: 'active',
+              started_at: '2026-12-01T00:00:00.000Z',
+              expires_at: '2027-02-01T00:00:00.000Z',
+              last_payment_id: null,
+              entitlement_source: source,
+            }],
+          };
+        }
+        return { ok: true, json: async () => [] };
+      }, now);
+      assert.equal(result.status, 'active');
+      assert.equal(result.active, true);
+      assert.equal(result.entitlement.source, expectedSource);
+    }
+  });
+});
