@@ -34,7 +34,7 @@ revoke all privileges on table public.pioneer_vault_syncs from public, anon, aut
 grant select, insert, update, delete on table public.pioneer_vault_syncs to service_role;
 
 comment on table public.pioneer_vault_syncs is
-  'Optional client-side encrypted PioneerVault backup. Stores only an AES-256-GCM envelope, never note plaintext or the user's passphrase. Access is server-only after Pi UID verification; no anon/authenticated policy is intentionally defined.';
+  'Optional client-side encrypted PioneerVault backup. Stores only an AES-256-GCM envelope, never note plaintext or the user''s passphrase. Access is server-only after Pi UID verification; no anon/authenticated policy is intentionally defined.';
 comment on column public.pioneer_vault_syncs.owner_pi_uid is
   'Verified Pi Platform UID from the current encrypted Pi application session; not a Supabase Auth UID.';
 comment on column public.pioneer_vault_syncs.envelope is
