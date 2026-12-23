@@ -4,7 +4,6 @@ import { useSyncExternalStore } from 'react';
 import PortalFrame from '@/components/PortalFrame';
 import CommunityPortal from '@/components/CommunityPortal';
 import CommunityCompensationCampaign from '@/components/CommunityCompensationCampaign';
-import LegacyPaidClaimNotice from '@/components/LegacyPaidClaimNotice';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -49,7 +48,6 @@ export default function CommunityPage() {
       title={copy.title}
       description={copy.description}
     >
-      <LegacyPaidClaimNotice />
       <CommunityPortal locale={locale} />
       <CommunityCompensationCampaign locale={locale} />
     </PortalFrame>
