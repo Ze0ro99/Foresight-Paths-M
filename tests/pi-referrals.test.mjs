@@ -57,5 +57,5 @@ test('referral reward source is recognized as a Premium entitlement source', asy
   const entitlement = await read('../lib/pi-monthly-entitlement.mjs');
   assert.match(entitlement, /entitlement_source/);
   assert.match(entitlement, /referral_reward/);
-  assert.match(entitlement, /combined_paid_and_referral/);
+  assert.match(entitlement, /combined_entitlements/);
 });

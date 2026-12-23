@@ -21,10 +21,10 @@ test('Mainnet Production promotion requires verified U2A checkout readiness', ()
   ]) assert.ok(workflow.includes(requirement), 'missing release gate: ' + requirement);
 });
 
-test('package.json and package-lock.json share the same stable release version', () => {
+test('package.json and package-lock.json share the same semantic release version', () => {
   const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('package-lock.json', root), 'utf8'));
-  assert.match(pkg.version, /^2\.0\.\d+$/);
+  assert.match(pkg.version, /^2\.\d+\.\d+$/);
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
 });

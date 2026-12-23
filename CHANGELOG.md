@@ -1,3 +1,26 @@
+## [2.1.0] — 2026-12-23
+
+> Integration candidate only — not yet released; Mainnet payment and feature activation gates remain closed pending acceptance.
+
+### Integrated release train
+### Dependency security
+- Replace the vulnerable `postcss-selector-parser@6.1.5` override with patched `6.1.6` on the 6.x compatibility line and synchronize its npm lockfile integrity.
+- Add a regression assertion that package override and lockfile remain on the patched release.
+
+- Consolidate the verified application lineage from the v2.0.42 stable baseline through the v2.0.48 release and the subsequent Mainnet recovery fixes on the current `main` head.
+- Retain Pi integer-stroop arithmetic, account settings, PioneerVault/Canvas, Pi referral milestones, server-verified U2A payment callbacks, private receipt journaling, portal/catalogue work, Neural 4D, Obsidian AI Brain fallback, Mainnet project-boundary checks, and Observatory polling safeguards.
+- Retain the bounded D1 verified-chain evidence fallback as public chain evidence only; it is not a payment, subscription, entitlement, or financial ledger.
+
+### Release gates — not yet accepted
+- Mainnet U2A checkout and entitlement fulfillment remain disabled until Supabase Mainnet SQL connectivity is restored, a complete verified export is secured, and existing payments, intents, entitlements, and journal records reconcile.
+- Referral totals and awarded milestones must be read back from Supabase after recovery; no referral reward or entitlement is inferred from Horizon chain evidence.
+- Community/Voice, model-backed Obsidian AI, marketplace settlement, A2U, x402 settlement, agent execution, and contract execution remain individually gated pending their documented identity, RLS, provider, quota, device, and financial acceptance tests.
+- No Supabase migration, cleanup, payment, wallet, entitlement, secret, or production deployment is performed by this candidate preparation.
+
+### Validation status
+- Exact-head CI, isolated Preview, live Supabase backup/recovery, Pi Browser Mainnet U2A, active-entitlement read-back, referral dashboard read-back, and final RLS/advisor verification are required before publishing the stable v2.1.0 release.
+- This entry is a release-candidate plan, not a claim that every feature is enabled or production-accepted.
+
 ## [2.0.48] — 2026-12-19
 
 ### Observatory reliability
