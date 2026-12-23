@@ -30,11 +30,10 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
   const rtl = isRtlLocale(locale);
   const latest = signals
     .map((signal) => {
-      const occurredAt = Date.parse(signal.occurredAtIso);
-      const publishedAt = Date.parse(signal.publishedAtIso);
-      const timestamp = Number.isFinite(occurredAt)
-        ? signal.occurredAtIso
-        : Number.isFinite(publishedAt)
+      const occurredAtIso = signal.occurredAtIso;
+      const timestamp = typeof occurredAtIso === 'string' && Number.isFinite(Date.parse(occurredAtIso))
+        ? occurredAtIso
+        : Number.isFinite(Date.parse(signal.publishedAtIso))
           ? signal.publishedAtIso
           : null;
       return { signal, timestamp };
