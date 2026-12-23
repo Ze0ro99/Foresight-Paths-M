@@ -26,7 +26,7 @@ test('WSL settings are only written when explicitly requested and are hash-guard
   assert.match(helper, /if \(\$ApplyWslLimits\) \{/);
   assert.match(helper, /if \(\$RestoreWslLimits\) \{/);
   assert.match(helper, /does not elevate privileges/);
-  assert.match(helper, /settings take effect the next time WSL2 starts/);
+  assert.match(helper, /settings take effect the next time WSL2 starts/i);
   assert.match(helper, /\.wslconfig\.foresight-state\.json/);
   assert.match(wslModule, /Refusing to overwrite user changes/);
   assert.match(wslModule, /foresight-managed/);
