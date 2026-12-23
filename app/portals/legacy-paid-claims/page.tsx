@@ -5,8 +5,8 @@ import { usePiSession } from '@/components/auth/PiSessionProvider';
 import type { AppLocale } from '@/lib/types';
 import PortalFrame from '@/components/PortalFrame';
 
-type LegacyRow = { piUid: string; walletAddress: string; paymentId: string };
-const emptyRows = (): LegacyRow[] => Array.from({ length: 18 }, () => ({ piUid: '', walletAddress: '', paymentId: '' }));
+type LegacyRow = { walletAddress: string; paymentId: string };
+const emptyRows = (): LegacyRow[] => Array.from({ length: 18 }, () => ({ walletAddress: '', paymentId: '' }));
 
 export default function LegacyPaidClaimsPage() {
   const { status, user, signIn } = usePiSession();
@@ -43,8 +43,8 @@ export default function LegacyPaidClaimsPage() {
     setError('');
     setMessage('');
     try {
-      if (rows.some((row) => !row.piUid.trim() || !row.walletAddress.trim() || !row.paymentId.trim())) {
-        throw new Error('يجب إكمال الحقول الثلاثة في الصفوف الثمانية عشر.');
+      if (rows.some((row) => !row.walletAddress.trim() || !row.paymentId.trim())) {
+        throw new Error('يجب إكمال عنوان المحفظة ومعرّف الدفع الأصلي في الصفوف الثمانية عشر.');
       }
       const response = await fetch('/api/pi/legacy-paid-claims', {
         method: 'POST',
@@ -89,13 +89,12 @@ export default function LegacyPaidClaimsPage() {
             <div className="rounded-xl bg-white/[0.04] p-3"><div className="text-xs text-slate-400">بانتظار تسجيل الدخول</div><div className="mt-1 text-2xl font-bold">{counts.unclaimedCount}</div></div>
           </div>
           <div className="mt-5 rounded-xl border border-amber-200/20 bg-amber-200/[0.05] p-4 text-xs leading-6 text-amber-100">
-            عنوان المحفظة وحده غير كافٍ. أدخل لكل شخص مُعرّف Pi، وعنوان المحفظة الذي ظهر كمرسل، ومعرّف عملية الدفع الأصلية. سيتحقق الخادم من إيصال Pi الرسمي قبل قبول الصف. لا تُدخل مفاتيح أو كلمات مرور أو عبارات استرداد.
+            عنوان المحفظة وحده غير كافٍ. أدخل عنوان المُرسل ومعرّف عملية الدفع الأصلية لكل شخص. سيستخرج الخادم UID من إيصال PaymentDTO الرسمي، ثم يطابق UID والعنوان والمبلغ والخطة ومحفظة التطبيق وحالة إتمام المعاملة. لا تُدخل مفاتيح أو كلمات مرور أو عبارات استرداد.
           </div>
           <div className="mt-5 space-y-3">
             {rows.map((row, index) => (
-              <div key={index} className="grid gap-2 rounded-xl border border-white/10 p-3 md:grid-cols-[50px_1fr_1fr_1fr]">
+              <div key={index} className="grid gap-2 rounded-xl border border-white/10 p-3 md:grid-cols-[50px_1fr_1fr]">
                 <div className="self-center text-xs font-semibold text-slate-400">#{index + 1}</div>
-                <input value={row.piUid} onChange={(event) => setRows((current) => current.map((item, i) => i === index ? { ...item, piUid: event.target.value } : item))} placeholder="Pi UID" className="min-h-10 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs text-white" maxLength={160} />
                 <input value={row.walletAddress} onChange={(event) => setRows((current) => current.map((item, i) => i === index ? { ...item, walletAddress: event.target.value } : item))} placeholder="G... wallet address" className="min-h-10 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-mono text-xs text-white" maxLength={56} />
                 <input value={row.paymentId} onChange={(event) => setRows((current) => current.map((item, i) => i === index ? { ...item, paymentId: event.target.value } : item))} placeholder="Original Pi payment ID" className="min-h-10 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-mono text-xs text-white" maxLength={160} />
               </div>
