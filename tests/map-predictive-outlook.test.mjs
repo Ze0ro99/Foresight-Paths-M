@@ -49,6 +49,7 @@ test('fresh source evidence produces explicit uncalibrated scenario weights and 
       signal('d', 90, 'NASA_EONET', 'natural_hazard'),
       signal('e', 420),
       signal('f', 480, 'GDACS', 'natural_hazard'),
+      signal('g', 510, 'GDACS', 'natural_hazard'),
     ],
     forecasts,
     sourceStatus: { usgs: 'ok', gdacs: 'cached', nasaEonet: 'ok' },
@@ -61,11 +62,11 @@ test('fresh source evidence produces explicit uncalibrated scenario weights and 
   assert.equal(result.modelVersion, 'map-outlook-rules-v1');
   assert.equal(result.calibrationStatus, 'uncalibrated');
   assert.equal(result.calibratedEconomicCollapseProbability, null);
-  assert.equal(result.evidence.records24h, 6);
+  assert.equal(result.evidence.records24h, 7);
   assert.equal(result.evidence.sourceCount, 3);
   assert.equal(result.evidence.activeSourceCount, 3);
   assert.equal(result.evidence.currentWindowRecords, 4);
-  assert.equal(result.evidence.previousWindowRecords, 2);
+  assert.equal(result.evidence.previousWindowRecords, 3);
   assert.equal(result.evidence.momentum, 'rising');
   assert.equal(result.digitalAssets.state, 'fresh');
   assert.equal(result.digitalAssets.downsideBreadthPct, 75);
