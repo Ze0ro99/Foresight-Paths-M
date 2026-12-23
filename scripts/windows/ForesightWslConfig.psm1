@@ -122,6 +122,12 @@ function Set-ForesightWslConfig {
         $currentHash = Get-ForesightFileSha256 -Path $ConfigPath
     }
 
+    # Initial creation writes the marker only after the state record is durable.
+    # Existing-state paths validate or recreate it before any early return above.
+    if (!(Test-Path -LiteralPath $markerPath -PathType Leaf)) {
+        Write-ForesightAtomicText -Path $markerPath -Content ([string]$state.ManagedSha256)
+    }
+
     # Persist the requested hash before replacing the file. If interrupted, the next
     # invocation accepts only the original hash or this exact managed hash.
     $state.ManagedSha256 = $desiredHash
