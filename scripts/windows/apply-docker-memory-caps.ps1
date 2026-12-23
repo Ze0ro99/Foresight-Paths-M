@@ -2,14 +2,24 @@
 param(
     [switch]$Apply,
     [switch]$Restore,
-    [string]$BackupFile
+    [string]$BackupFile,
+    [scriptblock]$DockerInvoker
 )
 
 $ErrorActionPreference = "Stop"
 if ($Apply -and $Restore) { throw "Choose -Apply or -Restore, not both." }
 
-$dockerCommand = Get-Command docker.exe -ErrorAction Stop | Select-Object -First 1
-$docker = if ([string]::IsNullOrWhiteSpace([string]$dockerCommand.Source)) { $dockerCommand.Name } else { $dockerCommand.Source }
+$docker = $null
+if (-not $DockerInvoker) {
+    $dockerCommand = Get-Command docker.exe -ErrorAction Stop | Select-Object -First 1
+    $docker = if ([string]::IsNullOrWhiteSpace([string]$dockerCommand.Source)) { $dockerCommand.Name } else { $dockerCommand.Source }
+}
+
+function Invoke-ForesightDocker {
+    param([Parameter(Mandatory)][string[]]$Arguments)
+    if ($DockerInvoker) { return & $DockerInvoker $Arguments }
+    return & $docker @Arguments
+}
 $backupRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "ForesightPaths\Backups"
 
 # Only the existing Hermes and SoloHost application containers are targeted.
@@ -66,7 +76,7 @@ function Get-ImageRepoDigests {
         [Parameter(Mandatory)][string]$ImageId,
         [Parameter(Mandatory)][string]$ContainerName
     )
-    $raw = & $docker image inspect $ImageId --format '{{json .RepoDigests}}'
+    $raw = Invoke-ForesightDocker -Arguments @("image","inspect",$ImageId,"--format",'{{json .RepoDigests}}')
     if (-not $?) { throw "Cannot inspect immutable image digest for $ContainerName." }
     if (!$raw) { return @() }
     $parsed = (($raw -join [Environment]::NewLine) | ConvertFrom-Json)
@@ -107,11 +117,12 @@ function Get-Baseline {
         throw "Target container memory ceilings exceed 60% of the WSL memory cap. No changes were applied."
     }
 
-    $inspectRaw = & $docker inspect @($targets.Name) 2>&1
+    $inspectArgs = @("inspect") + @($targets.Name)
+    $inspectRaw = Invoke-ForesightDocker -Arguments $inspectArgs 2>&1
     if (-not $?) { throw "docker inspect failed: $($inspectRaw -join ' ')" }
     $inspected = (($inspectRaw -join [Environment]::NewLine) | ConvertFrom-Json)
 
-    $statsRaw = & $docker stats --no-stream --format '{{json .}}' 2>&1
+    $statsRaw = Invoke-ForesightDocker -Arguments @("stats","--no-stream","--format",'{{json .}}') 2>&1
     if (-not $?) { throw "docker stats failed: $($statsRaw -join ' ')" }
 
     $stats = @{}
@@ -169,7 +180,7 @@ if ($Restore) {
     $saved = Get-Content -LiteralPath $BackupFile -Raw | ConvertFrom-Json
     # Verify every identity and digest before changing any container.
     foreach ($item in $saved.Containers) {
-        $raw = & $docker inspect $item.Name 2>&1
+        $raw = Invoke-ForesightDocker -Arguments @("inspect",$item.Name) 2>&1
         if (-not $?) { throw "Cannot inspect $($item.Name); restore stopped." }
         $obj = (($raw -join [Environment]::NewLine) | ConvertFrom-Json) | Select-Object -First 1
         if (!$obj.State.Running) { throw "$($item.Name) is not running; restore stopped." }
@@ -185,7 +196,7 @@ if ($Restore) {
     }
 
     foreach ($item in $saved.Containers) {
-        & $docker update --memory ([string]$item.CurrentMemory) --memory-swap ([string]$item.CurrentMemorySwap) $item.Name
+        Invoke-ForesightDocker -Arguments @("update","--memory",[string]$item.CurrentMemory,"--memory-swap",[string]$item.CurrentMemorySwap,$item.Name)
         if (-not $?) { throw "Restore failed for $($item.Name); backup retained at $BackupFile" }
         Write-Host "RESTORED: $($item.Name)"
     }
@@ -218,7 +229,7 @@ $BackupFile = Join-Path $backupRoot "DockerResourceBackup-$stamp.json"
 $changed = New-Object System.Collections.ArrayList
 try {
     foreach ($item in $baseline) {
-        & $docker update --memory $item.ProposedMemory --memory-swap $item.ProposedMemorySwap $item.Name
+        Invoke-ForesightDocker -Arguments @("update","--memory",$item.ProposedMemory,"--memory-swap",$item.ProposedMemorySwap,$item.Name)
         if (-not $?) { throw "Docker update failed for $($item.Name)." }
         [void]$changed.Add($item)
         Write-Host "APPLIED: $($item.Name)" -ForegroundColor Green
@@ -226,12 +237,12 @@ try {
 } catch {
     Write-Warning "An update failed. Rolling back containers already changed."
     foreach ($item in $changed) {
-        & $docker update --memory ([string]$item.CurrentMemory) --memory-swap ([string]$item.CurrentMemorySwap) $item.Name | Out-Null
+        Invoke-ForesightDocker -Arguments @("update","--memory",[string]$item.CurrentMemory,"--memory-swap",[string]$item.CurrentMemorySwap,$item.Name) | Out-Null
     }
     throw
 }
 
 Write-Host "Memory ceilings applied in place; containers were not restarted." -ForegroundColor Green
 Write-Host "Backup: $BackupFile"
-& $docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}"
+Invoke-ForesightDocker -Arguments @("stats","--no-stream","--format","table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}")
 Write-Host "Rollback: run this script with -Restore -BackupFile <backup-path>"
