@@ -91,7 +91,17 @@ test('computePiTrajectoryMetrics uses Pi (3.14159...) and produces valid bounded
     assert.ok(fc.projectedCoords.city.length > 0);
     assert.ok(Math.abs(fc.projectedCoords.lat) <= 90);
     assert.ok(Math.abs(fc.projectedCoords.lng) <= 180);
+    assert.match(fc.horizonLabel, /^T\+\d+m$/);
+    assert.ok(fc.etaMinutes > 0 && fc.etaMinutes <= 38);
   }
+
+  const oldTimeline = [{ ...SEED_EVENTS[0], elapsedMinutes: 900_000 }];
+  const oldTimelineForecasts = generateNextForecasts(
+    oldTimeline,
+    computeScenarioProbabilities(oldTimeline),
+    computePiTrajectoryMetrics(oldTimeline, SEMIOTIC_MARKERS, computeScenarioProbabilities(oldTimeline))
+  );
+  assert.ok(oldTimelineForecasts.every((forecast) => forecast.etaMinutes <= 38));
 });
 
 test('astronomical context is derived only from full timestamps and never inferred from time-only labels', () => {
