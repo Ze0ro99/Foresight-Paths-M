@@ -64,3 +64,15 @@ test('Mainnet recovery tooling refuses a foreign target and verifies completed p
   assert.match(recovery, /hashFileSha256/);
   assert.match(recovery, /Read-only diagnostics failed/);
 });
+
+test('v2.1.0 locks the patched postcss selector parser release', async () => {
+  const packageJson = JSON.parse(await read('../package.json'));
+  const lockfile = JSON.parse(await read('../package-lock.json'));
+  const locked = lockfile.packages?.['node_modules/postcss-selector-parser'];
+  assert.equal(packageJson.overrides?.['postcss-selector-parser'], '6.1.6');
+  assert.equal(locked?.version, '6.1.6');
+  assert.equal(
+    locked?.integrity,
+    'sha512-BK87/Qgti3DIcgS2PaCVoteFIkjIFvCJBizZDIVSjdlFNg4Jv+SRqbN2JONb/qQUH4ZFqfXYF+izg15W2HVRvA=='
+  );
+});
