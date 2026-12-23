@@ -14,6 +14,7 @@ class SqliteD1Harness {
       '../d1/migrations/0002_verification_evidence.sql',
       '../d1/migrations/0003_identity_wallet_address_optional.sql',
       '../d1/migrations/0004_verified_pi_subscription_ledger.sql',
+      '../d1/migrations/0005_link_inspection_service_and_five_use_promo.sql',
     ]) {
       this.db.exec(readFileSync(new URL(path, import.meta.url), 'utf8'));
     }
