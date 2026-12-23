@@ -1,0 +1,166 @@
+-- Append-only Pi Mainnet U2A receipts and entitlement-grant history for the isolated D1 ledger.
+-- This migration adds ledger evidence; it never imports Horizon candidates or grants from chain-only rows.
+
+ALTER TABLE pi_payment_intents
+  ADD COLUMN payment_metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(payment_metadata_json));
+ALTER TABLE pi_payment_intents
+  ADD COLUMN approved_at TEXT;
+ALTER TABLE pi_payment_intents
+  ADD COLUMN completed_at TEXT;
+
+CREATE TABLE IF NOT EXISTS pi_payment_intent_events (
+  event_id TEXT PRIMARY KEY,
+  payment_id TEXT NOT NULL REFERENCES pi_payment_intents(payment_id) ON DELETE RESTRICT,
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  event_type TEXT NOT NULL CHECK(event_type IN ('approved','completed','cancelled')),
+  idempotency_key TEXT NOT NULL UNIQUE CHECK(length(trim(idempotency_key)) BETWEEN 8 AND 200),
+  txid TEXT CHECK(txid IS NULL OR (length(txid) BETWEEN 32 AND 160 AND txid NOT GLOB '*[^0-9A-Fa-f]*')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pi_payment_intent_events_payment_time_idx
+  ON pi_payment_intent_events(payment_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pi_subscription_payment_receipt_evidence (
+  payment_id TEXT PRIMARY KEY REFERENCES pi_subscription_payments(payment_id) ON DELETE RESTRICT,
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  network TEXT NOT NULL CHECK(network='Pi Network'),
+  direction TEXT NOT NULL CHECK(direction='user_to_app'),
+  plan_key TEXT NOT NULL CHECK(plan_key='monthly-30d'),
+  amount_stroops INTEGER NOT NULL CHECK(amount_stroops=1000),
+  memo TEXT NOT NULL CHECK(memo='Foresight Paths Premium — 30 days'),
+  metadata_json TEXT NOT NULL CHECK(json_valid(metadata_json)),
+  metadata_sha256 TEXT NOT NULL CHECK(length(metadata_sha256)=64 AND metadata_sha256 NOT GLOB '*[^0-9a-f]*'),
+  sender_wallet_address TEXT NOT NULL CHECK(length(sender_wallet_address)=56 AND substr(sender_wallet_address,1,1)='G' AND sender_wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  receiving_wallet_address TEXT NOT NULL CHECK(length(receiving_wallet_address)=56 AND substr(receiving_wallet_address,1,1)='G' AND receiving_wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  txid TEXT NOT NULL UNIQUE CHECK(length(txid) BETWEEN 32 AND 160 AND txid NOT GLOB '*[^0-9A-Fa-f]*'),
+  developer_approved INTEGER NOT NULL CHECK(developer_approved=1),
+  developer_completed INTEGER NOT NULL CHECK(developer_completed=1),
+  transaction_verified INTEGER NOT NULL CHECK(transaction_verified=1),
+  transaction_object_verified INTEGER NOT NULL CHECK(transaction_object_verified=1),
+  completed_at TEXT NOT NULL,
+  verified_at TEXT NOT NULL,
+  CHECK(json_extract(metadata_json,'$.app')='foresight-paths-mainnet'),
+  CHECK(json_extract(metadata_json,'$.planKey')='monthly-30d'),
+  CHECK(CAST(json_extract(metadata_json,'$.durationDays') AS INTEGER)=30),
+  CHECK(CAST(json_extract(metadata_json,'$.schemaVersion') AS INTEGER)=1),
+  UNIQUE(payment_id,pi_uid)
+);
+CREATE INDEX IF NOT EXISTS pi_subscription_receipt_uid_time_idx
+  ON pi_subscription_payment_receipt_evidence(pi_uid, completed_at DESC);
+
+CREATE TABLE IF NOT EXISTS pi_subscription_entitlement_grants (
+  grant_id TEXT PRIMARY KEY,
+  payment_id TEXT NOT NULL UNIQUE REFERENCES pi_subscription_payments(payment_id) ON DELETE RESTRICT,
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  plan_key TEXT NOT NULL CHECK(plan_key='monthly-30d'),
+  duration_seconds INTEGER NOT NULL CHECK(duration_seconds=2592000),
+  grant_source TEXT NOT NULL CHECK(grant_source='verified_pi_u2a'),
+  granted_at TEXT NOT NULL,
+  UNIQUE(payment_id,pi_uid)
+);
+CREATE INDEX IF NOT EXISTS pi_subscription_entitlement_grants_uid_time_idx
+  ON pi_subscription_entitlement_grants(pi_uid, granted_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS pi_payment_intent_events_no_update
+BEFORE UPDATE ON pi_payment_intent_events
+BEGIN
+  SELECT RAISE(ABORT,'PI_PAYMENT_INTENT_EVENTS_APPEND_ONLY');
+END;
+CREATE TRIGGER IF NOT EXISTS pi_payment_intent_events_no_delete
+BEFORE DELETE ON pi_payment_intent_events
+BEGIN
+  SELECT RAISE(ABORT,'PI_PAYMENT_INTENT_EVENTS_APPEND_ONLY');
+END;
+
+CREATE TRIGGER IF NOT EXISTS pi_subscription_receipt_evidence_no_update
+BEFORE UPDATE ON pi_subscription_payment_receipt_evidence
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_RECEIPT_EVIDENCE_APPEND_ONLY');
+END;
+CREATE TRIGGER IF NOT EXISTS pi_subscription_receipt_evidence_no_delete
+BEFORE DELETE ON pi_subscription_payment_receipt_evidence
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_RECEIPT_EVIDENCE_APPEND_ONLY');
+END;
+
+CREATE TRIGGER IF NOT EXISTS pi_subscription_entitlement_grants_no_update
+BEFORE UPDATE ON pi_subscription_entitlement_grants
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_ENTITLEMENT_GRANTS_APPEND_ONLY');
+END;
+CREATE TRIGGER IF NOT EXISTS pi_subscription_entitlement_grants_no_delete
+BEFORE DELETE ON pi_subscription_entitlement_grants
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_ENTITLEMENT_GRANTS_APPEND_ONLY');
+END;
+
+CREATE TRIGGER IF NOT EXISTS pi_subscription_payments_no_update
+BEFORE UPDATE ON pi_subscription_payments
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_PAYMENTS_APPEND_ONLY');
+END;
+CREATE TRIGGER IF NOT EXISTS pi_subscription_payments_no_delete
+BEFORE DELETE ON pi_subscription_payments
+BEGIN
+  SELECT RAISE(ABORT,'PI_SUBSCRIPTION_PAYMENTS_APPEND_ONLY');
+END;
+
+CREATE TRIGGER IF NOT EXISTS pi_payment_intents_identity_immutable
+BEFORE UPDATE ON pi_payment_intents
+WHEN OLD.payment_id IS NOT NEW.payment_id
+  OR OLD.idempotency_key IS NOT NEW.idempotency_key
+  OR OLD.pi_uid IS NOT NEW.pi_uid
+  OR OLD.network IS NOT NEW.network
+  OR OLD.product_key IS NOT NEW.product_key
+  OR OLD.expected_amount_stroops IS NOT NEW.expected_amount_stroops
+  OR OLD.receiving_wallet_address IS NOT NEW.receiving_wallet_address
+  OR OLD.payment_metadata_json IS NOT NEW.payment_metadata_json
+  OR (OLD.status='completed' AND NEW.status<>'completed')
+  OR (OLD.status='cancelled' AND NEW.status<>'cancelled')
+  OR (OLD.status='approved' AND NEW.status NOT IN ('approved','completed','cancelled'))
+  OR (OLD.txid IS NOT NULL AND NEW.txid IS NOT OLD.txid)
+  OR (OLD.approved_at IS NOT NULL AND NEW.approved_at IS NOT OLD.approved_at)
+  OR (OLD.completed_at IS NOT NULL AND NEW.completed_at IS NOT OLD.completed_at)
+  OR (OLD.verified_at IS NOT NULL AND NEW.verified_at IS NOT OLD.verified_at)
+BEGIN
+  SELECT RAISE(ABORT,'PI_PAYMENT_INTENT_IMMUTABLE_FIELDS');
+END;
+
+-- One newly inserted, officially verified U2A grant extends the current snapshot exactly once.
+-- Duplicate payment retries do not insert a second grant and therefore cannot extend access twice.
+CREATE TRIGGER IF NOT EXISTS pi_subscription_entitlement_grants_apply
+AFTER INSERT ON pi_subscription_entitlement_grants
+BEGIN
+  INSERT INTO pi_subscription_entitlements (
+    entitlement_id, pi_uid, plan_key, status, starts_at, expires_at,
+    source_payment_id, compensation_seconds, created_at
+  ) VALUES (
+    'premium:' || NEW.pi_uid,
+    NEW.pi_uid,
+    'monthly-30d',
+    'active',
+    NEW.granted_at,
+    strftime('%Y-%m-%dT%H:%M:%fZ', julianday(NEW.granted_at) + NEW.duration_seconds / 86400.0),
+    NEW.payment_id,
+    0,
+    NEW.granted_at
+  )
+  ON CONFLICT(pi_uid) DO UPDATE SET
+    starts_at = CASE
+      WHEN pi_subscription_entitlements.status='active'
+       AND julianday(pi_subscription_entitlements.expires_at) > julianday(NEW.granted_at)
+      THEN pi_subscription_entitlements.starts_at
+      ELSE NEW.granted_at
+    END,
+    expires_at = strftime(
+      '%Y-%m-%dT%H:%M:%fZ',
+      MAX(
+        COALESCE(julianday(pi_subscription_entitlements.expires_at), julianday(NEW.granted_at)),
+        julianday(NEW.granted_at)
+      ) + NEW.duration_seconds / 86400.0
+    ),
+    status='active',
+    plan_key='monthly-30d',
+    source_payment_id=NEW.payment_id,
+    compensation_seconds=0;
+END;
