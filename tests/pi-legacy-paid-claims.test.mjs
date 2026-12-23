@@ -13,7 +13,7 @@ test('legacy-payer import is restricted to the configured exact Pi UID allowlist
   assert.match(route, /readPiPayment\(cleanPaymentId/);
   assert.match(route, /parsed\.value\.action === 'claim'/);
   assert.match(route, /request\.headers\.get\('origin'\) !== request\.nextUrl\.origin/);
-  assert.match(route, /method: 'POST'/) ;
+  assert.match(route, /export async function POST\(request: NextRequest\)/);
 });
 
 test('each imported historic payer row is independently matched to an official completed Mainnet U2A receipt', async () => {
