@@ -1,4 +1,11 @@
 -- Time-limited, one-time Community compensation and verified legacy payer claims.
+-- Expand the source vocabulary while preserving every existing entitlement row.
+alter table public.pi_subscription_entitlements
+  drop constraint if exists pi_subscription_entitlement_source_check;
+alter table public.pi_subscription_entitlements
+  add constraint pi_subscription_entitlement_source_check
+  check (entitlement_source in ('pi_paid', 'referral', 'mixed', 'legacy_paid_compensation', 'community_compensation'));
+
 -- The 30-hour window starts only when this migration is applied to the target DB.
 -- Rewards are app entitlements only; this migration never moves Pi or PFO.
 
@@ -211,7 +218,7 @@ begin
     last_payment_id, entitlement_source, updated_at
   ) values (
     p_referrer_pi_uid, 'monthly-30d', 'active', v_now,
-    v_now + interval '45 days', null, 'referral', v_now
+    v_now + interval '45 days', null, 'community_compensation', v_now
   )
   on conflict (owner_pi_uid) do update
     set plan_key = 'monthly-30d',
@@ -225,6 +232,7 @@ begin
                      + interval '45 days',
         entitlement_source = case
           when public.pi_subscription_entitlements.entitlement_source = 'pi_paid' then 'mixed'
+          when public.pi_subscription_entitlements.entitlement_source = 'community_compensation' then 'mixed'
           else public.pi_subscription_entitlements.entitlement_source
         end,
         updated_at = v_now
@@ -268,13 +276,16 @@ begin
     return pg_catalog.jsonb_build_object('ok', false, 'status', 'exactly_five_ids_required');
   end if;
 
-  select array_agg(id order by id) into v_ids
-    from (select distinct btrim(item) as id from unnest(p_referred_pi_uids) as item) normalized;
+  select pg_catalog.array_agg(id order by id) into v_ids
+    from (
+      select distinct pg_catalog.btrim(u.value) as id
+        from pg_catalog.unnest(p_referred_pi_uids) as u(value)
+    ) as normalized;
 
   if coalesce(cardinality(v_ids), 0) <> 5
      or exists (
-       select 1 from unnest(v_ids) as item
-        where length(item) not between 3 and 160
+       select 1 from pg_catalog.unnest(v_ids) as u(value)
+        where pg_catalog.length(u.value) not between 3 and 160
      )
      or p_referrer_pi_uid = any(v_ids) then
     return pg_catalog.jsonb_build_object('ok', false, 'status', 'invalid_or_duplicate_ids');
@@ -321,8 +332,8 @@ begin
   insert into public.pi_community_compensation_nominations (
     campaign_key, referrer_pi_uid, referred_pi_uid, nominated_at
   )
-  select v_campaign.campaign_key, p_referrer_pi_uid, item, v_now
-    from unnest(v_ids) as item;
+  select v_campaign.campaign_key, p_referrer_pi_uid, u.value, v_now
+    from pg_catalog.unnest(v_ids) as u(value);
 
   v_result := public.award_pi_community_compensation(p_referrer_pi_uid);
   return pg_catalog.jsonb_build_object(
@@ -610,7 +621,7 @@ begin
     last_payment_id, entitlement_source, updated_at
   ) values (
     p_pi_uid, 'monthly-30d', 'active', v_now,
-    v_now + interval '30 days', null, 'referral', v_now
+    v_now + interval '30 days', null, 'legacy_paid_compensation', v_now
   )
   on conflict (owner_pi_uid) do update
     set plan_key = 'monthly-30d',
@@ -624,6 +635,7 @@ begin
                      + interval '30 days',
         entitlement_source = case
           when public.pi_subscription_entitlements.entitlement_source = 'pi_paid' then 'mixed'
+          when public.pi_subscription_entitlements.entitlement_source <> 'legacy_paid_compensation' then 'mixed'
           else public.pi_subscription_entitlements.entitlement_source
         end,
         updated_at = v_now
