@@ -36,6 +36,9 @@ A 4 GB Windows device is below Docker Desktop's documented Windows RAM requireme
 
 The package does not restart WSL, Docker Desktop, or Pi Desktop automatically. Apply host-level WSL memory settings only through the separate per-user helper and during a planned restart window.
 
+For containers already installed through Pi Desktop, `scripts/windows/apply-docker-memory-caps.ps1` is a separate opt-in helper. Its default mode is read-only. Running it with `-Apply` saves the current limits and applies in-place memory ceilings to the exact Hermes WebUI, Hermes Agent, and SoloHost gateway container names; it does not stop, restart, recreate, or change ports/volumes. It excludes Pi Node, `testnet2`, Stellar and Horizon. Use `-Restore -BackupFile <path>` to restore the recorded limits. The observed current memory must remain below 80% of each proposed cap or the helper refuses to apply.
+
+
 ## Model choices
 
 - **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is the smallest starter preset (SmolLM2), and the runtime context is capped at 2048 tokens. Change the hidden model identifier only when the device has demonstrated adequate memory.
