@@ -22,6 +22,8 @@ type PaymentEntitlement = {
   source?: string | null;
   expiresAt?: string | null;
   paymentsReady?: boolean;
+  subscriptionsMaintenance?: boolean;
+  subscriptionSalesState?: string;
   features?: string[];
 };
 
@@ -200,6 +202,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       if (current?.authenticated !== true || current.status === 'ledger_unavailable') {
         throw new Error(copy.statusUnavailable);
       }
+      if (current.subscriptionsMaintenance === true) {
+        throw new Error(language === 'ar'
+          ? 'مبيعات الاشتراك الشهري متوقفة مؤقتاً للصيانة. تبقى الاستحقاقات النشطة محفوظة، ويمكن استكمال الدفعات التي تمت الموافقة عليها مسبقاً.'
+          : 'Monthly subscription sales are temporarily under maintenance. Existing entitlements remain valid, and previously approved payments can still be completed.');
+      }
       if (current.paymentsReady !== true) {
         throw new Error(copy.readinessClosed);
       }
@@ -311,9 +318,15 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
             {refreshing ? copy.checking : state?.status === 'signed_out' ? copy.signIn : copy.inactive}
           </p>
         )}
-        {state?.paymentsReady !== true && (
+        {state?.subscriptionsMaintenance === true ? (
+          <p role="status" className="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/[0.05] p-3 text-xs leading-6 text-amber-100">
+            {language === 'ar'
+              ? 'صيانة الاشتراكات: أوقفنا شراء أو تجديد Premium مؤقتاً. لا تُلغى الاشتراكات الحالية، ولا تُفقد الأيام المتبقية. تستمر مدفوعات الخدمات المستقلة عند تفعيل مسارها.'
+              : 'Subscription maintenance: new Premium purchases and renewals are paused. Existing subscriptions and remaining days are preserved. Independent service payments remain separate.'}
+          </p>
+        ) : state?.paymentsReady !== true ? (
           <p role="status" className="mt-2 text-xs text-amber-200">{copy.readinessClosed}</p>
-        )}
+        ) : null}
       </div>
 
       <div className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
@@ -348,14 +361,20 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       {error && <p role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-xs text-rose-200">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void buyMonthlyPass()}
-          disabled={busy || refreshing || piSessionStatus !== 'authenticated' || state?.authenticated !== true || state.paymentsReady !== true}
-          className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {busy ? copy.busy : active ? copy.renew : copy.subscribe}
-        </button>
+        {state?.subscriptionsMaintenance === true ? (
+          <span className="rounded-lg border border-amber-300/25 px-4 py-2.5 text-xs font-semibold text-amber-100">
+            {language === 'ar' ? 'الاشتراكات تحت الصيانة' : 'Premium sales under maintenance'}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void buyMonthlyPass()}
+            disabled={busy || refreshing || piSessionStatus !== 'authenticated' || state?.authenticated !== true || state.paymentsReady !== true}
+            className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? copy.busy : active ? copy.renew : copy.subscribe}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void refresh()}
