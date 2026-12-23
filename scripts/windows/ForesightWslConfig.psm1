@@ -60,6 +60,14 @@ function Set-ForesightWslConfig {
                 throw "The original .wslconfig backup hash changed. Current configuration was preserved."
             }
         }
+        if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+            $markerHash = (Get-Content -LiteralPath $markerPath -Raw).Trim()
+            if ($markerHash -ne [string]$state.ManagedSha256) {
+                throw "Foresight WSL ownership marker does not match state. No changes were applied."
+            }
+        } else {
+            Write-ForesightAtomicText -Path $markerPath -Content ([string]$state.ManagedSha256)
+        }
 
         if ($currentHash -eq [string]$state.ManagedSha256) {
             if ($desiredHash -eq [string]$state.ManagedSha256) {
@@ -114,17 +122,6 @@ function Set-ForesightWslConfig {
         $currentHash = Get-ForesightFileSha256 -Path $ConfigPath
     }
 
-    # The independent marker prevents a missing state file from being mistaken
-    # for a never-managed user file. Recreate it only from a verified state record.
-    if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
-        $markerHash = (Get-Content -LiteralPath $markerPath -Raw).Trim()
-        if ($markerHash -ne [string]$state.ManagedSha256) {
-            throw "Foresight WSL ownership marker does not match state. No changes were applied."
-        }
-    } else {
-        Write-ForesightAtomicText -Path $markerPath -Content ([string]$state.ManagedSha256)
-    }
-
     # Persist the requested hash before replacing the file. If interrupted, the next
     # invocation accepts only the original hash or this exact managed hash.
     $state.ManagedSha256 = $desiredHash
@@ -176,7 +173,18 @@ function Restore-ForesightWslConfig {
 
     if ($currentHash -eq $originalHash -and $state.OriginalExisted) {
         # Restore completed before the previous process could remove its state file.
+        $markerPath = "$ConfigPath.foresight-managed"
+        if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+            Remove-Item -LiteralPath $markerPath -Force
+        }
         Remove-Item -LiteralPath $StatePath -Force
+        if (Test-Path -LiteralPath ([string]$state.BackupPath) -PathType Leaf) {
+            $archiveDirectory = Join-Path (Split-Path -Parent ([string]$state.BackupPath)) "Restored"
+            if (!(Test-Path -LiteralPath $archiveDirectory -PathType Container)) {
+                New-Item -ItemType Directory -Path $archiveDirectory -Force | Out-Null
+            }
+            Move-Item -LiteralPath ([string]$state.BackupPath) -Destination (Join-Path $archiveDirectory (Split-Path -Leaf ([string]$state.BackupPath))) -Force
+        }
         return "AlreadyRestored"
     }
     if ($currentHash -ne $managedHash) {
@@ -197,11 +205,11 @@ function Restore-ForesightWslConfig {
         Remove-Item -LiteralPath $ConfigPath -Force
     }
 
-    Remove-Item -LiteralPath $StatePath -Force
     $markerPath = "$ConfigPath.foresight-managed"
     if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
         Remove-Item -LiteralPath $markerPath -Force
     }
+    Remove-Item -LiteralPath $StatePath -Force
     if ($state.OriginalExisted -and (Test-Path -LiteralPath ([string]$state.BackupPath) -PathType Leaf)) {
         $archiveDirectory = Join-Path (Split-Path -Parent ([string]$state.BackupPath)) "Restored"
         if (!(Test-Path -LiteralPath $archiveDirectory -PathType Container)) {
