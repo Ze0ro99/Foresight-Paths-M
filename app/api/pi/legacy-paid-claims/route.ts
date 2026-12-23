@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
         metadata.planKey === PI_MONTHLY_PASS.planKey &&
         Number(metadata.durationDays) === PI_MONTHLY_PASS.durationDays &&
         Number(metadata.schemaVersion) === PI_MONTHLY_PASS.metadata.schemaVersion &&
-        amountStroops !== null && amountStroops > 0n &&
+        amountStroops === PI_MONTHLY_PASS.amountStroops &&
         payment.status?.developer_approved === true &&
         payment.status?.developer_completed === true &&
         payment.status?.transaction_verified === true &&
