@@ -40,8 +40,7 @@ export async function GET(request: NextRequest) {
       const status = await getPiLegacyPaidImportStatus();
       return reply({ authenticated: true, admin: true, ...status });
     }
-    const claim = await claimPiLegacyPaidAccount(identity.user.uid);
-    return reply({ authenticated: true, admin: false, claim });
+    return reply({ authenticated: true, admin: false });
   } catch {
     return reply({ authenticated: false, error: 'Legacy payment entitlement status is temporarily unavailable.' }, 503);
   }
@@ -56,6 +55,12 @@ export async function POST(request: NextRequest) {
   try {
     const identity = await getPiRequestIdentity(request);
     if (!identity) return reply({ ok: false, error: 'A verified Pi sign-in session is required.' }, 401);
+
+    if (parsed.value.action === 'claim') {
+      const claim = await claimPiLegacyPaidAccount(identity.user.uid);
+      return reply({ ok: true, claim });
+    }
+
     if (!isLegacyPaidAdmin(identity.user.uid)) {
       return reply({ ok: false, error: 'This Pi account is not authorized to import legacy payment claims.' }, 403);
     }
