@@ -26,7 +26,7 @@ test('each imported historic payer row is independently matched to an official c
     /payment\.transaction\?\.verified === true/,
     /metadata\.planKey === PI_MONTHLY_PASS\.planKey/,
   ]) assert.match(route, check);
-  assert.match(route, /amountStroops !== null && amountStroops > 0n/);
+  assert.match(route, /amountStroops === PI_MONTHLY_PASS.amountStroops/);
   assert.match(route, /No claims were imported/);
 });
 
