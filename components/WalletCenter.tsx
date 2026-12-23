@@ -367,7 +367,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               {(appWallet?.data ?? []).slice(0, 5).map((payment) => (
                 <div key={payment.operationId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-2.5">
                   <div className="min-w-0">
-                    <p className="text-[10px] text-slate-400">{payment.senderMasked || 'Pi account'} · {date(payment.createdAtUtc, locale)}</p>
+                    <p className="text-[10px] text-slate-400">{payment.senderMasked || 'Pi account'} · {new Date(payment.createdAtUtc).toLocaleString(locale === 'ar' ? 'ar' : locale)}</p>
                     <p className="mt-1 break-all font-mono text-[9px] text-slate-500">{payment.transactionHash.slice(0, 14)}…{payment.transactionHash.slice(-8)}</p>
                   </div>
                   <p className="text-sm font-bold tabular-nums text-emerald-100">+{payment.amountPi} Pi</p>
