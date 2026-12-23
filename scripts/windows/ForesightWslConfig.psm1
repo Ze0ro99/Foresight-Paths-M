@@ -46,10 +46,20 @@ function Set-ForesightWslConfig {
     }
     $currentHash = Get-ForesightFileSha256 -Path $ConfigPath
     $state = $null
+    $markerPath = "$ConfigPath.foresight-managed"
 
     if (Test-Path -LiteralPath $StatePath -PathType Leaf) {
         $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
         if ([int]$state.SchemaVersion -ne 1) { throw "Unsupported Foresight WSL state schema." }
+        if ($state.OriginalExisted) {
+            $savedBackup = [string]$state.BackupPath
+            if ([string]::IsNullOrWhiteSpace($savedBackup) -or !(Test-Path -LiteralPath $savedBackup -PathType Leaf)) {
+                throw "The verified original .wslconfig backup is missing. Current configuration was preserved."
+            }
+            if ((Get-ForesightFileSha256 -Path $savedBackup) -ne [string]$state.OriginalSha256) {
+                throw "The original .wslconfig backup hash changed. Current configuration was preserved."
+            }
+        }
 
         if ($currentHash -eq [string]$state.ManagedSha256) {
             if ($desiredHash -eq [string]$state.ManagedSha256) {
@@ -64,9 +74,16 @@ function Set-ForesightWslConfig {
             throw "The current .wslconfig differs from the last Foresight-managed version. Refusing to overwrite user changes."
         }
     } else {
-        if ((Test-Path -LiteralPath $LegacyBackupPath -PathType Leaf) -or
+        if ((Test-Path -LiteralPath $markerPath -PathType Leaf) -or
+            (Test-Path -LiteralPath $LegacyBackupPath -PathType Leaf) -or
             (Test-Path -LiteralPath $LegacyCreatedMarkerPath -PathType Leaf)) {
-            throw "Legacy Foresight WSL backup markers exist without a verifiable state file. Review .wslconfig manually before applying or restoring."
+            throw "Foresight WSL ownership/backup markers exist without a verifiable state file. Review .wslconfig manually before applying or restoring."
+        }
+        if (Test-Path -LiteralPath $BackupDirectory -PathType Container) {
+            $orphanedBackups = @(Get-ChildItem -LiteralPath $BackupDirectory -Filter ".wslconfig.original-*.bak" -File -ErrorAction SilentlyContinue)
+            if ($orphanedBackups.Count -gt 0) {
+                throw "An untracked Foresight WSL backup exists. Review .wslconfig and the backup directory manually before applying."
+            }
         }
 
         $originalExisted = Test-Path -LiteralPath $ConfigPath -PathType Leaf
@@ -95,6 +112,17 @@ function Set-ForesightWslConfig {
         }
         Write-ForesightAtomicText -Path $StatePath -Content ($state | ConvertTo-Json -Depth 4)
         $currentHash = Get-ForesightFileSha256 -Path $ConfigPath
+    }
+
+    # The independent marker prevents a missing state file from being mistaken
+    # for a never-managed user file. Recreate it only from a verified state record.
+    if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+        $markerHash = (Get-Content -LiteralPath $markerPath -Raw).Trim()
+        if ($markerHash -ne [string]$state.ManagedSha256) {
+            throw "Foresight WSL ownership marker does not match state. No changes were applied."
+        }
+    } else {
+        Write-ForesightAtomicText -Path $markerPath -Content ([string]$state.ManagedSha256)
     }
 
     # Persist the requested hash before replacing the file. If interrupted, the next
@@ -170,6 +198,17 @@ function Restore-ForesightWslConfig {
     }
 
     Remove-Item -LiteralPath $StatePath -Force
+    $markerPath = "$ConfigPath.foresight-managed"
+    if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+        Remove-Item -LiteralPath $markerPath -Force
+    }
+    if ($state.OriginalExisted -and (Test-Path -LiteralPath ([string]$state.BackupPath) -PathType Leaf)) {
+        $archiveDirectory = Join-Path (Split-Path -Parent ([string]$state.BackupPath)) "Restored"
+        if (!(Test-Path -LiteralPath $archiveDirectory -PathType Container)) {
+            New-Item -ItemType Directory -Path $archiveDirectory -Force | Out-Null
+        }
+        Move-Item -LiteralPath ([string]$state.BackupPath) -Destination (Join-Path $archiveDirectory (Split-Path -Leaf ([string]$state.BackupPath))) -Force
+    }
     return "Restored"
 }
 
