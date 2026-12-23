@@ -15,6 +15,7 @@ import {
   validateMonthlyPayment,
 } from '@/lib/pi-mainnet-payments.mjs';
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
+import { isPiSubscriptionsMaintenance } from '@/lib/pi-subscription-maintenance.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 import { fetchMainnetHorizonFeeStats } from '@/lib/pi-horizon-fees.mjs';
 
@@ -148,6 +149,15 @@ export async function POST(request: NextRequest) {
       return reply({ ok: false, error: 'This payment intent was cancelled and cannot be approved again.' }, 409);
     }
 
+    const subscriptionsMaintenance = isPiSubscriptionsMaintenance(process.env);
+    if (subscriptionsMaintenance && storedIntent?.status !== 'approved') {
+      return reply({
+        ok: false,
+        code: 'PI_SUBSCRIPTIONS_MAINTENANCE',
+        error: 'New Premium subscription approvals are temporarily paused. Existing approved payments can still be reconciled.',
+      }, 503);
+    }
+
     const expectedWalletAddress = storedIntent?.receivingWalletAddress ?? config.walletAddress;
     let payment = await readPiPayment(paymentId, config);
     if (payment.identifier !== paymentId) {
@@ -157,6 +167,14 @@ export async function POST(request: NextRequest) {
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'This payment is already completed. Refresh your subscription status instead of approving it again.' }, 409);
+    }
+
+    if (subscriptionsMaintenance && payment.status?.developer_approved !== true) {
+      return reply({
+        ok: false,
+        code: 'PI_SUBSCRIPTIONS_MAINTENANCE',
+        error: 'New Premium subscription approvals are temporarily paused. An existing server-approved payment can still be reconciled.',
+      }, 503);
     }
 
     if (payment.status?.developer_approved !== true) {
