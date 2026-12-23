@@ -108,6 +108,9 @@ test('cloud sync schema is server-only and has no plaintext note columns or publ
   assert.match(migration, /create table if not exists public\.pioneer_vault_syncs/i);
   assert.match(migration, /owner_pi_uid text primary key/i);
   assert.match(migration, /envelope jsonb not null/i);
+  assert.match(migration, /envelope \?& array\['version', 'cipher', 'kdf', 'iterations', 'salt', 'iv', 'ciphertext'\]/i);
+  assert.match(migration, /envelope - 'version' - 'cipher' - 'kdf' - 'iterations' - 'salt' - 'iv' - 'ciphertext'/i);
+  assert.doesNotMatch(migration, /jsonb_object_length/i);
   assert.match(migration, /alter table public\.pioneer_vault_syncs enable row level security/i);
   assert.match(migration, /revoke all privileges[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
