@@ -21,6 +21,6 @@ test('map HUD distinguishes live, cached, stale and offline source states and fa
   assert.match(source, /status === 'cached'/);
   assert.match(source, /status === 'stale' \|\| status === 'delayed'/);
   assert.match(source, /status === 'unavailable' \|\| status === 'error' \|\| status === 'failed'/);
-  assert.match(source, /Number\.isFinite\(occurredAt\)[\s\S]*Number\.isFinite\(publishedAt\)/);
+  assert.match(source, /Date\.parse\(occurredAtIso\)[\s\S]*Date\.parse\(signal\.publishedAtIso\)/);
   assert.match(source, /timeLabel\(timestamp, locale\)/);
 });
