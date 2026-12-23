@@ -10,13 +10,13 @@ const types = readFileSync(new URL('../lib/types.ts', import.meta.url), 'utf8');
 test('predictive outlook remains visible above the workbench tabs and is the default desk view', () => {
   assert.match(workbench, /<MapPredictiveOutlookPanel locale=\{locale\} outlook=\{outlook\}/);
   assert.match(workbench, /useState<DeskTab>\('forecasts'\)/);
-  assert.match(workbench, /marketSnapshot=\{marketSnapshot\}/);
+  assert.match(workspace, /marketSnapshot=\{marketSnapshot\}/);
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} onSnapshotChange=\{setMarketSnapshot\} \/>/);
 });
 
 test('the predictive panel distinguishes scenario weights from calibrated probabilities', () => {
   assert.match(panel, /scenarioWeightPct\.toFixed\(1\)/);
-  assert.match(panel, /calibratedEconomicCollapseProbability/);
+  assert.match(panel, /copy\.noCollapse/);
   assert.match(panel, /NOT CALIBRATED/);
   assert.match(panel, /not calibrated/);
   assert.match(types, /calibratedEconomicCollapseProbability: null/);
