@@ -21,7 +21,9 @@ test('global scenario pipeline consumes live source observations, not demo seeds
 
 test('live market indicators use bounded public fallbacks and remain separate from Pi and PFO economics', () => {
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} onSnapshotChange=\{setMarketSnapshot\} \/>/);
-  assert.match(workspace, /marketSnapshot=\{marketSnapshot\}/);
+  assert.match(workspace, /buildMapPredictiveOutlook/);
+  assert.match(workspace, /marketSnapshot,/);
+  assert.match(workspace, /outlook=\{livePredictiveOutlook\}/);
   assert.match(marketRoute, /fetchMarketTickersWithFallback/);
   assert.match(marketRoute, /availableSymbols/);
   assert.match(marketRoute, /partial/);
