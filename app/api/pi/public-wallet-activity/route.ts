@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
     return noStore({
       ok: false,
       status: 'unconfigured',
+      receivingWalletAddress: null,
       error: 'The public Mainnet receiving wallet is not configured for activity lookup.',
     }, 503);
   }
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   const requestedCursor = request.nextUrl.searchParams.get('cursor');
   const cursor = requestedCursor === null ? null : parsePiWalletActivityCursor(requestedCursor);
   if (requestedCursor !== null && cursor === null) {
-    return noStore({ ok: false, status: 'invalid_cursor', error: 'The requested history cursor is invalid.' }, 400);
+    return noStore({ ok: false, status: 'invalid_cursor', receivingWalletAddress: walletAddress, error: 'The requested history cursor is invalid.' }, 400);
   }
 
   let upstream: Response;
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(8000),
     });
   } catch {
-    return noStore({ ok: false, status: 'unavailable', error: 'Pi Mainnet public activity is temporarily unavailable.' }, 503);
+    return noStore({ ok: false, status: 'unavailable', receivingWalletAddress: walletAddress, error: 'Pi Mainnet public activity is temporarily unavailable.' }, 503);
   }
 
   if (!upstream.ok) {
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
 
   const payload: unknown = await upstream.json().catch(() => null);
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return noStore({ ok: false, status: 'invalid_upstream_response', error: 'Pi Horizon returned an invalid activity response.' }, 502);
+    return noStore({ ok: false, status: 'invalid_upstream_response', receivingWalletAddress: walletAddress, error: 'Pi Horizon returned an invalid activity response.' }, 502);
   }
 
   const embedded = (payload as Record<string, unknown>)._embedded;
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
 
   const records = (embedded as Record<string, unknown>).records;
   if (!Array.isArray(records) || records.length > 50) {
-    return noStore({ ok: false, status: 'invalid_upstream_response', error: 'Pi Horizon returned an invalid activity page.' }, 502);
+    return noStore({ ok: false, status: 'invalid_upstream_response', receivingWalletAddress: walletAddress, error: 'Pi Horizon returned an invalid activity page.' }, 502);
   }
 
   const payments = records
@@ -88,6 +89,7 @@ export async function GET(request: NextRequest) {
     ok: true,
     status: 'available',
     network: 'Pi Mainnet',
+    receivingWalletAddress: walletAddress,
     source: 'Pi Mainnet Horizon public account payments',
     fetchedAtUtc,
     data: payments,
