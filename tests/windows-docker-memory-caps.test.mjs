@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const helper = await readFile(new URL('../scripts/windows/apply-docker-memory-caps.ps1', import.meta.url), 'utf8');
+
+test('Live Docker memory helper targets only the existing Hermes and SoloHost gateway containers', () => {
+  assert.match(helper, /pi-app-pi-hermes-hermes-webui-1/);
+  assert.match(helper, /pi-app-pi-hermes-hermes-agent-1/);
+  assert.match(helper, /pi-app-solohost-remote-gateway-1/);
+  assert.match(helper, /Memory = "512m"/);
+  assert.match(helper, /Memory = "768m"/);
+  assert.match(helper, /Memory = "192m"/);
+  assert.match(helper, /docker update/);
+  assert.match(helper, /DockerResourceBackup-/);
+  assert.match(helper, /\[switch\]\$Apply/);
+  assert.match(helper, /\[switch\]\$Restore/);
+});
+
+test('Live Docker memory helper validates state and current use before applying in-place limits', () => {
+  assert.match(helper, /if \(!\$item\.State\.Running\)/);
+  assert.match(helper, /usageBytes -ge \(\$capBytes \* 0\.80\)/);
+  assert.match(helper, /not restarted/);
+  assert.doesNotMatch(helper, /docker (?:stop|kill|rm|restart|compose)\b/i);
+  assert.doesNotMatch(helper, /wsl\.exe\s+--shutdown/i);
+  assert.match(helper, /Rolling back containers already changed/);
+});
