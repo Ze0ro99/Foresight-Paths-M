@@ -30,7 +30,7 @@ test('WSL settings are only written when explicitly requested and are hash-guard
   assert.match(helper, /\.wslconfig\.foresight-state\.json/);
   assert.match(wslModule, /Refusing to overwrite user changes/);
   assert.match(wslModule, /foresight-managed/);
-  assert.match(wslModule, /orphaned Foresight WSL backup exists/);
+  assert.match(wslModule, /untracked Foresight WSL backup exists/);
   assert.match(wslModule, /Join-Path .*"Restored"/);
   assert.match(wslModule, /OriginalSha256/);
   assert.match(wslModule, /ManagedSha256/);
