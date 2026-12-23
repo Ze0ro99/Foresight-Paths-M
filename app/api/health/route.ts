@@ -24,12 +24,16 @@ export async function GET() {
   const d1 = await resolveD1SubscriptionLedger();
   // Keep application-data health separate from the subscription payment ledger:
   // selecting D1 for payments does not mean Supabase application data is healthy.
-  const supabaseReadiness = await getMainnetReleaseReadinessSnapshot().catch(() => unavailableSnapshot());
-  const paymentLedgerReadiness = d1.enabled
+  const supabaseReadinessPromise = getMainnetReleaseReadinessSnapshot().catch(() => unavailableSnapshot());
+  const paymentLedgerReadinessPromise = d1.enabled
     ? d1.ready
-      ? await d1.ledger!.getReadinessSnapshot().catch(() => unavailableSnapshot())
-      : unavailableSnapshot()
-    : supabaseReadiness;
+      ? d1.ledger!.getReadinessSnapshot().catch(() => unavailableSnapshot())
+      : Promise.resolve(unavailableSnapshot())
+    : supabaseReadinessPromise;
+  const [supabaseReadiness, paymentLedgerReadiness] = await Promise.all([
+    supabaseReadinessPromise,
+    paymentLedgerReadinessPromise,
+  ]);
   const ledgerReady = paymentLedgerReadiness.subscriptionLedgerReady;
   const ledgerAvailable = paymentLedgerReadiness.availability === 'available';
   const paymentEvidence = paymentLedgerReadiness.paymentEvidence;
