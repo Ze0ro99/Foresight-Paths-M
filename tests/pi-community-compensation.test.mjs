@@ -24,7 +24,7 @@ test('five nominations and five confirmations must match on unique Pi identities
   assert.match(nominate, /count\(\*\)::integer[\s\S]*from public\.pi_referral_profiles/);
   assert.match(nominate, /campaign_submission_already_used/);
   assert.match(confirm, /no_matching_nomination/);
-  assert.match(confirm, /primary key \(campaign_key, referred_pi_uid\)/);
+  assert.match(migration, /primary key \(campaign_key, referred_pi_uid\)/);
   assert.match(award, /v_nominated <> 5 or v_confirmed <> 5/);
   assert.match(award, /community-compensation:community-compensation/);
   assert.match(migration, /alter table public\.pi_community_compensation_nominations enable row level security/i);
