@@ -79,24 +79,27 @@ export async function POST(request: NextRequest) {
 
     const verified = [];
     for (const record of records) {
-      const piUid = record.piUid;
       const walletAddress = record.walletAddress;
       const paymentId = record.paymentId;
-      if (!validUid(piUid) || !validWalletAddress(walletAddress) ||
+      if (!validWalletAddress(walletAddress) ||
           typeof paymentId !== 'string' || !/^[A-Za-z0-9_-]{8,160}$/.test(paymentId.trim())) {
-        return reply({ ok: false, error: 'Each row needs a verified Pi UID, wallet address and original payment ID.' }, 400);
+        return reply({ ok: false, error: 'Each row needs the sender wallet address and original Pi payment ID.' }, 400);
       }
-      const cleanUid = piUid.trim();
       const cleanWallet = walletAddress.trim();
       const cleanPaymentId = paymentId.trim();
-      if (seenUids.has(cleanUid) || seenWallets.has(cleanWallet) || seenPaymentIds.has(cleanPaymentId)) {
-        return reply({ ok: false, error: 'Pi UIDs, wallet addresses and payment IDs must be unique across the 18 rows.' }, 400);
+      if (seenWallets.has(cleanWallet) || seenPaymentIds.has(cleanPaymentId)) {
+        return reply({ ok: false, error: 'Wallet addresses and payment IDs must be unique across the 18 rows.' }, 400);
       }
-      seenUids.add(cleanUid);
       seenWallets.add(cleanWallet);
       seenPaymentIds.add(cleanPaymentId);
 
       const payment = await readPiPayment(cleanPaymentId, { apiKey: config.apiKey });
+      const piUid = payment?.user_uid;
+      if (!validUid(piUid) || piUid.trim() !== piUid || seenUids.has(piUid)) {
+        return reply({ ok: false, error: 'The official Pi payment receipt did not return a unique, valid Pi UID. No claims were imported.' }, 422);
+      }
+      const cleanUid = piUid;
+      seenUids.add(cleanUid);
       const amountStroops = amountToStroops(payment.amount);
       const metadata = payment.metadata && typeof payment.metadata === 'object' ? payment.metadata : {};
       const validReceipt =
