@@ -75,6 +75,8 @@ export default function LegacyPaidClaimsPage() {
         </section>
       ) : loading ? (
         <p className="text-sm text-slate-300">جارٍ التحقق من الصلاحيات…</p>
+      ) : error ? (
+        <section role="alert" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-5 text-amber-100">{error} لم يتم تنفيذ أي استيراد.</section>
       ) : !isAdmin ? (
         <section className="rounded-xl border border-rose-300/20 bg-rose-300/[0.06] p-5 text-rose-100">هذا المسار مخصص لمعرّفات Pi المدرجة في PI_LEGACY_PAID_ADMIN_UIDS فقط.</section>
       ) : (
