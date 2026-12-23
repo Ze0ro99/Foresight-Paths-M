@@ -143,3 +143,13 @@ test('map desk refreshes freshness clock without polling when hidden', () => {
   assert.match(componentSource, /window\.addEventListener\('focus'/);
   assert.match(componentSource, /now: clockNow/);
 });
+
+test('map snapshot labels cache-only responses as cached instead of live', () => {
+  const snapshot = buildMapIntelligenceSnapshot({
+    signals: [signal()],
+    lastSenseUtc: '2026-12-14T09:29:00.000Z',
+    sourceStatus: { usgs: 'cached' },
+    now: Date.parse('2026-12-14T09:30:00.000Z'),
+  });
+  assert.equal(snapshot.freshness, 'cached');
+});
