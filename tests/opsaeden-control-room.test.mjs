@@ -23,6 +23,8 @@ test('Opsaeden inspects Pi Horizon, Supabase, private D1, public cache, AI bindi
   assert.match(route, /readPublicCache/);
   assert.match(route, /ABU_SAIDEN_RATE_LIMITER/);
   assert.match(route, /PI_SUBSCRIPTIONS_MAINTENANCE/);
+  assert.match(route, /env\.PINETWORK_API_KEY/);
+  assert.match(route, /\^G\[A-Z2-7\]\{55\}\$/);
   assert.match(route, /PI_D1_SERVICE_LEDGER_ENABLED/);
   assert.match(route, /PI_SERVICE_FIVE_USE_PROMOTION_ENABLED/);
 });
