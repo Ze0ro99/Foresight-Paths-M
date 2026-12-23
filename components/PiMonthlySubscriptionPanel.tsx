@@ -247,7 +247,16 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
               finish(() => reject(new Error(copy.completionFailed)));
             }
           },
-          onCancel: () => finish(() => reject(new Error(copy.paymentCancelled))),
+          onCancel: async (paymentId: string) => {
+            let cancellationIssue: string | null = null;
+            try {
+              const result = await postPayment('/api/pi/subscriptions/cancel', { paymentId });
+              if (result.reconciliationRequired === true) cancellationIssue = copy.statusUnavailable;
+            } catch {
+              cancellationIssue = copy.paymentFailed;
+            }
+            finish(() => reject(new Error(cancellationIssue ?? copy.paymentCancelled)));
+          },
           onError: () => finish(() => reject(new Error(copy.paymentFailed))),
         });
       });
