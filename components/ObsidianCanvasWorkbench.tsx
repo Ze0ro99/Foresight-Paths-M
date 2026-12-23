@@ -343,9 +343,8 @@ export default function ObsidianCanvasWorkbench() {
       setNotice(copy.cloudSaved);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
-      if ((error as Error & { status?: number }).status === 409) {
-        void checkCloudVault();
-      }
+      // Keep the conflicting revision visible; the user explicitly refreshes
+      // cloud status before deciding whether to upload again.
     } finally {
       setCloudPassphrase('');
       setCloudBusy(false);
