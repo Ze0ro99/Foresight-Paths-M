@@ -10,7 +10,8 @@ const types = readFileSync(new URL('../lib/types.ts', import.meta.url), 'utf8');
 test('predictive outlook remains visible above the workbench tabs and is the default desk view', () => {
   assert.match(workbench, /<MapPredictiveOutlookPanel locale=\{locale\} outlook=\{outlook\}/);
   assert.match(workbench, /useState<DeskTab>\('forecasts'\)/);
-  assert.match(workspace, /marketSnapshot=\{marketSnapshot\}/);
+  assert.match(workspace, /buildMapPredictiveOutlook/);
+  assert.match(workspace, /outlook=\{livePredictiveOutlook\}/);
   assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} onSnapshotChange=\{setMarketSnapshot\} \/>/);
 });
 
