@@ -54,7 +54,7 @@ try {
         throw "WSL restore did not preserve the original configuration byte-for-byte."
     }
     if (Test-Path -LiteralPath "$configPath.foresight-managed") { throw "Successful restore should remove the ownership marker." }
-    $archived = @(Get-ChildItem -LiteralPath (Join-Path $backupDirectory "Restored") -Filter ".wslconfig.original-*.bak" -File)
+    $archived = @(Get-ChildItem -LiteralPath (Join-Path $backupDirectory "Restored") -Filter ".wslconfig.original-*.bak" -File -Force)
     if ($archived.Count -ne 1) { throw "Successful restore should archive and retain exactly one original backup." }
     Write-Host "WSL fixture passed: apply, idempotency, verified backup and byte-exact restore."
 
