@@ -256,6 +256,7 @@ export interface MapPredictiveOutlook {
   evidence: {
     records24h: number;
     sourceCount: number;
+    activeSourceCount: number;
     sources: string[];
     timestampBasis: 'event_occurrence' | 'publisher_publication' | 'source_observation' | null;
     currentWindowRecords: number;
