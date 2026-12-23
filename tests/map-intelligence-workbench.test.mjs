@@ -109,12 +109,18 @@ import { readFileSync } from 'node:fs';
 
 const workspaceSource = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 const componentSource = readFileSync(new URL('../components/MapIntelligenceWorkbench.tsx', import.meta.url), 'utf8');
+const outlookPanelSource = readFileSync(new URL('../components/MapPredictiveOutlookPanel.tsx', import.meta.url), 'utf8');
 
 test('map intelligence desk is mounted with the same live signals and forecasts as the map', () => {
   assert.match(workspaceSource, /<MapIntelligenceWorkbench/);
   assert.match(workspaceSource, /signals=\{globalSignals\}/);
   assert.match(workspaceSource, /forecasts=\{mapPresentation\.forecasts\}/);
   assert.match(workspaceSource, /onSelectItem=\{setSelectedItem\}/);
+  assert.match(workspaceSource, /marketSnapshot=\{marketSnapshot\}/);
+  assert.match(componentSource, /useState<DeskTab>\('forecasts'\)/);
+  assert.match(componentSource, /<MapPredictiveOutlookPanel/);
+  assert.match(outlookPanelSource, /calibratedEconomicCollapseProbability/);
+  assert.match(outlookPanelSource, /NOT CALIBRATED/);
 });
 
 test('map desk labels evidence limits, cached data and calibrated-probability boundary in all locales', () => {
