@@ -119,7 +119,8 @@ test('map intelligence desk is mounted with the same live signals and forecasts 
   assert.match(workspaceSource, /marketSnapshot=\{marketSnapshot\}/);
   assert.match(componentSource, /useState<DeskTab>\('forecasts'\)/);
   assert.match(componentSource, /<MapPredictiveOutlookPanel/);
-  assert.match(outlookPanelSource, /calibratedEconomicCollapseProbability/);
+  assert.match(outlookPanelSource, /NOT CALIBRATED/);
+  assert.match(outlookPanelSource, /copy\.noCollapse/);
   assert.match(outlookPanelSource, /NOT CALIBRATED/);
 });
 
