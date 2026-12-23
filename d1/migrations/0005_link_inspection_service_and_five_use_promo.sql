@@ -209,6 +209,17 @@ CREATE TRIGGER IF NOT EXISTS pi_service_usage_credit_no_delete
 BEFORE DELETE ON pi_service_usage_credits
 BEGIN SELECT RAISE(ABORT,'PI_SERVICE_USAGE_CREDIT_NO_DELETE'); END;
 
+CREATE TRIGGER IF NOT EXISTS pi_service_usage_credit_identity_immutable
+BEFORE UPDATE ON pi_service_usage_credits
+WHEN OLD.payment_id IS NOT NEW.payment_id
+  OR OLD.pi_uid IS NOT NEW.pi_uid
+  OR OLD.service_key IS NOT NEW.service_key
+  OR OLD.created_at IS NOT NEW.created_at
+  OR OLD.status='consumed'
+  OR (OLD.status='available' AND NEW.status NOT IN ('available','reserved'))
+  OR (OLD.status='reserved' AND NEW.status NOT IN ('available','reserved','consumed'))
+BEGIN SELECT RAISE(ABORT,'PI_SERVICE_USAGE_CREDIT_TRANSITION_INVALID'); END;
+
 CREATE TRIGGER IF NOT EXISTS pi_service_usage_event_no_update
 BEFORE UPDATE ON pi_service_usage_events
 BEGIN SELECT RAISE(ABORT,'PI_SERVICE_USAGE_EVENTS_APPEND_ONLY'); END;
