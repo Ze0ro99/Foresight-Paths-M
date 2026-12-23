@@ -92,6 +92,9 @@ test('server route requires a verified Pi identity and stores only opaque envelo
   assert.match(route, /resolution=ignore-duplicates,return=representation/);
   assert.match(route, /validateEncryptedVaultEnvelope/);
   assert.match(route, /MAX_REQUEST_BYTES = 1_450_000/);
+  assert.match(route, /response\.body\.getReader\(\)/);
+  assert.match(route, /MAX_RESPONSE_BYTES = 1_500_000/);
+  assert.match(route, /expectedRevision >= Number\.MAX_SAFE_INTEGER/);
   assert.doesNotMatch(route, /notes\s*:/);
   assert.doesNotMatch(route, /passphrase\s*:/i);
   assert.doesNotMatch(route, /console\.(?:log|error)/);
