@@ -129,8 +129,8 @@ $global:MockDockerBadDigest = $false
 $global:MockDockerConfigAsDigest = $false
 $global:MockDockerUpdateCount = 0
 
-function global:MockDocker {
-    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$DockerArgs)
+$mockDocker = {
+    param([string[]]$DockerArgs)
     if (!$DockerArgs -or $DockerArgs.Count -eq 0) { throw "Mock Docker received no arguments." }
 
     if ($DockerArgs[0] -eq "inspect") {
@@ -169,27 +169,20 @@ function global:MockDocker {
     throw "Unexpected mock Docker command: $($DockerArgs -join ' ')"
 }
 
-Set-Alias -Name "docker.exe" -Value "MockDocker" -Scope Global -Force
-try {
-    $dockerHelper = Join-Path $scriptDirectory "apply-docker-memory-caps.ps1"
-    & $dockerHelper
-    if ($global:MockDockerUpdateCount -ne 0) { throw "Read-only Docker helper unexpectedly called docker update." }
-    Write-Host "Docker fixture passed: tag-only Config.Image with pinned RepoDigests is accepted."
+$dockerHelper = Join-Path $scriptDirectory "apply-docker-memory-caps.ps1"
+& $dockerHelper -DockerInvoker $mockDocker
+if ($global:MockDockerUpdateCount -ne 0) { throw "Read-only Docker helper unexpectedly called docker update." }
+Write-Host "Docker fixture passed: tag-only Config.Image with pinned RepoDigests is accepted."
 
-    $global:MockDockerConfigAsDigest = $true
-    & $dockerHelper
-    if ($global:MockDockerUpdateCount -ne 0) { throw "Digest-form read-only check unexpectedly mutated containers." }
-    Write-Host "Docker fixture passed: pinned tag+digest Config.Image form is also accepted."
+$global:MockDockerConfigAsDigest = $true
+& $dockerHelper -DockerInvoker $mockDocker
+if ($global:MockDockerUpdateCount -ne 0) { throw "Digest-form read-only check unexpectedly mutated containers." }
+Write-Host "Docker fixture passed: pinned tag+digest Config.Image form is also accepted."
 
-    $global:MockDockerBadDigest = $true
-    $digestRejected = $false
-    try { & $dockerHelper } catch { $digestRejected = $true }
-    if (!$digestRejected) { throw "Docker helper should reject an immutable RepoDigest mismatch." }
-    if ($global:MockDockerUpdateCount -ne 0) { throw "Docker helper mutated containers after a digest mismatch." }
-    Write-Host "Docker fixture passed: mismatched image digest is rejected before any update."
-} finally {
-    Remove-Item Alias:\docker.exe -Force -ErrorAction SilentlyContinue
-    Remove-Item Function:\MockDocker -Force -ErrorAction SilentlyContinue
-}
-
+$global:MockDockerBadDigest = $true
+$digestRejected = $false
+try { & $dockerHelper -DockerInvoker $mockDocker } catch { $digestRejected = $true }
+if (!$digestRejected) { throw "Docker helper should reject an immutable RepoDigest mismatch." }
+if ($global:MockDockerUpdateCount -ne 0) { throw "Docker helper mutated containers after a digest mismatch." }
+Write-Host "Docker fixture passed: mismatched image digest is rejected before any update."
 Write-Host "All PowerShell runtime fixtures passed." -ForegroundColor Green
