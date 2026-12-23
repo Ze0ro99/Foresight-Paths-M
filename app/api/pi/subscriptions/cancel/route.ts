@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import {
   getPiPaymentConfiguration,
+  PI_MONTHLY_PASS,
   PiPaymentError,
   piPlatformRequest,
   readPiPayment,
@@ -20,7 +21,7 @@ type PiPaymentDTO = {
   user_uid: string;
   amount: number;
   memo: string;
-  metadata: Record<string, unknown>;
+  metadata: typeof PI_MONTHLY_PASS.metadata;
   from_address: string;
   to_address: string;
   direction: string;
