@@ -10,7 +10,8 @@ create table if not exists public.pioneer_vault_syncs (
   envelope jsonb not null
     check (
       jsonb_typeof(envelope) = 'object'
-      and jsonb_object_length(envelope) = 7
+      and envelope ?& array['version', 'cipher', 'kdf', 'iterations', 'salt', 'iv', 'ciphertext']
+      and (envelope - 'version' - 'cipher' - 'kdf' - 'iterations' - 'salt' - 'iv' - 'ciphertext') = '{}'::jsonb
       and envelope->>'version' = '1'
       and envelope->>'cipher' = 'AES-256-GCM'
       and envelope->>'kdf' = 'PBKDF2-SHA256'
