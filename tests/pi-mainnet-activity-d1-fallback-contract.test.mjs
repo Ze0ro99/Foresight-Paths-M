@@ -20,10 +20,13 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /chainEvidenceProvesSubscription: false/);
 });
 
-test('D1 evidence fallback does not replace the private subscription readiness gate', async () => {
+test('verified chain evidence remains separate from the explicitly selected private subscription ledger', async () => {
   const readiness = await read('../app/api/pi/feature-readiness/route.ts');
   assert.match(readiness, /getMainnetReleaseReadinessSnapshot/);
-  assert.match(readiness, /const checkoutEnabled = pi\.paymentsEnabled && subscriptionLedgerReady/);
+  assert.match(readiness, /resolveD1SubscriptionLedger/);
+  assert.match(readiness, /const checkoutEnabled = paymentConfigured && subscriptionLedgerReady/);
+  assert.match(readiness, /ledgerBackend: d1\.enabled \? 'cloudflare_d1' : 'supabase'/);
+  assert.match(readiness, /ledgerReadyOverride: d1\.enabled \? d1\.ready : null/);
   assert.doesNotMatch(readiness, /listVerifiedChainRecords/);
   assert.doesNotMatch(readiness, /chainEvidence/);
 });

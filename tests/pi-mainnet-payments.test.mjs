@@ -89,6 +89,25 @@ test('requires an explicit Mainnet approval, both ledger gates, server key, and 
   assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_API_KEY: '' }).configured, false);
 });
 
+test('D1 readiness override replaces only the Supabase ledger gates and never bypasses Pi Mainnet approval', () => {
+  const d1Ready = {
+    ...approvedPaymentEnv,
+    PI_PAYMENT_INTENT_LEDGER_READY: 'false',
+    PI_ENTITLEMENT_LEDGER_ENABLED: 'false',
+  };
+  assert.equal(getPiPaymentConfiguration(d1Ready).configured, false);
+  assert.equal(getPiPaymentConfiguration(d1Ready, { ledgerReadyOverride: true }).configured, true);
+  assert.equal(getPiPaymentConfiguration({
+    ...d1Ready,
+    PI_MAINNET_PAYMENTS_APPROVED: 'false',
+  }, { ledgerReadyOverride: true }).configured, false);
+  assert.equal(getPiPaymentConfiguration({
+    ...d1Ready,
+    PI_MAINNET_PAYMENTS_ENABLED: 'false',
+  }, { ledgerReadyOverride: true }).configured, false);
+  assert.equal(getPiPaymentConfiguration(d1Ready, { ledgerReadyOverride: false }).configured, false);
+});
+
 test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
   assert.deepEqual(validateMonthlyPayment(validPayment, 'pi-user-123', validPayment.to_address), { ok: true, error: null });
   assert.equal(validateMonthlyPayment({ ...validPayment, network: 'Pi Testnet' }, 'pi-user-123').ok, false);

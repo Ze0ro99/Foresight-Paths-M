@@ -128,6 +128,76 @@ END;
 
 -- One newly inserted, officially verified U2A grant extends the current snapshot exactly once.
 -- Duplicate payment retries do not insert a second grant and therefore cannot extend access twice.
+CREATE TRIGGER IF NOT EXISTS pi_subscription_receipt_evidence_validate_before_insert
+BEFORE INSERT ON pi_subscription_payment_receipt_evidence
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1
+    FROM pi_payment_intents i
+    INNER JOIN pi_subscription_payments p ON p.payment_id=i.payment_id
+    INNER JOIN user_wallets w ON w.pi_uid=i.pi_uid
+    WHERE i.payment_id=NEW.payment_id
+      AND i.pi_uid=NEW.pi_uid
+      AND i.network=NEW.network
+      AND i.product_key=NEW.plan_key
+      AND i.expected_amount_stroops=NEW.amount_stroops
+      AND i.receiving_wallet_address=NEW.receiving_wallet_address
+      AND i.status='completed'
+      AND i.txid=NEW.txid
+      AND i.completed_at=NEW.completed_at
+      AND i.verified_at=NEW.verified_at
+      AND i.payment_metadata_json=NEW.metadata_json
+      AND p.pi_uid=NEW.pi_uid
+      AND p.network=NEW.network
+      AND p.plan_key=NEW.plan_key
+      AND p.amount_stroops=NEW.amount_stroops
+      AND p.status='verified'
+      AND p.receiving_wallet_address=NEW.receiving_wallet_address
+      AND p.txid=NEW.txid
+      AND p.completed_at=NEW.completed_at
+      AND p.verified_at=NEW.verified_at
+      AND w.wallet_address=NEW.sender_wallet_address
+      AND NEW.direction='user_to_app'
+      AND NEW.amount_stroops=1000
+      AND NEW.memo='Foresight Paths Premium — 30 days'
+      AND NEW.developer_approved=1
+      AND NEW.developer_completed=1
+      AND NEW.transaction_verified=1
+      AND NEW.transaction_object_verified=1
+  ) THEN RAISE(ABORT,'PI_SUBSCRIPTION_RECEIPT_EVIDENCE_MISMATCH') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS pi_subscription_entitlement_grants_validate_before_insert
+BEFORE INSERT ON pi_subscription_entitlement_grants
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1
+    FROM pi_subscription_payment_receipt_evidence e
+    INNER JOIN pi_financial_transactions t ON t.payment_id=e.payment_id
+    WHERE e.payment_id=NEW.payment_id
+      AND e.pi_uid=NEW.pi_uid
+      AND e.plan_key=NEW.plan_key
+      AND e.network='Pi Network'
+      AND e.direction='user_to_app'
+      AND e.amount_stroops=1000
+      AND e.developer_approved=1
+      AND e.developer_completed=1
+      AND e.transaction_verified=1
+      AND e.transaction_object_verified=1
+      AND t.pi_uid=e.pi_uid
+      AND t.txid=e.txid
+      AND t.amount_stroops=e.amount_stroops
+      AND t.source_kind='premium_subscription'
+      AND t.source_reference='monthly-30d'
+      AND t.journal_status='verified'
+      AND (SELECT COUNT(*) FROM pi_financial_entries x WHERE x.transaction_group_id=t.transaction_group_id)=2
+      AND (SELECT COALESCE(SUM(x.amount_stroops),0) FROM pi_financial_entries x WHERE x.transaction_group_id=t.transaction_group_id AND x.side='debit')=e.amount_stroops
+      AND (SELECT COALESCE(SUM(x.amount_stroops),0) FROM pi_financial_entries x WHERE x.transaction_group_id=t.transaction_group_id AND x.side='credit')=e.amount_stroops
+      AND EXISTS (SELECT 1 FROM pi_financial_entries x WHERE x.transaction_group_id=t.transaction_group_id AND x.account_code='pi_u2a_incoming_control' AND x.side='debit' AND x.pi_uid=e.pi_uid)
+      AND EXISTS (SELECT 1 FROM pi_financial_entries x WHERE x.transaction_group_id=t.transaction_group_id AND x.account_code='premium_subscription_revenue' AND x.side='credit' AND x.pi_uid=e.pi_uid)
+  ) THEN RAISE(ABORT,'PI_SUBSCRIPTION_GRANT_REQUIRES_VERIFIED_RECEIPT_AND_BALANCED_JOURNAL') END;
+END;
+
 CREATE TRIGGER IF NOT EXISTS pi_subscription_entitlement_grants_apply
 AFTER INSERT ON pi_subscription_entitlement_grants
 BEGIN
@@ -154,10 +224,14 @@ BEGIN
     END,
     expires_at = strftime(
       '%Y-%m-%dT%H:%M:%fZ',
-      MAX(
-        COALESCE(julianday(pi_subscription_entitlements.expires_at), julianday(NEW.granted_at)),
-        julianday(NEW.granted_at)
-      ) + NEW.duration_seconds / 86400.0
+      CASE
+        WHEN pi_subscription_entitlements.status='active'
+        THEN MAX(
+          COALESCE(julianday(pi_subscription_entitlements.expires_at), julianday(NEW.granted_at)),
+          julianday(NEW.granted_at)
+        )
+        ELSE julianday(NEW.granted_at)
+      END + NEW.duration_seconds / 86400.0
     ),
     status='active',
     plan_key='monthly-30d',

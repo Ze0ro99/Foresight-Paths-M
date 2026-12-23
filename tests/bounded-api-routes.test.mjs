@@ -43,9 +43,10 @@ test('public health route exposes service states without environment or credenti
   assert.match(route, /getMainnetReleaseReadinessSnapshot/);
   assert.match(route, /mainnet_u2a_payment_recorded/);
   assert.match(route, /manual_monthly_pass_with_completed_record/);
-  assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !pi\.paymentsEnabled\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
-  assert.match(route, /payments: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
-  assert.match(route, /subscriptions: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
+  assert.match(route, /resolveD1SubscriptionLedger/);
+  assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !paymentsConfigured\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
+  assert.match(route, /payments: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
+  assert.match(route, /subscriptions: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
   assert.match(route, /a2u: 'disabled'/);
   assert.match(route, /signing: 'disabled'/);
   assert.match(route, /signingScope: 'server_side_a2u_only'/);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createD1SubscriptionLedger, D1_MONTHLY_PLAN } from '../lib/db/d1-subscription-ledger.mjs';
+import { resolveD1SubscriptionLedger } from '../lib/db/pi-d1-subscription-runtime.mjs';
 
 class SqliteD1Harness {
   constructor() {
@@ -80,6 +81,7 @@ function intent(paymentId = 'payment-12345678') {
     direction: D1_MONTHLY_PLAN.direction,
     planKey: D1_MONTHLY_PLAN.planKey,
     amountStroops: D1_MONTHLY_PLAN.amountStroops,
+    memo: D1_MONTHLY_PLAN.memo,
     developerApproved: true,
     cancelled: false,
     metadata: { ...D1_MONTHLY_PLAN.metadata },
@@ -111,6 +113,8 @@ test('D1 payment ledger migration is additive, append-only and preserves the cha
   assert.match(migration, /CREATE TABLE IF NOT EXISTS pi_subscription_payment_receipt_evidence/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS pi_subscription_entitlement_grants/);
   assert.match(migration, /PI_SUBSCRIPTION_ENTITLEMENT_GRANTS_APPEND_ONLY/);
+  assert.match(migration, /PI_SUBSCRIPTION_RECEIPT_EVIDENCE_MISMATCH/);
+  assert.match(migration, /PI_SUBSCRIPTION_GRANT_REQUIRES_VERIFIED_RECEIPT_AND_BALANCED_JOURNAL/);
   assert.match(migration, /pi_subscription_entitlement_grants_apply/);
   assert.match(migration, /ON CONFLICT\(pi_uid\) DO UPDATE/);
   assert.doesNotMatch(migration, /\bDROP\s+(TABLE|INDEX)\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
@@ -123,6 +127,53 @@ test('D1 readiness requires the payment, receipt, grant, journal and identity re
     assert.equal(harness.count('pi_verified_chain_records'), 0);
     assert.equal(harness.count('pi_chain_record_verifications'), 0);
   } finally { harness.close(); }
+});
+
+test('D1 aggregate readiness distinguishes a reachable empty ledger from an unavailable ledger', async () => {
+  const { harness, ledger } = setup();
+  try {
+    const snapshot = await ledger.getReadinessSnapshot();
+    assert.equal(snapshot.availability, 'available');
+    assert.equal(snapshot.subscriptionLedgerReady, true);
+    assert.equal(snapshot.paymentEvidence.checked, true);
+    assert.equal(snapshot.paymentEvidence.verified, false);
+    assert.equal(snapshot.paymentEvidence.completedAt, null);
+  } finally { harness.close(); }
+});
+
+test('D1 runtime selector remains off by default and fails closed when enabled without a Worker binding', async () => {
+  const disabled = await resolveD1SubscriptionLedger({ PI_D1_PAYMENT_LEDGER_ENABLED: 'false' });
+  assert.equal(disabled.enabled, false);
+  assert.equal(disabled.ready, false);
+  assert.equal(disabled.ledger, null);
+
+  const enabledButUnavailable = await resolveD1SubscriptionLedger({ PI_D1_PAYMENT_LEDGER_ENABLED: 'true' });
+  assert.equal(enabledButUnavailable.enabled, true);
+  assert.equal(enabledButUnavailable.ready, false);
+  assert.equal(enabledButUnavailable.ledger, null);
+});
+
+test('subscription routes choose D1 only behind the explicit disabled-by-default Worker gate', () => {
+  const approve = readFileSync(new URL('../app/api/pi/subscriptions/approve/route.ts', import.meta.url), 'utf8');
+  const complete = readFileSync(new URL('../app/api/pi/subscriptions/complete/route.ts', import.meta.url), 'utf8');
+  const status = readFileSync(new URL('../app/api/pi/subscriptions/status/route.ts', import.meta.url), 'utf8');
+  const health = readFileSync(new URL('../app/api/health/route.ts', import.meta.url), 'utf8');
+  const readiness = readFileSync(new URL('../app/api/pi/feature-readiness/route.ts', import.meta.url), 'utf8');
+  for (const source of [approve, complete, status, health, readiness]) {
+    assert.match(source, /resolveD1SubscriptionLedger/);
+  }
+  for (const source of [approve, complete, status]) {
+    assert.match(source, /d1\.enabled && !d1\.ready/);
+  }
+  for (const source of [health, readiness]) {
+    assert.match(source, /d1\.enabled/);
+    assert.match(source, /d1\.ready/);
+  }
+  assert.match(approve, /d1\.ledger!\.recordApprovedIntent/);
+  assert.match(complete, /d1\.ledger!\.recordCompletedPayment/);
+  assert.match(status, /d1\.ledger!\.getSubscriptionStatus/);
+  assert.match(health, /getReadinessSnapshot/);
+  assert.match(readiness, /getReadinessSnapshot/);
 });
 
 test('approval is idempotent and records only a Pi-approved server intent', async () => {
@@ -143,6 +194,58 @@ test('approval is idempotent and records only a Pi-approved server intent', asyn
     assert.equal(harness.count('pi_payment_intent_events'), 1);
     assert.equal(harness.count('pi_subscription_payments'), 0);
     assert.equal(harness.count('pi_subscription_entitlement_grants'), 0);
+  } finally { harness.close(); }
+});
+
+test('a Pi UID cannot register a second sender wallet or leave an orphan intent on mismatch', async () => {
+  const { harness, ledger } = setup();
+  try {
+    await ledger.recordApprovedIntent(intent('payment-12345678'), '2026-12-23T12:00:00.000Z');
+    await assert.rejects(
+      ledger.recordApprovedIntent({
+        ...intent('payment-87654321'),
+        senderWalletAddress: 'G' + 'C'.repeat(55),
+      }, '2026-12-23T12:01:00.000Z'),
+      (error) => error.code === 'WALLET_IDENTITY_MISMATCH',
+    );
+    assert.equal(harness.count('user_wallets'), 1);
+    assert.equal(harness.count('pi_payment_intents'), 1);
+    assert.equal(harness.count('pi_payment_intent_events'), 1);
+    assert.equal(await ledger.readPaymentIntent('payment-87654321', UID), null);
+  } finally { harness.close(); }
+});
+
+test('D1 receipt and entitlement triggers reject incomplete Pi verification and unbalanced or missing journals', async () => {
+  const { harness, ledger } = setup();
+  try {
+    await ledger.recordApprovedIntent(intent(), '2026-12-23T12:00:00.000Z');
+    const timestamp = '2026-12-23T12:01:00.000Z';
+    harness.db.prepare(
+      "INSERT INTO pi_subscription_payments (payment_id,txid,pi_uid,network,plan_key,amount_stroops,status,receiving_wallet_address,completed_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    ).run('payment-12345678', TXID_1, UID, 'Pi Network', 'monthly-30d', 1000, 'verified', RECEIVER, timestamp, timestamp);
+
+    const metadataJson = JSON.stringify({
+      app: 'foresight-paths-mainnet',
+      durationDays: 30,
+      planKey: 'monthly-30d',
+      schemaVersion: 1,
+    });
+    assert.throws(() => harness.db.prepare(
+      "INSERT INTO pi_subscription_payment_receipt_evidence (payment_id,pi_uid,network,direction,plan_key,amount_stroops,memo,metadata_json,metadata_sha256,sender_wallet_address,receiving_wallet_address,txid,developer_approved,developer_completed,transaction_verified,transaction_object_verified,completed_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    ).run(
+      'payment-12345678', UID, 'Pi Network', 'user_to_app', 'monthly-30d', 1000,
+      D1_MONTHLY_PLAN.memo, metadataJson, 'a'.repeat(64), SENDER, RECEIVER, TXID_1,
+      1, 1, 1, 1, timestamp, timestamp,
+    ));
+
+    assert.throws(() => harness.db.prepare(
+      "INSERT INTO pi_subscription_entitlement_grants (grant_id,payment_id,pi_uid,plan_key,duration_seconds,grant_source,granted_at) VALUES (?,?,?,?,?,?,?)",
+    ).run(
+      'grant:manual', 'payment-12345678', UID, 'monthly-30d', 2592000, 'verified_pi_u2a', timestamp,
+    ));
+    assert.equal(harness.count('pi_subscription_payment_receipt_evidence'), 0);
+    assert.equal(harness.count('pi_subscription_entitlement_grants'), 0);
+    assert.equal(harness.count('pi_subscription_entitlements'), 0);
   } finally { harness.close(); }
 });
 
