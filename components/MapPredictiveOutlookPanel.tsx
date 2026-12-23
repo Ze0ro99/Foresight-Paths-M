@@ -125,7 +125,7 @@ export default function MapPredictiveOutlookPanel({
   outlook: MapPredictiveOutlook;
   onSelectItem: (item: SelectedMapItem) => void;
 }) {
-  const copy = COPY[locale];
+  const copy = COPY[locale === 'ar' ? 'ar' : 'en'];
   const statusLabel = outlook.status === 'ready'
     ? copy.ready
     : outlook.status === 'stale'
