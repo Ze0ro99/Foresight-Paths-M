@@ -38,6 +38,7 @@ const words = {
     saveError: 'تعذر حفظ الطلب. لم تُمنح أي مكافأة؛ أعد المحاولة.',
     exactlyFive: 'أدخل خمسة مُعرّفات مختلفة.',
     alreadyConfirmed: 'تم تسجيل تأكيدك مسبقًا ولا يمكن تكراره.',
+    mismatch: 'سجل الإحالة السابق يربط حسابك بمُحيل آخر؛ لا يمكن تغيير الإحالة ضمن حملة التعويض.',
     oneTime: 'مسموح بإرسال قائمة واحدة لكل مُحيل، ولكل مُحال تأكيد واحد فقط. لا تُحتسب الإحالات دون تطابق الطرفين.',
     loading: 'جارٍ التحقق من الحملة…',
   },
@@ -62,6 +63,7 @@ const words = {
     saveError: 'Could not save the request. No reward was granted; please retry.',
     exactlyFive: 'Enter five distinct Pi UIDs.',
     alreadyConfirmed: 'Your confirmation is already recorded and cannot be repeated.',
+    mismatch: 'Your existing referral record points to a different referrer. The original attribution cannot be changed in this compensation campaign.',
     oneTime: 'One list per referrer and one confirmation per referred user. Rewards require both sides to match.',
     loading: 'Checking campaign…',
   },
@@ -167,6 +169,7 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
         const status = String(payload.status || '');
         if (status === 'exactly_five_distinct_pi_uids_required') throw new Error(copy.exactlyFive);
         if (status === 'already_confirmed_for_another_referrer') throw new Error(copy.alreadyConfirmed);
+        if (status === 'existing_referral_attribution_mismatch') throw new Error(copy.mismatch);
         throw new Error(payload.error || copy.saveError);
       }
       setNotice(action === 'submit_nominations' ? copy.submitted : copy.confirmed);
