@@ -161,8 +161,10 @@ export async function GET(request: NextRequest) {
       (env.ABU_SAIDEN_WORKERS_AI_ENABLED === 'true' || process.env.ABU_SAIDEN_WORKERS_AI_ENABLED === 'true') &&
       (env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true' || process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true') &&
       workersAiBinding && limiterBinding;
-    const appWalletConfigured = typeof env.PI_APP_WALLET_ADDRESS === 'string' && env.PI_APP_WALLET_ADDRESS.length === 56;
-    const piApiKeyConfigured = typeof env.PI_API_KEY === 'string' && env.PI_API_KEY.length > 10;
+    const appWalletConfigured = typeof env.PI_APP_WALLET_ADDRESS === 'string' && /^G[A-Z2-7]{55}$/.test(env.PI_APP_WALLET_ADDRESS.trim());
+    const piApiKeyConfigured = [env.PI_API_KEY, env.PINETWORK_API_KEY].some(
+      (value) => typeof value === 'string' && value.trim().length > 10,
+    );
 
     const points = [
       horizon.state === 'healthy' ? 30 : 0,
