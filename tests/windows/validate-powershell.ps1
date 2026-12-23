@@ -60,13 +60,14 @@ try {
 
     $conflictConfig = Join-Path $fixtureRoot "conflict.wslconfig"
     $conflictState = Join-Path $fixtureRoot "conflict.state.json"
+    $conflictBackupDirectory = Join-Path $fixtureRoot "conflict-backups"
     [System.IO.File]::WriteAllText($conflictConfig, "original user data" + $nl, [System.Text.UTF8Encoding]::new($false))
-    Set-ForesightWslConfig -ConfigPath $conflictConfig -StatePath $conflictState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker") -Content $managedContent | Out-Null
+    Set-ForesightWslConfig -ConfigPath $conflictConfig -StatePath $conflictState -BackupDirectory $conflictBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker") -Content $managedContent | Out-Null
     [System.IO.File]::WriteAllText($conflictConfig, "user edited this file after apply" + $nl, [System.Text.UTF8Encoding]::new($false))
     $conflictText = [System.IO.File]::ReadAllText($conflictConfig)
     $applyRejected = $false
     try {
-        Set-ForesightWslConfig -ConfigPath $conflictConfig -StatePath $conflictState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker") -Content $managedContent | Out-Null
+        Set-ForesightWslConfig -ConfigPath $conflictConfig -StatePath $conflictState -BackupDirectory $conflictBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker") -Content $managedContent | Out-Null
     } catch { $applyRejected = $true }
     if (!$applyRejected) { throw "Reapply should reject a user-edited .wslconfig." }
     $restoreRejected = $false
@@ -77,29 +78,32 @@ try {
 
     $newConfig = Join-Path $fixtureRoot "created.wslconfig"
     $newState = Join-Path $fixtureRoot "created.state.json"
-    Set-ForesightWslConfig -ConfigPath $newConfig -StatePath $newState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup-2") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker-2") -Content $managedContent | Out-Null
+    $newBackupDirectory = Join-Path $fixtureRoot "created-backups"
+    Set-ForesightWslConfig -ConfigPath $newConfig -StatePath $newState -BackupDirectory $newBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup-2") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker-2") -Content $managedContent | Out-Null
     Restore-ForesightWslConfig -ConfigPath $newConfig -StatePath $newState | Out-Null
     if (Test-Path -LiteralPath $newConfig) { throw "Restore should remove only a config created by Foresight." }
 
     $legacyConfig = Join-Path $fixtureRoot "legacy.wslconfig"
     $legacyState = Join-Path $fixtureRoot "legacy.state.json"
     $legacyBackup = Join-Path $fixtureRoot "legacy.wslconfig.foresight-backup"
+    $legacyBackupDirectory = Join-Path $fixtureRoot "legacy-backups"
     [System.IO.File]::WriteAllText($legacyConfig, "user config" + $nl)
     [System.IO.File]::WriteAllText($legacyBackup, "unknown prior backup" + $nl)
     $legacyRejected = $false
     try {
-        Set-ForesightWslConfig -ConfigPath $legacyConfig -StatePath $legacyState -BackupDirectory $backupDirectory -LegacyBackupPath $legacyBackup -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "legacy-marker") -Content $managedContent | Out-Null
+        Set-ForesightWslConfig -ConfigPath $legacyConfig -StatePath $legacyState -BackupDirectory $legacyBackupDirectory -LegacyBackupPath $legacyBackup -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "legacy-marker") -Content $managedContent | Out-Null
     } catch { $legacyRejected = $true }
     if (!$legacyRejected) { throw "Legacy markers without state must require manual review." }
 
     $orphanConfig = Join-Path $fixtureRoot "orphan.wslconfig"
     $orphanState = Join-Path $fixtureRoot "orphan.state.json"
+    $orphanBackupDirectory = Join-Path $fixtureRoot "orphan-backups"
     [System.IO.File]::WriteAllText($orphanConfig, "original" + $nl)
-    Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
+    Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $orphanBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
     Remove-Item -LiteralPath $orphanState -Force
     $orphanRejected = $false
     try {
-        Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $backupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
+        Set-ForesightWslConfig -ConfigPath $orphanConfig -StatePath $orphanState -BackupDirectory $orphanBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "orphan-legacy-backup") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "orphan-legacy-marker") -Content $managedContent | Out-Null
     } catch { $orphanRejected = $true }
     if (!$orphanRejected) { throw "A missing state file with a remaining ownership marker must fail closed." }
     Write-Host "WSL legacy fixture passed: ambiguous backup and orphaned ownership markers are rejected."
