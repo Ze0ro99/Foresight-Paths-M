@@ -18,9 +18,9 @@ if (!(Test-Path -LiteralPath $backupRoot)) {
 # Only the existing Hermes and SoloHost application containers are targeted.
 # Pi Node, testnet2, Stellar, Horizon and unrelated containers are excluded.
 $targets = @(
-    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-webui-1"; Memory = "512m"; MemorySwap = "768m" },
-    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-agent-1"; Memory = "768m"; MemorySwap = "1g" },
-    [pscustomobject]@{ Name = "pi-app-solohost-remote-gateway-1"; Memory = "192m"; MemorySwap = "384m" }
+    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-webui-1"; Image = "ghcr.io/nesquena/hermes-webui:0.52.458"; Memory = "512m"; MemorySwap = "768m" },
+    [pscustomobject]@{ Name = "pi-app-pi-hermes-hermes-agent-1"; Image = "nousresearch/hermes-agent:v2026.9.24"; Memory = "768m"; MemorySwap = "1g" },
+    [pscustomobject]@{ Name = "pi-app-solohost-remote-gateway-1"; Image = "pinetwork/solohost-remote-gateway:v2.0.0"; Memory = "192m"; MemorySwap = "384m" }
 )
 
 function Convert-MemoryToBytes {
@@ -59,6 +59,7 @@ function Get-Baseline {
     foreach ($target in $targets) {
         $item = $inspected | Where-Object { $_.Name.TrimStart('/') -eq $target.Name } | Select-Object -First 1
         if (!$item) { throw "Missing expected container: $($target.Name)" }
+        if ([string]$item.Config.Image -ne $target.Image) { throw "Image mismatch for $($target.Name). No changes were applied." }
         if (!$item.State.Running) { throw "Container is not running: $($target.Name). No changes were applied." }
         if (!$stats.ContainsKey($target.Name)) { throw "Missing docker stats for: $($target.Name)" }
 
@@ -71,6 +72,7 @@ function Get-Baseline {
 
         $result += [pscustomobject]@{
             Name = $target.Name
+            Image = $target.Image
             Id = $item.Id
             Running = $item.State.Running
             CurrentMemory = [long]$item.HostConfig.Memory
@@ -101,6 +103,7 @@ if ($Restore) {
         if ($LASTEXITCODE -ne 0) { throw "Cannot inspect $($item.Name); restore stopped." }
         $obj = (($raw -join [Environment]::NewLine) | ConvertFrom-Json)
         if (!$obj.State.Running) { throw "$($item.Name) is not running; restore stopped." }
+        if ($obj.Id -ne $item.Id -or $obj.Config.Image -ne $item.Image) { throw "Container identity changed for $($item.Name); restore stopped." }
     }
     foreach ($item in $saved.Containers) {
         & $docker update --memory ([string]$item.CurrentMemory) --memory-swap ([string]$item.CurrentMemorySwap) $item.Name
