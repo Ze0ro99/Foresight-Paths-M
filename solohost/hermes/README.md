@@ -23,9 +23,22 @@ This package installs the official Hermes Agent runtime and its built-in web das
 
 The dashboard authentication secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. All six skills are refreshed from an immutable Foresight repository revision on startup. Each download is size-capped and checked for its expected skill name and heading; if refresh fails, the last local copy is retained.
 
+## Low-memory baseline for Pi Desktop
+
+The Compose package now caps the Hermes service at **768 MiB RAM**, **0.75 CPU**, and **256 processes**, and limits the local-model context to **4096 tokens**. The dashboard and workspaces remain persistent; the dashboard stays loopback-only.
+
+A 4 GB Windows device is below Docker Desktop's documented Windows RAM requirement. These container limits reduce contention, but they do not make every workload safe to run together. For a 4 GB device:
+
+- Run one Hermes agent task at a time and keep the local model on the smallest supported preset (SmolLM2).
+- Do not run the full local Supabase stack, a Pi Node (Stellar Core/Horizon/PostgreSQL), and local model inference simultaneously.
+- If inference causes memory pressure, pause local model inference and use a separately hosted provider only when its free quota is available; do not assume an API tier is free or increase spend.
+- Keep the Foresight compute worker at its independent 256 MiB / 0.5 CPU cap. It is a bounded local worker, not a Pi payment processor or reward engine.
+
+The package does not restart WSL, Docker Desktop, or Pi Desktop automatically. Apply host-level WSL memory settings only through the separate per-user helper and during a planned restart window.
+
 ## Model choices
 
-- **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is a small starter model; change the hidden model identifier only to one that Docker Model Runner can pull.
+- **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is the smallest starter preset (SmolLM2), and the runtime context is capped at 4096 tokens. Change the hidden model identifier only when the device has demonstrated adequate memory.
 - **Google Gemini:** uses Hermes' native Gemini provider and the `GEMINI_API_KEY` entered in the SoloHost form. This key is local to the SoloHost installation and is not copied from Vercel. Google free-tier quotas may be insufficient for long-running agent sessions.
 - **Custom:** requires an HTTPS OpenAI-compatible endpoint, exact model ID, and provider key.
 
