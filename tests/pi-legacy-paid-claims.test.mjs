@@ -53,6 +53,7 @@ test('legacy payer import form requires UID, wallet address and original Pi paym
   assert.match(page, /Original Pi payment ID/);
   assert.match(page, /18/);
   assert.match(page, /عنوان المحفظة وحده غير كافٍ/);
+  assert.match(page, /معرّف عملية الدفع الأصلية/);
   const provider = await read('../components/auth/PiSessionProvider.tsx');
   assert.match(provider, /claimLegacyPaidEntitlementAfterSignIn\(\)/);
   assert.match(provider, /method: 'POST'[\s\S]*action: 'claim'/);
