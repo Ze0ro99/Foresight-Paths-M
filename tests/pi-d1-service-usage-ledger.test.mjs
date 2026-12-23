@@ -21,6 +21,9 @@ class SqliteD1Harness {
   prepare(sql) {
     const owner = this;
     return {
+      run() { return owner.db.prepare(sql).run(); },
+      first() { return owner.db.prepare(sql).get() ?? null; },
+      all() { return { results: owner.db.prepare(sql).all() }; },
       bind(...values) {
         return {
           run() { return owner.db.prepare(sql).run(...values); },
