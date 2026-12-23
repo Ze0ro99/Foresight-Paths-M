@@ -85,5 +85,5 @@ test('separate line and particle buffers rebind WebGL attributes before each dra
 
 test('Command Center mounts the live 4D renderer in its production page composition', () => {
   assert.match(commandCenter, /import Neural4DEngine from '\.\/Neural4DEngine'/);
-  assert.match(commandCenter, /<Neural4DEngine telemetry=\{telemetry\} \/>/);
+  assert.match(commandCenter, /<Neural4DEngine telemetry=\{telemetry\} predictiveOutlook=\{predictiveOutlook\} \/>/);
 });
