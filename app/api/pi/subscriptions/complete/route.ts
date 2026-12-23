@@ -25,7 +25,7 @@ type PiPaymentDTO = {
   user_uid: string;
   amount: number;
   memo: string;
-  metadata: Record<string, unknown>;
+  metadata: typeof PI_MONTHLY_PASS.metadata;
   from_address: string;
   to_address: string;
   direction: string;

@@ -123,6 +123,8 @@ test('D1 payment ledger migration is additive, append-only and preserves the cha
 test('D1 readiness requires the payment, receipt, grant, journal and identity relations', async () => {
   const { harness, ledger } = setup();
   try {
+    const diagnostics = await ledger.getSchemaDiagnostics();
+    assert.deepEqual(diagnostics, { available: true, missingTables: [], missingTriggers: [] });
     assert.equal(await ledger.isReady(), true);
     assert.equal(harness.count('pi_verified_chain_records'), 0);
     assert.equal(harness.count('pi_chain_record_verifications'), 0);
