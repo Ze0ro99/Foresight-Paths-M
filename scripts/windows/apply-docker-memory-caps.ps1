@@ -94,6 +94,11 @@ function Assert-TargetImage {
     $allowedConfigImages = @([string]$Target.Image)
     if ($Target.RepositoryDigest) {
         $allowedConfigImages += [string]$Target.RepositoryDigest
+        $digestSeparator = ([string]$Target.RepositoryDigest).IndexOf('@')
+        if ($digestSeparator -ge 0) {
+            $digestSuffix = ([string]$Target.RepositoryDigest).Substring($digestSeparator)
+            $allowedConfigImages += ([string]$Target.Image + $digestSuffix)
+        }
     }
     if ($configuredImage -notin $allowedConfigImages) {
         throw "Configured image reference mismatch for $($Target.Name). No changes were applied."
