@@ -29,6 +29,7 @@ const COPY = {
     disclaimer: 'Directional indicators only; not calibrated forecasts or PI/PFO prices, PFOs balances, or platform revenue.',
     stale: 'Showing a stale snapshot',
     flat: 'No change',
+    empty: 'No valid market movement observations are available in this snapshot.',
   },
   ar: {
     eyebrow: 'مؤشرات الأسواق',
@@ -42,6 +43,7 @@ const COPY = {
     disclaimer: 'مؤشرات اتجاهية فقط؛ وليست توقعات معايرة أو أسعاراً لـ PI/PFO أو أرصدة PFOs أو إيرادات للمنصة.',
     stale: 'المعروض آخر قراءة متاحة وقد تكون قديمة',
     flat: 'دون تغير',
+    empty: 'لا تتوفر قراءات حركة سوق صالحة في هذه اللقطة.',
   },
 } as const;
 
@@ -127,7 +129,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
       }).format(new Date(payload.updatedAtUtc)) + ' UTC'
     : null;
   const snapshotAgeMs = payload?.updatedAtUtc ? Date.now() - Date.parse(payload.updatedAtUtc) : Number.POSITIVE_INFINITY;
-  const staleSnapshot = failed || !Number.isFinite(snapshotAgeMs) || snapshotAgeMs > 20 * 60 * 1000;
+  const staleSnapshot = failed || !Number.isFinite(snapshotAgeMs) || snapshotAgeMs < 0 || snapshotAgeMs > 20 * 60 * 1000;
   const markets = (payload?.markets ?? []).filter((item) =>
     typeof item?.symbol === 'string' &&
     item.symbol.length > 0 &&
@@ -148,9 +150,9 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
         </div>
       </div>
 
-      {failed && markets.length === 0 ? (
+      {markets.length === 0 ? (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-100">
-          <span>{copy.unavailable}</span>
+          <span>{failed ? copy.unavailable : copy.empty}</span>
           <button type="button" onClick={retry} className="rounded-lg border border-amber-300/30 px-3 py-1.5 font-semibold hover:bg-amber-300/10">
             {copy.retry}
           </button>
@@ -158,12 +160,13 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
           {markets.map((item) => {
-            const positive = item.changePercent > 0;
-            const negative = item.changePercent < 0;
+            const displayChange = Math.round(item.changePercent * 100) / 100;
+            const positive = displayChange > 0;
+            const negative = displayChange < 0;
             const barWidth = Math.min(100, Math.abs(item.changePercent) * 3);
             const directionClass = positive ? 'text-emerald-300' : negative ? 'text-rose-300' : 'text-slate-300';
             return (
-              <div key={item.symbol} aria-label={`${item.symbol}: ${item.changePercent.toFixed(2)} percent`} className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+              <div key={item.symbol} aria-label={`${item.symbol}: ${displayChange.toFixed(2)} percent`} role="group" className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold tracking-wide text-slate-100">{item.symbol}</span>
                   <span className={'text-[10px] font-bold ' + directionClass} aria-label={positive ? 'Positive' : negative ? 'Negative' : copy.flat}>
@@ -171,7 +174,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
                   </span>
                 </div>
                 <div className={'mt-2 text-lg font-bold tabular-nums ' + directionClass}>
-                  {item.changePercent === 0 ? '0.00' : number(item.changePercent)}%
+                  {displayChange === 0 ? '0.00' : number(displayChange)}%
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                   <div
