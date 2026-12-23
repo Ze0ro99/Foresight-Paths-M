@@ -88,7 +88,7 @@ function Set-ForesightWslConfig {
             throw "Foresight WSL ownership/backup markers exist without a verifiable state file. Review .wslconfig manually before applying or restoring."
         }
         if (Test-Path -LiteralPath $BackupDirectory -PathType Container) {
-            $orphanedBackups = @(Get-ChildItem -LiteralPath $BackupDirectory -Filter ".wslconfig.original-*.bak" -File -ErrorAction SilentlyContinue)
+            $orphanedBackups = @(Get-ChildItem -LiteralPath $BackupDirectory -Filter ".wslconfig.original-*.bak" -File -Force -ErrorAction SilentlyContinue)
             if ($orphanedBackups.Count -gt 0) {
                 throw "An untracked Foresight WSL backup exists. Review .wslconfig and the backup directory manually before applying."
             }
