@@ -52,6 +52,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
   const [payload, setPayload] = useState<MarketPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +74,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
           return;
         }
         setPayload(data);
+        setNow(Date.now());
         setFailed(false);
       } catch {
         if (active) setFailed(true);
@@ -90,6 +92,8 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
+    const clock = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(clock);
   }, []);
 
   const retry = async () => {
@@ -106,6 +110,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
         return;
       }
       setPayload(data);
+      setNow(Date.now());
       setFailed(false);
     } catch {
       setFailed(true);
@@ -128,7 +133,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
         timeZone: 'UTC',
       }).format(new Date(payload.updatedAtUtc)) + ' UTC'
     : null;
-  const snapshotAgeMs = payload?.updatedAtUtc ? Date.now() - Date.parse(payload.updatedAtUtc) : Number.POSITIVE_INFINITY;
+  const snapshotAgeMs = payload?.updatedAtUtc ? (now > 0 ? now - Date.parse(payload.updatedAtUtc) : 0) : Number.POSITIVE_INFINITY;
   const staleSnapshot = failed || !Number.isFinite(snapshotAgeMs) || snapshotAgeMs < 0 || snapshotAgeMs > 20 * 60 * 1000;
   const markets = (payload?.markets ?? []).filter((item) =>
     typeof item?.symbol === 'string' &&
