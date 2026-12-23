@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const helper = await readFile(new URL('../scripts/windows/foresight-low-memory.ps1', import.meta.url), 'utf8');
-const module = await readFile(new URL('../scripts/windows/ForesightWslConfig.psm1', import.meta.url), 'utf8');
+const wslModule = await readFile(new URL('../scripts/windows/ForesightWslConfig.psm1', import.meta.url), 'utf8');
 
 test('Windows low-memory helper is inspection-first and does not restart or stop services', () => {
   assert.match(helper, /docker\.exe stats --no-stream/);
@@ -28,7 +28,7 @@ test('WSL settings are only written when explicitly requested and are hash-guard
   assert.match(helper, /does not elevate privileges/);
   assert.match(helper, /settings take effect the next time WSL2 starts/);
   assert.match(helper, /\.wslconfig\.foresight-state\.json/);
-  assert.match(module, /Refusing to overwrite user changes/);
+  assert.match(wslModule, /Refusing to overwrite user changes/);
   assert.match(module, /Refusing to overwrite user changes/);
   assert.match(module, /OriginalSha256/);
   assert.match(module, /ManagedSha256/);
