@@ -128,14 +128,16 @@ export default function MapPredictiveOutlookPanel({
   const copy = COPY[locale === 'ar' ? 'ar' : 'en'];
   const statusLabel = outlook.status === 'ready'
     ? copy.ready
-    : outlook.status === 'stale'
+    : outlook.status === 'cached'
+      ? (locale === 'ar' ? 'بيانات مخزنة مؤقتاً · ليست مباشرة' : 'Cached evidence · not live')
+      : outlook.status === 'stale'
       ? copy.stale
       : outlook.status === 'unavailable'
         ? copy.unavailable
         : copy.insufficient;
   const statusTone = outlook.status === 'ready'
     ? 'border-emerald-300/25 text-emerald-200'
-    : outlook.status === 'stale'
+    : outlook.status === 'cached' || outlook.status === 'stale'
       ? 'border-amber-300/25 text-amber-200'
       : 'border-white/10 text-slate-300';
   const marketAvailable = outlook.digitalAssets.state === 'fresh' && outlook.digitalAssets.downsideBreadthPct !== null;
@@ -164,7 +166,7 @@ export default function MapPredictiveOutlookPanel({
             <Activity className="h-3.5 w-3.5 text-cyan-200" />{copy.records24h}
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">{outlook.evidence.records24h}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{outlook.evidence.sourceCount} · {copy.sourceCoverage}</p>
+          <p className="mt-1 text-[10px] text-slate-500">{outlook.evidence.activeSourceCount}/{outlook.evidence.sourceCount} · {copy.sourceCoverage}</p>
         </article>
 
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
