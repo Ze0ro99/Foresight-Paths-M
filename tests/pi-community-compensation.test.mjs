@@ -25,7 +25,7 @@ test('five nominations and five confirmations must match on unique Pi identities
   assert.match(nominate, /campaign_submission_already_used/);
   assert.match(confirm, /no_matching_nomination/);
   assert.match(confirm, /existing_referral_attribution_mismatch/);
-  assert.match(confirm, /public\\.pi_referrals historical/);
+  assert.match(confirm, /public\.pi_referrals historical/);
   assert.match(migration, /primary key \(campaign_key, referred_pi_uid\)/);
   assert.match(award, /v_nominated <> 5 or v_confirmed <> 5/);
   assert.match(award, /community-compensation:community-compensation/);
