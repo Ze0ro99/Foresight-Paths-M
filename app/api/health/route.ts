@@ -22,14 +22,17 @@ function unavailableSnapshot() {
 export async function GET() {
   const pi = getPiGatewayReadiness();
   const d1 = await resolveD1SubscriptionLedger();
-  const backendReadiness = d1.enabled
+  // Keep application-data health separate from the subscription payment ledger:
+  // selecting D1 for payments does not mean Supabase application data is healthy.
+  const supabaseReadiness = await getMainnetReleaseReadinessSnapshot().catch(() => unavailableSnapshot());
+  const paymentLedgerReadiness = d1.enabled
     ? d1.ready
       ? await d1.ledger!.getReadinessSnapshot().catch(() => unavailableSnapshot())
       : unavailableSnapshot()
-    : await getMainnetReleaseReadinessSnapshot().catch(() => unavailableSnapshot());
-  const ledgerReady = backendReadiness.subscriptionLedgerReady;
-  const ledgerAvailable = backendReadiness.availability === 'available';
-  const paymentEvidence = backendReadiness.paymentEvidence;
+    : supabaseReadiness;
+  const ledgerReady = paymentLedgerReadiness.subscriptionLedgerReady;
+  const ledgerAvailable = paymentLedgerReadiness.availability === 'available';
+  const paymentEvidence = paymentLedgerReadiness.paymentEvidence;
   const config = getPiPaymentConfiguration(process.env, {
     ledgerReadyOverride: d1.enabled ? d1.ready : null,
   });
@@ -46,13 +49,16 @@ export async function GET() {
     services: {
       application: 'ok',
       piIdentity: pi.mainnetIdentityReady ? 'configured_not_runtime_verified' : 'setup_required',
-      dataBackend: d1.enabled
-        ? ledgerAvailable ? 'd1_ledger_available' : 'temporarily_unavailable'
-        : !pi.supabaseUrlConfigured
-          ? 'unavailable'
-          : !ledgerAvailable
-            ? 'temporarily_unavailable'
-            : 'configured_not_runtime_verified',
+      dataBackend: !pi.supabaseUrlConfigured
+        ? 'unavailable'
+        : supabaseReadiness.availability !== 'available'
+          ? 'temporarily_unavailable'
+          : 'configured_not_runtime_verified',
+      paymentLedger: !ledgerAvailable
+        ? 'temporarily_unavailable'
+        : !ledgerReady
+          ? 'schema_not_ready'
+          : d1.enabled ? 'd1_ledger_available' : 'supabase_ledger_available',
       aiAnalysis: geminiConfigured ? 'configured_not_runtime_verified' : 'unavailable',
       aiModel: getGeminiModel(),
       newsAndGlobalSignals: 'source_availability_varies',
