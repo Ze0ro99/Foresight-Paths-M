@@ -153,7 +153,7 @@ test('D1 aggregate readiness distinguishes a reachable empty ledger from an unav
   } finally { harness.close(); }
 });
 
-test('D1 runtime selector remains off by default and fails closed when enabled without a Worker binding', async () => {
+test('D1 subscription selector stays disabled by default and requires verified legacy entitlement import', async () => {
   const disabled = await resolveD1SubscriptionLedger({
     contextResolver: async () => ({ env: { PI_D1_PAYMENT_LEDGER_ENABLED: 'false' } }),
   });
@@ -161,12 +161,45 @@ test('D1 runtime selector remains off by default and fails closed when enabled w
   assert.equal(disabled.ready, false);
   assert.equal(disabled.ledger, null);
 
+  const unverifiedLegacy = await resolveD1SubscriptionLedger({
+    contextResolver: async () => ({ env: {
+      PI_D1_PAYMENT_LEDGER_ENABLED: 'true',
+      PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED: 'false',
+      DB: new SqliteD1Harness(),
+    } }),
+  });
+  assert.equal(unverifiedLegacy.enabled, true);
+  assert.equal(unverifiedLegacy.ready, false);
+  assert.equal(unverifiedLegacy.ledger, null);
+  assert.equal(unverifiedLegacy.reason, 'legacy_subscription_entitlements_not_verified');
+
   const enabledButUnavailable = await resolveD1SubscriptionLedger({
-    contextResolver: async () => ({ env: { PI_D1_PAYMENT_LEDGER_ENABLED: 'true' } }),
+    contextResolver: async () => ({ env: {
+      PI_D1_PAYMENT_LEDGER_ENABLED: 'true',
+      PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED: 'true',
+    } }),
   });
   assert.equal(enabledButUnavailable.enabled, true);
   assert.equal(enabledButUnavailable.ready, false);
   assert.equal(enabledButUnavailable.ledger, null);
+});
+
+test('D1 subscription selector accepts a ready schema only after legacy import is explicitly verified', async () => {
+  const harness = new SqliteD1Harness();
+  try {
+    const resolved = await resolveD1SubscriptionLedger({
+      contextResolver: async () => ({ env: {
+        PI_D1_PAYMENT_LEDGER_ENABLED: 'true',
+        PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED: 'true',
+        DB: harness,
+      } }),
+    });
+    assert.equal(resolved.enabled, true);
+    assert.equal(resolved.ready, true);
+    assert.ok(resolved.ledger);
+  } finally {
+    harness.close();
+  }
 });
 
 test('subscription routes choose D1 only behind the explicit disabled-by-default Worker gate', () => {
