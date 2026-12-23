@@ -71,3 +71,43 @@ DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parqu
 ## Rollback
 
 This migration only adds tables and indexes. Rollback is an application-level flag/binding disable; keep the empty tables in place. Do not drop tables automatically, because a later seed may have populated them.
+
+## Operational verification — 2026-12-23
+
+This section records a read-only infrastructure check. It does not activate a production data path.
+
+### Supabase recovery boundary
+
+- The Supabase Mainnet project ref is `zbnhrfndkonltgvwsiev`. Management metadata reports `ACTIVE_HEALTHY`, but PostgreSQL SQL probes still fail with SQLSTATE `57P03`.
+- PostgreSQL logs contain fatal SQLSTATE `53100` messages while writing `pg_wal/xlogtemp`: `No space left on device`. Subsequent startup/recovery loops are followed by `57P03` connection refusals.
+- The Management API health label is not sufficient proof that the PostgreSQL data plane is accepting connections.
+- Do not use a different client port as a disk-recovery method. Do not apply migrations, delete rows, run retention, modify WAL/replication settings, pause/recreate the project, or run vacuum operations while PostgreSQL is unavailable.
+- A separate existing Supabase Dev project remains SQL-accessible, but it is a development environment, not a Mainnet replica or a source of Mainnet payment identity/entitlement state.
+
+### Cloudflare continuity boundary
+
+- The deployed primary Worker and backup Worker both bind the same private Mainnet D1 database, `foresight-paths-mainnet-d1`. The backup Worker is compute/route redundancy only; it is not an independent database backup.
+- The existing private Mainnet D1 database currently contains 17 independently verified Pi Horizon chain-evidence records. The inspected payment, entitlement, financial-entry, news, hazard and Obsidian-note tables each returned zero rows. Horizon evidence has no Pioneer UID mapping and cannot create a Pi Platform payment receipt, subscription entitlement or financial journal entry.
+- The dedicated Production public-cache database `foresight-mainnet-public-cache` is currently empty. The preview public-cache database is a separate resource and its data must not be exposed as Production data by changing bindings or copying files manually.
+- The production primary and backup Worker schedule endpoints returned an empty schedule list during this check. No recurring public-cache refresh or D1 indexer Cron job is currently active.
+- R2 is not enabled for the Cloudflare account and the KV namespace list is empty. This feature must continue to use existing D1/Worker resources; do not provision R2 or paid storage as an emergency workaround.
+- Both Workers sharing one D1 database and the current public cache being empty mean Cloudflare cannot replace the unavailable Supabase Mainnet user/payment database.
+
+### Preview cache freshness check
+
+The isolated preview public cache contains data, but its timestamps must be honored:
+
+| Dataset | Rows | Latest observation (UTC) | Interpretation at this check |
+|---|---:|---|---|
+| Public news | 1,519 | 2026-12-21 16:07:22 | Stale for a live news feed |
+| Public hazards | 349 | 2026-12-21 16:07:14 | Stale for live hazard telemetry |
+| CISA KEV | 1,863 | 2026-12-22 20:39:18 | Recent snapshot; still display its catalog/observation timestamps |
+
+The preview source registry reported GDACS and GDELT stale, while BBC RSS, CISA KEV, NASA EONET and USGS were labelled fresh at their latest recorded observations. A source-registry freshness label is not a promise that a source remains live at display time.
+
+### Release rule
+
+- Keep PR #410 as a Draft until exact-head CI/Preview, a fresh public-data import, endpoint acceptance and owner review are complete.
+- Production public-cache DDL and imports are separate release actions. Do not promote preview data or change the Production `PUBLIC_DB` read path while the Production cache is empty.
+- If the public cache later becomes populated, each consumer must enforce dataset-specific freshness limits and expose cached/stale state explicitly. Old news/hazard observations must not be presented as live telemetry.
+- Supabase Mainnet payment intents, receipts, entitlement grants, wallets, identities, private user content and financial journals remain solely in Supabase and Pi Platform authority domains. No D1 or public-cache fallback may grant access or infer a paid subscription.
