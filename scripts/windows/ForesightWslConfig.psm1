@@ -37,9 +37,13 @@ function Set-ForesightWslConfig {
         [Parameter(Mandatory)][string]$Content
     )
 
-    $desiredHash = [Convert]::ToHexString(
-        [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($Content))
-    ).ToLowerInvariant()
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Content))
+        $desiredHash = ([BitConverter]::ToString($digest)).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
     $currentHash = Get-ForesightFileSha256 -Path $ConfigPath
     $state = $null
 
@@ -51,8 +55,7 @@ function Set-ForesightWslConfig {
             if ($desiredHash -eq [string]$state.ManagedSha256) {
                 return "AlreadyApplied"
             }
-            # A reviewed Foresight profile update is safe only while the current file
-            # still matches the exact last content written by this helper.
+            throw "A different Foresight profile is already applied. Restore it first; refusing to replace a managed profile in place."
         } elseif ($state.OriginalExisted -and $currentHash -eq [string]$state.OriginalSha256) {
             # Recover safely if the previous run saved state/backup but stopped before writing.
         } elseif (-not $state.OriginalExisted -and $null -eq $currentHash) {
@@ -106,6 +109,26 @@ function Set-ForesightWslConfig {
     return "Applied"
 }
 
+function Write-ForesightAtomicBytes {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][byte[]]$Bytes
+    )
+    $parent = Split-Path -Parent $Path
+    if ($parent -and !(Test-Path -LiteralPath $parent -PathType Container)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $tempPath = "$Path.foresight-tmp-$([Guid]::NewGuid().ToString('N'))"
+    try {
+        [System.IO.File]::WriteAllBytes($tempPath, $Bytes)
+        Move-Item -LiteralPath $tempPath -Destination $Path -Force
+    } finally {
+        if (Test-Path -LiteralPath $tempPath) {
+            Remove-Item -LiteralPath $tempPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Restore-ForesightWslConfig {
     [CmdletBinding()]
     param(
@@ -140,8 +163,8 @@ function Restore-ForesightWslConfig {
         if ((Get-ForesightFileSha256 -Path $backupPath) -ne $originalHash) {
             throw "The original .wslconfig backup hash changed. Current configuration was preserved."
         }
-        $originalContent = [System.IO.File]::ReadAllText($backupPath, [System.Text.Encoding]::UTF8)
-        Write-ForesightAtomicText -Path $ConfigPath -Content $originalContent
+        $originalBytes = [System.IO.File]::ReadAllBytes($backupPath)
+        Write-ForesightAtomicBytes -Path $ConfigPath -Bytes $originalBytes
     } else {
         Remove-Item -LiteralPath $ConfigPath -Force
     }
