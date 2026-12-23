@@ -83,6 +83,17 @@ try {
     Restore-ForesightWslConfig -ConfigPath $newConfig -StatePath $newState | Out-Null
     if (Test-Path -LiteralPath $newConfig) { throw "Restore should remove only a config created by Foresight." }
 
+    $interruptedConfig = Join-Path $fixtureRoot "interrupted-created.wslconfig"
+    $interruptedState = Join-Path $fixtureRoot "interrupted-created.state.json"
+    $interruptedBackupDirectory = Join-Path $fixtureRoot "interrupted-created-backups"
+    Set-ForesightWslConfig -ConfigPath $interruptedConfig -StatePath $interruptedState -BackupDirectory $interruptedBackupDirectory -LegacyBackupPath (Join-Path $fixtureRoot "no-legacy-backup-3") -LegacyCreatedMarkerPath (Join-Path $fixtureRoot "no-legacy-marker-3") -Content $managedContent | Out-Null
+    Remove-Item -LiteralPath $interruptedConfig -Force
+    $interruptedResult = Restore-ForesightWslConfig -ConfigPath $interruptedConfig -StatePath $interruptedState
+    if ($interruptedResult -ne "AlreadyRestored") { throw "Expected restore recovery for an already-removed helper-created config." }
+    if (Test-Path -LiteralPath $interruptedState) { throw "Interrupted restore recovery should clear the state file." }
+    if (Test-Path -LiteralPath "$interruptedConfig.foresight-managed") { throw "Interrupted restore recovery should clear the ownership marker." }
+    Write-Host "WSL restore recovery fixture passed: interrupted removal completes without changing user files."
+
     $legacyConfig = Join-Path $fixtureRoot "legacy.wslconfig"
     $legacyState = Join-Path $fixtureRoot "legacy.state.json"
     $legacyBackup = Join-Path $fixtureRoot "legacy.wslconfig.foresight-backup"
