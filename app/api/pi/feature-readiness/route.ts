@@ -109,7 +109,7 @@ export async function GET() {
       microEconomy: { mode: 'simulation_only', liveBalancesEnabled: false, transfersEnabled: false, piPaymentsEnabled: false },
     },
     note: !ledgerAvailable
-      ? 'The selected private Mainnet subscription ledger is currently unavailable. Existing payment receipts and entitlements have not been assessed; this must not be interpreted as an empty or deleted ledger.'
+      ? 'The private Mainnet subscription ledger is currently unreachable. The selected private ledger cannot be checked; existing payment receipts and entitlements have not been assessed, and this must not be interpreted as an empty or deleted ledger.'
       : paymentEvidence.verified
         ? 'Completed-payment evidence is based on a private server-ledger record created only after Pi Platform completion and transaction read-back verification for a Mainnet U2A payment. It does not prove the current visitor session or identity.'
         : paymentEvidence.checked

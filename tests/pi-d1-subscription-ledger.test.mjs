@@ -142,12 +142,16 @@ test('D1 aggregate readiness distinguishes a reachable empty ledger from an unav
 });
 
 test('D1 runtime selector remains off by default and fails closed when enabled without a Worker binding', async () => {
-  const disabled = await resolveD1SubscriptionLedger({ PI_D1_PAYMENT_LEDGER_ENABLED: 'false' });
+  const disabled = await resolveD1SubscriptionLedger({
+    contextResolver: async () => ({ env: { PI_D1_PAYMENT_LEDGER_ENABLED: 'false' } }),
+  });
   assert.equal(disabled.enabled, false);
   assert.equal(disabled.ready, false);
   assert.equal(disabled.ledger, null);
 
-  const enabledButUnavailable = await resolveD1SubscriptionLedger({ PI_D1_PAYMENT_LEDGER_ENABLED: 'true' });
+  const enabledButUnavailable = await resolveD1SubscriptionLedger({
+    contextResolver: async () => ({ env: { PI_D1_PAYMENT_LEDGER_ENABLED: 'true' } }),
+  });
   assert.equal(enabledButUnavailable.enabled, true);
   assert.equal(enabledButUnavailable.ready, false);
   assert.equal(enabledButUnavailable.ledger, null);
