@@ -68,11 +68,11 @@ const META = {
 };
 const TXID = (letter) => letter.repeat(64);
 
-function intent(paymentId = 'links-pay-12345678') {
+function intent(paymentId = 'links-pay-12345678', piUid = UID, senderWalletAddress = SENDER) {
   return {
     paymentId,
-    piUid: UID,
-    senderWalletAddress: SENDER,
+    piUid,
+    senderWalletAddress,
     receivingWalletAddress: RECEIVER,
     network: 'Pi Network',
     direction: 'user_to_app',
@@ -85,9 +85,9 @@ function intent(paymentId = 'links-pay-12345678') {
   };
 }
 
-function completed(paymentId, txid, at = '2026-12-23T12:00:00.000Z') {
+function completed(paymentId, txid, at = '2026-12-23T12:00:00.000Z', piUid = UID, senderWalletAddress = SENDER) {
   return {
-    ...intent(paymentId),
+    ...intent(paymentId, piUid, senderWalletAddress),
     txid,
     completedAt: at,
     verifiedAt: at,
@@ -104,17 +104,17 @@ function setup({ promotionEnabled = false } = {}) {
   return { harness, ledger: createD1ServiceUsageLedger(harness, { promotionEnabled }) };
 }
 
-async function createAvailableCredit(ledger, paymentId, txLetter, at) {
-  await ledger.recordApprovedIntent(intent(paymentId), at);
-  return ledger.recordCompletedPayment(completed(paymentId, TXID(txLetter), at));
+async function createAvailableCredit(ledger, paymentId, txLetter, at, piUid = UID, senderWalletAddress = SENDER) {
+  await ledger.recordApprovedIntent(intent(paymentId, piUid, senderWalletAddress), at);
+  return ledger.recordCompletedPayment(completed(paymentId, TXID(txLetter), at, piUid, senderWalletAddress));
 }
 
-async function runPaidServiceUse(ledger, paymentId, suffix, at) {
+async function runPaidServiceUse(ledger, paymentId, suffix, at, piUid = UID) {
   const requestId = '123e4567-e89b-42d3-a456-' + suffix.padStart(12,'0');
   const targetHash = suffix.padStart(64,'a').slice(-64);
-  const reserved = await ledger.reserveUsageCredit({ piUid: UID, paymentId, requestId, targetHash, now: at });
+  const reserved = await ledger.reserveUsageCredit({ piUid, paymentId, requestId, targetHash, now: at });
   assert.equal(reserved.ok, true);
-  return ledger.consumeUsageCredit({ piUid: UID, paymentId, requestId, targetHash, now: at });
+  return ledger.consumeUsageCredit({ piUid, paymentId, requestId, targetHash, now: at });
 }
 
 test('service D1 migration is additive, isolated, append-only and does not alter paid subscription receipts', () => {
@@ -345,6 +345,60 @@ test('five completed and consumed paid service uses inside seven days grant exac
     assert.equal(progress.granted,true);
     assert.equal(progress.rewardDays,30);
   } finally { harness.close(); }
+});
+
+test('one post-expiry campaign reconciliation grants every Pioneer who met the threshold in-window', async () => {
+  const harness = new SqliteD1Harness();
+  try {
+    const disabledLedger = createD1ServiceUsageLedger(harness, { promotionEnabled: false });
+    const base = Date.parse('2026-12-23T12:00:00.000Z');
+    const users = [
+      { uid: UID, sender: SENDER, prefix: 'links-u1-' },
+      { uid: 'pi-user-service-456', sender: 'G' + 'C'.repeat(55), prefix: 'links-u2-' },
+    ];
+
+    // Simulate successful paid consumptions whose promotion reconciliation
+    // was temporarily unavailable. The immutable consumed-credit records are
+    // the source of truth when the campaign is reconciled after the outage.
+    for (let userIndex = 0; userIndex < users.length; userIndex++) {
+      const user = users[userIndex];
+      for (let i = 0; i < 5; i++) {
+        const paymentId = user.prefix + String(i).padStart(8, '0');
+        const at = new Date(base + (userIndex * 10 + i) * 60_000).toISOString();
+        await createAvailableCredit(disabledLedger, paymentId, String.fromCharCode(97 + userIndex * 5 + i), at, user.uid, user.sender);
+        const used = await runPaidServiceUse(disabledLedger, paymentId, String(201 + userIndex * 5 + i), at, user.uid);
+        assert.equal(used.ok, true);
+      }
+    }
+
+    const startsAt = new Date(base).toISOString();
+    const endsAt = new Date(base + 7 * 24 * 60 * 60 * 1000).toISOString();
+    await harness.prepare(
+      "UPDATE pi_service_promotion_campaigns SET status='active',starts_at=?,ends_at=? WHERE campaign_key=?",
+    ).bind(startsAt, endsAt, 'five-paid-service-uses-7d-v1').run();
+
+    const recoveryLedger = createD1ServiceUsageLedger(harness, { promotionEnabled: true });
+    const firstStatus = await recoveryLedger.getPromotionStatus({
+      piUid: UID,
+      now: new Date(base + 8 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+
+    assert.equal(firstStatus.status, 'ended');
+    assert.equal(firstStatus.granted, true);
+    assert.equal(harness.count('pi_service_promotion_events'), 10);
+    assert.equal(harness.count('pi_service_promotion_grants'), 2);
+    assert.equal(harness.count('pi_subscription_entitlements'), 2);
+
+    const secondStatus = await recoveryLedger.getPromotionStatus({
+      piUid: users[1].uid,
+      now: new Date(base + 8 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+    assert.equal(secondStatus.status, 'ended');
+    assert.equal(secondStatus.completedUses, 5);
+    assert.equal(secondStatus.granted, true);
+  } finally {
+    harness.close();
+  }
 });
 
 test('a sixth consumed service use does not produce a second reward grant', async () => {
