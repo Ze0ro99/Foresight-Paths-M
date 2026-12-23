@@ -55,7 +55,7 @@ export default function LegacyPaidClaimsPage() {
       });
       const payload = await response.json();
       if (!response.ok || payload.ok !== true) throw new Error(payload.error || payload.status || 'تعذر استيراد السجلات.');
-      setMessage('تم التحقق من الإيصالات واستيراد الحسابات الثمانية عشر. سيُمنح كل حساب 30 يومًا مرة واحدة عند تسجيل دخوله.');
+      setMessage('تم التحقق من الإيصالات واستيراد الحسابات الثمانية عشر. سيُسجّل لكل حساب استحقاق 30 يومًا مرة واحدة عند تسجيل دخوله.');
       setCounts((current) => ({ ...current, importedCount: Number(payload.importedCount ?? 18), unclaimedCount: Number(payload.importedCount ?? 18) - current.claimedCount }));
       setRows(emptyRows());
     } catch (cause) {
