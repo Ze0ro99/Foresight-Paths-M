@@ -20,7 +20,7 @@ test('Live Docker memory helper targets only the existing Hermes and SoloHost ga
   assert.match(helper, /nousresearch\/hermes-agent@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7/);
   assert.match(helper, /pinetwork\/solohost-remote-gateway:v2\.0\.0/);
   assert.match(helper, /DockerResourceBackup-/);
-  assert.match(helper, /C:\\\\ServerAutomation\\\\ForesightHomeAgent\\\\Backups/);
+  assert.ok(helper.includes('C:\ServerAutomation\ForesightHomeAgent\Backups'));
   assert.match(helper, /\[switch\]\$Apply/);
   assert.match(helper, /\[switch\]\$Restore/);
 });
