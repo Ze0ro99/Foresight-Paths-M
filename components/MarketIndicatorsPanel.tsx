@@ -6,7 +6,8 @@ import type { AppLocale } from '@/lib/types';
 export type MarketIndicatorItem = {
   symbol: string;
   changePercent: number;
-  closeTimeUtc: string;
+  closeTimeUtc?: string;
+  observedAtUtc?: string;
 };
 
 export type MarketIndicatorsSnapshot = {
