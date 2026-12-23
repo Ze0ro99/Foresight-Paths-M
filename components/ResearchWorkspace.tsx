@@ -27,6 +27,7 @@ import {
   GeoCoordinates,
   GlobalSensedSignal,
   LiveEvent,
+  MapPredictiveOutlook,
   PlatformLayerId,
   RedTeamNote,
   ReliabilityGrade,
@@ -404,23 +405,23 @@ export default function ResearchWorkspace() {
     [liveSignalEvents, liveProbabilities, liveMathMetrics, locale]
   );
 
-  // Keep visible map markers and the predictive desk on the same source-freshness gate.
-  const liveForecastReadiness = useMemo(
+  // Compute one shared, evidence-gated outlook for the map, Opsaeden and Neural 4D.
+  const livePredictiveOutlook = useMemo<MapPredictiveOutlook>(
     () => buildMapPredictiveOutlook({
       signals: globalSignals,
       forecasts: liveForecastCandidates,
       sourceStatus: senseSourceStatus ?? {},
       lastSenseUtc,
       marketSnapshot,
-    }).status,
+    }),
     [globalSignals, liveForecastCandidates, senseSourceStatus, lastSenseUtc, marketSnapshot]
   );
 
   const liveForecasts = useMemo(
-    () => liveForecastReadiness === 'ready' || liveForecastReadiness === 'cached'
+    () => livePredictiveOutlook.status === 'ready' || livePredictiveOutlook.status === 'cached'
       ? liveForecastCandidates
       : [],
-    [liveForecastReadiness, liveForecastCandidates]
+    [livePredictiveOutlook.status, liveForecastCandidates]
   );
 
   const mapPresentation = useMemo(
@@ -970,8 +971,8 @@ export default function ResearchWorkspace() {
       <MapIntelligenceWorkbench
         locale={locale}
         signals={globalSignals}
-        forecasts={mapPresentation.forecasts}
-        marketSnapshot={marketSnapshot}
+        forecasts={liveForecasts}
+        outlook={livePredictiveOutlook}
         lastSenseUtc={lastSenseUtc}
         sourceStatus={senseSourceStatus}
         coverageNote={senseCoverageNote}
@@ -987,6 +988,7 @@ export default function ResearchWorkspace() {
         senseFetchedAtUtc={lastSenseUtc ?? undefined}
         senseCoverageNote={senseCoverageNote ?? undefined}
         scenarioProbabilities={probabilities}
+        predictiveOutlook={livePredictiveOutlook}
       />
 
       <LiveNewsPanel locale={locale} />
