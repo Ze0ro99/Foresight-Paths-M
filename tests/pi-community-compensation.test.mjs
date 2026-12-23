@@ -27,6 +27,9 @@ test('five nominations and five confirmations must match on unique Pi identities
   assert.match(migration, /primary key \(campaign_key, referred_pi_uid\)/);
   assert.match(award, /v_nominated <> 5 or v_confirmed <> 5/);
   assert.match(award, /community-compensation:community-compensation/);
+  const referredLock = nominate.indexOf('community-compensation-referred:');
+  const referrerLock = nominate.indexOf('community-compensation:community-compensation-2026-12-23:');
+  assert.ok(referredLock >= 0 && referrerLock > referredLock, 'nomination must lock referred identities before the referrer');
   assert.match(migration, /alter table public\.pi_community_compensation_nominations enable row level security/i);
   assert.match(migration, /revoke all on table[\s\S]*from public, anon, authenticated/i);
 });
