@@ -168,7 +168,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
             const displayChange = Math.round(item.changePercent * 100) / 100;
             const positive = displayChange > 0;
             const negative = displayChange < 0;
-            const barWidth = Math.min(100, Math.abs(item.changePercent) * 3);
+            const barWidth = Math.min(100, Math.abs(displayChange) * 3);
             const directionClass = positive ? 'text-emerald-300' : negative ? 'text-rose-300' : 'text-slate-300';
             return (
               <div key={item.symbol} aria-label={`${item.symbol}: ${displayChange.toFixed(2)} percent`} role="group" className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
