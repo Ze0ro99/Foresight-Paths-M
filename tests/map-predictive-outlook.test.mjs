@@ -148,3 +148,37 @@ test('unavailable timestamps remain unavailable instead of silently treating dat
   assert.equal(result.evidence.records24h, 0);
   assert.equal(result.forecasts.length, 0);
 });
+
+test('cached evidence is labeled as cached rather than live and remains distinguishable', () => {
+  const result = buildMapPredictiveOutlook({
+    signals: [signal('a', 10), signal('b', 20, 'GDACS', 'natural_hazard'), signal('c', 30)],
+    forecasts,
+    sourceStatus: { usgs: 'cached', gdacs: 'cached' },
+    lastSenseUtc: new Date(NOW - 10_000).toISOString(),
+    now: NOW,
+  });
+  assert.equal(result.status, 'cached');
+  assert.equal(result.freshness.state, 'cached');
+  assert.equal(result.forecasts.length, 3);
+  assert.equal(result.evidence.activeSourceCount, 2);
+});
+
+test('recent fetch time cannot make old market observations appear fresh', () => {
+  const staleMarket = {
+    ...marketSnapshot,
+    markets: marketSnapshot.markets.map((item) => ({
+      ...item,
+      closeTimeUtc: new Date(NOW - 2 * 60 * 60 * 1000).toISOString(),
+    })),
+  };
+  const result = buildMapPredictiveOutlook({
+    signals: [signal('a', 10), signal('b', 20), signal('c', 30)],
+    forecasts,
+    sourceStatus: { usgs: 'ok' },
+    lastSenseUtc: new Date(NOW - 10_000).toISOString(),
+    now: NOW,
+    marketSnapshot: staleMarket,
+  });
+  assert.equal(result.digitalAssets.state, 'stale');
+  assert.notEqual(result.crossDomainSignal, 'convergent_watch');
+});
