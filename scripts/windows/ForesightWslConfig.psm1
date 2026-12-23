@@ -177,6 +177,17 @@ function Restore-ForesightWslConfig {
     $managedHash = [string]$state.ManagedSha256
     $originalHash = [string]$state.OriginalSha256
 
+    if (-not $state.OriginalExisted -and $null -eq $currentHash) {
+        # A Foresight-created file was removed by a prior restore attempt, but
+        # the process stopped before it could remove its state/ownership marker.
+        $markerPath = "$ConfigPath.foresight-managed"
+        if (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+            Remove-Item -LiteralPath $markerPath -Force
+        }
+        Remove-Item -LiteralPath $StatePath -Force
+        return "AlreadyRestored"
+    }
+
     if ($currentHash -eq $originalHash -and $state.OriginalExisted) {
         # Restore completed before the previous process could remove its state file.
         $markerPath = "$ConfigPath.foresight-managed"
