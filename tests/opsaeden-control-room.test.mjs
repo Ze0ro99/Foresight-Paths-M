@@ -31,10 +31,10 @@ test('Opsaeden UI distinguishes live signals from disabled gates and uncalibrate
   const component = await readFile(new URL('../components/OpsaedenControlRoom.tsx', import.meta.url), 'utf8');
   const page = await readFile(new URL('../app/portals/opsaeden/page.tsx', import.meta.url), 'utf8');
   assert.match(component, /OPSAEDEN/);
-  assert.match(component, /operational_readiness_index/);
+  assert.match(component, /readiness\\.index/);
   assert.match(component, /NOT CALIBRATED/);
   assert.match(component, /Read-only intelligence operations director/);
-  assert.match(component, /Campaign/);
+  assert.match(component, /fiveUsePromotion/);
   assert.match(component, /copyReport/);
   assert.match(page, /OpsaedenControlRoom/);
   assert.doesNotMatch(component, /Pi\.createPayment|onReadyForServerApproval|private_key|seed_phrase/i);
