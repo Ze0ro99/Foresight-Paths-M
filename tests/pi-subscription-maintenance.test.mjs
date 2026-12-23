@@ -40,7 +40,8 @@ test('new subscription approvals are blocked while already approved payments can
   assert.match(panel, /subscriptionsMaintenance/);
   assert.match(panel, /Existing subscriptions and remaining days are preserved/);
   assert.match(panel, /state\?\.subscriptionsMaintenance === true/);
-  assert.match(panel, /PI_SUBSCRIPTIONS_MAINTENANCE/);
+  assert.match(status, /subscriptionsMaintenance:\s*sales\.maintenance/);
+  assert.match(panel, /current\.subscriptionsMaintenance === true/);
 });
 
 test('Cloudflare Primary and Backup configs place Mainnet subscription sales in maintenance without enabling service payments', async () => {
