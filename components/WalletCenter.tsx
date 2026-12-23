@@ -233,22 +233,6 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
     }
   }, [copy.unavailable]);
 
-  useEffect(() => {
-    const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
-    const onFocus = () => {
-      void refresh();
-      void refreshAppWallet();
-    };
-    const onSession = () => void refresh();
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('foresight:pi-session-updated', onSession);
-    return () => {
-      window.clearTimeout(initialRefresh);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('foresight:pi-session-updated', onSession);
-    };
-  }, [refresh, refreshAppWallet]);
-
   const refreshAppWallet = useCallback(async () => {
     setAppWalletBusy(true);
     setAppWalletError('');
@@ -271,6 +255,24 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       setAppWalletBusy(false);
     }
   }, [copy.appWalletUnavailable]);
+
+  useEffect(() => {
+    const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
+    const onFocus = () => {
+      void refresh();
+      void refreshAppWallet();
+    };
+    const onSession = () => void refresh();
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('foresight:pi-session-updated', onSession);
+    return () => {
+      window.clearTimeout(initialRefresh);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('foresight:pi-session-updated', onSession);
+    };
+  }, [refresh, refreshAppWallet]);
+
+
 
   async function copyAppReceivingAddress() {
     const address = appWallet?.receivingWalletAddress;
