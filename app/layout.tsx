@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next';
 import LanguagePreferenceControl from '@/components/LanguagePreferenceControl';
 import LocalThemeBootstrap from '@/components/LocalThemeBootstrap';
 import { PiSessionProvider } from '@/components/auth/PiSessionProvider';
+import LegacyPaidClaimToast from '@/components/LegacyPaidClaimToast';
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <LocalThemeBootstrap />
         <PiSessionProvider>
+          <LegacyPaidClaimToast />
           {children}
           <LanguagePreferenceControl />
           <Analytics />
