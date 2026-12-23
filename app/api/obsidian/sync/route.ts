@@ -50,9 +50,46 @@ function buildTableUrl(baseUrl: string, filters: Record<string, string>) {
 }
 
 async function readJsonResponse(response: Response) {
-  const raw = await response.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
-    throw new Error('vault_response_too_large');
+  const declaredLength = response.headers.get('content-length');
+  if (declaredLength !== null) {
+    if (!/^\\d+$/.test(declaredLength.trim()) || Number(declaredLength) > MAX_RESPONSE_BYTES) {
+      throw new Error('vault_response_too_large');
+    }
+  }
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    throw new Error('vault_response_invalid');
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) throw new Error('vault_response_invalid');
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error('vault_response_too_large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* response stream already released */ }
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let raw: string;
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error('vault_response_invalid');
   }
   try {
     return JSON.parse(raw);
@@ -165,6 +202,9 @@ async function putSync(request: NextRequest) {
       return reply({ ok: true, revision: 1, updatedAt: rows[0].updated_at });
     }
 
+    if (expectedRevision >= Number.MAX_SAFE_INTEGER) {
+      return reply({ ok: false, error: 'The cloud revision has reached its supported limit. Export the vault and start a new cloud copy.' }, 409);
+    }
     const url = buildTableUrl(config.url, {
       owner_pi_uid: 'eq.' + identity.user.uid,
       revision: 'eq.' + expectedRevision,
