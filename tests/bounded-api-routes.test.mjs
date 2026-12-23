@@ -61,7 +61,7 @@ test('public health route exposes service states without environment or credenti
   assert.match(route, /paymentLedger:/);
   assert.match(route, /dataBackend: !pi\.supabaseUrlConfigured/);
   assert.match(route, /const supabaseReadinessPromise = getMainnetReleaseReadinessSnapshot/);
-  assert.match(route, /const paymentLedgerReadiness = d1\.enabled/);
+  assert.match(route, /const paymentLedgerReadinessPromise = d1\.enabled/);
   assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !paymentsConfigured\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
   assert.match(route, /payments: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
   assert.match(route, /subscriptions: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
