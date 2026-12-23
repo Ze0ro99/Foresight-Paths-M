@@ -489,8 +489,10 @@ begin
   if p_admin_pi_uid is null or length(btrim(p_admin_pi_uid)) not between 3 and 160 then
     raise exception 'INVALID_ADMIN_UID';
   end if;
-  if pg_catalog.jsonb_typeof(p_records) <> 'array'
-     or pg_catalog.jsonb_array_length(p_records) <> 18 then
+  if p_records is null or pg_catalog.jsonb_typeof(p_records) is distinct from 'array' then
+    return pg_catalog.jsonb_build_object('ok', false, 'status', 'exactly_18_verified_payments_required');
+  end if;
+  if pg_catalog.jsonb_array_length(p_records) <> 18 then
     return pg_catalog.jsonb_build_object('ok', false, 'status', 'exactly_18_verified_payments_required');
   end if;
 
