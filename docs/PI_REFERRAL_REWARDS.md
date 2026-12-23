@@ -31,5 +31,5 @@
 
 - Keep the existing Pi U2A payment path unchanged.
 - Never credit PFO or transfer Pi for referral awards.
-- The existing Premium entitlement reader accepts the new `referral` source and reports paid-plus-referral extensions as `combined_paid_and_referral`.
+- The existing Premium entitlement reader accepts the new `referral` source and reports paid-plus-referral extensions as `combined_entitlements`.
 - Test sign-in, invite attribution, 4/5 and 5/5 progress, duplicate UID replay, self-referral, existing-user rejection, concurrent fifth referrals, and expiry extension before describing the campaign as production-active.
