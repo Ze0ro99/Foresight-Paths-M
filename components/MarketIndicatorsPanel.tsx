@@ -86,14 +86,14 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
 
     void refresh();
     const timer = window.setInterval(() => void refresh(), 300_000);
+    const clock = window.setInterval(() => setNow(Date.now()), 60_000);
     window.addEventListener('focus', refresh);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.clearInterval(clock);
       window.removeEventListener('focus', refresh);
     };
-    const clock = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(clock);
   }, []);
 
   const retry = async () => {
