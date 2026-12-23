@@ -111,3 +111,9 @@ The preview source registry reported GDACS and GDELT stale, while BBC RSS, CISA 
 - Production public-cache DDL and imports are separate release actions. Do not promote preview data or change the Production `PUBLIC_DB` read path while the Production cache is empty.
 - If the public cache later becomes populated, each consumer must enforce dataset-specific freshness limits and expose cached/stale state explicitly. Old news/hazard observations must not be presented as live telemetry.
 - Supabase Mainnet payment intents, receipts, entitlement grants, wallets, identities, private user content and financial journals remain solely in Supabase and Pi Platform authority domains. No D1 or public-cache fallback may grant access or infer a paid subscription.
+
+### Production public-cache schema verification — 2026-12-23
+
+A read-only D1 inspection of `foresight-mainnet-public-cache` (`78fb7912-0803-4cba-b562-79fb48ba75a2`) found only the provider-owned `_cf_KV` table. The public-content migration has **not** been applied to this Production D1 database: `public_news_items`, `public_hazard_events`, `public_cisa_kev_items`, `public_source_registry`, and `public_data_import_runs` do not exist yet. This supersedes any earlier shorthand that called the Production cache "empty"; it is currently schema-uninitialized, not an initialized zero-row cache.
+
+Do not point the Production Worker `PUBLIC_DB` binding at Preview or copy Preview data by changing bindings. Apply the additive Production DDL only after PR review/merge and a separate rollout approval; import fresh public records only after the validated Dev export and Preview contract pass. Until then, the public-cache endpoint must not be assumed to return Production content.
