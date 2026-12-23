@@ -53,6 +53,7 @@ import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
+import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 import MarketIndicatorsPanel, { type MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
 import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
@@ -396,11 +397,30 @@ export default function ResearchWorkspace() {
     [liveSignalEvents, liveProbabilities, locale]
   );
 
-  const liveForecasts = useMemo(
+  const liveForecastCandidates = useMemo(
     () => liveSignalEvents.length > 0
       ? generateNextForecasts(liveSignalEvents, liveProbabilities, liveMathMetrics, locale)
       : [],
     [liveSignalEvents, liveProbabilities, liveMathMetrics, locale]
+  );
+
+  // Keep visible map markers and the predictive desk on the same source-freshness gate.
+  const liveForecastReadiness = useMemo(
+    () => buildMapPredictiveOutlook({
+      signals: globalSignals,
+      forecasts: liveForecastCandidates,
+      sourceStatus: senseSourceStatus ?? {},
+      lastSenseUtc,
+      marketSnapshot,
+    }).status,
+    [globalSignals, liveForecastCandidates, senseSourceStatus, lastSenseUtc, marketSnapshot]
+  );
+
+  const liveForecasts = useMemo(
+    () => liveForecastReadiness === 'ready' || liveForecastReadiness === 'cached'
+      ? liveForecastCandidates
+      : [],
+    [liveForecastReadiness, liveForecastCandidates]
   );
 
   const mapPresentation = useMemo(
