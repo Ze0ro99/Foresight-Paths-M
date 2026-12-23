@@ -43,6 +43,10 @@ This is an operational watch condition over selected public digital-asset indica
 - The existing MapLibre/World Monitor-style layer controls, time range, regional focus, event selection and Pro gating are preserved.
 - The market panel publishes its latest existing snapshot to the workbench; no extra market polling loop or paid provider was introduced.
 - Selecting a scenario from the outlook focuses the same forecast record in the map.
+- The workspace computes one shared outlook snapshot and passes it to the Map Intelligence Workbench, Opsaeden Command Center and Neural 4D.
+- Opsaeden displays source coverage, six-hour momentum, cross-domain watch state and scenario weights as read-only context.
+- Neural 4D receives a separate map-activity glow derived from recent source observation volume. The Pi heartbeat pulse remains independently sourced from the read-only Pi Ledger/indexer; map activity never changes the Pi pulse or the risk index.
+- Neural 4D draft JSON and Obsidian Canvas exports carry only aggregate map-outlook metadata, explicitly marked uncalibrated. This is context for review, not model training, signing, deployment or a live agent execution.
 
 ## Rollout
 
