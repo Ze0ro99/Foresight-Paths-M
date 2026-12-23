@@ -1,4 +1,6 @@
-## [2.1.0] — Integration candidate (unreleased; Mainnet activation gated)
+## [2.1.0] — 2026-12-23
+
+> Integration candidate only — not yet released; Mainnet payment and feature activation gates remain closed pending acceptance.
 
 ### Integrated release train
 ### Dependency security
