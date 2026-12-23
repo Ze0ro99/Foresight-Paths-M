@@ -116,7 +116,8 @@ test('map intelligence desk is mounted with the same live signals and forecasts 
   assert.match(workspaceSource, /signals=\{globalSignals\}/);
   assert.match(workspaceSource, /forecasts=\{mapPresentation\.forecasts\}/);
   assert.match(workspaceSource, /onSelectItem=\{setSelectedItem\}/);
-  assert.match(workspaceSource, /marketSnapshot=\{marketSnapshot\}/);
+  assert.match(workspaceSource, /buildMapPredictiveOutlook/);
+  assert.match(workspaceSource, /outlook=\{livePredictiveOutlook\}/);
   assert.match(componentSource, /useState<DeskTab>\('forecasts'\)/);
   assert.match(componentSource, /<MapPredictiveOutlookPanel/);
   assert.match(outlookPanelSource, /NOT CALIBRATED/);
