@@ -389,6 +389,15 @@ begin
     return pg_catalog.jsonb_build_object('ok', false, 'status', 'no_matching_nomination');
   end if;
 
+  if exists (
+    select 1
+      from public.pi_referrals historical
+     where historical.referred_pi_uid = p_referred_pi_uid
+       and historical.referrer_pi_uid <> p_referrer_pi_uid
+  ) then
+    return pg_catalog.jsonb_build_object('ok', false, 'status', 'existing_referral_attribution_mismatch');
+  end if;
+
   insert into public.pi_community_compensation_confirmations (
     campaign_key, referred_pi_uid, referrer_pi_uid, confirmed_at
   ) values (
