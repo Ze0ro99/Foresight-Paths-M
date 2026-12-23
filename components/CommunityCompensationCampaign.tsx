@@ -109,7 +109,34 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
     }
   }, [copy.saveError, sessionStatus, user]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (sessionStatus !== 'authenticated' || !user) return;
+    let active = true;
+    void fetch('/api/pi/community-compensation', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || copy.saveError);
+        return payload as CampaignStatus;
+      })
+      .then((payload) => {
+        if (!active) return;
+        setCampaign(payload);
+        const serverNow = Date.parse(String(payload.serverNow ?? ''));
+        if (Number.isFinite(serverNow)) setServerOffsetMs(serverNow - Date.now());
+        setNow(Date.now());
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : copy.saveError);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [copy.saveError, sessionStatus, user]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
