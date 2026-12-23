@@ -348,7 +348,10 @@ export default function MapCommandPanels({
                 {selectedForecast && (
                   <div className="mt-3 space-y-2 text-[10px]">
                     <Detail label={copy.horizon} value={selectedForecast.horizonLabel} />
-                    <Detail label={copy.location} value={selectedForecast.projectedCoords.city} />
+                    <Detail
+                      label={locale === 'ar' ? 'مرساة مرجعية (ليست موقع أثر)' : 'Reference anchor (not impact location)'}
+                      value={selectedForecast.projectedCoords.city}
+                    />
                     <Detail label={copy.modelWeight} value={'≈' + selectedForecast.probability + '%'} />
                     <p className="text-[9px] leading-4 text-amber-200/80">{copy.heuristic}</p>
                     <div className="border-t border-white/10 pt-2">
