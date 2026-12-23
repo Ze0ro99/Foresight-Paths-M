@@ -8,9 +8,9 @@ test('Live Docker memory helper targets only the existing Hermes and SoloHost ga
   assert.match(helper, /pi-app-pi-hermes-hermes-webui-1/);
   assert.match(helper, /pi-app-pi-hermes-hermes-agent-1/);
   assert.match(helper, /pi-app-solohost-remote-gateway-1/);
-  assert.match(helper, /Memory = "512m"/);
-  assert.match(helper, /Memory = "768m"/);
-  assert.match(helper, /Memory = "192m"/);
+  assert.match(helper, /Memory = "512MiB"/);
+  assert.match(helper, /Memory = "768MiB"/);
+  assert.match(helper, /Memory = "192MiB"/);
   assert.match(helper, /docker update/);
   assert.match(helper, /Container identity changed for/);
   assert.match(helper, /Image = \[string\]\$item\.Config\.Image/);
