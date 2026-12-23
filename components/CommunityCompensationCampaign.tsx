@@ -7,6 +7,7 @@ import type { AppLocale } from '@/lib/types';
 type CampaignStatus = {
   campaignActive?: boolean;
   endsAt?: string;
+  serverNow?: string;
   nominatedCount?: number;
   confirmedCount?: number;
   confirmedReferrerUid?: string | null;
@@ -83,6 +84,7 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(0);
+  const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [uids, setUids] = useState(['', '', '', '', '']);
   const [referrerUid, setReferrerUid] = useState('');
 
@@ -97,6 +99,8 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || copy.saveError);
       setCampaign(payload as CampaignStatus);
+      const serverNow = Date.parse(String(payload.serverNow ?? ''));
+      if (Number.isFinite(serverNow)) setServerOffsetMs(serverNow - Date.now());
       setNow(Date.now());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.saveError);
@@ -113,8 +117,8 @@ export default function CommunityCompensationCampaign({ locale }: { locale: AppL
 
   const remaining = useMemo(() => {
     if (!campaign?.endsAt) return 0;
-    return Math.max(0, Date.parse(campaign.endsAt) - now);
-  }, [campaign?.endsAt, now]);
+    return Math.max(0, Date.parse(campaign.endsAt) - (now + serverOffsetMs));
+  }, [campaign?.endsAt, now, serverOffsetMs]);
 
   async function send(action: 'submit_nominations' | 'confirm_referrer') {
     setBusy(true);
