@@ -231,9 +231,8 @@ begin
         expires_at = greatest(public.pi_subscription_entitlements.expires_at, v_now)
                      + interval '45 days',
         entitlement_source = case
-          when public.pi_subscription_entitlements.entitlement_source = 'pi_paid' then 'mixed'
-          when public.pi_subscription_entitlements.entitlement_source = 'community_compensation' then 'mixed'
-          else public.pi_subscription_entitlements.entitlement_source
+          when public.pi_subscription_entitlements.entitlement_source = 'community_compensation' then 'community_compensation'
+          else 'mixed'
         end,
         updated_at = v_now
   returning expires_at into v_expires_at;
