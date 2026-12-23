@@ -16,8 +16,8 @@ test('Live Docker memory helper targets only the existing Hermes and SoloHost ga
   assert.match(helper, /Image = \[string\]\$item\.Config\.Image/);
   assert.match(helper, /\$obj\.Config\.Image -ne \$item\.Image/);
   assert.match(helper, /Image mismatch for/);
-  assert.match(helper, /ghcr\.io\/nesquena\/hermes-webui:0\.52\.458/);
-  assert.match(helper, /nousresearch\/hermes-agent:v2026\.9\.24/);
+  assert.match(helper, /ghcr\.io\/nesquena\/hermes-webui:0\.52\.458@sha256:187518489fa11430f71c2bdc246b210e0cb61d20a92de50aef22a66aa325403a/);
+  assert.match(helper, /nousresearch\/hermes-agent:v2026\.9\.24@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7/);
   assert.match(helper, /pinetwork\/solohost-remote-gateway:v2\.0\.0/);
   assert.match(helper, /DockerResourceBackup-/);
   assert.match(helper, /\[switch\]\$Apply/);
