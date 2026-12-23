@@ -23,6 +23,15 @@ class SqliteD1Harness {
   prepare(sql) {
     const owner = this;
     return {
+      run() {
+        if (owner.failOnceOn && sql.includes(owner.failOnceOn)) {
+          owner.failOnceOn = null;
+          throw new Error('INJECTED_D1_STATEMENT_FAILURE');
+        }
+        return owner.db.prepare(sql).run();
+      },
+      first() { return owner.db.prepare(sql).get() ?? null; },
+      all() { return { results: owner.db.prepare(sql).all() }; },
       bind(...values) {
         return {
           sql,
