@@ -20,7 +20,9 @@ function Invoke-ForesightDocker {
     if ($DockerInvoker) { return & $DockerInvoker $Arguments }
     return & $docker @Arguments
 }
-$backupRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "ForesightPaths\Backups"
+# Preserve the established SoloHost backup location so -Restore can find
+# baselines created by the prior helper version without a path override.
+$backupRoot = "C:\ServerAutomation\ForesightHomeAgent\Backups"
 
 # Only the existing Hermes and SoloHost application containers are targeted.
 # Pi Node, testnet2, Stellar, Horizon, DMR and unrelated containers are excluded.
