@@ -33,7 +33,7 @@ test('Opsaeden UI distinguishes live signals from disabled gates and uncalibrate
   assert.match(component, /OPSAEDEN/);
   assert.match(component, /operational_readiness_index/);
   assert.match(component, /NOT CALIBRATED/);
-  assert.match(component, /read_only_operations_director/);
+  assert.match(component, /Read-only intelligence operations director/);
   assert.match(component, /Campaign/);
   assert.match(component, /copyReport/);
   assert.match(page, /OpsaedenControlRoom/);
