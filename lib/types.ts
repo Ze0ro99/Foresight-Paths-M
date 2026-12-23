@@ -247,12 +247,12 @@ export interface MapScenarioForecast {
 }
 
 export interface MapPredictiveOutlook {
-  status: 'ready' | 'insufficient_evidence' | 'stale' | 'unavailable';
+  status: 'ready' | 'cached' | 'insufficient_evidence' | 'stale' | 'unavailable';
   modelVersion: 'map-outlook-rules-v1';
   calibrationStatus: 'uncalibrated';
   calibratedEconomicCollapseProbability: null;
   asOfUtc: string | null;
-  freshness: { state: 'fresh' | 'stale' | 'unavailable'; ageSeconds: number | null };
+  freshness: { state: 'fresh' | 'cached' | 'stale' | 'unavailable'; ageSeconds: number | null };
   evidence: {
     records24h: number;
     sourceCount: number;
