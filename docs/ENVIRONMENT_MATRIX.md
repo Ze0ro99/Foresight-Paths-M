@@ -123,3 +123,17 @@ The `verify_jwt=false` functions require a reviewed custom-auth boundary. Keep f
 6. Keep the legacy Vercel project untouched until external references have been checked.
 
 This matrix is a live-audit snapshot, not a declaration that every feature is production-accepted. Update it whenever a deployment, environment flag, migration, secret scope or serving alias changes.
+
+## 8. PioneerVault encrypted cloud copy — source status after 2026-12-19 snapshot
+
+The follow-up branch `feat/obsidian-encrypted-cloud-vault-sync-20261223` adds an optional manual encrypted cloud-copy path. This is **source code under review**, not a statement that any connected Supabase deployment has the new table or that cloud sync is live.
+
+- The browser remains the default storage location. No automatic or background synchronization is enabled.
+- The browser encrypts the full local backup using PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM before sending it to the application API.
+- The API requires a verified Pi application session and binds the row to the UID returned by Pi Platform. The browser cannot select or submit an owner UID.
+- Supabase receives a ciphertext envelope, revision and timestamps only. The passphrase and note plaintext are never sent to Supabase.
+- The proposed table is server-only: RLS enabled, no anon/authenticated policies, and table grants restricted to the service role. Conditional revisions prevent silent cross-device overwrites.
+- Obsidian AI Brain does not read, decrypt, index, embed or prompt from this cloud copy. AI provider flags remain independently gated.
+- The migration is checked into the development branch only. It has not been applied to Dev or Mainnet. Mainnet SQL still returns PostgreSQL `57P03`; no Mainnet backup or migration can be verified while this condition persists.
+
+Required before enabling this feature on a live hostname: exact-head CI and isolated Preview, Dev-only migration/schema/RLS test, Pi Browser authenticated upload/restore/delete acceptance, wrong-passphrase/tamper/conflict acceptance, and separate owner review after Supabase Mainnet recovery and verified backup.

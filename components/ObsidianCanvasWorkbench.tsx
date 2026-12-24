@@ -20,6 +20,7 @@ import {
   subscribeToLocalVaultNotes,
 } from '@/lib/obsidian/pioneer-vault.mjs';
 import { validateJsonCanvas } from '@/lib/obsidian/json-canvas.mjs';
+import { decryptVaultBackup, encryptVaultBackup } from '@/lib/obsidian/cloud-vault-crypto.mjs';
 
 type VaultNote = {
   id: string;
@@ -74,6 +75,27 @@ const COPY = withLocaleTreeFallback({
     importedCount: 'Imported notes',
     backupHelp: 'Portable JSON backup; it contains only notes saved in this browser vault.',
     privacy: 'Your vault is stored in browser storage on this device. It is not sent to Foresight APIs, Supabase, an agent or a hosted model.',
+    cloudTitle: 'Optional encrypted cloud copy',
+    cloudSubtitle: 'Manual upload and restore only. Your vault remains local unless you choose to upload an encrypted copy.',
+    cloudPassphrase: 'Vault encryption passphrase',
+    cloudPassphrasePlaceholder: 'Use at least 12 characters',
+    cloudCheck: 'Check cloud copy',
+    cloudUpload: 'Upload encrypted copy',
+    cloudRestore: 'Restore to this device',
+    cloudDelete: 'Delete cloud copy',
+    cloudPrivacy: 'Encryption happens in this browser with PBKDF2-SHA256 and AES-256-GCM. Supabase stores ciphertext only; your passphrase and note plaintext are never sent. Keep the passphrase safe: it cannot be recovered or reset.',
+    cloudPassphraseRequired: 'Enter a passphrase with at least 12 characters.',
+    cloudSignIn: 'Sign in with your verified Pi session to use encrypted cloud sync.',
+    cloudUnavailable: 'Cloud sync is unavailable. Your local vault has not been changed.',
+    cloudConflict: 'The cloud copy changed on another device. Check its status before trying again.',
+    cloudNoCopy: 'No encrypted cloud copy exists for this Pi account.',
+    cloudFound: 'Encrypted cloud copy found.',
+    cloudSaved: 'Encrypted vault copy saved. The server received ciphertext only.',
+    cloudRestored: 'Encrypted vault copy decrypted and restored to this device.',
+    cloudDeleted: 'Encrypted cloud copy deleted.',
+    cloudRestoreConfirm: 'Replace this device’s current local vault with the decrypted cloud copy? Export a local backup first if you need to keep both.',
+    cloudDeleteConfirm: 'Permanently delete this encrypted cloud copy for the current Pi account?',
+
   },
   ar: {
     title: 'PioneerVault — عقل Obsidian',
@@ -108,6 +130,27 @@ const COPY = withLocaleTreeFallback({
     importedCount: 'ملاحظات مستوردة',
     backupHelp: 'نسخة JSON قابلة للنقل؛ تحتوي فقط على الملاحظات المحفوظة في خزنة هذا المتصفح.',
     privacy: 'تُخزّن خزنتك في المتصفح على هذا الجهاز. لا تُرسل إلى واجهات Foresight أو Supabase أو وكيل أو نموذج مستضاف.',
+    cloudTitle: 'نسخة سحابية اختيارية مشفّرة',
+    cloudSubtitle: 'الرفع والاستعادة يدويان فقط. تبقى الخزنة محلية ما لم تختر رفع نسخة مشفّرة.',
+    cloudPassphrase: 'عبارة مرور تشفير الخزنة',
+    cloudPassphrasePlaceholder: 'استخدم 12 حرفاً على الأقل',
+    cloudCheck: 'فحص النسخة السحابية',
+    cloudUpload: 'رفع نسخة مشفّرة',
+    cloudRestore: 'استعادة إلى هذا الجهاز',
+    cloudDelete: 'حذف النسخة السحابية',
+    cloudPrivacy: 'يتم التشفير داخل هذا المتصفح باستخدام PBKDF2-SHA256 وAES-256-GCM. يخزن Supabase النص المشفّر فقط؛ ولا تُرسل عبارة المرور أو نصوص الملاحظات. احتفظ بعبارة المرور، فلا يمكن استعادتها أو إعادة تعيينها.',
+    cloudPassphraseRequired: 'أدخل عبارة مرور لا تقل عن 12 حرفاً.',
+    cloudSignIn: 'سجّل الدخول بجلسة Pi موثقة لاستخدام المزامنة السحابية المشفّرة.',
+    cloudUnavailable: 'المزامنة السحابية غير متاحة. لم يتم تغيير خزنتك المحلية.',
+    cloudConflict: 'تغيرت النسخة السحابية على جهاز آخر. افحص حالتها قبل إعادة المحاولة.',
+    cloudNoCopy: 'لا توجد نسخة سحابية مشفّرة لهذا الحساب في Pi.',
+    cloudFound: 'تم العثور على نسخة سحابية مشفّرة.',
+    cloudSaved: 'تم حفظ النسخة المشفّرة. لم يستقبل الخادم سوى النص المشفّر.',
+    cloudRestored: 'تم فك تشفير النسخة السحابية واستعادتها إلى هذا الجهاز.',
+    cloudDeleted: 'تم حذف النسخة السحابية المشفّرة.',
+    cloudRestoreConfirm: 'هل تريد استبدال الخزنة المحلية الحالية بنسخة السحابة بعد فك تشفيرها؟ صدّر نسخة محلية أولاً إذا كنت تريد الاحتفاظ بالنسختين.',
+    cloudDeleteConfirm: 'هل تريد حذف النسخة السحابية المشفّرة نهائياً لهذا الحساب؟',
+
   },
 });
 
@@ -149,6 +192,11 @@ export default function ObsidianCanvasWorkbench() {
   const [canvas, setCanvas] = useState<CanvasDoc>({ nodes: [], edges: [] });
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [cloudPassphrase, setCloudPassphrase] = useState('');
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudRevision, setCloudRevision] = useState<number | null>(null);
+  const [cloudExists, setCloudExists] = useState(false);
+  const [cloudUpdatedAt, setCloudUpdatedAt] = useState<string | null>(null);
 
   const visibleNotes = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -233,6 +281,130 @@ export default function ObsidianCanvasWorkbench() {
     }
   }
 
+  async function requestCloudVault(method: 'GET' | 'PUT' | 'DELETE', payload?: Record<string, unknown>) {
+    const response = await fetch('/api/obsidian/sync', {
+      method,
+      credentials: 'same-origin',
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+      cache: 'no-store',
+    });
+    const data = await response.json().catch(() => null) as Record<string, unknown> | null;
+    if (!response.ok || data?.ok !== true) {
+      const message = response.status === 401 ? copy.cloudSignIn
+        : response.status === 409 ? copy.cloudConflict
+          : copy.cloudUnavailable;
+      const error = new Error(message) as Error & { status?: number };
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  async function checkCloudVault() {
+    setCloudBusy(true);
+    try {
+      const status = await requestCloudVault('GET');
+      const exists = status.hasCloudCopy === true;
+      const revision = typeof status.revision === 'number' && Number.isSafeInteger(status.revision)
+        ? status.revision : 0;
+      setCloudExists(exists);
+      setCloudRevision(revision);
+      setCloudUpdatedAt(typeof status.updatedAt === 'string' ? status.updatedAt : null);
+      setNotice(exists ? copy.cloudFound + ' (' + revision + ')' : copy.cloudNoCopy);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
+  async function uploadEncryptedCloudVault() {
+    if (cloudPassphrase.length < 12 || cloudPassphrase.length > 256) {
+      setNotice(copy.cloudPassphraseRequired);
+      return;
+    }
+    if (!notes.length) {
+      setNotice(copy.emptyNotes);
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      // Always read the latest revision first. The server then uses a conditional
+      // insert/update so a concurrent device cannot be silently overwritten.
+      const current = await requestCloudVault('GET');
+      const expectedRevision = typeof current.revision === 'number' ? current.revision : 0;
+      const envelope = await encryptVaultBackup(notes, cloudPassphrase);
+      const saved = await requestCloudVault('PUT', { expectedRevision, envelope });
+      const revision = Number(saved.revision);
+      setCloudExists(true);
+      setCloudRevision(Number.isSafeInteger(revision) ? revision : expectedRevision + 1);
+      setCloudUpdatedAt(typeof saved.updatedAt === 'string' ? saved.updatedAt : new Date().toISOString());
+      setNotice(copy.cloudSaved);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
+      // Keep the conflicting revision visible; the user explicitly refreshes
+      // cloud status before deciding whether to upload again.
+    } finally {
+      setCloudPassphrase('');
+      setCloudBusy(false);
+    }
+  }
+
+  async function restoreEncryptedCloudVault() {
+    if (cloudPassphrase.length < 12 || cloudPassphrase.length > 256) {
+      setNotice(copy.cloudPassphraseRequired);
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const remote = await requestCloudVault('GET');
+      if (remote.hasCloudCopy !== true || !remote.envelope) {
+        setCloudExists(false);
+        setCloudRevision(0);
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      if (!window.confirm(copy.cloudRestoreConfirm)) return;
+      const restored = await decryptVaultBackup(remote.envelope, cloudPassphrase);
+      const result = persistLocalVaultNotes(restored.notes);
+      setActiveId(null);
+      setDraft(EMPTY_DRAFT);
+      setCloudExists(true);
+      setCloudRevision(typeof remote.revision === 'number' ? remote.revision : null);
+      setCloudUpdatedAt(typeof remote.updatedAt === 'string' ? remote.updatedAt : null);
+      setNotice(result.persisted ? copy.cloudRestored : copy.tabOnly);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
+    } finally {
+      setCloudPassphrase('');
+      setCloudBusy(false);
+    }
+  }
+
+  async function deleteEncryptedCloudVault() {
+    setCloudBusy(true);
+    try {
+      const remote = await requestCloudVault('GET');
+      if (remote.hasCloudCopy !== true || typeof remote.revision !== 'number') {
+        setCloudExists(false);
+        setCloudRevision(0);
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      if (!window.confirm(copy.cloudDeleteConfirm)) return;
+      await requestCloudVault('DELETE', { expectedRevision: remote.revision });
+      setCloudExists(false);
+      setCloudRevision(0);
+      setCloudUpdatedAt(null);
+      setNotice(copy.cloudDeleted);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
   function buildGraph() {
     try {
       setCanvas(buildVaultCanvas(notes));
@@ -307,6 +479,34 @@ export default function ObsidianCanvasWorkbench() {
             <input ref={fileRef} type="file" accept=".md,.canvas,.json,text/markdown,application/json" className="hidden" onChange={(event) => void importFile(event.target.files?.[0])} />
           </div>
         </div>
+
+        <section aria-labelledby="pioneervault-cloud-title" className="space-y-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
+          <div>
+            <h2 id="pioneervault-cloud-title" className="text-sm font-bold text-cyan-100">{copy.cloudTitle}</h2>
+            <p className="mt-1 text-xs leading-6 text-slate-400">{copy.cloudSubtitle}</p>
+          </div>
+          <label className="block text-xs font-semibold text-slate-300">{copy.cloudPassphrase}
+            <input
+              type="password"
+              value={cloudPassphrase}
+              onChange={(event) => setCloudPassphrase(event.target.value)}
+              minLength={12}
+              maxLength={256}
+              autoComplete="new-password"
+              spellCheck={false}
+              placeholder={copy.cloudPassphrasePlaceholder}
+              className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-cyan-300/50"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void checkCloudVault()} disabled={cloudBusy} className="min-h-10 rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.05] disabled:opacity-40">{copy.cloudCheck}</button>
+            <button type="button" onClick={() => void uploadEncryptedCloudVault()} disabled={cloudBusy || !notes.length} className="min-h-10 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white hover:bg-cyan-500 disabled:opacity-40">{copy.cloudUpload}</button>
+            <button type="button" onClick={() => void restoreEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40">{copy.cloudRestore}</button>
+            <button type="button" onClick={() => void deleteEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-rose-300/20 px-3 text-xs text-rose-200 hover:bg-rose-300/[0.06] disabled:opacity-40">{copy.cloudDelete}</button>
+          </div>
+          {cloudUpdatedAt && <p className="text-[11px] text-slate-500">Cloud copy revision {cloudRevision ?? '—'} · {cloudUpdatedAt}</p>}
+          <p className="text-[11px] leading-5 text-slate-500">{copy.cloudPrivacy}</p>
+        </section>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-xl border border-violet-300/20 bg-violet-300/[0.05] p-3"><p className="text-xs text-violet-100">{copy.notes}</p><p className="mt-1 text-2xl font-bold tabular-nums">{notes.length}</p></article>
