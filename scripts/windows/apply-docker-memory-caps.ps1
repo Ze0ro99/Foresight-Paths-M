@@ -31,15 +31,15 @@ $targets = @(
         Name = "pi-app-pi-hermes-hermes-webui-1"
         Image = "ghcr.io/nesquena/hermes-webui:0.52.458"
         RepositoryDigest = "ghcr.io/nesquena/hermes-webui@sha256:187518489fa11430f71c2bdc246b210e0cb61d20a92de50aef22a66aa325403a"
-        Memory = "256MiB"
-        MemorySwap = "384MiB"
+        Memory = "448MiB"
+        MemorySwap = "640MiB"
     },
     [pscustomobject]@{
         Name = "pi-app-pi-hermes-hermes-agent-1"
         Image = "nousresearch/hermes-agent:v2026.9.24"
         RepositoryDigest = "nousresearch/hermes-agent@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7"
-        Memory = "768MiB"
-        MemorySwap = "1GiB"
+        Memory = "576MiB"
+        MemorySwap = "768MiB"
     },
     [pscustomobject]@{
         Name = "pi-app-solohost-remote-gateway-1"
