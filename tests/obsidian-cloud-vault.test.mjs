@@ -102,7 +102,7 @@ test('server route requires a verified Pi identity and stores only opaque envelo
 
 test('cloud sync schema is server-only and has no plaintext note columns or public policies', async () => {
   const migration = await readFile(
-    new URL('../supabase/migrations/20261223143000_pioneervault_encrypted_cloud_sync.sql', import.meta.url),
+    new URL('../supabase/migrations/20261223161916_pioneer_vault_encrypted_cloud_sync_20261223.sql', import.meta.url),
     'utf8',
   );
   assert.match(migration, /create table if not exists public\.pioneer_vault_syncs/i);
