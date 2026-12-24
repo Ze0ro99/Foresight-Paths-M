@@ -168,9 +168,9 @@ $mockDocker = {
 
     if ($DockerArgs[0] -eq "stats") {
         return @(
-            '{"Name":"pi-app-pi-hermes-hermes-webui-1","MemUsage":"32MiB / 2GiB"}',
-            '{"Name":"pi-app-pi-hermes-hermes-agent-1","MemUsage":"64MiB / 2GiB"}',
-            '{"Name":"pi-app-solohost-remote-gateway-1","MemUsage":"16MiB / 2GiB"}'
+            '{"Name":"pi-app-pi-hermes-hermes-webui-1","MemUsage":"298MiB / 1.861GiB"}',
+            '{"Name":"pi-app-pi-hermes-hermes-agent-1","MemUsage":"226.6MiB / 1.861GiB"}',
+            '{"Name":"pi-app-solohost-remote-gateway-1","MemUsage":"74.38MiB / 1.861GiB"}'
         )
     }
     if ($DockerArgs[0] -eq "update") {
