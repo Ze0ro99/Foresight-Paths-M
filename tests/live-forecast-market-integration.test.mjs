@@ -20,7 +20,10 @@ test('global scenario pipeline consumes live source observations, not demo seeds
 });
 
 test('live market indicators use bounded public fallbacks and remain separate from Pi and PFO economics', () => {
-  assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} \/>/);
+  assert.match(workspace, /<MarketIndicatorsPanel locale=\{locale\} onSnapshotChange=\{setMarketSnapshot\} \/>/);
+  assert.match(workspace, /buildMapPredictiveOutlook/);
+  assert.match(workspace, /marketSnapshot,/);
+  assert.match(workspace, /outlook=\{livePredictiveOutlook\}/);
   assert.match(marketRoute, /fetchMarketTickersWithFallback/);
   assert.match(marketRoute, /availableSymbols/);
   assert.match(marketRoute, /partial/);
@@ -45,6 +48,9 @@ test('map forecast percentages are marked approximate and disclose uncalibrated 
   assert.match(mapCanvas, /≈\$\{fc\.probability\}%/);
   assert.match(mapCanvas, /≈\{fc\.probability\}%/);
   assert.match(mapCanvas, /copy\.forecastModelNote/);
+  assert.match(mapCanvas, /REF · illustrative anchor/);
+  assert.match(mapCanvas, /locale === 'ar' \? 'وزن السيناريو' : 'scenario weight'/);
+  assert.match(workspace, /<MapIntelligenceWorkbench/);
   for (const text of [
     'النسب المعروضة أوزان سيناريوهات استدلالية وليست احتمالات واقعية معايرة.',
     'Displayed percentages are heuristic scenario weights, not calibrated real-world probabilities.',

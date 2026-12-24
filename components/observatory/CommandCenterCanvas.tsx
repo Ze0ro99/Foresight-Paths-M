@@ -7,7 +7,7 @@ import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Brain, Download, FileText, LockKeyhole, RefreshCw } from 'lucide-react';
-import type { AppLocale, GlobalSensedSignal, LiveEvent, ScenarioProbabilities, SelectedMapItem } from '@/lib/types';
+import type { AppLocale, GlobalSensedSignal, LiveEvent, MapPredictiveOutlook, ScenarioProbabilities, SelectedMapItem } from '@/lib/types';
 import {
   deriveObservatoryTelemetry,
   exportToObsidianJsonCanvas,
@@ -28,6 +28,7 @@ type Props = {
   selectedItem?: SelectedMapItem | null;
   fullPage?: boolean;
   scenarioProbabilities?: ScenarioProbabilities;
+  predictiveOutlook?: MapPredictiveOutlook | null;
   senseSourceStatus?: Record<string, string>;
   senseFetchedAtUtc?: string;
   senseCoverageNote?: string;
@@ -366,6 +367,7 @@ export default function CommandCenterCanvas({
   selectedItem = null,
   fullPage = false,
   scenarioProbabilities,
+  predictiveOutlook = null,
   senseSourceStatus,
   senseFetchedAtUtc,
   senseCoverageNote,
@@ -566,6 +568,31 @@ export default function CommandCenterCanvas({
   const statusLine = loading
     ? copy.loading
     : telemetry.metrics.analysisRecords + ' ' + copy.analysisLabel.toLowerCase();
+  const mapOutlookStatusLabel = predictiveOutlook?.status === 'ready'
+    ? (locale === 'ar' ? 'الرصد الحديث جاهز' : 'Fresh evidence ready')
+    : predictiveOutlook?.status === 'cached'
+      ? (locale === 'ar' ? 'بيانات مخزنة مؤقتاً' : 'Cached evidence')
+      : predictiveOutlook?.status === 'stale'
+        ? (locale === 'ar' ? 'بيانات قديمة' : 'Stale evidence')
+        : predictiveOutlook?.status === 'unavailable'
+          ? (locale === 'ar' ? 'المصادر غير متاحة' : 'Sources unavailable')
+          : (locale === 'ar' ? 'أدلة غير كافية' : 'Insufficient evidence');
+  const mapOutlookMomentumLabel = predictiveOutlook?.evidence.momentum === 'rising'
+    ? (locale === 'ar' ? 'متزايد' : 'Rising')
+    : predictiveOutlook?.evidence.momentum === 'falling'
+      ? (locale === 'ar' ? 'متراجع' : 'Falling')
+      : predictiveOutlook?.evidence.momentum === 'steady'
+        ? (locale === 'ar' ? 'مستقر' : 'Steady')
+        : predictiveOutlook?.evidence.momentum === 'new_activity'
+          ? (locale === 'ar' ? 'نشاط جديد' : 'New activity')
+          : (locale === 'ar' ? 'خط أساس غير كافٍ' : 'Insufficient baseline');
+  const mapOutlookCrossDomainLabel = predictiveOutlook?.crossDomainSignal === 'convergent_watch'
+    ? (locale === 'ar' ? 'تقاطع إشارات للمراقبة' : 'Convergent watch')
+    : predictiveOutlook?.crossDomainSignal === 'mixed'
+      ? (locale === 'ar' ? 'إشارات مختلطة' : 'Mixed signals')
+      : predictiveOutlook?.crossDomainSignal === 'not_observed'
+        ? (locale === 'ar' ? 'لم يرصد تقاطعاً' : 'No convergence observed')
+        : (locale === 'ar' ? 'بيانات غير كافية' : 'Insufficient data');
 
   return (
     <section
@@ -655,7 +682,63 @@ export default function CommandCenterCanvas({
 
         <DynamicNeuralGraph telemetry={telemetry} locale={locale} onFocusMapEvent={telemetry.mapFocus ? focusMap : undefined} />
 
-        <Neural4DEngine telemetry={telemetry} />
+        {predictiveOutlook && (
+          <section
+            data-testid="opsaeden-map-outlook"
+            aria-labelledby="opsaeden-map-outlook-title"
+            className="mt-4 overflow-hidden rounded-xl border border-cyan-300/20 bg-[#07111E] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.18em] text-cyan-200">OPSAEDEN / NEURAL 4D</p>
+                <h3 id="opsaeden-map-outlook-title" className="mt-1 text-sm font-bold text-white">
+                  {locale === 'ar' ? 'مدخل استخبارات الخريطة إلى عقل العمليات' : 'Map intelligence input to the operations brain'}
+                </h3>
+              </div>
+              <span className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-200">{mapOutlookStatusLabel}</span>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-lg bg-white/[0.035] p-3">
+                <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'إشارات المصدر · 24 ساعة' : 'Source observations · 24h'}</p>
+                <p className="mt-1 font-mono text-xl font-bold text-white">{predictiveOutlook.evidence.records24h}</p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.evidence.activeSourceCount}/{predictiveOutlook.evidence.sourceCount} {locale === 'ar' ? 'مصادر متاحة' : 'available sources'}</p>
+              </div>
+              <div className="rounded-lg bg-white/[0.035] p-3">
+                <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'زخم الإشارات' : 'Signal momentum'}</p>
+                <p className="mt-1 text-sm font-bold text-cyan-100">{mapOutlookMomentumLabel}</p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.evidence.currentWindowRecords} / {predictiveOutlook.evidence.previousWindowRecords} {locale === 'ar' ? 'آخر نافذتين' : 'last two windows'}</p>
+              </div>
+              <div className="rounded-lg bg-white/[0.035] p-3">
+                <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'تقاطع المجالات' : 'Cross-domain watch'}</p>
+                <p className="mt-1 text-sm font-bold text-violet-100">{mapOutlookCrossDomainLabel}</p>
+                <p className="text-[9px] text-slate-500">{locale === 'ar' ? 'لا يعني علاقة سببية' : 'Not a causal finding'}</p>
+              </div>
+              <div className="rounded-lg bg-white/[0.035] p-3">
+                <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'اتساع هبوط الأصول الرقمية' : 'Digital-asset downside breadth'}</p>
+                <p className="mt-1 font-mono text-xl font-bold text-white">
+                  {predictiveOutlook.digitalAssets.downsideBreadthPct === null ? '—' : String(predictiveOutlook.digitalAssets.downsideBreadthPct) + '%'}
+                </p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.digitalAssets.sampleCount} {locale === 'ar' ? 'أصول في العينة' : 'assets sampled'}</p>
+              </div>
+            </div>
+            {predictiveOutlook.forecasts.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {predictiveOutlook.forecasts.slice(0, 3).map((forecast) => (
+                  <span key={forecast.id} className="rounded-lg border border-violet-200/15 bg-violet-200/[0.04] px-3 py-2 text-[10px] text-violet-100">
+                    {forecast.horizonLabel} · {forecast.scenarioWeightPct.toFixed(1)}% {locale === 'ar' ? 'وزن سيناريو غير معاير' : 'uncalibrated scenario weight'}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="mt-3 text-[10px] leading-5 text-amber-100/80">
+              {locale === 'ar'
+                ? 'تُمرّر هذه اللقطة كبيانات قراءة فقط. أوزان السيناريوهات غير معايرة؛ واحتمالية الانهيار الاقتصادي غير محسوبة. لا تدريب تلقائي على معاملات أو أرصدة، ولا أوامر تنفيذ.'
+                : 'This snapshot is passed as read-only context. Scenario weights are uncalibrated; economic-collapse probability is not calculated. No automatic training on transactions or balances, and no execution commands.'}
+            </p>
+          </section>
+        )}
+
+        <Neural4DEngine telemetry={telemetry} predictiveOutlook={predictiveOutlook} />
 
         <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
           <article className="rounded-xl border border-white/10 bg-[#0B111D] p-4">

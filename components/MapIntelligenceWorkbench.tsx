@@ -6,8 +6,9 @@ import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Clock3, Globe2, Radio, TrendingUp } from 'lucide-react';
-import type { AppLocale, ForecastBranch, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
+import type { AppLocale, ForecastBranch, GlobalSensedSignal, MapPredictiveOutlook, SelectedMapItem } from '@/lib/types';
 import { buildMapIntelligenceSnapshot } from '@/lib/map-intelligence-workbench.mjs';
+import MapPredictiveOutlookPanel from './MapPredictiveOutlookPanel';
 
 type DeskTab = 'observations' | 'forecasts' | 'risk';
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   lastSenseUtc: string | null;
   sourceStatus?: Record<string, string> | null;
   coverageNote?: string | null;
+  outlook: MapPredictiveOutlook;
   onSelectItem: (item: SelectedMapItem) => void;
 };
 
@@ -145,9 +147,9 @@ function sourceStateLabel(value: string, copy: typeof COPY[AppLocale]) {
 }
 
 export default function MapIntelligenceWorkbench({
-  locale, signals, forecasts, lastSenseUtc, sourceStatus, coverageNote, onSelectItem,
+  locale, signals, forecasts, lastSenseUtc, sourceStatus, coverageNote, outlook, onSelectItem,
 }: Props) {
-  const [tab, setTab] = useState<DeskTab>('observations');
+  const [tab, setTab] = useState<DeskTab>('forecasts');
   const [clockNow, setClockNow] = useState(() => Date.now());
   const copy = COPY[locale];
 
@@ -173,12 +175,14 @@ export default function MapIntelligenceWorkbench({
   const dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
   const freshnessText = snapshot.freshness === 'fresh'
     ? copy.fresh
-    : snapshot.freshness === 'stale'
-      ? copy.stale
-      : copy.unavailable;
+    : snapshot.freshness === 'cached'
+      ? copy.cached
+      : snapshot.freshness === 'stale'
+        ? copy.stale
+        : copy.unavailable;
   const freshnessTone = snapshot.freshness === 'fresh'
     ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100'
-    : snapshot.freshness === 'stale'
+    : snapshot.freshness === 'cached' || snapshot.freshness === 'stale'
       ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
       : 'border-slate-300/20 bg-slate-300/[0.06] text-slate-300';
 
@@ -201,6 +205,8 @@ export default function MapIntelligenceWorkbench({
           </span>
         </div>
       </header>
+
+      <MapPredictiveOutlookPanel locale={locale} outlook={outlook} onSelectItem={onSelectItem} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label={copy.title}>
@@ -243,29 +249,20 @@ export default function MapIntelligenceWorkbench({
         )}
 
         {tab === 'forecasts' && (
-          snapshot.forecasts.length === 0 ? (
+          outlook.forecasts.length === 0 ? (
             <p className="rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-slate-400">{copy.emptyForecasts}</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
-              {snapshot.forecasts.slice(0, 6).map((forecast) => (
+              {outlook.forecasts.slice(0, 6).map((forecast) => (
                 <button key={forecast.id} type="button" onClick={() => onSelectItem({ kind: 'forecast', id: forecast.id })}
-                  className="min-h-32 rounded-xl border border-violet-300/15 bg-violet-300/[0.035] p-3 text-start transition hover:border-violet-300/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300">
+                  className="min-h-28 rounded-xl border border-violet-300/15 bg-violet-300/[0.035] p-3 text-start transition hover:border-violet-300/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold text-violet-200">{forecast.horizonLabel || '—'}</span>
-                    <span className="text-[10px] text-slate-500">{copy.modelWeight}: ≈{numberLabel(forecast.modelWeightPct, locale, 1)}%</span>
+                    <span className="text-[10px] text-slate-400">{copy.modelWeight}: {numberLabel(forecast.scenarioWeightPct, locale, 1)}%</span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-white">{forecast.title}</p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <div className="rounded-lg bg-white/[0.04] p-2">
-                      <p className="text-[9px] text-slate-400">{copy.modelWeight}</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-violet-100">≈{numberLabel(forecast.modelWeightPct, locale, 1)}%</p>
-                    </div>
-                    <div className="rounded-lg bg-white/[0.04] p-2">
-                      <p className="text-[9px] text-slate-400">{copy.complement}</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-slate-200">≈{numberLabel(forecast.complementaryModelWeightPct, locale, 1)}%</p>
-                    </div>
-                  </div>
                   {forecast.triggerCondition && <p className="mt-2 line-clamp-2 text-[10px] leading-4 text-slate-400">{forecast.triggerCondition}</p>}
+                  {forecast.referenceAnchor && <p className="mt-2 text-[9px] text-amber-200/80">{forecast.referenceAnchor} · illustrative anchor only</p>}
                 </button>
               ))}
             </div>

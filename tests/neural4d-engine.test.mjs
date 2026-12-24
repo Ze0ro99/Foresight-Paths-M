@@ -158,3 +158,94 @@ test('missing Pi ledger sequence is not coerced into a live zero ledger', () => 
   assert.equal(heartbeat.status, 'unavailable');
   assert.equal(heartbeat.ledgerSequence, null);
 });
+
+
+const mapOutlookFixture = {
+  status: 'ready',
+  modelVersion: 'map-outlook-rules-v1',
+  calibrationStatus: 'uncalibrated',
+  calibratedEconomicCollapseProbability: null,
+  asOfUtc: '2026-12-24T00:00:00.000Z',
+  freshness: { state: 'fresh', ageSeconds: 30 },
+  evidence: {
+    records24h: 24,
+    sourceCount: 3,
+    activeSourceCount: 3,
+    sources: ['USGS_Seismic', 'GDACS', 'NASA_EONET'],
+    timestampBasis: 'event_occurrence',
+    currentWindowRecords: 12,
+    previousWindowRecords: 8,
+    momentum: 'rising',
+    categoryCounts: { seismic: 8, natural_hazard: 12, maritime: 4 },
+  },
+  digitalAssets: {
+    state: 'fresh',
+    sampleCount: 4,
+    downsideCount: 3,
+    downsideBreadthPct: 75,
+    averageChangePct: -1.8,
+    source: 'public market sample',
+    updatedAtUtc: '2026-12-24T00:00:00.000Z',
+  },
+  crossDomainSignal: 'convergent_watch',
+  forecasts: [
+    {
+      id: 'fc-a',
+      title: 'Infrastructure watch',
+      targetScenario: 'fragility',
+      horizonLabel: 'T+15m',
+      etaMinutes: 15,
+      scenarioWeightPct: 42.5,
+      triggerCondition: 'Require independent corroboration.',
+      referenceAnchor: 'Illustrative anchor',
+      calibrationStatus: 'uncalibrated',
+    },
+  ],
+  note: 'Uncalibrated scenario weights; not economic collapse probability.',
+};
+
+test('map outlook animates as an independent evidence layer without changing the Pi heartbeat risk basis', () => {
+  const baseTelemetry = {
+    ...telemetry,
+    metrics: { ...telemetry.metrics, rNext: 0.2 },
+  };
+  const model = deriveNeural4DModel(baseTelemetry, null, mapOutlookFixture);
+  assert.equal(model.mapOutlook.status, 'ready');
+  assert.equal(model.mapOutlook.evidenceCount24h, 24);
+  assert.equal(model.mapOutlook.momentum, 'rising');
+  assert.equal(model.mapOutlook.crossDomainSignal, 'convergent_watch');
+  assert.equal(model.mapOutlook.forecastCount, 1);
+  assert.equal(model.mapOutlook.topScenarioWeightPct, 42.5);
+  assert.equal(model.mapOutlook.activityIntensity, 0.8);
+  assert.equal(model.risk, 0.2);
+  assert.equal(model.solutionTrigger, true);
+});
+
+test('4D draft and Obsidian Canvas carry the map outlook as read-only uncalibrated metadata', () => {
+  const draft = createNeural4DDraft(telemetry, null, mapOutlookFixture);
+  const canvas = createNeural4DCanvasExport(telemetry, null, mapOutlookFixture);
+  assert.equal(draft.status, 'draft_only');
+  assert.equal(draft.mapOutlook.status, 'ready');
+  assert.equal(draft.mapOutlook.calibrationStatus, 'uncalibrated');
+  assert.equal(draft.mapOutlook.topScenarioWeightPct, 42.5);
+  const snapshot = canvas.nodes.find((node) => node.id === '4d-snapshot');
+  assert.match(snapshot.text, /Map outlook status: ready/);
+  assert.match(snapshot.text, /Map observations \(24h\): 24/);
+  assert.match(snapshot.text, /Map scenario weights: 1 \(uncalibrated\)/);
+  assert.match(snapshot.text, /draft-only/);
+});
+
+test('stale map evidence does not create an activity glow or expose scenario weights in the 4D model', () => {
+  const staleOutlook = {
+    ...mapOutlookFixture,
+    status: 'stale',
+    freshness: { state: 'stale', ageSeconds: 600 },
+    forecasts: [],
+  };
+  const model = deriveNeural4DModel(telemetry, null, staleOutlook);
+  assert.equal(model.mapOutlook.status, 'stale');
+  assert.equal(model.mapOutlook.evidenceCount24h, null);
+  assert.equal(model.mapOutlook.activityIntensity, 0);
+  assert.equal(model.mapOutlook.forecastCount, 0);
+  assert.equal(model.mapOutlook.topScenarioWeightPct, null);
+});

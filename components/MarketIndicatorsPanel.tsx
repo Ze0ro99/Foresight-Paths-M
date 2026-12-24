@@ -3,17 +3,26 @@
 import { useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 
-type MarketItem = {
+export type MarketIndicatorItem = {
   symbol: string;
   changePercent: number;
-  closeTimeUtc: string;
+  closeTimeUtc?: string;
+  observedAtUtc?: string;
 };
 
-type MarketPayload = {
+export type MarketIndicatorsSnapshot = {
   status?: 'connected' | 'unavailable';
   source?: string;
+  fetchedAtUtc?: string;
   updatedAtUtc?: string;
-  markets?: MarketItem[];
+  coverage?: { availableSymbols?: number; requestedSymbols?: number; partial?: boolean };
+  markets?: MarketIndicatorItem[];
+};
+
+type MarketPayload = MarketIndicatorsSnapshot;
+type Props = {
+  locale: AppLocale;
+  onSnapshotChange?: (snapshot: MarketIndicatorsSnapshot | null) => void;
 };
 
 const COPY = {
@@ -43,7 +52,7 @@ const COPY = {
   },
 } as const;
 
-export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale }) {
+export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Props) {
   const copy = COPY[locale === 'ar' ? 'ar' : 'en'];
   const [payload, setPayload] = useState<MarketPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +78,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
           return;
         }
         setPayload(data);
+        onSnapshotChange?.(data);
         setFailed(false);
       } catch {
         if (active) setFailed(true);
@@ -86,7 +96,7 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
-  }, []);
+  }, [onSnapshotChange]);
 
   const retry = async () => {
     setLoading(true);
@@ -99,9 +109,11 @@ export default function MarketIndicatorsPanel({ locale }: { locale: AppLocale })
       const data = await response.json().catch(() => ({})) as MarketPayload;
       if (!response.ok || data.status !== 'connected' || !Array.isArray(data.markets)) {
         setFailed(true);
+        onSnapshotChange?.(payload);
         return;
       }
       setPayload(data);
+      onSnapshotChange?.(data);
       setFailed(false);
     } catch {
       setFailed(true);

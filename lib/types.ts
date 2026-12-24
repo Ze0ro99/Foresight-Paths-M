@@ -234,6 +234,50 @@ export interface ForecastBranch {
   projectedCoords: GeoCoordinates;
 }
 
+export interface MapScenarioForecast {
+  id: string;
+  title: string;
+  targetScenario: ScenarioId;
+  horizonLabel: string;
+  etaMinutes: number;
+  scenarioWeightPct: number;
+  triggerCondition: string;
+  referenceAnchor: string | null;
+  calibrationStatus: 'uncalibrated';
+}
+
+export interface MapPredictiveOutlook {
+  status: 'ready' | 'cached' | 'insufficient_evidence' | 'stale' | 'unavailable';
+  modelVersion: 'map-outlook-rules-v1';
+  calibrationStatus: 'uncalibrated';
+  calibratedEconomicCollapseProbability: null;
+  asOfUtc: string | null;
+  freshness: { state: 'fresh' | 'cached' | 'stale' | 'unavailable'; ageSeconds: number | null };
+  evidence: {
+    records24h: number;
+    sourceCount: number;
+    activeSourceCount: number;
+    sources: string[];
+    timestampBasis: 'event_occurrence' | 'publisher_publication' | 'source_observation' | null;
+    currentWindowRecords: number;
+    previousWindowRecords: number;
+    momentum: 'rising' | 'falling' | 'steady' | 'new_activity' | 'insufficient_baseline' | 'unavailable';
+    categoryCounts: Record<string, number>;
+  };
+  digitalAssets: {
+    state: 'fresh' | 'stale' | 'unavailable';
+    sampleCount: number;
+    downsideCount: number;
+    downsideBreadthPct: number | null;
+    averageChangePct: number | null;
+    source: string | null;
+    updatedAtUtc: string | null;
+  };
+  crossDomainSignal: 'convergent_watch' | 'mixed' | 'not_observed' | 'insufficient_data';
+  forecasts: MapScenarioForecast[];
+  note: string;
+}
+
 export interface HypothesisRanking {
   id: HypothesisId;
   label: string;

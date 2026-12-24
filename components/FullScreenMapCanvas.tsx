@@ -380,8 +380,10 @@ export default function FullScreenMapCanvas({
             fc.projectedCoords.lat,
             fc.projectedCoords.lng
           );
-          const label = `${copy.forecastTag} ${fc.projectedCoords.city}`;
-          const sublabel = `${fc.horizonLabel} · ≈${fc.probability}%`;
+          const referenceLabel = locale === 'ar' ? 'مرجع توضيحي' : 'REF · illustrative anchor';
+          const weightLabel = locale === 'ar' ? 'وزن السيناريو' : 'scenario weight';
+          const label = `${copy.forecastTag} · ${referenceLabel}`;
+          const sublabel = `${fc.horizonLabel} · ${weightLabel} ≈${fc.probability}%`;
           placeItem({
             item: { kind: 'forecast', id: fc.id },
             label,
@@ -1473,10 +1475,10 @@ export default function FullScreenMapCanvas({
                       style={{ color: scMeta.color }}
                     >
                       <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      {copy.forecastTag} {fc.projectedCoords.city}
+                      {copy.forecastTag} · {locale === 'ar' ? 'مرجع توضيحي' : 'REF'}
                     </span>
                     <span className="font-latin-math font-bold text-[#C084FC]">
-                      {fc.horizonLabel} · ≈{fc.probability}%
+                      {fc.horizonLabel} · {locale === 'ar' ? 'وزن' : 'weight'} ≈{fc.probability}%
                     </span>
                   </div>
                   <div className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-white">

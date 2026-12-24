@@ -694,7 +694,8 @@ export function generateNextForecasts(
   metrics: MathTrajectoryMetrics,
   locale: AppLocale = 'ar'
 ): ForecastBranch[] {
-  const lastElapsed = events[events.length - 1]?.elapsedMinutes ?? 0;
+  // Forecast horizons are relative to the current observation snapshot, not
+  // cumulative elapsed time since the oldest record in the feed.
   const fcCopy = FORECAST_I18N[locale];
 
   const rawBranches: {
@@ -777,8 +778,8 @@ export function generateNextForecasts(
   return rawBranches
     .map((b, idx) => ({
       id: b.id,
-      horizonLabel: `T+${lastElapsed + b.etaOffset}m`,
-      etaMinutes: lastElapsed + b.etaOffset,
+      horizonLabel: `T+${b.etaOffset}m`,
+      etaMinutes: b.etaOffset,
       title: b.title,
       threatMechanism: b.threatMechanism,
       targetScenario: b.targetScenario,

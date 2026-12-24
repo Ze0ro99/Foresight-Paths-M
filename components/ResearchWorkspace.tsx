@@ -27,6 +27,7 @@ import {
   GeoCoordinates,
   GlobalSensedSignal,
   LiveEvent,
+  MapPredictiveOutlook,
   PlatformLayerId,
   RedTeamNote,
   ReliabilityGrade,
@@ -53,8 +54,9 @@ import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
+import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
-import MarketIndicatorsPanel from './MarketIndicatorsPanel';
+import MarketIndicatorsPanel, { type MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
 import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
 
 export default function ResearchWorkspace() {
@@ -97,6 +99,7 @@ export default function ResearchWorkspace() {
     osintCount?: number;
   } | null>(null);
   const [senseSourceStatus, setSenseSourceStatus] = useState<Record<string, string> | null>(null);
+  const [marketSnapshot, setMarketSnapshot] = useState<MarketIndicatorsSnapshot | null>(null);
   const [isSensingNow, setIsSensingNow] = useState(false);
   const [autoSenseEnabled, setAutoSenseEnabled] = useState(true);
   const [qClockMinuteTick, setQClockMinuteTick] = useState(() =>
@@ -395,11 +398,30 @@ export default function ResearchWorkspace() {
     [liveSignalEvents, liveProbabilities, locale]
   );
 
-  const liveForecasts = useMemo(
+  const liveForecastCandidates = useMemo(
     () => liveSignalEvents.length > 0
       ? generateNextForecasts(liveSignalEvents, liveProbabilities, liveMathMetrics, locale)
       : [],
     [liveSignalEvents, liveProbabilities, liveMathMetrics, locale]
+  );
+
+  // Compute one shared, evidence-gated outlook for the map, Opsaeden and Neural 4D.
+  const livePredictiveOutlook = useMemo<MapPredictiveOutlook>(
+    () => buildMapPredictiveOutlook({
+      signals: globalSignals,
+      forecasts: liveForecastCandidates,
+      sourceStatus: senseSourceStatus ?? {},
+      lastSenseUtc,
+      marketSnapshot,
+    }),
+    [globalSignals, liveForecastCandidates, senseSourceStatus, lastSenseUtc, marketSnapshot]
+  );
+
+  const liveForecasts = useMemo(
+    () => livePredictiveOutlook.status === 'ready' || livePredictiveOutlook.status === 'cached'
+      ? liveForecastCandidates
+      : [],
+    [livePredictiveOutlook.status, liveForecastCandidates]
   );
 
   const mapPresentation = useMemo(
@@ -949,7 +971,8 @@ export default function ResearchWorkspace() {
       <MapIntelligenceWorkbench
         locale={locale}
         signals={globalSignals}
-        forecasts={mapPresentation.forecasts}
+        forecasts={liveForecasts}
+        outlook={livePredictiveOutlook}
         lastSenseUtc={lastSenseUtc}
         sourceStatus={senseSourceStatus}
         coverageNote={senseCoverageNote}
@@ -965,6 +988,7 @@ export default function ResearchWorkspace() {
         senseFetchedAtUtc={lastSenseUtc ?? undefined}
         senseCoverageNote={senseCoverageNote ?? undefined}
         scenarioProbabilities={probabilities}
+        predictiveOutlook={livePredictiveOutlook}
       />
 
       <LiveNewsPanel locale={locale} />
@@ -973,7 +997,7 @@ export default function ResearchWorkspace() {
 
       <ProjectEconomicsPanel locale={locale} />
       <PFOPlanEconomicsPanel locale={locale} />
-      <MarketIndicatorsPanel locale={locale} />
+      <MarketIndicatorsPanel locale={locale} onSnapshotChange={setMarketSnapshot} />
 
       <ObservatoryAnalyticsPanel
         locale={locale}

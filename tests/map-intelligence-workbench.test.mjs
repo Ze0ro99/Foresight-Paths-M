@@ -109,12 +109,20 @@ import { readFileSync } from 'node:fs';
 
 const workspaceSource = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 const componentSource = readFileSync(new URL('../components/MapIntelligenceWorkbench.tsx', import.meta.url), 'utf8');
+const outlookPanelSource = readFileSync(new URL('../components/MapPredictiveOutlookPanel.tsx', import.meta.url), 'utf8');
 
 test('map intelligence desk is mounted with the same live signals and forecasts as the map', () => {
   assert.match(workspaceSource, /<MapIntelligenceWorkbench/);
   assert.match(workspaceSource, /signals=\{globalSignals\}/);
   assert.match(workspaceSource, /forecasts=\{mapPresentation\.forecasts\}/);
   assert.match(workspaceSource, /onSelectItem=\{setSelectedItem\}/);
+  assert.match(workspaceSource, /buildMapPredictiveOutlook/);
+  assert.match(workspaceSource, /outlook=\{livePredictiveOutlook\}/);
+  assert.match(componentSource, /useState<DeskTab>\('forecasts'\)/);
+  assert.match(componentSource, /<MapPredictiveOutlookPanel/);
+  assert.match(outlookPanelSource, /NOT CALIBRATED/);
+  assert.match(outlookPanelSource, /copy\.noCollapse/);
+  assert.match(outlookPanelSource, /NOT CALIBRATED/);
 });
 
 test('map desk labels evidence limits, cached data and calibrated-probability boundary in all locales', () => {
@@ -136,4 +144,14 @@ test('map desk refreshes freshness clock without polling when hidden', () => {
   assert.match(componentSource, /document\.addEventListener\('visibilitychange'/);
   assert.match(componentSource, /window\.addEventListener\('focus'/);
   assert.match(componentSource, /now: clockNow/);
+});
+
+test('map snapshot labels cache-only responses as cached instead of live', () => {
+  const snapshot = buildMapIntelligenceSnapshot({
+    signals: [signal()],
+    lastSenseUtc: '2026-12-14T09:29:00.000Z',
+    sourceStatus: { usgs: 'cached' },
+    now: Date.parse('2026-12-14T09:30:00.000Z'),
+  });
+  assert.equal(snapshot.freshness, 'cached');
 });
