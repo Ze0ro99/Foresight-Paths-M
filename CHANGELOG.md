@@ -1,3 +1,25 @@
+## [2.0.49] — 2026-12-24
+
+### Mainnet map intelligence rollout
+- Release the evidence-linked Map Predictive Outlook and 24-hour digital-asset breadth indicators.
+- Publish one shared forecast snapshot to the map intelligence desk, Opsaeden Command Center and Neural 4D; preserve source attribution, observation windows, freshness state and coverage.
+- Keep scenario weights explicitly heuristic and uncalibrated. Economic-collapse probability remains `null`; no invented fear index or whole-economy probability is presented. Market movement remains separate from Pi/PFO pricing and platform revenue.
+- Withhold forecast branches when evidence counts, active-source coverage or source freshness are insufficient; label cached observations as non-live.
+
+### Mainnet deployment and verification
+- Deploy commit `7c64f0842bbc32e53268b87407122185fc587351355061255ae3d479c1c145a3` to Cloudflare Primary `foresight-paths-m`, Cloudflare Backup `foresight-paths-mainnet-backup` and Vercel Production after exact-head CI and staged smoke tests.
+- Verify canonical Vercel Production and both stable Cloudflare Worker routes; production HTTP smoke checks passed.
+- Verify production MCP transport and 9 read-only tools through the Hermes MCP smoke test.
+- Cloudflare Primary reported 126 requests of the 100,000 daily Workers request allocation (0.13%), 0 invocation errors, 117 subrequests, and no stored Production exception events during the inspected 24-hour window.
+
+### Explicit Mainnet service restrictions
+- The Pi Network application shell runs with sandbox disabled and `PI_MAINNET_APP_ENABLED=true`.
+- Supabase PostgreSQL Mainnet still rejects direct SQL with `57P03` / `Hot standby mode is disabled`. The app reports restricted/degraded data service rather than pretending the private ledger is healthy.
+- Pi checkout, subscriptions, entitlement grants and platform fees remain disabled: `PI_PAYMENTS_ENABLED=false`, `PI_MAINNET_PAYMENTS_APPROVED=false`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`, and `PLATFORM_FEE_BPS=0`.
+- Cloudflare D1 retains 17 verified Horizon chain-evidence rows, but has 0 payment intents, 0 subscription entitlements, 0 financial transactions and 0 journal entries. Horizon evidence is read-only and does not establish an authenticated Pi Platform U2A PaymentDTO or entitlement.
+- Abu Saiden’s internal shared limiter Worker and separate Mainnet/Testnet SQLite Durable Object namespaces are present, but `ABU_SAIDEN_SHARED_LIMITER_READY=false`. Gemini/Workers AI activation flags remain false pending cross-worker persistence, provider-free-tier and Pi Browser acceptance.
+- No Pi wallet signing, transfers, A2U, payout, entitlement backfill, Mainnet PostgreSQL migration or financial posting was performed.
+
 ## [2.0.48] — 2026-12-19
 
 ### Observatory reliability
