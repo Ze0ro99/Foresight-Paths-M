@@ -8,8 +8,8 @@ test('Live Docker memory helper targets only the existing Hermes and SoloHost ga
   assert.match(helper, /pi-app-pi-hermes-hermes-webui-1/);
   assert.match(helper, /pi-app-pi-hermes-hermes-agent-1/);
   assert.match(helper, /pi-app-solohost-remote-gateway-1/);
-  assert.match(helper, /Memory = "256MiB"/);
-  assert.match(helper, /Memory = "768MiB"/);
+  assert.match(helper, /Memory = "448MiB"/);
+  assert.match(helper, /Memory = "576MiB"/);
   assert.match(helper, /Memory = "128MiB"/);
   assert.match(helper, /Invoke-ForesightDocker -Arguments @\("update"/);
   assert.match(helper, /Immutable RepoDigest mismatch/);
