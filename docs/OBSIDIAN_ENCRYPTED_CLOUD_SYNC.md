@@ -1,6 +1,6 @@
 # PioneerVault Encrypted Cloud Copy
 
-**Status:** implementation and tests are in this branch; remote schema rollout and Pi Browser acceptance are still pending.  
+**Status:** implementation and tests are in this branch. The shared Development project has the encrypted-sync table applied and its RLS/grants/constraints have been verified; Pi Browser upload/restore acceptance is still pending.  
 **Default:** local-only browser storage. Cloud transfer is never automatic.
 
 ## Privacy model
@@ -22,7 +22,7 @@ The envelope is versioned and strictly validated. Unknown keys, KDF changes, mal
 - Each read, upload and delete request requires the encrypted Pi application session to be revalidated against Pi Platform.
 - Mutating requests require the exact same-origin `Origin` header and a bounded JSON body.
 - The server resolves Supabase through the existing network-aware project-boundary helper. Mainnet and Testnet continue to select separate project refs.
-- The table has RLS enabled, no policies, and explicit revocation for `PUBLIC`, `anon` and `authenticated`. Only the server-side `service_role`/secret-key path has table grants.
+- The Development table has RLS enabled, no client-facing policies, and explicit revocation for `PUBLIC`, `anon` and `authenticated`. Live checks confirmed all four table privileges are false for both `anon` and `authenticated`; only the server-side `service_role` has SELECT/INSERT/UPDATE/DELETE. The envelope constraints were read back from PostgreSQL and match the version-1 format contract.
 - The row is keyed by the verified Pi UID, not a Supabase Auth UID. The endpoint never accepts an owner UID from the browser.
 - Revision-conditional insert/update/delete prevents one device from silently overwriting a newer cloud copy. A conflict returns HTTP 409 and requires the user to re-check the remote revision.
 - The table has no plaintext note title/body fields and no public REST access. It is not an AI retrieval index.
@@ -43,6 +43,6 @@ The passphrase is held only in component memory during the requested action and 
 - The local vault limit remains 100 notes and 1 MiB total serialized backup size.
 - Cloud transfer is manual; no background sync, Realtime subscription, model prompt, vector embedding, GitHub sync or agent access is added.
 - A missing migration or unavailable Supabase database fails closed with a generic service-unavailable response. Local editing/import/export continue to work.
-- Run exact-head CI and Cloudflare Preview; then apply the migration to an isolated Supabase Dev project, verify RLS/grants, and complete authenticated Pi Browser upload/restore/conflict/delete acceptance.
+- The migration is recorded in shared Dev as `20261223161916` (`pioneer_vault_encrypted_cloud_sync_20261223`) and the repository filename is aligned to that exact version. The table currently contains zero rows. Exact-head CI and Cloudflare Preview must pass, then complete authenticated Pi Browser upload/restore/conflict/delete acceptance.
 - Do not apply this migration to Supabase Mainnet until SQL connectivity and verified backup/recovery are restored, then perform owner-reviewed rollout.
 - Mainnet payment, entitlement, wallet, Hermes reward and marketplace data are outside this feature.
