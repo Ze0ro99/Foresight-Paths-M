@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS pi_service_payment_receipt_evidence (
   network TEXT NOT NULL CHECK(network='Pi Network'),
   direction TEXT NOT NULL CHECK(direction='user_to_app'),
   service_key TEXT NOT NULL CHECK(service_key='link-inspection'),
-  amount_stroops INTEGER NOT NULL CHECK(amount_stroops=500),
+  amount_stroops INTEGER NOT NULL CHECK(amount_stroops=300),
   memo TEXT NOT NULL CHECK(memo='Foresight Paths — Link inspection'),
   metadata_json TEXT NOT NULL CHECK(json_valid(metadata_json)),
   metadata_sha256 TEXT NOT NULL CHECK(length(metadata_sha256)=64 AND metadata_sha256 NOT GLOB '*[^0-9a-f]*'),
@@ -169,7 +169,7 @@ BEGIN
       AND i.pi_uid=NEW.pi_uid
       AND i.network=NEW.network
       AND i.product_key='link-inspection'
-      AND i.expected_amount_stroops=500
+      AND i.expected_amount_stroops=300
       AND i.receiving_wallet_address=NEW.receiving_wallet_address
       AND i.status='completed'
       AND i.txid=NEW.txid
@@ -180,16 +180,16 @@ BEGIN
       AND t.network=NEW.network
       AND t.source_kind='link_inspection'
       AND t.source_reference='link-inspection'
-      AND t.amount_stroops=500
+      AND t.amount_stroops=300
       AND t.txid=NEW.txid
       AND t.receiving_wallet_address=NEW.receiving_wallet_address
       AND t.journal_status='verified'
       AND (SELECT COUNT(*) FROM pi_financial_entries e WHERE e.transaction_group_id=t.transaction_group_id)=2
-      AND (SELECT COALESCE(SUM(amount_stroops),0) FROM pi_financial_entries e WHERE e.transaction_group_id=t.transaction_group_id AND e.side='debit')=500
-      AND (SELECT COALESCE(SUM(amount_stroops),0) FROM pi_financial_entries e WHERE e.transaction_group_id=t.transaction_group_id AND e.side='credit')=500
+      AND (SELECT COALESCE(SUM(amount_stroops),0) FROM pi_financial_entries e WHERE e.transaction_group_id=t.transaction_group_id AND e.side='debit')=300
+      AND (SELECT COALESCE(SUM(amount_stroops),0) FROM pi_financial_entries e WHERE e.transaction_group_id=t.transaction_group_id AND e.side='credit')=300
       AND w.wallet_address=NEW.sender_wallet_address
       AND NEW.direction='user_to_app'
-      AND NEW.amount_stroops=500
+      AND NEW.amount_stroops=300
       AND NEW.memo='Foresight Paths — Link inspection'
       AND NEW.developer_approved=1
       AND NEW.developer_completed=1
