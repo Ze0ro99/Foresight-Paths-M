@@ -10,7 +10,7 @@ import PlanEconomicsEstimator from '@/components/PlanEconomicsEstimator';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
-const LINK_INSPECTION_AMOUNT_PI = 0.00005;
+const LINK_INSPECTION_AMOUNT_PI = 0.00003;
 const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
 const LINK_INSPECTION_NETWORK = process.env.NEXT_PUBLIC_PI_NETWORK || 'Pi Network';
 const LINK_INSPECTION_METADATA = {
@@ -159,7 +159,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amountPi: '0.00005' }),
+      body: JSON.stringify({ amountPi: '0.00003' }),
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     }).then(async (response) => {
@@ -217,8 +217,8 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     }
     setReport(payload.report as InspectionReport);
     setMessage(locale === 'ar'
-      ? 'اكتمل الفحص. تكلفة الاستخدام: 0.00005 Pi.'
-      : 'Inspection completed. Usage charge: 0.00005 Pi.');
+      ? 'اكتمل الفحص. تكلفة الاستخدام: 0.00003 Pi.'
+      : 'Inspection completed. Usage charge: 0.00003 Pi.');
   };
 
   const startPaidInspection = async (requestId: string) => {
@@ -328,8 +328,8 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         if (creditsPayload.purchaseEnabled !== true) throw new Error(copy.purchaseUnavailable);
         if (feeQuote.status !== 'available') throw new Error(copy.feeQuoteUnavailable);
         setMessage(locale === 'ar'
-          ? 'افتح محفظة Pi لتأكيد دفع 0.00005 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
-          : 'Confirm the 0.00005 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
+          ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
+          : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
         await startPaidInspection(requestId);
       }
     } catch (error) {
@@ -407,7 +407,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2.5">
         <span className="text-xs text-white/65">{locale === 'ar' ? 'رسوم فحص الرابط لكل استخدام' : 'Link inspection price per use'}</span>
-        <strong className="text-sm font-bold tabular-nums text-violet-100">0.00005 Pi</strong>
+        <strong className="text-sm font-bold tabular-nums text-violet-100">0.00003 Pi</strong>
         <p className="basis-full text-[10px] leading-5 text-white/45">
           {locale === 'ar'
             ? 'كل دفعة تمنح رصيد فحص واحداً. إذا تعذر إكمال الفحص بسبب مشكلة في الهدف أو الخدمة، يُحرَّر الحجز ويبقى الرصيد متاحاً لإعادة المحاولة؛ ولا يعني ذلك استرداد معاملة Pi.'
@@ -446,7 +446,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <p className="text-[10px] text-white/50">{copy.servicePrice}</p>
-            <p className="mt-1 text-sm font-bold text-white">0.00005 Pi</p>
+            <p className="mt-1 text-sm font-bold text-white">0.00003 Pi</p>
           </div>
           <div>
             <p className="text-[10px] text-white/50">{copy.networkFeeEstimate}</p>
