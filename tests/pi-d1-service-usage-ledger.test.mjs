@@ -6,7 +6,7 @@ import { createD1ServiceUsageLedger, D1ServiceUsageLedgerError } from '../lib/db
 import { resolveD1ServiceUsageLedger } from '../lib/db/pi-d1-service-runtime.mjs';
 
 class SqliteD1Harness {
-  constructor() {
+  constructor({ beforeMigration = null } = {}) {
     this.db = new DatabaseSync(':memory:');
     this.db.exec('PRAGMA foreign_keys = ON');
     for (const path of [
@@ -15,7 +15,12 @@ class SqliteD1Harness {
       '../d1/migrations/0003_identity_wallet_address_optional.sql',
       '../d1/migrations/0004_verified_pi_subscription_ledger.sql',
       '../d1/migrations/0005_link_inspection_service_and_five_use_promo.sql',
-    ]) this.db.exec(readFileSync(new URL(path, import.meta.url), 'utf8'));
+    ]) {
+      if (path.endsWith('0004_verified_pi_subscription_ledger.sql') && typeof beforeMigration === 'function') {
+        beforeMigration(this.db);
+      }
+      this.db.exec(readFileSync(new URL(path, import.meta.url), 'utf8'));
+    }
   }
 
   prepare(sql) {
@@ -133,6 +138,82 @@ test('service D1 migration is additive, isolated, append-only and does not alter
   assert.match(migration, /required_uses INTEGER NOT NULL CHECK\(required_uses=5\)/);
   assert.doesNotMatch(migration, /\bDROP\s+TABLE\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
   assert.doesNotMatch(migration, /INSERT INTO pi_subscription_payments/i);
+});
+
+test('D1 migration 0004 preserves historic 500-stroop intents and balanced entries while enabling new 300-stroop service intents', async () => {
+  const legacyTxid = TXID('a');
+  const legacyWallet = RECEIVER;
+  const harness = new SqliteD1Harness({
+    beforeMigration(db) {
+      db.prepare(
+        'INSERT INTO user_wallets (pi_uid,wallet_address,network,updated_at) VALUES (?,?,?,?)',
+      ).run(UID, SENDER, 'Pi Network', '2026-12-20T00:00:00.000Z');
+      db.prepare(
+        'INSERT INTO pi_payment_intents (payment_id,idempotency_key,pi_uid,network,product_key,expected_amount_stroops,receiving_wallet_address,status,txid,verified_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+      ).run(
+        'legacy-links-500', 'legacy-links-idem-500', UID, 'Pi Network', 'link-inspection', 500,
+        legacyWallet, 'completed', legacyTxid, '2026-12-20T00:00:00.000Z',
+        '2026-12-20T00:00:00.000Z', '2026-12-20T00:00:00.000Z',
+      );
+      db.prepare(
+        'INSERT INTO pi_financial_transactions (transaction_group_id,network,source_kind,source_reference,payment_id,pi_uid,amount_stroops,txid,receiving_wallet_address,completed_at,recorded_at,journal_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+      ).run(
+        'legacy-journal-500', 'Pi Network', 'link_inspection', 'link-inspection',
+        'legacy-links-500', UID, 500, legacyTxid, legacyWallet,
+        '2026-12-20T00:00:00.000Z', '2026-12-20T00:00:00.000Z', 'awaiting_entries',
+      );
+      db.prepare(
+        'INSERT INTO pi_financial_entries (entry_id,transaction_group_id,idempotency_key,pi_uid,account_code,side,amount_stroops,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      ).run('legacy-entry-debit', 'legacy-journal-500', 'legacy-entry-idem-debit', UID,
+        'pi_u2a_incoming_control', 'debit', 500, '2026-12-20T00:00:00.000Z');
+      db.prepare(
+        'INSERT INTO pi_financial_entries (entry_id,transaction_group_id,idempotency_key,pi_uid,account_code,side,amount_stroops,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      ).run('legacy-entry-credit', 'legacy-journal-500', 'legacy-entry-idem-credit', UID,
+        'link_inspection_revenue', 'credit', 500, '2026-12-20T00:00:00.000Z');
+    },
+  });
+  const ledger = createD1ServiceUsageLedger(harness);
+  try {
+    const oldIntent = harness.one(
+      'SELECT payment_id,expected_amount_stroops,status,txid FROM pi_payment_intents WHERE payment_id=?',
+      'legacy-links-500',
+    );
+    assert.deepEqual(oldIntent, {
+      payment_id: 'legacy-links-500',
+      expected_amount_stroops: 500,
+      status: 'completed',
+      txid: legacyTxid,
+    });
+    const oldJournal = harness.one(
+      'SELECT transaction_group_id,amount_stroops,journal_status FROM pi_financial_transactions WHERE transaction_group_id=?',
+      'legacy-journal-500',
+    );
+    assert.deepEqual(oldJournal, {
+      transaction_group_id: 'legacy-journal-500',
+      amount_stroops: 500,
+      journal_status: 'verified',
+    });
+    assert.deepEqual(
+      harness.db.prepare('SELECT entry_id,amount_stroops FROM pi_financial_entries WHERE transaction_group_id=? ORDER BY entry_id')
+        .all('legacy-journal-500'),
+      [
+        { entry_id: 'legacy-entry-credit', amount_stroops: 500 },
+        { entry_id: 'legacy-entry-debit', amount_stroops: 500 },
+      ],
+    );
+    const approved = await ledger.recordApprovedIntent(
+      intent('links-pay-new-30000001'),
+      '2026-12-25T12:00:00.000Z',
+    );
+    assert.equal(approved.status, 'approved');
+    assert.equal(
+      harness.one('SELECT expected_amount_stroops FROM pi_payment_intents WHERE payment_id=?', 'links-pay-new-30000001').expected_amount_stroops,
+      300,
+    );
+    assert.deepEqual(harness.db.prepare('PRAGMA foreign_key_check').all(), []);
+  } finally {
+    harness.close();
+  }
 });
 
 test('D1 service ledger readiness requires verified receipts, balanced journal, append-only evidence and promotion guards', async () => {
