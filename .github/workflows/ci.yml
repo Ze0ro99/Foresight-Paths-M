@@ -307,6 +307,7 @@ jobs:
               raise SystemExit("Worker bundle exceeds Cloudflare's 64 MiB uncompressed limit.")
           PY
 
+  # Runs the v2.1.0 migration against a disposable PostgreSQL 17 instance only.
   postgres-v2-1-migration-contract:
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v2.1.0-integration-')
     runs-on: ubuntu-latest
