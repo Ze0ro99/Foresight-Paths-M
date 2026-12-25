@@ -25,10 +25,34 @@ BEGIN
       ('pi_community_compensation_rewards'),
       ('pi_legacy_paid_account_claims')
     ) AS t(table_name)
-    WHERE NOT pg_catalog.has_table_privilege('anon', 'public.' || t.table_name, 'SELECT')
-       AND NOT pg_catalog.has_table_privilege('authenticated', 'public.' || t.table_name, 'SELECT')
-  ) IS FALSE THEN
-    RAISE EXCEPTION 'ANON_OR_AUTHENTICATED_TABLE_READ_PRIVILEGE_PRESENT';
+    WHERE
+      pg_catalog.has_table_privilege('anon', 'public.' || t.table_name, 'SELECT')
+      OR pg_catalog.has_table_privilege('anon', 'public.' || t.table_name, 'INSERT')
+      OR pg_catalog.has_table_privilege('anon', 'public.' || t.table_name, 'UPDATE')
+      OR pg_catalog.has_table_privilege('anon', 'public.' || t.table_name, 'DELETE')
+      OR pg_catalog.has_table_privilege('authenticated', 'public.' || t.table_name, 'SELECT')
+      OR pg_catalog.has_table_privilege('authenticated', 'public.' || t.table_name, 'INSERT')
+      OR pg_catalog.has_table_privilege('authenticated', 'public.' || t.table_name, 'UPDATE')
+      OR pg_catalog.has_table_privilege('authenticated', 'public.' || t.table_name, 'DELETE')
+  ) THEN
+    RAISE EXCEPTION 'ANON_OR_AUTHENTICATED_TABLE_PRIVILEGE_PRESENT';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('pi_community_compensation_campaigns'),
+      ('pi_community_compensation_nominations'),
+      ('pi_community_compensation_confirmations'),
+      ('pi_community_compensation_rewards'),
+      ('pi_legacy_paid_account_claims')
+    ) AS t(table_name)
+    WHERE NOT pg_catalog.has_table_privilege('service_role', 'public.' || t.table_name, 'SELECT')
+       OR NOT pg_catalog.has_table_privilege('service_role', 'public.' || t.table_name, 'INSERT')
+       OR NOT pg_catalog.has_table_privilege('service_role', 'public.' || t.table_name, 'UPDATE')
+       OR NOT pg_catalog.has_table_privilege('service_role', 'public.' || t.table_name, 'DELETE')
+  ) THEN
+    RAISE EXCEPTION 'SERVICE_ROLE_TABLE_GRANTS_MISSING';
   END IF;
 
   IF EXISTS (
