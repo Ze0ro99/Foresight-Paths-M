@@ -103,7 +103,8 @@ test('Neural 4D Preview is allow-listed and smoke-tested behind Vercel protectio
 });
 
 test('production deployment allows an explicit restricted-mode database outage only while checkout and payment evidence remain disabled', () => {
-  assert.match(workflow, /const databaseUnavailable = health\.services\?\.dataBackend === 'temporarily_unavailable'/);
+  assert.match(workflow, /const databaseUnavailable = health\.status === 'operational_with_restricted_features'/);
+  assert.ok(workflow.includes("health.services?.dataBackend === 'temporarily_unavailable'"));
   assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.payments)"));
   assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions)"));
   assert.ok(workflow.includes("['temporarily_unavailable', 'disabled'].includes(monthly.mode)"));
