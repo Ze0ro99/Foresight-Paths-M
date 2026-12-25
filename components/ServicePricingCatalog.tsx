@@ -167,7 +167,7 @@ export default function ServicePricingCatalog({ locale }: { locale: AppLocale })
     },
     {
       title: copy.sentinel,
-      price: '0.00005 Pi / use',
+      price: '0.00003 Pi / use',
       state: copy.disabled,
       stateClass: 'border-amber-300/20 text-amber-200',
       description: copy.sentinelDescription,

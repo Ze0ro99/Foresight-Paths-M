@@ -106,6 +106,8 @@ jobs:
             grep -Fq 'PUSH_COMMIT_MESSAGE' "${candidate}"
             grep -Fq 'head_sha=${TARGET_SHA}' "${candidate}"
             grep -Fq 'for attempt in {1..120}' "${candidate}"
+            grep -Fq "github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true" "${candidate}"
+            grep -Fq 'Keep Production D1 migrations disabled for automatic code promotions' "${candidate}"
           done
 
           grep -Fq "steps.target.outputs.eligible == 'true'" "${workflow}"

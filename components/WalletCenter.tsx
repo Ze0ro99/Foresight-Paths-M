@@ -7,7 +7,37 @@ import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import AdaptiveFeeQuotePanel from '@/components/payments/AdaptiveFeeQuotePanel';
+import ServiceFiveUsePromotionPanel from '@/components/ServiceFiveUsePromotionPanel';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
+
+type PublicIncomingPayment = {
+  operationId: string;
+  transactionHash: string;
+  createdAtUtc: string;
+  amountPi: string;
+  senderMasked: string | null;
+  asset: 'Pi';
+  direction: 'incoming';
+  onChainSuccessful: boolean;
+};
+
+type AppReceivingWalletData = {
+  ok: boolean;
+  status?: string;
+  network?: string;
+  receivingWalletAddress?: string | null;
+  fetchedAtUtc?: string;
+  data?: PublicIncomingPayment[];
+  verification?: {
+    sourceConfirmedOnChain?: boolean;
+    piPlatformPaymentVerified?: boolean;
+    appPaymentIntentMatched?: boolean;
+    subscriptionEntitlementVerified?: boolean;
+    automaticEntitlementGrant?: boolean;
+    note?: string;
+  };
+  error?: string;
+};
 
 type WalletData = {
   ok: boolean;
@@ -43,6 +73,16 @@ type WalletData = {
 
 const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
   en: {
+    appWalletTitle: 'Foresight App Incoming Wallet',
+    appWalletSubtitle: 'Public Mainnet receiving address for Pi U2A payments. This is the app wallet, not your personal wallet.',
+    appWalletAddress: 'App receiving address',
+    appWalletCopy: 'Copy receiving address',
+    appWalletCopied: 'Receiving address copied',
+    appWalletUnavailable: 'The app receiving address or Pi Horizon activity is temporarily unavailable.',
+    appWalletHistory: 'Recent incoming on-chain payments',
+    appWalletEmpty: 'No successful incoming native Pi payments appear in the latest Horizon page.',
+    appWalletEvidence: 'Horizon confirms on-chain payment operations only. An operation is not an app receipt, an approved service purchase or a subscription entitlement until matched to the Pi Platform payment and private ledger.',
+    appWalletNoCustody: 'Receive-only display. No seed phrase, private key, signing, outgoing transfer or withdrawal is handled here.',
     title: 'Foresight Wallet', subtitle: 'Your private app-account balances, internal reward accounting and Pi subscription receipts.',
     hideBalances: 'Hide balances', showBalances: 'Show balances',
     showAddress: 'Show address', hideAddress: 'Hide address', copyAddress: 'Copy address', addressCopied: 'Address copied', addressCopyError: 'Clipboard access is unavailable. Select the address and copy it manually.',
@@ -61,6 +101,16 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     connectPiWallet: 'Connect Pi Wallet address', disconnectPiWallet: 'Hide address', walletAddress: 'Your Pi public address', walletAddressUnavailable: 'Pi did not return a wallet address. Check your Pi Browser wallet setup and try again.', walletAddressError: 'Could not connect the Pi wallet address.', walletAddressConsent: 'This asks Pi Browser for your public wallet address only. The address stays in this page session and is not saved by Foresight.',
   },
   ar: {
+    appWalletTitle: 'محفظة الاستقبال الخاصة بتطبيق Foresight',
+    appWalletSubtitle: 'عنوان الاستقبال العام على Pi Mainnet لمدفوعات U2A. هذه محفظة التطبيق وليست محفظتك الشخصية.',
+    appWalletAddress: 'عنوان استقبال التطبيق',
+    appWalletCopy: 'نسخ عنوان الاستقبال',
+    appWalletCopied: 'تم نسخ عنوان الاستقبال',
+    appWalletUnavailable: 'عنوان استقبال التطبيق أو سجل Pi Horizon غير متاح مؤقتاً.',
+    appWalletHistory: 'أحدث المدفوعات الواردة على السلسلة',
+    appWalletEmpty: 'لا توجد مدفوعات Pi أصلية واردة وناجحة في صفحة Horizon الأخيرة.',
+    appWalletEvidence: 'يؤكد Horizon عمليات الدفع على السلسلة فقط. ولا تصبح العملية إيصال تطبيق أو شراء خدمة معتمداً أو استحقاق اشتراك حتى تتم مطابقتها مع Pi Platform والدفتر الخاص.',
+    appWalletNoCustody: 'عرض للاستقبال فقط. لا نتعامل هنا مع عبارة الاسترداد أو المفتاح الخاص أو التوقيع أو التحويلات الصادرة أو السحب.',
     title: 'محفظة Foresight', subtitle: 'أرصدة حساب التطبيق الخاص بك، ودفتر المكافآت الداخلي، وإيصالات اشتراكات Pi.',
     hideBalances: 'إخفاء الأرصدة', showBalances: 'إظهار الأرصدة',
     showAddress: 'إظهار العنوان', hideAddress: 'إخفاء العنوان', copyAddress: 'نسخ العنوان', addressCopied: 'تم نسخ العنوان', addressCopyError: 'تعذر الوصول إلى الحافظة. حدّد العنوان وانسخه يدوياً.',
@@ -152,6 +202,10 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [showBalances, setShowBalances] = useState(false);
   const [showWalletAddress, setShowWalletAddress] = useState(false);
   const [walletAddressCopied, setWalletAddressCopied] = useState(false);
+  const [appWallet, setAppWallet] = useState<AppReceivingWalletData | null>(null);
+  const [appWalletBusy, setAppWalletBusy] = useState(false);
+  const [appWalletCopied, setAppWalletCopied] = useState(false);
+  const [appWalletError, setAppWalletError] = useState('');
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -179,9 +233,35 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
     }
   }, [copy.unavailable]);
 
+  const refreshAppWallet = useCallback(async () => {
+    setAppWalletBusy(true);
+    setAppWalletError('');
+    try {
+      const response = await fetch('/api/pi/public-wallet-activity', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(9000),
+      });
+      const data = await response.json().catch(() => null) as AppReceivingWalletData | null;
+      if (!data || typeof data !== 'object') throw new Error(copy.appWalletUnavailable);
+      setAppWallet(data);
+      if (!response.ok || data.ok !== true) setAppWalletError(copy.appWalletUnavailable);
+      else setAppWalletError('');
+    } catch {
+      setAppWalletError(copy.appWalletUnavailable);
+    } finally {
+      setAppWalletBusy(false);
+    }
+  }, [copy.appWalletUnavailable]);
+
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
-    const onFocus = () => void refresh();
+    const onFocus = () => {
+      void refresh();
+      void refreshAppWallet();
+    };
     const onSession = () => void refresh();
     window.addEventListener('focus', onFocus);
     window.addEventListener('foresight:pi-session-updated', onSession);
@@ -190,7 +270,22 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('foresight:pi-session-updated', onSession);
     };
-  }, [refresh]);
+  }, [refresh, refreshAppWallet]);
+
+
+
+  async function copyAppReceivingAddress() {
+    const address = appWallet?.receivingWalletAddress;
+    if (!address) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(address);
+      setAppWalletCopied(true);
+    } catch {
+      setAppWalletCopied(false);
+      setAppWalletError(copy.addressCopyError);
+    }
+  }
 
   async function connectPiWalletAddress() {
     setWalletAddressBusy(true);
@@ -230,6 +325,64 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
 
   return (
     <main className="mx-auto w-full max-w-[1600px] px-3 py-5 text-white md:px-6">
+      <section className="mb-4 overflow-hidden rounded-2xl border border-violet-300/25 bg-[radial-gradient(ellipse_at_top_right,rgba(124,58,237,0.19),transparent_55%),linear-gradient(135deg,#090D1B,#0B1426_60%,#101029)] p-4 shadow-[0_18px_60px_rgba(4,8,24,0.35)] md:p-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="rounded-xl border border-violet-200/25 bg-violet-300/10 p-3 text-violet-100"><Wallet className="h-6 w-6" aria-hidden="true" /></span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/75">PI MAINNET · APP RECEIVING ADDRESS</p>
+              <h2 className="mt-1 text-lg font-bold text-white">{copy.appWalletTitle}</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-6 text-slate-300">{copy.appWalletSubtitle}</p>
+            </div>
+          </div>
+          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-100">Receive only</span>
+        </header>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
+          <article className="rounded-xl border border-white/10 bg-black/25 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{copy.appWalletAddress}</p>
+              {appWallet?.receivingWalletAddress && (
+                <button type="button" onClick={() => void copyAppReceivingAddress()} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200/20 px-3 py-2 text-[10px] font-semibold text-violet-100 hover:bg-violet-200/[0.06]">
+                  {appWalletCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {appWalletCopied ? copy.appWalletCopied : copy.appWalletCopy}
+                </button>
+              )}
+            </div>
+            <code className="mt-3 block break-all rounded-lg border border-violet-200/15 bg-[#080B15] p-3 font-mono text-xs leading-6 text-white">
+              {appWallet?.receivingWalletAddress || (appWalletBusy ? 'Loading Pi Mainnet address…' : 'Not configured')}
+            </code>
+            {appWalletError && <p role="status" className="mt-2 text-[11px] text-amber-200">{appWalletError}</p>}
+            <p className="mt-3 text-[11px] leading-5 text-slate-400">{copy.appWalletNoCustody}</p>
+          </article>
+
+          <article className="rounded-xl border border-white/10 bg-black/20 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-violet-100">{copy.appWalletHistory}</h3>
+              <button type="button" onClick={() => void refreshAppWallet()} disabled={appWalletBusy} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-200 disabled:opacity-50">
+                <RefreshCw className={'h-3 w-3 ' + (appWalletBusy ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {(appWallet?.data ?? []).slice(0, 5).map((payment) => (
+                <div key={payment.operationId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-slate-400">{payment.senderMasked || 'Pi account'} · {new Date(payment.createdAtUtc).toLocaleString(locale === 'ar' ? 'ar' : locale)}</p>
+                    <p className="mt-1 break-all font-mono text-[9px] text-slate-500">{payment.transactionHash.slice(0, 14)}…{payment.transactionHash.slice(-8)}</p>
+                  </div>
+                  <p className="text-sm font-bold tabular-nums text-emerald-100">+{payment.amountPi} Pi</p>
+                </div>
+              ))}
+              {!appWalletBusy && appWallet?.ok === true && (appWallet.data?.length ?? 0) === 0 && (
+                <p className="text-[11px] text-slate-400">{copy.appWalletEmpty}</p>
+              )}
+              {appWalletError && <p className="text-[11px] text-amber-200">{copy.appWalletUnavailable}</p>}
+            </div>
+          </article>
+        </div>
+        <p className="mt-3 rounded-lg border border-amber-200/15 bg-amber-100/[0.035] p-3 text-[10px] leading-5 text-amber-100/90">{copy.appWalletEvidence}</p>
+      </section>
+
       <section className="rounded-2xl border border-cyan-300/20 bg-[#0B1120] p-4 md:p-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -450,6 +603,8 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       </section>
 
       <AdaptiveFeeQuotePanel locale={locale} />
+
+      <ServiceFiveUsePromotionPanel locale={locale} />
 
       <PiMonthlySubscriptionPanel locale={locale} />
     </main>

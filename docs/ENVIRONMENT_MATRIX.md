@@ -123,3 +123,18 @@ The `verify_jwt=false` functions require a reviewed custom-auth boundary. Keep f
 6. Keep the legacy Vercel project untouched until external references have been checked.
 
 This matrix is a live-audit snapshot, not a declaration that every feature is production-accepted. Update it whenever a deployment, environment flag, migration, secret scope or serving alias changes.
+
+## Pi service payment isolation and subscription sales maintenance
+
+| Variable | Mainnet default in this branch | Meaning |
+|---|---:|---|
+| `PI_SUBSCRIPTIONS_MAINTENANCE` | `true` | Denies new Premium monthly approvals/renewals; existing active entitlements and already approved payments remain reconcilable. |
+| `PI_D1_SERVICE_LEDGER_ENABLED` | `false` | Selects Cloudflare D1 for Link Sentinel service receipts/credits. If enabled but the binding/schema is unavailable, the service fails closed. |
+| `PI_SERVICE_FIVE_USE_PROMOTION_ENABLED` | `false` | Enables one 7-day campaign: five verified and consumed paid service uses grant one 30-day Premium entitlement. |
+| `PI_LINK_INSPECTION_PAYMENTS_ENABLED` | `false` | Product checkout gate for Link Sentinel. |
+| `PI_MAINNET_PAYMENTS_ENABLED` | `false` | Global Pi Platform Mainnet payment gate. |
+| `PI_MAINNET_PAYMENTS_APPROVED` | `false` | Server-side app approval/ownership gate. |
+
+The receiving app wallet is a public Pi Mainnet address supplied through the existing app-wallet environment variable; the private Pi Platform API key and application session secret remain server-only. The Wallet Center's public Horizon activity is informational evidence only and cannot issue a service credit or subscription.
+
+Do not set payment gates to true until the D1 migration is applied to isolated Preview, exact-head CI passes, the service receipt and double-entry journal are read back, Pi Browser U2A acceptance succeeds, and the Primary/Backup Worker secret bindings are verified. The existing adaptive fee module is quote-only; it does not silently add a platform fee to the product amount.

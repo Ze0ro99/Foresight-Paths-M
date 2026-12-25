@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('catalogue describes the exact Mainnet Premium and disabled Link Sentinel rates', async () => {
   const catalogue = await read('../components/ServicePricingCatalog.tsx');
   assert.ok(catalogue.includes('0.0001 Pi / 30 days'));
-  assert.ok(catalogue.includes('0.00005 Pi / use'));
+  assert.ok(catalogue.includes('0.00003 Pi / use'));
   assert.ok(catalogue.includes('Defined · payment disabled'));
   assert.ok(catalogue.includes('No scan is charged or delivered while disabled.'));
 });

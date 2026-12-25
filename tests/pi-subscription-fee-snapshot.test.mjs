@@ -50,8 +50,8 @@ test('approval route records the optional estimate only after an approved intent
   assert.match(route, /status: 'unavailable'/);
   assert.match(library, /record_pi_subscription_network_fee_estimate/);
   assert.match(library, /network_fee_estimate/);
-  const approvedIntentIndex = route.indexOf('const intent = await recordPiSubscriptionPaymentIntent');
-  const feeSnapshotIndex = route.indexOf('const networkFeeEstimate = await captureNetworkFeeEstimate');
+  const approvedIntentIndex = route.indexOf('const intent = await persistApprovedPayment');
+  const feeSnapshotIndex = route.indexOf(': await captureNetworkFeeEstimate');
   assert.ok(approvedIntentIndex >= 0 && feeSnapshotIndex > approvedIntentIndex);
 });
 

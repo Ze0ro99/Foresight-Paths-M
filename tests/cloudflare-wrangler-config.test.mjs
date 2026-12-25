@@ -29,6 +29,8 @@ test('main Cloudflare Worker has the expected identity and Preview configuration
   assert.equal(mainWorker.previews.vars.PI_SANDBOX_MODE, 'true');
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_PI_SANDBOX_MODE, 'true');
   assert.equal(mainWorker.previews.vars.PI_PAYMENTS_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.PI_MAINNET_PAYMENTS_ENABLED, 'false');
+  assert.equal(mainWorker.previews.vars.PI_D1_PAYMENT_LEDGER_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
   assert.equal(mainWorker.previews.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');
@@ -218,6 +220,8 @@ test('primary and backup Workers bind the D1 Mainnet database and an isolated Pr
 test('database binding rollout keeps payment and AI production gates fail-closed', () => {
   for (const worker of [mainWorker, backupWorker]) {
     assert.equal(worker.vars.PI_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_D1_PAYMENT_LEDGER_ENABLED, 'false');
     assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
     assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
     assert.equal(worker.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');

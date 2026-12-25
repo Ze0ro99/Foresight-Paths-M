@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+test('Opsaeden overview is Pi-authenticated, read-only and labels operational readiness correctly', async () => {
+  const route = await readFile(new URL('../app/api/opsaeden/ops/overview/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /getPiRequestIdentity/);
+  assert.match(route, /method: 'GET'/);
+  assert.match(route, /Cache-Control.*no-store/);
+  assert.match(route, /read_only_operations_director/);
+  assert.match(route, /operational_readiness_index/);
+  assert.match(route, /not a probability of network or economic collapse/);
+  assert.match(route, /calibratedProbabilityAvailable: false/);
+  assert.doesNotMatch(route, /\.insert\(|\.update\(|\.delete\(|\.batch\(/);
+  assert.doesNotMatch(route, /GenUI\.runAction|wallet\.send|payments\/approve/);
+});
+
+test('Opsaeden inspects Pi Horizon, Supabase, private D1, public cache, AI bindings and maintenance gates', async () => {
+  const route = await readFile(new URL('../app/api/opsaeden/ops/overview/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /api\.mainnet\.minepi\.com\/ledgers/);
+  assert.match(route, /probeSupabaseDataPlane/);
+  assert.match(route, /createD1ServiceUsageLedger/);
+  assert.match(route, /readPublicCache/);
+  assert.match(route, /ABU_SAIDEN_RATE_LIMITER/);
+  assert.match(route, /PI_SUBSCRIPTIONS_MAINTENANCE/);
+  assert.match(route, /env\.PINETWORK_API_KEY/);
+  assert.match(route, /\^G\[A-Z2-7\]\{55\}\$/);
+  assert.match(route, /PI_D1_SERVICE_LEDGER_ENABLED/);
+  assert.match(route, /PI_SERVICE_FIVE_USE_PROMOTION_ENABLED/);
+});
+
+test('Opsaeden UI distinguishes live signals from disabled gates and uncalibrated economic risk', async () => {
+  const component = await readFile(new URL('../components/OpsaedenControlRoom.tsx', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../app/portals/opsaeden/page.tsx', import.meta.url), 'utf8');
+  assert.match(component, /OPSAEDEN/);
+  assert.match(component, /readiness[.]index/);
+  assert.match(component, /NOT CALIBRATED/);
+  assert.match(component, /Read-only intelligence operations director/);
+  assert.match(component, /fiveUsePromotion/);
+  assert.match(component, /copyReport/);
+  assert.match(page, /OpsaedenControlRoom/);
+  assert.doesNotMatch(component, /Pi\.createPayment|onReadyForServerApproval|private_key|seed_phrase/i);
+});

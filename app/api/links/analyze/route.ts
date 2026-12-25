@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { inspectPublicUrl, UrlInspectionError } from '@/lib/safe-url-inspector.mjs';
-import { consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent, reservePiServiceUsageCredit, releasePiServiceUsageReservation } from '@/lib/pi-service-payments.mjs';
-import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
+import { consumePiServiceInspectionSlot, consumePiServiceUsageCredit, getLinkInspectionRuntimeConfig, readPiServicePaymentIntent, reservePiServiceUsageCredit, releasePiServiceUsageReservation } from '@/lib/pi-service-payments.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -15,29 +14,13 @@ const RATE_WINDOW_SECONDS=60;
 function jsonError(error:string,status:number,headers?:HeadersInit){
   return NextResponse.json({ok:false,error},{status,headers:{'Cache-Control':'no-store',...headers}});
 }
-function getSupabaseConfig(env:NodeJS.ProcessEnv){
-  const base=getSupabaseServerUrl(env),key=getSupabaseServerKey(env);
-  if(!base||!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return null;
-  const keyKind = getSupabaseServerKeyKind(key);
-  if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return null;
-  return {base:base.replace(/\/$/,''),key};
-}
-
 async function consumeInspectionSlot(uid:string,env:NodeJS.ProcessEnv):Promise<{allowed:boolean;retryAfterSeconds:number}|null>{
-  const config=getSupabaseConfig(env);if(!config)return null;
   const subjectHash=createHash('sha256').update('foresight-paths:url-inspection:v1:'+uid).digest('hex');
-  const headers:Record<string,string>={...getSupabaseServerHeaders(config.key),'Content-Type':'application/json',Accept:'application/json'};
   try{
-    const response=await fetch(config.base+'/rest/v1/rpc/consume_url_inspection_slot',{
-      method:'POST',headers,body:JSON.stringify({p_subject_hash:subjectHash,p_limit:RATE_LIMIT,p_window_seconds:RATE_WINDOW_SECONDS}),
-      cache:'no-store',signal:AbortSignal.timeout(3500),
-    });
-    if(!response.ok)return null;
-    const payload=await response.json() as Array<{allowed?:unknown;retry_after_seconds?:unknown}>;
-    const row=Array.isArray(payload)?payload[0]:null;
-    if(typeof row?.allowed!=='boolean')return null;
-    return {allowed:row.allowed,retryAfterSeconds:typeof row.retry_after_seconds==='number'?Math.max(1,Math.min(3600,Math.ceil(row.retry_after_seconds))):RATE_WINDOW_SECONDS};
-  }catch{return null;}
+    return await consumePiServiceInspectionSlot({uid,subjectHash,limit:RATE_LIMIT,windowSeconds:RATE_WINDOW_SECONDS,env});
+  }catch{
+    return null;
+  }
 }
 export async function POST(request:NextRequest){
   const identity=await getPiRequestIdentity(request);
