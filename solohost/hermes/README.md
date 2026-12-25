@@ -23,9 +23,25 @@ This package installs the official Hermes Agent runtime and its built-in web das
 
 The dashboard authentication secret is generated on first start and stored in the persistent `hermes_home` volume. It is not printed or committed. The Foresight MCP URL is preconfigured; it requires no API key. All six skills are refreshed from an immutable Foresight repository revision on startup. Each download is size-capped and checked for its expected skill name and heading; if refresh fails, the last local copy is retained.
 
+## Low-memory baseline for Pi Desktop
+
+The Compose package now caps the Hermes service at **768 MiB RAM**, **0.75 CPU**, and **256 processes**, and limits both the Hermes and Docker Model Runner context to **2048 tokens**. The dashboard and workspaces remain persistent; the dashboard stays loopback-only.
+
+A 4 GB Windows device is below Docker Desktop's documented Windows RAM requirement. These container limits reduce contention, but they do not make every workload safe to run together. For a 4 GB device:
+
+- Run one Hermes agent task at a time and keep the local model on the smallest supported preset (SmolLM2).
+- Do not run the full local Supabase stack, a Pi Node (Stellar Core/Horizon/PostgreSQL), and local model inference simultaneously.
+- If inference causes memory pressure, pause local model inference and use a separately hosted provider only when its free quota is available; do not assume an API tier is free or increase spend.
+- Keep the Foresight compute worker at its independent 256 MiB / 0.5 CPU cap. It is a bounded local worker, not a Pi payment processor or reward engine.
+
+The package does not restart WSL, Docker Desktop, or Pi Desktop automatically. The opt-in WSL helper uses a **2,048 MiB** WSL memory cap, at most two logical CPUs, 2 GB swap and gradual reclaim. It creates a dedicated state file and independent ownership marker containing SHA-256 hashes, preserves the original file byte-for-byte in a unique backup, archives verified backups after restoration, and refuses to apply or restore if the live `.wslconfig` no longer matches the exact version Foresight wrote. Missing state with an orphaned ownership marker or untracked backup causes a safe refusal and requires manual review. Apply host-level WSL memory settings only through the separate per-user helper and during a planned restart window.
+
+For containers already installed through Pi Desktop, `scripts/windows/apply-docker-memory-caps.ps1` is a separate opt-in helper. Its default mode is read-only. Running it with `-Apply` saves the exact current limits, container IDs, image IDs and immutable RepoDigests where pinned, then applies in-place ceilings of **448 MiB (WebUI), 576 MiB (agent), and 128 MiB (gateway)**. The aggregate 1,152 MiB ceiling is checked against the companion 2,048 MiB WSL profile and must remain at or below 60%, preserving at least 896 MiB for WSL/Docker overhead and un-targeted workloads. The helper accepts the known configured image tag or pinned tag+digest form, but separately verifies the immutable image RepoDigest before any update. It does not stop, restart, recreate, or change ports/volumes. It excludes Pi Node, `testnet2`, Stellar, Horizon and Docker Model Runner. Backup JSON files remain in the established `C:\ServerAutomation\ForesightHomeAgent\Backups` directory so this version can restore baselines created by the previous helper. Use `-Restore -BackupFile <path>` to restore the recorded limits after all container IDs, image IDs and pinned digests match. The observed current memory must remain below 80% of each proposed cap or the helper refuses to apply; if a container's identity changes, it fails closed.
+
+
 ## Model choices
 
-- **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is a small starter model; change the hidden model identifier only to one that Docker Model Runner can pull.
+- **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is the smallest starter preset (SmolLM2), and the runtime context is capped at 2048 tokens. Change the hidden model identifier only when the device has demonstrated adequate memory.
 - **Google Gemini:** uses Hermes' native Gemini provider and the `GEMINI_API_KEY` entered in the SoloHost form. This key is local to the SoloHost installation and is not copied from Vercel. Google free-tier quotas may be insufficient for long-running agent sessions.
 - **Custom:** requires an HTTPS OpenAI-compatible endpoint, exact model ID, and provider key.
 

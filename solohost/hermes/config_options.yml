@@ -70,7 +70,7 @@ fields:
     visible_if:
       field: HERMES_MODEL_PROVIDER
       in: [dmr]
-    help: Smallest default for constrained devices. Select a stronger local model only if this device has enough memory.
+    help: Smallest default for constrained devices. The Hermes container is capped at 768 MiB and both Hermes and Docker Model Runner use a 2048-token context by default. On a 4 GB Windows device, run one agent task at a time and avoid running a local Supabase stack or Pi Node beside local model inference.
     options:
       - value: "ai/smollm2"
         label: "Small / low-resource — SmolLM2"

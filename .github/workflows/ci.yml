@@ -233,6 +233,9 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Validate Windows PowerShell syntax and runtime fixtures
+        shell: pwsh
+        run: ./tests/windows/validate-powershell.ps1
       - name: Validate SoloHost Hermes package with the official validator
         if: |
           (github.event_name == 'pull_request' &&
