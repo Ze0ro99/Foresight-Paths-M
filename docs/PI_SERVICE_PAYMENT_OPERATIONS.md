@@ -52,7 +52,7 @@ The D1 migration enforces the five-use count and grant window with triggers and 
 
 ## 5. Pricing and dynamic fee policy
 
-The current code tariff for Link Sentinel is 0.00005 Pi (500 stroops). The existing adaptive fee calculator is a quote/estimate surface; it is not a separate automatic debit and must not be presented as an additional charged platform fee. The app must continue to show the exact fixed Pi amount expected by the Pi payment intent.
+The current code tariff for new Link Sentinel purchases is 0.00003 Pi (300 stroops). Existing historic intents created at 0.00005 Pi (500 stroops) remain preserved at their original amount and are reconciled only against their already persisted payment intent. The existing adaptive fee calculator is a quote/estimate surface; it is not a separate automatic debit and must not be presented as an additional charged platform fee. The app must continue to show the exact fixed Pi amount expected by the Pi payment intent.
 
 The previous proposed 0.00003 Pi Link Sentinel price and 0.000001 Pi/day translation price are not considered live tariffs until their product constants, server validation, D1/Supabase ledgers, UI, documentation and acceptance tests agree. No silent price change is made by this migration.
 
