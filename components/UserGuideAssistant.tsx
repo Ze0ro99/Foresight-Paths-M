@@ -14,35 +14,35 @@ const LABELS: Record<string, {
 }> = {
   en: {
     title: 'Obsidian AI Brain · Foresight assistant',
-    subtitle: 'A multilingual guide with read-only 4D Observatory context when model mode is enabled.',
+    subtitle: 'A multilingual guide with a verified read-only 4D snapshot during Neural 4D handoff or model mode.',
     placeholder: 'Ask Obsidian AI Brain about the app or its 4D observatory…',
     send: 'Send', clear: 'Clear conversation', local: 'Local guide · AI gated', connected: 'Gemini · 4D snapshot', workersAi: 'Cloudflare Workers AI · 4D snapshot', thinking: 'Checking the guide…',
     privacy: 'When enabled, your redacted question and limited aggregate 4D metadata are processed by Cloudflare Workers AI. Cloudflare states that standard stateless inference does not retain prompts or responses after processing and does not use them to train models. The Gemini alternative remains separately gated. Do not submit personal, wallet, payment or confidential data.',
   },
   ar: {
     title: 'Obsidian AI Brain · مساعد Foresight',
-    subtitle: 'مرشد متعدد اللغات مع سياق مرصد 4D للقراءة فقط عند تفعيل وضع النموذج.',
+    subtitle: 'مرشد متعدد اللغات يتيح لقطة 4D موثّقة للقراءة فقط عند الانتقال من Neural 4D أو عند تفعيل النموذج.',
     placeholder: 'اسأل Obsidian AI Brain عن التطبيق أو مرصد 4D…',
     send: 'إرسال', clear: 'مسح المحادثة', local: 'المرشد المحلي · الذكاء الاصطناعي مقيّد', connected: 'Gemini · بيانات 4D', workersAi: 'Cloudflare Workers AI · بيانات 4D', thinking: 'يجري التحقق من الإجابة…',
     privacy: 'عند التفعيل تُعالج سؤالك بعد تنقيح الأنماط الحساسة وبيانات 4D الإجمالية المحدودة عبر Cloudflare Workers AI. توضح Cloudflare أن الاستدلال القياسي غير المعتمد على التخزين لا يحتفظ بالمطالبات أو الردود بعد المعالجة ولا يستخدمها لتدريب النماذج. يظل بديل Gemini خاضعًا لبوابة منفصلة. لا ترسل بيانات شخصية أو محفظة أو مدفوعات أو بيانات سرية.',
   },
   fr: {
     title: 'Obsidian AI Brain · Assistant Foresight',
-    subtitle: 'Guide multilingue avec contexte 4D en lecture seule lorsque le mode IA est activé.',
+    subtitle: 'Guide multilingue avec instantané 4D vérifié en lecture seule lors du passage depuis Neural 4D ou du mode IA.',
     placeholder: 'Interrogez Obsidian AI Brain sur l’application ou l’observatoire 4D…',
     send: 'Envoyer', clear: 'Effacer la conversation', local: 'Guide local · IA verrouillée', connected: 'Gemini · instantané 4D', workersAi: 'Cloudflare Workers AI · instantané 4D', thinking: 'Vérification…',
     privacy: 'Lorsque cette fonction est activée, la question expurgée et les métadonnées 4D agrégées sont traitées par Cloudflare Workers AI. Cloudflare indique que l’inférence standard sans état ne conserve pas les entrées ni les réponses après traitement et ne les utilise pas pour entraîner des modèles. Gemini reste soumis à une validation distincte. Ne transmettez aucune donnée personnelle, financière ou de portefeuille.',
   },
   id: {
     title: 'Obsidian AI Brain · Asisten Foresight',
-    subtitle: 'Panduan multibahasa dengan konteks Observatorium 4D hanya-baca saat mode AI aktif.',
+    subtitle: 'Panduan multibahasa dengan snapshot 4D terverifikasi hanya-baca saat masuk dari Neural 4D atau mode AI.',
     placeholder: 'Tanyakan tentang aplikasi atau observatorium 4D…',
     send: 'Kirim', clear: 'Hapus percakapan', local: 'Panduan lokal · AI terkunci', connected: 'Gemini · snapshot 4D', workersAi: 'Cloudflare Workers AI · snapshot 4D', thinking: 'Memeriksa…',
     privacy: 'Saat aktif, pertanyaan yang telah disamarkan dan metadata 4D agregat diproses oleh Cloudflare Workers AI. Cloudflare menyatakan inferensi standar tanpa status tidak menyimpan prompt atau respons setelah diproses dan tidak menggunakannya untuk melatih model. Gemini tetap memerlukan persetujuan terpisah. Jangan kirim data pribadi, dompet, pembayaran, atau rahasia.',
   },
   vi: {
     title: 'Obsidian AI Brain · Trợ lý Foresight',
-    subtitle: 'Hướng dẫn đa ngôn ngữ với ngữ cảnh Đài quan sát 4D chỉ đọc khi bật AI.',
+    subtitle: 'Hướng dẫn đa ngôn ngữ với ảnh chụp 4D đã xác minh, chỉ đọc khi chuyển từ Neural 4D hoặc bật chế độ AI.',
     placeholder: 'Hỏi Obsidian AI Brain về ứng dụng hoặc đài quan sát 4D…',
     send: 'Gửi', clear: 'Xóa cuộc trò chuyện', local: 'Hướng dẫn cục bộ · AI bị khóa', connected: 'Gemini · ảnh chụp 4D', workersAi: 'Cloudflare Workers AI · ảnh chụp 4D', thinking: 'Đang kiểm tra…',
     privacy: 'Khi bật, câu hỏi đã được lọc và siêu dữ liệu 4D tổng hợp được xử lý bởi Cloudflare Workers AI. Cloudflare cho biết suy luận tiêu chuẩn không trạng thái không lưu giữ prompt hoặc phản hồi sau khi xử lý và không dùng chúng để huấn luyện mô hình. Gemini vẫn cần phê duyệt riêng. Không gửi dữ liệu cá nhân, ví, thanh toán hoặc bí mật.',
@@ -66,6 +66,7 @@ export default function UserGuideAssistant() {
   const [counter, setCounter] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<AssistantMode>('local_fallback');
+  const [include4DSnapshot, setInclude4DSnapshot] = useState(() => searchParams.get('from') === 'neural4d');
 
   const currentLocale = useMemo(() => messages.at(-1)?.locale || 'ar', [messages]);
   const labels = LABELS[currentLocale] || LABELS.en;
@@ -83,7 +84,7 @@ export default function UserGuideAssistant() {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify({ question: text, include4DSnapshot }),
         signal: AbortSignal.timeout(26_000),
       });
       const payload = await response.json().catch(() => null);
@@ -102,7 +103,9 @@ export default function UserGuideAssistant() {
             ? 'Obsidian AI Brain · Cloudflare Workers AI · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
             : answerMode === 'gemini'
               ? 'Obsidian AI Brain · Gemini · 4D ' + (payload.fourDSnapshotStatus || 'unavailable')
-              : 'Obsidian AI Brain · local guide',
+              : payload.fourDSnapshotStatus && payload.fourDSnapshotStatus !== 'not_loaded'
+                ? 'Obsidian AI Brain · local guide · 4D ' + payload.fourDSnapshotStatus
+                : 'Obsidian AI Brain · local guide',
         },
       ]);
     } catch {
@@ -114,6 +117,7 @@ export default function UserGuideAssistant() {
         { id: nextId + 1, role: 'assistant', text: fallback.answer, locale: fallback.locale, source: 'Obsidian AI Brain · offline fallback' },
       ]);
     } finally {
+      setInclude4DSnapshot(false);
       setBusy(false);
     }
   }
