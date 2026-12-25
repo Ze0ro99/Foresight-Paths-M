@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "foresight-public-cache-preview",
+  "compatibility_date": "2026-12-03",
+  "d1_databases": [
+    {
+      "binding": "PUBLIC_DB",
+      "database_name": "foresight-public-cache-preview",
+      "database_id": "9a3d97e9-91ef-44f5-b0ac-17104f184727",
+      "migrations_dir": "d1/public-cache-migrations"
+    }
+  ]
+}

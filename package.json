@@ -13,7 +13,10 @@
     "build:cloudflare": "npm ci --include=dev && ./node_modules/.bin/opennextjs-cloudflare build",
     "supabase:preflight": "node scripts/supabase-recovery.mjs --preflight",
     "supabase:backup": "node scripts/supabase-recovery.mjs --backup",
-    "supabase:diagnostics": "node scripts/supabase-recovery.mjs --diagnostics"
+    "supabase:diagnostics": "node scripts/supabase-recovery.mjs --diagnostics",
+    "public-data:dry-run": "node scripts/public-data-dry-run.mjs",
+    "public-data:export-dev": "node scripts/export-public-data-dev.mjs",
+    "public-data:import-preview": "node scripts/import-public-data-preview.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",

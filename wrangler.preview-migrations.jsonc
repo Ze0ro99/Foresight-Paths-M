@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "foresight-paths-preview-migrations",
+  "d1_databases": [
+    {
+      "binding": "DB_PREVIEW",
+      "database_name": "foresight-paths-d1-preview",
+      "database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc",
+      "migrations_dir": "d1/migrations"
+    },
+    {
+      "binding": "PUBLIC_DB_PREVIEW",
+      "database_name": "foresight-public-cache-preview",
+      "database_id": "9a3d97e9-91ef-44f5-b0ac-17104f184727",
+      "migrations_dir": "d1/public-cache-migrations"
+    }
+  ]
+}
