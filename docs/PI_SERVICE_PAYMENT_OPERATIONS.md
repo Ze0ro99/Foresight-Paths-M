@@ -7,7 +7,7 @@
 Foresight keeps these domains separate:
 
 - **Pi Platform U2A receipts:** the user's Pi payment to the app. Pi Platform approval and completion reads are authoritative.
-- **Link Sentinel usage credits:** one verified 0.00005 Pi (500 stroops) Mainnet receipt creates exactly one service credit after the double-entry journal is verified. A credit is reserved for a request/target hash and consumed only after the bounded scan succeeds.
+- **Link Sentinel usage credits:** one verified 0.00003 Pi (300 stroops) Mainnet receipt creates exactly one service credit after the double-entry journal is verified. A credit is reserved for a request/target hash and consumed only after the bounded scan succeeds. Existing 500-stroop receipts remain readable and completable from their previously stored Supabase intent; historic amounts are not rewritten.
 - **Premium entitlement:** 0.0001 Pi for 30 days remains a separate product. New sales/renewals are in maintenance; existing approved payment completion and existing entitlement periods are preserved.
 - **Service-promotion grants:** an internal Premium entitlement source named `service_promotion`; it is never a Pi token or a cash-equivalent balance.
 
