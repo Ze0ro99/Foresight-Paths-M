@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Link Sentinel checkout discloses the exact 0.00005 Pi per-use price', () => {
+test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () => {
   const panel = read('components/LinkScannerPanel.tsx');
-  assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00005/);
+  assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00003/);
   assert.match(panel, /amount:\s*LINK_INSPECTION_AMOUNT_PI/);
-  assert.match(panel, /0\.00005 Pi/);
+  assert.match(panel, /0\.00003 Pi/);
   assert.match(panel, /copy\.networkFeeEstimate/);
   assert.match(panel, /copy\.estimatedTotal/);
   assert.match(panel, /the credit remains available for a retry/);
@@ -69,6 +69,10 @@ test('per-use ledger is separate from Premium and restricted to server-side func
   const repricing = read('supabase/migrations/20261218100000_link_sentinel_price_500_stroops.sql');
   assert.ok(repricing.includes('check (amount_stroops = 500)'));
   assert.ok(repricing.includes('v_existing.amount_stroops is distinct from 500'));
+  const forwardPrice = read('supabase/migrations/20261225194000_link_sentinel_price_300_stroops.sql');
+  assert.match(forwardPrice, /check \(amount_stroops in \(300, 500\)\)/i);
+  assert.match(forwardPrice, /'link-inspection', 300,/);
+  assert.match(forwardPrice, /v_existing\.amount_stroops not in \(300, 500\)/i);
 
   assert.match(migration, /service_key text not null check \(service_key = 'link-inspection'\)/);
   assert.match(migration, /txid text unique/);
