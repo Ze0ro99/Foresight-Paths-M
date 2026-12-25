@@ -23,7 +23,8 @@ test('Pi SDK v2 is initialized only when the app session provider requests Pi au
   assert.match(provider, /authenticateWithPi\(\['username'\]\)/);
   assert.match(provider, /\['username', \.\.\.requestedScopes\]/);
   assert.doesNotMatch(provider, /auth\.user\?\.wallet_address/);
-  assert.match(provider, /authenticateWithPi\(\['wallet_address'\]\)/);
+  const walletCenter = await read('../components/WalletCenter.tsx');
+  assert.match(walletCenter, /authenticateWithPi\(\['wallet_address'\]\)/);
   assert.match(provider, /scopes: \['username', 'wallet_address'\]/);
   assert.match(provider, /await initializePiSdk\(\)/);
 });
