@@ -2,9 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateNetworkFeeImpact,
+  createNetworkFeeQuoteFreshness,
+  NETWORK_FEE_QUOTE_VALIDITY_SECONDS,
+  MAINNET_FEE_STATS_REVALIDATE_SECONDS,
   normalizeMainnetHorizonFeeStats,
   parseHorizonStroops,
 } from '../lib/pi-horizon-fees.mjs';
+
+test('Horizon quote freshness window is explicit, bounded and short-lived', () => {
+  const now = new Date('2026-12-25T20:00:00.000Z');
+  assert.equal(MAINNET_FEE_STATS_REVALIDATE_SECONDS, 15);
+  assert.equal(NETWORK_FEE_QUOTE_VALIDITY_SECONDS, 20);
+  assert.deepEqual(createNetworkFeeQuoteFreshness(now), {
+    quotedAt: '2026-12-25T20:00:00.000Z',
+    expiresAt: '2026-12-25T20:00:20.000Z',
+    validForSeconds: 20,
+  });
+  assert.equal(createNetworkFeeQuoteFreshness('not-a-date'), null);
+  assert.equal(createNetworkFeeQuoteFreshness(now, 4), null);
+  assert.equal(createNetworkFeeQuoteFreshness(now, 61), null);
+});
 
 test('Horizon fee normalization accepts decimal-free strings and safe JSON integers', () => {
   assert.equal(parseHorizonStroops('100000'), 100000n);
