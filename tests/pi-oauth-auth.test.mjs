@@ -50,3 +50,15 @@ test('rejects invalid token and malformed identity responses', async () => {
   await assert.rejects(verifyPiOAuthAccessToken('token', async () => new Response('{}', { status: 401 })), /rejected/);
   await assert.rejects(verifyPiOAuthAccessToken('token', async () => new Response(JSON.stringify({ uid: 'uid', username: '' }), { status: 200 })), /invalid identity/);
 });
+
+
+test('accepts the verified wallet field from Pi /me when optional scope metadata is omitted', async () => {
+  const walletAddress = 'G' + 'B'.repeat(55);
+  const identity = await verifyPiOAuthAccessToken('oauth-access-token', async () => new Response(JSON.stringify({
+    uid: 'verified-uid',
+    username: 'verified-user',
+    wallet_address: walletAddress,
+  }), { status: 200 }));
+  assert.equal(identity.user.wallet_address, walletAddress);
+  assert.ok(identity.scopes.includes('wallet_address'));
+});
