@@ -103,11 +103,17 @@ test('Neural 4D Preview is allow-listed and smoke-tested behind Vercel protectio
 });
 
 test('production deployment allows an explicit restricted-mode database outage only while checkout and payment evidence remain disabled', () => {
-  assert.match(workflow, /const databaseUnavailable = health\.services\?\.dataBackend === 'temporarily_unavailable'/);
-  assert.ok(workflow.includes("health.services?.payments === 'ledger_unavailable'"));
-  assert.ok(workflow.includes("health.services?.subscriptions === 'ledger_unavailable'"));
-  assert.ok(workflow.includes("readiness.features?.monthlySubscription?.mode === 'temporarily_unavailable'"));
+  assert.match(workflow, /const databaseUnavailable = health\.status === 'operational_with_restricted_features'/);
+  assert.ok(workflow.includes("health.services?.dataBackend === 'temporarily_unavailable'"));
+  assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.payments)"));
+  assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions)"));
+  assert.ok(workflow.includes("['temporarily_unavailable', 'disabled'].includes(monthly.mode)"));
+  assert.ok(workflow.includes("u2a.paymentIntentLedgerFlag === false"));
+  assert.ok(workflow.includes("u2a.entitlementLedgerFlag === false"));
+  assert.ok(workflow.includes("paymentLedgerExplicitlyClosed"));
   assert.ok(workflow.includes("u2a.checkoutEnabled !== false"));
+  assert.ok(workflow.includes("u2a.paymentIntentLedgerFlag !== false"));
+  assert.ok(workflow.includes("u2a.entitlementLedgerFlag !== false"));
   assert.ok(workflow.includes("u2a.ledgerAvailability !== 'unavailable'"));
   assert.ok(workflow.includes("u2a.paymentEvidenceStatus !== 'unavailable'"));
   assert.ok(workflow.includes("u2a.completedMainnetPaymentRecorded !== false"));
@@ -119,8 +125,8 @@ test('production deployment allows an explicit restricted-mode database outage o
 test('production smoke allows only the explicit empty news-cache timeout during confirmed Mainnet database outage', () => {
   assert.ok(workflow.includes('if [[ "${path}" == "/api/news" && "${code}" == "503" ]]'));
   assert.ok(workflow.includes("health.services?.dataBackend === 'temporarily_unavailable'"));
-  assert.ok(workflow.includes("health.services?.payments === 'ledger_unavailable'"));
-  assert.ok(workflow.includes("health.services?.subscriptions === 'ledger_unavailable'"));
+  assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.payments)"));
+  assert.ok(workflow.includes("['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions)"));
   assert.ok(workflow.includes("news.status === 'unavailable'"));
   assert.ok(workflow.includes("news.observationFreshness === 'unavailable'"));
   assert.ok(workflow.includes("['NEWS_CACHE_READ_TIMEOUT', 'NEWS_CACHE_READ_HTTP_503'].includes(news.sourceError)"));

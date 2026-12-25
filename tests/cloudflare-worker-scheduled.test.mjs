@@ -8,7 +8,8 @@ test('OpenNext custom entrypoint forwards HTTP fetch and exports scheduled()', (
   assert.match(worker, /from ["']\.\/\.open-next\/worker\.js["']/);
   assert.match(worker, /fetch:\s*handler\.fetch/);
   assert.match(worker, /export\s+async\s+function\s+scheduled\s*\(/);
-  assert.match(worker, /context\.waitUntil\(refreshAll/);
+  assert.match(worker, /context\.waitUntil\(Promise\.allSettled/);
+  assert.match(worker, /refreshAll\(service, controller\)/);
 });
 
 test('Cron refresh skips sandbox and calls the existing application refresh routes', () => {
@@ -18,4 +19,17 @@ test('Cron refresh skips sandbox and calls the existing application refresh rout
   assert.match(worker, /["']\/api\/news["']/);
   assert.match(worker, /["']\/api\/global-sense["']/);
   assert.doesNotMatch(worker, /SUPABASE_SECRET_KEY|PI_APP_SESSION_SECRET|GEMINI_API_KEY/);
+});
+
+test('scheduled Mainnet indexing is gated away from Preview and the backup Worker', async () => {
+  const source = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  const primary = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const backup = await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8');
+
+  assert.match(source, /PI_HORIZON_D1_INDEXER_ENABLED !== "true"/);
+  assert.match(source, /PI_NETWORK !== "Pi Network"/);
+  assert.match(source, /refreshPiMainnetD1Index\(env, controller\)/);
+  assert.equal(primary.includes('"PI_HORIZON_D1_INDEXER_ENABLED": "true"'), false);
+  assert.equal((primary.match(/"PI_HORIZON_D1_INDEXER_ENABLED": "false"/g) ?? []).length, 2);
+  assert.match(backup, /"PI_HORIZON_D1_INDEXER_ENABLED": "false"/);
 });

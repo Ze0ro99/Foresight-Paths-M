@@ -342,12 +342,13 @@ test('smoke test rejects a snapshot missing a required core Pi indexer resource'
   );
 });
 
-test('scheduled Hermes MCP smoke workflow is secretless and read-only', async () => {
+test('Hermes MCP smoke is manual/post-deploy only during database recovery', async () => {
   const workflow = await readFile(
     new URL('../.github/workflows/hermes-mcp-production-smoke.yml', import.meta.url),
     'utf8',
   );
-  assert.match(workflow, /cron: '17 3 \* \* \*'/);
+  assert.equal(workflow.includes('schedule:'), false);
+  assert.match(workflow, /workflow_run:/);
   assert.match(workflow, /permissions:\s+contents: read/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /npm run smoke:mcp/);

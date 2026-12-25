@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { createD1Client } from '@/lib/db/d1-client.mjs';
+import { normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const CACHE_CONTROL = 'public, max-age=15, stale-while-revalidate=45';
+
+function unavailable() {
+  return NextResponse.json(
+    {
+      status: 'unavailable',
+      network: 'Pi Mainnet',
+      source: 'Cloudflare D1 verified chain evidence',
+      chainEvidence: {
+        source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+        recordCount: 0,
+        pioneerUidMapped: false,
+        subscriptionEntitlementVerified: false,
+      },
+    },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
+/**
+ * Minimal, read-only D1 evidence transport for the Vercel-hosted activity API.
+ *
+ * This endpoint deliberately does not call Supabase, Horizon, payment APIs or
+ * other Worker routes. It exposes only the already verified public-chain
+ * evidence rows stored in D1; it cannot establish a Pi Platform receipt or
+ * subscription entitlement.
+ */
+export async function GET() {
+  try {
+    const context = await getCloudflareContext({ async: true });
+    const runtimeEnv = context.env as unknown as Record<string, unknown>;
+    const binding = runtimeEnv.DB;
+    if (!binding || typeof binding !== 'object') return unavailable();
+
+    const client = createD1Client(binding as never);
+    const storedRows: unknown[] = await client.listVerifiedChainRecords(100) as unknown[];
+    const chainEvidence = storedRows
+      .map((row: unknown) => normalizeD1VerifiedChainActivity(row))
+      .filter((row): row is NonNullable<typeof row> => row !== null);
+
+    if (chainEvidence.length === 0) return unavailable();
+
+    return NextResponse.json(
+      {
+        status: 'partial',
+        network: 'Pi Mainnet',
+        source: 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback',
+        data: { chainEvidence },
+        chainEvidence: {
+          source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+          recordCount: chainEvidence.length,
+          pioneerUidMapped: false,
+          subscriptionEntitlementVerified: false,
+        },
+        fetchedAtUtc: new Date().toISOString(),
+      },
+      {
+        headers: {
+          'Cache-Control': CACHE_CONTROL,
+          'Vercel-CDN-Cache-Control': CACHE_CONTROL,
+        },
+      },
+    );
+  } catch {
+    // Do not emit binding details, SQL, account addresses, or request metadata.
+    return unavailable();
+  }
+}

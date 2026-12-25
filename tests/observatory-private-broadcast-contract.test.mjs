@@ -42,8 +42,9 @@ test('Realtime consumers retain polling fallback and the stream is disabled unle
   assert.match(client, /realtime\.setAuth\(\)/);
   assert.match(client, /275_000/);
   assert.match(globalPage, /GLOBAL_SENSE_POLL_INTERVAL_MS/);
-  assert.match(piPage, /setInterval\(\(\) => \{ void refresh\(\); \}, 60000\)/);
-  assert.match(neural, /setInterval\(\(\) => void refreshPiHeartbeat\(\), 60_000\)/);
+  assert.match(piPage, /setInterval\(\(\) => \{ void refresh\(\); \}, 300_000\)/);
+  assert.match(neural, /setInterval\(\(\) => void refreshPiHeartbeat\(\), 300_000\)/);
+  assert.match(neural, /setInterval\(\(\) => void refreshHermesStatus\(\), 300_000\)/);
 });
 
 test('Global Sense Broadcast refresh reads only the persisted hazard snapshot and never re-runs source ingestion', async () => {

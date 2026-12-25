@@ -213,7 +213,7 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
       return {
         ok: true,
         status: 200,
-        url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity',
+        url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/verified-chain-evidence',
         headers: { get: () => String(Buffer.byteLength(body)) },
         text: async () => body,
       };
@@ -227,7 +227,7 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
     reportedRecordCount: 1,
     acceptedRows: 1,
   });
-  assert.equal(requestedUrl, 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/mainnet-activity');
+  assert.equal(requestedUrl, 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/verified-chain-evidence');
   assert.equal(requestedOptions.method, 'GET');
   assert.equal(requestedOptions.redirect, 'error');
   assert.equal(requestedOptions.cache, 'no-store');
@@ -257,7 +257,7 @@ test('Vercel Worker proxy reports sanitized HTTP and timeout diagnostics', async
 
 
 test('Worker proxy default timeout covers the bounded seven-second upstream read budget', () => {
-  assert.equal(D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, 8000);
+  assert.equal(D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, 5000);
 });
 
 
