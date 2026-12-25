@@ -17,14 +17,15 @@ test('Mainnet network-fee endpoint emits a short-lived quote and never performs 
   assert.doesNotMatch(route, /Pi\.createPayment|\/payments\/.*\/approve|\/payments\/.*\/complete/);
 });
 
-test('Link Sentinel refreshes its network-fee estimate periodically and immediately before new checkout', () => {
+test('Link Sentinel refreshes after Pi authentication and immediately before new wallet checkout', () => {
   const panel = read('../components/LinkScannerPanel.tsx');
   assert.match(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS = 15_000/);
   assert.match(panel, /document\.addEventListener\('visibilitychange'/);
   assert.match(panel, /refreshNetworkFeeQuote\(\)/);
-  const checkoutIndex = panel.indexOf('const currentFeeQuote = await refreshNetworkFeeQuote()');
-  const paymentIndex = panel.indexOf('await startPaidInspection(requestId)', checkoutIndex);
-  assert.ok(checkoutIndex >= 0 && paymentIndex > checkoutIndex);
+  const authIndex = panel.indexOf("const auth = await authenticateWithPi(['username', 'payments'])");
+  const quoteIndex = panel.indexOf('const currentFeeQuote = await refreshNetworkFeeQuote()', authIndex);
+  const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
+  assert.ok(authIndex >= 0 && quoteIndex > authIndex && paymentIndex > quoteIndex);
   assert.match(panel, /amount: LINK_INSPECTION_AMOUNT_PI/);
   assert.doesNotMatch(panel, /amount:\s*feeQuote\.(?:totalUserOutlayPi|networkFeePi)/);
 });
