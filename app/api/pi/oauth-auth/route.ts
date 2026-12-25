@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       authenticated: true,
       user: identity.user,
-      scopes: ['username'],
+      scopes: identity.scopes,
     });
     response.cookies.set(PI_APP_SESSION_COOKIE, encryptedSession, {
       httpOnly: true,
