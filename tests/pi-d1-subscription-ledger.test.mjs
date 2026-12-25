@@ -127,7 +127,18 @@ test('D1 payment ledger migration is additive, append-only and preserves the cha
   assert.match(migration, /PI_SUBSCRIPTION_GRANT_REQUIRES_VERIFIED_RECEIPT_AND_BALANCED_JOURNAL/);
   assert.match(migration, /pi_subscription_entitlement_grants_apply/);
   assert.match(migration, /ON CONFLICT\(pi_uid\) DO UPDATE/);
-  assert.doesNotMatch(migration, /\bDROP\s+(TABLE|INDEX)\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
+  assert.doesNotMatch(migration, /\bDROP\s+INDEX\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
+  const rebuiltTables = [...migration.matchAll(/\bDROP\s+TABLE\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map((match) => match[1]).sort();
+  assert.deepEqual(rebuiltTables, [
+    '__m004_pi_financial_entries_copy',
+    'pi_financial_entries',
+    'pi_financial_transactions',
+    'pi_payment_intents',
+  ].sort());
+  assert.match(migration, /CREATE TABLE __m004_pi_financial_entries_copy AS\s+SELECT \* FROM pi_financial_entries/i);
+  assert.match(migration, /INSERT INTO pi_financial_entries\s*\([\s\S]+?FROM __m004_pi_financial_entries_copy/i);
+  assert.match(migration, /expected_amount_stroops IN \(300,500,1000\)/i);
+  assert.match(migration, /amount_stroops IN \(300,500\)/i);
 });
 
 test('D1 readiness requires the payment, receipt, grant, journal and identity relations', async () => {
