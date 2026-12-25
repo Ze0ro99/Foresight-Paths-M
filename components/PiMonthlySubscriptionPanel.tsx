@@ -38,6 +38,7 @@ type NetworkFeeQuote = {
 type Props = { locale: AppLocale };
 
 const PLAN_AMOUNT_PI = '0.0001';
+const NETWORK_FEE_REFRESH_INTERVAL_MS = 15_000;
 const PLAN_AMOUNT = Number(PLAN_AMOUNT_PI);
 const PLAN_MEMO = 'Foresight Paths Premium — 30 days';
 const PLAN_METADATA = {
@@ -117,10 +118,25 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void loadNetworkFeeQuote().then((quote) => {
+    let inFlight = false;
+    const refreshQuote = async () => {
+      if (cancelled || inFlight || document.visibilityState !== 'visible') return;
+      inFlight = true;
+      const quote = await loadNetworkFeeQuote();
+      inFlight = false;
       if (!cancelled) setNetworkFeeQuote(quote);
-    });
-    return () => { cancelled = true; };
+    };
+    void refreshQuote();
+    const timer = window.setInterval(() => { void refreshQuote(); }, NETWORK_FEE_REFRESH_INTERVAL_MS);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshQuote();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [loadNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
@@ -215,6 +231,10 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         return;
       }
 
+      // Refresh the advisory network-fee estimate immediately before the wallet opens.
+      // Pi Wallet remains authoritative and this value is never added to PLAN_AMOUNT.
+      const latestNetworkFeeQuote = await loadNetworkFeeQuote();
+      setNetworkFeeQuote(latestNetworkFeeQuote);
       await new Promise<void>((resolve, reject) => {
         let finished = false;
         const finish = (fn: () => void) => {
