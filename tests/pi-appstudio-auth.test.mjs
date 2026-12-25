@@ -75,3 +75,15 @@ test('does not require or send the Pi Server API Key for user identity verificat
   });
   assert.deepEqual(Object.keys(init.headers), ['Authorization', 'Accept']);
 });
+
+
+test('accepts the verified wallet field from Pi /me when optional scope metadata is omitted', async () => {
+  const walletAddress = 'G' + 'A'.repeat(55);
+  const identity = await exchangePiAccessToken('pi-access-token-value', async () => new Response(JSON.stringify({
+    uid: 'trusted-pi-uid',
+    username: 'trusted-pioneer',
+    wallet_address: walletAddress,
+  }), { status: 200 }));
+  assert.equal(identity.user.wallet_address, walletAddress);
+  assert.ok(identity.scopes.includes('wallet_address'));
+});
