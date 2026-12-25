@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PI_LINK_INSPECTION,
+  getLinkInspectionProductForAmount,
   getLinkInspectionPaymentGateway,
   validateLinkInspectionPayment,
   readPiServicePaymentIntent,
@@ -16,7 +17,7 @@ const wallet = 'G' + 'A'.repeat(55);
 const payment = {
   identifier: 'links-pay-12345678',
   user_uid: 'pi-user-link-123',
-  amount: 0.00005,
+  amount: 0.00003,
   memo: PI_LINK_INSPECTION.memo,
   metadata: { ...PI_LINK_INSPECTION.metadata },
   to_address: wallet,
@@ -30,10 +31,14 @@ const env = {
   SUPABASE_SECRET_KEY: 'sb_secret_test_key',
 };
 
-test('0.00005 Pi is exactly 500 stroops and the link-inspection validator accepts it', () => {
-  assert.equal(PI_LINK_INSPECTION.amountStroops, 500n);
-  assert.equal(PI_LINK_INSPECTION.amountPi, '0.00005');
+test('0.00003 Pi is exactly 300 stroops and the link-inspection validator accepts it', () => {
+  assert.equal(PI_LINK_INSPECTION.amountStroops, 300n);
+  assert.equal(PI_LINK_INSPECTION.amountPi, '0.00003');
   assert.deepEqual(validateLinkInspectionPayment(payment, 'pi-user-link-123', wallet), { ok: true, error: null });
+  assert.equal(validateLinkInspectionPayment({ ...payment, amount: 0.00005 }, 'pi-user-link-123', wallet).ok, false);
+  const historicProduct = getLinkInspectionProductForAmount(500);
+  assert.equal(historicProduct.amountPi, '0.00005');
+  assert.equal(validateLinkInspectionPayment({ ...payment, amount: 0.00005 }, 'pi-user-link-123', wallet, payment.identifier, 'Pi Network', historicProduct).ok, true);
 });
 
 test('rejects wrong amount, direction, network, user, memo, product metadata and app wallet', () => {
