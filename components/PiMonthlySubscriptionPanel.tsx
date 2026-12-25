@@ -33,6 +33,8 @@ type NetworkFeeQuote = {
   totalUserOutlayPi?: string;
   paymentViable?: boolean;
   lastLedger?: string | null;
+  estimateBasis?: 'p95' | 'p50' | 'base_fee';
+  quotedAt?: string;
 };
 
 type Props = { locale: AppLocale };
@@ -85,11 +87,17 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           totalUserOutlayPi?: string | null;
           paymentViable?: boolean;
           lastLedger?: string | null;
+          estimateBasis?: 'p95' | 'p50' | 'base_fee';
         };
+        quoteFreshness?: { quotedAt?: string; expiresAt?: string; validForSeconds?: number };
       } | null;
       const estimatePi = payload?.networkFee?.estimatePi;
       const totalUserOutlayPi = payload?.networkFee?.totalUserOutlayPi;
       const paymentViable = payload?.networkFee?.paymentViable;
+      const freshness = payload?.quoteFreshness;
+      const quotedAtMs = typeof freshness?.quotedAt === 'string' ? Date.parse(freshness.quotedAt) : NaN;
+      const expiresAtMs = typeof freshness?.expiresAt === 'string' ? Date.parse(freshness.expiresAt) : NaN;
+      const validForSeconds = freshness?.validForSeconds;
       const validPiAmount = (value: unknown): value is string =>
         typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
       if (
@@ -98,7 +106,13 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         payload.networkFee?.status !== 'available' ||
         !validPiAmount(estimatePi) ||
         !validPiAmount(totalUserOutlayPi) ||
-        typeof paymentViable !== 'boolean'
+        typeof paymentViable !== 'boolean' ||
+        !Number.isFinite(quotedAtMs) ||
+        !Number.isFinite(expiresAtMs) ||
+        expiresAtMs <= quotedAtMs ||
+        !Number.isSafeInteger(validForSeconds) ||
+        validForSeconds! < 5 ||
+        validForSeconds! > 60
       ) {
         return { status: 'unavailable' };
       }
@@ -110,6 +124,8 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         lastLedger: typeof payload.networkFee.lastLedger === 'string'
           ? payload.networkFee.lastLedger
           : null,
+        estimateBasis: payload.networkFee.estimateBasis,
+        quotedAt: freshness!.quotedAt,
       };
     } catch {
       return { status: 'unavailable' };
@@ -373,7 +389,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           </p>
         )}
         {networkFeeQuote.status === 'available' && networkFeeQuote.lastLedger && (
-          <p className="mt-1 text-[10px] text-slate-500">Horizon ledger: {networkFeeQuote.lastLedger}</p>
+          <p className="mt-1 text-[10px] text-slate-500">
+            Horizon ledger: {networkFeeQuote.lastLedger}
+            {networkFeeQuote.estimateBasis ? ' · ' + networkFeeQuote.estimateBasis.toUpperCase() : ''}
+            {networkFeeQuote.quotedAt ? ' · ' + (language === 'ar' ? 'تحديث ' : 'Updated ') + new Date(networkFeeQuote.quotedAt).toLocaleTimeString() : ''}
+          </p>
         )}
       </div>
 
