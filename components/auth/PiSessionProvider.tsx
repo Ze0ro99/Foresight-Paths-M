@@ -141,7 +141,9 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
   ): Promise<PiAuthenticationResult> => {
     if (!window.Pi) throw new Error('Open Foresight Paths in Pi Browser to sign in.');
     await initializePiSdk();
-    const normalizedScopes = [...new Set(['username', ...requestedScopes])];
+    // Always request the wallet-address consent scope. Only the server's
+    // verified /v2/me response may populate PiSessionUser.wallet_address.
+    const normalizedScopes = [...new Set(['username', 'wallet_address', ...requestedScopes])];
     let incompletePayment: unknown | null = null;
     const auth = await window.Pi.authenticate(normalizedScopes, (payment: unknown) => {
       incompletePayment = payment;
@@ -152,10 +154,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     }
     const verifiedUser = await acceptVerifiedSession(auth.accessToken);
     return {
-      user: {
-        ...verifiedUser,
-        ...(typeof auth.user?.wallet_address === 'string' ? { wallet_address: auth.user.wallet_address } : {}),
-      },
+      user: verifiedUser,
       scopes: normalizedScopes,
       incompletePayment,
     };
@@ -191,7 +190,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       if (!window.Pi.signIn) throw new Error('Pi OAuth is not available in this Pi SDK.');
       const state = window.crypto.randomUUID();
       window.sessionStorage.setItem(OAUTH_STATE_KEY, state);
-      window.Pi.signIn({ clientId, redirectUri, scopes: ['username'], state });
+      window.Pi.signIn({ clientId, redirectUri, scopes: ['username', 'wallet_address'], state });
     } catch (cause) {
       window.sessionStorage.removeItem(OAUTH_STATE_KEY);
       const message = cause instanceof Error ? cause.message : 'Pi OAuth could not start.';
