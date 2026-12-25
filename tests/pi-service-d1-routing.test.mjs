@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { D1_LINK_INSPECTION_SERVICE } from '../lib/db/d1-service-usage-ledger.mjs';
 
-test('Link Sentinel service tariff remains an exact 500-stroop Mainnet U2A product in this source revision', () => {
+test('Link Sentinel service tariff remains an exact 300-stroop Mainnet U2A product in this source revision', () => {
   assert.equal(D1_LINK_INSPECTION_SERVICE.network, 'Pi Network');
   assert.equal(D1_LINK_INSPECTION_SERVICE.direction, 'user_to_app');
-  assert.equal(D1_LINK_INSPECTION_SERVICE.amountStroops, 500);
+  assert.equal(D1_LINK_INSPECTION_SERVICE.amountStroops, 300);
   assert.equal(D1_LINK_INSPECTION_SERVICE.memo, 'Foresight Paths — Link inspection');
   assert.equal(D1_LINK_INSPECTION_SERVICE.serviceKey, 'link-inspection');
 });
