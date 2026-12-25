@@ -200,18 +200,16 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         typeof networkFee.paymentViable !== 'boolean' ||
         !Number.isFinite(quotedAtMs) ||
         !Number.isFinite(expiresAtMs) ||
+        quotedAtMs > Date.now() + 5_000 ||
+        expiresAtMs <= Date.now() ||
         expiresAtMs <= quotedAtMs ||
         !Number.isSafeInteger(validForSeconds) ||
         validForSeconds! < 5 ||
-        validForSeconds! > 60
+        validForSeconds! > 60 ||
+        expiresAtMs - quotedAtMs > validForSeconds! * 1000 + 1_000
       ) {
         return { status: 'unavailable' };
       }
-      const quoteWindowSeconds = Math.min(
-        validForSeconds as number,
-        Math.floor((expiresAtMs - quotedAtMs) / 1000),
-      );
-      if (quoteWindowSeconds <= 0) return { status: 'unavailable' };
       return {
         status: 'available',
         networkFeePi: networkFee.estimatePi,
@@ -220,7 +218,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         estimateBasis: networkFee.estimateBasis,
         paymentViable: networkFee.paymentViable,
         quotedAt: freshness!.quotedAt,
-        expiresAtMs: Date.now() + quoteWindowSeconds * 1000,
+        expiresAtMs,
       };
     } catch {
       return { status: 'unavailable' };
