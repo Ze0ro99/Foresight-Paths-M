@@ -9,6 +9,7 @@ import {
   getLinkInspectionPaymentGateway,
   isPiServiceUsageLedgerReady,
   PI_LINK_INSPECTION,
+  getLinkInspectionProductForAmount,
   readPiServicePaymentIntent,
   recordPiServicePaymentIntent,
   validateLinkInspectionPayment,
@@ -52,9 +53,10 @@ export async function POST(request: NextRequest) {
     if (!storedIntent) {
       return reply({ ok: false, error: 'No server-approved Link Sentinel payment intent was found. Completion is blocked.' }, 409);
     }
+    const validationProduct = getLinkInspectionProductForAmount(storedIntent.amountStroops, gateway.product);
     const expectedWalletAddress = storedIntent.receivingWalletAddress;
     let payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, gateway.product);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, validationProduct);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
 
     const existingTxid = payment.transaction?.txid;
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
       payment = await readPiPayment(paymentId, config);
     }
 
-    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, gateway.product);
+    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, expectedWalletAddress, paymentId, gateway.network, validationProduct);
     if (!finalValidation.ok) return reply({ ok: false, error: finalValidation.error }, 422);
     if (
       payment.status?.developer_completed !== true ||
@@ -89,8 +91,18 @@ export async function POST(request: NextRequest) {
       txid,
       walletAddress: expectedWalletAddress,
       metadata: payment.metadata,
+      senderWalletAddress: payment.from_address,
+      direction: payment.direction,
+      amountStroops: Number(validationProduct.amountStroops),
+      memo: payment.memo,
+      developerApproved: payment.status?.developer_approved === true,
+      developerCompleted: payment.status?.developer_completed === true,
+      transactionVerified: payment.status?.transaction_verified === true,
+      transactionObjectVerified: payment.transaction?.verified === true,
+      completedAt: new Date().toISOString(),
+      verifiedAt: new Date().toISOString(),
       env: gateway.env,
-      product: gateway.product,
+      product: validationProduct,
       network: gateway.network,
     });
 
@@ -99,7 +111,7 @@ export async function POST(request: NextRequest) {
       paymentCompleted: true,
       creditAvailable: true,
       serviceKey: PI_LINK_INSPECTION.serviceKey,
-      amountPi: PI_LINK_INSPECTION.amountPi,
+      amountPi: validationProduct.amountPi,
       paymentId,
       txid,
       intent,

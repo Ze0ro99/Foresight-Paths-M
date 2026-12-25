@@ -10,6 +10,7 @@ import {
   getLinkInspectionPaymentGateway,
   isPiServiceUsageLedgerReady,
   PI_LINK_INSPECTION,
+  getLinkInspectionProductForAmount,
   readPiServicePaymentIntent,
   recordPiServicePaymentIntent,
   validateLinkInspectionPayment,
@@ -49,12 +50,13 @@ export async function POST(request: NextRequest) {
     }
 
     const storedIntent = await readPiServicePaymentIntent({ uid: identity.user.uid, paymentId, env: gateway.env, product: gateway.product });
+    const validationProduct = getLinkInspectionProductForAmount(storedIntent?.amountStroops, gateway.product);
     if (storedIntent?.status === 'completed') {
       return reply({ ok: false, error: 'This link-inspection payment is already completed. Start a new inspection payment.' }, 409);
     }
 
     const payment = await readPiPayment(paymentId, config);
-    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId, gateway.network, gateway.product);
+    const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId, gateway.network, validationProduct);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'The payment is already completed. Reconcile its existing receipt before starting another inspection.' }, 409);
@@ -77,8 +79,16 @@ export async function POST(request: NextRequest) {
       status: 'approved',
       walletAddress: config.walletAddress,
       metadata: payment.metadata,
+      senderWalletAddress: payment.from_address,
+      direction: payment.direction,
+      amountStroops: Number(validationProduct.amountStroops),
+      memo: payment.memo,
+      developerApproved: approved.status?.developer_approved === true,
+      developerCompleted: false,
+      transactionVerified: false,
+      transactionObjectVerified: false,
       env: gateway.env,
-      product: gateway.product,
+      product: validationProduct,
       network: gateway.network,
     });
     return reply({
@@ -86,7 +96,7 @@ export async function POST(request: NextRequest) {
       approved: true,
       paymentId,
       serviceKey: PI_LINK_INSPECTION.serviceKey,
-      amountPi: PI_LINK_INSPECTION.amountPi,
+      amountPi: validationProduct.amountPi,
       intent,
     });
   } catch (error) {

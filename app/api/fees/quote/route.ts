@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { calculatePlatformFeeQuote } from '@/lib/pi-fee-quote.mjs';
-import { calculateNetworkFeeImpact, fetchMainnetHorizonFeeStats } from '@/lib/pi-horizon-fees.mjs';
+import {
+  calculateNetworkFeeImpact,
+  createNetworkFeeQuoteFreshness,
+  fetchMainnetHorizonFeeStats,
+} from '@/lib/pi-horizon-fees.mjs';
 import { formatStroopsAsPi } from '@/lib/pi-amounts.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 
@@ -16,6 +20,7 @@ export async function POST(request: NextRequest) {
 
   const horizon = await fetchMainnetHorizonFeeStats();
   const impact = horizon ? calculateNetworkFeeImpact(amountPi, 1, horizon, feeBps) : null;
+  const quoteFreshness = createNetworkFeeQuoteFreshness();
   const networkFee = impact ? {
     status: 'available',
     estimatePi: impact.networkFeePerPaymentPi,
@@ -44,6 +49,7 @@ export async function POST(request: NextRequest) {
     ok: true,
     quote,
     networkFee,
+    quoteFreshness,
     note: 'Preview only. The platform service fee is amount-based and capped below the payment amount. Network fees are separate Pi protocol charges and are never silently deducted from the recipient amount. No Pi payment, transfer, or entitlement is created.',
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

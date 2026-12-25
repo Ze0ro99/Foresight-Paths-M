@@ -38,14 +38,33 @@ test('MCP tool calls remain fail-closed with no settlement or external execution
   assert.match(callBlock, /settlement: 'not_implemented'/);
 });
 
+test('Pi cancellation endpoint is authenticated, ledger-aware, and refuses submitted transactions', async () => {
+  const route = await read('../app/api/pi/subscriptions/cancel/route.ts');
+  assert.match(route, /readBoundedJsonObject\(request, 2048\)/);
+  assert.match(route, /getPiRequestIdentity/);
+  assert.match(route, /identity\.scopes\.includes\('payments'\)/);
+  assert.match(route, /readPiPayment/);
+  assert.match(route, /validateMonthlyPayment/);
+  assert.match(route, /developer_completed === true \|\| hasSubmittedTransaction/);
+  assert.match(route, /recordCancelledIntent/);
+  assert.match(route, /recordPiSubscriptionPaymentIntent/);
+  assert.match(route, /reconciliationRequired/);
+  assert.doesNotMatch(route, /grantMonthlySubscription/);
+});
+
 test('public health route exposes service states without environment or credential details', async () => {
   const route = await read('../app/api/health/route.ts');
   assert.match(route, /getMainnetReleaseReadinessSnapshot/);
   assert.match(route, /mainnet_u2a_payment_recorded/);
   assert.match(route, /manual_monthly_pass_with_completed_record/);
-  assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !pi\.paymentsEnabled\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
-  assert.match(route, /payments: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
-  assert.match(route, /subscriptions: !pi\.paymentsEnabled[\s\S]*'ledger_unavailable'/);
+  assert.match(route, /resolveD1SubscriptionLedger/);
+  assert.match(route, /paymentLedger:/);
+  assert.match(route, /dataBackend: !pi\.supabaseUrlConfigured/);
+  assert.match(route, /const supabaseReadinessPromise = getMainnetReleaseReadinessSnapshot/);
+  assert.match(route, /const paymentLedgerReadinessPromise = d1\.enabled/);
+  assert.match(route, /u2aUserWalletSignature: paymentsReady\s*\? 'required_at_checkout'\s*: !paymentsConfigured\s*\? 'disabled'\s*: 'temporarily_unavailable'/);
+  assert.match(route, /payments: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
+  assert.match(route, /subscriptions: !paymentsConfigured[\s\S]*'ledger_unavailable'/);
   assert.match(route, /a2u: 'disabled'/);
   assert.match(route, /signing: 'disabled'/);
   assert.match(route, /signingScope: 'server_side_a2u_only'/);

@@ -47,5 +47,7 @@ test('payment flow still uses Pi SDK callbacks, server verification, and retry-s
   assert.match(panel, /\/api\/pi\/subscriptions\/status/);
   assert.match(panel, /setError\(copy\.paymentFailed\)/);
   assert.match(panel, /setError\(copy\.completionFailed\)/);
-  assert.match(panel, /finish\(\(\) => reject\(new Error\(copy\.paymentCancelled\)\)\)/);
+  assert.match(panel, /onCancel: async \(paymentId: string\)/);
+  assert.match(panel, /\/api\/pi\/subscriptions\/cancel/);
+  assert.match(panel, /finish\(\(\) => reject\(new Error\(cancellationIssue \?\? copy\.paymentCancelled\)\)\)/);
 });

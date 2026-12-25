@@ -89,6 +89,25 @@ test('requires an explicit Mainnet approval, both ledger gates, server key, and 
   assert.equal(getPiPaymentConfiguration({ ...approvedPaymentEnv, PI_API_KEY: '' }).configured, false);
 });
 
+test('D1 readiness override replaces only the Supabase ledger gates and never bypasses Pi Mainnet approval', () => {
+  const d1Ready = {
+    ...approvedPaymentEnv,
+    PI_PAYMENT_INTENT_LEDGER_READY: 'false',
+    PI_ENTITLEMENT_LEDGER_ENABLED: 'false',
+  };
+  assert.equal(getPiPaymentConfiguration(d1Ready).configured, false);
+  assert.equal(getPiPaymentConfiguration(d1Ready, { ledgerReadyOverride: true }).configured, true);
+  assert.equal(getPiPaymentConfiguration({
+    ...d1Ready,
+    PI_MAINNET_PAYMENTS_APPROVED: 'false',
+  }, { ledgerReadyOverride: true }).configured, false);
+  assert.equal(getPiPaymentConfiguration({
+    ...d1Ready,
+    PI_MAINNET_PAYMENTS_ENABLED: 'false',
+  }, { ledgerReadyOverride: true }).configured, false);
+  assert.equal(getPiPaymentConfiguration(d1Ready, { ledgerReadyOverride: false }).configured, false);
+});
+
 test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
   assert.deepEqual(validateMonthlyPayment(validPayment, 'pi-user-123', validPayment.to_address), { ok: true, error: null });
   assert.equal(validateMonthlyPayment({ ...validPayment, network: 'Pi Testnet' }, 'pi-user-123').ok, false);
@@ -98,13 +117,20 @@ test('accepts only the exact correct Pi Mainnet U2A monthly payment', () => {
   assert.equal(validateMonthlyPayment({ ...validPayment, metadata: { ...validPayment.metadata, durationDays: 365 } }, 'pi-user-123').ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, to_address: 'G' + 'B'.repeat(55) }, 'pi-user-123', validPayment.to_address).ok, false);
   assert.equal(validateMonthlyPayment({ ...validPayment, to_address: undefined }, 'pi-user-123', validPayment.to_address).ok, false);
-  assert.equal(validateMonthlyPayment({ ...validPayment, status: { ...validPayment.status, cancelled: true } }, 'pi-user-123', validPayment.to_address).ok, false);
+  const cancelledPayment = { ...validPayment, status: { ...validPayment.status, cancelled: true } };
+  assert.equal(validateMonthlyPayment(cancelledPayment, 'pi-user-123', validPayment.to_address).ok, false);
+  assert.deepEqual(
+    validateMonthlyPayment(cancelledPayment, 'pi-user-123', validPayment.to_address, { allowCancelled: true }),
+    { ok: true, error: null },
+  );
 });
 
 test('approval and completion callbacks persist a private payment intent before any entitlement grant', () => {
   const approve = readFileSync(new URL('../app/api/pi/subscriptions/approve/route.ts', import.meta.url), 'utf8');
   const complete = readFileSync(new URL('../app/api/pi/subscriptions/complete/route.ts', import.meta.url), 'utf8');
+  const cancel = readFileSync(new URL('../app/api/pi/subscriptions/cancel/route.ts', import.meta.url), 'utf8');
   const migration = readFileSync(new URL('../supabase/migrations/20261206190000_pi_subscription_payment_intents.sql', import.meta.url), 'utf8');
+  const cancellationMigration = readFileSync(new URL('../supabase/migrations/20261223150000_pi_payment_intent_cancellation.sql', import.meta.url), 'utf8');
 
   assert.match(approve, /recordPiSubscriptionPaymentIntent/);
   assert.match(approve, /status: 'approved'/);
@@ -120,6 +146,23 @@ test('approval and completion callbacks persist a private payment intent before 
   assert.match(migration, /revoke all on public\.pi_subscription_payment_intents from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.record_pi_subscription_payment_intent[\s\S]*to service_role/i);
   assert.match(migration, /txid text unique/i);
+
+  assert.match(cancel, /getPiRequestIdentity/);
+  assert.match(cancel, /readPiPayment/);
+  assert.match(cancel, /allowCancelled: true/);
+  assert.match(cancel, /\/payments\/.*\/cancel/);
+  assert.match(cancel, /hasSubmittedTransaction/);
+  assert.match(cancel, /recordCancelledIntent/);
+  assert.match(cancel, /status: 'cancelled'/);
+  assert.doesNotMatch(cancel, /grantMonthlySubscription/);
+  assert.match(cancellationMigration, /status in \('approved', 'completed', 'cancelled'\)/i);
+  assert.match(cancellationMigration, /status = 'cancelled' and txid is null and completed_at is null/i);
+  assert.match(cancellationMigration, /PI_PAYMENT_INTENT_NOT_FOUND/);
+  assert.match(cancellationMigration, /PI_PAYMENT_ALREADY_COMPLETED/);
+  assert.match(cancellationMigration, /to service_role/i);
+  const panel = readFileSync(new URL('../components/PiMonthlySubscriptionPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /onCancel: async \(paymentId: string\)/);
+  assert.match(panel, /\/api\/pi\/subscriptions\/cancel/);
 });
 
 

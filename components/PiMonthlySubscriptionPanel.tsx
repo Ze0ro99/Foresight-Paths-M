@@ -22,6 +22,8 @@ type PaymentEntitlement = {
   source?: string | null;
   expiresAt?: string | null;
   paymentsReady?: boolean;
+  subscriptionsMaintenance?: boolean;
+  subscriptionSalesState?: string;
   features?: string[];
 };
 
@@ -31,11 +33,14 @@ type NetworkFeeQuote = {
   totalUserOutlayPi?: string;
   paymentViable?: boolean;
   lastLedger?: string | null;
+  estimateBasis?: 'p95' | 'p50' | 'base_fee';
+  quotedAt?: string;
 };
 
 type Props = { locale: AppLocale };
 
 const PLAN_AMOUNT_PI = '0.0001';
+const NETWORK_FEE_REFRESH_INTERVAL_MS = 15_000;
 const PLAN_AMOUNT = Number(PLAN_AMOUNT_PI);
 const PLAN_MEMO = 'Foresight Paths Premium — 30 days';
 const PLAN_METADATA = {
@@ -82,11 +87,17 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           totalUserOutlayPi?: string | null;
           paymentViable?: boolean;
           lastLedger?: string | null;
+          estimateBasis?: 'p95' | 'p50' | 'base_fee';
         };
+        quoteFreshness?: { quotedAt?: string; expiresAt?: string; validForSeconds?: number };
       } | null;
       const estimatePi = payload?.networkFee?.estimatePi;
       const totalUserOutlayPi = payload?.networkFee?.totalUserOutlayPi;
       const paymentViable = payload?.networkFee?.paymentViable;
+      const freshness = payload?.quoteFreshness;
+      const quotedAtMs = typeof freshness?.quotedAt === 'string' ? Date.parse(freshness.quotedAt) : NaN;
+      const expiresAtMs = typeof freshness?.expiresAt === 'string' ? Date.parse(freshness.expiresAt) : NaN;
+      const validForSeconds = freshness?.validForSeconds;
       const validPiAmount = (value: unknown): value is string =>
         typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
       if (
@@ -95,7 +106,16 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         payload.networkFee?.status !== 'available' ||
         !validPiAmount(estimatePi) ||
         !validPiAmount(totalUserOutlayPi) ||
-        typeof paymentViable !== 'boolean'
+        typeof paymentViable !== 'boolean' ||
+        !Number.isFinite(quotedAtMs) ||
+        !Number.isFinite(expiresAtMs) ||
+        quotedAtMs > Date.now() + 5_000 ||
+        expiresAtMs <= Date.now() ||
+        expiresAtMs <= quotedAtMs ||
+        !Number.isSafeInteger(validForSeconds) ||
+        validForSeconds! < 5 ||
+        validForSeconds! > 60 ||
+        expiresAtMs - quotedAtMs > validForSeconds! * 1000 + 1_000
       ) {
         return { status: 'unavailable' };
       }
@@ -107,6 +127,8 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         lastLedger: typeof payload.networkFee.lastLedger === 'string'
           ? payload.networkFee.lastLedger
           : null,
+        estimateBasis: payload.networkFee.estimateBasis,
+        quotedAt: freshness!.quotedAt,
       };
     } catch {
       return { status: 'unavailable' };
@@ -115,10 +137,25 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void loadNetworkFeeQuote().then((quote) => {
+    let inFlight = false;
+    const refreshQuote = async () => {
+      if (cancelled || inFlight || document.visibilityState !== 'visible') return;
+      inFlight = true;
+      const quote = await loadNetworkFeeQuote();
+      inFlight = false;
       if (!cancelled) setNetworkFeeQuote(quote);
-    });
-    return () => { cancelled = true; };
+    };
+    void refreshQuote();
+    const timer = window.setInterval(() => { void refreshQuote(); }, NETWORK_FEE_REFRESH_INTERVAL_MS);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshQuote();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [loadNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
@@ -200,6 +237,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       if (current?.authenticated !== true || current.status === 'ledger_unavailable') {
         throw new Error(copy.statusUnavailable);
       }
+      if (current.subscriptionsMaintenance === true) {
+        throw new Error(language === 'ar'
+          ? 'مبيعات الاشتراك الشهري متوقفة مؤقتاً للصيانة. تبقى الاستحقاقات النشطة محفوظة، ويمكن استكمال الدفعات التي تمت الموافقة عليها مسبقاً.'
+          : 'Monthly subscription sales are temporarily under maintenance. Existing entitlements remain valid, and previously approved payments can still be completed.');
+      }
       if (current.paymentsReady !== true) {
         throw new Error(copy.readinessClosed);
       }
@@ -208,6 +250,10 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         return;
       }
 
+      // Refresh the advisory network-fee estimate immediately before the wallet opens.
+      // Pi Wallet remains authoritative and this value is never added to PLAN_AMOUNT.
+      const latestNetworkFeeQuote = await loadNetworkFeeQuote();
+      setNetworkFeeQuote(latestNetworkFeeQuote);
       await new Promise<void>((resolve, reject) => {
         let finished = false;
         const finish = (fn: () => void) => {
@@ -247,7 +293,16 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
               finish(() => reject(new Error(copy.completionFailed)));
             }
           },
-          onCancel: () => finish(() => reject(new Error(copy.paymentCancelled))),
+          onCancel: async (paymentId: string) => {
+            let cancellationIssue: string | null = null;
+            try {
+              const result = await postPayment('/api/pi/subscriptions/cancel', { paymentId });
+              if (result.reconciliationRequired === true) cancellationIssue = copy.statusUnavailable;
+            } catch {
+              cancellationIssue = copy.paymentFailed;
+            }
+            finish(() => reject(new Error(cancellationIssue ?? copy.paymentCancelled)));
+          },
           onError: () => finish(() => reject(new Error(copy.paymentFailed))),
         });
       });
@@ -302,9 +357,15 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
             {refreshing ? copy.checking : state?.status === 'signed_out' ? copy.signIn : copy.inactive}
           </p>
         )}
-        {state?.paymentsReady !== true && (
+        {state?.subscriptionsMaintenance === true ? (
+          <p role="status" className="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/[0.05] p-3 text-xs leading-6 text-amber-100">
+            {language === 'ar'
+              ? 'صيانة الاشتراكات: أوقفنا شراء أو تجديد Premium مؤقتاً. لا تُلغى الاشتراكات الحالية، ولا تُفقد الأيام المتبقية. تستمر مدفوعات الخدمات المستقلة عند تفعيل مسارها.'
+              : 'Subscription maintenance: new Premium purchases and renewals are paused. Existing subscriptions and remaining days are preserved. Independent service payments remain separate.'}
+          </p>
+        ) : state?.paymentsReady !== true ? (
           <p role="status" className="mt-2 text-xs text-amber-200">{copy.readinessClosed}</p>
-        )}
+        ) : null}
       </div>
 
       <div className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
@@ -331,7 +392,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           </p>
         )}
         {networkFeeQuote.status === 'available' && networkFeeQuote.lastLedger && (
-          <p className="mt-1 text-[10px] text-slate-500">Horizon ledger: {networkFeeQuote.lastLedger}</p>
+          <p className="mt-1 text-[10px] text-slate-500">
+            Horizon ledger: {networkFeeQuote.lastLedger}
+            {networkFeeQuote.estimateBasis ? ' · ' + networkFeeQuote.estimateBasis.toUpperCase() : ''}
+            {networkFeeQuote.quotedAt ? ' · ' + (language === 'ar' ? 'تحديث ' : 'Updated ') + new Date(networkFeeQuote.quotedAt).toLocaleTimeString() : ''}
+          </p>
         )}
       </div>
 
@@ -339,14 +404,20 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       {error && <p role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-xs text-rose-200">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void buyMonthlyPass()}
-          disabled={busy || refreshing || piSessionStatus !== 'authenticated' || state?.authenticated !== true || state.paymentsReady !== true}
-          className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {busy ? copy.busy : active ? copy.renew : copy.subscribe}
-        </button>
+        {state?.subscriptionsMaintenance === true ? (
+          <span className="rounded-lg border border-amber-300/25 px-4 py-2.5 text-xs font-semibold text-amber-100">
+            {language === 'ar' ? 'الاشتراكات تحت الصيانة' : 'Premium sales under maintenance'}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void buyMonthlyPass()}
+            disabled={busy || refreshing || piSessionStatus !== 'authenticated' || state?.authenticated !== true || state.paymentsReady !== true}
+            className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? copy.busy : active ? copy.renew : copy.subscribe}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void refresh()}

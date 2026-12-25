@@ -78,6 +78,18 @@ test('Pi public wallet address is opt-in, session-only, and never triggers trans
   assert.doesNotMatch(view, /submitTransaction|signTransaction|localStorage\.setItem|sessionStorage\.setItem/);
   assert.match(sdk, /wallet_address\?: string/);
 });
+test('wallet view keeps the app receiving wallet separate from the Pioneer personal wallet', () => {
+  assert.match(view, /Foresight App Incoming Wallet|محفظة الاستقبال الخاصة بتطبيق Foresight/);
+  assert.match(view, /PI MAINNET · APP RECEIVING ADDRESS/);
+  assert.match(view, /public-wallet-activity/);
+  assert.match(view, /receivingWalletAddress/);
+  assert.match(view, /appWalletEvidence/);
+  assert.match(view, /appWalletNoCustody/);
+  assert.match(view, /copyAppReceivingAddress/);
+  assert.match(view, /appWalletHistory/);
+  assert.match(view, /ServiceFiveUsePromotionPanel/);
+});
+
 test('wallet balances can be hidden and revealed without persisting a visibility preference', () => {
   assert.ok(view.includes('const [showBalances, setShowBalances] = useState(false)'));
   assert.match(view, /copy\.hideBalances/);
