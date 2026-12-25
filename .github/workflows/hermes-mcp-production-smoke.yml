@@ -1,8 +1,6 @@
 name: Hermes Foresight MCP Production Smoke
 
 on:
-  schedule:
-    - cron: '17 3 * * *'
   workflow_run:
     workflows:
       - Vercel Mainnet Prebuilt Deploy (SHA-256 safe, staged)

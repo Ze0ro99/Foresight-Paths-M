@@ -1,6 +1,7 @@
 // OpenNext generates this module during the Cloudflare build.
 // @ts-ignore -- generated OpenNext worker entrypoint
 import { default as handler } from "./.open-next/worker.js";
+import { indexPiMainnetOperationsToD1 } from "./lib/pi-mainnet-d1-indexer.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
@@ -8,6 +9,10 @@ type WorkerServiceBinding = {
 type Env = {
   PI_SANDBOX_MODE?: string;
   PI_MAINNET_APP_ENABLED?: string;
+  PI_NETWORK?: string;
+  PI_HORIZON_D1_INDEXER_ENABLED?: string;
+  PI_APP_WALLET_ADDRESS?: string;
+  DB?: unknown;
   WORKER_SELF_REFERENCE?: WorkerServiceBinding;
 };
 type ScheduledControllerLike = { cron: string; scheduledTime: number };
@@ -83,6 +88,40 @@ async function refreshAll(service: WorkerServiceBinding, controller: ScheduledCo
   });
 }
 
+async function refreshPiMainnetD1Index(env: Env, controller: ScheduledControllerLike) {
+  if (env.PI_HORIZON_D1_INDEXER_ENABLED !== "true") return;
+  if (env.PI_SANDBOX_MODE === "true" || env.PI_MAINNET_APP_ENABLED !== "true" || env.PI_NETWORK !== "Pi Network") return;
+  if (!env.DB || !env.PI_APP_WALLET_ADDRESS) {
+    console.warn("[scheduled-pi-d1-indexer] skipped because DB or receiving wallet binding is unavailable", {
+      cron: controller.cron,
+      scheduledTime: controller.scheduledTime,
+    });
+    return;
+  }
+
+  try {
+    const result = await indexPiMainnetOperationsToD1({
+      db: env.DB as never,
+      walletAddress: env.PI_APP_WALLET_ADDRESS,
+    });
+    console.log("[scheduled-pi-d1-indexer] completed", {
+      status: result.status,
+      recordsScanned: result.recordsScanned,
+      recordsVerified: result.recordsVerified,
+      skippedMultiOperationTransactions: result.skippedMultiOperationTransactions,
+      lastLedgerSequence: result.lastLedgerSequence,
+      cron: controller.cron,
+      scheduledTime: controller.scheduledTime,
+    });
+  } catch (error) {
+    console.error("[scheduled-pi-d1-indexer] failed", {
+      errorCode: error instanceof Error ? error.message.slice(0, 80) : "PI_HORIZON_INDEXER_FAILED",
+      cron: controller.cron,
+      scheduledTime: controller.scheduledTime,
+    });
+  }
+}
+
 export async function scheduled(
   controller: ScheduledControllerLike,
   env: Env,
@@ -97,7 +136,10 @@ export async function scheduled(
       console.error("[scheduled-refresh] WORKER_SELF_REFERENCE binding is missing");
       throw new Error("WORKER_SELF_REFERENCE_BINDING_MISSING");
     }
-    context.waitUntil(refreshAll(service, controller));
+    context.waitUntil(Promise.allSettled([
+      refreshAll(service, controller),
+      refreshPiMainnetD1Index(env, controller),
+    ]));
 }
 
 export default { fetch: handler.fetch, scheduled };

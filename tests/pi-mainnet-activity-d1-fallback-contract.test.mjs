@@ -55,3 +55,43 @@ test('Vercel starts the read-only Worker proxy alongside Supabase activity reads
   assert.match(route, /timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS/);
   assert.match(route, /Promise\.all\(\[resultsPromise, workerProxyRowsPromise\]\)/);
 });
+
+
+test('Vercel has a bounded, read-only Cloudflare D1 evidence endpoint', async () => {
+  const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
+  assert.match(route, /getCloudflareContext\(\{ async: true \}\)/);
+  assert.match(route, /createD1Client\(binding as never\)/);
+  assert.match(route, /listVerifiedChainRecords\(100\)/);
+  assert.match(route, /normalizeD1VerifiedChainActivity/);
+  assert.match(route, /subscriptionEntitlementVerified: false/);
+  assert.match(route, /pioneerUidMapped: false/);
+  assert.doesNotMatch(route, /rest\/v1|adminRpc/i);
+});
+
+test('subscription status avoids a duplicate readiness RPC before per-user entitlement reads', async () => {
+  const route = await read('../app/api/pi/subscriptions/status/route.ts');
+  const identityCheck = route.indexOf('const identity = await getPiRequestIdentity(request);');
+  const signedOut = route.indexOf("status: 'signed_out'");
+  const ledgerRead = route.indexOf('const resolved = d1.enabled');
+  assert.ok(identityCheck >= 0 && signedOut > identityCheck);
+  assert.ok(ledgerRead > signedOut);
+  assert.match(route, /paymentsReady: paymentsConfigured/);
+  assert.doesNotMatch(route, /isPiSubscriptionLedgerReady/);
+  assert.match(route, /\['active', 'expired', 'not_subscribed'\]\.includes\(resolved.status\)/);
+});
+
+test('subscription network-fee refresh is independent from entitlement status polling', async () => {
+  const panel = await read('../components/PiMonthlySubscriptionPanel.tsx');
+  const refreshStart = panel.indexOf('const refresh = useCallback');
+  const refreshEnd = panel.indexOf('  }, [copy.connectionUnavailable', refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
+  assert.doesNotMatch(panel.slice(refreshStart, refreshEnd), /loadNetworkFeeQuote/);
+  assert.match(panel, /const quote = await loadNetworkFeeQuote\(\)/);
+  assert.match(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS/);
+});
+
+test('public aggregate health response has a short shared cache during recovery', async () => {
+  const route = await read('../app/api/health/route.ts');
+  assert.match(route, /s-maxage=30, stale-while-revalidate=60/);
+  assert.match(route, /Vercel-CDN-Cache-Control/);
+});

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
-import { getPiPaymentConfiguration, isPiSubscriptionLedgerReady, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
+import { getPiPaymentConfiguration, PI_MONTHLY_PASS } from '@/lib/pi-mainnet-payments.mjs';
 import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
 import { getPiSubscriptionSalesState } from '@/lib/pi-subscription-maintenance.mjs';
@@ -31,9 +31,12 @@ export async function GET(request: NextRequest) {
   const config = getPiPaymentConfiguration(process.env, {
     ledgerReadyOverride: d1.enabled ? d1.ready : null,
   });
-  const paymentsReady = !sales.maintenance && (d1.enabled
+  // Configuration-only state is safe to show while signed out. Do not make a
+  // second private-ledger readiness RPC; the authenticated entitlement read
+  // below is the authoritative per-request ledger check.
+  const paymentsConfigured = !sales.maintenance && (d1.enabled
     ? readiness.mainnetIdentityReady && config.configured
-    : readiness.paymentsEnabled && config.configured && await isPiSubscriptionLedgerReady());
+    : readiness.paymentsEnabled && config.configured);
 
   try {
     const identity = await getPiRequestIdentity(request);
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
         authenticated: false,
         active: false,
         status: 'signed_out',
-        paymentsReady,
+        paymentsReady: paymentsConfigured,
         subscriptionsMaintenance: sales.maintenance,
         subscriptionSalesState: sales.state,
         plan: { amountPi: PI_MONTHLY_PASS.amountPi, durationDays: PI_MONTHLY_PASS.durationDays },
@@ -53,8 +56,17 @@ export async function GET(request: NextRequest) {
       ? await d1.ledger!.getSubscriptionStatus(identity.user.uid)
       : await getStoredPremiumEntitlement(identity.user.uid);
     if (resolved.status === 'ledger_unavailable') {
-      return reply({ authenticated: true, active: false, status: 'ledger_unavailable', paymentsReady: false }, 503);
+      return reply({
+        authenticated: true,
+        active: false,
+        status: 'ledger_unavailable',
+        paymentsReady: false,
+        subscriptionsMaintenance: sales.maintenance,
+        subscriptionSalesState: sales.state,
+      }, 503);
     }
+    const paymentsReady = paymentsConfigured &&
+      ['active', 'expired', 'not_subscribed'].includes(resolved.status);
     if (resolved.status === 'invalid_identity') {
       return reply({ authenticated: false, active: false, status: 'identity_mismatch' }, 401);
     }
