@@ -1,6 +1,144 @@
 -- Append-only Pi Mainnet U2A receipts and entitlement-grant history for the isolated D1 ledger.
 -- This migration adds ledger evidence; it never imports Horizon candidates or grants from chain-only rows.
 
+-- Forward-compatible Link Sentinel tariff support.
+-- Old 500-stroop intents/journals are copied unchanged; new Link Sentinel entries may use 300.
+-- The monthly Premium product remains fixed at 1,000 stroops.
+-- pi_payment_intents has no referencing child table before this migration creates pi_payment_intent_events.
+CREATE TABLE __m004_pi_payment_intents_new (
+  payment_id TEXT PRIMARY KEY CHECK(length(payment_id) BETWEEN 8 AND 160),
+  idempotency_key TEXT NOT NULL UNIQUE CHECK(length(trim(idempotency_key)) BETWEEN 8 AND 200),
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  network TEXT NOT NULL CHECK(network='Pi Network'),
+  product_key TEXT NOT NULL CHECK(product_key IN ('monthly-30d','link-inspection')),
+  expected_amount_stroops INTEGER NOT NULL CHECK(expected_amount_stroops IN (300,500,1000)),
+  receiving_wallet_address TEXT NOT NULL CHECK(length(receiving_wallet_address)=56 AND substr(receiving_wallet_address,1,1)='G' AND receiving_wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  status TEXT NOT NULL CHECK(status IN ('approved','completed','cancelled')),
+  txid TEXT UNIQUE CHECK(txid IS NULL OR (length(txid) BETWEEN 32 AND 160 AND txid NOT GLOB '*[^0-9A-Fa-f]*')),
+  verified_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  CHECK((product_key='monthly-30d' AND expected_amount_stroops=1000) OR (product_key='link-inspection' AND expected_amount_stroops IN (300,500))),
+  CHECK(status<>'completed' OR (txid IS NOT NULL AND verified_at IS NOT NULL))
+);
+INSERT INTO __m004_pi_payment_intents_new (
+  payment_id,idempotency_key,pi_uid,network,product_key,expected_amount_stroops,
+  receiving_wallet_address,status,txid,verified_at,created_at,updated_at
+)
+SELECT
+  payment_id,idempotency_key,pi_uid,network,product_key,expected_amount_stroops,
+  receiving_wallet_address,status,txid,verified_at,created_at,updated_at
+FROM pi_payment_intents;
+DROP TABLE pi_payment_intents;
+ALTER TABLE __m004_pi_payment_intents_new RENAME TO pi_payment_intents;
+CREATE INDEX IF NOT EXISTS pi_payment_intents_uid_status_idx
+  ON pi_payment_intents(pi_uid,status,created_at DESC);
+
+-- Preserve all append-only journal-entry rows before rebuilding their parent table.
+-- This keeps their entry IDs, idempotency keys, amounts and timestamps byte-for-byte.
+CREATE TABLE __m004_pi_financial_entries_copy AS
+SELECT * FROM pi_financial_entries;
+DROP TABLE pi_financial_entries;
+
+CREATE TABLE __m004_pi_financial_transactions_new (
+  transaction_group_id TEXT PRIMARY KEY,
+  network TEXT NOT NULL CHECK(network='Pi Network'),
+  source_kind TEXT NOT NULL CHECK(source_kind IN ('premium_subscription','link_inspection')),
+  source_reference TEXT NOT NULL CHECK(source_reference IN ('monthly-30d','link-inspection')),
+  payment_id TEXT NOT NULL UNIQUE CHECK(length(payment_id) BETWEEN 8 AND 160),
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  amount_stroops INTEGER NOT NULL CHECK(amount_stroops>0),
+  txid TEXT NOT NULL UNIQUE CHECK(length(txid) BETWEEN 32 AND 160 AND txid NOT GLOB '*[^0-9A-Fa-f]*'),
+  receiving_wallet_address TEXT NOT NULL CHECK(length(receiving_wallet_address)=56 AND substr(receiving_wallet_address,1,1)='G' AND receiving_wallet_address NOT GLOB '*[^A-Z2-7]*'),
+  completed_at TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  journal_status TEXT NOT NULL DEFAULT 'awaiting_entries' CHECK(journal_status IN ('awaiting_entries','verified')),
+  CHECK(
+    (source_kind='premium_subscription' AND source_reference='monthly-30d' AND amount_stroops=1000)
+    OR
+    (source_kind='link_inspection' AND source_reference='link-inspection' AND amount_stroops IN (300,500))
+  )
+);
+INSERT INTO __m004_pi_financial_transactions_new (
+  transaction_group_id,network,source_kind,source_reference,payment_id,pi_uid,
+  amount_stroops,txid,receiving_wallet_address,completed_at,recorded_at,journal_status
+)
+SELECT
+  transaction_group_id,network,source_kind,source_reference,payment_id,pi_uid,
+  amount_stroops,txid,receiving_wallet_address,completed_at,recorded_at,journal_status
+FROM pi_financial_transactions;
+DROP TABLE pi_financial_transactions;
+ALTER TABLE __m004_pi_financial_transactions_new RENAME TO pi_financial_transactions;
+
+CREATE TABLE pi_financial_entries (
+  entry_id TEXT PRIMARY KEY,
+  transaction_group_id TEXT NOT NULL REFERENCES pi_financial_transactions(transaction_group_id) ON DELETE RESTRICT,
+  idempotency_key TEXT NOT NULL UNIQUE CHECK(length(trim(idempotency_key)) BETWEEN 8 AND 200),
+  pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
+  account_code TEXT NOT NULL CHECK(account_code IN ('pi_u2a_incoming_control','premium_subscription_revenue','link_inspection_revenue')),
+  side TEXT NOT NULL CHECK(side IN ('debit','credit')),
+  amount_stroops INTEGER NOT NULL CHECK(amount_stroops>0),
+  utility_action_id TEXT,
+  effort_score REAL CHECK(effort_score IS NULL OR (effort_score>=0 AND effort_score<=1000000)),
+  settlement_batch_id TEXT REFERENCES settlement_batches(batch_id) ON DELETE RESTRICT,
+  created_at TEXT NOT NULL,
+  UNIQUE(transaction_group_id, account_code),
+  UNIQUE(transaction_group_id, side)
+);
+INSERT INTO pi_financial_entries (
+  entry_id,transaction_group_id,idempotency_key,pi_uid,account_code,side,
+  amount_stroops,utility_action_id,effort_score,settlement_batch_id,created_at
+)
+SELECT
+  entry_id,transaction_group_id,idempotency_key,pi_uid,account_code,side,
+  amount_stroops,utility_action_id,effort_score,settlement_batch_id,created_at
+FROM __m004_pi_financial_entries_copy;
+DROP TABLE __m004_pi_financial_entries_copy;
+
+CREATE INDEX IF NOT EXISTS pi_financial_entries_uid_created_idx
+  ON pi_financial_entries(pi_uid, created_at DESC);
+
+CREATE TRIGGER pi_financial_entries_finalize_after_insert
+AFTER INSERT ON pi_financial_entries
+WHEN (SELECT COUNT(*) FROM pi_financial_entries WHERE transaction_group_id=new.transaction_group_id)=2
+BEGIN
+  UPDATE pi_financial_transactions
+  SET journal_status='verified'
+  WHERE transaction_group_id=new.transaction_group_id
+    AND (SELECT COUNT(*) FROM pi_financial_entries WHERE transaction_group_id=new.transaction_group_id)=2
+    AND (SELECT SUM(amount_stroops) FROM pi_financial_entries WHERE transaction_group_id=new.transaction_group_id AND side='debit')
+      = (SELECT SUM(amount_stroops) FROM pi_financial_entries WHERE transaction_group_id=new.transaction_group_id AND side='credit');
+END;
+
+CREATE TRIGGER pi_financial_entries_no_delete
+BEFORE DELETE ON pi_financial_entries
+BEGIN
+  SELECT RAISE(ABORT,'PI_FINANCIAL_ENTRIES_APPEND_ONLY');
+END;
+
+CREATE TRIGGER pi_financial_entries_no_update
+BEFORE UPDATE ON pi_financial_entries
+BEGIN
+  SELECT RAISE(ABORT,'PI_FINANCIAL_ENTRIES_APPEND_ONLY');
+END;
+
+CREATE TRIGGER pi_financial_entries_validate_before_insert
+BEFORE INSERT ON pi_financial_entries
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM pi_financial_transactions t
+    WHERE t.transaction_group_id=new.transaction_group_id
+      AND t.pi_uid=new.pi_uid
+      AND t.amount_stroops=new.amount_stroops
+      AND ((t.source_kind='premium_subscription' AND new.side='debit' AND new.account_code='pi_u2a_incoming_control')
+        OR (t.source_kind='premium_subscription' AND new.side='credit' AND new.account_code='premium_subscription_revenue')
+        OR (t.source_kind='link_inspection' AND new.side='debit' AND new.account_code='pi_u2a_incoming_control')
+        OR (t.source_kind='link_inspection' AND new.side='credit' AND new.account_code='link_inspection_revenue'))
+  ) THEN RAISE(ABORT,'PI_FINANCIAL_ENTRY_MISMATCH') END;
+  SELECT CASE WHEN (SELECT journal_status FROM pi_financial_transactions WHERE transaction_group_id=new.transaction_group_id)='verified'
+    THEN RAISE(ABORT,'PI_FINANCIAL_TRANSACTION_ALREADY_VERIFIED') END;
+END;
+
 ALTER TABLE pi_payment_intents
   ADD COLUMN payment_metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(payment_metadata_json));
 ALTER TABLE pi_payment_intents
