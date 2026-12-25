@@ -16,6 +16,41 @@ test('verifies Pi identity using the official Mainnet Platform API /me endpoint'
   assert.deepEqual(identity.scopes, ['username', 'payments']);
 });
 
+test('exposes wallet_address only when Pi /me confirms the requested consent scope', async () => {
+  const walletAddress = 'G' + 'A'.repeat(55);
+  const identity = await exchangePiAccessToken('pi-access-token-value', async () => new Response(JSON.stringify({
+    uid: 'trusted-pi-uid',
+    username: 'trusted-pioneer',
+    wallet_address: walletAddress,
+    credentials: { scopes: ['username', 'wallet_address'] },
+  }), { status: 200 }));
+
+  assert.equal(identity.user.wallet_address, walletAddress);
+  assert.ok(identity.scopes.includes('wallet_address'));
+});
+
+test('does not trust a wallet address returned without the wallet_address consent scope', async () => {
+  const identity = await exchangePiAccessToken('pi-access-token-value', async () => new Response(JSON.stringify({
+    uid: 'trusted-pi-uid',
+    username: 'trusted-pioneer',
+    wallet_address: 'G' + 'A'.repeat(55),
+    credentials: { scopes: ['username'] },
+  }), { status: 200 }));
+
+  assert.equal(Object.hasOwn(identity.user, 'wallet_address'), false);
+});
+
+test('does not expose malformed wallet addresses as verified identity', async () => {
+  const identity = await exchangePiAccessToken('pi-access-token-value', async () => new Response(JSON.stringify({
+    uid: 'trusted-pi-uid',
+    username: 'trusted-pioneer',
+    wallet_address: 'not-a-wallet',
+    credentials: { scopes: ['username', 'wallet_address'] },
+  }), { status: 200 }));
+
+  assert.equal(Object.hasOwn(identity.user, 'wallet_address'), false);
+});
+
 test('rejects invalid access tokens before making a request', async () => {
   let called = false;
   await assert.rejects(exchangePiAccessToken(' ', async () => { called = true; }), /valid Pi access token/);
