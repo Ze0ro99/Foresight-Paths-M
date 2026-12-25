@@ -78,3 +78,42 @@ test('public HTTP handler returns a safe unavailable response when D1 is absent'
     code: 'PUBLIC_READ_BINDING_UNAVAILABLE',
   });
 });
+
+test('public HTTP handler treats an uninitialized public D1 schema as service unavailable', async () => {
+  const missingSchema = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async all() {
+              throw new Error('no such table: public_news_items');
+            },
+          };
+        },
+      };
+    },
+  };
+  const response = await handlePublicDataRequest(
+    new Request('https://worker.example/api/public-data?dataset=news'),
+    missingSchema,
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    status: 'unavailable',
+    code: 'PUBLIC_READ_UNAVAILABLE',
+  });
+});
+
+test('public HTTP handler keeps caller dataset and query validation errors at 400', async () => {
+  const db = database([]);
+  const badLimit = await handlePublicDataRequest(
+    new Request('https://worker.example/api/public-data?dataset=news&limit=99'),
+    db,
+  );
+  assert.equal(badLimit.status, 400);
+  const badSince = await handlePublicDataRequest(
+    new Request('https://worker.example/api/public-data?dataset=hazards&since=not-a-date'),
+    db,
+  );
+  assert.equal(badSince.status, 400);
+});
