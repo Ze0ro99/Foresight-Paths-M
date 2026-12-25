@@ -306,3 +306,58 @@ jobs:
           if size > limit:
               raise SystemExit("Worker bundle exceeds Cloudflare's 64 MiB uncompressed limit.")
           PY
+
+  postgres-v2-1-migration-contract:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v2.1.0-integration-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: foresight-ci-only
+          POSTGRES_DB: foresight_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d foresight_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: foresight-ci-only
+      PGDATABASE: foresight_test
+    steps:
+      - name: Checkout SHA-256 repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "refs/heads/${GITHUB_HEAD_REF}"
+          git checkout --detach FETCH_HEAD
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql --version
+      - name: Wait for disposable PostgreSQL 17 service
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            if pg_isready -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}"; then exit 0; fi
+            sleep 2
+          done
+          echo "PostgreSQL 17 service did not become ready."
+          exit 1
+      - name: Provision minimal Supabase-compatible baseline fixtures
+        run: psql -X -v ON_ERROR_STOP=1 --file tests/postgres/v2.1.0-baseline.sql
+      - name: Execute the full v2.1.0 community/legacy migration on PostgreSQL 17
+        run: psql -X -v ON_ERROR_STOP=1 --file supabase/migrations/20261223110000_pi_community_compensation_and_legacy_paid.sql
+      - name: Verify RLS, grants, referral race guards, 45-day awards and 18-row legacy claims
+        run: psql -X -v ON_ERROR_STOP=1 --file tests/postgres/v2.1.0-acceptance.sql
