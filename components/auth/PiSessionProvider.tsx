@@ -141,9 +141,9 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
   ): Promise<PiAuthenticationResult> => {
     if (!window.Pi) throw new Error('Open Foresight Paths in Pi Browser to sign in.');
     await initializePiSdk();
-    // Always request the wallet-address consent scope. Only the server's
-    // verified /v2/me response may populate PiSessionUser.wallet_address.
-    const normalizedScopes = [...new Set(['username', 'wallet_address', ...requestedScopes])];
+    // Request only the scopes needed by the calling feature. Wallet features
+    // explicitly request wallet_address; ordinary sign-in stays username-only.
+    const normalizedScopes = [...new Set(['username', ...requestedScopes])];
     let incompletePayment: unknown | null = null;
     const auth = await window.Pi.authenticate(normalizedScopes, (payment: unknown) => {
       incompletePayment = payment;
