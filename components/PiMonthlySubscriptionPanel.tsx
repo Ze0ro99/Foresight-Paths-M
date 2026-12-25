@@ -109,10 +109,13 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         typeof paymentViable !== 'boolean' ||
         !Number.isFinite(quotedAtMs) ||
         !Number.isFinite(expiresAtMs) ||
+        quotedAtMs > Date.now() + 5_000 ||
+        expiresAtMs <= Date.now() ||
         expiresAtMs <= quotedAtMs ||
         !Number.isSafeInteger(validForSeconds) ||
         validForSeconds! < 5 ||
-        validForSeconds! > 60
+        validForSeconds! > 60 ||
+        expiresAtMs - quotedAtMs > validForSeconds! * 1000 + 1_000
       ) {
         return { status: 'unavailable' };
       }
