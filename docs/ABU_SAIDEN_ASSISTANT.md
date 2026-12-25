@@ -74,3 +74,16 @@ Gemini remains a separately gated alternative and is not silently used as an ove
 - The four provider/limiter activation flags remain explicitly false in Mainnet Primary, Backup and Testnet Preview. Therefore the model-backed route is not enabled for end users; deterministic local fallback remains the active response.
 - Cross-worker runtime RPC, SQLite persistence after Durable Object restart, and verified-Pi-session acceptance in Pi Browser/desktop are still required before setting `ABU_SAIDEN_SHARED_LIMITER_READY=true` or enabling Workers AI.
 - The account-level Arabic Workers AI inference smoke test is evidence that the selected model responds, not proof of authenticated application integration or user acceptance.
+
+## Authenticated local-mode Neural 4D handoff
+
+When a Pioneer opens **Obsidian AI Brain** through `/guide?from=neural4d`, the first assistant request may ask for one current operational snapshot using the explicit `include4DSnapshot: true` request field.
+
+- The local snapshot path is considered only for that explicit handoff, in local-guide mode and with an exact same-origin `Origin` header.
+- The server opens the canonical encrypted HttpOnly Pi session cookie, revalidates its Pi access token with Pi Platform, and compares the verified UID with the cookie session UID.
+- Only after identity verification does it resolve the active network's fixed Supabase mapping. Before any telemetry read it also requires `ABU_SAIDEN_SHARED_LIMITER_READY=true`, resolves the network-isolated Durable Object namespace, and consumes the shared per-Pioneer quota (3 requests/minute and 10/day).
+- If the limiter flag, namespace/RPC, identity check or quota is unavailable, no Supabase telemetry read occurs. The deterministic guide remains available and the snapshot status is explicit (`not_loaded`, `unavailable` or `rate_limited`).
+- The response is localized in Arabic, English, French, Indonesian and Vietnamese. It labels the snapshot read-only, caps the enabled-source sample at 30, marks missing values as unavailable (never zero), and does not claim causality or a calibrated Rnext forecast.
+- No Pi token, UID, wallet address, payment record, secret or private database row is returned. This path makes no model call, database write, wallet action or agent execution.
+
+This handoff does not enable Workers AI or Gemini. The current provider/limiter gates remain disabled until separate acceptance and owner approval.
