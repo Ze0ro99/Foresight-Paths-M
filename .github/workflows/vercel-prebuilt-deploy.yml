@@ -476,8 +476,8 @@ jobs:
           const ledgerUnavailable =
             health.status === 'operational_with_restricted_features' &&
             health.services?.dataBackend === 'temporarily_unavailable' &&
-            health.services?.payments === 'ledger_unavailable' &&
-            health.services?.subscriptions === 'ledger_unavailable';
+            ['ledger_unavailable', 'disabled'].includes(health.services?.payments) &&
+            ['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions);
           const safeNewsFallback =
             news.status === 'unavailable' &&
             news.observationFreshness === 'unavailable' &&
@@ -556,14 +556,26 @@ jobs:
               )) {
             throw new Error('Vercel Mainnet candidate did not receive the validated read-only Cloudflare D1 Horizon evidence envelope.');
           }
-          const databaseUnavailable = health.services?.dataBackend === 'temporarily_unavailable' &&
-            health.services?.payments === 'ledger_unavailable' &&
-            health.services?.subscriptions === 'ledger_unavailable' &&
-            readiness.features?.piU2aPayments?.ledgerAvailability === 'unavailable' &&
-            readiness.features?.piU2aPayments?.checkoutEnabled === false &&
-            readiness.features?.monthlySubscription?.ledgerReady === false &&
-            readiness.features?.monthlySubscription?.checkoutEnabled === false &&
-            readiness.features?.monthlySubscription?.mode === 'temporarily_unavailable';
+          const u2a = readiness.features?.piU2aPayments ?? {};
+          const monthly = readiness.features?.monthlySubscription ?? {};
+          const paymentLedgerExplicitlyClosed =
+            u2a.ledgerAvailability === 'unavailable' &&
+            u2a.ledgerSchemaReachable === false &&
+            u2a.paymentEvidenceStatus === 'unavailable' &&
+            u2a.checkoutEnabled === false &&
+            u2a.paymentIntentLedgerFlag === false &&
+            u2a.entitlementLedgerFlag === false;
+          // Allow the documented disabled state only when a live DB outage is
+          // independently confirmed and all payment/entitlement gates are closed.
+          const databaseUnavailable = health.status === 'operational_with_restricted_features' &&
+            health.services?.application === 'ok' &&
+            health.services?.dataBackend === 'temporarily_unavailable' &&
+            ['ledger_unavailable', 'disabled'].includes(health.services?.payments) &&
+            ['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions) &&
+            paymentLedgerExplicitlyClosed &&
+            monthly.ledgerReady === false &&
+            monthly.checkoutEnabled === false &&
+            ['temporarily_unavailable', 'disabled'].includes(monthly.mode);
           if (readiness.features?.monthlySubscription?.ledgerReady !== true && !databaseUnavailable) {
             throw new Error('Staged candidate monthly subscription ledger is not reachable and no explicit safe outage mode is reported.');
           }
@@ -575,7 +587,6 @@ jobs:
               readiness.features?.microEconomy?.piPaymentsEnabled !== false) {
             throw new Error('Staged candidate micro-economy safety gates are not enforced.');
           }
-          const u2a = readiness.features?.piU2aPayments ?? {};
           console.log('Non-secret Pi U2A checkout readiness:', JSON.stringify({
             integrationImplemented: u2a.integrationImplemented === true,
             checkoutEnabled: u2a.checkoutEnabled === true,
@@ -591,6 +602,8 @@ jobs:
           if (databaseUnavailable) {
             if (
               u2a.checkoutEnabled !== false ||
+              u2a.paymentIntentLedgerFlag !== false ||
+              u2a.entitlementLedgerFlag !== false ||
               u2a.ledgerSchemaReachable !== false ||
               u2a.ledgerAvailability !== 'unavailable' ||
               u2a.paymentEvidenceStatus !== 'unavailable' ||
@@ -652,8 +665,8 @@ jobs:
           const ledgerUnavailable =
             health.status === 'operational_with_restricted_features' &&
             health.services?.dataBackend === 'temporarily_unavailable' &&
-            health.services?.payments === 'ledger_unavailable' &&
-            health.services?.subscriptions === 'ledger_unavailable';
+            ['ledger_unavailable', 'disabled'].includes(health.services?.payments) &&
+            ['ledger_unavailable', 'disabled'].includes(health.services?.subscriptions);
           const safeNewsFallback =
             news.status === 'unavailable' &&
             news.observationFreshness === 'unavailable' &&
