@@ -13,6 +13,16 @@ test('SoloHost uses the pinned official Hermes image and a loopback-only primary
   assert.match(compose, /127\.0\.0\.1:19119:9119/);
   assert.equal((compose.match(/^\s+- "127\.0\.0\.1:/gm) || []).length, 1);
   assert.match(compose, /hermes_workspace:\/workspace/);
+  assert.match(compose, /init: true/);
+  assert.match(compose, /pids_limit: 256/);
+  assert.match(compose, /cpus: "0\.75"/);
+  assert.match(compose, /memory: 768M/);
+  assert.match(compose, /"context_length": int\(os\.environ\.get\("HERMES_CONTEXT_LENGTH", "2048"\)\)/);
+  assert.match(compose, /- HERMES_CONTEXT_LENGTH=2048/);
+  assert.match(compose, /- HERMES_CONTEXT_SIZE=2048/);
+  assert.match(compose, /^    context_size: 2048$/m);
+  assert.match(readme, /caps the Hermes service at \*\*768 MiB RAM\*\*/);
+  assert.match(readme, /4 GB Windows device is below Docker Desktop's documented Windows RAM requirement/);
   assert.doesNotMatch(compose, /^version:/m);
   assert.doesNotMatch(compose, /^    privileged:/m);
 });

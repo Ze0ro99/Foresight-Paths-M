@@ -3,6 +3,13 @@ services:
     image: nousresearch/hermes-agent:v0.23.6
     restart: unless-stopped
     working_dir: /workspace
+    init: true
+    pids_limit: 256
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 768M
     labels:
       pi.ui.primary: "true"
     ports:
@@ -15,6 +22,8 @@ services:
       - HERMES_UID=${UID:-501}
       - HERMES_GID=${GID:-20}
       - HERMES_MODEL_PROVIDER=${HERMES_MODEL_PROVIDER:-dmr}
+      - HERMES_CONTEXT_LENGTH=2048
+      - HERMES_CONTEXT_SIZE=2048
       - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
@@ -66,7 +75,7 @@ services:
                 "provider": "custom",
                 "default": dmr_model,
                 "base_url": dmr_url.rstrip("/"),
-                "context_length": 8192,
+                "context_length": int(os.environ.get("HERMES_CONTEXT_LENGTH", "2048")),
                 "api_key": "docker-model-runner",
             }
         elif provider == "gemini":
@@ -264,4 +273,4 @@ volumes:
 models:
   hermes-llm:
     model: ${HERMES_DMR_MODEL:-ai/smollm2}
-    context_size: 8192
+    context_size: 2048
