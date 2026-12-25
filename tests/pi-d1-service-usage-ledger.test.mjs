@@ -178,7 +178,7 @@ test('D1 migration 0004 preserves historic 500-stroop intents and balanced entri
       'SELECT payment_id,expected_amount_stroops,status,txid FROM pi_payment_intents WHERE payment_id=?',
       'legacy-links-500',
     );
-    assert.deepEqual(oldIntent, {
+    assert.deepEqual({ ...oldIntent }, {
       payment_id: 'legacy-links-500',
       expected_amount_stroops: 500,
       status: 'completed',
@@ -188,14 +188,14 @@ test('D1 migration 0004 preserves historic 500-stroop intents and balanced entri
       'SELECT transaction_group_id,amount_stroops,journal_status FROM pi_financial_transactions WHERE transaction_group_id=?',
       'legacy-journal-500',
     );
-    assert.deepEqual(oldJournal, {
+    assert.deepEqual({ ...oldJournal }, {
       transaction_group_id: 'legacy-journal-500',
       amount_stroops: 500,
       journal_status: 'verified',
     });
     assert.deepEqual(
       harness.db.prepare('SELECT entry_id,amount_stroops FROM pi_financial_entries WHERE transaction_group_id=? ORDER BY entry_id')
-        .all('legacy-journal-500'),
+        .all('legacy-journal-500').map((row) => ({ entry_id: row.entry_id, amount_stroops: row.amount_stroops })),
       [
         { entry_id: 'legacy-entry-credit', amount_stroops: 500 },
         { entry_id: 'legacy-entry-debit', amount_stroops: 500 },
