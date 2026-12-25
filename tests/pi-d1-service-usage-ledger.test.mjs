@@ -77,7 +77,7 @@ function intent(paymentId = 'links-pay-12345678', piUid = UID, senderWalletAddre
     network: 'Pi Network',
     direction: 'user_to_app',
     serviceKey: 'link-inspection',
-    amountStroops: 500,
+    amountStroops: 300,
     memo: 'Foresight Paths — Link inspection',
     developerApproved: true,
     cancelled: false,
@@ -227,7 +227,7 @@ test('verified service completion writes one receipt, one balanced double-entry 
     await ledger.recordApprovedIntent(intent(), '2026-12-23T12:00:00.000Z');
     const result = await ledger.recordCompletedPayment(completed('links-pay-12345678', TXID('a')));
     assert.equal(result.status, 'recorded');
-    assert.deepEqual(result.journal, { status: 'verified', entryCount: 2, debitStroops: 500, creditStroops: 500 });
+    assert.deepEqual(result.journal, { status: 'verified', entryCount: 2, debitStroops: 300, creditStroops: 300 });
     assert.equal(harness.count('pi_service_payment_receipt_evidence'), 1);
     assert.equal(harness.count('pi_financial_transactions'), 1);
     assert.equal(harness.count('pi_financial_entries'), 2);
