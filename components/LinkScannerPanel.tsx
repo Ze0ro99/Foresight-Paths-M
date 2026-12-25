@@ -241,7 +241,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let timer: number | undefined;
     const refresh = async () => {
       if (cancelled || inFlight) return;
       if (document.visibilityState !== 'visible') {
