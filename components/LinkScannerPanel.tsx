@@ -321,6 +321,20 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       });
     }
     if (!window.Pi) throw new Error(copy.piBrowserFirst);
+
+    // Re-quote after Pi authentication and immediately before opening the wallet.
+    const currentFeeQuote = await refreshNetworkFeeQuote();
+    if (
+      currentFeeQuote.status !== 'available' ||
+      !currentFeeQuote.expiresAtMs ||
+      currentFeeQuote.expiresAtMs <= Date.now()
+    ) throw new Error(copy.feeQuoteUnavailable);
+    setMessage(currentFeeQuote.paymentViable === false
+      ? copy.networkFeeWarning
+      : (locale === 'ar'
+        ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
+        : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.'));
+
     await new Promise<void>((resolve, reject) => {
       let finished = false;
       let completionStarted = false;
@@ -408,17 +422,6 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         await runPaidInspection(existingCredit.paymentId, requestId);
       } else {
         if (creditsPayload.purchaseEnabled !== true) throw new Error(copy.purchaseUnavailable);
-        const currentFeeQuote = await refreshNetworkFeeQuote();
-        if (
-          currentFeeQuote.status !== 'available' ||
-          !currentFeeQuote.expiresAtMs ||
-          currentFeeQuote.expiresAtMs <= Date.now()
-        ) throw new Error(copy.feeQuoteUnavailable);
-        setMessage(currentFeeQuote.paymentViable === false
-          ? copy.networkFeeWarning
-          : (locale === 'ar'
-            ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
-            : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.'));
         await startPaidInspection(requestId);
       }
     } catch (error) {
