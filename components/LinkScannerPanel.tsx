@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Globe, LoaderCircle, LockKeyhole, ScanSearch, ShieldCheck } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -11,6 +11,8 @@ import { usePiSession } from '@/components/auth/PiSessionProvider';
 
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
 const LINK_INSPECTION_AMOUNT_PI = 0.00003;
+const LINK_INSPECTION_AMOUNT_PI_STRING = '0.00003';
+const FEE_QUOTE_REFRESH_INTERVAL_MS = 15_000;
 const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
 const LINK_INSPECTION_NETWORK = process.env.NEXT_PUBLIC_PI_NETWORK || 'Pi Network';
 const LINK_INSPECTION_METADATA = {
@@ -30,6 +32,10 @@ type LinkInspectionFeeQuote = {
   networkFeePi?: string;
   totalUserOutlayPi?: string;
   lastLedger?: string | null;
+  estimateBasis?: 'p95' | 'p50' | 'base_fee';
+  paymentViable?: boolean;
+  quotedAt?: string;
+  expiresAtMs?: number;
 };
 type InspectionReport = {
   status: 'reachable' | 'http_error';
@@ -135,6 +141,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [ideasError, setIdeasError] = useState('');
   const [feeQuote, setFeeQuote] = useState<LinkInspectionFeeQuote>({ status: 'loading' });
+  const [feeQuoteRefreshing, setFeeQuoteRefreshing] = useState(false);
   const [economicsCurrency, setEconomicsCurrency] = useState<'USD' | 'PFO'>('USD');
   const [initialInvestment, setInitialInvestment] = useState('1000');
   const [monthlyFixedCost, setMonthlyFixedCost] = useState('150');
@@ -151,40 +158,117 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   });
 
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadNetworkFeeQuote = useCallback(async (): Promise<LinkInspectionFeeQuote> => {
     const validPiAmount = (value: unknown): value is string =>
       typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
-    void fetch('/api/fees/quote', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amountPi: '0.00003' }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    }).then(async (response) => {
-      const payload = await response.json().catch(() => null);
+    try {
+      const response = await fetch('/api/fees/quote', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amountPi: LINK_INSPECTION_AMOUNT_PI_STRING }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      const payload = await response.json().catch(() => null) as {
+        ok?: boolean;
+        networkFee?: {
+          status?: string;
+          estimatePi?: string | null;
+          totalUserOutlayPi?: string | null;
+          lastLedger?: string | null;
+          estimateBasis?: 'p95' | 'p50' | 'base_fee';
+          paymentViable?: boolean;
+        };
+        quoteFreshness?: {
+          quotedAt?: string;
+          expiresAt?: string;
+          validForSeconds?: number;
+        };
+      } | null;
       const networkFee = payload?.networkFee;
+      const freshness = payload?.quoteFreshness;
+      const quotedAtMs = typeof freshness?.quotedAt === 'string' ? Date.parse(freshness.quotedAt) : NaN;
+      const expiresAtMs = typeof freshness?.expiresAt === 'string' ? Date.parse(freshness.expiresAt) : NaN;
+      const validForSeconds = freshness?.validForSeconds;
       if (
         !response.ok ||
         payload?.ok !== true ||
         networkFee?.status !== 'available' ||
         !validPiAmount(networkFee.estimatePi) ||
-        !validPiAmount(networkFee.totalUserOutlayPi)
+        !validPiAmount(networkFee.totalUserOutlayPi) ||
+        typeof networkFee.paymentViable !== 'boolean' ||
+        !Number.isFinite(quotedAtMs) ||
+        !Number.isFinite(expiresAtMs) ||
+        expiresAtMs <= quotedAtMs ||
+        !Number.isSafeInteger(validForSeconds) ||
+        validForSeconds! < 5 ||
+        validForSeconds! > 60
       ) {
-        throw new Error('fee quote unavailable');
+        return { status: 'unavailable' };
       }
-      if (!cancelled) setFeeQuote({
+      const quoteWindowSeconds = Math.min(
+        validForSeconds as number,
+        Math.floor((expiresAtMs - quotedAtMs) / 1000),
+      );
+      if (quoteWindowSeconds <= 0) return { status: 'unavailable' };
+      return {
         status: 'available',
         networkFeePi: networkFee.estimatePi,
         totalUserOutlayPi: networkFee.totalUserOutlayPi,
         lastLedger: typeof networkFee.lastLedger === 'string' ? networkFee.lastLedger : null,
-      });
-    }).catch(() => {
-      if (!cancelled) setFeeQuote({ status: 'unavailable' });
-    });
-    return () => { cancelled = true; };
+        estimateBasis: networkFee.estimateBasis,
+        paymentViable: networkFee.paymentViable,
+        quotedAt: freshness!.quotedAt,
+        expiresAtMs: Date.now() + quoteWindowSeconds * 1000,
+      };
+    } catch {
+      return { status: 'unavailable' };
+    }
   }, []);
+
+  const refreshNetworkFeeQuote = useCallback(async (): Promise<LinkInspectionFeeQuote> => {
+    setFeeQuoteRefreshing(true);
+    try {
+      const quote = await loadNetworkFeeQuote();
+      setFeeQuote(quote);
+      return quote;
+    } finally {
+      setFeeQuoteRefreshing(false);
+    }
+  }, [loadNetworkFeeQuote]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    const refresh = async () => {
+      if (cancelled || inFlight) return;
+      if (document.visibilityState !== 'visible') {
+        timer = window.setTimeout(() => { void refresh(); }, FEE_QUOTE_REFRESH_INTERVAL_MS);
+        return;
+      }
+      inFlight = true;
+      const quote = await loadNetworkFeeQuote();
+      inFlight = false;
+      if (cancelled) return;
+      setFeeQuote(quote);
+      timer = window.setTimeout(() => { void refresh(); }, FEE_QUOTE_REFRESH_INTERVAL_MS);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !inFlight) {
+        if (timer) window.clearTimeout(timer);
+        void refresh();
+      }
+    };
+    void refresh();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [loadNetworkFeeQuote]);
 
   const postPiPayment = async (path: string, payload: Record<string, unknown>) => {
     const response = await fetch(path, {
@@ -326,10 +410,17 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         await runPaidInspection(existingCredit.paymentId, requestId);
       } else {
         if (creditsPayload.purchaseEnabled !== true) throw new Error(copy.purchaseUnavailable);
-        if (feeQuote.status !== 'available') throw new Error(copy.feeQuoteUnavailable);
-        setMessage(locale === 'ar'
-          ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
-          : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
+        const currentFeeQuote = await refreshNetworkFeeQuote();
+        if (
+          currentFeeQuote.status !== 'available' ||
+          !currentFeeQuote.expiresAtMs ||
+          currentFeeQuote.expiresAtMs <= Date.now()
+        ) throw new Error(copy.feeQuoteUnavailable);
+        setMessage(currentFeeQuote.paymentViable === false
+          ? copy.networkFeeWarning
+          : (locale === 'ar'
+            ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
+            : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.'));
         await startPaidInspection(requestId);
       }
     } catch (error) {
@@ -462,6 +553,26 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
           </div>
         </div>
         <p className="mt-3 text-[10px] leading-5 text-white/55">{copy.networkFeeNote}</p>
+        {feeQuote.status === 'available' && feeQuote.paymentViable === false && (
+          <p role="status" className="mt-2 rounded-md border border-amber-300/20 bg-amber-300/5 p-2 text-[10px] leading-relaxed text-amber-100">
+            {copy.networkFeeWarning}
+          </p>
+        )}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          {feeQuote.quotedAt && (
+            <p className="text-[10px] text-white/40">
+              {copy.feeQuoteUpdatedAt}: {new Date(feeQuote.quotedAt).toLocaleTimeString(locale)}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void refreshNetworkFeeQuote()}
+            disabled={feeQuoteRefreshing}
+            className="rounded-md border border-cyan-200/20 px-2.5 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-200/5 disabled:opacity-50"
+          >
+            {feeQuoteRefreshing ? copy.feeQuoteLoading : copy.refreshFeeQuote}
+          </button>
+        </div>
         {feeQuote.lastLedger && <p className="mt-1 text-[10px] text-white/40">{copy.feeEstimateLedger}: {feeQuote.lastLedger}</p>}
       </div>
 
