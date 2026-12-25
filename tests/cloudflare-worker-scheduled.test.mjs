@@ -6,7 +6,9 @@ const worker = await readFile(new URL('../cloudflare-worker.ts', import.meta.url
 
 test('OpenNext custom entrypoint forwards HTTP fetch and exports scheduled()', () => {
   assert.match(worker, /from ["']\.\/\.open-next\/worker\.js["']/);
-  assert.match(worker, /fetch:\s*handler\.fetch/);
+  assert.match(worker, /export\s+async\s+function\s+fetchRequest\s*\(/);
+  assert.match(worker, /handlePublicDataRequest/);
+  assert.match(worker, /fetch:\s*fetchRequest/);
   assert.match(worker, /export\s+async\s+function\s+scheduled\s*\(/);
   assert.match(worker, /context\.waitUntil\(Promise\.allSettled/);
   assert.match(worker, /refreshAll\(service, controller\)/);
@@ -32,4 +34,13 @@ test('scheduled Mainnet indexing is gated away from Preview and the backup Worke
   assert.equal(primary.includes('"PI_HORIZON_D1_INDEXER_ENABLED": "true"'), false);
   assert.equal((primary.match(/"PI_HORIZON_D1_INDEXER_ENABLED": "false"/g) ?? []).length, 2);
   assert.match(backup, /"PI_HORIZON_D1_INDEXER_ENABLED": "false"/);
+});
+
+
+test('public data is served only through the dedicated PUBLIC_DB binding', () => {
+  assert.match(worker, /url\.pathname === "\/api\/public-data"/);
+  assert.match(worker, /handlePublicDataRequest\(request, env\.PUBLIC_DB\)/);
+  assert.match(worker, /return handler\.fetch\(request, env, context\)/);
+  assert.match(worker, /PI_HORIZON_D1_INDEXER_ENABLED/);
+  assert.match(worker, /refreshPiMainnetD1Index\(env, controller\)/);
 });

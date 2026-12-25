@@ -2,9 +2,16 @@
 // @ts-ignore -- generated OpenNext worker entrypoint
 import { default as handler } from "./.open-next/worker.js";
 import { indexPiMainnetOperationsToD1 } from "./lib/pi-mainnet-d1-indexer.mjs";
+import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
+};
+type D1PreparedStatementLike = {
+  bind(...values: unknown[]): { all(): Promise<{ results?: unknown[] }> };
+};
+type D1DatabaseLike = {
+  prepare(query: string): D1PreparedStatementLike;
 };
 type Env = {
   PI_SANDBOX_MODE?: string;
@@ -13,6 +20,7 @@ type Env = {
   PI_HORIZON_D1_INDEXER_ENABLED?: string;
   PI_APP_WALLET_ADDRESS?: string;
   DB?: unknown;
+  PUBLIC_DB?: D1DatabaseLike;
   WORKER_SELF_REFERENCE?: WorkerServiceBinding;
 };
 type ScheduledControllerLike = { cron: string; scheduledTime: number };
@@ -122,6 +130,14 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
   }
 }
 
+export async function fetchRequest(request: Request, env: Env, context: ExecutionContextLike) {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/public-data") {
+    return handlePublicDataRequest(request, env.PUBLIC_DB);
+  }
+  return handler.fetch(request, env, context);
+}
+
 export async function scheduled(
   controller: ScheduledControllerLike,
   env: Env,
@@ -142,4 +158,6 @@ export async function scheduled(
     ]));
 }
 
-export default { fetch: handler.fetch, scheduled };
+const worker = { fetch: fetchRequest, scheduled };
+
+export default worker;

@@ -5,6 +5,8 @@ import test from 'node:test';
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const mainWorker = readJson('../wrangler.jsonc');
 const backupWorker = readJson('../wrangler.mainnet-backup.jsonc');
+const previewMigrations = readJson('../wrangler.preview-migrations.jsonc');
+const publicCachePreview = readJson('../wrangler.public-cache-preview.jsonc');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-backup.yml', import.meta.url), 'utf8');
 const primaryWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-workers-primary-deploy.yml', import.meta.url), 'utf8');
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
@@ -138,7 +140,11 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   assert.ok(worker.includes('WORKER_SELF_REFERENCE'));
   assert.ok(worker.includes('env.PI_SANDBOX_MODE === "true"'));
   assert.ok(worker.includes('env.PI_MAINNET_APP_ENABLED !== "true"'));
-  assert.ok(worker.includes('export default { fetch: handler.fetch, scheduled }'));
+  assert.ok(worker.includes('export async function fetchRequest('));
+  assert.ok(worker.includes('handlePublicDataRequest(request, env.PUBLIC_DB)'));
+  assert.ok(worker.includes('return handler.fetch(request, env, context)'));
+  assert.ok(worker.includes('const worker = { fetch: fetchRequest, scheduled }'));
+  assert.ok(worker.includes('export default worker'));
 });
 
 test('Cloudflare Preview builds use a valid deterministic per-PR canonical origin', () => {
@@ -202,19 +208,40 @@ test('Mainnet deployment workflow guards use balanced GitHub expressions', () =>
   }
 });
 
-test('primary and backup Workers bind the D1 Mainnet database and an isolated Preview database', () => {
+test('primary and backup Workers keep private and public D1 databases isolated', () => {
   const expectedMainnet = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
-  const expectedPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
+  const expectedMainnetPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
+  const expectedPublic = '78fb7912-0803-4cba-b562-79fb48ba75a2';
+  const expectedPublicPreview = '9a3d97e9-91ef-44f5-b0ac-17104f184727';
   for (const worker of [mainWorker, backupWorker]) {
-    assert.equal(worker.d1_databases?.length, 1);
-    assert.equal(worker.d1_databases[0].binding, 'DB');
-    assert.equal(worker.d1_databases[0].database_name, 'foresight-paths-mainnet-d1');
-    assert.equal(worker.d1_databases[0].database_id, expectedMainnet);
-    assert.equal(worker.d1_databases[0].migrations_dir, 'd1/migrations');
-    assert.equal(worker.d1_databases[0].preview_database_id, expectedPreview);
-    assert.notEqual(worker.d1_databases[0].preview_database_id, worker.d1_databases[0].database_id);
-    assert.equal(worker.previews?.d1_databases, undefined, 'Wrangler uses preview_database_id on the D1 binding, not a previews.d1_databases list');
+    assert.equal(worker.d1_databases?.length, 2);
+    const privateDb = worker.d1_databases.find(binding => binding.binding === 'DB');
+    const publicDb = worker.d1_databases.find(binding => binding.binding === 'PUBLIC_DB');
+    assert.equal(privateDb.database_name, 'foresight-paths-mainnet-d1');
+    assert.equal(privateDb.database_id, expectedMainnet);
+    assert.equal(privateDb.migrations_dir, 'd1/migrations');
+    assert.equal(privateDb.preview_database_id, expectedMainnetPreview);
+    assert.equal(publicDb.database_name, 'foresight-mainnet-public-cache');
+    assert.equal(publicDb.database_id, expectedPublic);
+    assert.equal(publicDb.migrations_dir, 'd1/public-cache-migrations');
+    assert.equal(publicDb.preview_database_id, expectedPublicPreview);
+    assert.notEqual(publicDb.database_id, privateDb.database_id);
+    assert.notEqual(publicDb.preview_database_id, privateDb.preview_database_id);
   }
+  assert.equal(mainWorker.previews.d1_databases.length, 2);
+  assert.equal(mainWorker.previews.d1_databases.find(binding => binding.binding === 'DB').database_id, expectedMainnetPreview);
+  assert.equal(mainWorker.previews.d1_databases.find(binding => binding.binding === 'PUBLIC_DB').database_id, expectedPublicPreview);
+  assert.equal(publicCachePreview.name, 'foresight-public-cache-preview');
+  assert.equal(publicCachePreview.d1_databases.length, 1);
+  assert.equal(publicCachePreview.d1_databases[0].binding, 'PUBLIC_DB');
+  assert.equal(publicCachePreview.d1_databases[0].database_id, expectedPublicPreview);
+  assert.equal(publicCachePreview.d1_databases[0].migrations_dir, 'd1/public-cache-migrations');
+  assert.equal(previewMigrations.name, 'foresight-paths-preview-migrations');
+  assert.equal(previewMigrations.d1_databases.length, 2);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'DB_PREVIEW').database_id, expectedMainnetPreview);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').database_id, expectedPublicPreview);
+  assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').migrations_dir, 'd1/public-cache-migrations');
+  assert.equal(previewMigrations.d1_databases.some(binding => [expectedMainnet, expectedPublic].includes(binding.database_id)), false);
 });
 
 test('database binding rollout keeps payment and AI production gates fail-closed', () => {
@@ -235,7 +262,7 @@ test('production and backup deploy workflows apply remote D1 migrations before r
   const assertions = [
     [primaryWorkflow, 'Apply idempotent D1 migrations to Mainnet before Worker rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.jsonc'],
     [backupWorkflow, 'Apply idempotent D1 migrations to Mainnet before backup rollout', 'wrangler d1 migrations apply DB --remote --force --config wrangler.mainnet-backup.jsonc'],
-    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB --remote --preview --force --config wrangler.jsonc'],
+    [previewWorkflow, 'Apply D1 migrations to the isolated Preview database only', 'wrangler d1 migrations apply DB_PREVIEW --remote --force --config wrangler.preview-migrations.jsonc'],
   ];
   for (const [workflow, label, command] of assertions) {
     const labelAt = workflow.indexOf(label);
@@ -301,4 +328,16 @@ test('D1 Mainnet identity model allows a Pi UID without a linked wallet address'
   assert.ok(migration.includes('ALTER TABLE user_wallets_v2 RENAME TO user_wallets'));
   assert.ok(migration.includes('pi_entitlements_one_per_uid'));
   assert.equal(migration.includes('DELETE FROM'), false);
+});
+
+
+test('Production public-cache migration requires a separate explicit manual dispatch gate', () => {
+  for (const workflow of [primaryWorkflow, backupWorkflow]) {
+    assert.match(workflow, /apply_public_cache_migrations:[\s\S]*?default: false/);
+    assert.match(workflow, /github\.event_name == 'workflow_dispatch' && inputs\.apply_public_cache_migrations == true/);
+    assert.match(workflow, /github\.event_name != 'workflow_dispatch' \|\| inputs\.apply_public_cache_migrations != true/);
+    assert.match(workflow, /wrangler d1 migrations apply PUBLIC_DB --remote --force/);
+    assert.match(workflow, /Keep public-cache Production migrations disabled for automatic code promotions/);
+  }
+  assert.match(previewWorkflow, /wrangler d1 migrations apply PUBLIC_DB_PREVIEW --remote --force --config wrangler\.preview-migrations\.jsonc/);
 });

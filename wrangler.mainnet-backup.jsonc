@@ -84,6 +84,13 @@
       "database_id": "a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900",
       "migrations_dir": "d1/migrations",
       "preview_database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc"
+    },
+    {
+      "binding": "PUBLIC_DB",
+      "database_name": "foresight-mainnet-public-cache",
+      "database_id": "78fb7912-0803-4cba-b562-79fb48ba75a2",
+      "migrations_dir": "d1/public-cache-migrations",
+      "preview_database_id": "9a3d97e9-91ef-44f5-b0ac-17104f184727"
     }
   ]
 }
