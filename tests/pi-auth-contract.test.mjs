@@ -21,6 +21,9 @@ test('Pi SDK v2 is initialized only when the app session provider requests Pi au
   assert.match(sdk, /init\(\{ version: '2\.0', sandbox \}\)/);
   assert.match(provider, /authenticateWithPi/);
   assert.match(provider, /authenticateWithPi\(\['username'\]\)/);
+  assert.match(provider, /\['username', 'wallet_address', \.\.\.requestedScopes\]/);
+  assert.doesNotMatch(provider, /auth\.user\?\.wallet_address/);
+  assert.match(provider, /scopes: \['username', 'wallet_address'\]/);
   assert.match(provider, /await initializePiSdk\(\)/);
 });
 
