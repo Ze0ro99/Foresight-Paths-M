@@ -205,10 +205,12 @@ test("encrypted envelope size ceiling matches the D1 migration constraint", () =
 test("stored encrypted envelope integrity is checked before cloud download", async () => {
   const db = new FakeD1();
   await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
-  const tamperedEnvelope = {
-    ...validEnvelope,
-    ciphertext: (validEnvelope.ciphertext[0] === "A" ? "B" : "A") + validEnvelope.ciphertext.slice(1),
-  };
+  const tamperedEnvelope = JSON.parse(db.record.envelope_json);
+  const firstStringKey = Object.keys(tamperedEnvelope).find((key) =>
+    typeof tamperedEnvelope[key] === "string" && tamperedEnvelope[key].length > 5
+  );
+  assert.ok(firstStringKey);
+  tamperedEnvelope[firstStringKey] = (tamperedEnvelope[firstStringKey][0] === "A" ? "B" : "A") + tamperedEnvelope[firstStringKey].slice(1);
   db.record.envelope_json = JSON.stringify(tamperedEnvelope);
   const response = await call(makeRequest("GET", { query: "?includeEnvelope=1" }), db);
   const payload = await response.json();
