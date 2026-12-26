@@ -122,8 +122,26 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
       scheduledTime: controller.scheduledTime,
     });
   } catch (error) {
+    const errorRecord = error && typeof error === "object"
+      ? error as { name?: unknown; cause?: unknown }
+      : {};
+    const causeRecord = errorRecord.cause && typeof errorRecord.cause === "object"
+      ? errorRecord.cause as { name?: unknown; code?: unknown }
+      : {};
+    const errorName = typeof errorRecord.name === "string" && /^[A-Za-z0-9_]{1,40}$/.test(errorRecord.name)
+      ? errorRecord.name
+      : "UnknownError";
+    const causeName = typeof causeRecord.name === "string" && /^[A-Za-z0-9_]{1,40}$/.test(causeRecord.name)
+      ? causeRecord.name
+      : null;
+    const causeCode = typeof causeRecord.code === "string" && /^[A-Z0-9_]{1,40}$/.test(causeRecord.code)
+      ? causeRecord.code
+      : null;
     console.error("[scheduled-pi-d1-indexer] failed", {
       errorCode: error instanceof Error ? error.message.slice(0, 80) : "PI_HORIZON_INDEXER_FAILED",
+      errorName,
+      causeName,
+      causeCode,
       cron: controller.cron,
       scheduledTime: controller.scheduledTime,
     });
