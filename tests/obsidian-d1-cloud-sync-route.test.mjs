@@ -7,6 +7,7 @@ const worker = await readFile(new URL("../cloudflare-worker.ts", import.meta.url
 const helper = await readFile(new URL("../lib/obsidian/d1-cloud-sync.mjs", import.meta.url), "utf8");
 const mainConfig = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 const backupConfig = await readFile(new URL("../wrangler.mainnet-backup.jsonc", import.meta.url), "utf8");
+const migration = await readFile(new URL("../d1/migrations/0007_pioneer_vault_encrypted_d1_sync.sql", import.meta.url), "utf8");
 
 test("Vercel proxy requires same-origin mutation and a server-verified Pi session", () => {
   assert.match(route, /getPiRequestIdentity\(request\)/);
@@ -30,11 +31,6 @@ test("production and backup Worker gates remain false until the additive D1 migr
 });
 
 test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
-  const migration = requireMigrationText();
   assert.match(migration, /pioneer_vault_encrypted_syncs/);
   assert.doesNotMatch(migration, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
 });
-
-async function requireMigrationText() {
-  return readFile(new URL("../d1/migrations/0007_pioneer_vault_encrypted_d1_sync.sql", import.meta.url), "utf8");
-}
