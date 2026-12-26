@@ -14,7 +14,14 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
 
+function isCommunityCompensationEnabled() {
+  return process.env.PI_COMMUNITY_COMPENSATION_ENABLED === 'true';
+}
+
 export async function GET(request: NextRequest) {
+  if (!isCommunityCompensationEnabled()) {
+    return reply({ authenticated: false, enabled: false, status: 'disabled', campaignActive: false });
+  }
   try {
     const identity = await getPiRequestIdentity(request);
     if (!identity) return reply({ authenticated: false }, 401);
@@ -26,6 +33,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isCommunityCompensationEnabled()) {
+    return reply({ ok: false, enabled: false, status: 'disabled', error: 'Community compensation is not enabled on this network.' }, 503);
+  }
   if (request.headers.get('origin') !== request.nextUrl.origin) {
     return reply({ ok: false, error: 'Same-origin campaign submission is required.' }, 403);
   }
