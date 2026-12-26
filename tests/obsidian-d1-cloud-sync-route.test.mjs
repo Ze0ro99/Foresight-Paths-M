@@ -34,5 +34,6 @@ test("production and backup Worker gates remain false until the additive D1 migr
 
 test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
   assert.match(migration, /pioneer_vault_encrypted_syncs/);
-  assert.doesNotMatch(migration, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
+  const executableSql = migration.replace(/^--.*$/gm, "");
+  assert.doesNotMatch(executableSql, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
 });
