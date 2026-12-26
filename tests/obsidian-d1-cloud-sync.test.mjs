@@ -5,16 +5,10 @@ import {
   MAX_PI_OBSIDIAN_ENVELOPE_BYTES,
   PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES,
 } from "../lib/obsidian/d1-cloud-sync.mjs";
+import { encryptLocalVaultBackup } from "../lib/obsidian/local-vault-crypto.mjs";
 
-const validEnvelope = Object.freeze({
-  version: 1,
-  cipher: "AES-256-GCM",
-  kdf: "PBKDF2-SHA256",
-  iterations: 600000,
-  salt: "AAAAAAAAAAAAAAAAAAAAAA==",
-  iv: "AAAAAAAAAAAAAAAA",
-  ciphertext: "AAAAAAAAAAAAAAAAAAAAAAAA",
-});
+const TEST_PASSPHRASE = "D1-local-only-test-passphrase-2026";
+const validEnvelope = await encryptLocalVaultBackup([], TEST_PASSPHRASE);
 
 class FakeD1 {
   constructor({ storedBytes = null } = {}) {
@@ -139,7 +133,7 @@ test("PUT stores only an authenticated encrypted envelope and GET returns it on 
   assert.equal(saved.revision, 1);
   assert.equal(saved.encryptedBytes, new TextEncoder().encode(JSON.stringify(validEnvelope)).byteLength);
   assert.equal(db.record.pi_uid, "pi-user-123");
-  assert.equal(db.record.envelope_json.includes("passphrase"), false);
+  assert.equal(db.record.envelope_json.includes(TEST_PASSPHRASE), false);
   assert.equal(db.record.envelope_json.includes("plaintext"), false);
   assert.equal(db.record.envelope_sha256.length, 64);
 
@@ -158,7 +152,7 @@ test("PUT stores only an authenticated encrypted envelope and GET returns it on 
 test("compare-and-swap rejects stale devices and preserves the latest encrypted copy", async () => {
   const db = new FakeD1();
   await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
-  const newerEnvelope = { ...validEnvelope, ciphertext: "AQEBAQEBAQEBAQEBAQEBAQ==" };
+  const newerEnvelope = await encryptLocalVaultBackup([], "different D1 local backup passphrase");
   const update = await call(makeRequest("PUT", { body: { expectedRevision: 1, envelope: newerEnvelope } }), db);
   const updated = await update.json();
   assert.equal(update.status, 200);
@@ -177,7 +171,7 @@ test("malformed envelope and extra request fields are rejected before a D1 write
   const extra = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope, pi_uid: "attacker" } }), db);
   assert.equal(extra.status, 400);
 
-  const malformed = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: { ...validEnvelope, passphrase: "secret" } } }), db);
+  const malformed = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: { invalid: true } } }), db);
   assert.equal(malformed.status, 400);
   assert.equal(db.record, null);
 });
@@ -211,7 +205,11 @@ test("encrypted envelope size ceiling matches the D1 migration constraint", () =
 test("stored encrypted envelope integrity is checked before cloud download", async () => {
   const db = new FakeD1();
   await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
-  db.record.envelope_json = JSON.stringify({ ...validEnvelope, ciphertext: "AQEBAQEBAQEBAQEBAQEBAQ==" });
+  const tamperedEnvelope = {
+    ...validEnvelope,
+    ciphertext: (validEnvelope.ciphertext[0] === "A" ? "B" : "A") + validEnvelope.ciphertext.slice(1),
+  };
+  db.record.envelope_json = JSON.stringify(tamperedEnvelope);
   const response = await call(makeRequest("GET", { query: "?includeEnvelope=1" }), db);
   const payload = await response.json();
   assert.equal(response.status, 503);
