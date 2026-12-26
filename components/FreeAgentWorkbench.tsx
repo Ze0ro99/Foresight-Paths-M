@@ -1,15 +1,17 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { Activity, Bot, Plus, Play, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from 'react';
+import { Activity, Bot, Download, Plus, Play, Trash2, Upload } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import type { FreeAgentProfile } from '@/lib/free-agent-workbench.mjs';
 import {
   FREE_AGENT_TEMPLATES,
   MAX_FREE_AGENT_PROFILES,
   createLocalFreeAgent,
+  exportLocalFreeAgentBackup,
   getLocalFreeAgentsSnapshot,
   getServerFreeAgentsSnapshot,
+  parseLocalFreeAgentBackup,
   runLocalFreeAgentSimulation,
   subscribeLocalFreeAgents,
   writeLocalFreeAgents,
@@ -61,6 +63,7 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [runResult, setRunResult] = useState<FreeRun | null>(null);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const activeSelectedId = profiles.some((profile) => profile.id === selectedId)
     ? selectedId
@@ -106,6 +109,53 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
       setNotice(ar ? 'تم حذف الملف المحلي من هذا المتصفح.' : 'Local profile removed from this browser.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not remove this local profile.');
+    }
+  }
+
+  function exportBackup() {
+    setError('');
+    setNotice('');
+    try {
+      const serialized = exportLocalFreeAgentBackup(profiles);
+      const blob = new Blob([serialized], { type: 'application/json' });
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = 'foresight-free-agents-' + new Date().toISOString().slice(0, 10) + '.json';
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setNotice(ar
+        ? 'تم تنزيل نسخة احتياطية من ملفات الوكلاء المحلية.'
+        : 'A backup of your local agent profiles was downloaded.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not export the local agent backup.');
+    }
+  }
+
+  async function importBackup(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setError('');
+    setNotice('');
+    setRunResult(null);
+    if (file.size > 96 * 1024) {
+      setError(ar ? 'حجم النسخة الاحتياطية يتجاوز 96 كيلوبايت.' : 'The backup exceeds the 96 KiB size limit.');
+      return;
+    }
+    try {
+      const restored = parseLocalFreeAgentBackup(await file.text());
+      const confirmed = window.confirm(ar
+        ? 'سيتم استبدال ملفات الوكلاء المحلية الحالية بالنسخة المحددة. هل تريد المتابعة؟'
+        : 'This will replace the local agent profiles in this browser with the selected backup. Continue?');
+      if (!confirmed) return;
+      writeLocalFreeAgents(restored);
+      setSelectedId(restored[0]?.id ?? '');
+      setNotice(ar
+        ? 'تمت استعادة ' + restored.length + ' ملف وكيل محلياً على هذا المتصفح.'
+        : 'Restored ' + restored.length + ' local agent profile(s) in this browser.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not restore the local agent backup.');
     }
   }
 
@@ -242,10 +292,40 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
         </form>
 
         <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-            <Bot className="h-4 w-4 text-emerald-200" />
-            {ar ? 'ملفاتك المحلية' : 'Your local profiles'}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+              <Bot className="h-4 w-4 text-emerald-200" />
+              {ar ? 'ملفاتك المحلية' : 'Your local profiles'}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={exportBackup}
+                disabled={busy || profiles.length === 0}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] font-semibold text-slate-200 disabled:opacity-40"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {ar ? 'تصدير نسخة' : 'Export backup'}
+              </button>
+              <button
+                type="button"
+                onClick={() => importFileRef.current?.click()}
+                disabled={busy}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] font-semibold text-slate-200 disabled:opacity-40"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {ar ? 'استعادة نسخة' : 'Import backup'}
+              </button>
+              <input
+                ref={importFileRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={(event) => void importBackup(event)}
+                className="hidden"
+                aria-label={ar ? 'اختر نسخة احتياطية للوكلاء' : 'Choose agent backup file'}
+              />
+            </div>
+          </div>
           {profiles.length === 0 && (
             <p className="rounded-lg border border-dashed border-white/10 p-4 text-xs leading-5 text-slate-400">
               {ar ? 'أنشئ أول وكيل؛ سيُحفظ في هذا المتصفح فقط.' : 'Create your first agent. It will be saved in this browser only.'}
@@ -356,6 +436,11 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
         </div>
       )}
 
+      <p className="mt-4 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.035] p-3 text-[10px] leading-5 text-cyan-100/75">
+        {ar
+          ? 'النسخ الاحتياطي: يمكنك تصدير أو استعادة ملفات الوكلاء من ملف JSON دون استخدام السحابة. الاستعادة تستبدل الملفات المحلية الحالية بعد تأكيدك.'
+          : 'Backup: export or restore agent profiles with a JSON file without cloud storage. Restoring replaces the current local profiles after your confirmation.'}
+      </p>
       <p className="mt-4 rounded-lg border border-amber-300/15 bg-amber-300/[0.035] p-3 text-[10px] leading-5 text-amber-100/80">
         {ar
           ? 'الخصوصية: الأسماء والمهام محفوظة في localStorage على هذا الجهاز وليست مشفرة تلقائياً. لا تضع كلمات مرور أو مفاتيح أو عبارات استرداد أو معلومات دفع في الملفات.'
