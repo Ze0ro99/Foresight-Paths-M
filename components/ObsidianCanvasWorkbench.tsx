@@ -396,6 +396,20 @@ export default function ObsidianCanvasWorkbench() {
     }
   }
 
+  function downloadEncryptedCloudFile(envelope: unknown) {
+    const content = JSON.stringify(envelope, null, 2);
+    const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'pioneervault-d1-encrypted-cloud-copy.json';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
+
   async function downloadEncryptedCloudBackup() {
     setCloudBusy(true);
     try {
@@ -409,11 +423,7 @@ export default function ObsidianCanvasWorkbench() {
       }
       const revision = Number(payload.revision);
       if (!Number.isSafeInteger(revision) || revision < 1) throw new Error(copy.cloudUnavailable);
-      downloadText(
-        'pioneervault-d1-encrypted-cloud-copy.json',
-        JSON.stringify(payload.envelope, null, 2),
-        'application/json;charset=utf-8',
-      );
+      downloadEncryptedCloudFile(payload.envelope);
       setCloudRevision(revision);
       setCloudExists(true);
       setCloudState('ready');
