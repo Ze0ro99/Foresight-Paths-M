@@ -71,6 +71,7 @@ const COPY = withLocaleTreeFallback({
     cloudConflict: 'The cloud copy changed on another device. Check its status and retry so a newer copy is not overwritten.',
     cloudStorageLimit: 'The free D1 storage safety ceiling was reached. Your previous cloud copy is unchanged; use the local encrypted export.',
     cloudUnavailable: 'The encrypted cloud copy is temporarily unavailable. Your local vault is unchanged.',
+    cloudPrivacy: 'The passphrase and decrypted notes stay in this browser. Mainnet D1 stores only the encrypted envelope; cloud backup is manual and does not auto-sync.',
     buildGraph: 'Build knowledge graph', notesView: 'Notes', canvasView: 'Canvas graph',
     emptyNotes: 'No notes yet. Create your first note or import Markdown.',
     selectNote: 'Select a note or create a new one to begin editing.',
@@ -124,6 +125,7 @@ const COPY = withLocaleTreeFallback({
     cloudConflict: 'تغيّرت النسخة السحابية من جهاز آخر. افحص الحالة وأعد المحاولة حتى لا تستبدل نسخة أحدث.',
     cloudStorageLimit: 'تم بلوغ سقف الأمان للتخزين المجاني في D1. لم تتغير نسختك السابقة؛ استخدم التصدير المحلي المشفّر.',
     cloudUnavailable: 'النسخة السحابية المشفّرة غير متاحة مؤقتاً. لم تتغير خزنتك المحلية.',
+    cloudPrivacy: 'تبقى عبارة المرور والملاحظات بعد فك التشفير داخل هذا المتصفح. يخزن D1 على Mainnet الغلاف المشفّراً فقط؛ النسخ يدوي ولا توجد مزامنة تلقائية.',
     buildGraph: 'إنشاء خريطة المعرفة', notesView: 'الملاحظات', canvasView: 'رسم Canvas',
     emptyNotes: 'لا توجد ملاحظات بعد. أنشئ أول ملاحظة أو استورد ملف Markdown.',
     selectNote: 'اختر ملاحظة أو أنشئ واحدة جديدة لبدء التحرير.',
@@ -575,7 +577,7 @@ export default function ObsidianCanvasWorkbench() {
             </button>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-emerald-100/65">{copy.cloudHelp}</p>
-          <p className="mt-1 text-[10px] leading-5 text-emerald-100/50">{copy.cloudDisabled}</p>
+          <p className="mt-1 text-[10px] leading-5 text-emerald-100/50">{copy.cloudPrivacy}</p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
