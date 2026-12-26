@@ -54,12 +54,7 @@ async function proxy(request: Request, method: "GET" | "PUT") {
     return reply({ ok: false, error: "Same-origin access is required." }, 403);
   }
 
-  let identity;
-  try {
-    identity = await getPiRequestIdentity(request);
-  } catch {
-    return reply({ ok: false, error: "The Pi session is invalid or expired. Sign in again." }, 401);
-  }
+  const identity = await getPiRequestIdentity(request).catch(() => null);
   const piAccessToken = typeof identity?.accessToken === "string"
     ? identity.accessToken
     : typeof identity?.sessionToken === "string"
