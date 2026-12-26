@@ -10,12 +10,16 @@ const sender = 'G' + 'B'.repeat(55);
 const now = '2026-12-22T00:00:00.000Z';
 const txid = 'a'.repeat(64);
 
-function createFakeD1({ cursor = '100' } = {}) {
+function createFakeD1({
+  cursor = '100',
+  ledgerSequence = 100,
+  latestVerifiedRecord = null,
+} = {}) {
   const batches = [];
   const statements = [];
   const state = {
     last_paging_token: cursor,
-    last_ledger_sequence: 100,
+    last_ledger_sequence: ledgerSequence,
     last_status: 'idle',
   };
   const db = {
@@ -30,7 +34,9 @@ function createFakeD1({ cursor = '100' } = {}) {
         },
         async first() {
           if (sql.includes('pi_horizon_indexer_state') && sql.trimStart().toUpperCase().startsWith('SELECT')) return { ...state };
-          if (sql.includes('pi_verified_chain_records') && sql.trimStart().toUpperCase().startsWith('SELECT')) return null;
+          if (sql.includes('pi_verified_chain_records') && sql.trimStart().toUpperCase().startsWith('SELECT')) {
+            return latestVerifiedRecord ? { ...latestVerifiedRecord } : null;
+          }
           return null;
         },
         async run() {
@@ -92,6 +98,38 @@ test('Pi amounts convert to stroops exactly with BigInt', () => {
   assert.equal(parsePiAmountToStroops('0.00000001'), null);
   assert.equal(parsePiAmountToStroops('-0.0001'), null);
   assert.equal(parsePiAmountToStroops('not-a-number'), null);
+});
+
+test('indexer hydrates a missing ledger sequence from verified evidence without rewinding the paging cursor', async () => {
+  const existingCursor = '130828126925107220';
+  const { db, state } = createFakeD1({
+    cursor: existingCursor,
+    ledgerSequence: 0,
+    latestVerifiedRecord: {
+      paging_token: '130308474536992769',
+      ledger_seq: 30339806,
+    },
+  });
+  let requestedUrl;
+  const fetchImpl = async (input) => {
+    requestedUrl = new URL(String(input));
+    return response({ _embedded: { records: [] } });
+  };
+
+  const result = await indexPiMainnetOperationsToD1({
+    db,
+    walletAddress: wallet,
+    fetchImpl,
+    now,
+  });
+
+  assert.equal(requestedUrl.searchParams.get('cursor'), existingCursor);
+  assert.equal(result.recordsScanned, 0);
+  assert.equal(result.recordsVerified, 0);
+  assert.equal(result.lastLedgerSequence, 30339806);
+  assert.equal(state.last_paging_token, existingCursor);
+  assert.equal(state.last_ledger_sequence, 30339806);
+  assert.equal(state.last_status, 'healthy');
 });
 
 test('indexer stores only successful native Pi payment operations involving the configured wallet', async () => {
