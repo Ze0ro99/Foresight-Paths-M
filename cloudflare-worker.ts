@@ -118,7 +118,7 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
       db: env.DB as never,
       walletAddress: env.PI_APP_WALLET_ADDRESS,
     });
-    console.log("[scheduled-pi-d1-indexer] completed", {
+    console.log("[scheduled-pi-d1-indexer] completed " + JSON.stringify({
       status: result.status,
       recordsScanned: result.recordsScanned,
       recordsVerified: result.recordsVerified,
@@ -126,7 +126,7 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
       lastLedgerSequence: result.lastLedgerSequence,
       cron: controller.cron,
       scheduledTime: controller.scheduledTime,
-    });
+    }));
   } catch (error) {
     const errorRecord = error && typeof error === "object"
       ? error as { name?: unknown; cause?: unknown }
@@ -143,14 +143,14 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
     const causeCode = typeof causeRecord.code === "string" && /^[A-Z0-9_]{1,40}$/.test(causeRecord.code)
       ? causeRecord.code
       : null;
-    console.error("[scheduled-pi-d1-indexer] failed", {
+    console.error("[scheduled-pi-d1-indexer] failed " + JSON.stringify({
       errorCode: error instanceof Error ? error.message.slice(0, 80) : "PI_HORIZON_INDEXER_FAILED",
       errorName,
       causeName,
       causeCode,
       cron: controller.cron,
       scheduledTime: controller.scheduledTime,
-    });
+    }));
   }
 }
 
