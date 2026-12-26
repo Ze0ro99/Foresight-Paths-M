@@ -4,11 +4,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const component = await readFile(new URL('../components/ObsidianCanvasWorkbench.tsx', import.meta.url), 'utf8');
-const componentForEncryptedD1 = await readFileEncryptedD1(
-  new URL("../components/ObsidianCanvasWorkbench.tsx", import.meta.url),
-  "utf8",
-);
-
 const page = await readFile(new URL('../app/obsidian-canvas/page.tsx', import.meta.url), 'utf8');
 const navigation = await readFile(new URL('../components/GatewayNavigation.tsx', import.meta.url), 'utf8');
 const commandCenter = await readFile(new URL('../components/observatory/CommandCenterCanvas.tsx', import.meta.url), 'utf8');
@@ -44,6 +39,11 @@ test('Command Center can save a source-attributed snapshot to the Obsidian Brain
   assert.match(commandCenter, /href="\/obsidian-canvas"/);
 });
 
+
+const componentForEncryptedD1 = await readFileEncryptedD1(
+  new URL("../components/ObsidianCanvasWorkbench.tsx", import.meta.url),
+  "utf8",
+);
 
 test('PioneerVault exposes an optional encrypted private D1 copy without sending the passphrase', () => {
   for (const expected of [
