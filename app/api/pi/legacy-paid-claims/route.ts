@@ -16,6 +16,14 @@ function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
 
+function isLegacyPaidClaimsEnabled() {
+  return process.env.PI_LEGACY_PAID_CLAIMS_ENABLED === 'true';
+}
+
+function isLegacyPaidImportEnabled() {
+  return process.env.PI_LEGACY_PAID_IMPORT_ENABLED === 'true';
+}
+
 function isLegacyPaidAdmin(uid: string) {
   const allowed = (process.env.PI_LEGACY_PAID_ADMIN_UIDS || '')
     .split(/[\s,;]+/)
@@ -33,14 +41,17 @@ function validUid(value: unknown): value is string {
 }
 
 export async function GET(request: NextRequest) {
+  if (!isLegacyPaidClaimsEnabled() && !isLegacyPaidImportEnabled()) {
+    return reply({ authenticated: false, enabled: false, importEnabled: false, admin: false, status: 'disabled' });
+  }
   try {
     const identity = await getPiRequestIdentity(request);
     if (!identity) return reply({ authenticated: false }, 401);
-    if (isLegacyPaidAdmin(identity.user.uid)) {
+    if (isLegacyPaidAdmin(identity.user.uid) && isLegacyPaidImportEnabled()) {
       const status = await getPiLegacyPaidImportStatus();
-      return reply({ authenticated: true, admin: true, ...status });
+      return reply({ authenticated: true, enabled: isLegacyPaidClaimsEnabled(), importEnabled: true, admin: true, ...status });
     }
-    return reply({ authenticated: true, admin: false });
+    return reply({ authenticated: true, enabled: isLegacyPaidClaimsEnabled(), importEnabled: false, admin: false });
   } catch {
     return reply({ authenticated: false, error: 'Legacy payment entitlement status is temporarily unavailable.' }, 503);
   }
@@ -57,10 +68,16 @@ export async function POST(request: NextRequest) {
     if (!identity) return reply({ ok: false, error: 'A verified Pi sign-in session is required.' }, 401);
 
     if (parsed.value.action === 'claim') {
+      if (!isLegacyPaidClaimsEnabled()) {
+        return reply({ ok: true, enabled: false, claim: { status: 'disabled', reason: 'feature_disabled' } });
+      }
       const claim = await claimPiLegacyPaidAccount(identity.user.uid);
-      return reply({ ok: true, claim });
+      return reply({ ok: true, enabled: true, claim });
     }
 
+    if (!isLegacyPaidImportEnabled()) {
+      return reply({ ok: false, enabled: false, error: 'Legacy paid import is not enabled on this network.' }, 503);
+    }
     if (!isLegacyPaidAdmin(identity.user.uid)) {
       return reply({ ok: false, error: 'This Pi account is not authorized to import legacy payment claims.' }, 403);
     }
