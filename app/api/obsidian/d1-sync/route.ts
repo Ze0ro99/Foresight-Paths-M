@@ -55,7 +55,12 @@ async function proxy(request: Request, method: "GET" | "PUT") {
   }
 
   const identity = await getPiRequestIdentity(request);
-  if (!identity?.accessToken) {
+  const piAccessToken = typeof identity?.accessToken === "string"
+    ? identity.accessToken
+    : typeof identity?.sessionToken === "string"
+      ? identity.sessionToken
+      : "";
+  if (!piAccessToken) {
     return reply({ ok: false, error: "Sign in with Pi to access your private encrypted cloud copy." }, 401);
   }
 
@@ -79,7 +84,7 @@ async function proxy(request: Request, method: "GET" | "PUT") {
     const upstream = await fetch(endpoint, {
       method,
       headers: {
-        Authorization: "Bearer " + identity.accessToken,
+        Authorization: "Bearer " + piAccessToken,
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
