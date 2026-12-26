@@ -143,6 +143,62 @@ test("free simulation uses validated public cache reads and never requests write
   assert.equal(output.result.coverage.recordsReviewed, 1);
 });
 
+test("template-specific public filters retain source identity from the public-read contract", async () => {
+  const profile = createLocalFreeAgent({
+    templateKey: "public-health-watch",
+    name: "WHO public report review",
+    mission: "Review source-attributed public-health announcements.",
+    now: "2026-12-26T12:00:00.000Z",
+    id: "free-health-profile",
+  });
+  const payloads = {
+    news: {
+      status: "ok",
+      dataset: "news",
+      count: 1,
+      data: [{
+        id: "who-news-1",
+        source_key: "who-disease-outbreak-news",
+        source_domain: "who.int",
+        title: "Public health report",
+        summary: "A source-attributed public health notice.",
+        category: "health",
+        canonical_url: "https://www.who.int/emergencies/disease-outbreak-news/item/example",
+        published_at: "2026-12-25T10:00:00.000Z",
+        observed_at: "2026-12-25T10:05:00.000Z",
+        evidence_class: "unverified",
+      }],
+    },
+    hazards: { status: "empty", dataset: "hazards", count: 0, data: [] },
+    kev: { status: "empty", dataset: "kev", count: 0, data: [] },
+    sources: {
+      status: "ok",
+      dataset: "sources",
+      count: 1,
+      data: [{
+        source_key: "who-disease-outbreak-news",
+        display_name: "WHO Disease Outbreak News",
+        source_type: "news",
+        enabled: 1,
+        last_success_at: "2026-12-25T10:05:00.000Z",
+        coverage_note: "Public publisher feed",
+      }],
+    },
+  };
+  const fetchMock = async (url) => {
+    const dataset = new URL(url, "https://local.test").searchParams.get("dataset");
+    return { ok: true, async json() { return payloads[dataset]; } };
+  };
+  const output = await runLocalFreeAgentSimulation(
+    profile,
+    "en",
+    fetchMock,
+    "2026-12-26T12:01:00.000Z",
+  );
+  assert.equal(output.result.coverage.recordsReviewed, 1);
+  assert.match(output.result.summary, /WHO/i);
+});
+
 test("free simulation fails honestly when all public data endpoints are unavailable", async () => {
   const profile = createLocalFreeAgent({
     templateKey: "global-disaster-watch",
