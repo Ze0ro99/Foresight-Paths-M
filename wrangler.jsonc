@@ -9,6 +9,9 @@
   ],
   "keep_vars": false,
   "preview_urls": true,
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
   "vars": {
     "PI_NETWORK": "Pi Network",
     "PI_MAINNET_APP_ENABLED": "true",
