@@ -29,6 +29,19 @@ function reply(body: unknown, status = 200) {
   });
 }
 
+function isCloudSyncEnabled() {
+  return process.env.PI_OBSIDIAN_CLOUD_SYNC_ENABLED === 'true';
+}
+
+function cloudSyncDisabled() {
+  return reply({
+    ok: false,
+    enabled: false,
+    status: 'disabled',
+    code: 'OBSIDIAN_CLOUD_SYNC_DISABLED',
+  }, 503);
+}
+
 function hasSameOrigin(request: NextRequest, requireOrigin: boolean) {
   const origin = request.headers.get('origin');
   if (!origin) return !requireOrigin;
@@ -39,7 +52,7 @@ function getPrivateSupabaseConfig() {
   const url = getSupabaseServerUrl();
   const key = getSupabaseServerKey();
   const keyKind = getSupabaseServerKeyKind(key);
-  if (!url || !key || (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt')) return null;
+  if (!url || !key || keyKind !== 'secret_key') return null;
   return { url, headers: getSupabaseServerHeaders(key) };
 }
 
@@ -124,6 +137,7 @@ function parseRevision(value: unknown, allowZero = false) {
 }
 
 async function getSync(request: NextRequest) {
+  if (!isCloudSyncEnabled()) return cloudSyncDisabled();
   if (!hasSameOrigin(request, false)) return reply({ ok: false, error: 'Same-origin access is required.' }, 403);
   const identity = await getPiRequestIdentity(request);
   if (!identity) return reply({ ok: false, error: 'Sign in with Pi to access your private vault copy.' }, 401);
@@ -151,6 +165,7 @@ async function getSync(request: NextRequest) {
 }
 
 async function putSync(request: NextRequest) {
+  if (!isCloudSyncEnabled()) return cloudSyncDisabled();
   if (!hasSameOrigin(request, true)) return reply({ ok: false, error: 'Same-origin access is required.' }, 403);
   const parsed = await readBoundedJsonObject(request, MAX_REQUEST_BYTES);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
@@ -233,6 +248,7 @@ async function putSync(request: NextRequest) {
 }
 
 async function deleteSync(request: NextRequest) {
+  if (!isCloudSyncEnabled()) return cloudSyncDisabled();
   if (!hasSameOrigin(request, true)) return reply({ ok: false, error: 'Same-origin access is required.' }, 403);
   const parsed = await readBoundedJsonObject(request, 1024);
   if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
