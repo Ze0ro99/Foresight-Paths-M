@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const route = await readFile(new URL("../app/api/obsidian/d1-sync/route.ts", import.meta.url), "utf8");
+const worker = await readFile(new URL("../cloudflare-worker.ts", import.meta.url), "utf8");
+const helper = await readFile(new URL("../lib/obsidian/d1-cloud-sync.mjs", import.meta.url), "utf8");
+const mainConfig = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+const backupConfig = await readFile(new URL("../wrangler.mainnet-backup.jsonc", import.meta.url), "utf8");
+
+test("Vercel proxy requires same-origin mutation and a server-verified Pi session", () => {
+  assert.match(route, /getPiRequestIdentity\(request\)/);
+  assert.match(route, /hasSameOrigin\(request, method === "PUT"\)/);
+  assert.match(route, /Authorization: "Bearer " \+ identity\.accessToken/);
+  assert.match(route, /method: "PUT"/);
+  assert.doesNotMatch(route, /backupPassphrase|passphrase\s*:/i);
+});
+
+test("Worker owns the D1 route and derives the owner from official Pi verification", () => {
+  assert.match(worker, /url\.pathname === "\/api\/obsidian\/d1-sync"/);
+  assert.match(worker, /handlePiObsidianD1SyncRequest/);
+  assert.match(helper, /exchangePiAccessToken/);
+  assert.match(helper, /identity\?\.user\?\.uid/);
+  assert.doesNotMatch(helper, /parsed\.value\.pi_uid|parsed\.value\.userId/);
+});
+
+test("production and backup Worker gates remain false until the additive D1 migration is approved", () => {
+  assert.match(mainConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+  assert.match(backupConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+});
+
+test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
+  const migration = requireMigrationText();
+  assert.match(migration, /pioneer_vault_encrypted_syncs/);
+  assert.doesNotMatch(migration, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
+});
+
+async function requireMigrationText() {
+  return readFile(new URL("../d1/migrations/0007_pioneer_vault_encrypted_d1_sync.sql", import.meta.url), "utf8");
+}
