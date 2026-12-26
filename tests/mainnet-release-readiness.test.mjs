@@ -21,6 +21,16 @@ test('Mainnet Production promotion requires verified U2A checkout readiness', ()
   ]) assert.ok(workflow.includes(requirement), 'missing release gate: ' + requirement);
 });
 
+test('GitHub Release waits for Primary and Backup Workers on the exact deployed SHA', () => {
+  const workflow = readFileSync(new URL('.github/workflows/publish-mainnet-release.yml', root), 'utf8');
+  assert.match(workflow, /cloudflare-workers-primary-deploy\.yml/);
+  assert.match(workflow, /cloudflare-workers-backup\.yml/);
+  assert.match(workflow, /select\(\.head_sha == \$sha\)/);
+  assert.match(workflow, /steps\.workers\.outputs\.ready == 'true'/);
+  assert.match(workflow, /conclusion.*success/);
+  assert.match(workflow, /timeout-minutes: 25/);
+});
+
 test('package.json and package-lock.json share the same stable release version', () => {
   const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('package-lock.json', root), 'utf8'));
