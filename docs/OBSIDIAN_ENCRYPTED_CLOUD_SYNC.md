@@ -22,7 +22,7 @@ The envelope is versioned and strictly validated. Unknown keys, KDF changes, mal
 - Each read, upload and delete request requires the encrypted Pi application session to be revalidated against Pi Platform.
 - Mutating requests require the exact same-origin `Origin` header and a bounded JSON body.
 - The server resolves Supabase through the existing network-aware project-boundary helper. Mainnet and Testnet continue to select separate project refs.
-- The Development table has RLS enabled, no client-facing policies, and explicit revocation for `PUBLIC`, `anon` and `authenticated`. Live checks confirmed all four table privileges are false for both `anon` and `authenticated`; only the server-side `service_role` has SELECT/INSERT/UPDATE/DELETE. The envelope constraints were read back from PostgreSQL and match the version-1 format contract.
+- The Development table has RLS enabled, no client-facing policies, and explicit revocation for `PUBLIC`, `anon` and `authenticated`. Live checks confirmed all four table privileges are false for both client roles. The API accepts only the server-side `SUPABASE_SECRET_KEY`; it rejects a legacy `service_role` JWT, and the key is never exposed to the browser. The envelope constraints were read back from PostgreSQL and match the version-1 format contract.
 - The row is keyed by the verified Pi UID, not a Supabase Auth UID. The endpoint never accepts an owner UID from the browser.
 - Revision-conditional insert/update/delete prevents one device from silently overwriting a newer cloud copy. A conflict returns HTTP 409 and requires the user to re-check the remote revision.
 - The table has no plaintext note title/body fields and no public REST access. It is not an AI retrieval index.
@@ -46,3 +46,19 @@ The passphrase is held only in component memory during the requested action and 
 - The migration is recorded in shared Dev as `20261223161916` (`pioneer_vault_encrypted_cloud_sync_20261223`) and the repository filename is aligned to that exact version. The table currently contains zero rows. Exact-head CI and Cloudflare Preview must pass, then complete authenticated Pi Browser upload/restore/conflict/delete acceptance.
 - Do not apply this migration to Supabase Mainnet until SQL connectivity and verified backup/recovery are restored, then perform owner-reviewed rollout.
 - Mainnet payment, entitlement, wallet, Hermes reward and marketplace data are outside this feature.
+
+
+## Default-off rollout controls
+
+Cloud sync is disabled unless both
+`PI_OBSIDIAN_CLOUD_SYNC_ENABLED=true` on the Node server and
+`NEXT_PUBLIC_PI_OBSIDIAN_CLOUD_SYNC_ENABLED=true` in the client build are
+explicitly configured. With either flag absent, the local PioneerVault remains
+available and the cloud-transfer panel stays hidden; the API fails closed
+before identity, database or write operations.
+
+The API accepts only the server-side `SUPABASE_SECRET_KEY` configuration.
+It does not fall back to a legacy `service_role` JWT. Do not enable the two
+flags until the Mainnet Supabase connection and backup/recovery checks pass,
+the migration is approved, and Pi Browser upload/restore/conflict/delete
+acceptance completes.
