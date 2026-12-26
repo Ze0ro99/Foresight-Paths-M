@@ -480,33 +480,35 @@ export default function ObsidianCanvasWorkbench() {
           </div>
         </div>
 
-        <section aria-labelledby="pioneervault-cloud-title" className="space-y-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
-          <div>
-            <h2 id="pioneervault-cloud-title" className="text-sm font-bold text-cyan-100">{copy.cloudTitle}</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-400">{copy.cloudSubtitle}</p>
-          </div>
-          <label className="block text-xs font-semibold text-slate-300">{copy.cloudPassphrase}
-            <input
-              type="password"
-              value={cloudPassphrase}
-              onChange={(event) => setCloudPassphrase(event.target.value)}
-              minLength={12}
-              maxLength={256}
-              autoComplete="new-password"
-              spellCheck={false}
-              placeholder={copy.cloudPassphrasePlaceholder}
-              className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-cyan-300/50"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void checkCloudVault()} disabled={cloudBusy} className="min-h-10 rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.05] disabled:opacity-40">{copy.cloudCheck}</button>
-            <button type="button" onClick={() => void uploadEncryptedCloudVault()} disabled={cloudBusy || !notes.length} className="min-h-10 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white hover:bg-cyan-500 disabled:opacity-40">{copy.cloudUpload}</button>
-            <button type="button" onClick={() => void restoreEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40">{copy.cloudRestore}</button>
-            <button type="button" onClick={() => void deleteEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-rose-300/20 px-3 text-xs text-rose-200 hover:bg-rose-300/[0.06] disabled:opacity-40">{copy.cloudDelete}</button>
-          </div>
-          {cloudUpdatedAt && <p className="text-[11px] text-slate-500">Cloud copy revision {cloudRevision ?? '—'} · {cloudUpdatedAt}</p>}
-          <p className="text-[11px] leading-5 text-slate-500">{copy.cloudPrivacy}</p>
-        </section>
+        {process.env.NEXT_PUBLIC_PI_OBSIDIAN_CLOUD_SYNC_ENABLED === 'true' && (
+          <section aria-labelledby="pioneervault-cloud-title" className="space-y-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.035] p-4">
+            <div>
+              <h2 id="pioneervault-cloud-title" className="text-sm font-bold text-cyan-100">{copy.cloudTitle}</h2>
+              <p className="mt-1 text-xs leading-6 text-slate-400">{copy.cloudSubtitle}</p>
+            </div>
+            <label className="block text-xs font-semibold text-slate-300">{copy.cloudPassphrase}
+              <input
+                type="password"
+                value={cloudPassphrase}
+                onChange={(event) => setCloudPassphrase(event.target.value)}
+                minLength={12}
+                maxLength={256}
+                autoComplete="new-password"
+                spellCheck={false}
+                placeholder={copy.cloudPassphrasePlaceholder}
+                className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-cyan-300/50"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void checkCloudVault()} disabled={cloudBusy} className="min-h-10 rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.05] disabled:opacity-40">{copy.cloudCheck}</button>
+              <button type="button" onClick={() => void uploadEncryptedCloudVault()} disabled={cloudBusy || !notes.length} className="min-h-10 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white hover:bg-cyan-500 disabled:opacity-40">{copy.cloudUpload}</button>
+              <button type="button" onClick={() => void restoreEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40">{copy.cloudRestore}</button>
+              <button type="button" onClick={() => void deleteEncryptedCloudVault()} disabled={cloudBusy || !cloudExists} className="min-h-10 rounded-lg border border-rose-300/20 px-3 text-xs text-rose-200 hover:bg-rose-300/[0.06] disabled:opacity-40">{copy.cloudDelete}</button>
+            </div>
+            {cloudUpdatedAt && <p className="text-[11px] text-slate-500">Cloud copy revision {cloudRevision ?? '—'} · {cloudUpdatedAt}</p>}
+            <p className="text-[11px] leading-5 text-slate-500">{copy.cloudPrivacy}</p>
+          </section>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-xl border border-violet-300/20 bg-violet-300/[0.05] p-3"><p className="text-xs text-violet-100">{copy.notes}</p><p className="mt-1 text-2xl font-bold tabular-nums">{notes.length}</p></article>
