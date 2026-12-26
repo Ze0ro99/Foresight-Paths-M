@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Activity, Bot, Plus, Play, Trash2 } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import {
   FREE_AGENT_TEMPLATES,
   MAX_FREE_AGENT_PROFILES,
   createLocalFreeAgent,
-  readLocalFreeAgents,
+  getLocalFreeAgentsSnapshot,
+  getServerFreeAgentsSnapshot,
   runLocalFreeAgentSimulation,
+  subscribeLocalFreeAgents,
   writeLocalFreeAgents,
 } from '@/lib/free-agent-workbench.mjs';
 
@@ -53,7 +55,11 @@ type FreeRun = {
 
 export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
   const ar = locale === 'ar';
-  const [profiles, setProfiles] = useState<FreeAgentProfile[]>([]);
+  const profiles = useSyncExternalStore(
+    subscribeLocalFreeAgents,
+    getLocalFreeAgentsSnapshot,
+    getServerFreeAgentsSnapshot,
+  );
   const [selectedId, setSelectedId] = useState('');
   const [templateKey, setTemplateKey] = useState('news-source-verifier');
   const [name, setName] = useState('');
@@ -63,15 +69,12 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
   const [notice, setNotice] = useState('');
   const [runResult, setRunResult] = useState<FreeRun | null>(null);
 
-  useEffect(() => {
-    const restored = readLocalFreeAgents();
-    setProfiles(restored);
-    setSelectedId(restored[0]?.id ?? '');
-  }, []);
-
+  const activeSelectedId = profiles.some((profile) => profile.id === selectedId)
+    ? selectedId
+    : profiles[0]?.id ?? '';
   const selected = useMemo(
-    () => profiles.find((profile) => profile.id === selectedId) ?? null,
-    [profiles, selectedId],
+    () => profiles.find((profile) => profile.id === activeSelectedId) ?? null,
+    [profiles, activeSelectedId],
   );
   const selectedTemplate = selected
     ? FREE_AGENT_TEMPLATES.find((template) => template.template_key === selected.templateKey)
@@ -90,8 +93,7 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
     }
     try {
       const profile = createLocalFreeAgent({ templateKey, name, mission });
-      const next = writeLocalFreeAgents([profile, ...profiles]);
-      setProfiles(next);
+      writeLocalFreeAgents([profile, ...profiles]);
       setSelectedId(profile.id);
       setName('');
       setMission('');
@@ -107,7 +109,6 @@ export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
     setRunResult(null);
     try {
       const next = writeLocalFreeAgents(profiles.filter((profile) => profile.id !== profileId));
-      setProfiles(next);
       setSelectedId(next[0]?.id ?? '');
       setNotice(ar ? 'تم حذف الملف المحلي من هذا المتصفح.' : 'Local profile removed from this browser.');
     } catch (reason) {
