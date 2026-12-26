@@ -129,6 +129,7 @@ test("free simulation uses validated public cache reads and never requests write
     "2026-12-26T12:01:00.000Z",
   );
   assert.equal(requested.length, 4);
+  assert.ok(requested.every((item) => Number(new URL(item.url, "https://local.test").searchParams.get("limit")) <= 8));
   assert.ok(requested.every((item) => item.options.method === "GET"));
   assert.ok(requested.every((item) => item.options.cache === "no-store"));
   assert.ok(requested.every((item) => !("body" in item.options)));
