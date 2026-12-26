@@ -37,3 +37,37 @@ test('Command Center can save a source-attributed snapshot to the Obsidian Brain
   assert.match(commandCenter, /saveSnapshotToBrain/);
   assert.match(commandCenter, /href="\/obsidian-canvas"/);
 });
+
+
+test('PioneerVault exposes an optional encrypted private D1 copy without sending the passphrase', () => {
+  for (const expected of [
+    'readCloudBackup(false)',
+    'encryptLocalVaultBackup(notes, backupPassphrase)',
+    'expectedRevision',
+    "fetch('/api/obsidian/d1-sync'",
+    'copy.cloudPrivacy',
+    'copy.cloudHelp',
+  ]) {
+    assert.ok(component.includes(expected), 'missing D1 encrypted backup contract: ' + expected);
+  }
+  assert.match(component, /method: 'PUT'/);
+  assert.match(component, /credentials: 'same-origin'/);
+  assert.match(component, /pioneervault-d1-encrypted-cloud-copy\.json/);
+  assert.doesNotMatch(component, /backupPassphrase\s*\}\s*\)/);
+});
+
+test('D1 encrypted vault sync requires Pi identity and is closed by default in Worker config', async () => {
+  const worker = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(worker, /handlePiObsidianD1SyncRequest/);
+  assert.match(worker, /url\.pathname === "\/api\/obsidian\/d1-sync"/);
+  assert.match(config, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+});
+
+test('encrypted vault D1 storage uses a separate table without an FTS trigger', async () => {
+  const migration = await readFile(new URL('../d1/migrations/0007_pioneer_vault_encrypted_d1_sync.sql', import.meta.url), 'utf8');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS pioneer_vault_encrypted_syncs/);
+  assert.match(migration, /envelope_json TEXT NOT NULL/);
+  assert.match(migration, /envelope_sha256 TEXT NOT NULL/);
+  assert.doesNotMatch(migration, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
+});
