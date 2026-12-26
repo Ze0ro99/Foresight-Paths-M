@@ -277,10 +277,12 @@ export default function ObsidianCanvasWorkbench() {
     if (!file) return;
     const lowerName = file.name.toLowerCase();
     if (!lowerName.endsWith('.md') && !lowerName.endsWith('.canvas') && !lowerName.endsWith('.json')) {
+      setBackupPassphrase('');
       setNotice(copy.importFailed);
       return;
     }
     if (file.size > 1536 * 1024) {
+      setBackupPassphrase('');
       setNotice('File exceeds the 1.5 MiB local import limit.');
       return;
     }
