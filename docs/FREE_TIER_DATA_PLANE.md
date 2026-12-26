@@ -141,7 +141,7 @@ The preview source registry reported GDACS and GDELT stale, while BBC RSS, CISA 
 
 - PR #410 was merged on 2026-12-25. The reviewed Production schema and one-time public-data seed were completed on 2026-12-26; a recurring freshness-checked refresh remains outstanding and is tracked in GitHub issue #423.
 - Production public-cache DDL and the initial import are complete. Do not promote Preview data, point Production `PUBLIC_DB` at Preview, or rerun schema DDL as part of a future recurring data refresh.
-- If the public cache later becomes populated, each consumer must enforce dataset-specific freshness limits and expose cached/stale state explicitly. Old news/hazard observations must not be presented as live telemetry.
+- Because the Production public cache is now populated, every consumer must enforce dataset-specific freshness limits and expose cached/stale state explicitly. The current seed is point-in-time data; old news/hazard observations must not be presented as live telemetry.
 - Supabase Mainnet payment intents, receipts, entitlement grants, wallets, identities, private user content and financial journals remain solely in Supabase and Pi Platform authority domains. No D1 or public-cache fallback may grant access or infer a paid subscription.
 
 ### Historical Production public-cache schema verification — 2026-12-23 (superseded)
