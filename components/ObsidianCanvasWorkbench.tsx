@@ -20,6 +20,7 @@ import {
   subscribeToLocalVaultNotes,
 } from '@/lib/obsidian/pioneer-vault.mjs';
 import { validateJsonCanvas } from '@/lib/obsidian/json-canvas.mjs';
+import { encryptLocalVaultBackup, decryptLocalVaultBackup } from '@/lib/obsidian/local-vault-crypto.mjs';
 
 type VaultNote = {
   id: string;
@@ -51,6 +52,12 @@ const COPY = withLocaleTreeFallback({
     titleLabel: 'Note title', bodyLabel: 'Markdown content', tagsLabel: 'Tags (comma separated)',
     sourceLabel: 'Source URL (optional)', save: 'Save note', delete: 'Delete note',
     exportNote: 'Export .md', importFiles: 'Import files', backup: 'Export vault backup',
+    encryptedBackup: 'Export encrypted backup', backupPassphrase: 'Backup passphrase',
+    backupPassphraseHelp: 'Use 12–256 characters. This passphrase is not saved or sent anywhere; keep it safe because it cannot be recovered.',
+    backupPassphraseRequired: 'Enter a passphrase of at least 12 characters before encrypting or restoring.',
+    encryptedBackupReady: 'Encrypted PioneerVault backup exported. Keep the passphrase separately.',
+    importedEncryptedBackup: 'Encrypted PioneerVault backup decrypted and merged locally.',
+    encryptedBackupHelp: 'Encrypts the backup in this browser with AES-256-GCM. No cloud sync or upload is used.',
     buildGraph: 'Build knowledge graph', notesView: 'Notes', canvasView: 'Canvas graph',
     emptyNotes: 'No notes yet. Create your first note or import Markdown.',
     selectNote: 'Select a note or create a new one to begin editing.',
@@ -85,6 +92,12 @@ const COPY = withLocaleTreeFallback({
     titleLabel: 'عنوان الملاحظة', bodyLabel: 'محتوى Markdown', tagsLabel: 'الوسوم (مفصولة بفواصل)',
     sourceLabel: 'رابط المصدر (اختياري)', save: 'حفظ الملاحظة', delete: 'حذف الملاحظة',
     exportNote: 'تصدير .md', importFiles: 'استيراد ملفات', backup: 'نسخة احتياطية للخزنة',
+    encryptedBackup: 'تصدير نسخة مشفّرة', backupPassphrase: 'عبارة مرور النسخة الاحتياطية',
+    backupPassphraseHelp: 'استخدم 12–256 حرفاً. لا تُحفظ عبارة المرور ولا تُرسل إلى أي خادم؛ احتفظ بها بأمان لأنها لا يمكن استعادتها.',
+    backupPassphraseRequired: 'أدخل عبارة مرور لا تقل عن 12 حرفاً قبل التشفير أو الاستعادة.',
+    encryptedBackupReady: 'تم تصدير نسخة PioneerVault مشفّرة. احتفظ بعبارة المرور بشكل منفصل.',
+    importedEncryptedBackup: 'تم فك تشفير نسخة PioneerVault ودمجها محلياً.',
+    encryptedBackupHelp: 'تُشفّر النسخة داخل هذا المتصفح باستخدام AES-256-GCM دون مزامنة أو رفع سحابي.',
     buildGraph: 'إنشاء خريطة المعرفة', notesView: 'الملاحظات', canvasView: 'رسم Canvas',
     emptyNotes: 'لا توجد ملاحظات بعد. أنشئ أول ملاحظة أو استورد ملف Markdown.',
     selectNote: 'اختر ملاحظة أو أنشئ واحدة جديدة لبدء التحرير.',
@@ -148,6 +161,7 @@ export default function ObsidianCanvasWorkbench() {
   const [mode, setMode] = useState<'notes' | 'canvas'>('notes');
   const [canvas, setCanvas] = useState<CanvasDoc>({ nodes: [], edges: [] });
   const [notice, setNotice] = useState('');
+  const [backupPassphrase, setBackupPassphrase] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visibleNotes = useMemo(() => {
@@ -233,6 +247,22 @@ export default function ObsidianCanvasWorkbench() {
     }
   }
 
+  async function exportEncryptedBackup() {
+    if (backupPassphrase.length < 12 || backupPassphrase.length > 256) {
+      setNotice(copy.backupPassphraseRequired);
+      return;
+    }
+    try {
+      const envelope = await encryptLocalVaultBackup(notes, backupPassphrase);
+      downloadText('pioneervault-encrypted-backup.json', JSON.stringify(envelope, null, 2), 'application/json;charset=utf-8');
+      setNotice(copy.encryptedBackupReady);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.exportBlocked);
+    } finally {
+      setBackupPassphrase('');
+    }
+  }
+
   function buildGraph() {
     try {
       setCanvas(buildVaultCanvas(notes));
@@ -250,8 +280,8 @@ export default function ObsidianCanvasWorkbench() {
       setNotice(copy.importFailed);
       return;
     }
-    if (file.size > 1024 * 1024) {
-      setNotice('File exceeds the 1 MiB local import limit.');
+    if (file.size > 1536 * 1024) {
+      setNotice('File exceeds the 1.5 MiB local import limit.');
       return;
     }
     try {
@@ -266,6 +296,23 @@ export default function ObsidianCanvasWorkbench() {
       } else {
         const parsed: unknown = JSON.parse(source);
         if (lowerName.endsWith('.json') && parsed && typeof parsed === 'object'
+            && !Array.isArray(parsed) && 'ciphertext' in parsed && 'salt' in parsed && 'iv' in parsed) {
+          if (backupPassphrase.length < 12 || backupPassphrase.length > 256) {
+            throw new TypeError(copy.backupPassphraseRequired);
+          }
+          const backup = await decryptLocalVaultBackup(parsed, backupPassphrase);
+          const occupied = new Set(notes.map((note) => note.id));
+          const imported = backup.notes.map((note) => {
+            if (!occupied.has(note.id)) { occupied.add(note.id); return note; }
+            const replacement = { ...note, id: createLocalVaultNoteId() };
+            occupied.add(replacement.id);
+            return replacement;
+          });
+          const result = persistLocalVaultNotes([...imported, ...notes]);
+          const first = imported[0];
+          if (first) chooseNote(first);
+          setNotice(result.persisted ? copy.importedEncryptedBackup + ' (' + imported.length + ')' : copy.tabOnly);
+        } else if (lowerName.endsWith('.json') && parsed && typeof parsed === 'object'
             && (parsed as Record<string, unknown>).format === 'foresight-pioneervault') {
           const backup = parseVaultBackup(source);
           const occupied = new Set(notes.map((note) => note.id));
@@ -289,6 +336,7 @@ export default function ObsidianCanvasWorkbench() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : copy.importFailed);
     } finally {
+      setBackupPassphrase('');
       if (fileRef.current) fileRef.current.value = '';
     }
   }
@@ -306,6 +354,33 @@ export default function ObsidianCanvasWorkbench() {
             <button type="button" onClick={exportBackup} disabled={!notes.length} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/20 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/[0.06] disabled:opacity-40"><Download className="h-4 w-4" aria-hidden="true" />{copy.backup}</button>
             <input ref={fileRef} type="file" accept=".md,.canvas,.json,text/markdown,application/json" className="hidden" onChange={(event) => void importFile(event.target.files?.[0])} />
           </div>
+        </div>
+
+        <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.035] p-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-[240px] flex-1 text-xs text-cyan-50">
+              {copy.backupPassphrase}
+              <input
+                type="password"
+                minLength={12}
+                maxLength={256}
+                autoComplete="new-password"
+                value={backupPassphrase}
+                onChange={(event) => setBackupPassphrase(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white"
+                placeholder="12–256 characters"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void exportEncryptedBackup()}
+              disabled={!notes.length || backupPassphrase.length < 12 || backupPassphrase.length > 256}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 disabled:opacity-40"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />{copy.encryptedBackup}
+            </button>
+          </div>
+          <p className="mt-2 text-[10px] leading-5 text-cyan-100/65">{copy.backupPassphraseHelp} {copy.encryptedBackupHelp}</p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
