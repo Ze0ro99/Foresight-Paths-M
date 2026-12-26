@@ -16,6 +16,16 @@ export const MIN_LOCAL_VAULT_PASSPHRASE_CHARS: number;
 export const MAX_LOCAL_VAULT_PASSPHRASE_CHARS: number;
 export const MAX_LOCAL_VAULT_CIPHERTEXT_BYTES: number;
 
+export interface LocalVaultNote {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  sourceUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export function validateLocalVaultEncryptedBackup(
   envelope: unknown,
 ): LocalVaultEncryptedBackupEnvelope;
@@ -38,4 +48,4 @@ export function decryptLocalVaultBackup(
   envelope: unknown,
   passphrase: string,
   options?: { cryptoApi?: Crypto },
-): Promise<{ format: string; version: number; notes: unknown[] }>;
+): Promise<{ notes: LocalVaultNote[]; exportedAt: string }>;
