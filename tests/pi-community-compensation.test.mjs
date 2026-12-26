@@ -64,7 +64,7 @@ test('community compensation API is fail-closed until its separate Mainnet featu
   const getGuard = route.indexOf('if (!isCommunityCompensationEnabled())');
   const getRpc = route.indexOf('getPiCommunityCompensationStatus(identity.user.uid)');
   const postGuard = route.indexOf('if (!isCommunityCompensationEnabled())', getGuard + 1);
-  const postRpc = route.indexOf('submitPiCommunityCompensationNominations');
+  const postRpc = route.indexOf('submitPiCommunityCompensationNominations({');
   assert.ok(getGuard >= 0 && getRpc > getGuard);
   assert.ok(postGuard > getGuard && postRpc > postGuard);
 });
