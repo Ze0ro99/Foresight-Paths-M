@@ -57,3 +57,14 @@ test('Community campaign UI hides after the server-provided 30-hour window and e
   assert.match(ui, /confirm_referrer/);
   assert.match(ui, /Pi UID/);
 });
+
+
+test('community compensation API is fail-closed until its separate Mainnet feature flag is enabled', async () => {
+  assert.match(route, /process\.env\.PI_COMMUNITY_COMPENSATION_ENABLED === 'true'/);
+  const getGuard = route.indexOf('if (!isCommunityCompensationEnabled())');
+  const getRpc = route.indexOf('getPiCommunityCompensationStatus(identity.user.uid)');
+  const postGuard = route.indexOf('if (!isCommunityCompensationEnabled())', getGuard + 1);
+  const postRpc = route.indexOf('submitPiCommunityCompensationNominations');
+  assert.ok(getGuard >= 0 && getRpc > getGuard);
+  assert.ok(postGuard > getGuard && postRpc > postGuard);
+});
