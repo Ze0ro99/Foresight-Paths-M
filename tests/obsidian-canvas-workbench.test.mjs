@@ -54,7 +54,7 @@ test('PioneerVault exposes an optional encrypted private D1 copy without sending
     'copy.cloudPrivacy',
     'copy.cloudHelp',
   ]) {
-    assert.ok(component.includes(expected), 'missing D1 encrypted backup contract: ' + expected);
+    assert.ok(componentForEncryptedD1.includes(expected), 'missing D1 encrypted backup contract: ' + expected);
   }
   assert.match(componentForEncryptedD1, /method: 'PUT'/);
   assert.match(componentForEncryptedD1, /credentials: 'same-origin'/);
