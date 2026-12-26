@@ -104,7 +104,7 @@ DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parqu
 
 This migration only adds tables and indexes. Rollback is an application-level flag/binding disable; keep the empty tables in place. Do not drop tables automatically, because a later seed may have populated them.
 
-## Operational verification — 2026-12-23
+## Historical operational snapshot — 2026-12-23 (superseded where noted by the 2026-12-26 status below)
 
 This section records a read-only infrastructure check. It does not activate a production data path.
 
@@ -118,12 +118,12 @@ This section records a read-only infrastructure check. It does not activate a pr
 
 ### Cloudflare continuity boundary
 
-- The deployed primary Worker and backup Worker both bind the same private Mainnet D1 database, `foresight-paths-mainnet-d1`. The backup Worker is compute/route redundancy only; it is not an independent database backup.
+- The deployed primary Worker and backup Worker both bind the same live private Mainnet D1 database, `foresight-paths-mainnet-d1`. The backup Worker is compute/route redundancy only. A separate cold D1 snapshot was created and parity-checked on 2026-12-26; it is not a live mirror or an offsite backup.
 - The existing private Mainnet D1 database currently contains 17 independently verified Pi Horizon chain-evidence records. The inspected payment, entitlement, financial-entry, news, hazard and Obsidian-note tables each returned zero rows. Horizon evidence has no Pioneer UID mapping and cannot create a Pi Platform payment receipt, subscription entitlement or financial journal entry.
-- The dedicated Production public-cache database `foresight-mainnet-public-cache` is currently empty. The preview public-cache database is a separate resource and its data must not be exposed as Production data by changing bindings or copying files manually.
-- The production primary and backup Worker schedule endpoints returned an empty schedule list during this check. No recurring public-cache refresh or D1 indexer Cron job is currently active.
+- At the 2026-12-23 check, the dedicated Production public-cache database `foresight-mainnet-public-cache` had not been initialized. This is historical only and is superseded by the Production public-cache initialization section above: as of 2026-12-26 it contains a one-time seed of 2,250 allowlisted rows (4 sources, 327 news, 52 hazards, 1,867 CISA KEV), and all four public-data endpoints return HTTP 200. The separate Preview database must still never be exposed as Production data.
+- At the 2026-12-23 check, both schedule endpoints were empty. On 2026-12-26, the primary Worker Cron was verified as `*/30 * * * *`; a post-fix indexer run reported `healthy` at `2026-12-26T10:00:07.564Z` but scanned and verified zero new records. The backup Worker remains unscheduled to avoid duplicate indexer runs. The public-cache refresh pipeline is not yet automated.
 - R2 is not enabled for the Cloudflare account and the KV namespace list is empty. This feature must continue to use existing D1/Worker resources; do not provision R2 or paid storage as an emergency workaround.
-- Both Workers sharing one D1 database and the current public cache being empty mean Cloudflare cannot replace the unavailable Supabase Mainnet user/payment database.
+- The primary and backup Workers share the live private Mainnet D1 database; the separate cold snapshot improves recovery options but does not replace Supabase Mainnet. The public cache is a distinct public-only data plane and cannot replace Supabase identity, payment, entitlement, wallet or financial records.
 
 ### Preview cache freshness check
 
@@ -139,13 +139,43 @@ The preview source registry reported GDACS and GDELT stale, while BBC RSS, CISA 
 
 ### Release rule
 
-- Keep PR #410 as a Draft until exact-head CI/Preview, a fresh public-data import, endpoint acceptance and owner review are complete.
-- Production public-cache DDL and imports are separate release actions. Do not promote preview data or change the Production `PUBLIC_DB` read path while the Production cache is empty.
+- PR #410 was merged on 2026-12-25. The reviewed Production schema and one-time public-data seed were completed on 2026-12-26; a recurring freshness-checked refresh remains outstanding and is tracked in GitHub issue #423.
+- Production public-cache DDL and the initial import are complete. Do not promote Preview data, point Production `PUBLIC_DB` at Preview, or rerun schema DDL as part of a future recurring data refresh.
 - If the public cache later becomes populated, each consumer must enforce dataset-specific freshness limits and expose cached/stale state explicitly. Old news/hazard observations must not be presented as live telemetry.
 - Supabase Mainnet payment intents, receipts, entitlement grants, wallets, identities, private user content and financial journals remain solely in Supabase and Pi Platform authority domains. No D1 or public-cache fallback may grant access or infer a paid subscription.
 
-### Production public-cache schema verification — 2026-12-23
+### Historical Production public-cache schema verification — 2026-12-23 (superseded)
 
-A read-only D1 inspection of `foresight-mainnet-public-cache` (`78fb7912-0803-4cba-b562-79fb48ba75a2`) found only the provider-owned `_cf_KV` table. The public-content migration has **not** been applied to this Production D1 database: `public_news_items`, `public_hazard_events`, `public_cisa_kev_items`, `public_source_registry`, and `public_data_import_runs` do not exist yet. This supersedes any earlier shorthand that called the Production cache "empty"; it is currently schema-uninitialized, not an initialized zero-row cache.
+At the time of this 2026-12-23 inspection, Production D1 `foresight-mainnet-public-cache` (`78fb7912-0803-4cba-b562-79fb48ba75a2`) contained only the provider-owned `_cf_KV` table and had not yet received the public-content migration. This historical finding was superseded on 2026-12-26 when `0001_public_content.sql` was applied and the validated 2,250-row public-only seed was imported; see the Production public-cache initialization section above.
 
-Do not point the Production Worker `PUBLIC_DB` binding at Preview or copy Preview data by changing bindings. Apply the additive Production DDL only after PR review/merge and a separate rollout approval; import fresh public records only after the validated Dev export and Preview contract pass. Until then, the public-cache endpoint must not be assumed to return Production content.
+The Preview/Production separation rule remains permanent: never point Production `PUBLIC_DB` at Preview or copy Preview data by changing bindings. The Production DDL and initial seed are already complete; future updates must use a separately reviewed, idempotent Production-only importer with freshness checks and manifests. Until that recurring workflow passes acceptance, treat the data as a point-in-time snapshot rather than a continuously refreshed feed.
+
+
+## Current operational verification — 2026-12-26
+
+### Production runtime and public data
+- Vercel Production deployment for Mainnet commit `d2a84f01fdd42ee61799055cb1793cf1145cede5aabfe9441d77fb64c8d5a513` is `READY`. `GET /api/health` returns HTTP 200 with `operational_with_restricted_features`.
+- The health response still reports the Mainnet data backend and payment ledger as temporarily unavailable. Payments, subscriptions, U2A signatures, A2U, transfers, signing and x402 settlement remain disabled.
+- Production Public Cache D1 (`foresight-mainnet-public-cache`, `78fb7912-0803-4cba-b562-79fb48ba75a2`) contains 4 source rows, 327 news rows, 52 hazard rows and 1,867 CISA KEV rows. Four import manifests completed with written=requested and skipped=0. The four public-data read endpoints return HTTP 200. This is a one-time snapshot; recurring ingestion and freshness monitoring are not yet deployed.
+- PR #425 merged the Production initialization record as `69c619df02de737440c29782d007e7ef15a2e72feadff31276224b61637471fb`. Exact-main CI, primary Worker deployment and backup Worker deployment completed successfully after that merge.
+
+### Pi Horizon indexer
+- The primary Worker is deployed with the `fetch_redirect_error` compatibility flag and Cron `*/30 * * * *`. The backup Worker intentionally has no matching Cron.
+- The post-fix state row reported `healthy` at `2026-12-26T10:00:07.564Z`, with zero new records scanned and zero verified. This confirms a successful run after the fetch-compatibility correction, but it does not prove cursor advancement, receipt reconciliation or full Horizon synchronization.
+- The private D1 continues to hold 17 verified Horizon chain-evidence records. These records are not Pi Platform U2A PaymentDTO receipts and cannot grant subscription entitlements.
+
+### Private D1 snapshot boundary
+- A separate cold D1 snapshot was created at `2026-12-26T01:56:34Z` in database `foresight-paths-mainnet-d1-independent-backup-20261226` (`21f95b0e-4895-482f-9977-1fb51e20ace5`). Read-back compared all 27 application table counts, 17 chain-evidence rows and their 17 verification proofs, plus 28 tables, 13 indexes, 13 triggers and 2 views.
+- This is a cold snapshot within the same Cloudflare account/provider. It is not an offsite backup, a continuous replica, a Supabase backup or a payment ledger. The active primary and backup Workers still use the original live private D1.
+
+### Supabase Mainnet recovery boundary
+- Supabase management metadata continues to report `ACTIVE_HEALTHY`, but a read-only `SELECT 1` still fails with SQLSTATE `57P03` and detail `Hot standby mode is disabled`.
+- PostgreSQL logs show FATAL SQLSTATE `53100` at `2026-12-26T10:05:48Z`: writing `pg_wal/xlogtemp` failed with `No space left on device`. WAL redo had run for 15,531.73 seconds; the startup log reports recovery was interrupted at `05:46:43Z` and warns that data may be corrupted and the last backup may be required.
+- Do not apply migrations, delete or prune rows, vacuum, alter WAL/replication settings, pause/recreate the project, or initiate a restore while the data plane is unavailable. Supabase Support must validate storage, WAL recovery integrity and the latest restorable backup before any recovery operation.
+- No Supabase Mainnet write, payment receipt replay, entitlement grant, wallet change or financial-journal change was performed during this recovery check.
+
+### Current release gates
+- Keep SCRUM-1 and its release/recovery tasks open until Supabase PostgreSQL accepts read-only connections, a verified recovery path is agreed, Pi Platform U2A receipts and entitlements are reconciled, and live Pi Browser acceptance succeeds.
+- Keep all payment/entitlement gates closed until official Pi Platform completion and read-back evidence is available. Horizon chain evidence alone is insufficient.
+- Keep GitHub issue #423 open until a repeatable Production-only public-data importer, source freshness checks, run-manifest verification and failure alerting are implemented.
+- Do not claim automatic Vercel-to-Cloudflare DNS failover. The backup Worker hostname exists, but automatic DNS alias switching has not been demonstrated.
