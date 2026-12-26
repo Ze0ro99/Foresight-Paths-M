@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  handlePiObsidianD1SyncRequest,
+  MAX_PI_OBSIDIAN_ENVELOPE_BYTES,
+  PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES,
+} from "../lib/obsidian/d1-cloud-sync.mjs";
+
+const validEnvelope = Object.freeze({
+  version: 1,
+  cipher: "AES-256-GCM",
+  kdf: "PBKDF2-SHA256",
+  iterations: 600000,
+  salt: "AAAAAAAAAAAAAAAAAAAAAA==",
+  iv: "AAAAAAAAAAAAAAAA",
+  ciphertext: "AAAAAAAAAAAAAAAAAAAAAAAA",
+});
+
+class FakeD1 {
+  constructor({ pages = 10, pageSize = 4096 } = {}) {
+    this.pages = pages;
+    this.pageSize = pageSize;
+    this.record = null;
+    this.sql = [];
+  }
+
+  prepare(sql) {
+    const db = this;
+    db.sql.push(sql);
+    return {
+      bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("PRAGMA page_count")) return { page_count: db.pages };
+            if (sql.includes("PRAGMA page_size")) return { page_size: db.pageSize };
+            if (sql.includes("FROM pioneer_vault_encrypted_syncs")) {
+              return db.record ? { ...db.record } : null;
+            }
+            throw new Error("Unexpected D1 read statement");
+          },
+          async run() {
+            if (sql.startsWith("INSERT INTO pioneer_vault_encrypted_syncs")) {
+              if (db.record) return { meta: { changes: 0 } };
+              const [piUid, revision, envelopeJson, envelopeSha256, createdAt, updatedAt] = values;
+              db.record = { pi_uid: piUid, revision, envelope_json: envelopeJson, envelope_sha256: envelopeSha256, created_at: createdAt, updated_at: updatedAt };
+              return { meta: { changes: 1 } };
+            }
+            if (sql.startsWith("UPDATE pioneer_vault_encrypted_syncs")) {
+              const [revision, envelopeJson, envelopeSha256, updatedAt, piUid, expectedRevision] = values;
+              if (!db.record || db.record.pi_uid !== piUid || db.record.revision !== expectedRevision) {
+                return { meta: { changes: 0 } };
+              }
+              db.record = { ...db.record, revision, envelope_json: envelopeJson, envelope_sha256: envelopeSha256, updated_at: updatedAt };
+              return { meta: { changes: 1 } };
+            }
+            throw new Error("Unexpected D1 write statement");
+          },
+        };
+      },
+      async first() {
+        if (sql.includes("PRAGMA page_count")) return { page_count: db.pages };
+        if (sql.includes("PRAGMA page_size")) return { page_size: db.pageSize };
+        throw new Error("Unexpected unbound D1 read");
+      },
+    };
+  }
+}
+
+function makeRequest(method, { body, token = "x".repeat(40), query = "", origin } = {}) {
+  const url = "https://foresight-paths-m.kamelkadah910.workers.dev/api/obsidian/d1-sync" + query;
+  const headers = new Headers({ Authorization: "Bearer " + token, Accept: "application/json" });
+  if (origin) headers.set("Origin", origin);
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  return new Request(url, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+}
+
+function enabledEnv(DB) {
+  return { DB, PI_OBSIDIAN_D1_SYNC_ENABLED: "true" };
+}
+
+async function call(request, db, options = {}) {
+  return handlePiObsidianD1SyncRequest(request, enabledEnv(db), {
+    verifyAccessToken: options.verifyAccessToken ?? (async () => ({ user: { uid: "pi-user-123" } })),
+    now: () => new Date("2026-12-27T00:00:00.000Z"),
+  });
+}
+
+test("D1 cloud vault sync is disabled by default and does not authenticate or access storage", async () => {
+  let verified = false;
+  const db = new FakeD1();
+  const response = await handlePiObsidianD1SyncRequest(
+    makeRequest("GET"),
+    { DB: db },
+    { verifyAccessToken: async () => { verified = true; throw new Error("must not run"); } },
+  );
+  const payload = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(payload.enabled, false);
+  assert.equal(verified, false);
+  assert.equal(db.sql.length, 0);
+});
+
+test("unauthenticated and invalid cross-origin requests fail closed", async () => {
+  const db = new FakeD1();
+  const missingToken = await handlePiObsidianD1SyncRequest(
+    makeRequest("GET", { token: "" }),
+    enabledEnv(db),
+  );
+  assert.equal(missingToken.status, 401);
+
+  const wrongOrigin = await call(
+    makeRequest("GET", { origin: "https://attacker.example" }),
+    db,
+  );
+  assert.equal(wrongOrigin.status, 403);
+});
+
+test("GET is scoped to the Pi UID and returns metadata without ciphertext by default", async () => {
+  const db = new FakeD1();
+  const response = await call(makeRequest("GET"), db);
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.enabled, true);
+  assert.equal(payload.hasCloudCopy, false);
+  assert.equal(payload.revision, 0);
+  assert.equal(Object.hasOwn(payload, "envelope"), false);
+});
+
+test("PUT stores only an authenticated encrypted envelope and GET returns it on explicit download", async () => {
+  const db = new FakeD1();
+  const put = await call(makeRequest("PUT", {
+    body: { expectedRevision: 0, envelope: validEnvelope },
+  }), db);
+  const saved = await put.json();
+  assert.equal(put.status, 200);
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.encryptedBytes, new TextEncoder().encode(JSON.stringify(validEnvelope)).byteLength);
+  assert.equal(db.record.pi_uid, "pi-user-123");
+  assert.equal(db.record.envelope_json.includes("passphrase"), false);
+  assert.equal(db.record.envelope_json.includes("plaintext"), false);
+  assert.equal(db.record.envelope_sha256.length, 64);
+
+  const status = await call(makeRequest("GET"), db);
+  const statusPayload = await status.json();
+  assert.equal(statusPayload.hasCloudCopy, true);
+  assert.equal(statusPayload.revision, 1);
+  assert.equal(Object.hasOwn(statusPayload, "envelope"), false);
+
+  const download = await call(makeRequest("GET", { query: "?includeEnvelope=1" }), db);
+  const downloaded = await download.json();
+  assert.deepEqual(downloaded.envelope, validEnvelope);
+  assert.equal(downloaded.revision, 1);
+});
+
+test("compare-and-swap rejects stale devices and preserves the latest encrypted copy", async () => {
+  const db = new FakeD1();
+  await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+  const newerEnvelope = { ...validEnvelope, ciphertext: "AQEBAQEBAQEBAQEBAQEBAQ==" };
+  const update = await call(makeRequest("PUT", { body: { expectedRevision: 1, envelope: newerEnvelope } }), db);
+  const updated = await update.json();
+  assert.equal(update.status, 200);
+  assert.equal(updated.revision, 2);
+
+  const stale = await call(makeRequest("PUT", { body: { expectedRevision: 1, envelope: validEnvelope } }), db);
+  const conflict = await stale.json();
+  assert.equal(stale.status, 409);
+  assert.equal(conflict.currentRevision, 2);
+  assert.equal(db.record.revision, 2);
+  assert.equal(db.record.envelope_json, JSON.stringify(newerEnvelope));
+});
+
+test("malformed envelope and extra request fields are rejected before a D1 write", async () => {
+  const db = new FakeD1();
+  const extra = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope, pi_uid: "attacker" } }), db);
+  assert.equal(extra.status, 400);
+
+  const malformed = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: { ...validEnvelope, passphrase: "secret" } } }), db);
+  assert.equal(malformed.status, 400);
+  assert.equal(db.record, null);
+});
+
+test("free D1 storage ceiling blocks the new write while preserving the old copy", async () => {
+  const db = new FakeD1({ pages: Math.ceil(PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES / 4096), pageSize: 4096 });
+  const response = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+  const payload = await response.json();
+  assert.equal(response.status, 507);
+  assert.equal(payload.code, "D1_CLOUD_STORAGE_CEILING");
+  assert.equal(db.record, null);
+});
+
+test("unsupported methods and expired Pi sessions do not touch the private database", async () => {
+  const db = new FakeD1();
+  const deleted = await call(makeRequest("DELETE"), db);
+  assert.equal(deleted.status, 405);
+
+  const expired = await handlePiObsidianD1SyncRequest(makeRequest("GET"), enabledEnv(db), {
+    verifyAccessToken: async () => { const error = new Error("expired"); error.status = 401; throw error; },
+  });
+  assert.equal(expired.status, 401);
+  assert.equal(db.sql.length, 0);
+});
+
+test("encrypted envelope size ceiling matches the D1 migration constraint", () => {
+  assert.equal(MAX_PI_OBSIDIAN_ENVELOPE_BYTES, 1_500_000);
+});
