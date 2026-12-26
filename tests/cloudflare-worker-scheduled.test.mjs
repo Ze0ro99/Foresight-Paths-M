@@ -31,9 +31,12 @@ test('scheduled Mainnet indexing is gated away from Preview and the backup Worke
   assert.match(source, /PI_HORIZON_D1_INDEXER_ENABLED !== "true"/);
   assert.match(source, /PI_NETWORK !== "Pi Network"/);
   assert.match(source, /refreshPiMainnetD1Index\(env, controller\)/);
-  assert.equal(primary.includes('"PI_HORIZON_D1_INDEXER_ENABLED": "true"'), false);
-  assert.equal((primary.match(/"PI_HORIZON_D1_INDEXER_ENABLED": "false"/g) ?? []).length, 2);
-  assert.match(backup, /"PI_HORIZON_D1_INDEXER_ENABLED": "false"/);
+  const primaryConfig = JSON.parse(primary);
+  const backupConfig = JSON.parse(backup);
+  assert.deepEqual(primaryConfig.triggers?.crons, ['*/30 * * * *']);
+  assert.equal(primaryConfig.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'true');
+  assert.equal(primaryConfig.previews.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'false');
+  assert.equal(backupConfig.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'false');
 });
 
 
