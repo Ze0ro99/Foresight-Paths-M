@@ -19,8 +19,8 @@ This is an optional, manual, no-subscription cloud copy for PioneerVault while S
 ## Free-tier safeguards
 
 - Maximum stored envelope: 1,500,000 bytes per Pi UID.
-- D1 private database write safety ceiling: 350 MiB, retaining at least 150 MiB headroom below the 500 MiB Free per-database storage limit.
-- The route reads the D1 page count and page size before writing. If storage cannot be measured, it fails closed.
+- Encrypted vault backups are allocated at most 100 MiB total in the private D1 database, leaving at least 400 MiB below the 500 MiB Free per-database limit for the rest of the application.
+- The route sums only the dedicated encrypted-backup table and refuses writes that exceed that allocation. If that usage cannot be measured, it fails closed.
 - The existing local encrypted export/import remains available for larger vaults and does not depend on cloud backup availability.
 
 ## Rollout gate
