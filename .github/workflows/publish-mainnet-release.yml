@@ -21,7 +21,7 @@ jobs:
   publish:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     env:
       DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha }}
       UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
@@ -50,9 +50,66 @@ jobs:
           fi
           echo "eligible=true" >> "${GITHUB_OUTPUT}"
 
+      - name: Wait for exact-SHA Primary and Backup Worker deployments to pass
+        id: workers
+        if: steps.deployment.outputs.eligible == 'true'
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          wait_for_worker() {
+            local workflow_file="$1"
+            local label="$2"
+            local succeeded="false"
+
+            for attempt in $(seq 1 120); do
+              local runs latest status conclusion
+              runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_file}/runs?branch=main&per_page=100")"
+              latest="$(jq -c --arg sha "${DEPLOYED_SHA}" '[.workflow_runs[] | select(.head_sha == $sha)] | sort_by(.created_at) | last // empty' <<< "${runs}")"
+
+              if [[ -z "${latest}" ]]; then
+                echo "Waiting for ${label} workflow for ${DEPLOYED_SHA} (attempt ${attempt}/120)."
+                sleep 10
+                continue
+              fi
+
+              status="$(jq -r '.status // ""' <<< "${latest}")"
+              conclusion="$(jq -r '.conclusion // ""' <<< "${latest}")"
+
+              if [[ "${status}" == "completed" && "${conclusion}" == "success" ]]; then
+                echo "${label} deployment and stable smoke test passed for ${DEPLOYED_SHA}."
+                succeeded="true"
+                break
+              fi
+
+              if [[ "${status}" == "completed" && "${conclusion}" != "cancelled" && "${conclusion}" != "" ]]; then
+                echo "::error::${label} deployment for ${DEPLOYED_SHA} completed with conclusion ${conclusion}."
+                return 1
+              fi
+
+              echo "Waiting for ${label} deployment (status=${status:-missing}, conclusion=${conclusion:-pending}, attempt ${attempt}/120)."
+              sleep 10
+            done
+
+            if [[ "${succeeded}" != "true" ]]; then
+              echo "::error::Timed out waiting for ${label} deployment of exact SHA ${DEPLOYED_SHA}."
+              return 1
+            fi
+          }
+
+          wait_for_worker cloudflare-workers-primary-deploy.yml "Primary Worker" &
+          primary_pid=$!
+          wait_for_worker cloudflare-workers-backup.yml "Backup Worker" &
+          backup_pid=$!
+
+          wait "${primary_pid}"
+          wait "${backup_pid}"
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+
       - name: Validate the deployed commit and read its version
         id: release
-        if: steps.deployment.outputs.eligible == 'true'
+        if: steps.deployment.outputs.eligible == 'true' && steps.workers.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -77,7 +134,7 @@ jobs:
           echo "Publishing candidate v${version} for deployed commit ${DEPLOYED_SHA}."
 
       - name: Create the versioned GitHub Release only after deployment smoke tests pass
-        if: steps.deployment.outputs.eligible == 'true'
+        if: steps.deployment.outputs.eligible == 'true' && steps.workers.outputs.ready == 'true'
         env:
           TAG: ${{ steps.release.outputs.tag }}
         shell: bash

@@ -1,3 +1,24 @@
+## [2.1.0] — 2026-12-26
+
+### Free Mainnet access
+- Add the browser-local Free Agent Workbench with eight reviewed deterministic read-only templates, no Pi sign-in or subscription requirement, and a maximum of 20 local profiles.
+- Read only the existing public Mainnet cache through bounded GET requests for news, hazards, CISA KEV and source-registry records. No private D1 or Supabase access is used by the local workbench.
+- Add schema-versioned JSON export/restore for local agent profiles with approved-template, duplicate-ID, profile-count and 96 KiB size validation. Restoring replaces the current local profile list only after explicit confirmation.
+- Keep mission text as profile metadata; no arbitrary code, prompt text, hosted model, marketplace publish, vote, payment or external action is executed.
+
+### PioneerVault encrypted offline backup
+- Add client-side AES-256-GCM encrypted export/restore with PBKDF2-HMAC-SHA-256 key derivation (600,000 iterations), a fresh 16-byte salt and 12-byte nonce for each export, and a version-bound authenticated-data context.
+- Validate encrypted envelope fields, crypto parameters, base64 canonical form, nonce/salt/ciphertext lengths and payload limits before decrypting.
+- Keep the passphrase in browser memory only and clear it after export/import. The passphrase is not recoverable; encrypted backups must be kept private.
+- Preserve the existing plain local JSON backup as a separate option. Do not include PR #417 cloud sync, Supabase tables, migrations or server-side storage.
+
+### Mainnet safety and release boundary
+- Keep Pi payments, subscriptions, entitlement grants, platform fees, wallet signing, A2U transfers and settlement disabled while Mainnet receipt/ledger reconciliation remains incomplete.
+- Supabase PostgreSQL continues to emit WAL disk-full SQLSTATE 53100 and connection SQLSTATE 57P03; no pause/restore, restart, truncate, vacuum, migration or data deletion is part of this release.
+- The Free-plan Pause and Restore path is not used because Supabase documents that a Free project over 1 GB cannot be resumed on Free after pausing; the most recent recorded project size is above that limit.
+- Keep automatic Public Cache refresh disabled pending a reviewed retention/capacity policy. Local features may use the existing point-in-time public-cache snapshot and report partial/stale coverage honestly.
+- No Mainnet payment, entitlement, user-history or private-ledger write is performed by the new local features.
+
 ## [2.0.49] — 2026-12-24
 
 ### Mainnet map intelligence rollout
