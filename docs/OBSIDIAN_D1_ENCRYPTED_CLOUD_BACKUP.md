@@ -25,6 +25,6 @@ This is an optional, manual, no-subscription cloud copy for PioneerVault while S
 
 ## Rollout gate
 
-The new table is additive and uses migration `0007_pioneer_vault_encrypted_d1_sync.sql`. Production migrations are manual-only through the reviewed Mainnet D1 migration workflow (`workflow_dispatch` with `apply_d1_migrations=true`). The Worker flag `PI_OBSIDIAN_D1_SYNC_ENABLED` is explicitly `false` in Primary and Backup config until the Preview migration, tests, independent backup check and one-time Production migration are approved.
+The new table is additive and uses migration `0007_pioneer_vault_encrypted_d1_sync.sql`. Production migrations are manual-only through the reviewed Mainnet D1 migration workflow using its explicit migration-approval input. The Worker flag `PI_OBSIDIAN_D1_SYNC_ENABLED` is explicitly `false` in Primary and Backup config until the Preview migration, tests, independent backup check and one-time Production migration are approved.
 
 Do not enable the flag if the migration has not been applied. Automatic Production D1 migrations remain disabled.
