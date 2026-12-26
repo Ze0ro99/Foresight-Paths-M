@@ -63,3 +63,16 @@ test('legacy payer import form requires wallet address and original Pi payment I
   const toast = await read('../components/LegacyPaidClaimToast.tsx');
   assert.match(toast, /تم تسجيل استحقاق شهر مجاني لحسابك/);
 });
+
+
+test('legacy imports and automatic claims have independent default-off server feature flags', async () => {
+  assert.match(route, /PI_LEGACY_PAID_CLAIMS_ENABLED === 'true'/);
+  assert.match(route, /PI_LEGACY_PAID_IMPORT_ENABLED === 'true'/);
+  const claimsGate = route.indexOf("if (!isLegacyPaidClaimsEnabled())");
+  const claimRpc = route.indexOf('claimPiLegacyPaidAccount(identity.user.uid)');
+  const importGate = route.indexOf("if (!isLegacyPaidImportEnabled())");
+  const importRpc = route.indexOf('importPiLegacyPaidAccounts({');
+  assert.ok(claimsGate >= 0 && claimRpc > claimsGate);
+  assert.ok(importGate >= 0 && importRpc > importGate);
+  assert.match(route, /status: 'disabled', reason: 'feature_disabled'/);
+});
