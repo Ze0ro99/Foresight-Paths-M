@@ -22,7 +22,9 @@ test('PioneerVault offers local Markdown notes, tags, search, backup and graph e
 });
 
 test('Canvas and vault imports are local, file-size capped, and validated before display', () => {
-  assert.match(component, /file\.size > 1024 \* 1024/);
+  assert.match(component, /file\.size > 1536 \* 1024/);
+  assert.match(component, /encryptLocalVaultBackup/);
+  assert.match(component, /decryptLocalVaultBackup/);
   assert.match(component, /file\.text\(\)/);
   assert.match(component, /validateJsonCanvas/);
   assert.match(component, /parseVaultBackup/);
