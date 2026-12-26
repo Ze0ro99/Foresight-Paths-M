@@ -61,6 +61,8 @@ export interface LocalProfileStorage {
 }
 
 export const FREE_AGENT_STORAGE_KEY: string;
+export const FREE_AGENT_BACKUP_SCHEMA: string;
+export const FREE_AGENT_BACKUP_VERSION: number;
 export const MAX_FREE_AGENT_PROFILES: number;
 export const FREE_AGENT_TEMPLATES: readonly FreeAgentTemplate[];
 
@@ -72,6 +74,9 @@ export function writeLocalFreeAgents(
   profiles: FreeAgentProfile[],
   storage?: LocalProfileStorage,
 ): FreeAgentProfile[];
+export function exportLocalFreeAgentBackup(profiles: FreeAgentProfile[], exportedAt?: string): string;
+export function parseLocalFreeAgentBackup(serialized: string): FreeAgentProfile[];
+
 export function createLocalFreeAgent(input: {
   templateKey: string;
   name: string;
