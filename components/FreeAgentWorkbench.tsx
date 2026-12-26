@@ -14,14 +14,6 @@ import {
   writeLocalFreeAgents,
 } from '@/lib/free-agent-workbench.mjs';
 
-type FreeAgentProfile = {
-  id: string;
-  templateKey: string;
-  name: string;
-  mission: string;
-  createdAt: string;
-};
-
 type FreeRun = {
   run: {
     id: string;
