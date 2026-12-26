@@ -83,6 +83,11 @@ test('encrypted backup enforces passphrase and plaintext size limits before encr
 test('server route requires a verified Pi identity and stores only opaque envelopes with optimistic concurrency', async () => {
   const route = await readFile(new URL('../app/api/obsidian/sync/route.ts', import.meta.url), 'utf8');
   assert.match(route, /getPiRequestIdentity/);
+  assert.match(route, /PI_OBSIDIAN_CLOUD_SYNC_ENABLED === 'true'/);
+  assert.match(route, /keyKind !== 'secret_key'/);
+  assert.doesNotMatch(route, /legacy_service_role_jwt/);
+  assert.match(route, /OBSIDIAN_CLOUD_SYNC_DISABLED/);
+  assert.equal((route.match(/if \(!isCloudSyncEnabled\(\)\) return cloudSyncDisabled\(\);/g) ?? []).length, 3);
   assert.match(route, /request\.nextUrl\.origin/);
   assert.match(route, /readBoundedJsonObject/);
   assert.match(route, /getSupabaseServerUrl/);
@@ -122,6 +127,7 @@ test('cloud sync schema is server-only and has no plaintext note columns or publ
 
 test('Obsidian UI keeps cloud transfer manual and clears passphrases after operations', async () => {
   const component = await readFile(new URL('../components/ObsidianCanvasWorkbench.tsx', import.meta.url), 'utf8');
+  assert.match(component, /NEXT_PUBLIC_PI_OBSIDIAN_CLOUD_SYNC_ENABLED === 'true'/);
   assert.match(component, /encryptVaultBackup\(notes, cloudPassphrase\)/);
   assert.match(component, /decryptVaultBackup\(remote\.envelope, cloudPassphrase\)/);
   assert.match(component, /onClick=\{\(\) => void uploadEncryptedCloudVault\(\)\}/);
