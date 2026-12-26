@@ -69,5 +69,6 @@ test('encrypted vault D1 storage uses a separate table without an FTS trigger', 
   assert.match(migration, /CREATE TABLE IF NOT EXISTS pioneer_vault_encrypted_syncs/);
   assert.match(migration, /envelope_json TEXT NOT NULL/);
   assert.match(migration, /envelope_sha256 TEXT NOT NULL/);
-  assert.doesNotMatch(migration, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
+  const executableSql = migration.replace(/^--.*$/gm, "");
+  assert.doesNotMatch(executableSql, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
 });
