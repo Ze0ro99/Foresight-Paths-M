@@ -15,6 +15,7 @@ test("Vercel proxy requires same-origin mutation and a server-verified Pi sessio
   assert.match(route, /identityRecord\?\.accessToken/);
   assert.match(route, /identityRecord\?\.sessionToken/);
   assert.match(route, /Authorization: "Bearer " \+ piAccessToken/);
+  assert.match(route, /Origin: new URL\(request\.url\)\.origin/);
   assert.match(route, /export async function PUT\(request: Request\)/);
   assert.doesNotMatch(route, /backupPassphrase|passphrase\s*:/i);
 });
