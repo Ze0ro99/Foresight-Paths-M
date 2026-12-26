@@ -47,3 +47,12 @@ test('public data is served only through the dedicated PUBLIC_DB binding', () =>
   assert.match(worker, /PI_HORIZON_D1_INDEXER_ENABLED/);
   assert.match(worker, /refreshPiMainnetD1Index\(env, controller\)/);
 });
+
+test('public-cache auto-refresh is gated off in Production and Preview until explicit acceptance', async () => {
+  const source = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.match(source, /PUBLIC_CACHE_AUTO_REFRESH_ENABLED === "true"/);
+  assert.match(source, /refreshPublicCache\(env\.PUBLIC_DB/);
+  assert.equal(config.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'false');
+  assert.equal(config.previews.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'false');
+});

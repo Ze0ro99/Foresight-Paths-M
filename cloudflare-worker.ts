@@ -3,21 +3,27 @@
 import { default as handler } from "./.open-next/worker.js";
 import { indexPiMainnetOperationsToD1 } from "./lib/pi-mainnet-d1-indexer.mjs";
 import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
+import { refreshPublicCache } from "./lib/public-data-refresh.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
 };
 type D1PreparedStatementLike = {
-  bind(...values: unknown[]): { all(): Promise<{ results?: unknown[] }> };
+  bind(...values: unknown[]): D1PreparedStatementLike;
+  all(): Promise<{ results?: unknown[] }>;
+  first(): Promise<Record<string, unknown> | null>;
+  run(): Promise<{ success?: boolean }>;
 };
 type D1DatabaseLike = {
   prepare(query: string): D1PreparedStatementLike;
+  batch(statements: D1PreparedStatementLike[]): Promise<Array<{ success?: boolean }>>;
 };
 type Env = {
   PI_SANDBOX_MODE?: string;
   PI_MAINNET_APP_ENABLED?: string;
   PI_NETWORK?: string;
   PI_HORIZON_D1_INDEXER_ENABLED?: string;
+  PUBLIC_CACHE_AUTO_REFRESH_ENABLED?: string;
   PI_APP_WALLET_ADDRESS?: string;
   DB?: unknown;
   PUBLIC_DB?: D1DatabaseLike;
@@ -170,10 +176,19 @@ export async function scheduled(
       console.error("[scheduled-refresh] WORKER_SELF_REFERENCE binding is missing");
       throw new Error("WORKER_SELF_REFERENCE_BINDING_MISSING");
     }
-    context.waitUntil(Promise.allSettled([
-      refreshAll(service, controller),
+    const scheduledTasks: Promise<unknown>[] = [
       refreshPiMainnetD1Index(env, controller),
-    ]));
+    ];
+    if (env.PUBLIC_CACHE_AUTO_REFRESH_ENABLED === "true") {
+      scheduledTasks.push(refreshPublicCache(env.PUBLIC_DB, {
+        scheduledTime: controller.scheduledTime,
+      }));
+    } else {
+      // Preserve the existing read-only refresh path until the new D1 writer
+      // is explicitly enabled after its Production acceptance checks.
+      scheduledTasks.push(refreshAll(service, controller));
+    }
+    context.waitUntil(Promise.allSettled(scheduledTasks));
 }
 
 const worker = { fetch: fetchRequest, scheduled };
