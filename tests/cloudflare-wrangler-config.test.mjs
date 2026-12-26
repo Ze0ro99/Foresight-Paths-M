@@ -23,11 +23,17 @@ test('main Cloudflare Worker exposes the Workers AI binding without enabling its
 
 test('main Cloudflare Worker has the expected identity and Preview configuration', () => {
   assert.equal(mainWorker.name, 'foresight-paths-m');
+  assert.ok(mainWorker.compatibility_flags.includes('fetch_redirect_error'));
+  assert.ok(backupWorker.compatibility_flags.includes('fetch_redirect_error'));
   assert.equal(mainWorker.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'true');
   assert.equal(mainWorker.previews.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'false');
   assert.equal(backupWorker.vars.PI_HORIZON_D1_INDEXER_ENABLED, 'false');
   assert.equal(mainWorker.main, 'cloudflare-worker.ts');
   assert.deepEqual(mainWorker.triggers, { crons: ['*/30 * * * *'] });
+  assert.match(primaryWorkflow, /Ensure the primary Worker Cron schedule remains configured/);
+  assert.match(primaryWorkflow, /--request PUT/);
+  assert.match(primaryWorkflow, /primary-worker-schedules-verify/);
+  assert.doesNotMatch(backupWorkflow, /workers\/scripts\/foresight-paths-mainnet-backup\/schedules/);
   assert.equal(mainWorker.keep_vars, false, 'only committed Wrangler vars may be deployed');
   assert.equal(mainWorker.previews.vars.PI_MAINNET_APP_ENABLED, 'false');
   assert.equal(mainWorker.previews.vars.PI_NETWORK, 'Pi Testnet');
