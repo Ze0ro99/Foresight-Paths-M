@@ -193,6 +193,25 @@ test('indexer does not advance the cursor when a parent transaction cannot be ve
 });
 
 
+test('indexer preserves the safe cause for Horizon network failures while recording a bounded error code', async () => {
+  const { db, batches, state } = createFakeD1();
+  const cause = Object.assign(new TypeError('outbound request failed'), { code: 'ECONNRESET' });
+  const fetchImpl = async () => { throw cause; };
+
+  await assert.rejects(
+    () => indexPiMainnetOperationsToD1({ db, walletAddress: wallet, fetchImpl, now }),
+    (error) => {
+      assert.equal(error.message, 'HORIZON_NETWORK_ERROR');
+      assert.equal(error.cause, cause);
+      return true;
+    },
+  );
+  assert.equal(state.last_paging_token, '100');
+  assert.equal(state.last_status, 'error');
+  assert.equal(state.last_error_code, 'HORIZON_NETWORK_ERROR');
+  assert.equal(batches.length, 0);
+});
+
 test('indexer rejects oversized Horizon responses without advancing the cursor', async () => {
   const { db, batches, state } = createFakeD1();
   const fetchImpl = async () => new Response('x'.repeat(128 * 1024 + 1), { status: 200 });
