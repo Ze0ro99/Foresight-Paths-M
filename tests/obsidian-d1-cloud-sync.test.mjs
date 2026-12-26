@@ -17,9 +17,8 @@ const validEnvelope = Object.freeze({
 });
 
 class FakeD1 {
-  constructor({ pages = 10, pageSize = 4096 } = {}) {
-    this.pages = pages;
-    this.pageSize = pageSize;
+  constructor({ storedBytes = null } = {}) {
+    this.storedBytesOverride = storedBytes;
     this.record = null;
     this.sql = [];
   }
@@ -31,8 +30,10 @@ class FakeD1 {
       bind(...values) {
         return {
           async first() {
-            if (sql.includes("PRAGMA page_count")) return { page_count: db.pages };
-            if (sql.includes("PRAGMA page_size")) return { page_size: db.pageSize };
+            if (sql.includes("SUM(length(CAST(envelope_json AS BLOB)))")) {
+              const storedBytes = db.storedBytesOverride ?? (db.record ? new TextEncoder().encode(db.record.envelope_json).byteLength : 0);
+              return { stored_bytes: storedBytes };
+            }
             if (sql.includes("FROM pioneer_vault_encrypted_syncs")) {
               return db.record ? { ...db.record } : null;
             }
@@ -58,8 +59,10 @@ class FakeD1 {
         };
       },
       async first() {
-        if (sql.includes("PRAGMA page_count")) return { page_count: db.pages };
-        if (sql.includes("PRAGMA page_size")) return { page_size: db.pageSize };
+        if (sql.includes("SUM(length(CAST(envelope_json AS BLOB)))")) {
+          const storedBytes = db.storedBytesOverride ?? (db.record ? new TextEncoder().encode(db.record.envelope_json).byteLength : 0);
+          return { stored_bytes: storedBytes };
+        }
         throw new Error("Unexpected unbound D1 read");
       },
     };
