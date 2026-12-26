@@ -66,7 +66,7 @@ export const FREE_AGENT_TEMPLATES: readonly FreeAgentTemplate[];
 
 export function subscribeLocalFreeAgents(onChange: () => void): () => void;
 export function getLocalFreeAgentsSnapshot(): FreeAgentProfile[];
-export function getServerFreeAgentsSnapshot(): readonly FreeAgentProfile[];
+export function getServerFreeAgentsSnapshot(): FreeAgentProfile[];
 export function readLocalFreeAgents(storage?: LocalProfileStorage): FreeAgentProfile[];
 export function writeLocalFreeAgents(
   profiles: FreeAgentProfile[],
