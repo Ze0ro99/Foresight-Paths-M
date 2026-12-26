@@ -86,6 +86,7 @@ async function proxy(request: Request, method: "GET" | "PUT") {
       method,
       headers: {
         Authorization: "Bearer " + piAccessToken,
+        Origin: new URL(request.url).origin,
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
