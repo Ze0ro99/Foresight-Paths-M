@@ -5,6 +5,8 @@ import {
   FREE_AGENT_STORAGE_KEY,
   MAX_FREE_AGENT_PROFILES,
   createLocalFreeAgent,
+  exportLocalFreeAgentBackup,
+  parseLocalFreeAgentBackup,
   readLocalFreeAgents,
   runLocalFreeAgentSimulation,
   writeLocalFreeAgents,
@@ -41,6 +43,62 @@ test("local profiles round-trip only approved template metadata through browser 
   assert.equal(saved.length, 1);
   assert.deepEqual(readLocalFreeAgents(storage), saved);
   assert.ok(storage.getItem(FREE_AGENT_STORAGE_KEY));
+});
+
+test("local agent backup exports a versioned portable file and restores validated profiles", () => {
+  const profile = createLocalFreeAgent({
+    templateKey: "news-source-verifier",
+    name: "Offline research agent",
+    mission: "Review public reports and preserve links for later.",
+    now: "2026-12-26T12:00:00.000Z",
+    id: "free-backup-profile-1",
+  });
+  const backup = exportLocalFreeAgentBackup([profile], "2026-12-26T13:00:00.000Z");
+  const restored = parseLocalFreeAgentBackup(backup);
+  assert.deepEqual(restored, [profile]);
+  assert.match(backup, /foresight-paths-free-agent-backup/);
+  assert.match(backup, /"version": 1/);
+});
+
+test("local agent backup rejects unsupported versions and tampered templates atomically", () => {
+  const profile = {
+    id: "free-backup-profile-2",
+    templateKey: "news-source-verifier",
+    name: "Backup profile",
+    mission: "Review public information from trusted sources.",
+    createdAt: "2026-12-26T12:00:00.000Z",
+  };
+  const good = JSON.parse(exportLocalFreeAgentBackup([profile], "2026-12-26T13:00:00.000Z"));
+  assert.throws(
+    () => parseLocalFreeAgentBackup(JSON.stringify({ ...good, version: 99 })),
+    /not a supported/i,
+  );
+  const tampered = {
+    ...good,
+    profiles: [{ ...profile, templateKey: "arbitrary-code-runner" }],
+  };
+  assert.throws(
+    () => parseLocalFreeAgentBackup(JSON.stringify(tampered)),
+    /invalid or unsupported profile/i,
+  );
+});
+
+test("local agent backup rejects duplicate IDs and files above the bounded size", () => {
+  const profile = {
+    id: "free-backup-duplicate",
+    templateKey: "news-source-verifier",
+    name: "Backup profile",
+    mission: "Review public information from trusted sources.",
+    createdAt: "2026-12-26T12:00:00.000Z",
+  };
+  const duplicate = {
+    schema: "foresight-paths-free-agent-backup",
+    version: 1,
+    exported_at: "2026-12-26T13:00:00.000Z",
+    profiles: [profile, profile],
+  };
+  assert.throws(() => parseLocalFreeAgentBackup(JSON.stringify(duplicate)), /duplicate/i);
+  assert.throws(() => parseLocalFreeAgentBackup("x".repeat(96 * 1024 + 1)), /96 KiB/i);
 });
 
 test("local profile validation rejects unapproved templates and missing mission data", () => {
