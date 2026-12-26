@@ -203,3 +203,14 @@ test("unsupported methods and expired Pi sessions do not touch the private datab
 test("encrypted envelope size ceiling matches the D1 migration constraint", () => {
   assert.equal(MAX_PI_OBSIDIAN_ENVELOPE_BYTES, 1_500_000);
 });
+
+
+test("stored encrypted envelope integrity is checked before cloud download", async () => {
+  const db = new FakeD1();
+  await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+  db.record.envelope_json = JSON.stringify({ ...validEnvelope, ciphertext: "AQEBAQEBAQEBAQEBAQEBAQ==" });
+  const response = await call(makeRequest("GET", { query: "?includeEnvelope=1" }), db);
+  const payload = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(payload.error, /integrity validation/i);
+});
