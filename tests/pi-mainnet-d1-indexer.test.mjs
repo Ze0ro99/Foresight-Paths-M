@@ -132,6 +132,34 @@ test('indexer hydrates a missing ledger sequence from verified evidence without 
   assert.equal(state.last_status, 'healthy');
 });
 
+test('indexer bootstraps both cursor and ledger sequence from verified evidence when state is empty', async () => {
+  const { db, state } = createFakeD1({
+    cursor: null,
+    ledgerSequence: 0,
+    latestVerifiedRecord: {
+      paging_token: '130308474536992769',
+      ledger_seq: 30339806,
+    },
+  });
+  let requestedUrl;
+  const fetchImpl = async (input) => {
+    requestedUrl = new URL(String(input));
+    return response({ _embedded: { records: [] } });
+  };
+
+  const result = await indexPiMainnetOperationsToD1({
+    db,
+    walletAddress: wallet,
+    fetchImpl,
+    now,
+  });
+
+  assert.equal(requestedUrl.searchParams.get('cursor'), '130308474536992769');
+  assert.equal(result.lastLedgerSequence, 30339806);
+  assert.equal(state.last_paging_token, '130308474536992769');
+  assert.equal(state.last_ledger_sequence, 30339806);
+});
+
 test('indexer stores only successful native Pi payment operations involving the configured wallet', async () => {
   const { db, batches, state } = createFakeD1();
   const fetchUrls = [];
