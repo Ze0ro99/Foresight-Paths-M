@@ -10,6 +10,38 @@
 | Browser-only public CSV/JSON/Parquet analysis | User's current browser session | DuckDB-Wasm, lazy loaded and opt-in |
 | Application source and migrations | GitHub | CI artifacts and release history |
 
+## Production public-cache initialization — 2026-12-26
+
+The dedicated Production `PUBLIC_DB` (database ID
+`78fb7912-0803-4cba-b562-79fb48ba75a2`) was initialized using only
+`d1/public-cache-migrations/0001_public_content.sql`; the migration was
+recorded in `d1_migrations`. This database remains separate from private
+Mainnet D1. It contains no identity, wallet, payment, entitlement or user
+content tables.
+
+A bounded public-data seed was inserted after a fresh-only selection from the
+validated public-data Preview snapshot. Every selected row's stored
+provenance SHA-256 was recomputed and matched; nested metadata/properties
+passed the privacy-key and embedded-URL checks; news and hazard source IDs
+matched the approved source registry. The import used parameterized,
+idempotent upserts and completed manifests, with no deletes or truncation.
+
+Production seed contents:
+- 4 enabled source records: BBC RSS, USGS Earthquakes, NASA EONET and CISA KEV.
+- 327 fresh news rows.
+- 52 fresh hazard rows.
+- 1,867 fresh CISA KEV rows.
+- 2,250 total rows; all four dataset manifests completed with zero skipped or
+  rejected rows.
+
+The seed deliberately excluded stale GDACS events, stale GDELT results and
+the Pi Testnet Horizon source. Production read checks for `news`, `hazards`,
+`kev` and `sources` all returned HTTP 200 with non-empty results. The seed
+is a point-in-time snapshot; a recurring Production public-data refresh
+pipeline is still outstanding and tracked in GitHub issue #423. Do not present
+the snapshot as continuously refreshed until that workflow exists and its
+freshness/manifest checks pass.
+
 ## Database isolation
 
 - `DB` remains the existing Mainnet D1 database with identity/payment/evidence schemas.
