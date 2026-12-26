@@ -12,7 +12,9 @@ const migration = await readFile(new URL("../d1/migrations/0007_pioneer_vault_en
 test("Vercel proxy requires same-origin mutation and a server-verified Pi session", () => {
   assert.match(route, /getPiRequestIdentity\(request\)/);
   assert.match(route, /hasSameOrigin\(request, method === "PUT"\)/);
-  assert.match(route, /Authorization: "Bearer " \+ identity\.accessToken/);
+  assert.match(route, /identity\?\.accessToken/);
+  assert.match(route, /identity\?\.sessionToken/);
+  assert.match(route, /Authorization: "Bearer " \+ piAccessToken/);
   assert.match(route, /export async function PUT\(request: Request\)/);
   assert.doesNotMatch(route, /backupPassphrase|passphrase\s*:/i);
 });
