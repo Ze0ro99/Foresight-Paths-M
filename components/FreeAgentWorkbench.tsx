@@ -3,6 +3,7 @@
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Activity, Bot, Plus, Play, Trash2 } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import type { FreeAgentProfile } from '@/lib/free-agent-workbench.mjs';
 import {
   FREE_AGENT_TEMPLATES,
   MAX_FREE_AGENT_PROFILES,
@@ -47,7 +48,7 @@ type FreeRun = {
 
 export default function FreeAgentWorkbench({ locale }: { locale: AppLocale }) {
   const ar = locale === 'ar';
-  const profiles = useSyncExternalStore(
+  const profiles: FreeAgentProfile[] = useSyncExternalStore(
     subscribeLocalFreeAgents,
     getLocalFreeAgentsSnapshot,
     getServerFreeAgentsSnapshot,
