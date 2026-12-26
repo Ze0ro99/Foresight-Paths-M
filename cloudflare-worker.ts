@@ -26,7 +26,6 @@ type Env = {
   PI_HORIZON_D1_INDEXER_ENABLED?: string;
   PUBLIC_CACHE_AUTO_REFRESH_ENABLED?: string;
   PI_OBSIDIAN_D1_SYNC_ENABLED?: string;
-  PI_OBSIDIAN_D1_SYNC_ENABLED?: string;
   PI_APP_WALLET_ADDRESS?: string;
   DB?: unknown;
   PUBLIC_DB?: D1DatabaseLike;
