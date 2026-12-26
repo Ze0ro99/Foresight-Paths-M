@@ -55,10 +55,11 @@ async function proxy(request: Request, method: "GET" | "PUT") {
   }
 
   const identity = await getPiRequestIdentity(request).catch(() => null);
-  const piAccessToken = typeof identity?.accessToken === "string"
-    ? identity.accessToken
-    : typeof identity?.sessionToken === "string"
-      ? identity.sessionToken
+  const identityRecord = identity as unknown as Record<string, unknown> | null;
+  const piAccessToken = typeof identityRecord?.accessToken === "string"
+    ? identityRecord.accessToken
+    : typeof identityRecord?.sessionToken === "string"
+      ? identityRecord.sessionToken
       : "";
   if (!piAccessToken) {
     return reply({ ok: false, error: "Sign in with Pi to access your private encrypted cloud copy." }, 401);
