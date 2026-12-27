@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
 const API_BASE = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/+$/, "");
 const TOKEN = process.env.GITHUB_TOKEN;
 const REPOSITORY = process.env.GITHUB_REPOSITORY;
@@ -91,7 +94,7 @@ async function listAll(path) {
 
 async function main() {
   requireEnvironment();
-  const event = JSON.parse(await (await import("node:fs/promises")).readFile(EVENT_PATH, "utf8"));
+  const event = JSON.parse(await readFile(EVENT_PATH, "utf8"));
   const isMainPush = EVENT_NAME === "push" && event?.ref === `refs/heads/${DEFAULT_BRANCH}`;
   const isMergedPrClose = EVENT_NAME === "pull_request" && event?.action === "closed" && event?.pull_request?.merged === true;
 
@@ -128,7 +131,7 @@ async function main() {
   console.log(`Merged-branch cleanup complete: ${deleted} deleted, ${absent} already absent, ${candidates.length} eligible.`);
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : "Merged-branch cleanup failed.");
     process.exitCode = 1;
