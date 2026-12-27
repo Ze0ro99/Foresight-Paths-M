@@ -286,7 +286,7 @@ test("DELETE requires exactly one positive expectedRevision and never trusts a c
   assert.equal(db.record.pi_uid, "pi-user-123");
 });
 
-test("unsupported methods and expired Pi sessions do not touch the private database", async () =>
+test("unsupported methods and expired Pi sessions do not touch the private database", async () => {
   const db = new FakeD1();
   const deleted = await call(makeRequest("DELETE"), db);
   assert.equal(deleted.status, 405);
