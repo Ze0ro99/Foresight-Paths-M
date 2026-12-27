@@ -240,13 +240,16 @@ test("DELETE removes only the authenticated Pioneer copy at the expected revisio
   const db = new FakeD1();
   await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
 
-  const stale = await call(makeRequest("DELETE", { body: { expectedRevision: 0 } }), db);
+  const newerEnvelope = await encryptLocalVaultBackup([], "newer revision D1 passphrase");
+  await call(makeRequest("PUT", { body: { expectedRevision: 1, envelope: newerEnvelope } }), db);
+
+  const stale = await call(makeRequest("DELETE", { body: { expectedRevision: 1 } }), db);
   const stalePayload = await stale.json();
   assert.equal(stale.status, 409);
-  assert.equal(stalePayload.currentRevision, 1);
-  assert.equal(db.record.revision, 1);
+  assert.equal(stalePayload.currentRevision, 2);
+  assert.equal(db.record.revision, 2);
 
-  const removed = await call(makeRequest("DELETE", { body: { expectedRevision: 1 } }), db);
+  const removed = await call(makeRequest("DELETE", { body: { expectedRevision: 2 } }), db);
   const removedPayload = await removed.json();
   assert.equal(removed.status, 200);
   assert.equal(removedPayload.deleted, true);
