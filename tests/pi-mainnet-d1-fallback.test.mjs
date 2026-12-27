@@ -8,6 +8,7 @@ import {
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
   normalizeD1WorkerActivityEnvelope,
+  normalizeD1WorkerIndexerStatus,
 } from '../lib/pi-mainnet-d1-fallback.mjs';
 
 const txid = 'a'.repeat(64);
@@ -33,6 +34,30 @@ test('stroops formatting uses exact integer arithmetic', () => {
   assert.equal(formatD1StroopsAsPi('25000000'), '2.5000000');
   assert.equal(formatD1StroopsAsPi(-1), null);
   assert.equal(formatD1StroopsAsPi('1.5'), null);
+});
+
+test('D1 indexer heartbeat is normalized without conflating it with Supabase chain sync', () => {
+  const status = normalizeD1WorkerIndexerStatus({
+    last_attempted_at: '2026-12-27T11:00:07.276Z',
+    last_successful_at: '2026-12-27T11:00:07.276Z',
+    last_status: 'healthy',
+    last_records_scanned: 0,
+    last_records_verified: 0,
+    last_ledger_sequence: 30339806,
+    last_error_code: null,
+  });
+  assert.deepEqual(status, {
+    status: 'healthy',
+    lastAttemptedAtUtc: '2026-12-27T11:00:07.276Z',
+    lastSuccessfulAtUtc: '2026-12-27T11:00:07.276Z',
+    recordsScanned: 0,
+    recordsVerified: 0,
+    lastLedgerSequence: 30339806,
+    lastErrorCode: null,
+  });
+  assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'healthy', last_records_scanned: -1 }), null);
+  assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'healthy', last_error_code: 'secret text' }), null);
+  assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'unknown', last_records_scanned: 0, last_records_verified: 0, last_ledger_sequence: 1 }), null);
 });
 
 test('verified Horizon D1 evidence maps to activity with no identity or entitlement claim', () => {
@@ -202,6 +227,15 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
       recordCount: 1,
       pioneerUidMapped: false,
       subscriptionEntitlementVerified: false,
+      indexerStatus: {
+        last_attempted_at: '2026-12-27T11:00:07.276Z',
+        last_successful_at: '2026-12-27T11:00:07.276Z',
+        last_status: 'healthy',
+        last_records_scanned: 0,
+        last_records_verified: 0,
+        last_ledger_sequence: 30339806,
+        last_error_code: null,
+      },
     },
   });
   const records = await fetchD1WorkerProxyEvidence({
@@ -226,6 +260,15 @@ test('Vercel Worker proxy uses a bounded, credential-free read-only GET', async 
     candidateRows: 1,
     reportedRecordCount: 1,
     acceptedRows: 1,
+    indexerStatus: {
+      status: 'healthy',
+      lastAttemptedAtUtc: '2026-12-27T11:00:07.276Z',
+      lastSuccessfulAtUtc: '2026-12-27T11:00:07.276Z',
+      recordsScanned: 0,
+      recordsVerified: 0,
+      lastLedgerSequence: 30339806,
+      lastErrorCode: null,
+    },
   });
   assert.equal(requestedUrl, 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/verified-chain-evidence');
   assert.equal(requestedOptions.method, 'GET');
