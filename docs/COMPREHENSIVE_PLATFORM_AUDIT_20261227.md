@@ -168,3 +168,28 @@ This PR can fix the known code-level safety defects, but it cannot force Supabas
 ### Final Mainnet public cache check — 2026-12-27 17:38 UTC
 
 - The latest live Mainnet public-cache check at 2026-12-27 17:38 UTC returned HTTP 200 / `ok` for news (5), hazards (5), KEV (5), and sources (4); all four source rows were fresh. `limit=10` remains invalid (supported maximum is 8); the current Production proxy still reports a generic 503 for that invalid input, while this PR adds sanitized HTTP 400 mapping for it after rollout.
+
+
+## 10. Testnet and Dev reconciliation — 2026-12-27
+
+This section supersedes the earlier Testnet PR inventory where its older rows still describe #67 and #70 as open.
+
+**Current Testnet main:** `fdd86b435180f8a34821323cb0fa340de547e206`.
+
+Merged during this audit:
+- [PR #71](https://github.com/Ze0ro99/Foresight-Paths/pull/71): Hono 4.13.28 dependency lockfile security update; CI and Vercel checks passed, post-merge CI passed, Production deployment reached READY.
+- [PR #67](https://github.com/Ze0ro99/Foresight-Paths/pull/67): least-privilege ACLs for public agent catalogue tables and Community helper functions; CI/Vercel passed, merged, then applied to the Dev database and privilege read-back verified.
+- [PR #70](https://github.com/Ze0ro99/Foresight-Paths/pull/70): restores the Testnet hazard source normalization/refresh implementation in version control and adds strict Supabase project-host validation to news/hazard refresh code; CI/Vercel passed, merged, then deployed to Dev as `hazard-refresh` v3 and `news-refresh` v7. No Mainnet Edge Function deployment occurred.
+
+**Supabase Dev ACL verification after migration `20261227172837`:**
+- `anon` and `authenticated` can SELECT from `agent_catalog_templates` and `agent_catalog_counts`.
+- Both client roles cannot INSERT, UPDATE or DELETE those catalog rows.
+- PUBLIC/anon cannot EXECUTE `community_is_moderator()` or `community_moderate_message(uuid,text,text)`.
+- `authenticated` and `service_role` retain EXECUTE.
+- No catalog data was modified by the ACL migration.
+
+**Current open Testnet PRs:** #65 HttpOnly host sessions, #66 the environment matrix update, #68 strict project/payment isolation, and #69 fail-closed workbench guard. Their branches were updated to include the latest Testnet main commit. Exact-head automated checks have been rerun after these updates; #65/#68/#69 still require real Pi Browser acceptance before merge. #66 is documentation-only and is being revalidated after the environment-matrix refresh.
+
+**Edge Functions:** the Dev project currently reports `agent-workbench` v9, `news-refresh` v7 and `hazard-refresh` v3 as ACTIVE. News-refresh emitted POST HTTP 200 log entries after deployment. The sampled log window did not show a post-deployment hazard-refresh invocation; deployment success must not be described as an invocation smoke test. No database-local rows were found in Dev `cron.job` for these refresh functions; this does not rule out external/on-demand triggers.
+
+**Network boundary:** these Testnet changes were applied to the Testnet repository and Supabase Dev project only. Mainnet Supabase, Mainnet payment ledger, wallet signing, A2U, outgoing transfers and x402 settings were not changed.
