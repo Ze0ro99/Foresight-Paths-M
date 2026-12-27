@@ -222,7 +222,9 @@ export default function FullScreenMapCanvas({
 
   const displayLayers = useMemo(() => ({
     ...layers,
-    live_events: isProMode && layers.live_events,
+    // Source-derived events and forecasts remain readable in the free map.
+    // Only the symbolic/encrypted overlay remains behind verified Pro access.
+    live_events: layers.live_events,
     encrypted_maps: isProMode && layers.encrypted_maps,
   }), [isProMode, layers]);
 
@@ -692,11 +694,11 @@ export default function FullScreenMapCanvas({
           <button
             type="button"
             onClick={() => toggleLayer('live_events')}
-            className={isProMode ? `whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+            className={`whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
               displayLayers.live_events
                 ? 'border-[#E11D48] bg-[#2D0A18] text-white'
                 : 'border-[#2B2856] text-[#A5B4FC]'
-            }` : 'hidden'}
+            }`}
           >
             {copy.layerEvents} ({events.length + forecasts.length})
           </button>
@@ -789,7 +791,7 @@ export default function FullScreenMapCanvas({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-          <div className={isProMode ? "hidden sm:flex items-center gap-1" : "hidden"}>
+          <div className="hidden sm:flex items-center gap-1">
             {(['all', 'events', 'forecasts'] as MapFilterMode[]).map((m) => (
               <button
                 key={m}
