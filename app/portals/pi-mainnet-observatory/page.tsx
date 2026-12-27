@@ -12,6 +12,15 @@ import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subsc
 
 type Row = Record<string, unknown>;
 type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; verifiedAppReceipts?: Row[]; indexer?: Row[] };
+type D1IndexerHeartbeat = {
+  status: 'idle' | 'healthy' | 'partial' | 'error';
+  lastAttemptedAtUtc: string | null;
+  lastSuccessfulAtUtc: string | null;
+  recordsScanned: number;
+  recordsVerified: number;
+  lastLedgerSequence: number;
+  lastErrorCode: string | null;
+};
 type PublicNetworkInsights = {
   velocity: Array<{ window: string; minutes: number | null; operations: number; payments: number; nativePaymentVolume: number; uniqueSenders: number; uniqueReceivers: number; operationsPerMinute: number | null; paymentsPerMinute: number | null; nativeVolumePerMinute: number | null }>;
   shortWindowMomentumPct: number | null;
@@ -21,7 +30,17 @@ type PublicNetworkInsights = {
   report: Record<string, unknown>;
 };
 type DataFreshness = { status?: 'fresh' | 'stale' | 'partial' | 'unknown'; sourceLastSyncedAtUtc?: string | null; sourceAgeSeconds?: number | null; cacheMaxAgeSeconds?: number; staleWhileRevalidateSeconds?: number };
-type Payload = { status?: string; network?: string; fetchedAtUtc?: string; data?: Data; unavailable?: string[]; deferred?: string[]; dataFreshness?: DataFreshness; networkInsights?: PublicNetworkInsights };
+type Payload = {
+  status?: string;
+  network?: string;
+  fetchedAtUtc?: string;
+  data?: Data;
+  unavailable?: string[];
+  deferred?: string[];
+  dataFreshness?: DataFreshness;
+  networkInsights?: PublicNetworkInsights;
+  chainEvidence?: { indexerStatus?: D1IndexerHeartbeat | null };
+};
 const TEXT = {
   en: {
     title: 'Pi Mainnet Chain Observatory', subtitle: 'Public ledger ingestion and source-attributed transaction-flow analytics.',
@@ -38,7 +57,12 @@ const TEXT = {
     note: 'These indicators summarize public indexed data and bounded samples; they are not a complete historical archive or permission to execute transactions.',
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
     deferredAnalytics: 'Short rolling activity windows (15m/1h) remain deferred to protect the Mainnet database. The 24-hour totals below come from a bounded public overview refreshed at most every five minutes; the latest ledger and recent samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
-    source: 'Source', checked: 'Response generated', sourceSync: 'Source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Indexer status', back: 'Command Center', errors: 'Unavailable datasets',
+    source: 'Source', checked: 'Response generated', sourceSync: 'Supabase source last synced', stale: 'Source data is delayed; metrics may be older than two minutes.', status: 'Supabase indexer status', back: 'Command Center', errors: 'Unavailable datasets',
+    d1Heartbeat: 'Cloudflare D1 · Horizon indexer heartbeat',
+    d1HeartbeatNote: 'Independent D1 ingestion health; separate from Supabase source synchronization and not evidence of a Pi payment.',
+    d1LastAttempt: 'Last attempt', d1LastSuccess: 'Last successful run', d1Scanned: 'Records scanned',
+    d1Verified: 'Records verified', d1LedgerSequence: 'Horizon ledger cursor', d1Unavailable: 'D1 heartbeat unavailable',
+    d1Healthy: 'Healthy', d1Partial: 'Partial', d1Error: 'Error', d1Idle: 'Idle', d1ErrorCode: 'Last error code',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات العامة مع إظهار مصدر البيانات وتوقيتها.',
@@ -54,7 +78,12 @@ const TEXT = {
     coverage: 'تبدأ المزامنة بنافذة حديثة فقط، ثم يتابع المؤشر العمليات الجديدة. لا تمثل هذه المرحلة أرشيفاً تاريخياً كاملاً.',
     note: 'تلخص هذه المؤشرات بيانات عامة مفهرسة وعينات محدودة، ولا تمثل أرشيفاً تاريخياً كاملاً أو إذناً بتنفيذ المعاملات.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', deferredAnalytics: 'نوافذ النشاط القصيرة (15 دقيقة/ساعة) مؤجلة لحماية قاعدة بيانات Mainnet. أما إجماليات 24 ساعة أدناه فتأتي من عرض عام محدود يُحدّث كل خمس دقائق كحد أقصى؛ ويظل آخر دفتر والعينات الحديثة متاحين.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
-    source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة للمصدر', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة الفهرس', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
+    source: 'المصدر', checked: 'وقت الاستجابة', sourceSync: 'آخر مزامنة لمصدر Supabase', stale: 'تأخرت بيانات المصدر؛ قد تكون المؤشرات أقدم من دقيقتين.', status: 'حالة فهرس Supabase', back: 'مركز القيادة', errors: 'بيانات غير متاحة',
+    d1Heartbeat: 'نبض مفهرس Horizon في Cloudflare D1',
+    d1HeartbeatNote: 'صحة إدخال D1 مستقلة عن مزامنة Supabase، ولا تمثل دليلاً على دفعة Pi.',
+    d1LastAttempt: 'آخر محاولة', d1LastSuccess: 'آخر تشغيل ناجح', d1Scanned: 'سجلات جرى فحصها',
+    d1Verified: 'سجلات تم التحقق منها', d1LedgerSequence: 'مؤشر دفتر Horizon', d1Unavailable: 'نبض D1 غير متاح',
+    d1Healthy: 'سليم', d1Partial: 'جزئي', d1Error: 'خطأ', d1Idle: 'خامل', d1ErrorCode: 'رمز آخر خطأ',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -180,6 +209,18 @@ export default function PiMainnetObservatoryPage() {
   };
   const status = payload?.status ?? 'awaiting_indexer';
   const statusLabel = status === 'connected' ? c.connected : status === 'partial' ? c.partial : status === 'awaiting_indexer' ? c.awaiting : c.unavailable;
+  const d1Heartbeat = payload?.chainEvidence?.indexerStatus ?? null;
+  const d1HeartbeatLabel = !d1Heartbeat
+    ? c.d1Unavailable
+    : d1Heartbeat.status === 'healthy' ? c.d1Healthy
+      : d1Heartbeat.status === 'partial' ? c.d1Partial
+        : d1Heartbeat.status === 'error' ? c.d1Error : c.d1Idle;
+  const d1HeartbeatTone = !d1Heartbeat
+    ? 'border-white/10 bg-white/[0.03] text-slate-400'
+    : d1Heartbeat.status === 'healthy' ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
+      : d1Heartbeat.status === 'partial' ? 'border-amber-400/25 bg-amber-400/10 text-amber-200'
+        : d1Heartbeat.status === 'error' ? 'border-rose-400/25 bg-rose-400/10 text-rose-200'
+          : 'border-white/10 bg-white/[0.03] text-slate-300';
 
   return <main className="min-h-screen bg-[#07070B] text-white">
     <GatewayNavigation locale={locale} />
@@ -194,6 +235,23 @@ export default function PiMainnetObservatoryPage() {
       </header>
       {error && <div role="alert" className="mb-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-100">{error}</div>}
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.checked}: {date(payload?.fetchedAtUtc, dateLocale)} · {c.sourceSync}: {date(payload?.dataFreshness?.sourceLastSyncedAtUtc, dateLocale)}</span></div>
+      <section aria-label={c.d1Heartbeat} className="mb-5 rounded-2xl border border-cyan-300/15 bg-[#101722] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-cyan-100">{c.d1Heartbeat}</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{c.d1HeartbeatNote}</p>
+          </div>
+          <span role="status" className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${d1HeartbeatTone}`}>{d1HeartbeatLabel}</span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Stat label={c.d1LastAttempt} value={date(d1Heartbeat?.lastAttemptedAtUtc, dateLocale)} icon={RefreshCw} />
+          <Stat label={c.d1LastSuccess} value={date(d1Heartbeat?.lastSuccessfulAtUtc, dateLocale)} icon={ShieldCheck} />
+          <Stat label={c.d1Scanned} value={d1Heartbeat ? fmt(d1Heartbeat.recordsScanned, dateLocale) : '—'} icon={Activity} />
+          <Stat label={c.d1Verified} value={d1Heartbeat ? fmt(d1Heartbeat.recordsVerified, dateLocale) : '—'} icon={ShieldCheck} />
+          <Stat label={c.d1LedgerSequence} value={d1Heartbeat ? fmt(d1Heartbeat.lastLedgerSequence, dateLocale) : '—'} icon={Blocks} />
+        </div>
+        {d1Heartbeat?.lastErrorCode && <p className="mt-3 text-xs text-amber-200">{c.d1ErrorCode}: <span className="font-mono">{d1Heartbeat.lastErrorCode}</span></p>}
+      </section>
       {payload?.dataFreshness?.status === 'stale' && <div role="status" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{c.stale}</div>}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={c.latest} value={fmt(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
