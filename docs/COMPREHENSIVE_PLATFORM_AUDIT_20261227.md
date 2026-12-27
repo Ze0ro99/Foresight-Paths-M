@@ -88,17 +88,17 @@ GitHub returned 461 Mainnet branches across five pages and 70 Testnet branches. 
 
 | PR | Status | Current relationship to Mainnet | Assessment |
 |---|---|---|---|
+| [#444 public-cache guard and Testnet source isolation](https://github.com/Ze0ro99/Foresight-Paths-M/pull/444) | Ready for review (not merged) | 16 commits ahead, 0 behind; based on the current Mainnet SHA at creation | Adds fail-closed checks for 5 tables/9 indexes, Testnet source exclusion, regression tests and this audit. Code-identical head `d14e86c3...` passed Mainnet CI #2851 and Cloudflare Preview #1342. The final audit-only head `bf59d9bf...` has CI #2855 and Preview #1346 in progress; GitGuardian scanned 16 commits without secrets. |
 | [#436 D1 Horizon heartbeat](https://github.com/Ze0ro99/Foresight-Paths-M/pull/436) | Draft | 9 commits ahead, 7 behind; diverged | Its diagnostic area partly overlaps the merged #443 fix. Rebase/review its additional route and library changes before any merge. |
-| [#417 encrypted PioneerVault cloud copy](https://github.com/Ze0ro99/Foresight-Paths-M/pull/417) | Draft | 28 commits ahead, 439 behind; diverged | Dev migration and schema checks exist; Mainnet migration and real two-device Pi Browser acceptance are blocked. |
+| [#417 encrypted PioneerVault cloud copy](https://github.com/Ze0ro99/Foresight-Paths-M/pull/417) | Draft | 28 commits ahead, 439 behind; diverged | Dev migration and schema checks exist; Mainnet migration and real two-device Pi Browser acceptance are blocked by Supabase recovery. |
 | [#414 v2.1.0 integration candidate](https://github.com/Ze0ro99/Foresight-Paths-M/pull/414) | Draft | 96 commits ahead, 439 behind; diverged | Includes referral compensation and historic paid claims. Requires a recovered DB, verified backup, receipt reconciliation, owner claim configuration and Pi Browser acceptance. Do not merge the stale branch as-is. |
 
-The current heads of these three Mainnet PRs did not return exact-head workflow-run evidence during this audit. Older successful runs documented inside their PR descriptions do not certify the newer PR heads.
+The older draft Mainnet PR heads still need rebase/review and exact-head checks. Older successful runs documented inside their PR descriptions do not certify their newer heads.
 
 ### Testnet open pull requests
 
 | PR | Exact-head CI | Vercel status | Remaining work |
 |---|---|---|---|
-| [#71 Hono 4.13.28 dependency update](https://github.com/Ze0ro99/Foresight-Paths/pull/71) | Success | Success | Review and merge independently; it is not part of the Mainnet PR |
 | [#69 fail-closed workbench environment guard](https://github.com/Ze0ro99/Foresight-Paths/pull/69) | Success | Success | Real Pi Browser acceptance |
 | [#68 strict Supabase/payment isolation](https://github.com/Ze0ro99/Foresight-Paths/pull/68) | Success | Success | Pi Browser, ownership and cross-user acceptance |
 | [#70 restore Testnet hazard source boundary](https://github.com/Ze0ro99/Foresight-Paths/pull/70) | Success | Success | Review recovered source provenance; no function redeploy yet |
@@ -106,7 +106,9 @@ The current heads of these three Mainnet PRs did not return exact-head workflow-
 | [#66 Testnet environment matrix](https://github.com/Ze0ro99/Foresight-Paths/pull/66) | Success | Build-rate limit | Validate Pi Portal SSO evidence and exact current metadata |
 | [#65 unified HttpOnly Pi host session](https://github.com/Ze0ro99/Foresight-Paths/pull/65) | Success | Build-rate limit | Real Pi Browser session, reauthentication, logout/revocation and cross-user acceptance |
 
-The Vercel failures on Testnet PRs #65–#67 were reported as the Hobby build-rate limit, not as failed GitHub CI. No paid Vercel upgrade was made or requested.
+**Merged during this audit:** [Testnet PR #71 Hono 4.13.28 dependency security update](https://github.com/Ze0ro99/Foresight-Paths/pull/71), squash commit `2dc4d838fa9c92505390c272b869bfad854aa496`. It changed `package-lock.json` only, was one commit ahead/zero behind, and its exact-head CI #511 and Vercel checks succeeded. The post-merge Testnet CI #512 and Vercel Production deployment `dpl_AzChNhj7UFH4NhRM4DgBo6KcZFTx` were building/pending at the time of this audit update.
+
+The Vercel build-rate-limit events on Testnet PRs #65–#67 were not failed GitHub CI checks. No paid Vercel upgrade was made or requested.
 
 ## 6. Open issue register
 
