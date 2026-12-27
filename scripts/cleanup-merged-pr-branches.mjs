@@ -10,6 +10,14 @@ const EVENT_NAME = process.env.GITHUB_EVENT_NAME;
 const EVENT_PATH = process.env.GITHUB_EVENT_PATH;
 const DEFAULT_BRANCH = process.env.DEFAULT_BRANCH || "main";
 const MAX_PAGES = 20;
+const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
+  {
+    ref: "fix/observability-d1-indexer-heartbeat-20261227",
+    expectedSha: "759074a97948788be4a234a623528b57c3368edc29d7905eaba0bb4849406bce",
+    pullNumber: 436,
+    reason: "All five PR #436 code paths and regression tests are present on main through PR #443 and PR #444.",
+  },
+]);
 
 export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], branches, repository, defaultBranch = "main" }) {
   const branchByName = new Map(branches.map((branch) => [branch.name, branch]));
@@ -105,6 +113,49 @@ export function selectExactDuplicateBranches({ branches, pullRequests = [], open
   return duplicates.sort((a, b) => a.ref.localeCompare(b.ref));
 }
 
+
+export function selectExplicitlySupersededBranches({
+  pullRequests,
+  openPullRequests = [],
+  branches,
+  repository,
+  defaultBranch = "main",
+  approved = [],
+}) {
+  const openHeadRefs = new Set(
+    openPullRequests
+      .filter((pull) => pull?.head?.repo?.full_name === repository)
+      .map((pull) => pull?.head?.ref)
+      .filter((ref) => typeof ref === "string" && ref.length > 0),
+  );
+  const branchByName = new Map(branches.map((branch) => [branch.name, branch]));
+  const candidates = [];
+  for (const entry of approved) {
+    const pull = pullRequests.find((item) => item?.number === entry.pullNumber);
+    const branch = branchByName.get(entry.ref);
+    if (
+      !pull ||
+      pull?.state !== "closed" ||
+      pull?.merged_at ||
+      pull?.base?.ref !== defaultBranch ||
+      pull?.head?.repo?.full_name !== repository ||
+      pull?.head?.ref !== entry.ref ||
+      pull?.head?.sha !== entry.expectedSha ||
+      openHeadRefs.has(entry.ref) ||
+      !branch ||
+      branch.protected === true ||
+      branch.commit?.sha !== entry.expectedSha
+    ) continue;
+    candidates.push({
+      ref: entry.ref,
+      expectedSha: entry.expectedSha,
+      pullNumber: entry.pullNumber,
+      reason: entry.reason,
+    });
+  }
+  return candidates;
+}
+
 function requireEnvironment() {
   if (!TOKEN || !REPOSITORY || !EVENT_NAME || !EVENT_PATH) {
     throw new Error("Missing required GitHub Actions environment configuration.");
@@ -195,19 +246,42 @@ async function main() {
 
   let deleted = 0;
   let absent = 0;
+  let skippedChanged = 0;
+  let skippedProtected = 0;
   const mergedRefs = new Set(candidates.map((candidate) => candidate.ref));
   for (const candidate of candidates) {
     const result = await deleteRef(candidate.ref, candidate.expectedSha);
     if (result === "deleted") deleted += 1;
-    else absent += 1;
+    else if (result === "already-absent") absent += 1;
+    else if (result === "advanced") skippedChanged += 1;
+    else if (result === "protected") skippedProtected += 1;
     console.log(`${result}: ${candidate.ref} (merged PR #${candidate.pullNumber}, exact head SHA verified)`);
   }
 
-  let duplicateDeleted = 0;
-  let skippedChanged = 0;
-  let skippedProtected = 0;
+  let supersededDeleted = 0;
   if (isMainPush) {
-    const remainingBranches = branches.filter((branch) => !mergedRefs.has(branch.name));
+    const superseded = selectExplicitlySupersededBranches({
+      pullRequests: closedPullRequests,
+      openPullRequests,
+      branches,
+      repository: REPOSITORY,
+      defaultBranch: DEFAULT_BRANCH,
+      approved: APPROVED_SUPERSEDED_BRANCHES,
+    });
+    for (const candidate of superseded) {
+      const result = await deleteRef(candidate.ref, candidate.expectedSha);
+      if (result === "deleted") supersededDeleted += 1;
+      else if (result === "advanced") skippedChanged += 1;
+      else if (result === "protected") skippedProtected += 1;
+      else if (result === "already-absent") absent += 1;
+      console.log(`${result}: explicitly superseded ${candidate.ref} (PR #${candidate.pullNumber}; ${candidate.reason})`);
+    }
+  }
+
+  let duplicateDeleted = 0;
+  if (isMainPush) {
+    const removedRefs = new Set([...mergedRefs, ...APPROVED_SUPERSEDED_BRANCHES.map((entry) => entry.ref)]);
+    const remainingBranches = branches.filter((branch) => !removedRefs.has(branch.name));
     const duplicates = selectExactDuplicateBranches({
       branches: remainingBranches,
       pullRequests: closedPullRequests,
@@ -218,11 +292,14 @@ async function main() {
     for (const duplicate of duplicates) {
       const result = await deleteRef(duplicate.ref, duplicate.expectedSha);
       if (result === "deleted") duplicateDeleted += 1;
+      else if (result === "advanced") skippedChanged += 1;
+      else if (result === "protected") skippedProtected += 1;
+      else if (result === "already-absent") absent += 1;
       console.log(`${result}: duplicate ref ${duplicate.ref}; retained canonical ${duplicate.canonicalRef} (same SHA ${duplicate.expectedSha})`);
     }
   }
 
-  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} merged heads already absent, ${skippedChanged} moved branches and ${skippedProtected} protected refs kept.`);
+  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${supersededDeleted} explicitly superseded branches deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} refs already absent, ${skippedChanged} moved branches and ${skippedProtected} protected refs kept.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
