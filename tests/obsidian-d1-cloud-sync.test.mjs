@@ -11,8 +11,9 @@ const TEST_PASSPHRASE = "D1-local-only-test-passphrase-2026";
 const validEnvelope = await encryptLocalVaultBackup([], TEST_PASSPHRASE);
 
 class FakeD1 {
-  constructor({ storedBytes = null } = {}) {
+  constructor({ storedBytes = null, writeStoredBytes = null } = {}) {
     this.storedBytesOverride = storedBytes;
+    this.writeStoredBytes = writeStoredBytes;
     this.record = null;
     this.sql = [];
   }
@@ -37,12 +38,25 @@ class FakeD1 {
             if (sql.startsWith("INSERT INTO pioneer_vault_encrypted_syncs")) {
               if (db.record) return { meta: { changes: 0 } };
               const [piUid, revision, envelopeJson, envelopeSha256, createdAt, updatedAt] = values;
+              const limit = Number(values.at(-1));
+              const storedBytes = db.writeStoredBytes ?? db.storedBytesOverride ?? 0;
+              const nextBytes = new TextEncoder().encode(envelopeJson).byteLength;
+              if (!sql.includes("SUM(length(CAST(envelope_json AS BLOB)))") || storedBytes + nextBytes > limit) {
+                return { meta: { changes: 0 } };
+              }
               db.record = { pi_uid: piUid, revision, envelope_json: envelopeJson, envelope_sha256: envelopeSha256, created_at: createdAt, updated_at: updatedAt };
               return { meta: { changes: 1 } };
             }
             if (sql.startsWith("UPDATE pioneer_vault_encrypted_syncs")) {
               const [revision, envelopeJson, envelopeSha256, updatedAt, piUid, expectedRevision] = values;
               if (!db.record || db.record.pi_uid !== piUid || db.record.revision !== expectedRevision) {
+                return { meta: { changes: 0 } };
+              }
+              const limit = Number(values.at(-1));
+              const currentBytes = db.writeStoredBytes ?? new TextEncoder().encode(db.record.envelope_json).byteLength;
+              const previousBytes = new TextEncoder().encode(db.record.envelope_json).byteLength;
+              const nextBytes = new TextEncoder().encode(envelopeJson).byteLength;
+              if (!sql.includes("SUM(length(CAST(envelope_json AS BLOB)))") || currentBytes - previousBytes + nextBytes > limit) {
                 return { meta: { changes: 0 } };
               }
               db.record = { ...db.record, revision, envelope_json: envelopeJson, envelope_sha256: envelopeSha256, updated_at: updatedAt };
@@ -183,6 +197,35 @@ test("free D1 storage ceiling blocks the new write while preserving the old copy
   assert.equal(response.status, 507);
   assert.equal(payload.code, "D1_CLOUD_STORAGE_CEILING");
   assert.equal(db.record, null);
+});
+
+
+
+test("atomic insert guard rejects a concurrent aggregate-cap increase", async () => {
+  const db = new FakeD1({ writeStoredBytes: PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES });
+  const response = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+  const payload = await response.json();
+  assert.equal(response.status, 507);
+  assert.equal(payload.code, "D1_CLOUD_STORAGE_CEILING");
+  assert.equal(db.record, null);
+  assert.ok(db.sql.some((sql) => sql.startsWith("INSERT INTO pioneer_vault_encrypted_syncs") &&
+    sql.includes("SUM(length(CAST(envelope_json AS BLOB)))")));
+});
+
+test("atomic update guard preserves the previous encrypted copy when concurrent writes consume the free budget", async () => {
+  const db = new FakeD1();
+  await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+  const original = { ...db.record };
+  const originalBytes = new TextEncoder().encode(original.envelope_json).byteLength;
+  db.writeStoredBytes = PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES + originalBytes;
+  const replacement = await encryptLocalVaultBackup([], "replacement encrypted backup passphrase");
+  const response = await call(makeRequest("PUT", { body: { expectedRevision: 1, envelope: replacement } }), db);
+  const payload = await response.json();
+  assert.equal(response.status, 507);
+  assert.equal(payload.code, "D1_CLOUD_STORAGE_CEILING");
+  assert.deepEqual(db.record, original);
+  assert.ok(db.sql.some((sql) => sql.startsWith("UPDATE pioneer_vault_encrypted_syncs") &&
+    sql.includes("SUM(length(CAST(envelope_json AS BLOB)))")));
 });
 
 test("unsupported methods and expired Pi sessions do not touch the private database", async () => {

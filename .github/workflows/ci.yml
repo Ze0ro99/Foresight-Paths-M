@@ -242,7 +242,12 @@ jobs:
            github.event.pull_request.head.repo.full_name == github.repository) ||
           (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/mainnet-heartbeat-mcp-resilience-open-tools-20261211'))
         run: |
-          curl -fsSL https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py -o /tmp/validate_solohost.py
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 90 \
+            --connect-timeout 10 --max-time 120 \
+            https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py \
+            -o /tmp/validate_solohost.py
+          test -s /tmp/validate_solohost.py
           python3 /tmp/validate_solohost.py solohost/hermes
           python3 /tmp/validate_solohost.py solohost/foresight-compute-worker
       - name: Type check
