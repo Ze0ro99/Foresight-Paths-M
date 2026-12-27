@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 const CACHE_CONTROL = 'public, max-age=15, stale-while-revalidate=45';
 
-function unavailable() {
+function unavailable(indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus> = null) {
   return NextResponse.json(
     {
       status: 'unavailable',
@@ -19,7 +19,7 @@ function unavailable() {
         recordCount: 0,
         pioneerUidMapped: false,
         subscriptionEntitlementVerified: false,
-        indexerStatus: null,
+        indexerStatus,
       },
     },
     { status: 503, headers: { 'Cache-Control': 'no-store' } },
@@ -58,7 +58,7 @@ export async function GET() {
       .map((row: unknown) => normalizeD1VerifiedChainActivity(row))
       .filter((row): row is NonNullable<typeof row> => row !== null);
 
-    if (chainEvidence.length === 0) return unavailable();
+    if (chainEvidence.length === 0) return unavailable(indexerStatus);
 
     return NextResponse.json(
       {
