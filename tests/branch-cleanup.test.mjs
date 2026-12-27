@@ -257,3 +257,30 @@ test("approved superseded entries are pinned to the reviewed closed PR number an
     assert.ok(source.includes(`pullNumber: ${number}`), ref);
   }
 });
+
+
+test("closed unmerged PFO roadmap allowlist is pinned to PR 192, exact head, and no-open-PR safety", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../scripts/cleanup-merged-pr-branches.mjs", import.meta.url), "utf8");
+  assert.match(source, /ref: "feat\/actionable-link-roadmap-pfo-workplan"/);
+  assert.match(source, /expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9"/);
+  assert.match(source, /reviewedClosedPullNumber: 192/);
+  assert.match(source, /pullNumber: null/);
+  const ref = "feat/actionable-link-roadmap-pfo-workplan";
+  const sha = "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9";
+  const selected = selectExplicitlySupersededBranches({
+    pullRequests: [],
+    branches: [{ name: ref, protected: false, commit: { sha } }],
+    repository,
+    approved: [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed PR #192" }],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].expectedSha, sha);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [],
+    openPullRequests: [{ head: { ref, repo: { full_name: repository } } }],
+    branches: [{ name: ref, protected: false, commit: { sha } }],
+    repository,
+    approved: [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed PR #192" }],
+  }), []);
+});
