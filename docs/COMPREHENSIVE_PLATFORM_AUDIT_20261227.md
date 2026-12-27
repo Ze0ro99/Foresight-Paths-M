@@ -4,7 +4,7 @@
 **Mainnet repository:** `Ze0ro99/Foresight-Paths-M`  
 **Mainnet base SHA:** `aaee61d3a0de7b79c971f6ff908d31e18fab78b3b717303dab00e2501f048060`  
 **Testnet repository:** `Ze0ro99/Foresight-Paths`  
-**Testnet main SHA:** `24248260550a6655b70bb49096581e3bb391e2fe`
+**Testnet main SHA:** `2dc4d838fa9c92505390c272b869bfad854aa496`
 
 This is an evidence snapshot, not a claim that every feature is released or that a provider-side outage has been repaired. A green build, an HTTP 200 health endpoint, and a control-plane `ACTIVE_HEALTHY` status are not substitutes for a successful database query or end-to-end Pioneer acceptance.
 
@@ -82,13 +82,13 @@ No private D1, Supabase Mainnet, identity, wallet, transaction, payment, receipt
 
 ## 5. Branch and pull-request inventory
 
-GitHub returned 461 Mainnet branches across five pages and 70 Testnet branches. Every listed branch, including both `main` branches, reported `protected=false` in the branch listing. This is a repository governance risk: main can be updated without a required review/status-check policy. The connected GitHub operations available in this workflow provide branch-protection/ruleset reads but not the corresponding protection-write operation, so this audit does not claim that branch rules were enabled.
+GitHub returned 462 Mainnet branches across five pages and 69 Testnet branches. Every listed branch, including both `main` branches, reported `protected=false` in the branch listing. This is a repository governance risk: main can be updated without a required review/status-check policy. The connected GitHub operations available in this workflow provide branch-protection/ruleset reads but not the corresponding protection-write operation, so this audit does not claim that branch rules were enabled.
 
 ### Mainnet open pull requests
 
 | PR | Status | Current relationship to Mainnet | Assessment |
 |---|---|---|---|
-| [#444 public-cache guard and Testnet source isolation](https://github.com/Ze0ro99/Foresight-Paths-M/pull/444) | Ready for review (not merged) | 16 commits ahead, 0 behind; based on the current Mainnet SHA at creation | Adds fail-closed checks for 5 tables/9 indexes, Testnet source exclusion, regression tests and this audit. Code-identical head `d14e86c3...` passed Mainnet CI #2851 and Cloudflare Preview #1342. The final audit-only head `bf59d9bf...` has CI #2855 and Preview #1346 in progress; GitGuardian scanned 16 commits without secrets. |
+| [#444 public-cache guard and Testnet source isolation](https://github.com/Ze0ro99/Foresight-Paths-M/pull/444) | Ready for review (not merged) | 21 commits ahead, 0 behind; current head `71d20ce1...` is based on Mainnet SHA `aaee61d3...` | Adds fail-closed checks for 5 public-cache tables/9 indexes, removes `pi-testnet-horizon` from Mainnet public exports, and adds regression coverage. It also preserves the fixed Worker’s zero-evidence D1 heartbeat through the Vercel proxy: only an exact Mainnet `unavailable`/zero-record envelope with both identity and entitlement flags false is accepted, and it contributes **no chain rows**. The heartbeat normalizer is idempotent so the activity route does not discard validated diagnostics during revalidation. Earlier exact heads passed Mainnet CI #2855 and Cloudflare Preview #1346; the newest head is being revalidated by Mainnet CI #2857 and Cloudflare Preview #1349. Vercel Prebuilt deployment #2612 was skipped by design; no Production deployment was attempted from this PR. |
 | [#436 D1 Horizon heartbeat](https://github.com/Ze0ro99/Foresight-Paths-M/pull/436) | Draft | 9 commits ahead, 7 behind; diverged | Its diagnostic area partly overlaps the merged #443 fix. Rebase/review its additional route and library changes before any merge. |
 | [#417 encrypted PioneerVault cloud copy](https://github.com/Ze0ro99/Foresight-Paths-M/pull/417) | Draft | 28 commits ahead, 439 behind; diverged | Dev migration and schema checks exist; Mainnet migration and real two-device Pi Browser acceptance are blocked by Supabase recovery. |
 | [#414 v2.1.0 integration candidate](https://github.com/Ze0ro99/Foresight-Paths-M/pull/414) | Draft | 96 commits ahead, 439 behind; diverged | Includes referral compensation and historic paid claims. Requires a recovered DB, verified backup, receipt reconciliation, owner claim configuration and Pi Browser acceptance. Do not merge the stale branch as-is. |
@@ -153,3 +153,13 @@ No secret values were read, written, copied or rotated. No Production D1 migrati
 ## 9. Release gates that remain external to this pull request
 
 This PR can fix the known code-level safety defects, but it cannot force Supabase to resume PostgreSQL, recover provider storage, perform a verified full backup/restore, provide missing owner-held credentials, or complete interactive Pi Browser/Pi Desktop acceptance. Those are separately verifiable release gates and must remain open until their evidence exists.
+
+
+### Additional exact-head review notes — 2026-12-27 17:25 UTC
+
+- Latest PR #444 head: `71d20ce1f284f4f044824649f46a1104238688ec18c6648391e4cbf4bfe52402`; compare against production base `aaee61d3a0de7b79c971f6ff908d31e18fab78b3b717303dab00e2501f048060` reports 21 commits ahead and zero behind. The PR remains open and ready for review; it has not been merged or deployed to Production.
+- Additional Vercel-proxy regression fix accepts only the exact empty-evidence 503 envelope with a valid normalized D1 heartbeat. It returns zero activity rows, keeps `pioneerUidMapped=false` and `subscriptionEntitlementVerified=false`, and rejects a Testnet envelope, nonzero record count, malformed status, or any identity/entitlement claim. The normalizer accepts its own canonical output so the activity route can safely revalidate without dropping it.
+- The latest exact-head Mainnet CI #2857 and Cloudflare Preview #1349 were queued/in progress at this snapshot. Vercel Mainnet Prebuilt #2612 was skipped by the configured branch/release guard. Do not treat pending/queued jobs or an intentional skip as a pass.
+- A fresh Supabase Mainnet table-read attempt at this snapshot still failed with `57P03`; the provider-side database outage remains the blocking external incident.
+- Testnet `main` is now `2dc4d838fa9c92505390c272b869bfad854aa496`; exact CI run #512 passed after the Hono 4.13.28 lockfile security update. Open Testnet PRs #65–#70 still need separate exact-head CI/Preview review and real Pi Browser acceptance; none were merged as part of this Mainnet PR.
+- All 9 Mainnet Supabase Edge Functions/functions listing currently reports six active functions, each with `verify_jwt=false`. Their individual application-level controls differ. In particular, CISA/hazard/news refresh endpoints currently validate the project publishable API key and fixed-source/cadence behavior; a private scheduler HMAC/rate-limit layer is still a separate security task requiring caller-side secret provisioning and acceptance. Do not simply flip `verify_jwt` to true without replacing existing scheduler callers.
