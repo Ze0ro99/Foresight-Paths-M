@@ -13,3 +13,8 @@
 ## Explicitly superseded closed work
 
 A closed, unmerged branch is never treated as merged. The only exception is an explicit source-reviewed allowlist entry with the originating closed PR number and exact head SHA, where every path in that PR has already been independently confirmed on `main`. The cleaner rechecks that PR is closed but unmerged, the ref still exists at the exact reviewed SHA, no open PR uses it, and it is not protected immediately before deletion. The allowlist covers the heartbeat work from PR #436 (implemented by PRs #443 and #444), the Africa/MapLibre workstreams whose exact Africa data/test or newer map implementation is already on `main`, PioneerVault workstreams whose local encryption and D1 implementation are represented on `main` (including PR #417 after the D1 replacement #446), authenticated local Neural 4D handoff #358, agent activity flow #259, deterministic event fallbacks #130/#141, geospatial cross-check #13, PFO link roadmap #192, and CISA indicator response drafts #194. Each PR-associated entry is pinned to its reviewed head SHA and closed PR number. Entries without an associated PR are permitted only when no open or closed PR references that exact branch; they still require an exact branch SHA, an unprotected ref and a pre-delete re-read. All other unmerged branches remain untouched.
+
+
+### Old closed-PR metadata
+
+The GitHub closed-pull collection may omit older records due its pagination window. Every PR-numbered superseded allowlist entry is therefore fetched directly by its recorded PR number before selection. The cleaner validates that fetched PR is closed, unmerged, targets `main`, and has the exact reviewed branch ref and head SHA. It does not fall back to a branch-name-only deletion.
