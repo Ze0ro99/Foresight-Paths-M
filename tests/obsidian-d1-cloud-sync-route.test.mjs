@@ -11,7 +11,7 @@ const migration = await readFile(new URL("../d1/migrations/0007_pioneer_vault_en
 
 test("Vercel proxy requires same-origin mutation and a server-verified Pi session", () => {
   assert.match(route, /getPiRequestIdentity\(request\)/);
-  assert.match(route, /hasSameOrigin\(request, method === "PUT"\)/);
+  assert.match(route, /hasSameOrigin\(request, method !== "GET"\)/);
   assert.match(route, /identityRecord\?\.accessToken/);
   assert.match(route, /identityRecord\?\.sessionToken/);
   assert.match(route, /Authorization: "Bearer " \+ piAccessToken/);
