@@ -8,6 +8,7 @@ import {
   formatD1StroopsAsPi,
   normalizeD1VerifiedChainActivity,
   normalizeD1WorkerActivityEnvelope,
+  normalizeD1WorkerIndexerHeartbeatEnvelope,
   normalizeD1WorkerIndexerStatus,
 } from '../lib/pi-mainnet-d1-fallback.mjs';
 
@@ -320,4 +321,115 @@ test('bounded D1 helper returns immediate values and preserves read errors', asy
     resolveWithin(Promise.reject(new Error('D1 runtime read failed')), 100, null),
     /D1 runtime read failed/,
   );
+});
+
+
+const emptyEvidenceHeartbeat = {
+  status: 'unavailable',
+  network: 'Pi Mainnet',
+  source: 'Cloudflare D1 verified chain evidence',
+  chainEvidence: {
+    source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
+    recordCount: 0,
+    pioneerUidMapped: false,
+    subscriptionEntitlementVerified: false,
+    indexerStatus: {
+      last_attempted_at: '2026-12-27T16:30:07.276Z',
+      last_successful_at: '2026-12-27T16:30:07.276Z',
+      last_status: 'healthy',
+      last_records_scanned: 0,
+      last_records_verified: 0,
+      last_ledger_sequence: 30339806,
+      last_error_code: null,
+    },
+  },
+};
+
+test('empty-evidence Worker response preserves only a validated operational heartbeat', () => {
+  assert.deepEqual(normalizeD1WorkerIndexerHeartbeatEnvelope(emptyEvidenceHeartbeat), {
+    status: 'healthy',
+    lastAttemptedAtUtc: '2026-12-27T16:30:07.276Z',
+    lastSuccessfulAtUtc: '2026-12-27T16:30:07.276Z',
+    recordsScanned: 0,
+    recordsVerified: 0,
+    lastLedgerSequence: 30339806,
+    lastErrorCode: null,
+  });
+  assert.equal(normalizeD1WorkerIndexerHeartbeatEnvelope({
+    ...emptyEvidenceHeartbeat,
+    chainEvidence: { ...emptyEvidenceHeartbeat.chainEvidence, recordCount: 1 },
+  }), null);
+  assert.equal(normalizeD1WorkerIndexerHeartbeatEnvelope({
+    ...emptyEvidenceHeartbeat,
+    chainEvidence: { ...emptyEvidenceHeartbeat.chainEvidence, subscriptionEntitlementVerified: true },
+  }), null);
+  assert.equal(normalizeD1WorkerIndexerHeartbeatEnvelope({
+    ...emptyEvidenceHeartbeat,
+    network: 'Pi Testnet',
+  }), null);
+  assert.equal(normalizeD1WorkerIndexerHeartbeatEnvelope({
+    ...emptyEvidenceHeartbeat,
+    data: { chainEvidence: [] },
+  }), null);
+});
+
+test('Vercel Worker proxy accepts the bounded 503 heartbeat but adds no chain evidence', async () => {
+  let diagnostic = null;
+  const body = JSON.stringify(emptyEvidenceHeartbeat);
+  const rows = await fetchD1WorkerProxyEvidence({
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/verified-chain-evidence',
+      headers: { get: () => String(Buffer.byteLength(body)) },
+      text: async () => body,
+    }),
+    onDiagnostic: (value) => { diagnostic = value; },
+  });
+  assert.deepEqual(rows, []);
+  assert.deepEqual(diagnostic, {
+    code: 'heartbeat_only',
+    httpStatus: 503,
+    candidateRows: 0,
+    reportedRecordCount: 0,
+    acceptedRows: 0,
+    indexerStatus: {
+      status: 'healthy',
+      lastAttemptedAtUtc: '2026-12-27T16:30:07.276Z',
+      lastSuccessfulAtUtc: '2026-12-27T16:30:07.276Z',
+      recordsScanned: 0,
+      recordsVerified: 0,
+      lastLedgerSequence: 30339806,
+      lastErrorCode: null,
+    },
+  });
+});
+
+test('Vercel Worker proxy rejects an untrusted 503 heartbeat envelope', async () => {
+  let diagnostic = null;
+  const body = JSON.stringify({
+    ...emptyEvidenceHeartbeat,
+    chainEvidence: {
+      ...emptyEvidenceHeartbeat.chainEvidence,
+      pioneerUidMapped: true,
+    },
+  });
+  const rows = await fetchD1WorkerProxyEvidence({
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      url: 'https://foresight-paths-m.kamelkadah910.workers.dev/api/pi/verified-chain-evidence',
+      headers: { get: () => String(Buffer.byteLength(body)) },
+      text: async () => body,
+    }),
+    onDiagnostic: (value) => { diagnostic = value; },
+  });
+  assert.deepEqual(rows, []);
+  assert.deepEqual(diagnostic, {
+    code: 'invalid_unavailable_envelope',
+    httpStatus: 503,
+    candidateRows: 0,
+    reportedRecordCount: 0,
+    acceptedRows: 0,
+  });
 });
