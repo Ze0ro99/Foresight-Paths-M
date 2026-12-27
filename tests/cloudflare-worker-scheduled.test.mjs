@@ -48,11 +48,19 @@ test('public data is served only through the dedicated PUBLIC_DB binding', () =>
   assert.match(worker, /refreshPiMainnetD1Index\(env, controller\)/);
 });
 
-test('public-cache auto-refresh is gated off in Production and Preview until explicit acceptance', async () => {
+test('public-cache auto-refresh is enabled on the scheduled Primary Mainnet Worker only', async () => {
   const source = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
   const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  const backup = JSON.parse(await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
+  const refresh = await readFile(new URL('../lib/public-data-refresh.mjs', import.meta.url), 'utf8');
   assert.match(source, /PUBLIC_CACHE_AUTO_REFRESH_ENABLED === "true"/);
   assert.match(source, /refreshPublicCache\(env\.PUBLIC_DB/);
-  assert.equal(config.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'false');
+  assert.equal(config.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'true');
   assert.equal(config.previews.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'false');
+  assert.deepEqual(config.triggers?.crons, ['*/30 * * * *']);
+  assert.equal(backup.triggers?.crons, undefined);
+  assert.notEqual(backup.vars?.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'true');
+  assert.match(refresh, /MAX_NEWS_ROWS = 100/);
+  assert.match(refresh, /MAX_D1_BATCH_ROWS = 49/);
+  assert.doesNotMatch(refresh, /\bDELETE\s+FROM\b|\bTRUNCATE\b|\bDROP\s+TABLE\b/i);
 });
