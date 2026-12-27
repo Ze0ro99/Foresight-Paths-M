@@ -190,3 +190,50 @@ test("explicit supersession never removes a moved, open, protected, merged or un
     pullRequests: [pull], branches, repository, approved: [],
   }), []);
 });
+
+
+test("cleanup removes only explicitly reviewed no-PR feature branches at their exact recorded SHA", () => {
+  const selected = selectExplicitlySupersededBranches({
+    pullRequests: [],
+    branches: [
+      { name: "feat/complete-africa-world-map", protected: false, commit: { sha: "africa-sha" } },
+    ],
+    repository,
+    approved: [{
+      ref: "feat/complete-africa-world-map",
+      expectedSha: "africa-sha",
+      pullNumber: null,
+      reason: "All unique files verified on main",
+    }],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].expectedSha, "africa-sha");
+  assert.equal(selected[0].pullNumber, null);
+});
+
+test("no-PR allowlist entries are retained when any PR still refers to the branch", () => {
+  const ref = "feat/complete-africa-world-map";
+  const sha = "africa-sha";
+  const approved = [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed" }];
+  const branches = [{ name: ref, protected: false, commit: { sha } }];
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [{
+      number: 500, state: "closed", merged_at: null, base: { ref: "main" },
+      head: { ref, sha, repo: { full_name: repository } },
+    }],
+    branches, repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [],
+    openPullRequests: [{ head: { ref, repo: { full_name: repository } } }],
+    branches, repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [], branches: [{ ...branches[0], protected: true }],
+    repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [], branches: [{ ...branches[0], commit: { sha: "moved" } }],
+    repository, approved,
+  }), []);
+});
