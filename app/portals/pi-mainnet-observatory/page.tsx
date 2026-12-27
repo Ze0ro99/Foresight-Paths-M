@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
+import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import PiPublicWalletActivity from '@/components/observatory/PiPublicWalletActivity';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
@@ -63,6 +64,8 @@ const TEXT = {
     d1LastAttempt: 'Last attempt', d1LastSuccess: 'Last successful run', d1Scanned: 'Records scanned',
     d1Verified: 'Records verified', d1LedgerSequence: 'Horizon ledger cursor', d1Unavailable: 'D1 heartbeat unavailable',
     d1Healthy: 'Healthy', d1Partial: 'Partial', d1Error: 'Error', d1Idle: 'Idle', d1ErrorCode: 'Last error code',
+    draftSuggestions: 'Suggested agent and contract work', agentDraft: 'Agent draft', contractDraft: 'Contract specification', draftOnly: 'DRAFT ONLY',
+    draftEvidence: 'Evidence', draftProblem: 'Problem to solve', draftOutput: 'Expected output', draftInputs: 'Required inputs', draftSteps: 'Implementation outline', draftChecks: 'Acceptance checks', draftAccess: 'Required access', draftScope: 'Evidence scope', draftSafety: 'These are read-only specifications derived locally from public indexed samples. They do not deploy contracts, execute agents, sign transactions, or grant wallet permissions.',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات العامة مع إظهار مصدر البيانات وتوقيتها.',
@@ -84,6 +87,8 @@ const TEXT = {
     d1LastAttempt: 'آخر محاولة', d1LastSuccess: 'آخر تشغيل ناجح', d1Scanned: 'سجلات جرى فحصها',
     d1Verified: 'سجلات تم التحقق منها', d1LedgerSequence: 'مؤشر دفتر Horizon', d1Unavailable: 'نبض D1 غير متاح',
     d1Healthy: 'سليم', d1Partial: 'جزئي', d1Error: 'خطأ', d1Idle: 'خامل', d1ErrorCode: 'رمز آخر خطأ',
+    draftSuggestions: 'مقترحات أولية للوكلاء والعقود', agentDraft: 'مسودة وكيل', contractDraft: 'مواصفة عقد أولية', draftOnly: 'مسودة فقط',
+    draftEvidence: 'الدليل', draftProblem: 'المشكلة', draftOutput: 'المخرجات المتوقعة', draftInputs: 'المدخلات المطلوبة', draftSteps: 'خطة التنفيذ', draftChecks: 'اختبارات القبول', draftAccess: 'الصلاحيات المطلوبة', draftScope: 'نطاق الأدلة', draftSafety: 'هذه مواصفات قراءة فقط تُشتق محلياً من عينات عامة مفهرسة. لا تنشر عقوداً أو تشغّل وكلاء أو توقّع معاملات أو تمنح صلاحيات للمحفظة.',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -194,6 +199,56 @@ export default function PiMainnetObservatoryPage() {
     coverage: { recentOperationRecords: 0, flowRecords: 0, completeHistoricalArchive: false, note: 'Network analytics are not yet available.' },
     report: {},
   };
+  const draftRecommendations = buildPiMainnetNetworkInsights({
+    windows,
+    flow: data?.flow ?? [],
+    recent,
+    generatedAtUtc: payload?.fetchedAtUtc,
+  }).recommendations;
+  const draftTitles: Record<string, string> = ar ? {
+    'Pi Ledger Velocity Monitor Agent': 'وكيل مراقبة سرعة دفتر Pi',
+    'Soroban Evidence Snapshot Registry — draft specification': 'مواصفة سجل لقطات أدلة Soroban',
+    'Claimable Balance Lifecycle Monitor Agent': 'وكيل متابعة دورة الأرصدة القابلة للمطالبة',
+    'Soroban Activity Auditor Agent': 'وكيل تدقيق نشاط Soroban',
+  } : {};
+  const draftTranslations: Record<string, Record<string, unknown>> = ar ? {
+    'Pi Ledger Velocity Monitor Agent': {
+      problem: 'يحتاج المشغّل إلى تمييز تغير النشاط في العينات عن التذبذب المعتاد دون تحويل نافذة واحدة إلى إنذار.',
+      expectedOutput: 'ملخص مؤرخ لوتيرة العمليات والمدفوعات ومزيج العينات وحداثة البيانات ونقاط الاستثناء للمراجعة البشرية.',
+      requiredInputs: ['نوافذ تجميع 15 دقيقة وساعة و24 ساعة عند توفرها', 'وقت الإنشاء وإشارات المصادر غير المتاحة'],
+      implementationSteps: ['قراءة النوافذ مع الاحتفاظ بمفاتيحها وأوقاتها.', 'مقارنة وتيرة 15 دقيقة بمتوسط الساعة واستخدام 24 ساعة كسياق.', 'إظهار خط الأساس المفقود كغير متاح لا كنسبة مختلقة.', 'إرفاق تغطية المصدر وحجم العينة بكل تقرير.', 'اشتراط مراجعة Pioneer قبل اعتماد أي مسودة تنبيه.'],
+      acceptanceChecks: ['مطابقة المعدلات لعينات اختبار معروفة.', 'إظهار النوافذ وخطوط الأساس المفقودة كغير متاحة.', 'إرفاق الوقت وحدود العينة بكل تنبيه.', 'عدم توقيع محفظة أو إرسال معاملة أو تشغيل وكيل مستقل.'],
+      requiredAccess: ['قراءة واجهة تجميع Pi Mainnet فقط', 'لا حاجة إلى توقيع محفظة أو معاملات'],
+      evidenceScope: 'نوافذ 15 دقيقة/ساعة/24 ساعة؛ لا تمثل أرشيفاً تاريخياً كاملاً.',
+    },
+    'Soroban Evidence Snapshot Registry — draft specification': {
+      problem: 'قد يحتاج التقرير الذي تمت مراجعته إلى مرجع مقاوم للتلاعب دون نشر معرّفات Pioneer أو عناوين الحسابات أو تفاصيل المعاملات.',
+      expectedOutput: 'تصميم عقد يخزن بصمة التقرير وإصدار المخطط ووقت الدليل ومرجع مفتاح الناشر فقط، مع حزمة أدلة منفصلة خارج السلسلة.',
+      requiredInputs: ['بصمة التقرير وإصدار المخطط', 'هوية الناشر المعتمدة وتصميم حفظ المفاتيح', 'مراجعة الخصوصية والاحتفاظ بالبيانات'],
+      implementationSteps: ['تعريف حالة لا تخزن إلا البصمات ومنع المعرّفات والحمولات الخام.', 'تحديد صلاحيات الناشر والإصدارات ومنع التكرار والتصحيح.', 'إنشاء اختبارات محلية وبناء قابل لإعادة الإنتاج على Testnet.', 'الحصول على مراجعة مستقلة للعقد والخصوصية وحفظ المفاتيح.', 'إبقاء استدعاء Mainnet ودوال تغيير الحالة معطلة حتى موافقة إصدار صريحة.'],
+      acceptanceChecks: ['عدم تخزين UID أو عنوان محفظة أو غلاف معاملة على السلسلة.', 'رفض الناشرين غير المصرح لهم والتقديم المكرر.', 'إمكانية إعادة إنتاج البصمات وملفات البناء.', 'عدم توقيع العقد أو نشره أو استدعائه من المرصد.'],
+      requiredAccess: ['مدخل تقرير للقراءة فقط أثناء التصميم', 'تتطلب المفاتيح والنشر موافقة منفصلة لاحقاً'],
+      evidenceScope: 'لقطات عامة مفهرسة ومأخوذة من عينات ومراجعة؛ لا ضمان للأرشيف الكامل.',
+    },
+    'Claimable Balance Lifecycle Monitor Agent': {
+      problem: 'تحتاج العمليات المرصودة للأرصدة القابلة للمطالبة إلى متابعة دون استنتاج الملكية أو قابلية المطالبة من عينة محدودة.',
+      expectedOutput: 'ملخص إنشاء/مطالبة مع الوقت والعدادات ومتطلبات الدليل الإضافي.',
+      requiredInputs: ['أنواع عمليات create_claimable_balance وclaim_claimable_balance', 'رقم الدفتر والوقت عند توفرهما'],
+      implementationSteps: ['تجميع عمليات الإنشاء/المطالبة المرصودة فقط.', 'حفظ رقم الدفتر والوقت من المصدر.', 'إظهار المراجع المفقودة كغير معروفة دون إعادة بناء سجل غير موجود.', 'إنشاء مهمة مراجعة بشرية دون المطالبة بالرصيد أو إلغائه.'],
+      acceptanceChecks: ['تطابق الأعداد مع العينة.', 'عدم إظهار معرّفات الحسابات أو أسرار المطالبة.', 'إظهار نقص التغطية التاريخية بوضوح.', 'عدم تنفيذ مطالبة أو إرسال معاملة.'],
+      requiredAccess: ['عينة العمليات الحديثة للقراءة فقط', 'لا حاجة إلى صلاحيات توقيع رصيد قابل للمطالبة'],
+      evidenceScope: 'عمليات الأرصدة القابلة للمطالبة الموجودة في العينة الحديثة فقط.',
+    },
+    'Soroban Activity Auditor Agent': {
+      problem: 'يحتاج المشغّل إلى فرز استدعاءات العقود في العينة وتحديد فجوات أدلة الأحداث والمعاملات.',
+      expectedOutput: 'ملخص قراءة فقط لنشاط العقود وتوفر أدلة الأحداث وقائمة مراجعة يدوية.',
+      requiredInputs: ['سجلات invoke_host_function الحديثة', 'بيانات نتائج المعاملة والأحداث وأوقاتها عند توفرها'],
+      implementationSteps: ['عد عمليات invoke_host_function المرصودة فقط.', 'ربط الأحداث فقط عند وجود مرجع معاملة موثق.', 'فصل وجود العملية عن نجاح العقد والتفسير التجاري.', 'إنشاء قائمة تحقق للمراجعة والفجوات.'],
+      acceptanceChecks: ['مطابقة أعداد الاستدعاءات للعينة.', 'الإبقاء على تفاصيل الأحداث المفقودة كغير متاحة.', 'عدم استدعاء عقد يغير الحالة.', 'إظهار الوقت وحجم العينة لكل نتيجة.'],
+      requiredAccess: ['عمليات وأحداث عينة للقراءة فقط', 'لا حاجة إلى صلاحية توقيع أو استدعاء عقد'],
+      evidenceScope: 'سجلات Soroban حديثة مأخوذة من عينة؛ لا تمثل تاريخ العقد كاملاً.',
+    },
+  } : {};
   const shortWindow = networkInsights.velocity.find((row) => row.window === '15m');
   const layerLabels: Record<string, string> = {
     payments: c.payments, claimable_balances: c.claimable, smart_contracts: c.smartContracts,
@@ -304,6 +359,52 @@ export default function PiMainnetObservatoryPage() {
               {!recent.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">{loading ? c.loading : c.none}</td></tr>}</tbody>
           </table>
         </div></div></div>
+      </section>
+      <section className="mt-8 rounded-2xl border border-cyan-300/15 bg-[#101722] p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{c.draftSuggestions}</h2>
+          <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2 py-1 text-[10px] font-semibold text-amber-100">{c.draftOnly}</span>
+        </div>
+        <p className="mb-4 text-xs leading-5 text-slate-400">{c.draftSafety}</p>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {draftRecommendations.map((item) => {
+            const localized = draftTranslations[item.title] ?? {};
+            const field = (key: string, fallback: unknown) => localized[key] ?? fallback;
+            return (
+              <article key={item.title} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-semibold text-cyan-100">
+                    {item.kind === 'agent' ? c.agentDraft : c.contractDraft}
+                  </span>
+                  <span className="text-[10px] text-amber-200">{c.draftOnly}</span>
+                </div>
+                <h3 className="text-sm font-semibold text-white">{draftTitles[item.title] ?? item.title}</h3>
+                <p className="mt-2 text-xs leading-5 text-slate-400"><strong>{c.draftEvidence}: </strong>{item.evidence}</p>
+                <details className="mt-3 rounded-lg border border-white/10 p-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-cyan-100">{ar ? 'عرض مواصفات المقترح' : 'View draft specification'}</summary>
+                  <div className="mt-3 space-y-3 text-xs leading-5 text-slate-300">
+                    <div><strong>{c.draftProblem}: </strong>{field('problem', item.problem)}</div>
+                    <div><strong>{c.draftOutput}: </strong>{field('expectedOutput', item.expectedOutput)}</div>
+                    <div>
+                      <strong>{c.draftInputs}</strong>
+                      <ul className="mt-1 list-disc space-y-1 ps-4">{(field('requiredInputs', item.requiredInputs) as string[]).map((value) => <li key={value}>{value}</li>)}</ul>
+                    </div>
+                    <div>
+                      <strong>{c.draftSteps}</strong>
+                      <ol className="mt-1 list-decimal space-y-1 ps-4">{(field('implementationSteps', item.implementationSteps) as string[]).map((value) => <li key={value}>{value}</li>)}</ol>
+                    </div>
+                    <div>
+                      <strong>{c.draftChecks}</strong>
+                      <ul className="mt-1 list-disc space-y-1 ps-4">{(field('acceptanceChecks', item.acceptanceChecks) as string[]).map((value) => <li key={value}>{value}</li>)}</ul>
+                    </div>
+                    <div><strong>{c.draftAccess}: </strong>{(field('requiredAccess', item.requiredAccess) as string[]).join(' · ')}</div>
+                    <div className="text-[11px] text-slate-400"><strong>{c.draftScope}: </strong>{field('evidenceScope', item.evidenceScope)}</div>
+                  </div>
+                </details>
+              </article>
+            );
+          })}
+        </div>
       </section>
       <section className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[0.045] p-5"><h2 className="mb-3 flex items-center gap-2 font-semibold text-amber-100"><ShieldCheck className="h-4 w-4" />{c.safeguards}</h2>
         <div className="grid gap-2 text-sm text-slate-300 sm:grid-cols-3"><p>{c.signing}</p><p>{c.contracts}</p><p>{c.agents}</p></div><p className="mt-4 text-sm leading-6 text-slate-400">{c.coverage}</p><p className="mt-2 text-sm leading-6 text-slate-400">{c.note}</p>{payload?.unavailable?.length ? <p className="mt-3 text-xs text-amber-100">{c.errors}: {payload.unavailable.join(', ')}</p> : null}
