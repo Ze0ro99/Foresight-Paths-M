@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { normalizeD1VerifiedChainActivity } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { normalizeD1VerifiedChainActivity, normalizeD1WorkerIndexerStatus } from '@/lib/pi-mainnet-d1-fallback.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,7 @@ function unavailable() {
         recordCount: 0,
         pioneerUidMapped: false,
         subscriptionEntitlementVerified: false,
+        indexerStatus: null,
       },
     },
     { status: 503, headers: { 'Cache-Control': 'no-store' } },
@@ -42,6 +43,17 @@ export async function GET() {
 
     const client = createD1Client(binding as never);
     const storedRows: unknown[] = await client.listVerifiedChainRecords(100) as unknown[];
+    let indexerStatus = null;
+    try {
+      const state = await (binding as {
+        prepare: (sql: string) => { first: () => Promise<unknown> };
+      }).prepare(
+        'SELECT last_attempted_at, last_successful_at, last_status, last_records_scanned, last_records_verified, last_ledger_sequence, last_error_code FROM pi_horizon_indexer_state WHERE id = 1',
+      ).first();
+      indexerStatus = normalizeD1WorkerIndexerStatus(state);
+    } catch {
+      // Older Preview databases may not have the additive indexer-state table.
+    }
     const chainEvidence = storedRows
       .map((row: unknown) => normalizeD1VerifiedChainActivity(row))
       .filter((row): row is NonNullable<typeof row> => row !== null);
@@ -59,6 +71,7 @@ export async function GET() {
           recordCount: chainEvidence.length,
           pioneerUidMapped: false,
           subscriptionEntitlementVerified: false,
+          indexerStatus,
         },
         fetchedAtUtc: new Date().toISOString(),
       },

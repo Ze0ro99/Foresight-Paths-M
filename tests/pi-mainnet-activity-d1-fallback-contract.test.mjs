@@ -14,7 +14,11 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.ok(route.includes('readD1VerifiedChainRows(),'));
   assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
+  assert.match(route, /pi_horizon_indexer_state/);
+  assert.match(route, /normalizeD1WorkerIndexerStatus/);
+  assert.match(route, /indexerStatus: d1IndexerStatus/);
   assert.match(route, /chainEvidence: d1EvidenceRows/);
+  assert.match(route, /indexer_last_synced_at: dataFreshness\.sourceLastSyncedAtUtc/);
   assert.match(route, /pioneerUidMapped: false/);
   assert.match(route, /subscriptionEntitlementVerified: false/);
   assert.match(route, /chainEvidenceProvesSubscription: false/);
@@ -63,6 +67,16 @@ test('Vercel has a bounded, read-only Cloudflare D1 evidence endpoint', async ()
   assert.match(route, /createD1Client\(binding as never\)/);
   assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
+  assert.match(route, /subscriptionEntitlementVerified: false/);
+  assert.match(route, /pioneerUidMapped: false/);
+  assert.doesNotMatch(route, /rest\/v1|adminRpc/i);
+});
+
+test('verified-chain evidence exposes a separate read-only D1 indexer heartbeat', async () => {
+  const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
+  assert.match(route, /pi_horizon_indexer_state/);
+  assert.match(route, /normalizeD1WorkerIndexerStatus/);
+  assert.match(route, /indexerStatus,/);
   assert.match(route, /subscriptionEntitlementVerified: false/);
   assert.match(route, /pioneerUidMapped: false/);
   assert.doesNotMatch(route, /rest\/v1|adminRpc/i);
