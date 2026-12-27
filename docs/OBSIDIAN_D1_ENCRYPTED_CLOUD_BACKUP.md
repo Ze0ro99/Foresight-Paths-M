@@ -23,8 +23,12 @@ This is an optional, manual, no-subscription cloud copy for PioneerVault while S
 - The route sums only the dedicated encrypted-backup table and refuses writes that exceed that allocation. If that usage cannot be measured, it fails closed.
 - The existing local encrypted export/import remains available for larger vaults and does not depend on cloud backup availability.
 
-## Rollout gate
+## Mainnet rollout state
 
-The new table is additive and uses migration `0007_pioneer_vault_encrypted_d1_sync.sql`. Production migrations are manual-only through the reviewed Mainnet D1 migration workflow using its explicit migration-approval input. The Worker flag `PI_OBSIDIAN_D1_SYNC_ENABLED` is explicitly `false` in Primary and Backup config until the Preview migration, tests, independent backup check and one-time Production migration are approved.
+The additive migration `0007_pioneer_vault_encrypted_d1_sync.sql` has been applied by itself to the private Mainnet D1 database and recorded in `d1_migrations` as entry 5. The table schema was read back and verified; it started with 0 rows and 0 encrypted bytes. No older pending migration was run.
 
-Do not enable the flag if the migration has not been applied. Automatic Production D1 migrations remain disabled.
+The deployment change enables `PI_OBSIDIAN_D1_SYNC_ENABLED=true` for the Primary and Backup Mainnet Workers only. The primary Testnet environment remains `false`. All Pi payment, subscription, entitlement, signing, A2U, transfer and settlement flags remain disabled. Cloud backup is free and requires Pi sign-in, explicit user-triggered upload/download, and the passphrase held by the user in the browser.
+
+The production D1 export archive and an earlier cold snapshot exist, but a restore/integrity test has not been completed and there is no offsite D1 replica. The new table is additive and empty at rollout; it does not alter or delete existing application, wallet, payment, or transaction rows.
+
+Do not run the generic pending-migrations workflow while migrations `0004` and `0005` remain unrecorded; those migrations affect the payment ledger and require a separate schema/history reconciliation. Automatic Production D1 migrations remain disabled.
