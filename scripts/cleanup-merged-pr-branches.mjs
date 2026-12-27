@@ -46,6 +46,50 @@ export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], 
   return [...candidates.values()].sort((a, b) => a.ref.localeCompare(b.ref));
 }
 
+
+export function selectExactDuplicateBranches({ branches, openPullRequests = [], repository, defaultBranch = "main" }) {
+  const openHeadRefs = new Set(
+    openPullRequests
+      .filter((pull) => pull?.head?.repo?.full_name === repository)
+      .map((pull) => pull?.head?.ref)
+      .filter((ref) => typeof ref === "string" && ref.length > 0),
+  );
+  const bySha = new Map();
+  for (const branch of branches) {
+    const sha = branch?.commit?.sha;
+    if (typeof sha !== "string" || !sha) continue;
+    const group = bySha.get(sha) || [];
+    group.push(branch);
+    bySha.set(sha, group);
+  }
+
+  const duplicates = [];
+  for (const group of bySha.values()) {
+    if (group.length < 2) continue;
+    const ordered = group
+      .filter((branch) => typeof branch?.name === "string" && branch.name !== defaultBranch)
+      .sort((left, right) => left.name.localeCompare(right.name));
+    if (ordered.length < 2 && !group.some((branch) => branch.name === defaultBranch)) continue;
+    const canonical = group.some((branch) => branch.name === defaultBranch)
+      ? defaultBranch
+      : ordered[0]?.name;
+    for (const branch of ordered) {
+      if (
+        branch.name === canonical ||
+        branch.protected === true ||
+        openHeadRefs.has(branch.name)
+      ) continue;
+      duplicates.push({
+        ref: branch.name,
+        expectedSha: branch.commit.sha,
+        canonicalRef: canonical,
+      });
+    }
+  }
+
+  return duplicates.sort((a, b) => a.ref.localeCompare(b.ref));
+}
+
 function requireEnvironment() {
   if (!TOKEN || !REPOSITORY || !EVENT_NAME || !EVENT_PATH) {
     throw new Error("Missing required GitHub Actions environment configuration.");
@@ -121,6 +165,7 @@ async function main() {
 
   let deleted = 0;
   let absent = 0;
+  const mergedRefs = new Set(candidates.map((candidate) => candidate.ref));
   for (const candidate of candidates) {
     const result = await deleteRef(candidate.ref);
     if (result === "deleted") deleted += 1;
@@ -128,7 +173,23 @@ async function main() {
     console.log(`${result}: ${candidate.ref} (merged PR #${candidate.pullNumber}, exact head SHA verified)`);
   }
 
-  console.log(`Merged-branch cleanup complete: ${deleted} deleted, ${absent} already absent, ${candidates.length} eligible.`);
+  let duplicateDeleted = 0;
+  if (isMainPush) {
+    const remainingBranches = branches.filter((branch) => !mergedRefs.has(branch.name));
+    const duplicates = selectExactDuplicateBranches({
+      branches: remainingBranches,
+      openPullRequests,
+      repository: REPOSITORY,
+      defaultBranch: DEFAULT_BRANCH,
+    });
+    for (const duplicate of duplicates) {
+      const result = await deleteRef(duplicate.ref);
+      if (result === "deleted") duplicateDeleted += 1;
+      console.log(`${result}: duplicate ref ${duplicate.ref}; retained canonical ${duplicate.canonicalRef} (same SHA ${duplicate.expectedSha})`);
+    }
+  }
+
+  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} merged heads already absent.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
