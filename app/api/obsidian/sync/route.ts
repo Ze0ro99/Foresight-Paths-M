@@ -65,7 +65,7 @@ function buildTableUrl(baseUrl: string, filters: Record<string, string>) {
 async function readJsonResponse(response: Response) {
   const declaredLength = response.headers.get('content-length');
   if (declaredLength !== null) {
-    if (!/^\\d+$/.test(declaredLength.trim()) || Number(declaredLength) > MAX_RESPONSE_BYTES) {
+    if (!/^\d+$/.test(declaredLength.trim()) || Number(declaredLength) > MAX_RESPONSE_BYTES) {
       throw new Error('vault_response_too_large');
     }
   }
