@@ -63,6 +63,9 @@ const COPY = withLocaleTreeFallback({
     cloudCheck: 'Check cloud copy',
     cloudUpload: 'Upload encrypted copy',
     cloudDownload: 'Download encrypted copy',
+    cloudDelete: 'Delete cloud copy',
+    cloudDeleteConfirm: 'Permanently delete this encrypted cloud copy for your current Pi account? Your local vault will not be changed.',
+    cloudDeleted: 'Encrypted cloud copy deleted. Your local vault is unchanged.',
     cloudDisabled: 'Private D1 cloud backup is not enabled yet. Your local encrypted export remains available.',
     cloudSignIn: 'Sign in with Pi to access your private encrypted cloud copy.',
     cloudNoCopy: 'No encrypted cloud copy has been saved for this Pi account yet.',
@@ -117,6 +120,9 @@ const COPY = withLocaleTreeFallback({
     cloudCheck: 'فحص النسخة السحابية',
     cloudUpload: 'رفع النسخة المشفّرة',
     cloudDownload: 'تنزيل النسخة المشفّرة',
+    cloudDelete: 'حذف النسخة السحابية',
+    cloudDeleteConfirm: 'هل تريد حذف النسخة السحابية المشفّرة نهائياً من حساب Pi الحالي؟ لن تتغير الخزنة المحلية.',
+    cloudDeleted: 'تم حذف النسخة السحابية المشفّرة. لم تتغير الخزنة المحلية.',
     cloudDisabled: 'النسخ السحابي الخاص عبر D1 غير مفعّل بعد. يظل التصدير المحلي المشفّر متاحاً.',
     cloudSignIn: 'سجّل الدخول عبر Pi للوصول إلى نسختك السحابية المشفّرة الخاصة.',
     cloudNoCopy: 'لا توجد نسخة سحابية مشفّرة محفوظة لهذا الحساب حتى الآن.',
@@ -437,6 +443,57 @@ export default function ObsidianCanvasWorkbench() {
     }
   }
 
+  async function deleteEncryptedCloudBackup() {
+    setCloudBusy(true);
+    try {
+      const current = await readCloudBackup(false);
+      const expectedRevision = Number(current.revision);
+      if (current.hasCloudCopy !== true) {
+        setCloudExists(false);
+        setCloudRevision(0);
+        setCloudState('missing');
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+        throw new Error(copy.cloudUnavailable);
+      }
+      if (!window.confirm(copy.cloudDeleteConfirm)) return;
+      const response = await fetch('/api/obsidian/d1-sync', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ expectedRevision }),
+      });
+      const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
+      if (!response.ok || !payload || payload.ok !== true) {
+        if (response.status === 409) {
+          const currentRevision = Number(payload?.currentRevision);
+          if (Number.isSafeInteger(currentRevision) && currentRevision > 0) {
+            setCloudRevision(currentRevision);
+            setCloudExists(true);
+            setCloudState('ready');
+          }
+          throw new Error(copy.cloudConflict);
+        }
+        if (response.status === 401) throw new Error(copy.cloudSignIn);
+        if (payload?.code === 'PI_OBSIDIAN_D1_SYNC_DISABLED') throw new Error(copy.cloudDisabled);
+        throw new Error(copy.cloudUnavailable);
+      }
+      setCloudExists(false);
+      setCloudRevision(0);
+      setCloudState('missing');
+      setNotice(copy.cloudDeleted);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : copy.cloudUnavailable;
+      setCloudState(message === copy.cloudDisabled ? 'disabled' : 'error');
+      setNotice(message);
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
   async function importFile(file?: File) {
     if (!file) return;
     const lowerName = file.name.toLowerCase();
@@ -584,6 +641,14 @@ export default function ObsidianCanvasWorkbench() {
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 disabled:opacity-40"
             >
               <Download className="h-4 w-4" aria-hidden="true" />{copy.cloudDownload}
+            </button>
+            <button
+              type="button"
+              onClick={() => void deleteEncryptedCloudBackup()}
+              disabled={cloudBusy || !cloudExists || cloudState === 'disabled'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-rose-300/25 px-3 text-xs font-semibold text-rose-100 disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />{copy.cloudDelete}
             </button>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-emerald-100/65">{copy.cloudHelp}</p>
