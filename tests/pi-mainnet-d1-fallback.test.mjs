@@ -59,6 +59,8 @@ test('D1 indexer heartbeat is normalized without conflating it with Supabase cha
   assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'healthy', last_records_scanned: -1 }), null);
   assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'healthy', last_error_code: 'secret text' }), null);
   assert.equal(normalizeD1WorkerIndexerStatus({ last_status: 'unknown', last_records_scanned: 0, last_records_verified: 0, last_ledger_sequence: 1 }), null);
+  assert.deepEqual(normalizeD1WorkerIndexerStatus(status), status);
+  assert.equal(normalizeD1WorkerIndexerStatus({ ...status, recordsScanned: -1 }), null);
 });
 
 test('verified Horizon D1 evidence maps to activity with no identity or entitlement claim', () => {
