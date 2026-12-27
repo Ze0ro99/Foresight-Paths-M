@@ -27,7 +27,7 @@ test('source-derived event layer and map filters are available without Pro entit
   assert.match(map, /live_events: layers\.live_events/);
   assert.doesNotMatch(map, /live_events: isProMode\s*&&/);
 
-  const eventToggle = map.match(/onClick=\{\(\) => toggleLayer\('live_events'\)\}([\\s\\S]{0,500})/);
+  const eventToggle = map.match(/onClick=\{\(\) => toggleLayer\('live_events'\)\}([\s\S]{0,500})/);
   assert.ok(eventToggle, 'the source-derived event layer toggle exists');
   assert.doesNotMatch(eventToggle[1], /isProMode|hidden/);
   assert.match(map, /<div className="hidden sm:flex items-center gap-1">/);
@@ -35,6 +35,6 @@ test('source-derived event layer and map filters are available without Pro entit
 
 test('encrypted/symbolic layers and cloud or AI actions remain gated by verified Pro mode', () => {
   assert.match(map, /encrypted_maps: isProMode && layers\.encrypted_maps/);
-  assert.match(map, /\{isProMode && \(\s*<button[\\s\\S]{0,400}onClick=\{onOpenCloudAgents\}/);
-  assert.match(map, /\{isProMode && \(\s*<button[\\s\\S]{0,400}onClick=\{onSimulateAiEvent\}/);
+  assert.match(map, /\{isProMode && \(\s*<button[\s\S]{0,400}onClick=\{onOpenCloudAgents\}/);
+  assert.match(map, /\{isProMode && \(\s*<button[\s\S]{0,400}onClick=\{onSimulateAiEvent\}/);
 });
