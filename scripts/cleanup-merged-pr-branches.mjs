@@ -92,9 +92,8 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
   {
     ref: "feat/actionable-link-roadmap-pfo-workplan",
     expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9",
-    pullNumber: null,
-    reviewedClosedPullNumber: 192,
-    reason: "Reviewed closed-unmerged PR #192 directly: its exact head is this SHA, no open PR uses the branch, and its roadmap documentation plus deterministic economics/PFO allocator/tests/route are already represented by the newer main implementation. The legacy closed-PR list omitted this old PR, so keep exact-ref/SHA and no-open-PR guards.",
+    pullNumber: 192,
+    reason: "PR #192 was directly rechecked after the legacy closed-PR list omitted this old item: its exact head is this SHA, it is closed unmerged, no open PR uses the branch, and its roadmap, deterministic economics/PFO allocator/tests/route are already represented by the newer main implementation.",
 
   },
   {
@@ -323,13 +322,27 @@ async function main() {
     return;
   }
 
-  const [branches, openPullRequests, closedPullRequests] = await Promise.all([
+  const [branches, openPullRequests, listedClosedPullRequests] = await Promise.all([
     listAll(`repos/${REPOSITORY}/branches`),
     listAll(`repos/${REPOSITORY}/pulls?state=open`),
     isMainPush
       ? listAll(`repos/${REPOSITORY}/pulls?state=closed`)
       : Promise.resolve([event.pull_request]),
   ]);
+
+  // The closed-PR collection can omit old records. Re-fetch every reviewed
+  // PR number directly so allowlisted superseded work remains pinned to the
+  // real PR state and exact head instead of falling back to the branch name.
+  const reviewedClosedPullRequests = await Promise.all(
+    APPROVED_SUPERSEDED_BRANCHES
+      .filter((entry) => Number.isInteger(entry.pullNumber))
+      .map((entry) => requestJson(`repos/${REPOSITORY}/pulls/${entry.pullNumber}`)),
+  );
+  const closedByNumber = new Map();
+  for (const pull of [...listedClosedPullRequests, ...reviewedClosedPullRequests]) {
+    if (Number.isInteger(pull?.number)) closedByNumber.set(pull.number, pull);
+  }
+  const closedPullRequests = [...closedByNumber.values()];
 
   const candidates = selectMergedHeadBranches({
     pullRequests: closedPullRequests,
