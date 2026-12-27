@@ -198,7 +198,7 @@ test('retries NASA EONET after the one-hour 429 backoff expires', async () => {
       last_success_at: new Date(NOW - 2 * 60 * 60 * 1000).toISOString(),
       last_error_at: previousErrorAt,
       last_error_code: 'PUBLIC_REFRESH_HTTP_429',
-      metadata_json: '{}',
+      metadata_json: JSON.stringify({ rate_limit_cooldown_until: new Date(NOW).toISOString() }),
     }],
   });
 
@@ -208,6 +208,7 @@ test('retries NASA EONET after the one-hour 429 backoff expires', async () => {
   assert.equal(source.last_error_at, null);
   assert.equal(source.last_error_code, null);
   assert.equal(source.last_success_at, new Date(NOW).toISOString());
+  assert.equal(Object.hasOwn(JSON.parse(source.metadata_json), 'rate_limit_cooldown_until'), false);
 });
 
 test('skips rewriting CISA rows when catalog version and row count already match', async () => {
