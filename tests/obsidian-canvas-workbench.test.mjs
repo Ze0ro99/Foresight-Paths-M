@@ -65,12 +65,15 @@ test('PioneerVault exposes an optional encrypted private D1 copy without sending
 test('D1 encrypted vault sync requires Pi identity and is enabled only on Mainnet', async () => {
   const worker = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
   const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  const mainnetVars = config.split('"env":')[0];
-  const testnetVars = config.slice(config.indexOf('"env":'));
+  const mainnetVars = config.split('"previews":')[0];
+  const testnetVars = config.slice(config.indexOf('"previews":'));
   assert.match(worker, /handlePiObsidianD1SyncRequest/);
   assert.match(worker, /url\.pathname === "\/api\/obsidian\/d1-sync"/);
   assert.match(mainnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
   assert.match(testnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+  for (const flag of ["PI_PAYMENTS_ENABLED", "PI_MAINNET_PAYMENTS_ENABLED", "PI_PAYMENT_INTENT_LEDGER_READY", "PI_ENTITLEMENT_LEDGER_ENABLED", "PI_MAINNET_PAYMENTS_APPROVED"]) {
+    assert.match(mainnetVars, new RegExp('"'+flag+'": "false"'));
+  }
 });
 
 test('encrypted vault D1 storage uses a separate table without an FTS trigger', async () => {
