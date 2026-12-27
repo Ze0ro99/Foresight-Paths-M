@@ -53,6 +53,12 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
     pullNumber: null,
     reason: "The Mainnet D1 encrypted-copy flag and private D1 route are already present on main; this branch also carries an older public-cache flag state.",
   },
+  {
+    ref: "feat/obsidian-encrypted-cloud-vault-sync-20261223",
+    expectedSha: "c4121d635bc7df937290f45f87e26fcd80a2d0f353a63aaefef4554655b5874d",
+    pullNumber: 417,
+    reason: "The unique direct cloud restore/delete controls are being ported to the canonical private D1 route in PR #446; retain the D1 backend instead of adding a second Supabase storage plane.",
+  },
 ]);
 
 export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], branches, repository, defaultBranch = "main" }) {
