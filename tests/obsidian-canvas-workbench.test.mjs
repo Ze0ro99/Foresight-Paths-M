@@ -84,3 +84,13 @@ test('encrypted vault D1 storage uses a separate table without an FTS trigger', 
   const executableSql = migration.replace(/^--.*$/gm, "");
   assert.doesNotMatch(executableSql, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
 });
+
+
+test('PioneerVault exposes a confirmed revision-safe delete for the private D1 cloud copy', () => {
+  assert.match(componentForEncryptedD1, /deleteEncryptedCloudBackup/);
+  assert.match(componentForEncryptedD1, /method: 'DELETE'/);
+  assert.match(componentForEncryptedD1, /expectedRevision/);
+  assert.match(componentForEncryptedD1, /window\.confirm\(copy\.cloudDeleteConfirm\)/);
+  assert.match(componentForEncryptedD1, /copy\.cloudDelete/);
+  assert.match(componentForEncryptedD1, /setCloudExists\(false\)/);
+});
