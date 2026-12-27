@@ -109,7 +109,22 @@ async function requestJson(path) {
   return await response.json();
 }
 
-async function deleteRef(ref) {
+async function deleteRef(ref, expectedSha) {
+  const branchPath = `repos/${REPOSITORY}/branches/${ref}`;
+  const branchResponse = await fetch(`${API_BASE}/${branchPath}`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${TOKEN}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    cache: "no-store",
+  });
+  if (branchResponse.status === 404) return "already-absent";
+  if (!branchResponse.ok) throw new Error(`GitHub API could not recheck branch ${ref} (HTTP ${branchResponse.status}).`);
+  const currentBranch = await branchResponse.json();
+  if (currentBranch?.protected === true) return "protected";
+  if (currentBranch?.commit?.sha !== expectedSha) return "advanced";
+
   const path = `repos/${REPOSITORY}/git/refs/heads/${ref}`;
   const response = await fetch(`${API_BASE}/${path}`, {
     method: "DELETE",
@@ -120,7 +135,7 @@ async function deleteRef(ref) {
     },
   });
   if (response.status === 404) return "already-absent";
-  if (!response.ok) throw new Error(`GitHub API could not delete merged branch ${ref} (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(`GitHub API could not delete branch ${ref} (HTTP ${response.status}).`);
   return "deleted";
 }
 
@@ -167,13 +182,15 @@ async function main() {
   let absent = 0;
   const mergedRefs = new Set(candidates.map((candidate) => candidate.ref));
   for (const candidate of candidates) {
-    const result = await deleteRef(candidate.ref);
+    const result = await deleteRef(candidate.ref, candidate.expectedSha);
     if (result === "deleted") deleted += 1;
     else absent += 1;
     console.log(`${result}: ${candidate.ref} (merged PR #${candidate.pullNumber}, exact head SHA verified)`);
   }
 
   let duplicateDeleted = 0;
+  let skippedChanged = 0;
+  let skippedProtected = 0;
   if (isMainPush) {
     const remainingBranches = branches.filter((branch) => !mergedRefs.has(branch.name));
     const duplicates = selectExactDuplicateBranches({
@@ -183,13 +200,13 @@ async function main() {
       defaultBranch: DEFAULT_BRANCH,
     });
     for (const duplicate of duplicates) {
-      const result = await deleteRef(duplicate.ref);
+      const result = await deleteRef(duplicate.ref, duplicate.expectedSha);
       if (result === "deleted") duplicateDeleted += 1;
       console.log(`${result}: duplicate ref ${duplicate.ref}; retained canonical ${duplicate.canonicalRef} (same SHA ${duplicate.expectedSha})`);
     }
   }
 
-  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} merged heads already absent.`);
+  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} merged heads already absent, ${skippedChanged} moved branches and ${skippedProtected} protected refs kept.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
