@@ -112,7 +112,7 @@ test('public aggregate health response has a short shared cache during recovery'
 
 test('verified-chain heartbeat is preserved when no chain records are available', async () => {
   const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
-  assert.match(route, /function unavailable\\(indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus> = null\\)/);
-  assert.match(route, /if \\(chainEvidence.length === 0\\) return unavailable\\(indexerStatus\\)/);
-  assert.match(route, /subscriptionEntitlementVerified: false,\\s*indexerStatus,/);
+  assert.ok(route.includes('function unavailable(indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus> = null)'));
+  assert.ok(route.includes('if (chainEvidence.length === 0) return unavailable(indexerStatus);'));
+  assert.ok(route.includes('subscriptionEntitlementVerified: false,\n        indexerStatus,'));
 });
