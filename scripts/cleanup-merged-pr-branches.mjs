@@ -272,10 +272,10 @@ async function main() {
   requireEnvironment();
   const event = JSON.parse(await readFile(EVENT_PATH, "utf8"));
   const isMainPush = EVENT_NAME === "push" && event?.ref === `refs/heads/${DEFAULT_BRANCH}`;
-  const isMergedPrClose = EVENT_NAME === "pull_request" && event?.action === "closed" && event?.pull_request?.merged === true;
+  const isClosedPr = EVENT_NAME === "pull_request" && event?.action === "closed" && event?.pull_request?.state === "closed";
 
-  if (!isMainPush && !isMergedPrClose) {
-    console.log("No merged-main branch cleanup is required for this event.");
+  if (!isMainPush && !isClosedPr) {
+    console.log("No Mainnet branch cleanup is required for this event.");
     return;
   }
 
@@ -310,7 +310,7 @@ async function main() {
   }
 
   let supersededDeleted = 0;
-  if (isMainPush) {
+  if (isMainPush || isClosedPr) {
     const superseded = selectExplicitlySupersededBranches({
       pullRequests: closedPullRequests,
       openPullRequests,
