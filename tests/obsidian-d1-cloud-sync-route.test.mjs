@@ -28,9 +28,12 @@ test("Worker owns the D1 route and derives the owner from official Pi verificati
   assert.doesNotMatch(helper, /parsed\.value\.pi_uid|parsed\.value\.userId/);
 });
 
-test("production and backup Worker gates remain false until the additive D1 migration is approved", () => {
-  assert.match(mainConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
-  assert.match(backupConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+test("encrypted cloud copy is enabled only on Mainnet after the additive D1 migration", () => {
+  const mainnetVars = mainConfig.split('"env":')[0];
+  const testnetVars = mainConfig.slice(mainConfig.indexOf('"env":'));
+  assert.match(mainnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
+  assert.match(testnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+  assert.match(backupConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
 });
 
 test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
