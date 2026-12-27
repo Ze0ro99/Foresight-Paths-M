@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectMergedHeadBranches, selectExactDuplicateBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
+import { selectMergedHeadBranches, selectExactDuplicateBranches, selectExplicitlySupersededBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
 
 const repository = "Ze0ro99/Foresight-Paths-M";
 const mergedPull = (overrides = {}) => ({
@@ -124,4 +124,69 @@ test("cleanup deletes every non-protected branch at a merged PR head SHA", () =>
   });
   assert.deepEqual(selected.map((item) => item.ref), ["feat/completed", "feat/legacy-alias"]);
   assert.ok(selected.every((item) => item.canonicalRef === null));
+});
+
+
+test("cleanup removes an explicitly superseded closed PR branch only at its reviewed SHA", () => {
+  const superseded = {
+    number: 436,
+    state: "closed",
+    merged_at: null,
+    base: { ref: "main" },
+    head: {
+      ref: "fix/observability-d1-indexer-heartbeat-20261227",
+      sha: "759074a97948788be4a234a623528b57c3368edc29d7905eaba0bb4849406bce",
+      repo: { full_name: repository },
+    },
+  };
+  const selected = selectExplicitlySupersededBranches({
+    pullRequests: [superseded],
+    branches: [{
+      name: superseded.head.ref,
+      protected: false,
+      commit: { sha: superseded.head.sha },
+    }],
+    repository,
+    approved: [{
+      ref: superseded.head.ref,
+      expectedSha: superseded.head.sha,
+      pullNumber: 436,
+      reason: "superseded by main",
+    }],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].ref, superseded.head.ref);
+  assert.equal(selected[0].expectedSha, superseded.head.sha);
+});
+
+test("explicit supersession never removes a moved, open, protected, merged or unapproved branch", () => {
+  const ref = "fix/observability-d1-indexer-heartbeat-20261227";
+  const sha = "759074a97948788be4a234a623528b57c3368edc29d7905eaba0bb4849406bce";
+  const pull = {
+    number: 436, state: "closed", merged_at: null,
+    base: { ref: "main" }, head: { ref, sha, repo: { full_name: repository } },
+  };
+  const approved = [{ ref, expectedSha: sha, pullNumber: 436, reason: "covered" }];
+  const branches = [{ name: ref, protected: false, commit: { sha } }];
+
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [pull], branches: [ { ...branches[0], commit: { sha: "advanced" } } ],
+    repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [{ ...pull, state: "open" }], branches, repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [{ ...pull, merged_at: "2026-12-27T20:05:03Z" }], branches, repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [pull], openPullRequests: [{ head: { ref, repo: { full_name: repository } } }],
+    branches, repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [pull], branches: [{ ...branches[0], protected: true }], repository, approved,
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [pull], branches, repository, approved: [],
+  }), []);
 });
