@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectMergedHeadBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
+import { selectMergedHeadBranches, selectExactDuplicateBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
 
 const repository = "Ze0ro99/Foresight-Paths-M";
 const mergedPull = (overrides = {}) => ({
@@ -75,4 +75,36 @@ test("cleanup deduplicates merged PRs that point to the same exact branch head",
   });
   assert.equal(selected.length, 1);
   assert.equal(selected[0].ref, "feat/completed");
+});
+
+
+test("exact duplicate refs keep one deterministic canonical branch and remove only the redundant name", () => {
+  const selected = selectExactDuplicateBranches({
+    branches: [
+      { name: "fix/pi-d1-proxy-empty-binding-20261221", protected: false, commit: { sha: "same-sha" } },
+      { name: "portal/pi-d1-proxy-empty-binding-20261221", protected: false, commit: { sha: "same-sha" } },
+      { name: "feat/unrelated", protected: false, commit: { sha: "other-sha" } },
+    ],
+    repository,
+  });
+  assert.deepEqual(selected, [{
+    ref: "portal/pi-d1-proxy-empty-binding-20261221",
+    expectedSha: "same-sha",
+    canonicalRef: "fix/pi-d1-proxy-empty-binding-20261221",
+  }]);
+});
+
+test("exact duplicate cleanup preserves protected refs, branches used by open PRs, and unrelated SHAs", () => {
+  const branches = [
+    { name: "main", protected: true, commit: { sha: "same-sha" } },
+    { name: "feat/keep-open", protected: false, commit: { sha: "same-sha" } },
+    { name: "feat/protected", protected: true, commit: { sha: "same-sha" } },
+    { name: "feat/unique", protected: false, commit: { sha: "unique-sha" } },
+  ];
+  const selected = selectExactDuplicateBranches({
+    branches,
+    openPullRequests: [{ head: { ref: "feat/keep-open", repo: { full_name: repository } } }],
+    repository,
+  });
+  assert.deepEqual(selected, []);
 });
