@@ -177,7 +177,7 @@ test("malformed envelope and extra request fields are rejected before a D1 write
 });
 
 test("free D1 storage ceiling blocks the new write while preserving the old copy", async () => {
-  const db = new FakeD1({ pages: Math.ceil(PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES / 4096), pageSize: 4096 });
+  const db = new FakeD1({ storedBytes: PI_OBSIDIAN_D1_STORAGE_CEILING_BYTES });
   const response = await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
   const payload = await response.json();
   assert.equal(response.status, 507);
