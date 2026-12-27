@@ -30,7 +30,8 @@ class FakeD1 {
               return { stored_bytes: storedBytes };
             }
             if (sql.includes("FROM pioneer_vault_encrypted_syncs")) {
-              return db.record ? { ...db.record } : null;
+              const [piUid] = values;
+              return db.record && db.record.pi_uid === piUid ? { ...db.record } : null;
             }
             throw new Error("Unexpected D1 read statement");
           },
@@ -288,7 +289,7 @@ test("DELETE requires exactly one positive expectedRevision and never trusts a c
 
 test("unsupported methods and expired Pi sessions do not touch the private database", async () => {
   const db = new FakeD1();
-  const deleted = await call(makeRequest("DELETE"), db);
+  const deleted = await call(makeRequest("POST"), db);
   assert.equal(deleted.status, 405);
 
   const expired = await handlePiObsidianD1SyncRequest(makeRequest("GET"), enabledEnv(db), {
