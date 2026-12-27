@@ -51,7 +51,7 @@ test("the encrypted cloud slot is not indexed into the plaintext vault FTS table
 
 
 test("Vercel proxy permits only revision-scoped same-origin DELETE and forwards no owner UID", () => {
-  assert.match(route, /method: "DELETE"/);
+  assert.match(route, /return proxy\(request, "DELETE"\)/);
   assert.match(route, /keys.length !== 1 \|\| keys\[0\] !== "expectedRevision"/);
   assert.match(route, /Number.isSafeInteger\(revision\).*Number\(revision\) < 1/s);
   assert.match(helper, /request.method === "DELETE"/);
