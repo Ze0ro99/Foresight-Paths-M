@@ -45,7 +45,13 @@ FATAL 57P03: the database system is not accepting connections
 DETAIL: Hot standby mode is disabled.
 ```
 
-A successful management-plane status does not prove PostgreSQL is ready. Security/performance checks that cannot execute are unavailable checks, not a clean assessment.
+**Additional PostgreSQL log evidence — read-only query at 2026-12-27 17:07 UTC:**
+- 31 FATAL SQLSTATE `53100` events occurred from 14:21:37.564Z through 16:12:03.374Z: PostgreSQL could not write `pg_wal/xlogtemp.*` because the device reported `No space left on device`.
+- 25,349 SQLSTATE `57P03` connection refusals were recorded from 2026-12-26 17:13:05.515Z through 2026-12-27 17:06:18.059Z.
+- The latest startup log returned by the query, at 17:06:21.966Z, still said `redo in progress`, elapsed 3,215.65 seconds (~53.6 minutes), current LSN `2C/BE992280`.
+- The same window includes repeated WAL redo completion markers followed by further 53100 write failures, consistent with repeated recovery attempts under disk exhaustion. This is not evidence by itself that user data was lost.
+
+A successful management-plane status does not prove PostgreSQL is ready. Security/performance checks that cannot execute are unavailable checks, not a clean assessment. The provider must resolve the storage/WAL recovery condition or supply a verified backup/PITR path. No WAL cleanup, database restart, restore, DDL, migration or SQL write was attempted by this audit.
 
 The separate Dev project `mlrbbnjoczpfmbgewgrm` accepts SQL queries. It is not a Mainnet clone, backup, recovery point or failover database.
 
