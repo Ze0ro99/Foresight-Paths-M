@@ -4,6 +4,7 @@ import { default as handler } from "./.open-next/worker.js";
 import { indexPiMainnetOperationsToD1 } from "./lib/pi-mainnet-d1-indexer.mjs";
 import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
 import { refreshPublicCache } from "./lib/public-data-refresh.mjs";
+import { handlePiObsidianD1SyncRequest } from "./lib/obsidian/d1-cloud-sync.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
@@ -24,6 +25,7 @@ type Env = {
   PI_NETWORK?: string;
   PI_HORIZON_D1_INDEXER_ENABLED?: string;
   PUBLIC_CACHE_AUTO_REFRESH_ENABLED?: string;
+  PI_OBSIDIAN_D1_SYNC_ENABLED?: string;
   PI_APP_WALLET_ADDRESS?: string;
   DB?: unknown;
   PUBLIC_DB?: D1DatabaseLike;
@@ -156,6 +158,9 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
 
 export async function fetchRequest(request: Request, env: Env, context: ExecutionContextLike) {
   const url = new URL(request.url);
+  if (url.pathname === "/api/obsidian/d1-sync") {
+    return handlePiObsidianD1SyncRequest(request, env);
+  }
   if (url.pathname === "/api/public-data") {
     return handlePublicDataRequest(request, env.PUBLIC_DB);
   }

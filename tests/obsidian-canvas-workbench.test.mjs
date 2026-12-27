@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile as readFileEncryptedD1 } from "node:fs/promises";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -36,4 +37,44 @@ test('Command Center can save a source-attributed snapshot to the Obsidian Brain
   assert.match(commandCenter, /upsertLocalVaultNote/);
   assert.match(commandCenter, /saveSnapshotToBrain/);
   assert.match(commandCenter, /href="\/obsidian-canvas"/);
+});
+
+
+const componentForEncryptedD1 = await readFileEncryptedD1(
+  new URL("../components/ObsidianCanvasWorkbench.tsx", import.meta.url),
+  "utf8",
+);
+
+test('PioneerVault exposes an optional encrypted private D1 copy without sending the passphrase', () => {
+  for (const expected of [
+    'readCloudBackup(false)',
+    'encryptLocalVaultBackup(notes, backupPassphrase)',
+    'expectedRevision',
+    "fetch('/api/obsidian/d1-sync'",
+    'copy.cloudPrivacy',
+    'copy.cloudHelp',
+  ]) {
+    assert.ok(componentForEncryptedD1.includes(expected), 'missing D1 encrypted backup contract: ' + expected);
+  }
+  assert.match(componentForEncryptedD1, /method: 'PUT'/);
+  assert.match(componentForEncryptedD1, /credentials: 'same-origin'/);
+  assert.match(componentForEncryptedD1, /pioneervault-d1-encrypted-cloud-copy\.json/);
+  assert.doesNotMatch(componentForEncryptedD1, /backupPassphrase\s*\}\s*\)/);
+});
+
+test('D1 encrypted vault sync requires Pi identity and is closed by default in Worker config', async () => {
+  const worker = await readFile(new URL('../cloudflare-worker.ts', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(worker, /handlePiObsidianD1SyncRequest/);
+  assert.match(worker, /url\.pathname === "\/api\/obsidian\/d1-sync"/);
+  assert.match(config, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
+});
+
+test('encrypted vault D1 storage uses a separate table without an FTS trigger', async () => {
+  const migration = await readFile(new URL('../d1/migrations/0007_pioneer_vault_encrypted_d1_sync.sql', import.meta.url), 'utf8');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS pioneer_vault_encrypted_syncs/);
+  assert.match(migration, /envelope_json TEXT NOT NULL/);
+  assert.match(migration, /envelope_sha256 TEXT NOT NULL/);
+  const executableSql = migration.replace(/^--.*$/gm, "");
+  assert.doesNotMatch(executableSql, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Download, FileJson, FileText, FolderOpen, Network, Plus, Save, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { Cloud, Download, FileJson, FileText, FolderOpen, Network, Plus, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import PortalFrame from '@/components/PortalFrame';
 import { isRtlLocale, getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
@@ -57,7 +57,21 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'Enter a passphrase of at least 12 characters before encrypting or restoring.',
     encryptedBackupReady: 'Encrypted PioneerVault backup exported. Keep the passphrase separately.',
     importedEncryptedBackup: 'Encrypted PioneerVault backup decrypted and merged locally.',
-    encryptedBackupHelp: 'Encrypts the backup in this browser with AES-256-GCM. No cloud sync or upload is used.',
+    encryptedBackupHelp: 'Creates an AES-256-GCM encrypted file in this browser. The passphrase never leaves this device.',
+    cloudTitle: 'Optional private D1 cloud copy',
+    cloudHelp: 'Manual only. Stores ciphertext in your private Mainnet D1 account after Pi sign-in. The passphrase and plaintext never leave this browser. One copy per account, maximum 1.5 MB; each upload replaces the previous revision, so download an older copy first if you need to keep it. Larger vaults can still use the local encrypted export.',
+    cloudCheck: 'Check cloud copy',
+    cloudUpload: 'Upload encrypted copy',
+    cloudDownload: 'Download encrypted copy',
+    cloudDisabled: 'Private D1 cloud backup is not enabled yet. Your local encrypted export remains available.',
+    cloudSignIn: 'Sign in with Pi to access your private encrypted cloud copy.',
+    cloudNoCopy: 'No encrypted cloud copy has been saved for this Pi account yet.',
+    cloudUploaded: 'Encrypted cloud copy saved successfully.',
+    cloudDownloaded: 'Encrypted cloud copy downloaded. Use Import files on another device and enter the same passphrase.',
+    cloudConflict: 'The cloud copy changed on another device. Check its status and retry so a newer copy is not overwritten.',
+    cloudStorageLimit: 'The free D1 storage safety ceiling was reached. Your previous cloud copy is unchanged; use the local encrypted export.',
+    cloudUnavailable: 'The encrypted cloud copy is temporarily unavailable. Your local vault is unchanged.',
+    cloudPrivacy: 'The passphrase and decrypted notes stay in this browser. Mainnet D1 stores only the encrypted envelope; cloud backup is manual and does not auto-sync.',
     buildGraph: 'Build knowledge graph', notesView: 'Notes', canvasView: 'Canvas graph',
     emptyNotes: 'No notes yet. Create your first note or import Markdown.',
     selectNote: 'Select a note or create a new one to begin editing.',
@@ -97,7 +111,21 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'أدخل عبارة مرور لا تقل عن 12 حرفاً قبل التشفير أو الاستعادة.',
     encryptedBackupReady: 'تم تصدير نسخة PioneerVault مشفّرة. احتفظ بعبارة المرور بشكل منفصل.',
     importedEncryptedBackup: 'تم فك تشفير نسخة PioneerVault ودمجها محلياً.',
-    encryptedBackupHelp: 'تُشفّر النسخة داخل هذا المتصفح باستخدام AES-256-GCM دون مزامنة أو رفع سحابي.',
+    encryptedBackupHelp: 'ينشئ ملفاً مشفّراً بخوارزمية AES-256-GCM داخل هذا المتصفح. لا تغادر عبارة المرور هذا الجهاز.',
+    cloudTitle: 'نسخة سحابية خاصة اختيارية على D1',
+    cloudHelp: 'رفع يدوي فقط. تُحفظ البيانات المشفّرة في قاعدة D1 الخاصة بحسابك بعد تسجيل الدخول إلى Pi. لا تغادر عبارة المرور أو النص الصريح هذا المتصفح. نسخة واحدة لكل حساب وبحد أقصى 1.5 ميغابايت؛ كل رفع يستبدل الإصدار السابق، فقم بتنزيل النسخة القديمة أولاً إن أردت الاحتفاظ بها. ويمكن استخدام التصدير المحلي المشفّر للخزن الأكبر.',
+    cloudCheck: 'فحص النسخة السحابية',
+    cloudUpload: 'رفع النسخة المشفّرة',
+    cloudDownload: 'تنزيل النسخة المشفّرة',
+    cloudDisabled: 'النسخ السحابي الخاص عبر D1 غير مفعّل بعد. يظل التصدير المحلي المشفّر متاحاً.',
+    cloudSignIn: 'سجّل الدخول عبر Pi للوصول إلى نسختك السحابية المشفّرة الخاصة.',
+    cloudNoCopy: 'لا توجد نسخة سحابية مشفّرة محفوظة لهذا الحساب حتى الآن.',
+    cloudUploaded: 'تم حفظ النسخة السحابية المشفّرة بنجاح.',
+    cloudDownloaded: 'تم تنزيل النسخة المشفّرة. استخدم «استيراد ملفات» على الجهاز الآخر وأدخل عبارة المرور نفسها.',
+    cloudConflict: 'تغيّرت النسخة السحابية من جهاز آخر. افحص الحالة وأعد المحاولة حتى لا تستبدل نسخة أحدث.',
+    cloudStorageLimit: 'تم بلوغ سقف الأمان للتخزين المجاني في D1. لم تتغير نسختك السابقة؛ استخدم التصدير المحلي المشفّر.',
+    cloudUnavailable: 'النسخة السحابية المشفّرة غير متاحة مؤقتاً. لم تتغير خزنتك المحلية.',
+    cloudPrivacy: 'تبقى عبارة المرور والملاحظات بعد فك التشفير داخل هذا المتصفح. يخزن D1 على Mainnet الغلاف المشفّراً فقط؛ النسخ يدوي ولا توجد مزامنة تلقائية.',
     buildGraph: 'إنشاء خريطة المعرفة', notesView: 'الملاحظات', canvasView: 'رسم Canvas',
     emptyNotes: 'لا توجد ملاحظات بعد. أنشئ أول ملاحظة أو استورد ملف Markdown.',
     selectNote: 'اختر ملاحظة أو أنشئ واحدة جديدة لبدء التحرير.',
@@ -162,6 +190,10 @@ export default function ObsidianCanvasWorkbench() {
   const [canvas, setCanvas] = useState<CanvasDoc>({ nodes: [], edges: [] });
   const [notice, setNotice] = useState('');
   const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [cloudRevision, setCloudRevision] = useState(0);
+  const [cloudExists, setCloudExists] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudState, setCloudState] = useState<'unknown' | 'ready' | 'missing' | 'disabled' | 'error'>('unknown');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visibleNotes = useMemo(() => {
@@ -270,6 +302,138 @@ export default function ObsidianCanvasWorkbench() {
       setNotice(copy.graphReady);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : copy.noGraph);
+    }
+  }
+
+  async function readCloudBackup(includeEnvelope = false) {
+    const url = includeEnvelope ? '/api/obsidian/d1-sync?includeEnvelope=1' : '/api/obsidian/d1-sync';
+    const response = await fetch(url, {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
+    if (!response.ok || !payload || payload.ok !== true) {
+      const code = typeof payload?.code === 'string' ? payload.code : '';
+      const message = response.status === 401 ? copy.cloudSignIn
+        : code === 'PI_OBSIDIAN_D1_SYNC_DISABLED' ? copy.cloudDisabled
+        : code === 'D1_CLOUD_STORAGE_CEILING' ? copy.cloudStorageLimit
+        : response.status === 409 ? copy.cloudConflict
+        : copy.cloudUnavailable;
+      throw new Error(message);
+    }
+    return payload;
+  }
+
+  async function checkCloudBackup() {
+    setCloudBusy(true);
+    try {
+      const status = await readCloudBackup(false);
+      const revision = Number(status.revision);
+      setCloudRevision(Number.isSafeInteger(revision) && revision >= 0 ? revision : 0);
+      setCloudExists(status.hasCloudCopy === true);
+      setCloudState(status.hasCloudCopy === true ? 'ready' : 'missing');
+      setNotice(status.hasCloudCopy === true
+        ? copy.cloudTitle + ' · revision ' + revision
+        : copy.cloudNoCopy);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : copy.cloudUnavailable;
+      setCloudState(message === copy.cloudDisabled ? 'disabled' : 'error');
+      setNotice(message);
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
+  async function uploadEncryptedCloudBackup() {
+    if (!notes.length || backupPassphrase.length < 12 || backupPassphrase.length > 256) {
+      setNotice(copy.backupPassphraseRequired);
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const status = await readCloudBackup(false);
+      const expectedRevision = Number(status.revision);
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+        throw new Error(copy.cloudUnavailable);
+      }
+      const envelope = await encryptLocalVaultBackup(notes, backupPassphrase);
+      const response = await fetch('/api/obsidian/d1-sync', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ expectedRevision, envelope }),
+      });
+      const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
+      if (!response.ok || !payload || payload.ok !== true) {
+        if (response.status === 409) {
+          if (Number.isSafeInteger(Number(payload?.currentRevision))) {
+            setCloudRevision(Number(payload?.currentRevision));
+          }
+          setCloudState('error');
+          throw new Error(copy.cloudConflict);
+        }
+        if (payload?.code === 'D1_CLOUD_STORAGE_CEILING') throw new Error(copy.cloudStorageLimit);
+        if (payload?.code === 'PI_OBSIDIAN_D1_SYNC_DISABLED') {
+          setCloudState('disabled');
+          throw new Error(copy.cloudDisabled);
+        }
+        if (response.status === 401) throw new Error(copy.cloudSignIn);
+        throw new Error(copy.cloudUnavailable);
+      }
+      const revision = Number(payload.revision);
+      setCloudRevision(Number.isSafeInteger(revision) ? revision : expectedRevision + 1);
+      setCloudExists(true);
+      setCloudState('ready');
+      setNotice(copy.cloudUploaded + ' · revision ' + String(revision));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.cloudUnavailable);
+    } finally {
+      setBackupPassphrase('');
+      setCloudBusy(false);
+    }
+  }
+
+  function downloadEncryptedCloudFile(envelope: unknown) {
+    const content = JSON.stringify(envelope, null, 2);
+    const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'pioneervault-d1-encrypted-cloud-copy.json';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
+
+  async function downloadEncryptedCloudBackup() {
+    setCloudBusy(true);
+    try {
+      const payload = await readCloudBackup(true);
+      if (payload.hasCloudCopy !== true || !payload.envelope) {
+        setCloudRevision(0);
+        setCloudExists(false);
+        setCloudState('missing');
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      const revision = Number(payload.revision);
+      if (!Number.isSafeInteger(revision) || revision < 1) throw new Error(copy.cloudUnavailable);
+      downloadEncryptedCloudFile(payload.envelope);
+      setCloudRevision(revision);
+      setCloudExists(true);
+      setCloudState('ready');
+      setNotice(copy.cloudDownloaded);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : copy.cloudUnavailable;
+      setCloudState(message === copy.cloudDisabled ? 'disabled' : 'error');
+      setNotice(message);
+    } finally {
+      setCloudBusy(false);
     }
   }
 
@@ -383,6 +547,47 @@ export default function ObsidianCanvasWorkbench() {
             </button>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-cyan-100/65">{copy.backupPassphraseHelp} {copy.encryptedBackupHelp}</p>
+        </div>
+
+        <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.035] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-xs font-semibold text-emerald-100">
+              <Cloud className="h-4 w-4" aria-hidden="true" />
+              {copy.cloudTitle}
+              {cloudState === 'ready' && cloudExists ? <span className="text-[10px] text-emerald-300">· rev {cloudRevision}</span> : null}
+            </p>
+            <span className="text-[10px] text-emerald-100/60">
+              {cloudState === 'disabled' ? copy.cloudDisabled : cloudState === 'missing' ? copy.cloudNoCopy : cloudState === 'ready' ? 'D1 · private' : 'Pi sign-in required'}
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void checkCloudBackup()}
+              disabled={cloudBusy}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-100 disabled:opacity-40"
+            >
+              <Cloud className="h-4 w-4" aria-hidden="true" />{copy.cloudCheck}
+            </button>
+            <button
+              type="button"
+              onClick={() => void uploadEncryptedCloudBackup()}
+              disabled={cloudBusy || !notes.length || backupPassphrase.length < 12 || backupPassphrase.length > 256 || cloudState === 'disabled'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-300/25 px-3 text-xs font-semibold text-emerald-100 disabled:opacity-40"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />{cloudBusy ? '…' : copy.cloudUpload}
+            </button>
+            <button
+              type="button"
+              onClick={() => void downloadEncryptedCloudBackup()}
+              disabled={cloudBusy || cloudState === 'disabled'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 disabled:opacity-40"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />{copy.cloudDownload}
+            </button>
+          </div>
+          <p className="mt-2 text-[10px] leading-5 text-emerald-100/65">{copy.cloudHelp}</p>
+          <p className="mt-1 text-[10px] leading-5 text-emerald-100/50">{copy.cloudPrivacy}</p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
