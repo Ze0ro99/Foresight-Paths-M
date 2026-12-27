@@ -6,4 +6,5 @@
 - The `Delete fully merged Mainnet PR branches` workflow removes only same-repository branches whose current head SHA exactly matches the head SHA of a merged PR targeting `main`. It also checks that no open PR still uses the branch.
 - The workflow performs a one-time sweep of previously merged PR heads the first time it runs on a push to `main`, then handles each subsequent merged PR close event.
 - Unmerged feature branches, draft work, branches ahead of `main`, protected branches and branches with additional commits remain untouched.
+- On the initial Mainnet sweep, exact duplicate refs (same commit SHA) are reduced to one deterministic canonical ref, but only when no open PR uses the redundant ref and it is not protected. The script re-reads the current branch SHA immediately before deleting either a merged head or an exact duplicate.
 - Mainnet and Testnet repositories are never cleaned or merged together.
