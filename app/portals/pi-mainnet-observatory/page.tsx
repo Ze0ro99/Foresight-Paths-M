@@ -370,6 +370,11 @@ export default function PiMainnetObservatoryPage() {
           {draftRecommendations.map((item) => {
             const localized = draftTranslations[item.title] ?? {};
             const field = (key: string, fallback: unknown) => localized[key] ?? fallback;
+            const textField = (key: string, fallback: unknown) => String(field(key, fallback) ?? '');
+            const listField = (key: string, fallback: unknown) => {
+              const value = field(key, fallback);
+              return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+            };
             return (
               <article key={item.title} className="rounded-xl border border-white/10 bg-black/20 p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -383,22 +388,22 @@ export default function PiMainnetObservatoryPage() {
                 <details className="mt-3 rounded-lg border border-white/10 p-3">
                   <summary className="cursor-pointer text-xs font-semibold text-cyan-100">{ar ? 'عرض مواصفات المقترح' : 'View draft specification'}</summary>
                   <div className="mt-3 space-y-3 text-xs leading-5 text-slate-300">
-                    <div><strong>{c.draftProblem}: </strong>{field('problem', item.problem)}</div>
-                    <div><strong>{c.draftOutput}: </strong>{field('expectedOutput', item.expectedOutput)}</div>
+                    <div><strong>{c.draftProblem}: </strong>{textField('problem', item.problem)}</div>
+                    <div><strong>{c.draftOutput}: </strong>{textField('expectedOutput', item.expectedOutput)}</div>
                     <div>
                       <strong>{c.draftInputs}</strong>
-                      <ul className="mt-1 list-disc space-y-1 ps-4">{(field('requiredInputs', item.requiredInputs) as string[]).map((value) => <li key={value}>{value}</li>)}</ul>
+                      <ul className="mt-1 list-disc space-y-1 ps-4">{(listField('requiredInputs', item.requiredInputs)).map((value) => <li key={value}>{value}</li>)}</ul>
                     </div>
                     <div>
                       <strong>{c.draftSteps}</strong>
-                      <ol className="mt-1 list-decimal space-y-1 ps-4">{(field('implementationSteps', item.implementationSteps) as string[]).map((value) => <li key={value}>{value}</li>)}</ol>
+                      <ol className="mt-1 list-decimal space-y-1 ps-4">{(listField('implementationSteps', item.implementationSteps)).map((value) => <li key={value}>{value}</li>)}</ol>
                     </div>
                     <div>
                       <strong>{c.draftChecks}</strong>
-                      <ul className="mt-1 list-disc space-y-1 ps-4">{(field('acceptanceChecks', item.acceptanceChecks) as string[]).map((value) => <li key={value}>{value}</li>)}</ul>
+                      <ul className="mt-1 list-disc space-y-1 ps-4">{(listField('acceptanceChecks', item.acceptanceChecks)).map((value) => <li key={value}>{value}</li>)}</ul>
                     </div>
-                    <div><strong>{c.draftAccess}: </strong>{(field('requiredAccess', item.requiredAccess) as string[]).join(' · ')}</div>
-                    <div className="text-[11px] text-slate-400"><strong>{c.draftScope}: </strong>{field('evidenceScope', item.evidenceScope)}</div>
+                    <div><strong>{c.draftAccess}: </strong>{listField('requiredAccess', item.requiredAccess).join(' · ')}</div>
+                    <div className="text-[11px] text-slate-400"><strong>{c.draftScope}: </strong>{textField('evidenceScope', item.evidenceScope)}</div>
                   </div>
                 </details>
               </article>
