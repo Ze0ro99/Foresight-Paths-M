@@ -109,3 +109,10 @@ test('public aggregate health response has a short shared cache during recovery'
   assert.match(route, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(route, /Vercel-CDN-Cache-Control/);
 });
+
+test('verified-chain heartbeat is preserved when no chain records are available', async () => {
+  const route = await read('../app/api/pi/verified-chain-evidence/route.ts');
+  assert.match(route, /function unavailable\\(indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus> = null\\)/);
+  assert.match(route, /if \\(chainEvidence.length === 0\\) return unavailable\\(indexerStatus\\)/);
+  assert.match(route, /subscriptionEntitlementVerified: false,\\s*indexerStatus,/);
+});
