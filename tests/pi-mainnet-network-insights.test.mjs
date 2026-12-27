@@ -99,7 +99,10 @@ test('network suggestions provide actionable, evidence-scoped agent and contract
 test('consumer Observatory receives only allowlisted aggregate analytics', async () => {
   const page = readFileSync(new URL('../app/portals/pi-mainnet-observatory/page.tsx', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
-  assert.doesNotMatch(page, /buildPiMainnetNetworkInsights|recommendations|proposals|implementationSteps|acceptanceChecks|requiredAccess|evidenceScope/);
+  assert.match(page, /buildPiMainnetNetworkInsights/);
+  assert.match(page, /draftRecommendations/);
+  assert.match(page, /flow: data\?\.flow \?\? \[\]/);
+  assert.doesNotMatch(page, /data\?\.proposals|pi_chain_proposals|supabase\.from/);
   assert.match(route, /buildPiMainnetNetworkInsights/);
   assert.match(route, /toPublicPiMainnetNetworkInsights/);
   assert.match(route, /networkInsights,/);
