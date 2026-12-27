@@ -44,7 +44,7 @@ export async function GET() {
     const storedRows: unknown[] = await client.listVerifiedChainRecords(100) as unknown[];
     let indexerStatus = null;
     try {
-      const state = await (binding as D1Database).prepare(
+      const state = await (binding as { prepare: (sql: string) => { first: () => Promise<unknown> } }).prepare(
         'SELECT last_attempted_at, last_successful_at, last_status, last_records_scanned, last_records_verified, last_ledger_sequence, last_error_code FROM pi_horizon_indexer_state WHERE id = 1',
       ).first();
       indexerStatus = normalizeD1WorkerIndexerStatus(state);
