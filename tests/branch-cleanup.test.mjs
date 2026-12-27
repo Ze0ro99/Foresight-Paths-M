@@ -108,3 +108,20 @@ test("exact duplicate cleanup preserves protected refs, branches used by open PR
   });
   assert.deepEqual(selected, []);
 });
+
+
+test("cleanup deletes all non-protected aliases of a merged PR head SHA", () => {
+  const merged = mergedPull({
+    head: { ref: "feat/completed", sha: "same-sha", repo: { full_name: repository } },
+  });
+  const selected = selectExactDuplicateBranches({
+    pullRequests: [merged],
+    branches: [
+      { name: "feat/completed", protected: false, commit: { sha: "same-sha" } },
+      { name: "feat/legacy-alias", protected: false, commit: { sha: "same-sha" } },
+    ],
+    repository,
+  });
+  assert.deepEqual(selected.map((item) => item.ref), ["feat/legacy-alias"]);
+  assert.equal(selected[0].canonicalRef, null);
+});
