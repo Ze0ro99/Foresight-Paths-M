@@ -60,7 +60,8 @@ jobs:
               ".github/workflows/vercel-prebuilt-deploy.yml",
               ".github/workflows/publish-mainnet-release.yml",
               ".github/workflows/hermes-mcp-production-smoke.yml",
-              ".github/workflows/portal-branch-export.yml"
+              ".github/workflows/portal-branch-export.yml",
+              ".github/workflows/cleanup-merged-pr-branches.yml"
             ].each do |file|
               workflow = YAML.load_file(file)
               workflow.fetch("jobs", {}).each_value do |job|
