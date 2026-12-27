@@ -4,6 +4,7 @@ import { default as handler } from "./.open-next/worker.js";
 import { indexPiMainnetOperationsToD1 } from "./lib/pi-mainnet-d1-indexer.mjs";
 import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
 import { refreshPublicCache } from "./lib/public-data-refresh.mjs";
+import { isPublicCacheSchemaReady } from "./lib/public-cache-schema-readiness.mjs";
 import { handlePiObsidianD1SyncRequest } from "./lib/obsidian/d1-cloud-sync.mjs";
 
 type WorkerServiceBinding = {
@@ -185,9 +186,19 @@ export async function scheduled(
       refreshPiMainnetD1Index(env, controller),
     ];
     if (env.PUBLIC_CACHE_AUTO_REFRESH_ENABLED === "true") {
-      scheduledTasks.push(refreshPublicCache(env.PUBLIC_DB, {
-        scheduledTime: controller.scheduledTime,
-      }));
+      if (await isPublicCacheSchemaReady(env.PUBLIC_DB)) {
+        scheduledTasks.push(refreshPublicCache(env.PUBLIC_DB, {
+          scheduledTime: controller.scheduledTime,
+        }));
+      } else {
+        // The dedicated Production PUBLIC_DB is intentionally empty until its
+        // reviewed migration and public-only seed are complete. Do not call the
+        // writer against an uninitialized or partially initialized schema.
+        console.warn("[scheduled-public-cache] skipped because the dedicated PUBLIC_DB schema is not ready", {
+          cron: controller.cron,
+          scheduledTime: controller.scheduledTime,
+        });
+      }
     } else {
       // Preserve the existing read-only refresh path until the new D1 writer
       // is explicitly enabled after its Production acceptance checks.

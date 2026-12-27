@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
+import { normalizePublicDataUpstreamClientError } from '@/lib/public-data-proxy-errors.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const PUBLIC_WORKER_ORIGIN = 'https://foresight-paths-m.kamelkadah910.workers.dev';
 const MAX_RESPONSE_BYTES = 256 * 1024;
+const MAX_CLIENT_ERROR_BYTES = 8 * 1024;
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=30, stale-while-revalidate=60';
 
 function unavailable(status = 503) {
@@ -31,7 +33,30 @@ export async function GET(request: Request) {
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
-    if (!upstream.ok) return unavailable(upstream.status === 413 ? 413 : 503);
+    if (!upstream.ok) {
+      if (upstream.status === 400) {
+        const errorRaw = await upstream.text();
+        if (new TextEncoder().encode(errorRaw).byteLength <= MAX_CLIENT_ERROR_BYTES) {
+          try {
+            const errorPayload: unknown = JSON.parse(errorRaw);
+            const clientError = normalizePublicDataUpstreamClientError(
+              upstream.status,
+              errorPayload,
+              expectedDataset,
+            );
+            if (clientError) {
+              return NextResponse.json(clientError.body, {
+                status: clientError.status,
+                headers: { 'Cache-Control': 'no-store' },
+              });
+            }
+          } catch {
+            // An invalid upstream error body is treated as an unavailable service.
+          }
+        }
+      }
+      return unavailable(upstream.status === 413 ? 413 : 503);
+    }
 
     const raw = await upstream.text();
     if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
