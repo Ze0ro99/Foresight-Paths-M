@@ -92,8 +92,10 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
   {
     ref: "feat/actionable-link-roadmap-pfo-workplan",
     expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9",
-    pullNumber: 192,
-    reason: "The roadmap documentation is identical to main and the deterministic economics, integer PFO budget allocator, tests and route are newer on main.",
+    pullNumber: null,
+    reviewedClosedPullNumber: 192,
+    reason: "Reviewed closed-unmerged PR #192 directly: its exact head is this SHA, no open PR uses the branch, and its roadmap documentation plus deterministic economics/PFO allocator/tests/route are already represented by the newer main implementation. The legacy closed-PR list omitted this old PR, so keep exact-ref/SHA and no-open-PR guards.",
+
   },
   {
     ref: "feat/cisa-indicator-driven-defense-drafts",

@@ -248,12 +248,43 @@ test("approved superseded entries are pinned to the reviewed closed PR number an
     ["feat/deterministic-ai-analysis-fallback", "e9abb9e08a21a3e0c7e1d515927475a74a0064fb6db12b47878ddde4312af37e", 130],
     ["feat/deterministic-analysis-fallback-rebased", "0740f799c989d4ab2c01d24c45daaf122e0fc86fe60afa9e7e4a1c3d410bfcea", 141],
     ["feat/geospatial-crosscheck-and-agent-ops", "82da1f11fb94a4d137d64f8964826d05efb3135160f9ec3c7909ec12a0a2c9ae", 13],
-    ["feat/actionable-link-roadmap-pfo-workplan", "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9", 192],
+    ["feat/actionable-link-roadmap-pfo-workplan", "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9", null],
     ["feat/cisa-indicator-driven-defense-drafts", "e34e51d56130c5a4e46835f67172cb869c41d885ddb8c08772c07db36f4090ca", 194],
   ];
   for (const [ref, sha, number] of approved) {
     assert.ok(source.includes(`ref: "${ref}"`), ref);
     assert.ok(source.includes(`expectedSha: "${sha}"`), ref);
-    assert.ok(source.includes(`pullNumber: ${number}`), ref);
+    if (number === null) {
+      assert.ok(source.includes(`pullNumber: null`) && source.includes(`reviewedClosedPullNumber: 192`), ref);
+    } else {
+      assert.ok(source.includes(`pullNumber: ${number}`), ref);
+    }
   }
+});
+
+
+test("closed unmerged PFO roadmap allowlist is pinned to PR 192, exact head, and no-open-PR safety", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../scripts/cleanup-merged-pr-branches.mjs", import.meta.url), "utf8");
+  assert.match(source, /ref: "feat\/actionable-link-roadmap-pfo-workplan"/);
+  assert.match(source, /expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9"/);
+  assert.match(source, /reviewedClosedPullNumber: 192/);
+  assert.match(source, /pullNumber: null/);
+  const ref = "feat/actionable-link-roadmap-pfo-workplan";
+  const sha = "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9";
+  const selected = selectExplicitlySupersededBranches({
+    pullRequests: [],
+    branches: [{ name: ref, protected: false, commit: { sha } }],
+    repository,
+    approved: [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed PR #192" }],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].expectedSha, sha);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [],
+    openPullRequests: [{ head: { ref, repo: { full_name: repository } } }],
+    branches: [{ name: ref, protected: false, commit: { sha } }],
+    repository,
+    approved: [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed PR #192" }],
+  }), []);
 });
