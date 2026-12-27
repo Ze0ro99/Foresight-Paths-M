@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   isPublicCacheSchemaReady,
   REQUIRED_PUBLIC_CACHE_TABLES,
+  REQUIRED_PUBLIC_CACHE_INDEXES,
 } from '../lib/public-cache-schema-readiness.mjs';
 
 function mockDatabase(names, { fail = false } = {}) {
