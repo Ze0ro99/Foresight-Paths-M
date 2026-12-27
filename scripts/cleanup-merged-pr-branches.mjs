@@ -47,12 +47,22 @@ export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], 
 }
 
 
-export function selectExactDuplicateBranches({ branches, openPullRequests = [], repository, defaultBranch = "main" }) {
+export function selectExactDuplicateBranches({ branches, pullRequests = [], openPullRequests = [], repository, defaultBranch = "main" }) {
   const openHeadRefs = new Set(
     openPullRequests
       .filter((pull) => pull?.head?.repo?.full_name === repository)
       .map((pull) => pull?.head?.ref)
       .filter((ref) => typeof ref === "string" && ref.length > 0),
+  );
+  const mergedHeadShas = new Set(
+    pullRequests
+      .filter((pull) =>
+        Boolean(pull?.merged_at) &&
+        pull?.base?.ref === defaultBranch &&
+        pull?.head?.repo?.full_name === repository &&
+        typeof pull?.head?.sha === "string"
+      )
+      .map((pull) => pull.head.sha),
   );
   const bySha = new Map();
   for (const branch of branches) {
@@ -64,25 +74,30 @@ export function selectExactDuplicateBranches({ branches, openPullRequests = [], 
   }
 
   const duplicates = [];
-  for (const group of bySha.values()) {
-    if (group.length < 2) continue;
+  for (const [sha, group] of bySha.entries()) {
     const ordered = group
       .filter((branch) => typeof branch?.name === "string" && branch.name !== defaultBranch)
       .sort((left, right) => left.name.localeCompare(right.name));
-    if (ordered.length < 2 && !group.some((branch) => branch.name === defaultBranch)) continue;
+    const shaWasMerged = mergedHeadShas.has(sha);
+
+    if (!shaWasMerged) {
+      if (group.length < 2) continue;
+      if (ordered.length < 2 && !group.some((branch) => branch.name === defaultBranch)) continue;
+    }
+
     const canonical = group.some((branch) => branch.name === defaultBranch)
       ? defaultBranch
       : ordered[0]?.name;
     for (const branch of ordered) {
       if (
-        branch.name === canonical ||
+        (!shaWasMerged && branch.name === canonical) ||
         branch.protected === true ||
         openHeadRefs.has(branch.name)
       ) continue;
       duplicates.push({
         ref: branch.name,
         expectedSha: branch.commit.sha,
-        canonicalRef: canonical,
+        canonicalRef: shaWasMerged ? null : canonical,
       });
     }
   }
@@ -195,6 +210,7 @@ async function main() {
     const remainingBranches = branches.filter((branch) => !mergedRefs.has(branch.name));
     const duplicates = selectExactDuplicateBranches({
       branches: remainingBranches,
+      pullRequests: closedPullRequests,
       openPullRequests,
       repository: REPOSITORY,
       defaultBranch: DEFAULT_BRANCH,
