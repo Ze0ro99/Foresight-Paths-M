@@ -55,21 +55,22 @@ The separate Dev project `mlrbbnjoczpfmbgewgrm` accepts SQL queries. It is not a
 
 The dedicated public cache is Cloudflare D1 database `foresight-mainnet-public-cache` (`78fb7912-0803-4cba-b562-79fb48ba75a2`), separate from private Mainnet D1 `foresight-paths-mainnet-d1` (`a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900`).
 
-The public cache currently lacks its application schema; its state was previously observed with only Cloudflare's internal `_cf_KV` table. Consequently, `/api/public-data` can return HTTP 503. The intended public-only migration is `d1/public-cache-migrations/0001_public_content.sql`.
+The dedicated Production Public Cache D1 schema and initial seed were applied on 2026-12-26, using only the public-content migration `d1/public-cache-migrations/0001_public_content.sql`. The most recent recorded production read-back before this audit (2026-12-27 13:30 UTC) reported **446 news rows, 63 hazard rows, 1,867 CISA KEV rows and 4 source-registry rows**, with D1 size 2,617,344 bytes. Earlier scheduled cycles on 2026-12-27 10:30, 11:00, 11:30 and 13:30 reported completed dataset manifests. These are historical observations from the issue's production read-back logs, not a fresh direct D1 query performed in this turn.
 
-The public data export reads approved public columns from the fixed Dev project with a publishable/anon key and fetches the CISA CC0 catalogue separately. The Preview importer has explicit Preview database IDs and rejects the private Mainnet and Production public-cache IDs. It uses bounded, idempotent upserts and import manifests. This is not permission to copy the Preview database into Production.
+The later public API check recorded `/api/public-data?dataset=news` returning HTTP 200 but `dataset=hazards` returning HTTP 503 `PUBLIC_READ_UPSTREAM_UNAVAILABLE`. Thus the schema and seed exist, but public read availability was partial at the latest recorded check. Investigate the hazard read path independently; do not re-run the production schema migration merely because a read endpoint is unavailable.
+
+The public data export reads allowlisted public columns from the fixed Dev project with a publishable/anon key and fetches the CISA CC0 catalogue separately. The Preview importer has an explicit Preview database ID and rejects the private Mainnet and Production public-cache IDs. It uses bounded, idempotent upserts and import manifests. Production data is not copied from the Preview database.
 
 The current Dev source registry contains `pi-testnet-horizon`. That source must not be exported to the Mainnet public dataset. The companion code change in this PR filters it in the PostgREST query and removes it again defensively before snapshot creation.
 
-The Cloudflare Primary Cron is configured every 30 minutes, and the public refresh switch is enabled in the Primary configuration. Before this PR, it could invoke the public writer even when the dedicated public D1 schema had not been created. This PR adds a fail-closed runtime check for all five required public-cache tables. It skips the public write until the complete schema exists; it does not create or migrate Production tables.
+The Cloudflare Primary Cron is configured every 30 minutes and the public refresh switch is enabled in Primary configuration. This PR adds a fail-closed runtime check for all five required public-cache tables **and all nine named indexes** before each scheduled public write. It protects against a missing binding or partially migrated/restored schema; it does not re-create the already initialized Production schema or modify existing public data.
 
-The following remain explicit post-review Production steps:
-1. Verify the public-cache D1 identity and permissions.
-2. Take and verify a Cloudflare Time Travel/bookmark recovery point.
-3. Apply only the public-content migration to the dedicated public-cache D1.
-4. Run the approved public-only export and clean dry-run; require zero rejected rows and a passing privacy scan.
-5. Import through an idempotent, bounded Production-only path.
-6. Verify dataset row counts, source foreign keys, provenance hashes, freshness states and all four public read endpoints.
+Post-review operational work still required:
+1. Re-read the current D1 schema, dataset counts, manifests, and 30-minute refresh status through Cloudflare's read-only D1/observability paths.
+2. Investigate and fix the hazard public-read HTTP 503 without weakening the fixed database/table allowlist.
+3. Continue monitoring RSS/USGS/NASA EONET/CISA source freshness, per-source cooldowns, and manifest error codes.
+4. Agree and implement a bounded retention/capacity policy before the public cache approaches its free-tier storage/request limits.
+5. Keep Preview import seeding restricted to an explicit isolated workflow; the general PR Preview workflow currently skips the import step except for PR #410.
 
 No private D1, Supabase Mainnet, identity, wallet, transaction, payment, receipt or entitlement records belong in this public data plane.
 
