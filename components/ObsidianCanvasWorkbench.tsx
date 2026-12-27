@@ -63,6 +63,12 @@ const COPY = withLocaleTreeFallback({
     cloudCheck: 'Check cloud copy',
     cloudUpload: 'Upload encrypted copy',
     cloudDownload: 'Download encrypted copy',
+    cloudRestore: 'Restore to this device',
+    cloudRestoreConfirm: 'Merge the decrypted cloud copy into this device? Existing local notes stay in place; duplicate note IDs are remapped.',
+    cloudRestored: 'Encrypted cloud copy decrypted and merged into this device.',
+    cloudDelete: 'Delete cloud copy',
+    cloudDeleteConfirm: 'Permanently delete this encrypted cloud copy for your current Pi account? Your local vault will not be changed.',
+    cloudDeleted: 'Encrypted cloud copy deleted. Your local vault is unchanged.',
     cloudDisabled: 'Private D1 cloud backup is not enabled yet. Your local encrypted export remains available.',
     cloudSignIn: 'Sign in with Pi to access your private encrypted cloud copy.',
     cloudNoCopy: 'No encrypted cloud copy has been saved for this Pi account yet.',
@@ -117,6 +123,12 @@ const COPY = withLocaleTreeFallback({
     cloudCheck: 'فحص النسخة السحابية',
     cloudUpload: 'رفع النسخة المشفّرة',
     cloudDownload: 'تنزيل النسخة المشفّرة',
+    cloudRestore: 'استعادة إلى هذا الجهاز',
+    cloudRestoreConfirm: 'هل تريد دمج النسخة السحابية بعد فك تشفيرها في هذا الجهاز؟ ستبقى الملاحظات المحلية الحالية كما هي، وستُغيّر معرفات الملاحظات المتكررة.',
+    cloudRestored: 'تم فك تشفير النسخة السحابية ودمجها في هذا الجهاز.',
+    cloudDelete: 'حذف النسخة السحابية',
+    cloudDeleteConfirm: 'هل تريد حذف النسخة السحابية المشفّرة نهائياً من حساب Pi الحالي؟ لن تتغير الخزنة المحلية.',
+    cloudDeleted: 'تم حذف النسخة السحابية المشفّرة. لم تتغير الخزنة المحلية.',
     cloudDisabled: 'النسخ السحابي الخاص عبر D1 غير مفعّل بعد. يظل التصدير المحلي المشفّر متاحاً.',
     cloudSignIn: 'سجّل الدخول عبر Pi للوصول إلى نسختك السحابية المشفّرة الخاصة.',
     cloudNoCopy: 'لا توجد نسخة سحابية مشفّرة محفوظة لهذا الحساب حتى الآن.',
@@ -437,6 +449,114 @@ export default function ObsidianCanvasWorkbench() {
     }
   }
 
+  async function restoreEncryptedCloudBackup() {
+    if (backupPassphrase.length < 12 || backupPassphrase.length > 256) {
+      setNotice(copy.backupPassphraseRequired);
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const payload = await readCloudBackup(true);
+      if (payload.hasCloudCopy !== true || !payload.envelope) {
+        setCloudRevision(0);
+        setCloudExists(false);
+        setCloudState('missing');
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      const revision = Number(payload.revision);
+      if (!Number.isSafeInteger(revision) || revision < 1) {
+        throw new Error(copy.cloudUnavailable);
+      }
+
+      // Decrypt entirely in this browser; no passphrase or plaintext is sent to D1.
+      const restored = await decryptLocalVaultBackup(payload.envelope, backupPassphrase);
+      if (!restored || !Array.isArray(restored.notes)) {
+        throw new Error(copy.importFailed);
+      }
+      if (!window.confirm(copy.cloudRestoreConfirm)) return;
+
+      const occupied = new Set(notes.map((note) => note.id));
+      const imported = restored.notes.map((note) => {
+        if (!occupied.has(note.id)) {
+          occupied.add(note.id);
+          return note;
+        }
+        const replacement = { ...note, id: createLocalVaultNoteId() };
+        occupied.add(replacement.id);
+        return replacement;
+      });
+      const result = persistLocalVaultNotes([...imported, ...notes]);
+      const first = imported[0];
+      if (first) chooseNote(first);
+      setMode('notes');
+      setCloudRevision(revision);
+      setCloudExists(true);
+      setCloudState('ready');
+      setNotice(result.persisted
+        ? copy.cloudRestored + ' (' + imported.length + ')'
+        : copy.tabOnly);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : copy.cloudUnavailable;
+      setCloudState(message === copy.cloudDisabled ? 'disabled' : 'error');
+      setNotice(message);
+    } finally {
+      setBackupPassphrase('');
+      setCloudBusy(false);
+    }
+  }
+
+  async function deleteEncryptedCloudBackup() {
+    setCloudBusy(true);
+    try {
+      const current = await readCloudBackup(false);
+      const expectedRevision = Number(current.revision);
+      if (current.hasCloudCopy !== true) {
+        setCloudExists(false);
+        setCloudRevision(0);
+        setCloudState('missing');
+        setNotice(copy.cloudNoCopy);
+        return;
+      }
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+        throw new Error(copy.cloudUnavailable);
+      }
+      if (!window.confirm(copy.cloudDeleteConfirm)) return;
+      const response = await fetch('/api/obsidian/d1-sync', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ expectedRevision }),
+      });
+      const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
+      if (!response.ok || !payload || payload.ok !== true) {
+        if (response.status === 409) {
+          const currentRevision = Number(payload?.currentRevision);
+          if (Number.isSafeInteger(currentRevision) && currentRevision > 0) {
+            setCloudRevision(currentRevision);
+            setCloudExists(true);
+            setCloudState('ready');
+          }
+          throw new Error(copy.cloudConflict);
+        }
+        if (response.status === 401) throw new Error(copy.cloudSignIn);
+        if (payload?.code === 'PI_OBSIDIAN_D1_SYNC_DISABLED') throw new Error(copy.cloudDisabled);
+        throw new Error(copy.cloudUnavailable);
+      }
+      setCloudExists(false);
+      setCloudRevision(0);
+      setCloudState('missing');
+      setNotice(copy.cloudDeleted);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : copy.cloudUnavailable;
+      setCloudState(message === copy.cloudDisabled ? 'disabled' : 'error');
+      setNotice(message);
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
   async function importFile(file?: File) {
     if (!file) return;
     const lowerName = file.name.toLowerCase();
@@ -584,6 +704,22 @@ export default function ObsidianCanvasWorkbench() {
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-300/25 px-3 text-xs font-semibold text-cyan-100 disabled:opacity-40"
             >
               <Download className="h-4 w-4" aria-hidden="true" />{copy.cloudDownload}
+            </button>
+            <button
+              type="button"
+              onClick={() => void restoreEncryptedCloudBackup()}
+              disabled={cloudBusy || !cloudExists || cloudState === 'disabled' || backupPassphrase.length < 12 || backupPassphrase.length > 256}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-300/25 px-3 text-xs font-semibold text-indigo-100 disabled:opacity-40"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />{copy.cloudRestore}
+            </button>
+            <button
+              type="button"
+              onClick={() => void deleteEncryptedCloudBackup()}
+              disabled={cloudBusy || !cloudExists || cloudState === 'disabled'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-rose-300/25 px-3 text-xs font-semibold text-rose-100 disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />{copy.cloudDelete}
             </button>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-emerald-100/65">{copy.cloudHelp}</p>

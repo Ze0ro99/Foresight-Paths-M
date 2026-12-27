@@ -11,12 +11,15 @@ const migration = await readFile(new URL("../d1/migrations/0007_pioneer_vault_en
 
 test("Vercel proxy requires same-origin mutation and a server-verified Pi session", () => {
   assert.match(route, /getPiRequestIdentity\(request\)/);
-  assert.match(route, /hasSameOrigin\(request, method === "PUT"\)/);
+  assert.match(route, /hasSameOrigin\(request, method !== "GET"\)/);
   assert.match(route, /identityRecord\?\.accessToken/);
   assert.match(route, /identityRecord\?\.sessionToken/);
   assert.match(route, /Authorization: "Bearer " \+ piAccessToken/);
   assert.match(route, /Origin: new URL\(request\.url\)\.origin/);
   assert.match(route, /export async function PUT\(request: Request\)/);
+  assert.match(route, /export async function DELETE\(request: Request\)/);
+  assert.match(route, /method !== "GET"/);
+  assert.match(route, /expectedRevision/);
   assert.doesNotMatch(route, /backupPassphrase|passphrase\s*:/i);
 });
 
@@ -44,4 +47,15 @@ test("the encrypted cloud slot is not indexed into the plaintext vault FTS table
   assert.match(migration, /pioneer_vault_encrypted_syncs/);
   const executableSql = migration.replace(/^--.*$/gm, "");
   assert.doesNotMatch(executableSql, /CREATE TRIGGER|user_obsidian_notes|obsidian_vault_fts/i);
+});
+
+
+test("Vercel proxy permits only revision-scoped same-origin DELETE and forwards no owner UID", () => {
+  assert.match(route, /return proxy\(request, "DELETE"\)/);
+  assert.match(route, /keys.length !== 1 \|\| keys\[0\] !== "expectedRevision"/);
+  assert.match(route, /Number.isSafeInteger\(revision\).*Number\(revision\) < 1/s);
+  assert.match(helper, /request.method === "DELETE"/);
+  assert.match(helper, /DELETE FROM pioneer_vault_encrypted_syncs WHERE pi_uid = \? AND revision = \?/);
+  assert.match(helper, /currentRevision !== expectedRevision/);
+  assert.doesNotMatch(route, /parsed\.value\.pi_uid|parsed\.value\.owner_pi_uid/);
 });
