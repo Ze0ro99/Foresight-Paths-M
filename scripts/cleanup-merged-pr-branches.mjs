@@ -59,6 +59,48 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
     pullNumber: 417,
     reason: "The unique direct cloud restore/delete controls are being ported to the canonical private D1 route in PR #446; retain the D1 backend instead of adding a second Supabase storage plane.",
   },
+  {
+    ref: "feat/abu-saiden-local-4d-context-20261219",
+    expectedSha: "5faed7b069940ea33b7bb61d44cece2575e3b9e414e82bbfbd1452361fd4aaf8",
+    pullNumber: 358,
+    reason: "The authenticated local Neural 4D handoff, one-shot UI request, sanitizer, shared limiter checks and regression tests are already present on main.",
+  },
+  {
+    ref: "feat/agent-activity-flow-graph-20261213",
+    expectedSha: "f1429ab9ad8bcba502e8608acd36c9f1619d93a70aa68a0ce5ed98b0ece762c9",
+    pullNumber: 259,
+    reason: "The activity-flow normalizer and tests are identical to main; the main React graph is a newer expanded implementation.",
+  },
+  {
+    ref: "feat/deterministic-ai-analysis-fallback",
+    expectedSha: "e9abb9e08a21a3e0c7e1d515927475a74a0064fb6db12b47878ddde4312af37e",
+    pullNumber: 130,
+    reason: "The deterministic analysis library/tests and the model-fallback path are already present in the current main route.",
+  },
+  {
+    ref: "feat/deterministic-analysis-fallback-rebased",
+    expectedSha: "0740f799c989d4ab2c01d24c45daaf122e0fc86fe60afa9e7e4a1c3d410bfcea",
+    pullNumber: 141,
+    reason: "This rebased duplicate of the deterministic analysis fallback is superseded by the same tested main implementation.",
+  },
+  {
+    ref: "feat/geospatial-crosscheck-and-agent-ops",
+    expectedSha: "82da1f11fb94a4d137d64f8964826d05efb3135160f9ec3c7909ec12a0a2c9ae",
+    pullNumber: 13,
+    reason: "The current main geospatial cross-check includes the older EONET/FIRMS coverage plus GDACS matching, expanded tests and an updated route.",
+  },
+  {
+    ref: "feat/actionable-link-roadmap-pfo-workplan",
+    expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9",
+    pullNumber: 192,
+    reason: "The roadmap documentation is identical to main and the deterministic economics, integer PFO budget allocator, tests and route are newer on main.",
+  },
+  {
+    ref: "feat/cisa-indicator-driven-defense-drafts",
+    expectedSha: "e34e51d56130c5a4e46835f67172cb869c41d885ddb8c08772c07db36f4090ca",
+    pullNumber: 194,
+    reason: "The indicator-driven defense logic, tests and documentation are already in main; the main UI contains newer localization and presentation.",
+  },
 ]);
 
 export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], branches, repository, defaultBranch = "main" }) {
@@ -272,10 +314,10 @@ async function main() {
   requireEnvironment();
   const event = JSON.parse(await readFile(EVENT_PATH, "utf8"));
   const isMainPush = EVENT_NAME === "push" && event?.ref === `refs/heads/${DEFAULT_BRANCH}`;
-  const isMergedPrClose = EVENT_NAME === "pull_request" && event?.action === "closed" && event?.pull_request?.merged === true;
+  const isClosedPr = EVENT_NAME === "pull_request" && event?.action === "closed" && event?.pull_request?.state === "closed";
 
-  if (!isMainPush && !isMergedPrClose) {
-    console.log("No merged-main branch cleanup is required for this event.");
+  if (!isMainPush && !isClosedPr) {
+    console.log("No Mainnet branch cleanup is required for this event.");
     return;
   }
 
@@ -310,7 +352,7 @@ async function main() {
   }
 
   let supersededDeleted = 0;
-  if (isMainPush) {
+  if (isMainPush || isClosedPr) {
     const superseded = selectExplicitlySupersededBranches({
       pullRequests: closedPullRequests,
       openPullRequests,
