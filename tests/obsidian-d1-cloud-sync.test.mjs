@@ -47,6 +47,14 @@ class FakeD1 {
               db.record = { pi_uid: piUid, revision, envelope_json: envelopeJson, envelope_sha256: envelopeSha256, created_at: createdAt, updated_at: updatedAt };
               return { meta: { changes: 1 } };
             }
+            if (sql.startsWith("DELETE FROM pioneer_vault_encrypted_syncs")) {
+              const [piUid, expectedRevision] = values;
+              if (!db.record || db.record.pi_uid !== piUid || db.record.revision !== expectedRevision) {
+                return { meta: { changes: 0 } };
+              }
+              db.record = null;
+              return { meta: { changes: 1 } };
+            }
             if (sql.startsWith("UPDATE pioneer_vault_encrypted_syncs")) {
               const [revision, envelopeJson, envelopeSha256, updatedAt, piUid, expectedRevision] = values;
               if (!db.record || db.record.pi_uid !== piUid || db.record.revision !== expectedRevision) {
@@ -228,7 +236,54 @@ test("atomic update guard preserves the previous encrypted copy when concurrent 
     sql.includes("SUM(length(CAST(envelope_json AS BLOB)))")));
 });
 
-test("unsupported methods and expired Pi sessions do not touch the private database", async () => {
+test("DELETE removes only the authenticated Pioneer copy at the expected revision", async () => {
+  const db = new FakeD1();
+  await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+
+  const stale = await call(makeRequest("DELETE", { body: { expectedRevision: 0 } }), db);
+  const stalePayload = await stale.json();
+  assert.equal(stale.status, 409);
+  assert.equal(stalePayload.currentRevision, 1);
+  assert.equal(db.record.revision, 1);
+
+  const removed = await call(makeRequest("DELETE", { body: { expectedRevision: 1 } }), db);
+  const removedPayload = await removed.json();
+  assert.equal(removed.status, 200);
+  assert.equal(removedPayload.deleted, true);
+  assert.equal(db.record, null);
+
+  const status = await call(makeRequest("GET"), db);
+  const statusPayload = await status.json();
+  assert.equal(statusPayload.hasCloudCopy, false);
+  assert.equal(statusPayload.revision, 0);
+});
+
+test("DELETE requires exactly one positive expectedRevision and never trusts a client UID", async () => {
+  const db = new FakeD1();
+  await call(makeRequest("PUT", { body: { expectedRevision: 0, envelope: validEnvelope } }), db);
+
+  const extra = await call(makeRequest("DELETE", { body: { expectedRevision: 1, pi_uid: "another-user" } }), db);
+  assert.equal(extra.status, 400);
+  assert.equal(db.record.revision, 1);
+
+  const invalid = await call(makeRequest("DELETE", { body: { expectedRevision: 0 } }), db);
+  assert.equal(invalid.status, 400);
+  assert.equal(db.record.revision, 1);
+
+  const notOwner = await handlePiObsidianD1SyncRequest(
+    makeRequest("DELETE", { body: { expectedRevision: 1 } }),
+    enabledEnv(db),
+    {
+      verifyAccessToken: async () => ({ user: { uid: "different-pi-user" } }),
+    },
+  );
+  const notOwnerPayload = await notOwner.json();
+  assert.equal(notOwner.status, 200);
+  assert.equal(notOwnerPayload.deleted, false);
+  assert.equal(db.record.pi_uid, "pi-user-123");
+});
+
+test("unsupported methods and expired Pi sessions do not touch the private database", async () =>
   const db = new FakeD1();
   const deleted = await call(makeRequest("DELETE"), db);
   assert.equal(deleted.status, 405);
