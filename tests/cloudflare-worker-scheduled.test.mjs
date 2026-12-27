@@ -54,6 +54,8 @@ test('public-cache auto-refresh is enabled on the scheduled Primary Mainnet Work
   const backup = JSON.parse(await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
   const refresh = await readFile(new URL('../lib/public-data-refresh.mjs', import.meta.url), 'utf8');
   assert.match(source, /PUBLIC_CACHE_AUTO_REFRESH_ENABLED === "true"/);
+  assert.match(source, /await isPublicCacheSchemaReady\(env\.PUBLIC_DB\)/);
+  assert.match(source, /scheduled-public-cache.*schema is not ready/);
   assert.match(source, /refreshPublicCache\(env\.PUBLIC_DB/);
   assert.equal(config.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'true');
   assert.equal(config.previews.vars.PUBLIC_CACHE_AUTO_REFRESH_ENABLED, 'false');
