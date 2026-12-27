@@ -179,3 +179,20 @@ The Preview/Production separation rule remains permanent: never point Production
 - Keep all payment/entitlement gates closed until official Pi Platform completion and read-back evidence is available. Horizon chain evidence alone is insufficient.
 - Keep GitHub issue #423 open until a repeatable Production-only public-data importer, source freshness checks, run-manifest verification and failure alerting are implemented.
 - Do not claim automatic Vercel-to-Cloudflare DNS failover. The backup Worker hostname exists, but automatic DNS alias switching has not been demonstrated.
+
+
+
+## Recurring Production public-cache refresh — 2026-12-27
+
+The Primary Mainnet Worker now enables `PUBLIC_CACHE_AUTO_REFRESH_ENABLED=true` behind the existing 30-minute Cron. The isolated Preview configuration remains `false`, and the Backup Worker remains unscheduled with no public-refresh enablement; this prevents duplicate ingestion.
+
+The refresh job writes only to the dedicated public-only `PUBLIC_DB`:
+- Up to 100 RSS news items per cycle from six allowlisted publisher feeds. The shared RSS normalizer rejects items older than eight days, keeps publisher publication time separate from observation time, and uses stable canonical URLs for idempotent upserts.
+- Up to 8 recent USGS earthquake features and up to 6 open NASA EONET events per cycle, normalized through existing hazard adapters.
+- The official public CISA KEV catalog is fetched and validated each cycle, but its 1,867 rows are not rewritten when the catalog version and row count are unchanged.
+- Each of the four datasets receives a bounded import manifest; writes use batches of at most 49 row statements plus a manifest statement.
+- No automatic deletion, TTL cleanup, truncation, schema change, Supabase write, identity, wallet, payment, receipt or entitlement write is performed. Old public rows and manifests are preserved.
+
+The production cache began at 2,416,640 bytes with 327 news, 52 hazard, 1,867 KEV and 4 source rows. Because this refresh is append/upsert-only, operators must continue to inspect D1 storage size and dataset freshness. Disable the Primary Worker refresh flag if the database approaches the account storage budget; do not reclaim space by deleting records without a separately reviewed, dataset-specific retention policy. Public API consumers must display source observation/publication times and must not label cached items as live solely because the Worker refresh itself succeeded.
+
+The first post-deployment Cron run is the acceptance gate: verify four new manifests, completed/partial/error source status, per-dataset counts, endpoint HTTP 200 responses, and unchanged private/payment database counts. This scheduled process is not a Supabase replacement and does not affect the Supabase recovery or Pi payment release gates.
