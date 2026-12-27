@@ -125,7 +125,7 @@ async function requestJson(path) {
 }
 
 async function deleteRef(ref, expectedSha) {
-  const branchPath = `repos/${REPOSITORY}/branches/${ref}`;
+  const branchPath = `repos/${REPOSITORY}/branches/${encodeURIComponent(ref)}`;
   const branchResponse = await fetch(`${API_BASE}/${branchPath}`, {
     headers: {
       Accept: "application/vnd.github+json",
