@@ -268,8 +268,9 @@ test("closed unmerged PFO roadmap allowlist is pinned to PR 192, exact head, and
   const source = await readFile(new URL("../scripts/cleanup-merged-pr-branches.mjs", import.meta.url), "utf8");
   assert.match(source, /ref: "feat\/actionable-link-roadmap-pfo-workplan"/);
   assert.match(source, /expectedSha: "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9"/);
-  assert.match(source, /reviewedClosedPullNumber: 192/);
-  assert.match(source, /pullNumber: null/);
+  assert.match(source, /pullNumber: 192/);
+  assert.match(source, /entry\.pullNumber/);
+  assert.match(source, /closedByNumber/);
   const ref = "feat/actionable-link-roadmap-pfo-workplan";
   const sha = "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9";
   const selected = selectExplicitlySupersededBranches({
@@ -286,5 +287,27 @@ test("closed unmerged PFO roadmap allowlist is pinned to PR 192, exact head, and
     branches: [{ name: ref, protected: false, commit: { sha } }],
     repository,
     approved: [{ ref, expectedSha: sha, pullNumber: null, reason: "reviewed PR #192" }],
+  }), []);
+});
+
+
+test("PFO PR 192 is selectable only with its directly fetched closed-unmerged record", () => {
+  const ref = "feat/actionable-link-roadmap-pfo-workplan";
+  const sha = "9e20932766b78e38c8f85fe91f76a3edd61485616c2f9735c04ef06ae2b72ae9";
+  const entry = { ref, expectedSha: sha, pullNumber: 192, reason: "reviewed PR #192" };
+  const branch = { name: ref, protected: false, commit: { sha } };
+  const closed = {
+    number: 192, state: "closed", merged_at: null, base: { ref: "main" },
+    head: { ref, sha, repo: { full_name: repository } },
+  };
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [closed], branches: [branch], repository, approved: [entry],
+  }).map(x => x.pullNumber), [192]);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [], branches: [branch], repository, approved: [entry],
+  }), []);
+  assert.deepEqual(selectExplicitlySupersededBranches({
+    pullRequests: [{ ...closed, merged_at: "2026-12-27T21:00:00Z" }],
+    branches: [branch], repository, approved: [entry],
   }), []);
 });
