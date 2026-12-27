@@ -17,6 +17,42 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
     pullNumber: 436,
     reason: "All five PR #436 code paths and regression tests are present on main through PR #443 and PR #444.",
   },
+  {
+    ref: "feat/complete-africa-world-map",
+    expectedSha: "766f5687d195b07dcca677079ea68e7b18b43a7f9f02e55423190dc56b7ce4fc",
+    pullNumber: null,
+    reason: "The Africa boundary data and tests are byte-identical to main; the map component and locale implementation on main are newer and more complete.",
+  },
+  {
+    ref: "feat/maplibre-africa-integrated",
+    expectedSha: "cd20eff5f814e3a4bcf7a3e1bb1fa067ddc659a2cb5119d868ff6e3dc9b957e1",
+    pullNumber: null,
+    reason: "The old MapLibre canvas, evidence layer and middleware are superseded by the current main implementation with globe projection, vector-boundary fallback, locale fallback and hardened source evidence.",
+  },
+  {
+    ref: "feat/obsidian-offline-encrypted-backup-20261226",
+    expectedSha: "aac02f3e07beec71850edf9aa34d828be36c01815acd96150ee15d77299cea79",
+    pullNumber: null,
+    reason: "The local AES-GCM crypto, type declarations, tests and docs are byte-identical to main; the Mainnet component on main now contains those capabilities plus the private D1 encrypted copy.",
+  },
+  {
+    ref: "feat/obsidian-encrypted-free-d1-cloud-backup-20261227",
+    expectedSha: "9c428e562ea7f3fae40b9a2c76c273f9beff44591eb5b66496b110e3aec8a039",
+    pullNumber: null,
+    reason: "The D1-only encrypted backup route, worker handler, migration, UI and tests have been carried into main; the separate D1 feature remains gated by its deployed schema acceptance.",
+  },
+  {
+    ref: "fix/obsidian-cloud-backup-atomic-limit-and-failover-20261227",
+    expectedSha: "88e7cad978aa5fa98fb417e32f762736f706719172ca4d8bc7a45bad25dcbcee",
+    pullNumber: null,
+    reason: "The atomic D1 storage-ceiling writes, failover proxy, regression tests and Mainnet backup configuration are already present on main.",
+  },
+  {
+    ref: "feat/enable-free-pioneer-vault-cloud-copy-mainnet-20261227",
+    expectedSha: "0d66456fdd2026f12c2a3243ba6cf14e50c8bebf6ee703f27271372eccd779f5",
+    pullNumber: null,
+    reason: "The Mainnet D1 encrypted-copy flag and private D1 route are already present on main; this branch also carries an older public-cache flag state.",
+  },
 ]);
 
 export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], branches, repository, defaultBranch = "main" }) {
@@ -131,25 +167,34 @@ export function selectExplicitlySupersededBranches({
   const branchByName = new Map(branches.map((branch) => [branch.name, branch]));
   const candidates = [];
   for (const entry of approved) {
-    const pull = pullRequests.find((item) => item?.number === entry.pullNumber);
     const branch = branchByName.get(entry.ref);
+    const associatedPullRequests = pullRequests.filter((item) =>
+      item?.head?.repo?.full_name === repository &&
+      item?.head?.ref === entry.ref
+    );
+    const hasExplicitPull = Number.isInteger(entry.pullNumber);
+    const pull = hasExplicitPull
+      ? associatedPullRequests.find((item) => item?.number === entry.pullNumber)
+      : null;
     if (
-      !pull ||
-      pull?.state !== "closed" ||
-      pull?.merged_at ||
-      pull?.base?.ref !== defaultBranch ||
-      pull?.head?.repo?.full_name !== repository ||
-      pull?.head?.ref !== entry.ref ||
-      pull?.head?.sha !== entry.expectedSha ||
-      openHeadRefs.has(entry.ref) ||
       !branch ||
+      entry.ref === defaultBranch ||
+      openHeadRefs.has(entry.ref) ||
       branch.protected === true ||
-      branch.commit?.sha !== entry.expectedSha
+      branch.commit?.sha !== entry.expectedSha ||
+      (hasExplicitPull && (
+        !pull ||
+        pull?.state !== "closed" ||
+        Boolean(pull?.merged_at) ||
+        pull?.base?.ref !== defaultBranch ||
+        pull?.head?.sha !== entry.expectedSha
+      )) ||
+      (!hasExplicitPull && associatedPullRequests.length > 0)
     ) continue;
     candidates.push({
       ref: entry.ref,
       expectedSha: entry.expectedSha,
-      pullNumber: entry.pullNumber,
+      pullNumber: hasExplicitPull ? entry.pullNumber : null,
       reason: entry.reason,
     });
   }
