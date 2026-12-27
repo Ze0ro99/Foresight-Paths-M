@@ -65,7 +65,7 @@ function fixtures() {
   return { cisa, usgs, eonet };
 }
 
-function fakeFetch({ failedFeedUrl = null } = {}) {
+function fakeFetch({ failedFeedUrl = null, onEonetRequest = null } = {}) {
   const { cisa, usgs, eonet } = fixtures();
   return async (input) => {
     const url = String(input);
@@ -82,6 +82,7 @@ function fakeFetch({ failedFeedUrl = null } = {}) {
       });
     }
     if (url.includes('eonet.gsfc.nasa.gov')) {
+      onEonetRequest?.();
       return new Response(JSON.stringify(eonet), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -151,6 +152,62 @@ test('keeps successful feeds when one RSS provider fails and records partial sou
   const source = plan.sourceRows.find(row => row.source_key === 'bbc-news-rss');
   assert.equal(source.last_error_code, 'RSS_PARTIAL_FEEDS');
   assert.equal(source.freshness_state, 'fresh');
+});
+
+test('backs off NASA EONET for one hour after HTTP 429 without changing last-success or last-error timestamps', async () => {
+  const previousErrorAt = new Date(NOW - 30 * 60 * 1000).toISOString();
+  const previousSuccessAt = new Date(NOW - 2 * 60 * 60 * 1000).toISOString();
+  let eonetRequests = 0;
+  const plan = await buildPublicCacheRefreshPlan({
+    fetchImpl: fakeFetch({ onEonetRequest: () => { eonetRequests += 1; } }),
+    nowMs: NOW,
+    existingSources: [{
+      source_key: 'nasa-eonet',
+      source_id: 'a78fd0d0-4ac2-4e96-aba9-f08bb5beac7f',
+      created_at: '2026-12-24T00:00:00.000Z',
+      last_success_at: previousSuccessAt,
+      last_error_at: previousErrorAt,
+      last_error_code: 'PUBLIC_REFRESH_HTTP_429',
+      metadata_json: '{}',
+    }],
+  });
+
+  assert.equal(eonetRequests, 0);
+  assert.equal(plan.sourceStatuses['nasa-eonet'].status, 'cooldown');
+  assert.equal(plan.datasets.hazard_events.length, 1);
+  const source = plan.sourceRows.find(row => row.source_key === 'nasa-eonet');
+  assert.equal(source.last_success_at, previousSuccessAt);
+  assert.equal(source.last_error_at, previousErrorAt);
+  assert.equal(source.last_error_code, 'PUBLIC_REFRESH_HTTP_429');
+  assert.equal(
+    JSON.parse(source.metadata_json).rate_limit_cooldown_until,
+    new Date(NOW + 30 * 60 * 1000).toISOString(),
+  );
+});
+
+test('retries NASA EONET after the one-hour 429 backoff expires', async () => {
+  let eonetRequests = 0;
+  const previousErrorAt = new Date(NOW - 60 * 60 * 1000 - 1).toISOString();
+  const plan = await buildPublicCacheRefreshPlan({
+    fetchImpl: fakeFetch({ onEonetRequest: () => { eonetRequests += 1; } }),
+    nowMs: NOW,
+    existingSources: [{
+      source_key: 'nasa-eonet',
+      source_id: 'a78fd0d0-4ac2-4e96-aba9-f08bb5beac7f',
+      created_at: '2026-12-24T00:00:00.000Z',
+      last_success_at: new Date(NOW - 2 * 60 * 60 * 1000).toISOString(),
+      last_error_at: previousErrorAt,
+      last_error_code: 'PUBLIC_REFRESH_HTTP_429',
+      metadata_json: '{}',
+    }],
+  });
+
+  assert.equal(eonetRequests, 1);
+  assert.equal(plan.sourceStatuses['nasa-eonet'].status, 'healthy');
+  const source = plan.sourceRows.find(row => row.source_key === 'nasa-eonet');
+  assert.equal(source.last_error_at, null);
+  assert.equal(source.last_error_code, null);
+  assert.equal(source.last_success_at, new Date(NOW).toISOString());
 });
 
 test('skips rewriting CISA rows when catalog version and row count already match', async () => {
