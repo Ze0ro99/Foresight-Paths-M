@@ -6,6 +6,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_PI_D1_SYNC_WORKER_URL = "https://foresight-paths-m.kamelkadah910.workers.dev";
+const ALLOWED_PI_D1_SYNC_WORKER_HOSTS = new Set([
+  "foresight-paths-m.kamelkadah910.workers.dev",
+  "foresight-paths-mainnet-backup.kamelkadah910.workers.dev",
+]);
 const MAX_REQUEST_BYTES = 1_550_000;
 const MAX_RESPONSE_BYTES = 1_600_000;
 const PROXY_TIMEOUT_MS = 15_000;
@@ -34,7 +38,7 @@ function resolveWorkerEndpoint(includeEnvelope: boolean) {
     const base = new URL(configured);
     if (
       base.protocol !== "https:" ||
-      !base.hostname.endsWith(".workers.dev") ||
+      !ALLOWED_PI_D1_SYNC_WORKER_HOSTS.has(base.hostname) ||
       base.pathname !== "/" ||
       base.search ||
       base.hash ||
