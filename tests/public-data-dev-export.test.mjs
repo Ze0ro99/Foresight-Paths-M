@@ -80,7 +80,10 @@ test('export reads allowlisted Dev tables and the separate public CISA catalog w
     requests.push({ url: String(url), init });
     const table = new URL(url).pathname.split('/').pop();
     const rows = {
-      source_registry: [{ id: 'source-1', source_key: 'bbc-news-rss', enabled: true }],
+      source_registry: [
+        { id: 'source-1', source_key: 'bbc-news-rss', enabled: true },
+        { id: 'testnet-horizon', source_key: 'pi-testnet-horizon', enabled: true },
+      ],
       news_items: [{ id: 'news-1', source_id: 'source-1' }],
       hazard_events: [{ id: 'hazard-1', source_id: 'source-1' }],
     };
@@ -102,6 +105,12 @@ test('export reads allowlisted Dev tables and the separate public CISA catalog w
   assert.equal(result.snapshot.cisa_kev_items[0].cve_id, 'CVE-2026-12345');
   assert.equal(result.snapshot.cisa_kev_items[0].source_key, 'cisa-kev');
   assert.equal(result.snapshot.source_registry.find(row => row.source_key === 'cisa-kev').id, 'cisa-kev-public');
+  assert.equal(result.snapshot.source_registry.some(row => row.source_key === 'pi-testnet-horizon'), false);
+  assert.equal(
+    new URL(requests[0].url).searchParams.get('source_key'),
+    'not.eq.pi-testnet-horizon',
+    'the Dev source export must filter Testnet Horizon at the database boundary',
+  );
   assert.deepEqual(requests.map(x => new URL(x.url).pathname.split('/').pop()), [
     'source_registry','news_items','hazard_events',
   ]);
