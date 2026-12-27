@@ -106,12 +106,12 @@ The Vercel failures on Testnet PRs #65–#67 were reported as the Hobby build-ra
 
 ### Mainnet
 
-- [#423 Production public cache migration/seed](https://github.com/Ze0ro99/Foresight-Paths-M/issues/423): public-cache schema and verified public-only import still outstanding.
+- [#423 Production public cache and freshness](https://github.com/Ze0ro99/Foresight-Paths-M/issues/423): Production schema/seed are already applied and scheduled refresh has completed multiple manifests; hazard public-read availability, source freshness/cooldowns and retention/capacity policy remain under review.
 - [#420 consolidated Mainnet operations and recovery](https://github.com/Ze0ro99/Foresight-Paths-M/issues/420): single recovery/readiness coordination record; remains open.
 - [#415 isolated D1 U2A emergency ledger](https://github.com/Ze0ro99/Foresight-Paths-M/issues/415): D1 payment/entitlement write path is not a verified replacement for Supabase; all Mainnet charging gates remain false.
 - [#413 financial receipt/receivable/payable reconciliation](https://github.com/Ze0ro99/Foresight-Paths-M/issues/413): blocked on PostgreSQL recovery and backup; do not infer a cash receivable/payable from Horizon observations.
 - [#412 free-tier ephemeral cloud agent](https://github.com/Ze0ro99/Foresight-Paths-M/issues/412): `/api/cloud-agent/run` remains fail-closed; Workers AI invocation is disabled and no free quota is confirmed.
-- [#409 free public data plane/browser-local analytics](https://github.com/Ze0ro99/Foresight-Paths-M/issues/409): public cache setup remains incomplete; R2 is not enabled and no Queue is configured.
+- [#409 free public data plane/browser-local analytics](https://github.com/Ze0ro99/Foresight-Paths-M/issues/409): dedicated public D1 schema/seed exist; public API availability is partial and browser-local analytics remain separate. R2 is not enabled and no Queue is configured.
 - [#318 single Pi session handoff for standalone portals](https://github.com/Ze0ro99/Foresight-Paths-M/issues/318): requires issuer/audience/nonce/replay/revocation enforcement and real cross-origin Pi Browser acceptance.
 - [#257 nine independent portal repositories](https://github.com/Ze0ro99/Foresight-Paths-M/issues/257): repositories exist, but source snapshot synchronization remains blocked because `PORTAL_SYNC_READ_TOKEN` is not configured.
 - [#321 model-backed Abu Saiden assistant](https://github.com/Ze0ro99/Foresight-Paths-M/issues/321): current consumer fallback is deterministic; provider free-tier availability is not confirmed, so no billable AI invocation was enabled.
