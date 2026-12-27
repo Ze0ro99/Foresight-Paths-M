@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity, normalizeD1WorkerIndexerStatus, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -22,20 +22,37 @@ const TABLES = {
 };
 const DEFERRED_DATASETS = ['activity_windows'];
 const AGGREGATE_CACHE_TTL_SECONDS = 300;
-async function readD1VerifiedChainRows(): Promise<{ bindingAvailable: boolean; rows: unknown[] }> {
+async function readD1VerifiedChainRows(): Promise<{
+  bindingAvailable: boolean;
+  rows: unknown[];
+  indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus>;
+}> {
   let bindingAvailable = false;
   try {
     const context = await getCloudflareContext({ async: true });
     const runtimeEnv = context.env as unknown as Record<string, unknown>;
     const binding = runtimeEnv.DB;
-    if (!binding || typeof binding !== 'object') return { bindingAvailable: false, rows: [] };
+    if (!binding || typeof binding !== 'object') {
+      return { bindingAvailable: false, rows: [], indexerStatus: null };
+    }
     bindingAvailable = true;
     const client = createD1Client(binding as never);
     const rows = await client.listVerifiedChainRecords(100);
-    return { bindingAvailable: true, rows: Array.isArray(rows) ? rows : [] };
+    let indexerStatus = null;
+    try {
+      const state = await (binding as {
+        prepare: (sql: string) => { first: () => Promise<unknown> };
+      }).prepare(
+        'SELECT last_attempted_at, last_successful_at, last_status, last_records_scanned, last_records_verified, last_ledger_sequence, last_error_code FROM pi_horizon_indexer_state WHERE id = 1',
+      ).first();
+      indexerStatus = normalizeD1WorkerIndexerStatus(state);
+    } catch {
+      // The chain evidence remains useful when the optional heartbeat table is absent.
+    }
+    return { bindingAvailable: true, rows: Array.isArray(rows) ? rows : [], indexerStatus };
   } catch {
     // A present but failing D1 binding must not recurse through the public Worker proxy.
-    return { bindingAvailable, rows: [] };
+    return { bindingAvailable, rows: [], indexerStatus: null };
   }
 }
 
@@ -81,7 +98,7 @@ export async function GET(request: Request) {
   const d1RowsPromise = resolveWithin(
     readD1VerifiedChainRows(),
     D1_DIRECT_READ_TIMEOUT_MS,
-    { bindingAvailable: false, rows: [] },
+    { bindingAvailable: false, rows: [], indexerStatus: null },
   );
   const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
@@ -96,7 +113,7 @@ export async function GET(request: Request) {
   // Do not additionally gate on request.url hostname: Vercel may expose an
   // internal hostname to the Node.js Request while the stable alias is external.
   const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence;
-  let workerProxyDiagnostic: Record<string, unknown> = { code: 'not_attempted' };
+  let workerProxyDiagnostic: Record<string, unknown> = { code: 'not_attempted', indexerStatus: null };
   const workerProxyRowsPromise = shouldUseWorkerProxy
     ? fetchD1WorkerProxyEvidence({
         timeoutMs: D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS,
@@ -108,12 +125,15 @@ export async function GET(request: Request) {
             reportedRecordCount: typeof diagnostic.reportedRecordCount === 'number' ? diagnostic.reportedRecordCount : null,
             acceptedRows: typeof diagnostic.acceptedRows === 'number' ? diagnostic.acceptedRows : null,
             errorName: typeof diagnostic.errorName === 'string' ? diagnostic.errorName : null,
+            indexerStatus: normalizeD1WorkerIndexerStatus(diagnostic.indexerStatus),
           };
         },
       })
     : Promise.resolve([]);
   const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
   const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
+  const d1IndexerStatus = d1Read.indexerStatus ??
+    normalizeD1WorkerIndexerStatus(workerProxyDiagnostic.indexerStatus);
   const data: Record<string, unknown[]> = {};
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
@@ -212,6 +232,7 @@ export async function GET(request: Request) {
       },
       pioneerUidMapped: false,
       subscriptionEntitlementVerified: false,
+      indexerStatus: d1IndexerStatus,
     },
     unavailable,
     deferred,
