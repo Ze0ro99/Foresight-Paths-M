@@ -4,7 +4,7 @@
 **Mainnet repository:** `Ze0ro99/Foresight-Paths-M`  
 **Mainnet base SHA:** `aaee61d3a0de7b79c971f6ff908d31e18fab78b3b717303dab00e2501f048060`  
 **Testnet repository:** `Ze0ro99/Foresight-Paths`  
-**Testnet main SHA:** `2dc4d838fa9c92505390c272b869bfad854aa496`
+**Testnet main SHA (current at final reconciliation):** `fdd86b435180f8a34821323cb0fa340de547e206`
 
 This is an evidence snapshot, not a claim that every feature is released or that a provider-side outage has been repaired. A green build, an HTTP 200 health endpoint, and a control-plane `ACTIVE_HEALTHY` status are not substitutes for a successful database query or end-to-end Pioneer acceptance.
 
@@ -193,3 +193,71 @@ Merged during this audit:
 **Edge Functions:** the Dev project currently reports `agent-workbench` v9, `news-refresh` v7 and `hazard-refresh` v3 as ACTIVE. News-refresh emitted POST HTTP 200 log entries after deployment. The sampled log window did not show a post-deployment hazard-refresh invocation; deployment success must not be described as an invocation smoke test. No database-local rows were found in Dev `cron.job` for these refresh functions; this does not rule out external/on-demand triggers.
 
 **Network boundary:** these Testnet changes were applied to the Testnet repository and Supabase Dev project only. Mainnet Supabase, Mainnet payment ledger, wallet signing, A2U, outgoing transfers and x402 settings were not changed.
+
+
+## 11. Final exact-head and provider recovery reconciliation — 2026-12-27 18:04 UTC
+
+This section supersedes earlier point-in-time rows in this document where the PR head, Testnet main SHA, public-data endpoint state, branch inventory or PostgreSQL log totals differ.
+
+### Exact Mainnet release and PR #444
+
+- Mainnet `main` remains `aaee61d3a0de7b79c971f6ff908d31e18fab78b3b717303dab00e2501f048060`. GitHub reports its commit signature as verified.
+- The latest PR #444 branch head at this reconciliation is `df226c58d389ba0f901ef1bb85a3e477752efe6a575ba6f311a448631f1a726f`, based on that exact Mainnet SHA. Compare reports 28 commits ahead and 0 behind. The PR is open, ready for review, and mergeable; it has not been merged or promoted.
+- Exact-head Mainnet CI run `52147112297` completed successfully. Exact-head Cloudflare Worker Preview run `52147112237` completed successfully. The Vercel Mainnet Prebuilt workflow run `52147112227` was skipped by the configured branch/release allowlist; there was no Vercel PR Production deployment. The skipped Vercel workflow is not counted as a successful Preview deployment.
+- The latest PR branch commit is a 64-character SHA-256 object ID, but GitHub reports that individual commit as unsigned. This is not a SHA-1/SHA-256 object-format mismatch. The Mainnet base commit remains signed and verified.
+- PR #444 keeps the Mainnet database, payments, D1 Production schema, secrets and Worker Production settings unchanged. It is the consolidated code-level safety/observability PR; it cannot repair Supabase provider storage or complete owner-device acceptance.
+
+### Current GitHub branch, PR and issue inventory
+
+- The Mainnet repository returned 462 branches across five pages; the Testnet repository returned 69 branches. Every listed branch, including both `main` branches, reported `protected=false`. The GitHub rulesets endpoint returned an empty list for both repositories. The available connected GitHub operations in this workflow do not expose a branch-protection/ruleset write operation; an account administrator must configure required PR review and status checks in GitHub Settings. No branch was deleted or rewritten during this audit.
+- Current open Mainnet PRs:
+  - #444: 28 ahead / 0 behind; ready for review; exact-head Mainnet CI and Cloudflare Preview successful; Vercel PR Preview skipped by policy.
+  - #436: 9 ahead / 7 behind; Draft and diverged. Rebase and exact-head review are required before any merge; do not merge the stale base directly.
+  - #417: 28 ahead / 439 behind; Draft and heavily diverged. The encrypted PioneerVault code and Dev migration are not Mainnet-ready; PostgreSQL recovery and real two-device Pi Browser acceptance remain blockers.
+  - #414: 96 ahead / 439 behind; Draft and heavily diverged. Do not merge this stale v2.1.0 candidate; historic payment claims/referral compensation still require backup, receipt reconciliation and owner-side acceptance.
+- Current open Testnet PRs:
+  - #65 HttpOnly Pi host sessions: 34 ahead / 0 behind; exact-head CI succeeded.
+  - #66 Testnet environment matrix: 6 ahead / 0 behind; exact-head CI succeeded.
+  - #68 strict Supabase/payment isolation: 12 ahead / 0 behind; exact-head CI succeeded.
+  - #69 fail-closed workbench environment guard: 10 ahead / 0 behind; exact-head CI succeeded.
+  - These remain separate Testnet changes and still need the stated Pi Browser/cross-user/logout acceptance. They are not merged by Mainnet PR #444.
+- The live open-issue register contains nine non-PR Mainnet issues: #423 public D1 cache, #420 Mainnet operations/recovery, #415 isolated U2A ledger, #413 financial reconciliation, #412 ephemeral cloud agent, #409 public data/browser-local analytics, #321 model-backed Abu Saiden assistant, #318 single Pi session handoff, and #257 portal repositories. Testnet has three non-PR issues: #64 host-held Pi bearer tokens, #59 Testnet x402 adapter, and #13 V1 reliability/security packet. These remain tracked; an open issue is not an implemented feature.
+
+### Live endpoint checks at final reconciliation
+
+- Mainnet Vercel `/api/health`: HTTP 200, `operational_with_restricted_features`. The application is available, while private `dataBackend` and `paymentLedger` are `temporarily_unavailable`; payments, subscriptions, wallet signing, A2U, transfers and x402 remain disabled.
+- Mainnet public-data proxy: news, hazards, KEV and sources each returned HTTP 200 with status `ok`; observed page sizes were 5, 5, 5 and 4 rows respectively. This confirms the public Cloudflare D1 plane is serving the four public datasets at this check, independently of private Supabase PostgreSQL.
+- Mainnet `/api/pi/mainnet-activity`: HTTP 200 with a partial response. Mainnet `/api/pi/verified-chain-evidence`: HTTP 503 / `unavailable`. No chain record, payment receipt, Pioneer UID mapping or subscription entitlement is inferred from a heartbeat.
+- Testnet `/api/health`: HTTP 200 in restricted mode. Its response explicitly reports payment execution and entitlement delivery disabled and keeps its Testnet-only project/network configuration.
+- These HTTP probes are point-in-time endpoint checks. They do not prove interactive Pi Browser login, provider-side database recovery or historical receipt reconciliation.
+
+### Newest Mainnet PostgreSQL log aggregation
+
+A read-only unified-log query over the most recent 24 hours ending at approximately 2026-12-27 18:04 UTC returned:
+
+| Log condition | Count | First seen | Last seen |
+|---|---:|---|---|
+| SQLSTATE `57P03` — database not accepting connections | 25,470 | 2026-12-26 18:05:11.658 UTC | 2026-12-27 18:04:34.919 UTC |
+| WAL recovery `redo in progress` | 2,318 | 2026-12-26 18:05:05.321 UTC | 2026-12-27 18:04:25.603 UTC |
+| SQLSTATE `53100` — no space writing `pg_wal/xlogtemp.*` | 31 | 2026-12-27 14:21:37.564 UTC | 2026-12-27 16:12:03.374 UTC |
+
+The newest redo diagnostic reported an elapsed recovery duration of approximately 9,713 seconds and a current LSN of `2C/C6785718`. This is consistent with an ongoing PostgreSQL recovery path under earlier disk-exhaustion conditions. It does not prove data loss, but it is direct evidence that PostgreSQL is not ready for application SQL connections. The management API still reporting `ACTIVE_HEALTHY` does not override the SQL/log evidence.
+
+The recovery boundary remains unchanged: no restart, restore, vacuum, WAL removal, migration, SQL write, project recreation, billing upgrade or payment enablement was attempted. Supabase Mainnet `list_migrations` and `list_tables` continue to fail with `57P03`; Mainnet security/performance advisors are unavailable rather than clean.
+
+### Current Edge Functions and Dev advisories
+
+- Mainnet has six active Edge Functions: `news-refresh` v12, `pi-mainnet-indexer` v11, `hermes-runtime` v2, `cisa-kev-refresh` v2, `agent-workbench` v15 and `hazard-refresh` v7. All six report `verify_jwt=false`; this metadata flag alone does not describe their application-level authentication. The indexer, Hermes and agent workbench have custom server-side boundaries. CISA/news/hazard fixed-source refresh endpoints currently rely on a project publishable key plus fixed-source and cadence guards; a private scheduler HMAC/rate-limiting design remains tracked in issue #420 and must be rolled out with a coordinated caller-secret update. Do not simply enable JWT verification and break existing scheduler callers.
+- Dev has three active Edge Functions: `agent-workbench` v9, `news-refresh` v7 and `hazard-refresh` v3. Its current migration list reaches `20261227172837` (`restrict_public_catalog_and_community_rpc`). The Testnet/Dev ACL work remains separate from Mainnet.
+- Current Dev linter findings are all informational: 18 RLS-enabled tables without policies, 10 unindexed foreign keys and 30 unused indexes. The RLS findings include private/server-only and ledger tables where no client policy is intentional; do not add broad policies to silence the linter. Review FK indexes by query usage and unused-index candidates before any change.
+- Mainnet Supabase security/performance advisor checks remain unavailable due to the failed database connection. This is not a passing security assessment.
+
+### Remaining blockers and explicit owner/provider actions
+
+1. Supabase must recover PostgreSQL storage/WAL replay or provide a verified no-cost recovery path. After SQL is accepting connections, run read-only preflight, obtain an encrypted verified backup/checksum, test restore in an isolated target, and only then reconcile migrations, RLS, receipts and financial journals.
+2. A repository administrator must enable branch protection/rulesets for both `main` branches with PR review and exact CI required checks. The connected tool set cannot perform that write.
+3. Issue #420 must track the scheduler-HMAC/rate-limit rollout for source refresh Edge Functions without breaking Cron callers.
+4. Testnet PRs #65/#66/#68/#69 require their remaining Pi Browser acceptance; Mainnet PRs #436/#417/#414 require rebase or continued draft/hold treatment as stated above.
+5. Do not turn on Workers AI, paid providers, R2, Queues, or any non-free service without verifying its account tier and remaining quota. The current free-tier boundaries remain in force.
+
+No additional production variables, secrets, migrations, ledger data or payment flags were changed during this reconciliation.
