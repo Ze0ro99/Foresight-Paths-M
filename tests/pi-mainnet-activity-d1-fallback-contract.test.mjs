@@ -15,6 +15,7 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /listVerifiedChainRecords\(100\)/);
   assert.match(route, /pi_horizon_indexer_state/);
   assert.match(route, /normalizeD1WorkerIndexerStatus/);
+  assert.match(route, /return unavailable\(indexerStatus\)/);
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /chainEvidence: d1EvidenceRows/);
   assert.match(route, /indexerStatus: d1IndexerStatus/);
