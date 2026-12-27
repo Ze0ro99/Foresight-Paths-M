@@ -29,11 +29,15 @@ test("Worker owns the D1 route and derives the owner from official Pi verificati
 });
 
 test("encrypted cloud copy is enabled only on Mainnet after the additive D1 migration", () => {
-  const mainnetVars = mainConfig.split('"env":')[0];
-  const testnetVars = mainConfig.slice(mainConfig.indexOf('"env":'));
+  const mainnetVars = mainConfig.split('"previews":')[0];
+  const testnetVars = mainConfig.slice(mainConfig.indexOf('"previews":'));
   assert.match(mainnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
   assert.match(testnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
   assert.match(backupConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
+  for (const flag of ["PI_PAYMENTS_ENABLED", "PI_MAINNET_PAYMENTS_ENABLED", "PI_PAYMENT_INTENT_LEDGER_READY", "PI_ENTITLEMENT_LEDGER_ENABLED", "PI_MAINNET_PAYMENTS_APPROVED"]) {
+    assert.match(mainnetVars, new RegExp('"'+flag+'": "false"'));
+    assert.match(backupConfig, new RegExp('"'+flag+'": "false"'));
+  }
 });
 
 test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
