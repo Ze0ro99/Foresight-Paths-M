@@ -53,8 +53,8 @@ function resolveWorkerEndpoint(includeEnvelope: boolean) {
   }
 }
 
-async function proxy(request: Request, method: "GET" | "PUT") {
-  if (!hasSameOrigin(request, method === "PUT")) {
+async function proxy(request: Request, method: "GET" | "PUT" | "DELETE") {
+  if (!hasSameOrigin(request, method !== "GET")) {
     return reply({ ok: false, error: "Same-origin access is required." }, 403);
   }
 
@@ -75,12 +75,20 @@ async function proxy(request: Request, method: "GET" | "PUT") {
   if (!endpoint) return reply({ ok: false, error: "Private D1 cloud backup endpoint is not configured." }, 503);
 
   let body: string | undefined;
-  if (method === "PUT") {
-    const parsed = await readBoundedJsonObject(request, MAX_REQUEST_BYTES);
+  if (method === "PUT" || method === "DELETE") {
+    const parsed = await readBoundedJsonObject(request, method === "PUT" ? MAX_REQUEST_BYTES : 1024);
     if (!parsed.ok) return reply({ ok: false, error: parsed.error }, parsed.status);
     const keys = Object.keys(parsed.value).sort();
-    if (keys.length !== 2 || keys[0] !== "envelope" || keys[1] !== "expectedRevision") {
-      return reply({ ok: false, error: "Only an encrypted envelope and expected revision are accepted." }, 400);
+    if (method === "PUT") {
+      if (keys.length !== 2 || keys[0] !== "envelope" || keys[1] !== "expectedRevision") {
+        return reply({ ok: false, error: "Only an encrypted envelope and expected revision are accepted." }, 400);
+      }
+    } else {
+      const revision = parsed.value.expectedRevision;
+      if (keys.length !== 1 || keys[0] !== "expectedRevision" ||
+          !Number.isSafeInteger(revision) || Number(revision) < 1) {
+        return reply({ ok: false, error: "A valid expected cloud revision is required." }, 400);
+      }
     }
     body = JSON.stringify(parsed.value);
   }
@@ -92,9 +100,9 @@ async function proxy(request: Request, method: "GET" | "PUT") {
         Authorization: "Bearer " + piAccessToken,
         Origin: new URL(request.url).origin,
         Accept: "application/json",
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
-      ...(body ? { body } : {}),
+      ...(body !== undefined ? { body } : {}),
       cache: "no-store",
       signal: AbortSignal.timeout(PROXY_TIMEOUT_MS),
     });
@@ -112,4 +120,9 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   return proxy(request, "PUT");
+}
+
+
+export async function DELETE(request: Request) {
+  return proxy(request, "DELETE");
 }
