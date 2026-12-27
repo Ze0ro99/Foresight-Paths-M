@@ -1,4 +1,4 @@
-name: Delete fully merged Mainnet PR branches
+name: Delete completed and explicitly superseded Mainnet PR branches
 
 on:
   push:
