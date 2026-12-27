@@ -26,8 +26,9 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          REF="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git fetch --no-tags --depth=1 origin "refs/heads/${REF}"
+          # Always load the authoritative current main implementation. A PR-close
+          # event may refer to a feature head that is about to be deleted.
+          git fetch --no-tags --depth=1 origin "refs/heads/main"
           git checkout --detach FETCH_HEAD
       - name: Set up Node.js
         uses: actions/setup-node@v7
