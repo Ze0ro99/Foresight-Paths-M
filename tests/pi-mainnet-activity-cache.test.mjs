@@ -17,8 +17,9 @@ test('fresh indexer status bypasses the data cache while aggregate totals use a 
 
 test('observatory response discloses source freshness separately from response time', () => {
   assert.match(route, /buildPiMainnetDataFreshness\(indexerRows\)/);
-  assert.match(route, /dataFreshness,/);
+  assert.match(route, /dataFreshness: \\{ status: dataFreshness\\.status \\}/);
   assert.match(route, /fetchedAtUtc: generatedAtUtc/);
+  assert.doesNotMatch(route.slice(route.lastIndexOf('return NextResponse.json({')), /sourceLastSyncedAtUtc|sourceAgeSeconds|lastErrorCode|indexerStatus/);
 });
 
 test('missing public Supabase configuration remains non-cacheable', () => {
