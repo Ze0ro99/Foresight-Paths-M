@@ -17,24 +17,23 @@ test('Mainnet network-fee endpoint emits a short-lived quote and never performs 
   assert.doesNotMatch(route, /Pi\.createPayment|\/payments\/.*\/approve|\/payments\/.*\/complete/);
 });
 
-test('Link Sentinel refreshes after Pi authentication and immediately before new wallet checkout', () => {
+test('Link Sentinel validates a fresh network-fee quote only at checkout without displaying or polling estimates', () => {
   const panel = read('../components/LinkScannerPanel.tsx');
-  assert.match(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS = 15_000/);
-  assert.match(panel, /document\.addEventListener\('visibilitychange'/);
-  assert.match(panel, /refreshNetworkFeeQuote\(\)/);
   const authIndex = panel.indexOf("const auth = await authenticateWithPi(['username', 'payments'])");
-  const quoteIndex = panel.indexOf('const currentFeeQuote = await refreshNetworkFeeQuote()', authIndex);
+  const quoteIndex = panel.indexOf('const currentFeeQuote = await loadNetworkFeeQuote()', authIndex);
   const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
   assert.ok(authIndex >= 0 && quoteIndex > authIndex && paymentIndex > quoteIndex);
   assert.match(panel, /amount: LINK_INSPECTION_AMOUNT_PI/);
   const viabilityGuard = panel.indexOf('if (currentFeeQuote.paymentViable === false)');
-  const paymentStart = panel.indexOf('window.Pi!.createPayment', quoteIndex);
-  assert.ok(viabilityGuard > quoteIndex && paymentStart > viabilityGuard,
-    'a non-viable Horizon fee quote must block new checkout before Pi Wallet opens');
+  assert.ok(viabilityGuard > quoteIndex && paymentIndex > viabilityGuard,
+    'a non-viable Horizon quote must block new checkout before Pi Wallet opens');
+  assert.match(panel, /currentFeeQuote\.status !== 'available'/);
   assert.match(panel, /throw new Error\(copy\.networkFeeWarning\)/);
-  assert.doesNotMatch(panel, /amount:\s*feeQuote\.(?:totalUserOutlayPi|networkFeePi)/);
+  assert.match(panel, /networkFee\.estimatePi/);
+  assert.match(panel, /networkFee\.totalUserOutlayPi/);
+  assert.doesNotMatch(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS|refreshNetworkFeeQuote|feeQuote\.networkFeePi|feeQuote\.totalUserOutlayPi|copy\.networkFeeEstimate|copy\.estimatedTotal/);
+  assert.doesNotMatch(panel, /document\.addEventListener\('visibilitychange'/);
 });
-
 test('Premium checks a fresh network-fee quote internally before checkout without displaying dynamic estimates', () => {
   const panel = read('../components/PiMonthlySubscriptionPanel.tsx');
   assert.match(panel, /const latestNetworkFeeQuote = await loadNetworkFeeQuote\(\)/);
