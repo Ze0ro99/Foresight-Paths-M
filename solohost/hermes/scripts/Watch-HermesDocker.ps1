@@ -221,14 +221,23 @@ try {
         return
     }
 
-    $null = & docker restart --time 15 $containerId 2>$null
-    if ($LASTEXITCODE -ne 0) {
-        Write-WatchdogLog "Docker restart failed for Hermes container $($containerId.Substring(0, 12))."
+    # Reserve the restart budget before touching Docker. If the state write fails,
+    # fail closed rather than allowing repeated restarts without a persisted limit.
+    $recentRestarts += (Get-Date).ToUniversalTime().ToString("o")
+    try {
+        Save-RestartTimes -Times $recentRestarts
+    }
+    catch {
+        Write-WatchdogLog "Restart withheld: restart-budget state could not be persisted."
         return
     }
 
-    $recentRestarts += (Get-Date).ToUniversalTime().ToString("o")
-    Save-RestartTimes -Times $recentRestarts
+    $null = & docker restart --time 15 $containerId 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-WatchdogLog "Docker restart failed for Hermes container $($containerId.Substring(0, 12)); the restart budget remains reserved."
+        return
+    }
+
     Start-Sleep -Seconds 10
 
     $postHealth = & docker inspect --format "{{.State.Health.Status}}" $containerId 2>$null
