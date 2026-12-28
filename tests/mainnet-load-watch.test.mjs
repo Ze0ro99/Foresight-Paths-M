@@ -28,7 +28,10 @@ test('Mainnet load watch contains only standalone SELECT statements', () => {
 });
 
 test('Mainnet load watch does not invoke maintenance or schedule mutation routines', () => {
-  const executableSql = executableStatements(diagnostics).join('\n').toLowerCase();
+  const executableSql = executableStatements(diagnostics)
+    .join('\n')
+    .replace(/'(?:''|[^'])*'/g, "''")
+    .toLowerCase();
   assert.doesNotMatch(
     executableSql,
     /\b(insert|update|delete|truncate|alter|drop|create|vacuum|reindex|refresh|call|do)\b/,
