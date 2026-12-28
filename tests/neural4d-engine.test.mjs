@@ -231,7 +231,7 @@ test('4D draft and Obsidian Canvas carry the map outlook as read-only uncalibrat
   assert.equal(draft.mapOutlook.topScenarioWeightPct, 42.5);
   const snapshot = canvas.nodes.find((node) => node.id === '4d-snapshot');
   assert.match(snapshot.text, /Map outlook status: ready/);
-  assert.match(snapshot.text, /Map observations \(24h\): 24/);
+  assert.match(snapshot.text, /Map observations · 24h: 24/);
   assert.match(snapshot.text, /Map scenario weights: 1 \(uncalibrated\)/);
   assert.match(snapshot.text, /exploratory summary/i);
   assert.doesNotMatch(snapshot.text, /draft-only|signing|deployment|Soroban|agent/i);
