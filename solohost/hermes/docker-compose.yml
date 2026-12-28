@@ -24,7 +24,7 @@ services:
       - HERMES_MODEL_PROVIDER=${HERMES_MODEL_PROVIDER:-dmr}
       - HERMES_CONTEXT_LENGTH=2048
       - HERMES_CONTEXT_SIZE=2048
-      - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2}
+      - HERMES_DMR_MODEL=${HERMES_DMR_MODEL:-ai/smollm2:360M-Q4_K_M}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
       - FORESIGHT_MCP_URL=${FORESIGHT_MCP_URL:-https://foresight-paths-mainnet.vercel.app/api/mcp}
@@ -68,7 +68,7 @@ services:
         provider = os.environ.get("HERMES_MODEL_PROVIDER", "dmr").strip().lower()
         if provider == "dmr":
             dmr_url = os.environ.get("HERMES_DMR_URL", "").strip()
-            dmr_model = os.environ.get("HERMES_DMR_MODEL", "ai/smollm2").strip()
+            dmr_model = os.environ.get("HERMES_DMR_MODEL", "ai/smollm2:360M-Q4_K_M").strip()
             if not dmr_url or not dmr_model:
                 raise SystemExit("Docker Model Runner is not available. Enable it in Pi Desktop or select Gemini.")
             model_config = {
@@ -272,5 +272,5 @@ volumes:
 
 models:
   hermes-llm:
-    model: ${HERMES_DMR_MODEL:-ai/smollm2}
+    model: ${HERMES_DMR_MODEL:-ai/smollm2:360M-Q4_K_M}
     context_size: 2048
