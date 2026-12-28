@@ -11,9 +11,9 @@ test('Cloudflare backup runs on main pushes and gates on successful exact-SHA Ma
   assert.match(workflow, /on:\s*\n\s+push:\s*\n\s+branches:\s+\[main\]/);
   assert.ok(workflow.includes('workflow_dispatch:'));
   assert.doesNotMatch(workflow, /workflow_run:/);
-  assert.ok(workflow.includes('PUSH_COMMIT_MESSAGE'));
-  assert.ok(workflow.includes('== feat\\(portal*'));
-  assert.ok(workflow.includes('== docs*'));
+  assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
+  assert.match(workflow, /Automatic Mainnet backup Production promotion is disabled/);
+  assert.match(workflow, /echo "ready=false"/);
   assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?head_sha=\$\{TARGET_SHA\}/);
   assert.ok(workflow.includes('  actions: read'));
   assert.ok(workflow.includes('GITHUB_REF_NAME') && workflow.includes('!= "main"'));
