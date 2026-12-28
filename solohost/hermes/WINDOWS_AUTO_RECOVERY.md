@@ -49,6 +49,41 @@ Run a one-time dry check without changing a container:
 The log is written to:
 %LOCALAPPDATA%\ForesightPaths\HermesDockerWatchdog\watchdog.log
 
+
+## Existing Windows / WSL memory helpers
+
+The repository also includes host-level resource helpers. These are separate from the
+health watchdog and are designed for an explicit one-time application:
+
+1. Inspect the machine and containers without changing them:
+
+       .\scripts\windows\foresight-low-memory.ps1
+       .\scripts\windows\apply-docker-memory-caps.ps1
+
+2. Only after reviewing the displayed WSL profile and exact container/image matches,
+   apply the hash-guarded WSL profile and backed-up Docker container limits:
+
+       .\scripts\windows\foresight-low-memory.ps1 -ApplyWslLimits
+       .\scripts\windows\apply-docker-memory-caps.ps1 -Apply
+
+The WSL profile takes effect the next time WSL starts; these scripts do not stop WSL,
+restart Docker Desktop, or restart containers. The Docker helper applies resource
+ceilings in place, records a backup, checks immutable image identity and actual current
+usage, and rolls back any partial sequence if an update fails. Its targets are a fixed
+allowlist of the existing Hermes Web UI, Hermes Agent, and SoloHost gateway; Pi Node,
+Stellar/Horizon, DMR, and unrelated containers are excluded.
+
+Rollback Docker memory limits using the backup produced by the helper:
+
+       .\scripts\windows\apply-docker-memory-caps.ps1 -Restore -BackupFile "C:\ServerAutomation\ForesightHomeAgent\Backups\<backup-file>.json"
+
+Restore the WSL profile, if needed, using the ownership- and hash-guarded restore:
+
+       .\scripts\windows\foresight-low-memory.ps1 -RestoreWslLimits
+
+Do not schedule the apply commands every few minutes. Apply them once after the
+read-only inspection; use the scheduled watchdog only for bounded health recovery.
+
 ## Llama 3.2 on constrained hosts
 
 The SoloHost model form keeps a low-memory model as the default and exposes the
