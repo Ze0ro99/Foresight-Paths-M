@@ -29,6 +29,21 @@ This is evidence that PostgreSQL recovery completed and that the errors stopped 
 - `cron.job_run_details` was 88 kB with 46 retained rows at the measurement point.
 - The connected SQL tools do not expose a reliable physical free-disk measurement. The earlier reported database size of approximately 1.3 GB is materially different from the current 68 MB SQL measurement; do not infer that every historical row or disk allocation has been reconciled from the smaller number alone.
 
+
+### WAL write-source analysis — 2026-12-28 12:17 UTC
+
+A read-only PostgreSQL statistics snapshot identified the main measured WAL producer:
+
+- `pg_stat_wal` had accumulated 522,594,004 WAL bytes since its statistics reset at 2026-12-28 11:16:55 UTC (approximately 60 minutes before the 12:17:25 UTC sample). The cumulative counters also showed 3,246,236 WAL records, 193,142 full-page images and 32,492 `wal_buffers_full` events. These are interval counters, not physical disk-free measurements.
+- In `pg_stat_statements`, `SELECT public.prune_operational_chain_window() AS cleanup_batch` accounted for 353,278,811 WAL bytes across 22 tracked calls, approximately 67.6% of the measured WAL bytes since the reset. It dirtied 62,583 shared blocks.
+- By comparison, the 30 tracked PostgREST upsert calls into `pi_chain_operations` accounted for approximately 4.21 MB WAL; 30 upsert calls into `pi_chain_transactions` accounted for approximately 2.87 MB. The six materialized-view refresh calls accounted for approximately 0.50 MB.
+- The recent `cron.job_run_details` sample showed the retention job runs succeeding, with the 12:15 UTC run recorded as approximately 24 ms. Successful job status does not mean the deletion workload is inexpensive: the statement-level WAL counter identifies the retention function as the dominant measured WAL producer over the stats interval.
+- The current retention function performs bounded deletion batches of up to 50,000 old operations and 50,000 old transactions per call, plus older non-current ledger snapshots and cron history. This is consistent with the observed deletion churn and the large `n_tup_del` counters on the two chain tables.
+
+**Root-cause assessment:** the 48-hour chain-retention function is the dominant measured WAL writer in this interval. The once-per-minute Horizon indexer is not the leading WAL producer in the available statement statistics. Do not describe the indexer as the primary source of the current WAL churn.
+
+**Guardrail:** do not directly disable or alter the production schedule/function before a verified backup and restore drill. The repository already contains pending migration `20261221160000_pause_mainnet_retention_until_backup.sql`, which converts the function to a no-op and unschedules its job. It has not been applied. After a verified backup, inspect physical disk headroom, database-size discrepancy, chain-history requirements and the resulting growth trade-off; then decide whether to apply that migration or replace the retention policy with a reviewed smaller-batch/less-frequent design. Pausing retention preserves operational history but can increase database growth, so it is not automatically safe on a constrained disk.
+
 **Do not run migrations, retention changes, VACUUM, index rebuilds, bulk writes, or payment activation based only on this recovery probe.** Obtain a full backup, confirm physical disk headroom with Supabase, and reconcile the size discrepancy first.
 
 ## 2. Mainnet record integrity — exact read-only counts
