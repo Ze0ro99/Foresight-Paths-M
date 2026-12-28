@@ -57,13 +57,12 @@ test('Pi heartbeat polling is single-flight, time-bounded and rejects failed HTT
   assert.ok(component.includes("if (!response.ok) throw new Error('Pi Mainnet heartbeat request failed')"));
 });
 
-test('renderer uses the direct read-only Pi Horizon heartbeat and labels measured versus proxy pulse', () => {
+test('renderer reads the public Pi Mainnet heartbeat without exposing telemetry internals in the UI', () => {
   assert.match(component, /fetch\('\/api\/pi\/mainnet-heartbeat'/);
   assert.match(component, /derivePiLedgerPulse/);
-  assert.match(component, /pi-mainnet-measured/);
-  assert.match(component, /Φπ pulse proxy/);
-  assert.match(component, /piSourceMode/);
+  assert.match(component, /normalizePiMainnetHeartbeat/);
   assert.match(component, /90_000/);
+  assert.doesNotMatch(component, /Φπ pulse proxy|piSourceMode|Rnext heuristic|STRANDS/i);
 });
 
 test('Canvas 2D fallback is present when WebGL cannot initialize', () => {
