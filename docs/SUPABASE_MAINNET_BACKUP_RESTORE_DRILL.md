@@ -36,7 +36,7 @@ node scripts/supabase-recovery.mjs --preflight
 
 Confirm that the displayed project ref is exactly `zbnhrfndkonltgvwsiev`, PostgreSQL tools are present, and the connection result is `connected`. The script redacts database URLs in connection diagnostics. Stop on any target mismatch, `57P03`, `53100`, disk-full response, or connectivity failure.
 
-Before dumping, confirm physical free disk with the Supabase dashboard/support and the destination volume. The SQL database-size and WAL-directory measurements are not a substitute for the provider's physical disk headroom. The current snapshot had a ~68 MB SQL size, ~480 MiB WAL directory, and unresolved historical ~1.3 GB size discrepancy; reconcile this before assuming a small dump.
+Before dumping, confirm physical free disk with the Supabase dashboard/support and the destination volume. The SQL database-size and WAL-directory measurements are not a substitute for the provider's physical disk headroom. An earlier snapshot recorded a ~68 MB SQL size, a ~480 MiB WAL-directory measurement, and an unresolved historical ~1.3 GB size discrepancy. These are historical observations, not current physical free-space measurements. The read-only audit on 2026-12-28 at 18:18 UTC measured 98 MB of logical database size; physical disk headroom remains unverified. Reconcile the current size and disk headroom with Supabase Dashboard/support before assuming a small dump.
 
 ## 2. Create the logical Mainnet dump
 
