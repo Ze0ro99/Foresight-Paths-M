@@ -552,10 +552,37 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">{['ALL', ...NEURAL4D_PHASES].map((item) => <button key={item} type="button" onClick={() => setPhase(item)} className={'rounded px-2 py-1 text-[10px] ' + (phase === item ? 'bg-cyan-300 text-slate-950' : 'bg-white/5 text-slate-400')}>{item}</button>)}</div>
-      <div className="relative mt-3 h-[320px] w-full overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,#122033_0%,#04060b_75%)]">
+      <div className="relative mt-3 h-[320px] w-full overflow-hidden rounded-lg border border-cyan-200/10 bg-[radial-gradient(ellipse_at_center,#142940_0%,#04060b_72%)]">
+        <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"
+          style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
+        <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/35 to-transparent motion-safe:animate-pulse" aria-hidden="true" />
         <canvas ref={fallbackCanvasRef} className={renderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
         <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive WebGL 4D causal flow with depth and temporal pulses; visual threads are render cues" />
-        {renderMode === 'unavailable' && <p className="absolute inset-0 grid place-items-center p-5 text-center text-xs text-slate-400">This device cannot initialize WebGL or Canvas 2D rendering. Telemetry and exports remain available.</p>}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
+          <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
+            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-60 motion-safe:animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-200" /></span>
+              {model.dataStatus} · {model.piHeartbeatStatus}
+            </div>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">LEDGER {model.piLedgerSequence ?? '—'} · {renderMode.toUpperCase()}</p>
+          </div>
+          <div className="rounded-lg border border-violet-200/20 bg-[#0b0a1c]/75 px-2.5 py-2 text-right backdrop-blur">
+            <p className="text-[9px] font-bold uppercase tracking-[.18em] text-violet-100">NEURAL / 4D</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">T+ {model.pulseHz.toFixed(2)} Hz · {model.threadCount} STRANDS</p>
+          </div>
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3">
+          <div className="max-w-[65%] rounded-lg border border-white/10 bg-[#050811]/75 px-2.5 py-2 backdrop-blur">
+            <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-slate-300">MAP SIGNAL FIELD</p>
+            <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,.75)]" style={{ width: Math.round(Math.max(0, Math.min(1, model.mapOutlook.activityIntensity)) * 100) + '%' }} />
+            </div>
+          </div>
+          <span className="rounded-lg border border-emerald-200/15 bg-[#06150f]/75 px-2.5 py-2 text-[9px] font-mono text-emerald-100 backdrop-blur">
+            Φπ {engineTelemetry.metrics.phiPi.toFixed(3)} · RNEXT {(model.risk * 100).toFixed(1)}%
+          </span>
+        </div>
+        {renderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">This device cannot initialize WebGL or Canvas 2D rendering. Telemetry and exports remain available.</p>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs md:grid-cols-6">
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Verified-source records</p><p className="font-bold text-white">{model.sourceCount}</p></div>
