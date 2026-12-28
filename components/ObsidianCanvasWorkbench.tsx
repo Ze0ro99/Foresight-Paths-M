@@ -628,6 +628,15 @@ export default function ObsidianCanvasWorkbench() {
   }
 
   const rtl = isRtlLocale(locale);
+  const graphMetrics = useMemo(() => {
+    const width = Math.max(900, ...canvas.nodes.map((node) => node.x + Math.min(Math.max(node.width, 220), 400) + 100));
+    const height = Math.max(420, ...canvas.nodes.map((node) => node.y + Math.min(Math.max(node.height, 100), 240) + 100));
+    return {
+      width,
+      height,
+      nodes: new Map<string, CanvasNode>(canvas.nodes.map((node) => [node.id, node])),
+    };
+  }, [canvas]);
 
   return (
     <PortalFrame locale={locale} portalId="obsidian-brain" title={copy.title} description={copy.subtitle}>
@@ -797,22 +806,76 @@ export default function ObsidianCanvasWorkbench() {
               <button type="button" onClick={() => downloadText('pioneervault-knowledge.canvas', JSON.stringify(canvas, null, 2) + '\n', 'application/json;charset=utf-8')} disabled={!canvas.nodes.length} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white disabled:opacity-40"><Download className="h-4 w-4" aria-hidden="true" />Export .canvas</button>
             </div>
             {canvas.nodes.length ? (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {canvas.nodes.map((node) => (
-                  <article key={node.id} className="min-w-0 rounded-xl border border-violet-300/15 bg-[#13172A] p-3">
-                    <p className="mb-2 truncate text-[10px] font-bold uppercase tracking-wide text-violet-300">{node.type} · {node.id}</p>
-                    {node.type === 'link' && node.url
-                      ? <a href={node.url} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-cyan-200 underline">{node.label || node.url}</a>
-                      : node.type === 'file'
-                        ? <p className="break-all text-xs text-slate-200">{node.file}</p>
-                        : <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-5 text-slate-200">{node.text || node.label || '(empty node)'}</pre>}
-                  </article>
-                ))}
+              <div className="max-h-[72vh] overflow-auto rounded-xl border border-cyan-300/10 bg-[radial-gradient(ellipse_at_top,#17243a_0%,#090d18_65%)]" aria-label={locale === 'ar' ? 'رسم مكاني لعلاقات المعرفة' : 'Spatial knowledge graph'}>
+                <div className="relative isolate" style={{ width: graphMetrics.width, height: graphMetrics.height }}>
+                  <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"
+                    style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.12) 1px,transparent 1px)', backgroundSize: '32px 32px' }} />
+                  <svg className="pointer-events-none absolute inset-0 z-0 h-full w-full" width={graphMetrics.width} height={graphMetrics.height}
+                    viewBox={`0 0 ${graphMetrics.width} ${graphMetrics.height}`} aria-hidden="true">
+                    <defs>
+                      <linearGradient id="pioneervault-edge-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#a78bfa" stopOpacity=".45" />
+                        <stop offset="100%" stopColor="#22d3ee" stopOpacity=".8" />
+                      </linearGradient>
+                    </defs>
+                    {canvas.edges.map((edge) => {
+                      const from = graphMetrics.nodes.get(edge.fromNode);
+                      const to = graphMetrics.nodes.get(edge.toNode);
+                      if (!from || !to) return null;
+                      const sx = from.x + Math.min(Math.max(from.width, 220), 400) / 2;
+                      const sy = from.y + Math.min(Math.max(from.height, 100), 240) / 2;
+                      const tx = to.x + Math.min(Math.max(to.width, 220), 400) / 2;
+                      const ty = to.y + Math.min(Math.max(to.height, 100), 240) / 2;
+                      const bend = Math.max(60, Math.abs(tx - sx) * .36);
+                      return (
+                        <g key={edge.id}>
+                          <path d={`M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`}
+                            fill="none" stroke="url(#pioneervault-edge-gradient)" strokeWidth="2"
+                            strokeDasharray="7 9" className="motion-safe:animate-pulse" />
+                          <circle cx={tx} cy={ty} r="4" fill="#67e8f9" fillOpacity=".8" />
+                          {edge.label && <text x={(sx + tx) / 2} y={(sy + ty) / 2 - 7} fill="#c4b5fd" fontSize="10" textAnchor="middle">{edge.label}</text>}
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  {canvas.nodes.map((node) => {
+                    const width = Math.min(Math.max(node.width, 220), 400);
+                    const height = Math.min(Math.max(node.height, 100), 240);
+                    const note = node.id.startsWith('note-')
+                      ? notes.find((item) => 'note-' + item.id === node.id) ?? null
+                      : null;
+                    const title = node.type === 'text'
+                      ? (node.text?.split('\\n')[0]?.replace(/^#\\s*/, '') || node.label || node.id)
+                      : node.label || node.file || node.type;
+                    const excerpt = node.type === 'text'
+                      ? (node.text?.split('\\n').filter(Boolean).slice(1, 4).join(' ').slice(0, 220) || '')
+                      : node.file || node.url || '';
+                    return (
+                      <article key={node.id} style={{ left: node.x, top: node.y, width, minHeight: height }}
+                        className="group absolute z-10 overflow-hidden rounded-xl border border-violet-300/25 bg-[#11182a]/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,.38)] backdrop-blur transition-[border-color,box-shadow,transform] hover:border-cyan-200/50 hover:shadow-[0_16px_42px_rgba(34,211,238,.12)] motion-safe:hover:-translate-y-1">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="truncate text-[9px] font-bold uppercase tracking-[.18em] text-violet-200">{node.type}</span>
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.8)]" />
+                        </div>
+                        <h3 className="line-clamp-2 break-words text-xs font-bold text-white">{title}</h3>
+                        {node.type === 'link' && node.url
+                          ? <a href={node.url} target="_blank" rel="noopener noreferrer" className="mt-2 block break-all text-[10px] text-cyan-200 underline">{node.label || node.url}</a>
+                          : node.type === 'file'
+                            ? <p className="mt-2 break-all text-[10px] text-slate-300">{node.file}</p>
+                            : <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-300">{excerpt}</p>}
+                        {note && <button type="button" onClick={() => chooseNote(note)}
+                          className="mt-3 rounded-md border border-cyan-200/20 bg-cyan-200/[.06] px-2.5 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-200/[.12]">
+                          {locale === 'ar' ? 'فتح الملاحظة' : 'Open note'}
+                        </button>}
+                      </article>
+                    );
+                  })}
+                </div>
               </div>
             ) : <p className="py-10 text-center text-sm text-slate-500">{copy.noGraph}</p>}
-            <div className="mt-5 border-t border-white/10 pt-4">
-              <h3 className="mb-3 text-xs font-bold text-slate-200">{copy.connections}</h3>
-              {canvas.edges.length ? <ul className="grid gap-2 md:grid-cols-2">{canvas.edges.map((edge) => <li key={edge.id} className="rounded-lg border border-white/[0.07] bg-black/20 p-3 text-xs"><span className="text-violet-200">{edge.fromNode}</span><span className="mx-2 text-slate-500">→</span><span className="text-cyan-200">{edge.toNode}</span><span className="ms-2 text-slate-500">{edge.label || ''}</span></li>)}</ul> : <p className="text-xs text-slate-500">{copy.noConnections}</p>}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+              <h3 className="text-xs font-bold text-slate-200">{copy.connections}</h3>
+              <span className="text-[10px] text-slate-500">{canvas.nodes.length} nodes · {canvas.edges.length} links · {locale === 'ar' ? 'محلي على هذا الجهاز' : 'local to this device'}</span>
             </div>
           </section>
         )}
