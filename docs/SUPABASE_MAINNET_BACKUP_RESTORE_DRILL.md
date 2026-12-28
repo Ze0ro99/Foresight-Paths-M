@@ -40,6 +40,8 @@ Before dumping, confirm physical free disk with the Supabase dashboard/support a
 
 ## 2. Create the logical Mainnet dump
 
+Before creating a dump, the `--backup` mode now performs its own fresh Mainnet `psql` readiness probe; it refuses to start `pg_dump` unless the project-specific URL connects, `pg_is_in_recovery()` is false, and `transaction_read_only` is `off`. Run `--preflight` first as an operator check, but do not rely on an earlier preflight alone—the backup command repeats this gate immediately before dumping. Unit tests cover healthy, recovering, read-only and malformed-probe results.
+
 Run:
 
 ```powershell
