@@ -113,7 +113,7 @@ function downloadFile(filename: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Neural4DEngine({ telemetry, predictiveOutlook = null, onGenerateSolution }: Props) {
+export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState('ALL');
