@@ -172,3 +172,19 @@ However, the live Supabase `list_migrations` result at the audit did **not** inc
 
 The current production function has since been replaced by the no-op recovery guard and the chain-retention cron job is unscheduled. Keep it that way until the logical backup and independent restore drill pass. If a later reviewed decision ever resumes retention, it must not restore the old sort-heavy 50,000-row implementation; review and validate the low-temp design (or a new retention design) separately after the backup gate.
 
+
+## Independent Cloudflare Worker D1 snapshot — audit 2026-12-29
+
+A read-only D1 comparison was performed before isolating the Backup Worker's private database binding:
+
+- Primary private D1: `a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900`.
+- Independent Backup private D1: `21f95b0e-4895-482f-9977-1fb51e20ace5`.
+- The databases had identical logical table sets, identical five D1 migration records, the same schema migration/checksum record, and exactly matching sets of 17 verified chain records and 17 chain-record verification evidence rows.
+- The financial transaction, financial entry, payment intent, subscription payment and subscription entitlement tables remained empty in both D1 databases.
+- The primary D1 indexer state was healthy at ledger 30,339,806, updated 2026-12-28 23:30:07 UTC. The independent backup D1 indexer state was idle with ledger cursor 0, no successful indexer cycle and last updated 2026-12-26 01:31:43 UTC.
+
+The Backup Worker configuration is being isolated to this independent D1 snapshot while its Horizon indexer remains disabled. It is therefore a standby read-only snapshot, not a live replica. A future backup deployment may serve stale public chain samples, and the public API must continue to mark its coverage/freshness honestly. It cannot restore missing historical non-payment chain records, and it does not contain Supabase financial, payment or entitlement rows.
+
+The configuration change does not promote the Backup Worker automatically. Until its manual staged deployment and candidate smoke checks pass, the currently deployed Backup Worker remains on its existing binding. Do not run migrations, copy rows, reset databases or re-enable retention as part of this isolation change.
+
+The Supabase logical dump, second-copy SHA-256 verification, isolated PostgreSQL 17 restore and financial/journal/RLS reconciliation remain outstanding. A separate D1 snapshot does not satisfy those recovery gates.
