@@ -21,16 +21,12 @@ test('four-stage phase filter is applied in shader and mapped in point buffer', 
   assert.match(component, /pointData\.push\(-0\.88 \+ t \* 1\.76, strand, pointZ,/);
 });
 
-test('solution action invokes integration callback or downloads a local draft instead of being a no-op', () => {
-  assert.match(component, /if \(onGenerateSolution\)/);
-  assert.match(component, /onGenerateSolution\(draft\)/);
-  assert.match(component, /foresight-4d-agent-soroban-draft\.json/);
-  assert.match(component, /onClick=\{generateSolution\}/);
-  assert.match(component, /saveNeural4DDraft\(window\.localStorage, draft\)/);
-  assert.match(component, /\/portals\/agent-contract-studio\?source=neural4d/);
-  assert.match(component, /fetch\('\/api\/hermes\/status'/);
+test('review action exports the user-facing observation summary without navigating to agent or contract workspaces', () => {
+  assert.match(component, /const generateSolution = \(\) => exportMarkdown\(\)/);
+  assert.match(component, /foresight-observation-summary\.md/);
+  assert.match(component, /Prepare review brief/);
+  assert.doesNotMatch(component, /saveNeural4DDraft|createNeural4DDraft|agent-contract-studio|soroban-draft/i);
 });
-
 test('WebGL engine remains browser-local and uses no Three.js or external rendering endpoint', () => {
   assert.match(component, /getContext\('webgl'/);
   assert.doesNotMatch(component, /from ['"]three['"]/);
