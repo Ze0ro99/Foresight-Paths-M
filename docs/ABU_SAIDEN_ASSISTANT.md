@@ -79,9 +79,11 @@ Gemini remains a separately gated alternative and is not silently used as an ove
 
 Opsaeden's Pi-authenticated, no-store operations overview now probes the shared
 Durable Object used for the network-wide Workers AI budget. The probe calls
-only the read-only `health()` RPC and verifies the SQLite quota and AI-budget
-table schemas. The DO constructor creates the two schema shells idempotently;
-it does not insert quota rows or reserve Neurons.
+only the read-only `health()` RPC and verifies the SQLite quota table is
+present. It also reports whether the shared AI-budget table has already been
+initialized. That budget table remains lazy: it is created only by the budget
+reservation method on first AI inference, not once for each per-Pioneer DO.
+The health probe does not initialize it, insert quota rows or reserve Neurons.
 
 The probe uses the same deterministic singleton object name as the AI budget
 and resolves the network-isolated namespace from the runtime's explicit
@@ -89,7 +91,8 @@ and resolves the network-isolated namespace from the runtime's explicit
 target the shared Mainnet namespace, while Testnet Preview stays isolated.
 
 The result proves only that the current serving Worker can reach that
-Durable Object and that its two SQLite tables exist. It is not by itself proof
+Durable Object and that the per-Pioneer quota table exists. The AI-budget
+table may correctly remain absent until the first inference. It is not by itself proof
 of Primary-to-Backup failover, per-Pioneer quota consumption, restart
 persistence, an end-user Pi Browser session, or provider free-tier capacity.
 Keep `ABU_SAIDEN_SHARED_LIMITER_READY`, `ABU_SAIDEN_AI_ENABLED`, and
