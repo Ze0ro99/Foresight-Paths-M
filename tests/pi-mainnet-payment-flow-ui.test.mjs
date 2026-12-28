@@ -11,7 +11,10 @@ test('Mainnet activity API requests only a bounded sample of successful native P
   assert.ok(route.includes('asset_type=eq.native'));
   assert.ok(route.includes('transaction_successful=eq.true'));
   assert.ok(route.includes('limit=150'));
-  assert.ok(route.includes('signsOrSubmitsTransactions: false'));
+  assert.ok(route.includes('export async function GET'));
+  assert.ok(!route.includes('Pi.createPayment'));
+  assert.ok(!route.includes('signTransaction'));
+  assert.ok(!route.includes('sendTransaction'));
 });
 
 test('observatory renders the real account-to-account payment-flow graph', async () => {
