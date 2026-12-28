@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Mainnet database load control
+- Reduce optional Pi Mainnet draft-proposal aggregation from every 15 minutes to at most once per hour. Keep the one-minute Horizon cursor indexer and receipt-provenance checks unchanged; preserve all existing proposal, chain, payment and entitlement records.
+
 ## [2.1.0] — 2026-12-26
 
 ### Free Mainnet access
