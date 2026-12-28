@@ -71,11 +71,11 @@ test('checkout charges the subscription price and keeps the network-fee quote ou
   const paymentData = panel.slice(paymentStart, callbackStart);
   assert.match(paymentData, /amount:\s*PLAN_AMOUNT/);
   assert.doesNotMatch(paymentData, /fee|networkFee/i);
-  assert.match(panel, /networkFeeQuote\.estimatePi/);
-  assert.match(panel, /networkFeeQuote\.totalUserOutlayPi/);
-  assert.match(panel, /networkFeeQuote\.paymentViable === false/);
+  assert.match(panel, /latestNetworkFeeQuote\.paymentViable !== true/);
+  assert.match(panel, /copy\.networkFeeWarning/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.estimatePi|networkFeeQuote\.totalUserOutlayPi|networkFeeLabel|networkFeeTotalLabel/);
   const copy = readFileSync(new URL('../lib/portal-widget-i18n.ts', import.meta.url), 'utf8');
-  assert.match(copy, /networkFeeTotalLabel/);
+  assert.doesNotMatch(copy, /networkFeeLabel|networkFeeTotalLabel|networkFeeLoading|networkFeeNote/);
   assert.match(copy, /networkFeeWarning/);
 });
 
