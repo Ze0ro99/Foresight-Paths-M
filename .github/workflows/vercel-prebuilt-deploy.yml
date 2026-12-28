@@ -525,23 +525,20 @@ jobs:
           if (readiness.features?.piSession?.configured !== true) {
             throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
           }
-          const chainEvidence = activity.chainEvidence ?? {};
-          const chainEvidenceRows = activity.data?.chainEvidence;
+          const activityRows = [
+            ...(Array.isArray(activity.data?.recent) ? activity.data.recent : []),
+            ...(Array.isArray(activity.data?.flow) ? activity.data.flow : []),
+          ];
           if (activity.network !== 'Pi Mainnet' ||
               !['partial', 'connected'].includes(activity.status) ||
-              !Number.isSafeInteger(chainEvidence.recordCount) ||
-              chainEvidence.recordCount < 1 ||
-              !Array.isArray(chainEvidenceRows) ||
-              chainEvidenceRows.length !== chainEvidence.recordCount ||
-              chainEvidence.pioneerUidMapped !== false ||
-              chainEvidence.subscriptionEntitlementVerified !== false ||
-              !chainEvidenceRows.every((row) =>
-                row?.data_source === 'cloudflare_d1_horizon_verified_evidence' &&
-                row?.evidence_provider === 'pi_horizon_mainnet' &&
-                row?.pioneer_uid_mapped === false &&
-                row?.entitlement_verified === false
-              )) {
-            throw new Error('Vercel Mainnet candidate did not receive the validated read-only Cloudflare D1 Horizon evidence envelope.');
+              !Array.isArray(activity.data?.recent) ||
+              !Array.isArray(activity.data?.flow) ||
+              activityRows.length < 1 ||
+              !activity.data?.overview?.length ||
+              !Number.isFinite(Date.parse(activity.fetchedAtUtc || '')) ||
+              activity.chainEvidence !== undefined ||
+              activity.data?.indexer !== undefined) {
+            throw new Error('Vercel Mainnet candidate did not return the expected public Pi activity contract.');
           }
           const u2a = readiness.features?.piU2aPayments ?? {};
           const monthly = readiness.features?.monthlySubscription ?? {};
