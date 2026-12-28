@@ -57,7 +57,7 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'Enter a passphrase of at least 12 characters before encrypting or restoring.',
     encryptedBackupReady: 'Encrypted PioneerVault backup exported. Keep the passphrase separately.',
     importedEncryptedBackup: 'Encrypted PioneerVault backup decrypted and merged locally.',
-    encryptedBackupHelp: 'Creates an AES-256-GCM encrypted file in this browser. The passphrase never leaves this device.',
+    encryptedBackupHelp: 'Creates an encrypted file in this browser. The passphrase never leaves this device.',
     cloudTitle: 'Optional encrypted cloud backup',
     cloudHelp: 'Manual backup only. Your notes are encrypted in this browser before upload and are available only after you sign in with Pi. The passphrase and readable notes never leave this browser. One backup per account (up to 1.5 MB). Each new upload replaces the previous backup, so download an older copy first if you want to keep it. For larger vaults, use the local encrypted export.',
     cloudCheck: 'Check cloud copy',
@@ -117,7 +117,7 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'أدخل عبارة مرور لا تقل عن 12 حرفاً قبل التشفير أو الاستعادة.',
     encryptedBackupReady: 'تم تصدير نسخة PioneerVault مشفّرة. احتفظ بعبارة المرور بشكل منفصل.',
     importedEncryptedBackup: 'تم فك تشفير نسخة PioneerVault ودمجها محلياً.',
-    encryptedBackupHelp: 'ينشئ ملفاً مشفّراً بخوارزمية AES-256-GCM داخل هذا المتصفح. لا تغادر عبارة المرور هذا الجهاز.',
+    encryptedBackupHelp: 'ينشئ ملفاً مشفّراً داخل هذا المتصفح. لا تغادر عبارة المرور هذا الجهاز.',
     cloudTitle: 'نسخة احتياطية سحابية مشفّرة اختيارية',
     cloudHelp: 'نسخ احتياطي يدوي فقط. تُشفّر ملاحظاتك داخل هذا المتصفح قبل رفعها، ولا يمكن الوصول إليها إلا بعد تسجيل الدخول عبر Pi. لا تغادر عبارة المرور أو الملاحظات المقروءة هذا المتصفح. نسخة واحدة لكل حساب (حتى 1.5 ميغابايت). يستبدل كل رفع النسخة السابقة، لذا نزّل النسخة القديمة أولاً إن أردت الاحتفاظ بها. استخدم التصدير المحلي المشفّر للخزن الأكبر.',
     cloudCheck: 'فحص النسخة السحابية',
@@ -686,7 +686,7 @@ export default function ObsidianCanvasWorkbench() {
               {cloudState === 'ready' && cloudExists ? <span className="text-[10px] text-emerald-300">· rev {cloudRevision}</span> : null}
             </p>
             <span className="text-[10px] text-emerald-100/60">
-              {cloudState === 'disabled' ? copy.cloudDisabled : cloudState === 'missing' ? copy.cloudNoCopy : cloudState === 'ready' ? 'D1 · private' : 'Pi sign-in required'}
+              {cloudState === 'disabled' ? copy.cloudDisabled : cloudState === 'missing' ? copy.cloudNoCopy : cloudState === 'ready' ? (locale === 'ar' ? 'نسخة خاصة جاهزة' : 'Private backup ready') : (locale === 'ar' ? 'يتطلب تسجيل الدخول عبر Pi' : 'Pi sign-in required')}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
