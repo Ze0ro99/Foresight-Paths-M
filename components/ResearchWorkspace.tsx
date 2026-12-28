@@ -129,9 +129,6 @@ export default function ResearchWorkspace() {
       });
       if (!response.ok) return;
       const data = (await response.json()) as {
-        fetchedAtUtc: string;
-        coverageNote?: string;
-        sourceStatus?: Record<string, string>;
         signals: GlobalSensedSignal[];
       };
       if (!Array.isArray(data.signals)) return;
@@ -150,11 +147,9 @@ export default function ResearchWorkspace() {
         }
         return Array.from(merged.values());
       });
-      setLastSenseUtc(data.fetchedAtUtc);
-      setSenseCoverageNote(data.coverageNote ?? null);
-      if (data.sourceStatus) {
-        setSenseSourceStatus((current) => ({ ...(current ?? {}), ...data.sourceStatus }));
-      }
+      // This endpoint only reads persisted observations. Its fetchedAtUtc is the
+      // snapshot read time, not an upstream source refresh time. Preserve the
+      // live source timestamp, status and coverage from /api/global-sense.
     } catch {
       // A Broadcast event is only an invalidation hint; keep the current snapshot on failure.
     }
