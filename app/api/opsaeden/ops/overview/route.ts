@@ -21,6 +21,22 @@ function reply(body: unknown, status = 200) {
   });
 }
 
+function isAuthorizedOpsaedenAdmin(identity: unknown, env: Record<string, unknown>) {
+  if (!identity || typeof identity !== 'object') return false;
+  const user = (identity as { user?: { uid?: unknown } }).user;
+  const uid = typeof user?.uid === 'string' ? user.uid.trim() : '';
+  if (!uid) return false;
+
+  // A missing or empty allowlist intentionally denies every caller.
+  // Values are configured server-side only and are never returned to clients.
+  const configured = [
+    typeof env.OPSAEDEN_ADMIN_PI_UIDS === 'string' ? env.OPSAEDEN_ADMIN_PI_UIDS : '',
+    typeof process.env.OPSAEDEN_ADMIN_PI_UIDS === 'string' ? process.env.OPSAEDEN_ADMIN_PI_UIDS : '',
+  ].join(',');
+  const allowlist = new Set(configured.split(/[\\s,]+/).map((value) => value.trim()).filter(Boolean));
+  return allowlist.has(uid);
+}
+
 async function probePiHorizon() {
   const url = 'https://api.mainnet.minepi.com/ledgers?order=desc&limit=1';
   try {
@@ -144,6 +160,9 @@ export async function GET(request: NextRequest) {
 
     const context = await getCloudflareContext({ async: true }).catch(() => null);
     const env = (context?.env ?? {}) as Record<string, unknown>;
+    if (!isAuthorizedOpsaedenAdmin(identity, env)) {
+      return reply({ ok: false, error: 'Opsaeden administrator access is required.' }, 403);
+    }
     const [horizon, supabase, d1, publicCache] = await Promise.all([
       probePiHorizon(),
       probeSupabaseDataPlane(),
