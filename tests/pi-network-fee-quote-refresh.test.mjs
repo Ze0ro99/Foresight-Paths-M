@@ -27,6 +27,11 @@ test('Link Sentinel refreshes after Pi authentication and immediately before new
   const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
   assert.ok(authIndex >= 0 && quoteIndex > authIndex && paymentIndex > quoteIndex);
   assert.match(panel, /amount: LINK_INSPECTION_AMOUNT_PI/);
+  const viabilityGuard = panel.indexOf('if (currentFeeQuote.paymentViable === false)');
+  const paymentStart = panel.indexOf('window.Pi!.createPayment', quoteIndex);
+  assert.ok(viabilityGuard > quoteIndex && paymentStart > viabilityGuard,
+    'a non-viable Horizon fee quote must block new checkout before Pi Wallet opens');
+  assert.match(panel, /throw new Error\(copy\.networkFeeWarning\)/);
   assert.doesNotMatch(panel, /amount:\s*feeQuote\.(?:totalUserOutlayPi|networkFeePi)/);
 });
 

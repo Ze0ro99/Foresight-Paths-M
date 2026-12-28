@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
+import { createRetryablePiPaymentCallback } from '@/lib/pi-payment-callbacks.mjs';
 
 type PaymentRecord = {
   identifier?: string;
@@ -260,38 +261,43 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
           finished = true;
           fn();
         };
+
+        const approvalCallback = createRetryablePiPaymentCallback(async (paymentId: string) => {
+          try {
+            await postPayment('/api/pi/subscriptions/approve', { paymentId });
+            setError('');
+            setMessage(copy.approvalPending);
+          } catch {
+            setError(copy.paymentFailed);
+            throw new Error(copy.paymentFailed);
+          }
+        });
+
+        const completionCallback = createRetryablePiPaymentCallback(async (paymentId: string, txid: string) => {
+          try {
+            const result = await postPayment('/api/pi/subscriptions/complete', { paymentId, txid });
+            const expiry = result.entitlement?.expiresAt;
+            setError('');
+            setMessage(
+              typeof expiry === 'string'
+                ? copy.paymentConfirmed + ' ' + new Date(expiry).toLocaleString(DATE_LOCALE[language]) + '.'
+                : copy.previousReconciled
+            );
+            await refresh();
+            finish(resolve);
+          } catch {
+            setError(copy.completionFailed);
+            throw new Error(copy.completionFailed);
+          }
+        });
+
         window.Pi!.createPayment({
           amount: PLAN_AMOUNT,
           memo: PLAN_MEMO,
           metadata: PLAN_METADATA,
         }, {
-          onReadyForServerApproval: async (paymentId: string) => {
-            try {
-              await postPayment('/api/pi/subscriptions/approve', { paymentId });
-              setError('');
-              setMessage(copy.approvalPending);
-            } catch {
-              setError(copy.paymentFailed);
-              finish(() => reject(new Error(copy.paymentFailed)));
-            }
-          },
-          onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-            try {
-              const result = await postPayment('/api/pi/subscriptions/complete', { paymentId, txid });
-              const expiry = result.entitlement?.expiresAt;
-              setError('');
-              setMessage(
-                typeof expiry === 'string'
-                  ? copy.paymentConfirmed + ' ' + new Date(expiry).toLocaleString(DATE_LOCALE[language]) + '.'
-                  : copy.previousReconciled
-              );
-              await refresh();
-              finish(resolve);
-            } catch {
-              setError(copy.completionFailed);
-              finish(() => reject(new Error(copy.completionFailed)));
-            }
-          },
+          onReadyForServerApproval: approvalCallback,
+          onReadyForServerCompletion: completionCallback,
           onCancel: async (paymentId: string) => {
             let cancellationIssue: string | null = null;
             try {
