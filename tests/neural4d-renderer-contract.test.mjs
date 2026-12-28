@@ -91,7 +91,7 @@ test('Command Center mounts the live 4D renderer in its production page composit
 
 
 test('4D stage has a lightweight instrument HUD around the existing WebGL and Canvas2D renderers', () => {
-  assert.match(component, /MAP SIGNAL FIELD/);
+  assert.match(component, /MAP ACTIVITY/);
   assert.match(component, /LEDGER \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
   assert.match(component, /prefers-reduced-motion/);
