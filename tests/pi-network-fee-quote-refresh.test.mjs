@@ -17,31 +17,45 @@ test('Mainnet network-fee endpoint emits a short-lived quote and never performs 
   assert.doesNotMatch(route, /Pi\.createPayment|\/payments\/.*\/approve|\/payments\/.*\/complete/);
 });
 
-test('Link Sentinel refreshes after Pi authentication and immediately before new wallet checkout', () => {
+test('Link Sentinel validates a fresh network-fee quote only at checkout without displaying or polling estimates', () => {
   const panel = read('../components/LinkScannerPanel.tsx');
-  assert.match(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS = 15_000/);
-  assert.match(panel, /document\.addEventListener\('visibilitychange'/);
-  assert.match(panel, /refreshNetworkFeeQuote\(\)/);
   const authIndex = panel.indexOf("const auth = await authenticateWithPi(['username', 'payments'])");
-  const quoteIndex = panel.indexOf('const currentFeeQuote = await refreshNetworkFeeQuote()', authIndex);
+  const quoteIndex = panel.indexOf('const currentFeeQuote = await loadNetworkFeeQuote()', authIndex);
   const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
   assert.ok(authIndex >= 0 && quoteIndex > authIndex && paymentIndex > quoteIndex);
   assert.match(panel, /amount: LINK_INSPECTION_AMOUNT_PI/);
   const viabilityGuard = panel.indexOf('if (currentFeeQuote.paymentViable === false)');
-  const paymentStart = panel.indexOf('window.Pi!.createPayment', quoteIndex);
-  assert.ok(viabilityGuard > quoteIndex && paymentStart > viabilityGuard,
-    'a non-viable Horizon fee quote must block new checkout before Pi Wallet opens');
+  assert.ok(viabilityGuard > quoteIndex && paymentIndex > viabilityGuard,
+    'a non-viable Horizon quote must block new checkout before Pi Wallet opens');
+  assert.match(panel, /currentFeeQuote\.status !== 'available'/);
   assert.match(panel, /throw new Error\(copy\.networkFeeWarning\)/);
-  assert.doesNotMatch(panel, /amount:\s*feeQuote\.(?:totalUserOutlayPi|networkFeePi)/);
+  assert.match(panel, /networkFee\.estimatePi/);
+  assert.match(panel, /networkFee\.totalUserOutlayPi/);
+  assert.doesNotMatch(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS|refreshNetworkFeeQuote|feeQuote\.networkFeePi|feeQuote\.totalUserOutlayPi|copy\.networkFeeEstimate|copy\.estimatedTotal/);
+  assert.doesNotMatch(panel, /document\.addEventListener\('visibilitychange'/);
+});
+test('Premium checks a fresh network-fee quote internally before checkout without displaying dynamic estimates', () => {
+  const panel = read('../components/PiMonthlySubscriptionPanel.tsx');
+  assert.match(panel, /const latestNetworkFeeQuote = await loadNetworkFeeQuote\(\)/);
+  assert.match(panel, /latestNetworkFeeQuote\.status !== 'available'/);
+  assert.match(panel, /latestNetworkFeeQuote\.paymentViable !== true/);
+  const quoteIndex = panel.indexOf('const latestNetworkFeeQuote = await loadNetworkFeeQuote()');
+  const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
+  assert.ok(quoteIndex >= 0 && paymentIndex > quoteIndex, 'fresh quote check must happen before Pi Wallet opens');
+  assert.match(panel, /amount: PLAN_AMOUNT/);
+  assert.doesNotMatch(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS|setInterval\(.*refreshQuote/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.estimatePi|networkFeeQuote\.totalUserOutlayPi|networkFeeQuote\.lastLedger|networkFeeLabel|networkFeeLoading/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.status === 'available'.*Pi/);
 });
 
-test('Premium refreshes the advisory network-fee estimate but keeps the one-off plan amount separate', () => {
-  const panel = read('../components/PiMonthlySubscriptionPanel.tsx');
-  assert.match(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS = 15_000/);
-  assert.match(panel, /loadNetworkFeeQuote\(\)/);
-  assert.match(panel, /const latestNetworkFeeQuote = await loadNetworkFeeQuote\(\)/);
-  assert.match(panel, /amount: PLAN_AMOUNT/);
-  assert.doesNotMatch(panel, /amount:\s*networkFeeQuote\.(?:totalUserOutlayPi|estimatePi)/);
+test("the adaptive fee preview is not mounted in the user wallet UI", () => {
+  const wallet = read('../components/WalletCenter.tsx');
+  assert.doesNotMatch(wallet, /import AdaptiveFeeQuotePanel/);
+  assert.doesNotMatch(wallet, /<AdaptiveFeeQuotePanel/);
+  const adaptive = read('../lib/pi-adaptive-fee-quote.mjs');
+  assert.match(adaptive, /quoteOnly: true/);
+  assert.match(adaptive, /payable: false/);
+  assert.match(adaptive, /chargeable: false/);
 });
 
 test('adaptive service-fee estimator remains an estimate and does not silently change fixed service prices', () => {

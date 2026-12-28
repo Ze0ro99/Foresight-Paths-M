@@ -13,7 +13,6 @@ import { createRetryablePiPaymentCallback } from '@/lib/pi-payment-callbacks.mjs
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
 const LINK_INSPECTION_AMOUNT_PI = 0.00003;
 const LINK_INSPECTION_AMOUNT_PI_STRING = '0.00003';
-const FEE_QUOTE_REFRESH_INTERVAL_MS = 15_000;
 const LINK_INSPECTION_MEMO = 'Foresight Paths — Link inspection';
 const LINK_INSPECTION_NETWORK = process.env.NEXT_PUBLIC_PI_NETWORK || 'Pi Network';
 const LINK_INSPECTION_METADATA = {
@@ -29,13 +28,8 @@ function isLinkInspectionPayment(payment: IncompletePiPayment | null): boolean {
     payment.metadata?.serviceKey === LINK_INSPECTION_METADATA.serviceKey;
 }
 type LinkInspectionFeeQuote = {
-  status: 'loading' | 'available' | 'unavailable';
-  networkFeePi?: string;
-  totalUserOutlayPi?: string;
-  lastLedger?: string | null;
-  estimateBasis?: 'p95' | 'p50' | 'base_fee';
+  status: 'available' | 'unavailable';
   paymentViable?: boolean;
-  quotedAt?: string;
   expiresAtMs?: number;
 };
 type InspectionReport = {
@@ -128,8 +122,6 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [roadmap, setRoadmap] = useState<AiRoadmap | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [ideasError, setIdeasError] = useState('');
-  const [feeQuote, setFeeQuote] = useState<LinkInspectionFeeQuote>({ status: 'loading' });
-  const [feeQuoteRefreshing, setFeeQuoteRefreshing] = useState(false);
   const [economicsCurrency, setEconomicsCurrency] = useState<'USD' | 'PFO'>('USD');
   const [initialInvestment, setInitialInvestment] = useState('1000');
   const [monthlyFixedCost, setMonthlyFixedCost] = useState('150');
@@ -213,61 +205,13 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       }
       return {
         status: 'available',
-        networkFeePi: networkFee.estimatePi,
-        totalUserOutlayPi: networkFee.totalUserOutlayPi,
-        lastLedger: typeof networkFee.lastLedger === 'string' ? networkFee.lastLedger : null,
-        estimateBasis: networkFee.estimateBasis,
         paymentViable: networkFee.paymentViable,
-        quotedAt: freshness!.quotedAt,
         expiresAtMs,
       };
     } catch {
       return { status: 'unavailable' };
     }
   }, []);
-
-  const refreshNetworkFeeQuote = useCallback(async (): Promise<LinkInspectionFeeQuote> => {
-    setFeeQuoteRefreshing(true);
-    try {
-      const quote = await loadNetworkFeeQuote();
-      setFeeQuote(quote);
-      return quote;
-    } finally {
-      setFeeQuoteRefreshing(false);
-    }
-  }, [loadNetworkFeeQuote]);
-
-  useEffect(() => {
-    let cancelled = false;
-    let inFlight = false;
-    let timer: number | undefined;
-    const refresh = async () => {
-      if (cancelled || inFlight) return;
-      if (document.visibilityState !== 'visible') {
-        timer = window.setTimeout(() => { void refresh(); }, FEE_QUOTE_REFRESH_INTERVAL_MS);
-        return;
-      }
-      inFlight = true;
-      const quote = await loadNetworkFeeQuote();
-      inFlight = false;
-      if (cancelled) return;
-      setFeeQuote(quote);
-      timer = window.setTimeout(() => { void refresh(); }, FEE_QUOTE_REFRESH_INTERVAL_MS);
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !inFlight) {
-        if (timer) window.clearTimeout(timer);
-        void refresh();
-      }
-    };
-    void refresh();
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      cancelled = true;
-      if (timer) window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [loadNetworkFeeQuote]);
 
   const postPiPayment = async (path: string, payload: Record<string, unknown>) => {
     const response = await fetch(path, {
@@ -324,7 +268,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
     if (!window.Pi) throw new Error(copy.piBrowserFirst);
 
     // Re-quote after Pi authentication and immediately before opening the wallet.
-    const currentFeeQuote = await refreshNetworkFeeQuote();
+    const currentFeeQuote = await loadNetworkFeeQuote();
     if (
       currentFeeQuote.status !== 'available' ||
       !currentFeeQuote.expiresAtMs ||
@@ -543,49 +487,6 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         </button>
       </form>
 
-
-      <div className="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <p className="text-[10px] text-white/50">{copy.servicePrice}</p>
-            <p className="mt-1 text-sm font-bold text-white">0.00003 Pi</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-white/50">{copy.networkFeeEstimate}</p>
-            <p className="mt-1 text-sm font-semibold text-white">
-              {feeQuote.status === 'loading' ? copy.feeQuoteLoading : feeQuote.status === 'available' ? feeQuote.networkFeePi + ' Pi' : copy.feeQuoteUnavailable}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] text-white/50">{copy.estimatedTotal}</p>
-            <p className="mt-1 text-sm font-semibold text-white">
-              {feeQuote.status === 'available' ? feeQuote.totalUserOutlayPi + ' Pi' : '—'}
-            </p>
-          </div>
-        </div>
-        <p className="mt-3 text-[10px] leading-5 text-white/55">{copy.networkFeeNote}</p>
-        {feeQuote.status === 'available' && feeQuote.paymentViable === false && (
-          <p role="status" className="mt-2 rounded-md border border-amber-300/20 bg-amber-300/5 p-2 text-[10px] leading-relaxed text-amber-100">
-            {copy.networkFeeWarning}
-          </p>
-        )}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          {feeQuote.quotedAt && (
-            <p className="text-[10px] text-white/40">
-              {copy.feeQuoteUpdatedAt}: {new Date(feeQuote.quotedAt).toLocaleTimeString(locale)}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => void refreshNetworkFeeQuote()}
-            disabled={feeQuoteRefreshing}
-            className="rounded-md border border-cyan-200/20 px-2.5 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-200/5 disabled:opacity-50"
-          >
-            {feeQuoteRefreshing ? copy.feeQuoteLoading : copy.refreshFeeQuote}
-          </button>
-        </div>
-        {feeQuote.lastLedger && <p className="mt-1 text-[10px] text-white/40">{copy.feeEstimateLedger}: {feeQuote.lastLedger}</p>}
-      </div>
 
       {message && <p role="status" className="mt-3 text-sm text-cyan-100/80">{message}</p>}
 

@@ -29,19 +29,13 @@ type PaymentEntitlement = {
 };
 
 type NetworkFeeQuote = {
-  status: 'loading' | 'available' | 'unavailable';
-  estimatePi?: string;
-  totalUserOutlayPi?: string;
+  status: 'available' | 'unavailable';
   paymentViable?: boolean;
-  lastLedger?: string | null;
-  estimateBasis?: 'p95' | 'p50' | 'base_fee';
-  quotedAt?: string;
 };
 
 type Props = { locale: AppLocale };
 
 const PLAN_AMOUNT_PI = '0.0001';
-const NETWORK_FEE_REFRESH_INTERVAL_MS = 15_000;
 const PLAN_AMOUNT = Number(PLAN_AMOUNT_PI);
 const PLAN_MEMO = 'Foresight Paths Premium — 30 days';
 const PLAN_METADATA = {
@@ -68,7 +62,6 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(true);
-  const [networkFeeQuote, setNetworkFeeQuote] = useState<NetworkFeeQuote>({ status: 'loading' });
 
   const loadNetworkFeeQuote = useCallback(async (): Promise<NetworkFeeQuote> => {
     try {
@@ -122,42 +115,12 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       }
       return {
         status: 'available',
-        estimatePi,
-        totalUserOutlayPi,
         paymentViable,
-        lastLedger: typeof payload.networkFee.lastLedger === 'string'
-          ? payload.networkFee.lastLedger
-          : null,
-        estimateBasis: payload.networkFee.estimateBasis,
-        quotedAt: freshness!.quotedAt,
       };
     } catch {
       return { status: 'unavailable' };
     }
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let inFlight = false;
-    const refreshQuote = async () => {
-      if (cancelled || inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      const quote = await loadNetworkFeeQuote();
-      inFlight = false;
-      if (!cancelled) setNetworkFeeQuote(quote);
-    };
-    void refreshQuote();
-    const timer = window.setInterval(() => { void refreshQuote(); }, NETWORK_FEE_REFRESH_INTERVAL_MS);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void refreshQuote();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [loadNetworkFeeQuote]);
 
   const refresh = useCallback(async (): Promise<PaymentEntitlement | null> => {
     setRefreshing(true);
@@ -253,7 +216,6 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       // Refresh the advisory network-fee estimate immediately before the wallet opens.
       // Pi Wallet remains authoritative and this value is never added to PLAN_AMOUNT.
       const latestNetworkFeeQuote = await loadNetworkFeeQuote();
-      setNetworkFeeQuote(latestNetworkFeeQuote);
       if (latestNetworkFeeQuote.status !== 'available') {
         throw new Error(copy.networkFeeUnavailable);
       }
@@ -377,38 +339,6 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
         ) : state?.paymentsReady !== true ? (
           <p role="status" className="mt-2 text-xs text-amber-200">{copy.readinessClosed}</p>
         ) : null}
-      </div>
-
-      <div className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.035] p-3" aria-live="polite">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold text-cyan-100">{copy.networkFeeLabel}</p>
-          <p className="text-sm font-semibold tabular-nums text-white">
-            {networkFeeQuote.status === 'loading'
-              ? copy.networkFeeLoading
-              : networkFeeQuote.status === 'available'
-                ? networkFeeQuote.estimatePi + ' Pi'
-                : copy.networkFeeUnavailable}
-          </p>
-        </div>
-        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{copy.networkFeeNote}</p>
-        {networkFeeQuote.status === 'available' && networkFeeQuote.totalUserOutlayPi && (
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t border-white/10 pt-2">
-            <p className="text-xs font-semibold text-cyan-100">{copy.networkFeeTotalLabel}</p>
-            <p className="text-sm font-bold tabular-nums text-white">{networkFeeQuote.totalUserOutlayPi} Pi</p>
-          </div>
-        )}
-        {networkFeeQuote.status === 'available' && networkFeeQuote.paymentViable === false && (
-          <p role="status" className="mt-2 rounded-md border border-amber-300/20 bg-amber-300/5 p-2 text-[10px] leading-relaxed text-amber-100">
-            {copy.networkFeeWarning}
-          </p>
-        )}
-        {networkFeeQuote.status === 'available' && networkFeeQuote.lastLedger && (
-          <p className="mt-1 text-[10px] text-slate-500">
-            Horizon ledger: {networkFeeQuote.lastLedger}
-            {networkFeeQuote.estimateBasis ? ' · ' + networkFeeQuote.estimateBasis.toUpperCase() : ''}
-            {networkFeeQuote.quotedAt ? ' · ' + (language === 'ar' ? 'تحديث ' : 'Updated ') + new Date(networkFeeQuote.quotedAt).toLocaleTimeString() : ''}
-          </p>
-        )}
       </div>
 
       {message && <p role="status" className="mt-3 text-xs text-emerald-200">{message}</p>}

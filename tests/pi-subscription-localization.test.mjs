@@ -17,19 +17,18 @@ test('membership controls and release-gate messaging have all supported locale r
     const nextLocale = locales[locales.indexOf(locale) + 1];
     const end = nextLocale ? source.indexOf('\n  ' + nextLocale + ': {', start) : source.length;
     const block = source.slice(start, end < 0 ? source.length : end);
-    assert.match(block, /networkFeeLabel:/);
-    assert.match(block, /networkFeeLoading:/);
     assert.match(block, /networkFeeUnavailable:/);
-    assert.match(block, /networkFeeNote:/);
+    assert.match(block, /networkFeeWarning:/);
+    assert.doesNotMatch(block, /networkFeeLabel:|networkFeeLoading:|networkFeeNote:|networkFeeTotalLabel:/);
   }
   assert.match(panel, /copy\.readinessClosed/);
 });
 
-test('checkout displays a current Horizon fee estimate but never passes it as a Pi SDK fee override', () => {
+test('checkout keeps dynamic fee estimates hidden and validates viability internally before Pi Wallet opens', () => {
   assert.match(panel, /fetch\('\/api\/fees\/quote'/);
   assert.match(panel, /amountPi: PLAN_AMOUNT_PI/);
-  assert.match(panel, /copy\.networkFeeLabel/);
-  assert.match(panel, /networkFeeQuote\.estimatePi/);
+  assert.match(panel, /latestNetworkFeeQuote\.paymentViable !== true/);
+  assert.doesNotMatch(panel, /networkFeeLabel|networkFeeQuote\.estimatePi|networkFeeQuote\.totalUserOutlayPi/);
   const payment = panel.match(/window\.Pi!\.createPayment\(\{([\s\S]*?)\}, \{/);
   assert.ok(payment, 'Pi SDK createPayment call must remain present');
   assert.match(payment[1], /amount: PLAN_AMOUNT/);

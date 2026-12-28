@@ -9,8 +9,10 @@ test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () =
   assert.match(panel, /LINK_INSPECTION_AMOUNT_PI\s*=\s*0\.00003/);
   assert.match(panel, /amount:\s*LINK_INSPECTION_AMOUNT_PI/);
   assert.match(panel, /0\.00003 Pi/);
-  assert.match(panel, /copy\.networkFeeEstimate/);
-  assert.match(panel, /copy\.estimatedTotal/);
+  assert.match(panel, /const currentFeeQuote = await loadNetworkFeeQuote\(\)/);
+  assert.match(panel, /currentFeeQuote\.paymentViable === false/);
+  assert.doesNotMatch(panel, /copy\.networkFeeEstimate|copy\.estimatedTotal|feeQuote\.networkFeePi|feeQuote\.totalUserOutlayPi/);
+  assert.doesNotMatch(panel, /FEE_QUOTE_REFRESH_INTERVAL_MS|refreshNetworkFeeQuote|feeQuoteRefreshing/);
   assert.match(panel, /the credit remains available for a retry/);
   assert.match(panel, /ويبقى الرصيد متاحاً لإعادة المحاولة/);
   assert.match(panel, /authenticateWithPi\(\['username', 'payments'\]\)/);
