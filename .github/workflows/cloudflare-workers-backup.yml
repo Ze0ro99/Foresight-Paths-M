@@ -347,9 +347,20 @@ jobs:
           grep -qi "Foresight Paths" "$RUNNER_TEMP/candidate-home.html"
 
           for route in /privacy /api/health /api/pi/verify /validation-key.txt; do
-            code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
-              --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/candidate-response" \
-              -w '%{http_code}' "${WORKER_URL}${route}")"
+            code="000"
+            for attempt in {1..8}; do
+              code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+                --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/candidate-response" \
+                -w '%{http_code}' "${WORKER_URL}${route}")" || code="000"
+              if [[ "$code" == "200" ]]; then
+                break
+              fi
+              if [[ "$code" != "409" ]]; then
+                break
+              fi
+              echo "::notice::Candidate route ${route} is still propagating (HTTP 409); retry ${attempt}/8."
+              sleep 3
+            done
             if [[ "$code" != "200" ]]; then
               echo "::error::Candidate smoke test failed for ${route}: HTTP ${code}. Production traffic remains unchanged."
               exit 1
