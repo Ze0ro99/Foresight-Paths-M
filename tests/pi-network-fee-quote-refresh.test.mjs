@@ -35,13 +35,28 @@ test('Link Sentinel refreshes after Pi authentication and immediately before new
   assert.doesNotMatch(panel, /amount:\s*feeQuote\.(?:totalUserOutlayPi|networkFeePi)/);
 });
 
-test('Premium refreshes the advisory network-fee estimate but keeps the one-off plan amount separate', () => {
+test('Premium checks a fresh network-fee quote internally before checkout without displaying dynamic estimates', () => {
   const panel = read('../components/PiMonthlySubscriptionPanel.tsx');
-  assert.match(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS = 15_000/);
-  assert.match(panel, /loadNetworkFeeQuote\(\)/);
   assert.match(panel, /const latestNetworkFeeQuote = await loadNetworkFeeQuote\(\)/);
+  assert.match(panel, /latestNetworkFeeQuote\.status !== 'available'/);
+  assert.match(panel, /latestNetworkFeeQuote\.paymentViable !== true/);
+  const quoteIndex = panel.indexOf('const latestNetworkFeeQuote = await loadNetworkFeeQuote()');
+  const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
+  assert.ok(quoteIndex >= 0 && paymentIndex > quoteIndex, 'fresh quote check must happen before Pi Wallet opens');
   assert.match(panel, /amount: PLAN_AMOUNT/);
-  assert.doesNotMatch(panel, /amount:\s*networkFeeQuote\.(?:totalUserOutlayPi|estimatePi)/);
+  assert.doesNotMatch(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS|setInterval\(.*refreshQuote/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.estimatePi|networkFeeQuote\.totalUserOutlayPi|networkFeeQuote\.lastLedger|networkFeeLabel|networkFeeLoading/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.status === 'available'.*Pi/);
+});
+
+test('the adaptive fee preview is not mounted in the user's wallet UI', () => {
+  const wallet = read('../components/WalletCenter.tsx');
+  assert.doesNotMatch(wallet, /import AdaptiveFeeQuotePanel/);
+  assert.doesNotMatch(wallet, /<AdaptiveFeeQuotePanel/);
+  const adaptive = read('../lib/pi-adaptive-fee-quote.mjs');
+  assert.match(adaptive, /quoteOnly: true/);
+  assert.match(adaptive, /payable: false/);
+  assert.match(adaptive, /chargeable: false/);
 });
 
 test('adaptive service-fee estimator remains an estimate and does not silently change fixed service prices', () => {
