@@ -57,6 +57,6 @@ test('Mainnet activity API reads the private snapshot marker but does not expose
   assert.ok(responseStart >= 0 && responseEnd > responseStart);
   const response = route.slice(responseStart, responseEnd);
   assert.match(response, /fetchedAtUtc: generatedAtUtc/);
-  assert.match(response, /dataFreshness: \\{ status: dataFreshness\\.status \\}/);
+  assert.match(response, /dataFreshness: \{ status: dataFreshness\.status \}/);
   assert.doesNotMatch(response, /snapshot_refreshed_at_utc|overview_snapshot_refreshed_at_utc/);
 });
