@@ -89,3 +89,74 @@ test('malformed Binance provider responses fail closed', () => {
   assert.deepEqual(normalizeMarketTickers(null),[]);
   assert.deepEqual(normalizeMarketTickers({}),[]);
 });
+
+
+import {
+  getMarketIndicatorBarWidth,
+  getMarketIndicatorDirection,
+  getMarketIndicatorTimestamp,
+  isMarketIndicatorSnapshotStale,
+  normalizeMarketIndicatorRows,
+  normalizeMarketIndicatorsSnapshot,
+  resolveMarketIndicatorUpdatedAt,
+} from '../lib/market-indicator-presentation.mjs';
+
+test('market indicator presentation accepts Binance close time and Kraken/Coinbase observation time', () => {
+  const rows = normalizeMarketIndicatorRows([
+    { symbol: 'BTC', changePercent: 2.5, closeTimeUtc: '2026-12-28T11:55:00.000Z', observedAtUtc: '2026-12-28T11:55:00.000Z' },
+    { symbol: 'ETH', changePercent: -1.25, observedAtUtc: '2026-12-28T11:56:00.000Z' },
+    { symbol: 'SOL', changePercent: 0.5, closeTimeUtc: 'invalid', observedAtUtc: '2026-12-28T11:57:00.000Z' },
+  ]);
+  assert.deepEqual(rows.map((item) => item.symbol), ['BTC', 'ETH', 'SOL']);
+  assert.equal(getMarketIndicatorTimestamp(rows[0]), '2026-12-28T11:55:00.000Z');
+  assert.equal(getMarketIndicatorTimestamp(rows[1]), '2026-12-28T11:56:00.000Z');
+  assert.equal(getMarketIndicatorTimestamp(rows[2]), '2026-12-28T11:57:00.000Z');
+});
+
+test('market indicator presentation drops malformed, duplicate, non-finite and non-allowlisted rows', () => {
+  const rows = normalizeMarketIndicatorRows([
+    { symbol: 'BTC', changePercent: 2, observedAtUtc: '2026-12-28T11:55:00.000Z' },
+    { symbol: 'BTC', changePercent: 3, observedAtUtc: '2026-12-28T11:56:00.000Z' },
+    { symbol: 'PI', changePercent: 4, observedAtUtc: '2026-12-28T11:56:00.000Z' },
+    { symbol: 'ETH', changePercent: Number.NaN, observedAtUtc: '2026-12-28T11:56:00.000Z' },
+    { symbol: 'SOL', changePercent: 1, observedAtUtc: 'invalid' },
+    { symbol: 'XRP', changePercent: 1001, observedAtUtc: '2026-12-28T11:56:00.000Z' },
+  ]);
+  assert.deepEqual(rows.map((item) => item.symbol), ['BTC']);
+});
+
+test('market indicator snapshot update time falls back to the newest valid provider observation', () => {
+  const markets = [
+    { symbol: 'BTC', changePercent: 1, observedAtUtc: '2026-12-28T11:50:00.000Z' },
+    { symbol: 'ETH', changePercent: -1, observedAtUtc: '2026-12-28T11:57:00.000Z' },
+  ];
+  assert.equal(
+    resolveMarketIndicatorUpdatedAt('invalid', markets),
+    '2026-12-28T11:57:00.000Z',
+  );
+  assert.equal(
+    resolveMarketIndicatorUpdatedAt('2026-12-28T11:58:00.000Z', markets),
+    '2026-12-28T11:58:00.000Z',
+  );
+  const snapshot = normalizeMarketIndicatorsSnapshot({ status: 'connected', markets });
+  assert.equal(snapshot.updatedAtUtc, '2026-12-28T11:57:00.000Z');
+});
+
+test('market indicator freshness defaults to a 20-minute stale boundary and rejects invalid/future times', () => {
+  const now = Date.parse('2026-12-28T12:00:00.000Z');
+  assert.equal(isMarketIndicatorSnapshotStale('2026-12-28T11:50:00.000Z', now), false);
+  assert.equal(isMarketIndicatorSnapshotStale('2026-12-28T11:39:00.000Z', now), true);
+  assert.equal(isMarketIndicatorSnapshotStale('invalid', now), true);
+  assert.equal(isMarketIndicatorSnapshotStale('2026-12-28T12:01:00.000Z', now), true);
+});
+
+test('market indicator flat movement is neutral and uses a zero-width bar', () => {
+  assert.equal(getMarketIndicatorDirection(2), 'positive');
+  assert.equal(getMarketIndicatorDirection(-2), 'negative');
+  assert.equal(getMarketIndicatorDirection(0), 'neutral');
+  assert.equal(getMarketIndicatorDirection(Number.NaN), 'neutral');
+  assert.equal(getMarketIndicatorBarWidth(0), 0);
+  assert.equal(getMarketIndicatorBarWidth(-2), 6);
+  assert.equal(getMarketIndicatorBarWidth(100), 100);
+  assert.equal(getMarketIndicatorBarWidth(Number.NaN), 0);
+});
