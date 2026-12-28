@@ -258,15 +258,15 @@ test('primary and backup Workers keep private and public D1 databases isolated',
 
 test('backup candidate is smoke-tested for read-only agents, disabled settlement and standby heartbeat before manual promotion', () => {
   assert.match(backupWorkflow, /Backup candidate read-only and financial safety gates passed/);
-  assert.match(backupWorkflow, /agentWorkbench\\?\\.mode !== 'read_only_simulation'/);
+  assert.match(backupWorkflow, /agentWorkbench\?\.mode !== 'read_only_simulation'/);
   assert.match(backupWorkflow, /externalActionsEnabled !== false/);
-  assert.match(backupWorkflow, /economy\\.mode !== 'simulation_only'/);
+  assert.match(backupWorkflow, /economy\.mode !== 'simulation_only'/);
   assert.match(backupWorkflow, /liveBalancesEnabled !== false/);
   assert.match(backupWorkflow, /transfersEnabled !== false/);
   assert.match(backupWorkflow, /piPaymentsEnabled !== false/);
   assert.match(backupWorkflow, /nativeRecurringSubscription !== false/);
   assert.match(backupWorkflow, /awaiting_indexer/);
-  assert.match(backupWorkflow, /api\\/pi\\/mainnet-heartbeat/);
+  assert.match(backupWorkflow, /api\/pi\/mainnet-heartbeat/);
   assert.match(backupWorkflow, /Promote the exact smoke-tested Worker version to production/);
 });
 
