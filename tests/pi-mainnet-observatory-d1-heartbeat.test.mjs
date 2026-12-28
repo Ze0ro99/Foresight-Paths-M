@@ -7,7 +7,7 @@ const page = readFileSync(new URL('../app/portals/pi-mainnet-observatory/page.ts
 test('Pi Mainnet observatory presents public activity without backend implementation details', () => {
   assert.match(page, /Pi Mainnet Chain Observatory/);
   assert.match(page, /Latest ledger/);
-  assert.match(page, /Pi Horizon/);
+  assert.match(page, /Pi Mainnet/);
   assert.match(page, /Network data available/);
   assert.match(page, /Recent on-chain operations/);
   assert.doesNotMatch(page, /Cloudflare D1/);
