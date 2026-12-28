@@ -6,7 +6,8 @@ $scriptDirectory = Join-Path $repoRoot "scripts/windows"
 $files = @(
     (Join-Path $scriptDirectory "ForesightWslConfig.psm1"),
     (Join-Path $scriptDirectory "foresight-low-memory.ps1"),
-    (Join-Path $scriptDirectory "apply-docker-memory-caps.ps1")
+    (Join-Path $scriptDirectory "apply-docker-memory-caps.ps1"),
+    (Join-Path $repoRoot "solohost/hermes/scripts/Watch-HermesDocker.ps1")
 )
 foreach ($file in $files) {
     $tokens = $null
