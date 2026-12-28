@@ -91,3 +91,25 @@ test('command panels support all existing application locales and responsive des
   for (const locale of ['en:', 'ar:', 'fr:', 'id:', 'vi:']) assert.ok(panels.includes(locale));
   assert.match(panels, /hidden lg:flex/);
 });
+
+
+test('map exposes opt-in bounded aircraft traffic and clearly marks vessel AIS as unconnected', () => {
+  assert.match(mapCanvas, /aircraftLayerEnabled/);
+  assert.match(mapCanvas, /30 \* 60_000/);
+  assert.match(mapCanvas, /aircraft=\{aircraftPoints\}/);
+  assert.match(mapCanvas, /showAircraft=\{aircraftLayerEnabled\}/);
+  assert.match(mapCanvas, /Ships · AIS offline/);
+  const mapLibre = readFileSync(new URL('../components/MapLibreCanvas.tsx', import.meta.url), 'utf8');
+  assert.match(mapLibre, /fp-aircraft-symbols/);
+  assert.match(mapLibre, /text-rotate': \['get', 'heading'\]/);
+  assert.match(mapLibre, /ADS-B\.lol · public feed/);
+});
+
+
+test('aircraft provider centre follows the region preset, not zoom-dependent map viewport', () => {
+  assert.match(mapCanvas, /const aircraftFeedCenter = useMemo/);
+  assert.match(mapCanvas, /\[regionView\]/);
+  assert.match(mapCanvas, /lat: aircraftFeedCenter\[1\]/);
+  assert.match(mapCanvas, /lon: aircraftFeedCenter\[0\]/);
+  assert.doesNotMatch(mapCanvas, /\[aircraftLayerEnabled, mapLibreEnabled, mapLibreCenter\]/);
+});

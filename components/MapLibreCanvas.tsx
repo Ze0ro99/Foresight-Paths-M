@@ -18,6 +18,16 @@ import type {
   SubseaCableSpan,
 } from '@/lib/types';
 
+export interface AircraftTrafficPoint {
+  id: string;
+  lat: number;
+  lng: number;
+  track: number;
+  altitudeFt: number | null;
+  speedKnots: number | null;
+  observedAt: string;
+}
+
 export interface EvidenceMapPoint {
   id: string;
   lat: number;
@@ -37,7 +47,8 @@ type FeatureKind =
   | 'encrypted_node'
   | 'reported'
   | 'verified'
-  | 'chokepoint';
+  | 'chokepoint'
+  | 'aircraft';
 
 interface PointProperties {
   id: string;
@@ -50,6 +61,7 @@ interface PointProperties {
   url: string;
   selectedKind: string;
   selected: boolean;
+  heading: number;
 }
 
 interface PointFeature {
@@ -158,6 +170,8 @@ interface Props {
   subseaCables: SubseaCableSpan[];
   chokepoints: ChokepointNode[];
   evidencePoints: EvidenceMapPoint[];
+  aircraft: AircraftTrafficPoint[];
+  showAircraft: boolean;
   showSatelliteImagery: boolean;
   showEvents: boolean;
   showSignals: boolean;
@@ -318,6 +332,8 @@ export default function MapLibreCanvas({
   subseaCables,
   chokepoints,
   evidencePoints,
+  aircraft,
+  showAircraft,
   showSatelliteImagery,
   showEvents,
   showSignals,
@@ -377,6 +393,7 @@ export default function MapLibreCanvas({
       timestamp = '',
       url = '',
       selectedKind = '',
+      heading = 0,
     ) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
       features.push({
@@ -393,6 +410,7 @@ export default function MapLibreCanvas({
           url,
           selectedKind,
           selected: Boolean(selectedKind && selectedItem?.kind === selectedKind && selectedItem.id === id),
+          heading,
         },
       });
     };
@@ -489,6 +507,30 @@ export default function MapLibreCanvas({
       '',
     ));
 
+    if (showAircraft) {
+      aircraft.forEach((point) => {
+        const detail = [
+          point.altitudeFt === null ? null : `${Math.round(point.altitudeFt).toLocaleString()} ft`,
+          point.speedKnots === null ? null : `${Math.round(point.speedKnots)} kt`,
+          `${Math.round(point.track)}°`,
+        ].filter(Boolean).join(' · ');
+        pushPoint(
+          point.id,
+          'aircraft',
+          point.lat,
+          point.lng,
+          locale === 'ar' ? 'طائرة مرصودة عبر ADS-B' : 'Aircraft observed via ADS-B',
+          detail,
+          'ADS-B.lol · public feed',
+          'public_transponder_observation',
+          point.observedAt,
+          '',
+          '',
+          point.track,
+        );
+      });
+    }
+
     return { type: 'FeatureCollection', features };
   }, [
     events,
@@ -497,6 +539,8 @@ export default function MapLibreCanvas({
     encryptedNodes,
     chokepoints,
     evidencePoints,
+    aircraft,
+    showAircraft,
     showEvents,
     showSignals,
     showInfrastructure,
@@ -772,12 +816,13 @@ export default function MapLibreCanvas({
                 'forecast', '#C084FC',
                 'encrypted_node', '#A78BFA',
                 'chokepoint', '#F97316',
+                'aircraft', '#38BDF8',
                 '#CBD5E1',
               ],
               'circle-radius': [
                 'case',
                 ['boolean', ['get', 'selected'], false], 17,
-                ['match', ['get', 'kind'], 'signal', 12, 'event', 12, 'chokepoint', 11, 9],
+                ['match', ['get', 'kind'], 'signal', 12, 'event', 12, 'chokepoint', 11, 'aircraft', 11, 9],
               ],
               'circle-blur': 2.1,
               'circle-opacity': ['case', ['boolean', ['get', 'selected'], false], 0.38, 0.2],
@@ -799,12 +844,13 @@ export default function MapLibreCanvas({
                 'forecast', '#C084FC',
                 'encrypted_node', '#A78BFA',
                 'chokepoint', '#F97316',
+                'aircraft', '#38BDF8',
                 '#CBD5E1',
               ],
               'circle-radius': [
                 'case',
                 ['boolean', ['get', 'selected'], false], 7.5,
-                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 4.4],
+                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 'aircraft', 5.8, 4.4],
               ],
               'circle-stroke-color': [
                 'case',
@@ -814,6 +860,27 @@ export default function MapLibreCanvas({
               ],
               'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 2.4, 1.45],
               'circle-opacity': 0.98,
+            },
+          });
+
+          map.addLayer({
+            id: 'fp-aircraft-symbols',
+            type: 'symbol',
+            source: 'fp-map-points',
+            filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'aircraft']],
+            layout: {
+              'text-field': '✈',
+              'text-font': ['Open Sans Bold'],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 1, 10, 5, 15, 8, 19],
+              'text-rotate': ['get', 'heading'],
+              'text-rotation-alignment': 'map',
+              'text-allow-overlap': true,
+              'text-ignore-placement': true,
+            },
+            paint: {
+              'text-color': '#BAE6FD',
+              'text-halo-color': '#082F49',
+              'text-halo-width': 1.7,
             },
           });
 
