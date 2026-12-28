@@ -11,7 +11,7 @@ test('Mainnet network-fee endpoint emits a short-lived quote and never performs 
   assert.match(route, /createNetworkFeeQuoteFreshness/);
   assert.match(route, /quoteFreshness/);
   assert.match(route, /Cache-Control.*no-store/);
-  assert.match(fees, /MAINNET_FEE_STATS_REVALIDATE_SECONDS = 15/);
+  assert.match(fees, /MAINNET_FEE_STATS_REVALIDATE_SECONDS = 10/);
   assert.match(fees, /NETWORK_FEE_QUOTE_VALIDITY_SECONDS = 20/);
   assert.match(fees, /p95/);
   assert.doesNotMatch(route, /Pi\.createPayment|\/payments\/.*\/approve|\/payments\/.*\/complete/);
