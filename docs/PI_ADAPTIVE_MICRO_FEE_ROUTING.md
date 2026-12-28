@@ -4,7 +4,7 @@
 
 - Exact integer-stroop calculations. One Pi is 10,000,000 stroops; no native floating-point arithmetic is used in the fee formula or 5% routing comparison.
 - Adaptive service-fee preview: `max(1 stroop, ceil(value × 10 bps) + effortUnits × 5 stroops)`.
-- Live network-fee estimate from Pi Mainnet Horizon `/fee_stats`, preferring p95, then p50, then ledger base fee. The shared data cache is 15 seconds and a live quote is labelled with a 20-second validity window.
+- Live network-fee estimate from Pi Mainnet Horizon `/fee_stats`, preferring p95, then p50, then ledger base fee. The shared data cache is 10 seconds and a live quote is labelled with a 20-second validity window.
 - When Horizon is unavailable, the estimator displays the requested 100,000-stroop / 0.0100000-Pi fallback with an explicit **not live** status; no route recommendation is produced from fallback data.
 - For a live quote, network fee ratio is computed in integer basis points. At or below 500 bps (5%) the estimator suggests a single Pioneer-confirmed U2A payment. Above 500 bps it suggests reusing already-existing PFO utility credit or deferring the standalone Pi payment.
 - The wallet panel shows service value, draft adaptive service fee, separate estimated network fee, the estimate basis, Horizon ledger reference and expiry, and the illustrative total.
