@@ -22,6 +22,10 @@ test('Opsaeden inspects Pi Horizon, Supabase, private D1, public cache, AI bindi
   assert.match(route, /createD1ServiceUsageLedger/);
   assert.match(route, /readPublicCache/);
   assert.match(route, /ABU_SAIDEN_RATE_LIMITER/);
+  assert.match(route, /probeAbuSaidenAiBudgetHealth/);
+  assert.match(route, /resolveAbuSaidenLimiterNamespace/);
+  assert.match(route, /sharedLimiterHealth[.]available/);
+  assert.doesNotMatch(route, /reserveAbuSaidenAiBudget/);
   assert.match(route, /PI_SUBSCRIPTIONS_MAINTENANCE/);
   assert.match(route, /env\.PINETWORK_API_KEY/);
   assert.match(route, /\^G\[A-Z2-7\]\{55\}\$/);
@@ -37,6 +41,8 @@ test('Opsaeden UI distinguishes live signals from disabled gates and uncalibrate
   assert.match(component, /NOT CALIBRATED/);
   assert.match(component, /Read-only intelligence operations director/);
   assert.match(component, /fiveUsePromotion/);
+  assert.match(component, /Shared limiter health/);
+  assert.match(component, /no Neurons or Pioneer quota reserved/);
   assert.match(component, /copyReport/);
   assert.match(page, /OpsaedenControlRoom/);
   assert.doesNotMatch(component, /Pi\.createPayment|onReadyForServerApproval|private_key|seed_phrase/i);
