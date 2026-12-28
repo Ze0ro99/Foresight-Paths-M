@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { getPiRequestIdentity } from '@/lib/pi-appstudio-request-auth.mjs';
 import { createD1ServiceUsageLedger } from '@/lib/db/d1-service-usage-ledger.mjs';
+import { probeAbuSaidenAiBudgetHealth } from '@/lib/abu-saiden-ai-budget.mjs';
+import { resolveAbuSaidenLimiterNamespace, resolveAbuSaidenNetwork } from '@/lib/abu-saiden-shared-limiter.mjs';
 import {
   getSupabaseServerHeaders,
   getSupabaseServerKey,
@@ -163,11 +165,14 @@ export async function GET(request: NextRequest) {
     if (!isAuthorizedOpsaedenAdmin(identity, env)) {
       return reply({ ok: false, error: 'Opsaeden administrator access is required.' }, 403);
     }
-    const [horizon, supabase, d1, publicCache] = await Promise.all([
+    const network = resolveAbuSaidenNetwork(env);
+    const limiterNamespace = network ? resolveAbuSaidenLimiterNamespace(env, network) : null;
+    const [horizon, supabase, d1, publicCache, sharedLimiterHealth] = await Promise.all([
       probePiHorizon(),
       probeSupabaseDataPlane(),
       readD1Overview(env.DB),
       readPublicCache(env.PUBLIC_DB),
+      probeAbuSaidenAiBudgetHealth(limiterNamespace),
     ]);
 
     const subscriptionsMaintenance = env.PI_SUBSCRIPTIONS_MAINTENANCE === 'true' || process.env.PI_SUBSCRIPTIONS_MAINTENANCE === 'true';
@@ -179,7 +184,7 @@ export async function GET(request: NextRequest) {
     const aiEnabled = (env.ABU_SAIDEN_AI_ENABLED === 'true' || process.env.ABU_SAIDEN_AI_ENABLED === 'true') &&
       (env.ABU_SAIDEN_WORKERS_AI_ENABLED === 'true' || process.env.ABU_SAIDEN_WORKERS_AI_ENABLED === 'true') &&
       (env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true' || process.env.ABU_SAIDEN_SHARED_LIMITER_READY === 'true') &&
-      workersAiBinding && limiterBinding;
+      workersAiBinding && limiterBinding && sharedLimiterHealth.available;
     const appWalletConfigured = typeof env.PI_APP_WALLET_ADDRESS === 'string' && /^G[A-Z2-7]{55}$/.test(env.PI_APP_WALLET_ADDRESS.trim());
     const piApiKeyConfigured = [env.PI_API_KEY, env.PINETWORK_API_KEY].some(
       (value) => typeof value === 'string' && value.trim().length > 10,
@@ -198,7 +203,8 @@ export async function GET(request: NextRequest) {
     if (supabase.state !== 'healthy') recommendations.push('Keep Premium sales in maintenance. Do not run Supabase migrations or destructive cleanup while PostgreSQL is unavailable.');
     if (!d1.serviceLedger?.ready) recommendations.push('Keep Link Sentinel checkout closed until the D1 service-ledger migration, receipt read-back and balanced journal tests pass.');
     if (publicCache.state !== 'healthy') recommendations.push('Initialize the Production public-cache schema and import fresh public-only data before enabling public-data routes.');
-    if (!aiEnabled) recommendations.push('Keep deterministic Obsidian Brain responses active until Workers AI binding, shared Durable Object quotas and per-Pioneer budgets pass acceptance.');
+    if (!sharedLimiterHealth.available) recommendations.push('The shared Durable Object health RPC or SQLite schema check did not pass from this Worker; keep model inference disabled and investigate the binding before activation.');
+    else if (!aiEnabled) recommendations.push('The shared limiter health check passed from this Worker. Keep model inference on deterministic fallback until authenticated Pi Browser acceptance and the remaining provider gates are approved.');
     if (horizon.state !== 'healthy') recommendations.push('Verify Pi Horizon freshness before using chain activity as an intelligence signal.');
     if (subscriptionsMaintenance) recommendations.push('Monthly Premium sales are paused; preserve current entitlement expirations and reconcile already approved Pi payments.');
 
@@ -227,6 +233,16 @@ export async function GET(request: NextRequest) {
         enabled: aiEnabled,
         bindingPresent: workersAiBinding,
         sharedLimiterPresent: limiterBinding,
+        sharedLimiterHealth: {
+          state: sharedLimiterHealth.available ? 'healthy' : 'degraded',
+          available: sharedLimiterHealth.available,
+          storage: sharedLimiterHealth.storage ?? null,
+          schemaVersion: sharedLimiterHealth.schemaVersion ?? null,
+          quotaTablePresent: sharedLimiterHealth.quotaTablePresent ?? null,
+          aiBudgetTablePresent: sharedLimiterHealth.aiBudgetTablePresent ?? null,
+          budgetTableState: sharedLimiterHealth.budgetTableState ?? null,
+          reason: sharedLimiterHealth.reason ?? null,
+        },
         perPioneerRequestsPerMinute: 3,
         perPioneerRequestsPerUtcDay: 10,
         fallback: 'deterministic',
