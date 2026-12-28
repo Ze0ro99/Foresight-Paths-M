@@ -87,3 +87,16 @@ When a Pioneer opens **Obsidian AI Brain** through `/guide?from=neural4d`, the f
 - No Pi token, UID, wallet address, payment record, secret or private database row is returned. This path makes no model call, database write, wallet action or agent execution.
 
 This handoff does not enable Workers AI or Gemini. The current provider/limiter gates remain disabled until separate acceptance and owner approval.
+
+
+## Opsaeden control-room authorization boundary — 29 December 2026
+
+The read-only operations overview is restricted to a server-side Pioneer UID allowlist. A valid Pi login alone is not an administrator role.
+
+- Configure `OPSAEDEN_ADMIN_PI_UIDS` in the server-side Vercel Production environment and Cloudflare Worker environment as a comma- or whitespace-separated list of exact Pi Pioneer UIDs authorized to view infrastructure diagnostics.
+- Never prefix this setting with `NEXT_PUBLIC_`, include it in client bundles, commit UID values to the repository, or accept an admin flag/role from request headers, query parameters or JSON.
+- The API first revalidates the user's Pi session with Pi Platform, then checks the verified UID against the server-side allowlist before probing Horizon, Supabase, D1, public cache or Workers AI.
+- A missing or empty allowlist fails closed: authenticated users who are not explicitly listed receive HTTP 403 and no infrastructure probes are run.
+- The allowlist is not populated by this change. An owner must add the intended Pioneer UID(s) to the private runtime configuration, then redeploy the relevant runtime. Do not assume that an authenticated Pi account is an administrator.
+
+The endpoint remains read-only. This gate grants visibility into the operations overview only; it does not grant payment approval, wallet signing, database mutation, worker deployment or agent execution privileges.
