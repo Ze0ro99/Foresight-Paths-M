@@ -106,3 +106,14 @@ test('PioneerVault restores a verified D1 ciphertext locally with merge semantic
   assert.match(componentForEncryptedD1, /method: 'DELETE'/);
   assert.match(componentForEncryptedD1, /setBackupPassphrase\(''\)/);
 });
+
+
+test('PioneerVault renders the validated JSON Canvas coordinates as a local spatial graph', () => {
+  assert.match(component, /graphMetrics = useMemo/);
+  assert.match(component, /canvas\.edges\.map/);
+  assert.match(component, /left: node\.x, top: node\.y/);
+  assert.match(component, /graphMetrics\.nodes\.get\(edge\.fromNode\)/);
+  assert.match(component, /motion-safe:hover:-translate-y-1/);
+  assert.match(component, /chooseNote\(note\)/);
+  assert.match(component, /local to this device/);
+});
