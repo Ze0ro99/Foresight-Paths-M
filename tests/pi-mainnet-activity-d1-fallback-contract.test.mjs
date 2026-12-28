@@ -119,10 +119,10 @@ test('verified-chain heartbeat is preserved when no chain records are available'
 
 \ntest('public activity API returns an allowlisted payload without exposing D1, indexer, or receipt fingerprints', async () => {
   const route = await read('../app/api/pi/mainnet-activity/route.ts');
-  assert.match(route, /toPublicActivityRows\\(recentRows\\)/);
-  assert.match(route, /toPublicActivityRows\\(flowRows\\)/);
-  assert.match(route, /toPublicVerifiedReceipts\\(data\\.verifiedAppReceipts/);
-  assert.match(route, /dataFreshness: \\{ status: dataFreshness\\.status \\}/);
+  assert.match(route, /toPublicActivityRows\(recentRows\)/);
+  assert.match(route, /toPublicActivityRows\(flowRows\)/);
+  assert.match(route, /toPublicVerifiedReceipts\(data\\.verifiedAppReceipts/);
+  assert.match(route, /dataFreshness: \{ status: dataFreshness\.status \}/);
   const responseStart = route.lastIndexOf('return NextResponse.json({');
   const responseEnd = route.indexOf('}, { headers: {', responseStart);
   assert.ok(responseStart >= 0 && responseEnd > responseStart);
