@@ -78,3 +78,11 @@ test('existing Worker session secrets are detected by name and only created when
   assert.match(secretSync, /Existing Worker had no session secret/);
   assert.match(secretSync, /Preserving the existing Cloudflare Worker session secret/);
 });
+
+test('Cloudflare backup candidate smoke retries only transient HTTP 409 propagation responses', () => {
+  assert.match(workflow, /for attempt in \{1\.\.8\}; do/);
+  assert.match(workflow, /if \[\[ "\$code" != "409" \]\]; then/);
+  assert.match(workflow, /sleep 3/);
+  assert.match(workflow, /if \[\[ "\$code" != "200" \]\]; then/);
+  assert.match(workflow, /Candidate smoke test failed for \$\{route\}: HTTP \$\{code\}/);
+});
