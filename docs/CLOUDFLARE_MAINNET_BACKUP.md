@@ -58,3 +58,14 @@ Check the Cloudflare deployment URL without changing the canonical Vercel alias:
 - `/validation-key.txt` — must match the exact owner-provided Mainnet validation key.
 
 Check Cloudflare Worker bundle size and runtime errors against free-plan limits. If any API or auth route fails, leave Vercel as the only production host and use Cloudflare as an unapproved test/backup deployment until fixed.
+
+## Important: Worker redundancy is not a database backup
+
+The Primary and Backup Workers currently share the same private Mainnet D1 database binding and the same public-content cache binding. This provides shared runtime state between two Worker deployments, not an independent replica or a point-in-time recovery copy.
+
+At the 2026-12-28 read-only audit, the private D1 schema included payment and financial-journal tables, but those tables contained no records. Only 17 verified chain records and 17 corresponding verification-evidence rows were present. The authoritative Supabase Mainnet database still held the verified subscription payment, payment-intent, entitlement, and private financial-journal rows.
+
+Cloudflare R2 was not enabled in the account at that audit; the Cloudflare API returned error 10042 asking for R2 to be enabled through the Dashboard. No R2 archive was created. Do not mark database backup or recovery as complete based on a successful Worker deployment, a shared D1 binding, or the presence of D1 table definitions.
+
+The required Supabase logical dump and isolated restore drill are documented in [SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md](./SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md). Keep the Mainnet chain indexer active and Mainnet retention disabled until those checks pass.
+
