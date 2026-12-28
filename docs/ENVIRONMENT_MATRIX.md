@@ -4,6 +4,31 @@
 **Repository:** `Ze0ro99/Foresight-Paths-M`  
 **Rule:** this document records observed configuration only. Secret values, user identities, payment records and wallet material are deliberately excluded.
 
+## Current operational override — 2026-12-28 (supersedes stale 2026-12-19 values below)
+
+This dated section is the current read-only Production snapshot. The historical inventory below is retained as a 2026-12-19 record and must not be used as current deployment or payment-flag truth.
+
+| Area | Verified state at 2026-12-28 12:22 UTC |
+|---|---|
+| Supabase Mainnet | PostgreSQL 17.12 accepts SQL; `pg_is_in_recovery()=false`; normal transactions are not read-only. Last sampled `57P03` at 11:21:26 UTC and `53100` at 11:34:21 UTC; no later entries for either in the subsequent queried log window. |
+| Supabase size / WAL | SQL database-size measurement 68 MB; WAL directory approximately 480 MiB. Historical ~1.3 GB database-size discrepancy and physical free-disk headroom remain unresolved. |
+| Mainnet ledger | 17 payment receipts; 14 active unexpired entitlements; all 14 link to a payment; 17 private financial transactions and 17 balanced journal groups. Debit = credit = 17,000 stroops. No records were changed by this audit. |
+| Mainnet cron | Seven project-owned Supabase cron jobs are active. The 48-hour operational retention function is active and is the dominant measured WAL writer in the checked interval (~353 MB / ~67.6% of sampled WAL bytes). |
+| Vercel Production | `foresight-paths-mainnet.vercel.app` alias is attached to the current Production deployment. `/api/health`, `/api/pi/feature-readiness`, and `/api/pi/mainnet-heartbeat` returned HTTP 200; the heartbeat reported both chain indexer resources healthy. No Vercel runtime-error clusters were returned for the preceding 24 hours. |
+| Payment flags | Vercel Production: `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`. `PI_PAYMENTS_ENABLED=false`; `PLATFORM_FEE_BPS=0`. Checkout remains disabled. |
+| Cloudflare Workers | Primary `foresight-paths-m` has one `*/30 * * * *` schedule. Backup `foresight-paths-mainnet-backup` has no schedule. Both keep payment/ledger flags fail-closed; `PLATFORM_FEE_BPS=0`. |
+| AI and agents | Gemini/Workers AI free-tier confirmation flags remain false. The Free Agent Workbench is a Pioneer-triggered read-only simulation; external actions and wallet signing remain disabled. |
+| Encrypted vault sync | Optional PioneerVault cloud sync is manually initiated after a verified Pi session and stores client-encrypted content. It is not a scheduled or automatic sync. |
+
+### Current release boundaries
+
+- Supabase SQL connectivity recovery is verified; sustained disk stability is **not** certified. WAL remains approximately 480 MiB, physical disk headroom is not available through the current SQL tools, and the 68 MB versus historical ~1.3 GB database-size discrepancy needs independent reconciliation.
+- A new Mainnet backup and isolated restore drill have **not** yet been completed in this audit. The repository's backup script checks project target, PostgreSQL 17 client, dump completion footer and SHA-256, but it does not execute a restore test.
+- The 48-hour retention function is the dominant measured WAL producer. Do not disable it or run the pending pause migration until a verified backup/restore and storage-growth review are complete.
+- Pi checkout remains disabled because the two Production ledger gates above are false. Do not set them true merely because SQL connectivity has returned: doing so with the existing enabled Mainnet app/approval gates could expose live checkout. A separately owner-authorized Pi Browser Mainnet acceptance test is still required.
+- The current one-time Premium pass is 0.0001 Pi / 30 days, manual renewal. Link Sentinel is 0.00003 Pi per new inspection. Network-fee and adaptive service-fee quotes are estimates only; actual service tariffs remain unchanged, and no platform surcharge is active.
+- This current snapshot supersedes contradictory historical statements in sections below, including 2026-12-19 Vercel alias/serving state and environment flags.
+
 ## 1. Source repository
 
 | Item | Observed value |
@@ -70,7 +95,7 @@ The observed Mainnet Cloudflare Worker settings report the following payment gat
 - `PI_ENTITLEMENT_LEDGER_ENABLED`
 - `PI_MAINNET_PAYMENTS_APPROVED`
 
-The separate non-live Vercel project environment listing reports `PI_PAYMENTS_ENABLED=false`, but Production entries for `PI_PAYMENT_INTENT_LEDGER_READY`, `PI_ENTITLEMENT_LEDGER_ENABLED`, and `PI_MAINNET_PAYMENTS_APPROVED` were `true`.
+Historical 2026-12-19 note: the separate non-live Vercel project environment listing reported `PI_PAYMENTS_ENABLED=false`, while that earlier Production snapshot reported `PI_PAYMENT_INTENT_LEDGER_READY`, `PI_ENTITLEMENT_LEDGER_ENABLED`, and `PI_MAINNET_PAYMENTS_APPROVED` as `true`. This is superseded by the explicit 2026-12-28 Production snapshot at the top of this file; the current two ledger gates are `false`.
 
 This is a configuration-source discrepancy. Since the recorded public runtime is Cloudflare and the Vercel project is non-live with no alias, this file does not treat the Vercel values as active serving flags. Do not flip either side to “resolve” the discrepancy without an owner-approved route-by-route payment acceptance and a fresh review of the actual serving runtime. Never test with a real Mainnet Pi payment.
 
