@@ -461,11 +461,13 @@ Deno.serve(async (request) => {
     let proposals = null;
     let draftProposalRefresh = "throttled";
     try {
+      // Draft proposal aggregation is optional and separate from cursor sync.
+      // Refresh at most hourly to reduce repeated aggregate and temporary-file work.
       const mayRefreshProposals = await adminRpc(
         base,
         credential,
         "acquire_pi_mainnet_proposal_refresh",
-        { p_min_interval_seconds: 900 },
+        { p_min_interval_seconds: 3600 },
       );
       if (mayRefreshProposals === true) {
         try {
