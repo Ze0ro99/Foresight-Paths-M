@@ -117,3 +117,15 @@ test('PioneerVault renders the validated JSON Canvas coordinates as a local spat
   assert.match(component, /chooseNote\(note\)/);
   assert.match(component, /local to this device/);
 });
+
+ 
+test('PioneerVault public copy hides storage provider implementation details', () => {
+  const copyStart = component.indexOf('const COPY =');
+  const copyEnd = component.indexOf('function downloadText', copyStart);
+  const publicCopy = component.slice(copyStart, copyEnd);
+  assert.match(publicCopy, /Optional encrypted cloud backup/);
+  assert.match(publicCopy, /نسخة احتياطية سحابية مشفّرة اختيارية/);
+  assert.doesNotMatch(publicCopy, /D1|Supabase|Cloudflare|Mainnet database/);
+  assert.match(component, /Private backup ready/);
+  assert.doesNotMatch(component, /D1 · private/);
+});
