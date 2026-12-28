@@ -22,7 +22,7 @@ type Overview = {
   };
   ai: {
     provider: string; enabled: boolean; bindingPresent: boolean; sharedLimiterPresent: boolean;
-    sharedLimiterHealth: { state: State; available: boolean; storage: string | null; schemaVersion: number | null; reason: string | null };
+    sharedLimiterHealth: { state: State; available: boolean; storage: string | null; schemaVersion: number | null; aiBudgetTablePresent: boolean | null; budgetTableState: string | null; reason: string | null };
     perPioneerRequestsPerMinute: number; perPioneerRequestsPerUtcDay: number; fallback: string;
   };
   agents: { cloudExecutionEnabled: boolean; mainnetMode: string; catalogMode: string; hermesRewardsEnabled: boolean };
@@ -116,7 +116,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
       { key: 'Supabase PostgreSQL', sub: data.data.supabase.httpStatus ? 'HTTP ' + data.data.supabase.httpStatus : 'Mainnet data plane', state: data.data.supabase.state, icon: Database },
       { key: 'Service D1 ledger', sub: d1?.schemaPresent ? (d1.ready ? 'Receipt + journal + credits' : 'Schema present; readiness incomplete') : 'Not provisioned in this runtime', state: d1?.ready ? 'healthy' : 'disabled', icon: Layers3 },
       { key: 'Public intelligence cache', sub: data.data.publicCache.datasets.length + ' datasets checked', state: data.data.publicCache.state, icon: Activity },
-      { key: 'Shared limiter RPC', sub: data.ai.sharedLimiterHealth.available ? 'SQLite schema verified · no quota consumed' : 'RPC or SQLite schema unavailable', state: data.ai.sharedLimiterHealth.state, icon: BrainCircuit },
+      { key: 'Shared limiter RPC', sub: data.ai.sharedLimiterHealth.available ? 'SQLite quota table present · no quota consumed' : 'RPC or quota table unavailable', state: data.ai.sharedLimiterHealth.state, icon: BrainCircuit },
       { key: 'Workers AI model', sub: data.ai.perPioneerRequestsPerMinute + '/min · ' + data.ai.perPioneerRequestsPerUtcDay + '/day per Pioneer', state: data.ai.enabled ? 'healthy' : 'disabled', icon: BrainCircuit },
       { key: 'Agent execution', sub: data.agents.mainnetMode + ' · ' + data.agents.catalogMode, state: data.agents.cloudExecutionEnabled ? 'active' : 'disabled', icon: Bot },
     ];
@@ -135,7 +135,8 @@ export default function OpsaedenControlRoom({ locale }: Props) {
       'Subscriptions maintenance: ' + String(data.services.subscriptions.maintenance),
       'Link Sentinel payments enabled: ' + String(data.services.linkInspection.paymentsEnabled),
       'Workers AI enabled: ' + String(data.ai.enabled),
-      'Shared limiter RPC: ' + data.ai.sharedLimiterHealth.state + ' · SQLite ' + String(data.ai.sharedLimiterHealth.available),
+      'Shared limiter RPC: ' + data.ai.sharedLimiterHealth.state + ' · quota table ' + String(data.ai.sharedLimiterHealth.available),
+      'AI budget table: ' + (data.ai.sharedLimiterHealth.budgetTableState ?? 'unknown'),
       'Economic-collapse probability: not calibrated',
       '',
       ...data.recommendations.map((item, index) => (index + 1) + '. ' + item),
@@ -293,8 +294,8 @@ export default function OpsaedenControlRoom({ locale }: Props) {
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'فحص محدد الحصة المشترك' : 'Shared limiter health'}</p>
-            <p className="mt-1 text-xs font-bold">{data?.ai.sharedLimiterHealth.available ? (ar ? 'اتصال SQLite سليم' : 'RPC + SQLite healthy') : (ar ? 'فشل فحص الاتصال' : 'Health check failed')}</p>
-            <p className="mt-1 text-[9px] text-slate-500">{ar ? 'فحص قراءة فقط؛ لا يحجز Neurons أو حد الرائد' : 'Read-only probe; no Neurons or Pioneer quota reserved'}</p>
+            <p className="mt-1 text-xs font-bold">{data?.ai.sharedLimiterHealth.available ? (ar ? 'جدول حد الطلبات سليم' : 'RPC + quota table healthy') : (ar ? 'فشل فحص الاتصال' : 'Health check failed')}</p>
+            <p className="mt-1 text-[9px] text-slate-500">{data?.ai.sharedLimiterHealth.aiBudgetTablePresent ? (ar ? 'جدول الميزانية مهيأ مسبقًا' : 'AI budget table already initialized') : (ar ? 'جدول الميزانية يُنشأ عند أول استدلال' : 'AI budget table stays lazy until first inference')} · {ar ? 'لا حجز للحصة أو Neurons' : 'No quota or Neurons reserved'}</p>
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'تنفيذ الوكلاء في Mainnet' : 'Mainnet agent execution'}</p>
