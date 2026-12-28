@@ -11,11 +11,12 @@ This dated section is the current read-only Production snapshot. The historical 
 | Area | Verified state at 2026-12-28 12:22 UTC |
 |---|---|
 | Supabase Mainnet | PostgreSQL 17.12 accepts SQL; `pg_is_in_recovery()=false`; normal transactions are not read-only. Last sampled `57P03` at 11:21:26 UTC and `53100` at 11:34:21 UTC; no later entries for either in the subsequent queried log window. |
-| Supabase size / WAL | SQL database-size measurement 68 MB; WAL directory approximately 480 MiB. Historical ~1.3 GB database-size discrepancy and physical free-disk headroom remain unresolved. |
+| Supabase size / WAL | Latest read-only probe in this review: database ~72 MB, WAL directory ~304 MB, PostgreSQL 17.12 read-write and outside recovery. Historical ~1.3 GB database-size discrepancy and physical free-disk headroom remain unresolved. |
 | Mainnet ledger | 17 payment receipts; 14 active unexpired entitlements; all 14 link to a payment; 17 private financial transactions and 17 balanced journal groups. Debit = credit = 17,000 stroops. No records were changed by this audit. |
 | Mainnet cron | Seven project-owned Supabase cron jobs are active. The 48-hour operational retention function is active and is the dominant measured WAL writer in the checked interval (~353 MB / ~67.6% of sampled WAL bytes). |
 | Vercel Production | `foresight-paths-mainnet.vercel.app` alias is attached to the current Production deployment. `/api/health`, `/api/pi/feature-readiness`, and `/api/pi/mainnet-heartbeat` returned HTTP 200; the heartbeat reported both chain indexer resources healthy. No Vercel runtime-error clusters were returned for the preceding 24 hours. |
-| Payment flags | Vercel Production: `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`. `PI_PAYMENTS_ENABLED=false`; `PLATFORM_FEE_BPS=0`. Checkout remains disabled. |
+| Link Sentinel payment | `pi_service_usage_ledger_ready()` returns true and table is present (0 intents); live DB amount constraint/RPC still require 500 while app code requires 300 for new purchases. The forward 300/500 migration is not applied. Vercel `PI_LINK_INSPECTION_PAYMENTS_ENABLED` is absent/effective false; Cloudflare `PI_D1_SERVICE_LEDGER_ENABLED=false`. Do not enable before backup/restore, isolated migration testing, Testnet acceptance and fresh fee viability. |
+| Premium payment flags | Vercel Production: `PI_MAINNET_PAYMENTS_ENABLED=true`, `PI_MAINNET_PAYMENTS_APPROVED=true`, `PI_PAYMENT_INTENT_LEDGER_READY=false`, `PI_ENTITLEMENT_LEDGER_ENABLED=false`. `PI_PAYMENTS_ENABLED=false` is a legacy compatibility flag; new monthly sales also fail closed because `PI_SUBSCRIPTIONS_MAINTENANCE` is absent and Production Mainnet defaults to maintenance. `PLATFORM_FEE_BPS=0`. |
 | Cloudflare Workers | Primary `foresight-paths-m` has one `*/30 * * * *` schedule. Backup `foresight-paths-mainnet-backup` has no schedule. Both keep payment/ledger flags fail-closed; `PLATFORM_FEE_BPS=0`. |
 | AI and agents | Gemini/Workers AI free-tier confirmation flags remain false. The Free Agent Workbench is a Pioneer-triggered read-only simulation; external actions and wallet signing remain disabled. |
 | Encrypted vault sync | Optional PioneerVault cloud sync is manually initiated after a verified Pi session and stores client-encrypted content. It is not a scheduled or automatic sync. |
@@ -153,13 +154,13 @@ This matrix is a live-audit snapshot, not a declaration that every feature is pr
 
 | Variable | Mainnet default in this branch | Meaning |
 |---|---:|---|
-| `PI_SUBSCRIPTIONS_MAINTENANCE` | `true` | Denies new Premium monthly approvals/renewals; existing active entitlements and already approved payments remain reconcilable. |
+| `PI_SUBSCRIPTIONS_MAINTENANCE` | Not set in Vercel Production; effective `true` by fail-closed code default | Denies new Premium approvals/renewals; existing entitlements and already approved payments remain reconcilable. Set explicitly to `false` only after the two ledger readiness gates and receipt checks pass. |
 | `PI_D1_SERVICE_LEDGER_ENABLED` | `false` | Selects Cloudflare D1 for Link Sentinel service receipts/credits. If enabled but the binding/schema is unavailable, the service fails closed. |
 | `PI_SERVICE_FIVE_USE_PROMOTION_ENABLED` | `false` | Enables one 7-day campaign: five verified and consumed paid service uses grant one 30-day Premium entitlement. |
 | `PI_LINK_INSPECTION_PAYMENTS_ENABLED` | `false` | Product checkout gate for Link Sentinel. |
-| `PI_MAINNET_PAYMENTS_ENABLED` | `false` | Global Pi Platform Mainnet payment gate. |
-| `PI_MAINNET_PAYMENTS_APPROVED` | `false` | Server-side app approval/ownership gate. |
+| `PI_MAINNET_PAYMENTS_ENABLED` | Vercel Production `true`; Cloudflare Worker payment path remains false | Mainnet Pi Platform gate for the Vercel U2A gateway; keep Worker payment routes fail-closed. |
+| `PI_MAINNET_PAYMENTS_APPROVED` | Vercel Production `true` | Server-side app approval/ownership gate. |
 
-The receiving app wallet is a public Pi Mainnet address supplied through the existing app-wallet environment variable; the private Pi Platform API key and application session secret remain server-only. The Wallet Center's public Horizon activity is informational evidence only and cannot issue a service credit or subscription.
+The receiving app wallet is a public Pi Mainnet address supplied through the existing app-wallet environment variable; the private Pi Platform API key and application session secret remain server-only. The Wallet Center's public Horizon activity is informational evidence only and cannot issue a service credit or subscription. Effective checkout state is determined by the exact ledger gates and product-specific schema compatibility, not the Mainnet approval flag alone.
 
 Do not set payment gates to true until the D1 migration is applied to isolated Preview, exact-head CI passes, the service receipt and double-entry journal are read back, Pi Browser U2A acceptance succeeds, and the Primary/Backup Worker secret bindings are verified. The existing adaptive fee module is quote-only; it does not silently add a platform fee to the product amount.
