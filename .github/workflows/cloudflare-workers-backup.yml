@@ -364,6 +364,66 @@ jobs:
             fi
           done
 
+          # Validate runtime safety and fail-closed financial/agent features before promotion.
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 12 --max-time 35 "${WORKER_URL}/api/health" \
+            --output "$RUNNER_TEMP/candidate-health.json"
+          jq -e '.services.application == "ok" and
+            .services.agentExecution == "simulation" and
+            .services.agentExternalActions == "disabled" and
+            .services.agentWalletSigning == "disabled" and
+            .services.a2u == "disabled" and
+            .services.signing == "disabled" and
+            .services.transfers == "disabled" and
+            .services.x402Settlement == "disabled"' \
+            "$RUNNER_TEMP/candidate-health.json" >/dev/null
+
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 12 --max-time 35 "${WORKER_URL}/api/pi/feature-readiness" \
+            --output "$RUNNER_TEMP/candidate-readiness.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const readiness = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-readiness.json', 'utf8'));
+          const features = readiness.features ?? {};
+          if (features.agentWorkbench?.mode !== 'read_only_simulation' ||
+              features.agentWorkbench?.externalActionsEnabled !== false) {
+            throw new Error('Backup candidate Agent Workbench is not read-only.');
+          }
+          const economy = features.microEconomy ?? {};
+          if (economy.mode !== 'simulation_only' || economy.liveBalancesEnabled !== false ||
+              economy.transfersEnabled !== false || economy.piPaymentsEnabled !== false) {
+            throw new Error('Backup candidate micro-economy gates are not fail-closed.');
+          }
+          if (features.monthlySubscription?.nativeRecurringSubscription !== false) {
+            throw new Error('Native recurring Pi subscriptions must remain disabled.');
+          }
+          if (features.piSession?.configured !== true) {
+            throw new Error('Backup candidate Pi session encryption secret is missing.');
+          }
+          console.log('Backup candidate read-only and financial safety gates passed.');
+          NODE
+
+          # The backup intentionally has no Horizon indexer; awaiting_indexer is expected and safe.
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 12 --max-time 35 "${WORKER_URL}/api/pi/mainnet-heartbeat" \
+            --output "$RUNNER_TEMP/candidate-heartbeat.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const heartbeat = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/candidate-heartbeat.json', 'utf8'));
+          if (!['connected', 'partial', 'unavailable', 'awaiting_indexer'].includes(heartbeat.status)) {
+            throw new Error('Backup candidate heartbeat returned an unrecognized status.');
+          }
+          if (heartbeat.status === 'connected') {
+            const sequence = Number(heartbeat.data?.overview?.[0]?.latest_ledger_sequence);
+            const indexer = heartbeat.data?.indexer ?? [];
+            if (!Number.isSafeInteger(sequence) || sequence <= 0 || indexer.length === 0 ||
+                !indexer.every((row) => row?.sync_status === 'healthy')) {
+              throw new Error('Backup heartbeat claimed connected without healthy indexer evidence.');
+            }
+          }
+          console.log('Backup heartbeat accepted; no duplicate indexer, payment or wallet operation was called.');
+          NODE
+
       - name: Promote the exact smoke-tested Worker version to production
         if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
         env:
