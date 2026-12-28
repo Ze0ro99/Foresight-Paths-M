@@ -69,3 +69,18 @@ Cloudflare R2 was not enabled in the account at that audit; the Cloudflare API r
 
 The required Supabase logical dump and isolated restore drill are documented in [SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md](./SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md). Keep the Mainnet chain indexer active and Mainnet retention disabled until those checks pass.
 
+
+## Independent private D1 snapshot — read-only verification 2026-12-29
+
+A read-only Cloudflare D1 audit confirmed that an independent private database already exists for the backup Worker:
+
+- Primary private D1: `foresight-paths-mainnet-d1` (`a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900`).
+- Backup private D1 snapshot: `foresight-paths-mainnet-d1-independent-backup-20261226` (`21f95b0e-4895-482f-9977-1fb51e20ace5`).
+- The backup candidate configuration now points to the independent private D1; the public-cache D1 remains shared intentionally.
+- At audit time, the two private databases had matching table sets and migration ledgers. All 17 verified chain records and 17 evidence rows matched exactly. The private financial transactions, journal entries, payment intents, subscription payments and entitlements tables were empty in both databases.
+- The primary indexer state was healthy at ledger 30,339,806 (last successful 2026-12-28 23:30:07 UTC). The backup database's indexer state was intentionally idle with cursor 0 and last updated 2026-12-26 01:31:43 UTC.
+
+**Important:** this is an independent, bounded read-only snapshot, not continuous replication and not a full financial or Supabase backup. The backup indexer remains disabled to avoid duplicate ingestion. The backup snapshot may be stale compared with the current primary ledger and its coverage must be communicated as such. Supabase remains the authoritative payment/entitlement/financial system of record.
+
+The repository binding change does not itself alter the deployed Backup Worker. The current Production Backup Worker keeps its existing binding until a separately reviewed manual `workflow_dispatch` completes the candidate smoke tests and promotes the exact Worker version. No production D1 migration, row copy, deletion, Cron or payment setting is changed by the configuration PR.
+
