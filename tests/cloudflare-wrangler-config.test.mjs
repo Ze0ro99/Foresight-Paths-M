@@ -171,11 +171,15 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 });
 
 
-test('Mainnet Production promotions require explicit manual dispatch; pull-request previews stay separately gated', () => {
-  for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
-    assert.match(workflow, /^on:\\n  workflow_dispatch:/m, name + ' must retain an explicit production dispatch');
-    assert.doesNotMatch(workflow, /^  push:/m, name + ' must not promote Production on a main merge');
-    assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/, name + ' must not rely on merge-message heuristics');
+test('Mainnet Production promotions require explicit manual dispatch; push runs fail closed and pull-request previews remain separate', () => {
+  for (const [name, workflow, message] of [
+    ['primary', primaryWorkflow, 'Automatic Mainnet Production promotion is disabled'],
+    ['backup', backupWorkflow, 'Automatic Mainnet backup Production promotion is disabled'],
+  ]) {
+    assert.match(workflow, /^on:\\n  push:\\n    branches: \\[main\\]\\n  workflow_dispatch:/m, name + ' must retain CI push diagnostics and manual release');
+    assert.ok(workflow.includes(message), name + ' must explicitly disable automatic Production promotion');
+    assert.ok(workflow.includes('workflow_dispatch:'));
+    assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
   }
   assert.match(vercelWorkflow, /^on:[\\s\\S]*?^  pull_request:/m, 'Vercel Preview remains available for approved pull requests');
   assert.doesNotMatch(vercelWorkflow, /^  workflow_run:/m, 'Mainnet CI must not auto-promote Vercel Production');
