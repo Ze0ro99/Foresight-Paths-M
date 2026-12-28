@@ -17,10 +17,9 @@ test('membership controls and release-gate messaging have all supported locale r
     const nextLocale = locales[locales.indexOf(locale) + 1];
     const end = nextLocale ? source.indexOf('\n  ' + nextLocale + ': {', start) : source.length;
     const block = source.slice(start, end < 0 ? source.length : end);
-    assert.match(block, /networkFeeLabel:/);
-    assert.match(block, /networkFeeLoading:/);
     assert.match(block, /networkFeeUnavailable:/);
-    assert.match(block, /networkFeeNote:/);
+    assert.match(block, /networkFeeWarning:/);
+    assert.doesNotMatch(block, /networkFeeLabel:|networkFeeLoading:|networkFeeNote:|networkFeeTotalLabel:/);
   }
   assert.match(panel, /copy\.readinessClosed/);
 });
