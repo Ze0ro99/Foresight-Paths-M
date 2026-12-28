@@ -32,25 +32,23 @@ type Payload = {
 };
 const TEXT = {
   en: {
-    title: 'Pi Mainnet Chain Observatory', subtitle: 'Public ledger ingestion and source-attributed transaction-flow analytics.',
-    refresh: 'Refresh network data', loading: 'Loading Mainnet activity…', unavailable: 'Indexed chain data is currently unavailable.', refreshDelayed: 'The latest refresh failed; showing the last successful snapshot.',
+    title: 'Pi Mainnet Chain Observatory', subtitle: 'Live insights from recent public Pi Network activity.',
+    refresh: 'Refresh network data', loading: 'Loading Mainnet activity…', unavailable: 'Public network data is temporarily unavailable.', refreshDelayed: 'The latest refresh failed; showing the last successful snapshot.',
     connected: 'Network data available', awaiting: 'Waiting for network data', partial: 'Partially available',
     latest: 'Latest ledger', protocol: 'Protocol', tx: 'Transactions · 24h', ops: 'Operations · 24h',
     volume: 'Native payment volume · 24h', last: 'Latest network activity', windows: 'Activity windows',
     payments: 'Payments', senders: 'Unique senders', receivers: 'Unique receivers', recent: 'Recent on-chain operations',
     operation: 'Operation', amount: 'Amount', ledger: 'Ledger', accounts: 'Public accounts',
     none: 'No recent network activity is available.',
-    safeguards: 'Execution boundaries', signing: 'No wallet signing or transaction submission',
-    contracts: 'No smart-contract deployment', agents: 'No autonomous agent execution',
     coverage: 'This view shows recent public activity, not the complete history of the Pi Network.',
-    note: 'These indicators summarize public indexed data and bounded samples; they are not a complete historical archive or permission to execute transactions.',
+    note: 'Recent network samples may be incomplete or delayed.',
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
     deferredAnalytics: 'Short-window activity details are temporarily unavailable. The latest ledger and recent network samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Public network source', updated: 'Updated', stale: 'Network data may be delayed.', back: 'Command Center',
   },
   ar: {
-    title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات العامة مع إظهار مصدر البيانات وتوقيتها.',
-    refresh: 'تحديث بيانات الشبكة', loading: 'جارٍ تحميل حركة Mainnet…', unavailable: 'بيانات السلسلة المفهرسة غير متاحة حالياً.', refreshDelayed: 'تعذر تحديث البيانات الآن؛ ما زالت آخر لقطة ناجحة معروضة.',
+    title: 'مرصد سلسلة Pi Mainnet', subtitle: 'رؤى من أحدث نشاط شبكة Pi العام مع توضيح توقيت البيانات.',
+    refresh: 'تحديث بيانات الشبكة', loading: 'جارٍ تحميل حركة Mainnet…', unavailable: 'بيانات الشبكة العامة غير متاحة مؤقتاً.', refreshDelayed: 'تعذر تحديث البيانات الآن؛ ما زالت آخر لقطة ناجحة معروضة.',
     connected: 'بيانات الشبكة متاحة', awaiting: 'بانتظار بيانات الشبكة', partial: 'البيانات متاحة جزئياً',
     latest: 'أحدث دفتر', protocol: 'البروتوكول', tx: 'المعاملات · 24 ساعة', ops: 'العمليات · 24 ساعة',
     volume: 'حجم المدفوعات الأصلية · 24 ساعة', last: 'أحدث نشاط للشبكة', windows: 'نوافذ النشاط',
@@ -218,8 +216,9 @@ export default function PiMainnetObservatoryPage() {
         </div></div>)}
         {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.deferredAnalytics}</div>}
       </div></section>
-      <section className="mt-8 rounded-2xl border border-amber-300/20      <section className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[0.045] p-5"><h2 className="mb-3 flex items-center gap-2 font-semibold text-amber-100"><ShieldCheck className="h-4 w-4" />{c.safeguards}</h2>
-        <div className="grid gap-2 text-sm text-slate-300 sm:grid-cols-3"><p>{c.signing}</p><p>{c.contracts}</p><p>{c.agents}</p></div><p className="mt-4 text-sm leading-6 text-slate-400">{c.coverage}</p><p className="mt-2 text-sm leading-6 text-slate-400">{c.note}</p>
+      <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.025] p-5">
+        <p className="text-sm leading-6 text-slate-300">{c.coverage}</p>
+        <p className="mt-2 text-xs leading-5 text-slate-500">{c.note}</p>
       </section>
     </div>
   </main>;
