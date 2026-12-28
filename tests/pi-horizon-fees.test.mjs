@@ -11,7 +11,7 @@ import {
 
 test('Horizon quote freshness window is explicit, bounded and short-lived', () => {
   const now = new Date('2026-12-25T20:00:00.000Z');
-  assert.equal(MAINNET_FEE_STATS_REVALIDATE_SECONDS, 15);
+  assert.equal(MAINNET_FEE_STATS_REVALIDATE_SECONDS, 10);
   assert.equal(NETWORK_FEE_QUOTE_VALIDITY_SECONDS, 20);
   assert.deepEqual(createNetworkFeeQuoteFreshness(now), {
     quotedAt: '2026-12-25T20:00:00.000Z',

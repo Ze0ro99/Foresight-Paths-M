@@ -55,6 +55,18 @@ test('migration backfills only completed rows and guards the Mainnet-only subscr
   assert.match(migration, /to_regclass\('public\.pi_service_payment_intents'\)/);
 });
 
+test('verified U2A receipt retries serialize on the stored payment intent row', () => {
+  const writerStart = migration.indexOf('create or replace function private.record_pi_u2a_financial_receipt');
+  const writerEnd = migration.indexOf('create or replace function private.capture_pi_subscription_financial_receipt', writerStart);
+  assert.ok(writerStart >= 0 && writerEnd > writerStart);
+  const writer = migration.slice(writerStart, writerEnd);
+  assert.match(writer, /on conflict \(network, payment_id\) do nothing/i);
+  assert.match(writer, /for update/i);
+  assert.match(writer, /PI_FINANCIAL_RECEIPT_IDEMPOTENCY_MISMATCH/);
+  assert.match(writer, /PI_FINANCIAL_RECEIPT_JOURNAL_INCOMPLETE/);
+  assert.match(writer, /insert into private\.pi_financial_entries/i);
+});
+
 test('ledger rows are append-only and the receipt-read RPC is service-role-only', () => {
   assert.match(migration, /create or replace function private\.reject_pi_financial_journal_mutation/i);
   assert.match(migration, /before update or delete on private\.pi_financial_transactions/i);

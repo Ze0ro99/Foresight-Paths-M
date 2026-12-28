@@ -3,7 +3,7 @@
 ## Runtime behavior
 
 - The server reads Pi Mainnet Horizon `/fee_stats` and uses the latest available conservative estimate: p95, falling back to p50 and then the ledger base fee.
-- The Horizon response is shared through the Next.js data cache for at most 15 seconds.
+- The Horizon response is shared through the Next.js data cache for at most 10 seconds.
 - `POST /api/fees/quote` returns a server timestamp, a 20-second quote-validity window, the source ledger, estimate basis and a separate wallet-outlay estimate.
 - Link Sentinel refreshes on first render, every 15 seconds, when the page becomes visible again, and immediately before a new U2A checkout. An unavailable or expired quote prevents a new Link Sentinel payment attempt; already-purchased credits remain usable.
 - Premium refreshes on first render, every 15 seconds, when the screen returns to the foreground, and immediately before opening Pi Wallet. A missing telemetry estimate does not disable the platform's own wallet quote.
