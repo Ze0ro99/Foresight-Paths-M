@@ -48,7 +48,7 @@ jobs:
               echo "::error::Production deployment is allowed only from a push to main."
               exit 1
             fi
-            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* || "${PUSH_COMMIT_MESSAGE}" == fix\(db\):* || "${PUSH_COMMIT_MESSAGE}" == chore\(db\):* || "${PUSH_COMMIT_MESSAGE}" == test\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(db\):* ]]; then
+            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* || "${PUSH_COMMIT_MESSAGE}" == fix\(db\):* || "${PUSH_COMMIT_MESSAGE}" == chore\(db\):* || "${PUSH_COMMIT_MESSAGE}" == test\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(backup\):* ]]; then
               echo "::notice::Skipping primary Worker promotion for portal-preview/documentation/database-only change."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
