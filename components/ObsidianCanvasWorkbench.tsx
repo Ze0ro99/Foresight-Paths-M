@@ -845,10 +845,10 @@ export default function ObsidianCanvasWorkbench() {
                       ? notes.find((item) => 'note-' + item.id === node.id) ?? null
                       : null;
                     const title = node.type === 'text'
-                      ? (node.text?.split('\\n')[0]?.replace(/^#\\s*/, '') || node.label || node.id)
+                      ? (node.text?.split('\n')[0]?.replace(/^#\s*/, '') || node.label || node.id)
                       : node.label || node.file || node.type;
                     const excerpt = node.type === 'text'
-                      ? (node.text?.split('\\n').filter(Boolean).slice(1, 4).join(' ').slice(0, 220) || '')
+                      ? (node.text?.split('\n').filter(Boolean).slice(1, 4).join(' ').slice(0, 220) || '')
                       : node.file || node.url || '';
                     return (
                       <article key={node.id} style={{ left: node.x, top: node.y, width, minHeight: height }}
