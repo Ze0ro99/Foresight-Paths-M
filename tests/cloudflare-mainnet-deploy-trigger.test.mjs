@@ -56,7 +56,7 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
   assert.match(backup, /if: steps\.credentials\.outputs\.ready == 'true'/);
 });
 
-test('Portal preview and documentation-only commits remain excluded from automatic Production promotion', () => {
+test('All main pushes remain fail-closed regardless of commit type', () => {
   assert.match(primary, /Automatic Mainnet Production promotion is disabled/);
   assert.match(backup, /Automatic Mainnet backup Production promotion is disabled/);
   assert.match(primary, /echo "eligible=false"/);
