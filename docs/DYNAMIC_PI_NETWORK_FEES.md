@@ -1,33 +1,35 @@
-# Dynamic Pi Network Fee Estimates
+# Pi Network Fee Handling
 
-## Runtime behavior
+## Current user-facing policy
 
-- The server reads Pi Mainnet Horizon `/fee_stats` and uses the latest available conservative estimate: p95, falling back to p50 and then the ledger base fee.
-- The Horizon response is shared through the Next.js data cache for at most 10 seconds.
-- `POST /api/fees/quote` returns a server timestamp, a 20-second quote-validity window, the source ledger, estimate basis and a separate wallet-outlay estimate.
-- Link Sentinel refreshes on first render, every 15 seconds, when the page becomes visible again, and immediately before a new U2A checkout. An unavailable or expired quote prevents a new Link Sentinel payment attempt; already-purchased credits remain usable.
-- Premium refreshes on first render, every 15 seconds, when the screen returns to the foreground, and immediately before opening Pi Wallet. A missing telemetry estimate does not disable the platform's own wallet quote.
+- Do not show an adaptive service-fee calculator or dynamic fee figures in the Wallet UI while those figures are not part of the payable Pi payment.
+- The non-chargeable adaptive service-fee preview is intentionally not mounted in the user's wallet interface. Its underlying calculation remains a planning module only; it is never applied to a U2A amount.
+- The Premium panel does not display Horizon fee estimates or an illustrative wallet total. It performs a fresh, short-lived fee-viability check internally immediately before opening Pi Wallet. If the quote is unavailable, expired, malformed or non-viable, checkout fails closed.
+- Pi Wallet remains the user-facing authority for the actual protocol/network fee on its final confirmation screen.
+- Do not add a separate adaptive service charge to the amount passed to `Pi.createPayment` unless a separate server-priced product, owner-approved tariff, Pi Developer Portal approval, and real acceptance tests are complete.
 
 ## Payment invariants
 
-- Link Sentinel remains **0.00003 Pi / 300 stroops** per new inspection. Premium remains **0.0001 Pi / 1,000 stroops** for 30 days.
-- The displayed total is a planning estimate: service amount plus estimated network fee. The estimate is not reserved, charged, or added to the U2A payment amount.
-- `Pi.createPayment` receives only the published service amount, memo and metadata. Pi Wallet shows the actual network fee and remains the final authority immediately before Pioneer confirmation.
-- The estimator does not override protocol fees, split payments, sign transactions, or create an automatic top-up.
-- The adaptive service-fee estimator in `POST /api/payments/quote` remains quote-only. Client-supplied effort is untrusted and does not alter payable service tariffs.
+- Premium remains the fixed one-time **0.0001 Pi / 1,000 stroops** price for a 30-day pass, subject to the live payment readiness and entitlement gates.
+- `Pi.createPayment` receives only the fixed product amount, memo and metadata; the SDK does not expose a custom network-fee override in its documented `PaymentData` contract.
+- Network-fee viability checks do not approve, submit, sign or complete a Pi payment. The backend approval/completion flow remains responsible for verifying the Pi Platform payment and transaction read-back.
+- Existing Link Sentinel price and entitlement behavior are unchanged. Its payment gate remains separate from Premium.
+- `PLATFORM_FEE_BPS=0` remains the Worker platform-fee setting. No automatic percentage surcharge or hidden deduction is introduced.
 
-## Current Mainnet release boundary — 2026-12-28
+## Quote APIs
 
-- The quote implementation is present in the current `main` source and the current Vercel Production deployment. The earlier statement that all changes remained only in a draft PR/Preview is superseded.
-- `POST /api/fees/quote` is a preview endpoint. It fetches public Pi Mainnet Horizon fee statistics and returns a separate estimated network charge; it does not call the Pi SDK, approve/complete a payment, write a ledger row, or grant an entitlement.
-- `POST /api/payments/quote` calculates an adaptive service-fee preview and returns a quote identifier and expiry. It is not a signed payment instruction or an authorization to collect a fee.
-- Both estimates must remain separate from the service price. The Mainnet Worker configuration currently reports `PLATFORM_FEE_BPS=0`; no automatic platform surcharge is enabled.
-- Existing service prices remain unchanged. The dynamic network-fee estimate is not an adaptive change to the underlying Link Sentinel or Premium tariff.
-- Production health currently reports restricted mode. Payment processing and subscriptions remain disabled while the payment-intent and entitlement gates remain false and subscription maintenance remains enabled.
-- A successful fee quote is not evidence that checkout, the user's Pi Browser session, or server-side payment completion has passed acceptance. Do not enable payment gates based on a quote response alone.
+- `POST /api/fees/quote` remains a read-only, short-lived Horizon estimate endpoint for internal checkout viability checks.
+- `POST /api/payments/quote` remains a quote-only adaptive service-fee calculation. It is not a signed payment instruction or authorization to collect a fee.
+- Neither endpoint creates a Pi transaction, ledger entry, entitlement, reservation or charge.
 
-## Validation still required
+## Pi Core Team / Mainnet release boundary
 
-- Confirm the quote display and refresh behavior in a real Pi Browser session without submitting a payment.
-- Exercise expired and unavailable Horizon quotes against controlled fixtures; confirm that new checkout stays blocked while already-purchased credits remain usable.
-- Keep service-price changes, any nonzero platform fee, and any automatic billing behavior behind explicit owner-approved pricing and payment acceptance.
+The application's public readiness endpoint currently reports the configured server integration and a previously completed, read-back-verified Mainnet U2A payment. That is useful evidence, but it does not replace the Pi Developer Portal's current app checklist, Production URL validation, or any separate Core Team approval required for a new wallet/feature.
+
+Keep any new dynamic service-price or additional charge disabled until the exact app's Pi Developer Portal requirement is confirmed complete, the product price is approved, and a real Pi Browser Mainnet acceptance flow has been reviewed. Do not infer approval from a successful Horizon quote or from an existing payment receipt.
+
+## Validation
+
+- Test the fixed Premium U2A payment only in the registered Mainnet Pi Browser app after confirming the current Developer Portal state.
+- Test unavailable/expired/non-viable Horizon fixtures and verify the wallet does not open.
+- Verify the wallet UI contains no adaptive-fee calculator, network-fee amount, or illustrative combined total.
