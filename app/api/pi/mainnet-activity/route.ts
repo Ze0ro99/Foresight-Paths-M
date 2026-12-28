@@ -274,7 +274,7 @@ export async function GET(request: Request) {
     networkInsights,
     coverage: {
       completeHistoricalArchive: false,
-      note: 'Recent public samples only; the full Pi Network history remains available from Pi Horizon.',
+      note: 'This view shows bounded recent public samples and 24-hour aggregates; it is not a complete historical archive.',
     },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
