@@ -44,3 +44,32 @@ test('refresh returns the freshly fetched entitlement to checkout guards', () =>
     /const payload = await response\.json\(\)\.catch\(\(\) => \(\{\}\)\) as PaymentEntitlement;[\s\S]*?return payload;/,
   );
 });
+
+
+test('an incomplete Premium intent without a transaction ID blocks a second wallet payment', () => {
+  const recoveryStart = panel.indexOf('async function completeInterruptedPayment(');
+  const authStart = panel.indexOf('async function authenticatePiSession()');
+  const buyStart = panel.indexOf('async function buyMonthlyPass()');
+  const checkoutStart = panel.indexOf('window.Pi!.createPayment', buyStart);
+  assert.ok(recoveryStart >= 0 && authStart > recoveryStart && buyStart > authStart);
+  const authBlock = panel.slice(authStart, buyStart);
+  assert.match(authBlock, /interrupted\?\.metadata\?\.planKey === 'monthly-30d'/);
+  assert.match(authBlock, /await completeInterruptedPayment\(interrupted\)/);
+  assert.match(panel, /if \(!paymentId \|\| !txid\) throw new Error\(copy\.previousIncomplete\)/);
+  const checkoutBlock = panel.slice(buyStart, checkoutStart);
+  assert.match(checkoutBlock, /await authenticatePiSession\(\)/);
+  assert.ok(checkoutBlock.indexOf('await authenticatePiSession()') < checkoutBlock.indexOf('window.Pi!.createPayment'));
+});
+
+test('Premium does not open Pi Wallet when the final Horizon quote is unavailable or not viable', () => {
+  const buyStart = panel.indexOf('async function buyMonthlyPass()');
+  const checkoutStart = panel.indexOf('window.Pi!.createPayment', buyStart);
+  const checkoutBlock = panel.slice(buyStart, checkoutStart);
+  const quote = checkoutBlock.indexOf('const latestNetworkFeeQuote = await loadNetworkFeeQuote()');
+  const unavailableGuard = checkoutBlock.indexOf("if (latestNetworkFeeQuote.status !== 'available')");
+  const viabilityGuard = checkoutBlock.indexOf('if (latestNetworkFeeQuote.paymentViable !== true)');
+  assert.ok(quote >= 0 && unavailableGuard > quote && viabilityGuard > unavailableGuard);
+  assert.ok(checkoutBlock.indexOf('window.Pi!.createPayment') === -1);
+  assert.match(checkoutBlock, /throw new Error\(copy\.networkFeeUnavailable\)/);
+  assert.match(checkoutBlock, /throw new Error\(copy\.networkFeeWarning\)/);
+});
