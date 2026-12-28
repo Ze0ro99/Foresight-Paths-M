@@ -15,7 +15,7 @@ The engine is not a live exchange-rate oracle, an investment/pricing prediction 
 | Product / capability | Current documented amount | Status | Boundary |
 |---|---:|---|---|
 | Premium Mainnet access | 1,000 stroops = 0.0001 Pi / 30 days | Existing product | Manual renewal; preserve the current product key, receipts, entitlement policy and amount. This specification does not edit it. |
-| Link Sentinel public URL inspection | 500 stroops = 0.00005 Pi / completed use | Draft PR #306 only | Atomic 45-second usage-credit reservation is staged; feature flags remain false. Real Pi Browser Testnet wallet acceptance/read-back is pending. Not an active Mainnet tariff. |
+| Link Sentinel public URL inspection — new purchases | 300 stroops = 0.00003 Pi / completed use | Implemented in current application code; Mainnet checkout disabled | Historic 500-stroop intents remain immutable. The live Mainnet constraint/RPC still enforce 500 because the forward 300-stroop migration is pending; do not enable checkout until backup/restore, isolated migration testing, Testnet wallet acceptance/read-back and fresh Horizon fee viability pass. |
 | Community text translation | 10 stroops = 0.000001 Pi / selected day | Proposed in cross-repository contract | Not enabled; validate Pi Testnet acceptance, UX, entitlement and moderation before release. |
 | Voice-room live translation | No approved amount | Design proposal | No charge until actual media/model capacity, consent, language support and operating cost are measured and a tariff is approved. |
 | Agent and contract marketplace | No active settlement price | Draft catalogue/economics | Quotes may show estimated resource units; seller pricing, platform share and settlement remain disabled until separate approval. |
@@ -85,17 +85,17 @@ A quote response is advisory and does not create a payment:
 {
   "quote_id": "uuid",
   "product_key": "link-inspection",
-  "policy_version": "1.0.0-draft",
+  "policy_version": "link-inspection-300-stroops-draft",
   "status": "estimated",
   "network": "Pi Network",
-  "amount_stroops": 500,
-  "amount_pi": "0.00005",
+  "amount_stroops": 300,
+  "amount_pi": "0.00003",
   "billing_unit": "completed_use",
   "usage": {
     "cpu_ms": null,
     "egress_kib": null
   },
-  "assumptions": ["Draft policy; not an enabled Mainnet tariff"],
+  "assumptions": ["Application tariff is 300 stroops; Mainnet database migration and Pi Testnet wallet acceptance remain pending"],
   "expires_at": null,
   "payable": false
 }
