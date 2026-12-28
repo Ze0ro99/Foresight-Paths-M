@@ -150,3 +150,9 @@ A later read-only Supabase audit found that the 48-hour retention policy had bee
 
 **Recovery requirement:** keep retention disabled and keep the one-minute Mainnet chain indexer running. Do not run a new retention cleanup. Before attempting to reconstruct the older chain history, preserve the current cursor/state and the payment-linked chain evidence, then design and validate a bounded read-only Horizon backfill into a separate archive. Reconcile counts, ledger ranges and transaction hashes before merging any recovered history into the live read model.
 
+## D1 subscription-ledger activation boundary
+
+The private D1 database includes an application subscription-ledger schema and its append-only receipt/journal validation triggers, but this is not a synchronized Supabase backup. The Worker runtime selects D1 only when both `PI_D1_PAYMENT_LEDGER_ENABLED=true` and `PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED=true` are set. The second gate is deliberately separate: until a reviewed one-time import has reconciled all legacy active entitlements and their payment/financial evidence, the selector remains disabled and Supabase remains the subscription source of truth. Table presence, a healthy Worker, or the 17 chain verification records do not satisfy this gate.
+
+Do not enable either gate as part of backup preparation. First perform the independent database dump and restore drill above; only then plan a separate reviewed import with record-level read-back, payment/intent/entitlement reconciliation, balanced-journal checks and a controlled rollback path.
+
