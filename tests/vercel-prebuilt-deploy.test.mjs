@@ -18,8 +18,10 @@ test('normal CI workflow-run deployments skip docs, tests, and workflow-only cha
   assert.match(workflow, /vercel\.json\)/);
 });
 
-test('manual production retries force deployment only after exact successful Mainnet CI validation', () => {
-  assert.match(workflow, /workflow_run:\s+workflows:/);
+test('manual Production dispatch deploys only after exact successful Mainnet CI validation', () => {
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /workflow_run:/);
+  assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
   assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
   assert.ok(workflow.includes('Waiting for exact Mainnet CI'));
   assert.ok(workflow.includes('Production deploy blocked: exact Mainnet CI completed'));
@@ -53,13 +55,17 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes('Preview blocked: exact-head Mainnet CI completed'));
 });
 
-test('main production deployment is triggered by successful CI completion, not duplicate push or scheduled builds', () => {
-  assert.match(workflow, /^  workflow_run:\s+workflows:/m);
+test('Mainnet Production has no automatic push/workflow-run/schedule trigger and requires manual dispatch', () => {
+  assert.match(workflow, /^  workflow_dispatch:/m);
+  assert.doesNotMatch(workflow, /^  workflow_run:/m);
   assert.doesNotMatch(workflow, /^  push:/m);
   assert.doesNotMatch(workflow, /^  schedule:/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview'"));
+  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(workflow.includes('Production dispatch is allowed only from main'));
+  assert.ok(workflow.includes('github.event_name == \'workflow_dispatch\' && github.ref_name != \'main\'' ) === false);
   assert.ok(workflow.includes("this exact branch commit has no successful pull-request CI run"));
   assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
 });
