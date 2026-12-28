@@ -1,6 +1,8 @@
 name: Cloudflare Workers Mainnet Primary Deploy (staged)
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       apply_d1_migrations:
@@ -37,22 +39,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          PUSH_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
           WAIT_FOR_CI=false
           if [[ "${EVENT_NAME}" == "push" ]]; then
             if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
-              echo "::error::Production deployment is allowed only from a push to main."
+              echo "::error::Production workflow push diagnostics are allowed only on main."
               exit 1
             fi
-            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* || "${PUSH_COMMIT_MESSAGE}" == fix\(db\):* || "${PUSH_COMMIT_MESSAGE}" == chore\(db\):* || "${PUSH_COMMIT_MESSAGE}" == test\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(db\):* ]]; then
-              echo "::notice::Skipping primary Worker promotion for portal-preview/documentation/database-only change."
-              echo "eligible=false" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
-            TARGET_SHA="${GITHUB_SHA}"
-            WAIT_FOR_CI=true
+            echo "::notice::Automatic Mainnet Production promotion is disabled; use an explicit workflow_dispatch after review."
+            echo "eligible=false" >> "${GITHUB_OUTPUT}"
+            exit 0
           elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
               echo "::error::Manual Production deployment is allowed only from main."
