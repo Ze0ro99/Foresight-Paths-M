@@ -6,9 +6,8 @@ import { Download, Layers, Sparkles } from 'lucide-react';
 import type { ObservatoryTelemetry } from '@/lib/obsidian/canvas-mapper';
 import type { MapPredictiveOutlook } from '@/lib/types';
 import { createSingleFlightTask, derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
-import { saveNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
-import { createNeural4DCanvasExport, createNeural4DDraft, deriveNeural4DModel, NEURAL4D_PHASES } from '@/lib/obsidian/neural4d-model.mjs';
+import { createNeural4DCanvasExport, deriveNeural4DModel, NEURAL4D_PHASES } from '@/lib/obsidian/neural4d-model.mjs';
 
 type PiHeartbeat = {
   status: 'unavailable' | 'stale' | 'live';
@@ -34,7 +33,6 @@ type HermesStatus = {
 type Props = {
   telemetry: ObservatoryTelemetry;
   predictiveOutlook?: MapPredictiveOutlook | null;
-  onGenerateSolution?: (draft: ReturnType<typeof createNeural4DDraft>) => void;
 };
 
 const VERTEX_SHADER = `
@@ -136,7 +134,6 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
     },
   }), [telemetry, hermesStatus]);
   const model = useMemo(() => deriveNeural4DModel(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
-  const draft = useMemo(() => createNeural4DDraft(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
 
 
   useEffect(() => {
@@ -507,18 +504,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
   }, [model, phase]);
 
   const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat, predictiveOutlook), null, 2), 'application/json');
-  const generateSolution = () => {
-    if (onGenerateSolution) {
-      onGenerateSolution(draft);
-      return;
-    }
-    const saved = saveNeural4DDraft(window.localStorage, draft);
-    if (saved) {
-      window.location.assign('/portals/agent-contract-studio?source=neural4d');
-      return;
-    }
-    downloadFile('foresight-4d-agent-soroban-draft.json', JSON.stringify(draft, null, 2), 'application/json');
-  };
+  const generateSolution = () => exportMarkdown();
   const exportMarkdown = () => downloadFile('foresight-observation-summary.md', [
     '# Foresight Paths — Observation Summary',
     '',
