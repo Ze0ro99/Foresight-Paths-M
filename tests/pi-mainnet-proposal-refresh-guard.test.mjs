@@ -24,7 +24,8 @@ test('Pi Mainnet indexer throttles optional proposal aggregation outside the ind
 
   assert.ok(acquire >= 0, 'the indexer must acquire the independent proposal-refresh guard');
   assert.ok(generate > acquire, 'proposal aggregation must run only after guard acquisition');
-  assert.ok(indexer.includes('p_min_interval_seconds: 900'));
+  assert.ok(indexer.includes('p_min_interval_seconds: 3600'));
+  assert.ok(indexer.includes('Refresh at most hourly'));
   assert.ok(indexer.includes('draftProposalRefresh'));
   assert.ok(indexer.includes('draftProposalRefresh = "failed"'));
   assert.ok(indexer.includes('draftProposalRefresh = "unavailable"'));
