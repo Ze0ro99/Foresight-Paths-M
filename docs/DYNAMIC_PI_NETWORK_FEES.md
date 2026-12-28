@@ -16,6 +16,18 @@
 - The estimator does not override protocol fees, split payments, sign transactions, or create an automatic top-up.
 - The adaptive service-fee estimator in `POST /api/payments/quote` remains quote-only. Client-supplied effort is untrusted and does not alter payable service tariffs.
 
-## Release boundary
+## Current Mainnet release boundary — 2026-12-28
 
-All changes remain in the draft GitHub pull request and isolated Preview. The production fee flags, Supabase, Cloudflare production D1 and production Worker were not changed. No Mainnet payment was initiated by the quote endpoint.
+- The quote implementation is present in the current `main` source and the current Vercel Production deployment. The earlier statement that all changes remained only in a draft PR/Preview is superseded.
+- `POST /api/fees/quote` is a preview endpoint. It fetches public Pi Mainnet Horizon fee statistics and returns a separate estimated network charge; it does not call the Pi SDK, approve/complete a payment, write a ledger row, or grant an entitlement.
+- `POST /api/payments/quote` calculates an adaptive service-fee preview and returns a quote identifier and expiry. It is not a signed payment instruction or an authorization to collect a fee.
+- Both estimates must remain separate from the service price. The Mainnet Worker configuration currently reports `PLATFORM_FEE_BPS=0`; no automatic platform surcharge is enabled.
+- Existing service prices remain unchanged. The dynamic network-fee estimate is not an adaptive change to the underlying Link Sentinel or Premium tariff.
+- Production health currently reports restricted mode. Payment processing and subscriptions remain disabled while the payment-intent and entitlement gates remain false and subscription maintenance remains enabled.
+- A successful fee quote is not evidence that checkout, the user's Pi Browser session, or server-side payment completion has passed acceptance. Do not enable payment gates based on a quote response alone.
+
+## Validation still required
+
+- Confirm the quote display and refresh behavior in a real Pi Browser session without submitting a payment.
+- Exercise expired and unavailable Horizon quotes against controlled fixtures; confirm that new checkout stays blocked while already-purchased credits remain usable.
+- Keep service-price changes, any nonzero platform fee, and any automatic billing behavior behind explicit owner-approved pricing and payment acceptance.
