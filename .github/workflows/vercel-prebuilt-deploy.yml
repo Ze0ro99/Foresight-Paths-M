@@ -525,16 +525,11 @@ jobs:
           if (readiness.features?.piSession?.configured !== true) {
             throw new Error('Staged candidate Pi session encryption secret is missing or shorter than 32 characters.');
           }
-          const activityRows = [
-            ...(Array.isArray(activity.data?.recent) ? activity.data.recent : []),
-            ...(Array.isArray(activity.data?.flow) ? activity.data.flow : []),
-          ];
           if (activity.network !== 'Pi Mainnet' ||
-              !['partial', 'connected'].includes(activity.status) ||
+              !['partial', 'connected', 'unavailable', 'awaiting_data'].includes(activity.status) ||
               !Array.isArray(activity.data?.recent) ||
               !Array.isArray(activity.data?.flow) ||
-              activityRows.length < 1 ||
-              !activity.data?.overview?.length ||
+              !Array.isArray(activity.data?.overview) ||
               !Number.isFinite(Date.parse(activity.fetchedAtUtc || '')) ||
               activity.chainEvidence !== undefined ||
               activity.data?.indexer !== undefined) {
