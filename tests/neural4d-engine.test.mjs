@@ -233,7 +233,8 @@ test('4D draft and Obsidian Canvas carry the map outlook as read-only uncalibrat
   assert.match(snapshot.text, /Map outlook status: ready/);
   assert.match(snapshot.text, /Map observations \(24h\): 24/);
   assert.match(snapshot.text, /Map scenario weights: 1 \(uncalibrated\)/);
-  assert.match(snapshot.text, /draft-only/);
+  assert.match(snapshot.text, /exploratory summary/i);
+  assert.doesNotMatch(snapshot.text, /draft-only|signing|deployment|Soroban|agent/i);
 });
 
 test('stale map evidence does not create an activity glow or expose scenario weights in the 4D model', () => {
