@@ -25,6 +25,6 @@ test("Mainnet Observatory keeps development workplans and contract proposals out
 });
 
 test("public Observatory analytics consume only the loaded, allowlisted network snapshot", () => {
-  assert.match(page, /windows,\s*flow: data\?\.flow \?\? \[\],\s*recent/);
+  assert.match(page, /payload\?\.networkInsights/);
   assert.doesNotMatch(page, /data\?\.proposals|pi_mainnet_agent_proposals|supabase\.from/);
 });
