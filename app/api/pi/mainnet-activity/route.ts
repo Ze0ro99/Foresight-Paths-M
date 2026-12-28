@@ -56,6 +56,51 @@ async function readD1VerifiedChainRows(): Promise<{
   }
 }
 
+function toPublicActivityRows(rows: unknown[]): Array<Record<string, unknown>> {
+  return rows.flatMap((value, index) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+    const row = value as Record<string, unknown>;
+    const transactionHash = typeof row.transaction_hash === 'string' && /^[a-f0-9]{64}$/i.test(row.transaction_hash)
+      ? row.transaction_hash.toLowerCase()
+      : null;
+    const ledger = typeof row.ledger_sequence === 'number' ? row.ledger_sequence : Number(row.ledger_sequence);
+    const operationType = typeof row.operation_type === 'string' && /^[a-z_]{1,48}$/i.test(row.operation_type)
+      ? row.operation_type.toLowerCase()
+      : 'other';
+    const createdAt = typeof row.created_at === 'string' && Number.isFinite(Date.parse(row.created_at))
+      ? new Date(row.created_at).toISOString()
+      : null;
+    const account = (candidate: unknown) => typeof candidate === 'string' && candidate.length <= 80 ? candidate : null;
+    const rawAmount = row.amount === null || row.amount === undefined ? null : String(row.amount);
+    const amount = rawAmount !== null && /^\\d{1,18}(?:\\.\\d{1,7})?$/.test(rawAmount) ? rawAmount : null;
+    const fromAccount = account(row.from_account ?? row.source_account);
+    const toAccount = account(row.to_account);
+    return [{
+      id: transactionHash ? transactionHash + ':' + String(Number.isSafeInteger(ledger) ? ledger : 'na') + ':' + operationType : 'activity-' + index,
+      transaction_hash: transactionHash,
+      ledger_sequence: Number.isSafeInteger(ledger) && ledger > 0 ? ledger : null,
+      operation_type: operationType,
+      created_at: createdAt,
+      transaction_successful: row.transaction_successful === true,
+      source_account: fromAccount,
+      from_account: fromAccount,
+      to_account: toAccount,
+      asset_type: row.asset_type === 'native' ? 'native' : 'other',
+      amount,
+    }];
+  });
+}
+
+function toPublicVerifiedReceipts(rows: unknown[]): Array<{ transaction_hash: string }> {
+  return rows.flatMap((value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+    const hash = (value as Record<string, unknown>).transaction_hash;
+    return typeof hash === 'string' && /^[a-f0-9]{64}$/i.test(hash)
+      ? [{ transaction_hash: hash.toLowerCase() }]
+      : [];
+  });
+}
+
 function timestampDescending(left: unknown, right: unknown) {
   const leftTime = left && typeof left === 'object' ? String((left as Record<string, unknown>).created_at ?? '') : '';
   const rightTime = right && typeof right === 'object' ? String((right as Record<string, unknown>).created_at ?? '') : '';
@@ -181,14 +226,9 @@ export async function GET(request: Request) {
     successful_transactions_24h: aggregate?.successful_transactions_24h ?? null,
     operations_24h: aggregate?.operations_24h ?? null,
     native_payment_volume_24h: aggregate?.native_payment_volume_24h ?? null,
-    latest_indexed_activity_at: aggregate?.latest_indexed_activity_at ?? (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
-    overview_snapshot_refreshed_at_utc: aggregate?.snapshot_refreshed_at_utc ?? null,
-    indexer_last_synced_at: dataFreshness.sourceLastSyncedAtUtc,
-    healthy_resources: indexerRows.filter((row) =>
-      row && typeof row === 'object' && (row as Record<string, unknown>).sync_status === 'healthy'
-    ).length,
-    total_resources: indexerRows.length,
+    latest_activity_at: aggregate?.latest_indexed_activity_at ?? (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
   }] : [];
+
   const hasLedger = overview.length > 0 &&
     Number.isSafeInteger(Number(overview[0].latest_ledger_sequence)) &&
     Number(overview[0].latest_ledger_sequence) > 0;
@@ -203,45 +243,42 @@ export async function GET(request: Request) {
   });
   const networkInsights = toPublicPiMainnetNetworkInsights(rawNetworkInsights, generatedAtUtc);
   const partial = unavailable.length > 0 || deferred.length > 0;
+  const publicStatus = partial
+    ? (hasLedger || d1EvidenceRows.length > 0 ? 'partial' : 'unavailable')
+    : hasLedger ? 'connected' : 'awaiting_data';
   return NextResponse.json({
-    status: partial ? (hasLedger || d1EvidenceRows.length > 0 ? 'partial' : 'indexer_unavailable') : (hasLedger ? 'connected' : 'awaiting_indexer'),
-    network: 'Pi Mainnet', source: d1EvidenceRows.length > 0
-      ? 'Pi Mainnet indexed ledger with Cloudflare D1 Horizon evidence fallback'
-      : 'Pi Mainnet indexed ledger and cached 24-hour overview',
+    status: publicStatus,
+    network: 'Pi Mainnet',
+    source: 'Pi Mainnet public network activity',
     data: {
-      overview,
+      overview: overview.map((row) => ({
+        network: 'Pi Mainnet',
+        latest_ledger_sequence: row.latest_ledger_sequence,
+        protocol_version: row.protocol_version,
+        latest_ledger_closed_at: row.latest_ledger_closed_at,
+        latest_ledger_successful_transactions: row.latest_ledger_successful_transactions,
+        latest_ledger_failed_transactions: row.latest_ledger_failed_transactions,
+        transactions_24h: row.transactions_24h,
+        successful_transactions_24h: row.successful_transactions_24h,
+        operations_24h: row.operations_24h,
+        native_payment_volume_24h: row.native_payment_volume_24h,
+        latest_activity_at: row.latest_activity_at,
+      })),
       windows: [],
-      recent: recentRows,
-      flow: flowRows,
-      verifiedAppReceipts: data.verifiedAppReceipts ?? [],
-      chainEvidence: d1EvidenceRows,
-      indexer: indexerRows,
+      recent: toPublicActivityRows(recentRows),
+      flow: toPublicActivityRows(flowRows),
+      verifiedAppReceipts: toPublicVerifiedReceipts(data.verifiedAppReceipts ?? []),
     },
-    chainEvidence: {
-      source: 'Cloudflare D1 / independently verified Pi Mainnet Horizon records',
-      transport: hasDirectD1Evidence ? 'direct_d1_binding' : d1EvidenceRows.length > 0 ? 'mainnet_worker_read_only_proxy' : 'unavailable',
-      recordCount: d1EvidenceRows.length,
-      fallbackRecordsAdded: d1FallbackRows.length,
-      proxyDiagnostics: {
-        attempted: shouldUseWorkerProxy,
-        environment: isVercelProduction ? 'production' : 'not_production',
-        directBindingRows: d1Read.rows.length,
-        normalizedDirectRows: hasDirectD1Evidence ? d1EvidenceRows.length : 0,
-        proxyRows: workerProxyRows.length,
-        result: workerProxyDiagnostic,
-      },
-      pioneerUidMapped: false,
-      subscriptionEntitlementVerified: false,
-      indexerStatus: d1IndexerStatus,
-    },
-    unavailable,
-    deferred,
     fetchedAtUtc: generatedAtUtc,
-    dataFreshness,
+    dataFreshness: { status: dataFreshness.status },
     networkInsights,
-    coverage: { mode: 'recent-window-bootstrap-plus-cursor-sync-with-d1-evidence-fallback', fullHistoricalArchive: false, d1VerifiedChainEvidence: d1EvidenceRows.length > 0, chainEvidenceProvesSubscription: false, storesTransactionEnvelopes: false, storesRawTransactionMemos: false, storesRawTransactionSignatures: false, storesFingerprintOnlyTransactionProvenance: true, signsOrSubmitsTransactions: false, smartContractDeployment: false, agentExecution: false },
+    coverage: {
+      completeHistoricalArchive: false,
+      note: 'Recent public samples only; the full Pi Network history remains available from Pi Horizon.',
+    },
   }, { headers: {
     'Cache-Control': sharedCacheControl,
     'Vercel-CDN-Cache-Control': sharedCacheControl,
   } });
+}
 }
