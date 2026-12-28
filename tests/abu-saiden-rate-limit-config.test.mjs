@@ -86,6 +86,14 @@ test('Durable Object quota methods keep only counters and have no identity or pr
   assert.match(limiterWorker, /updated_at_ms INTEGER NOT NULL/);
   assert.match(limiterWorker, /CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget/);
   assert.match(limiterWorker, /reserved_neurons INTEGER NOT NULL/);
+  const healthStart = limiterWorker.indexOf('  health():');
+  const healthEnd = limiterWorker.indexOf('\n  }', healthStart);
+  assert.ok(healthStart >= 0 && healthEnd > healthStart);
+  const healthMethod = limiterWorker.slice(healthStart, healthEnd);
+  assert.match(healthMethod, /sqlite_master/);
+  assert.match(healthMethod, /abu_saiden_quota/);
+  assert.match(healthMethod, /abu_saiden_ai_budget/);
+  assert.doesNotMatch(healthMethod, /INSERT|UPDATE|DELETE|consume\(|reserveAiBudget/);
   assert.match(limiterWorker, /reserveAiBudget\(\)/);
   assert.match(limiterWorker, /ABU_SAIDEN_AI_BUDGET\.dailyNeurons/);
   assert.match(limiterWorker, /ABU_SAIDEN_AI_BUDGET\.reservePerRequest/);
