@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Play,
@@ -22,6 +22,8 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
+  Plane,
+  Ship,
 } from 'lucide-react';
 import {
   AppLocale,
@@ -38,7 +40,7 @@ import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
 import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
-import type { EvidenceMapPoint } from './MapLibreCanvas';
+import type { AircraftTrafficPoint, EvidenceMapPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
@@ -212,6 +214,10 @@ export default function FullScreenMapCanvas({
   const [mapLibreEnabled, setMapLibreEnabled] = useState(true);
   const [satelliteImageryEnabled, setSatelliteImageryEnabled] = useState(false);
   const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
+  const [aircraftLayerEnabled, setAircraftLayerEnabled] = useState(false);
+  const [aircraftPoints, setAircraftPoints] = useState<AircraftTrafficPoint[]>([]);
+  const [aircraftStatus, setAircraftStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
+  const [aircraftSampledAt, setAircraftSampledAt] = useState<string | null>(null);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
     live_events: true,
     global_sensors: true,
@@ -295,6 +301,61 @@ export default function FullScreenMapCanvas({
     () => Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w))),
     [viewBox.w],
   );
+
+  useEffect(() => {
+    if (!aircraftLayerEnabled || !mapLibreEnabled) return;
+
+    let active = true;
+    let pending: AbortController | null = null;
+    const refresh = async () => {
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      setAircraftStatus((current) => current === 'live' ? 'live' : 'loading');
+      const params = new URLSearchParams({
+        lat: mapLibreCenter[1].toFixed(2),
+        lon: mapLibreCenter[0].toFixed(2),
+      });
+      try {
+        const response = await fetch('/api/map/aircraft?' + params.toString(), {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const payload = await response.json() as {
+          status?: string;
+          aircraft?: AircraftTrafficPoint[];
+          observedAt?: string | null;
+          fetchedAt?: string;
+        };
+        if (!response.ok || payload.status !== 'ok' || !Array.isArray(payload.aircraft)) {
+          throw new Error('AIRCRAFT_FEED_UNAVAILABLE');
+        }
+        if (!active || controller.signal.aborted) return;
+        setAircraftPoints(payload.aircraft);
+        setAircraftSampledAt(payload.observedAt || payload.fetchedAt || null);
+        setAircraftStatus('live');
+      } catch {
+        if (!active || controller.signal.aborted) return;
+        setAircraftStatus('unavailable');
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 30 * 60_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      pending?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [aircraftLayerEnabled, mapLibreEnabled, mapLibreCenter]);
 
   // Unified collision avoidance across all visible layers: events, forecasts, encrypted nodes & global sensors
   const positionedPins = useMemo<PositionedPin[]>(() => {
@@ -742,6 +803,51 @@ export default function FullScreenMapCanvas({
             <Cable className="h-3 w-3" aria-hidden="true" />
             <span>{copy.layerCables}</span>
           </button>
+          {mapLibreEnabled && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAircraftLayerEnabled((enabled) => !enabled)}
+                aria-pressed={aircraftLayerEnabled}
+                title={locale === 'ar'
+                  ? 'لقطة طيران ADS-B محدودة حول مركز المنطقة. يتم استبعاد السجلات المصنفة عسكرية أو المحمية بعلامات الخصوصية المعروفة.'
+                  : 'Regional ADS-B aircraft snapshot. Known military and privacy-flagged records are omitted.'}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+                  aircraftLayerEnabled
+                    ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
+                    : 'border-[#2B2856] text-[#A5B4FC] hover:border-cyan-400/60'
+                }`}
+              >
+                <Plane className="h-3 w-3" aria-hidden="true" />
+                <span>{locale === 'ar' ? 'الطائرات' : 'Aircraft'}{aircraftLayerEnabled ? ` (${aircraftPoints.length})` : ''}</span>
+              </button>
+              {aircraftLayerEnabled && (
+                <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100" aria-live="polite">
+                  {aircraftStatus === 'loading'
+                    ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
+                    : aircraftStatus === 'unavailable'
+                      ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
+                      : aircraftStatus === 'live'
+                        ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
+                        : (locale === 'ar' ? 'متوقف' : 'Idle')}
+                  {aircraftSampledAt && aircraftStatus === 'live' && (
+                    <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
+                  )}
+                  <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">ADS-B.lol · ODbL</a>
+                </span>
+              )}
+              <span
+                title={locale === 'ar'
+                  ? 'مصدر AIS المباشر غير متصل؛ لا يتم إنشاء مواقع سفن افتراضية.'
+                  : 'No live AIS provider is connected; ship positions are not synthesized.'}
+                className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-500"
+                aria-label={locale === 'ar' ? 'السفن: مصدر AIS غير متصل' : 'Ships: AIS provider offline'}
+              >
+                <Ship className="h-3 w-3" aria-hidden="true" />
+                <span>{locale === 'ar' ? 'السفن · AIS غير متصل' : 'Ships · AIS offline'}</span>
+              </span>
+            </>
+          )}
           <button
             type="button"
             onClick={() => toggleLayer('encrypted_maps')}
@@ -1302,6 +1408,8 @@ export default function FullScreenMapCanvas({
             subseaCables={SUBSEA_CABLES}
             chokepoints={MARITIME_CHOKEPOINTS}
             evidencePoints={evidencePoints}
+            aircraft={aircraftPoints}
+            showAircraft={aircraftLayerEnabled}
             showSatelliteImagery={satelliteImageryEnabled}
             showEvents={displayLayers.live_events}
             showSignals={displayLayers.global_sensors}
