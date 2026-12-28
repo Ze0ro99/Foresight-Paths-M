@@ -219,6 +219,8 @@ export async function GET(request: NextRequest) {
           available: sharedLimiterHealth.available,
           storage: sharedLimiterHealth.storage ?? null,
           schemaVersion: sharedLimiterHealth.schemaVersion ?? null,
+          aiBudgetTablePresent: sharedLimiterHealth.aiBudgetTablePresent ?? null,
+          budgetTableState: sharedLimiterHealth.budgetTableState ?? null,
           reason: sharedLimiterHealth.reason ?? null,
         },
         perPioneerRequestsPerMinute: 3,
