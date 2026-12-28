@@ -47,13 +47,6 @@ const TEXT = {
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
     deferredAnalytics: 'Short-window activity details are temporarily unavailable. The latest ledger and recent network samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Public network source', updated: 'Updated', stale: 'Network data may be delayed.', back: 'Command Center',
-    d1Heartbeat: 'Cloudflare D1 · Horizon indexer heartbeat',
-    d1HeartbeatNote: 'Independent D1 ingestion health; separate from Supabase source synchronization and not evidence of a Pi payment.',
-    d1LastAttempt: 'Last attempt', d1LastSuccess: 'Last successful run', d1Scanned: 'Records scanned',
-    d1Verified: 'Records verified', d1LedgerSequence: 'Horizon ledger cursor', d1Unavailable: 'D1 heartbeat unavailable',
-    d1Healthy: 'Healthy', d1Partial: 'Partial', d1Error: 'Error', d1Idle: 'Idle', d1ErrorCode: 'Last error code',
-    draftSuggestions: 'Suggested agent and contract work', agentDraft: 'Agent draft', contractDraft: 'Contract specification', draftOnly: 'DRAFT ONLY',
-    draftEvidence: 'Evidence', draftProblem: 'Problem to solve', draftOutput: 'Expected output', draftInputs: 'Required inputs', draftSteps: 'Implementation outline', draftChecks: 'Acceptance checks', draftAccess: 'Required access', draftScope: 'Evidence scope', draftSafety: 'These are read-only specifications derived locally from public indexed samples. They do not deploy contracts, execute agents, sign transactions, or grant wallet permissions.',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'قراءة الدفتر العام وتحليل حركة المعاملات العامة مع إظهار مصدر البيانات وتوقيتها.',
@@ -70,13 +63,6 @@ const TEXT = {
     note: 'تلخص هذه المؤشرات بيانات عامة مفهرسة وعينات محدودة، ولا تمثل أرشيفاً تاريخياً كاملاً أو إذناً بتنفيذ المعاملات.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', deferredAnalytics: 'تفاصيل النشاط ضمن النوافذ القصيرة غير متاحة مؤقتاً، بينما تظل أحدث بيانات الدفتر وعينات الشبكة متاحة.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
     source: 'مصدر الشبكة العام', updated: 'آخر تحديث', stale: 'قد تكون بيانات الشبكة متأخرة.', back: 'مركز القيادة',
-    d1Heartbeat: 'نبض مفهرس Horizon في Cloudflare D1',
-    d1HeartbeatNote: 'صحة إدخال D1 مستقلة عن مزامنة Supabase، ولا تمثل دليلاً على دفعة Pi.',
-    d1LastAttempt: 'آخر محاولة', d1LastSuccess: 'آخر تشغيل ناجح', d1Scanned: 'سجلات جرى فحصها',
-    d1Verified: 'سجلات تم التحقق منها', d1LedgerSequence: 'مؤشر دفتر Horizon', d1Unavailable: 'نبض D1 غير متاح',
-    d1Healthy: 'سليم', d1Partial: 'جزئي', d1Error: 'خطأ', d1Idle: 'خامل', d1ErrorCode: 'رمز آخر خطأ',
-    draftSuggestions: 'مقترحات أولية للوكلاء والعقود', agentDraft: 'مسودة وكيل', contractDraft: 'مواصفة عقد أولية', draftOnly: 'مسودة فقط',
-    draftEvidence: 'الدليل', draftProblem: 'المشكلة', draftOutput: 'المخرجات المتوقعة', draftInputs: 'المدخلات المطلوبة', draftSteps: 'خطة التنفيذ', draftChecks: 'اختبارات القبول', draftAccess: 'الصلاحيات المطلوبة', draftScope: 'نطاق الأدلة', draftSafety: 'هذه مواصفات قراءة فقط تُشتق محلياً من عينات عامة مفهرسة. لا تنشر عقوداً أو تشغّل وكلاء أو توقّع معاملات أو تمنح صلاحيات للمحفظة.',
   },
 };
 function fmt(value: unknown, locale: string) {
