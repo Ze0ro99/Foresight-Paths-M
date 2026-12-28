@@ -136,3 +136,17 @@ The PostgreSQL log sample for the preceding 24 hours contained one temporary-fil
 
 Until these gates pass, keep Mainnet retention disabled, keep the chain indexer active, preserve verified Pi payments and financial records, and do not describe D1 or the Worker backup as a complete Supabase backup.
 
+## Retention / historical-chain audit — 2026-12-28
+
+A later read-only Supabase audit found that the 48-hour retention policy had been active earlier on 2026-12-28:
+
+- Cron job ID 12 ran `select public.prune_operational_chain_window();` successfully 50 times from 2026-12-28 11:45:00 UTC through 15:55:00 UTC, approximately once every five minutes.
+- The previously applied retention function deleted unreferenced `pi_chain_operations` and `pi_chain_transactions` older than 48 hours in batches of up to 20,000 per call. It also removed old ledger rows beyond the rolling 48-hour window except the latest five, and old cron-run history. It deliberately excluded operation/transaction hashes referenced by subscription payments or payment intents.
+- Production migration `20261228155556_pause_mainnet_retention_until_backup` is present in the applied migration list. It replaced that deletion function with a no-op recovery guard and unscheduled the retention job. The last recorded scheduled run preceded the migration: 15:55:00 UTC; the migration version time is 15:55:56. The chain indexer remains active.
+- Current row-age profile at approximately 18:31 UTC: operations 25,320 total (9 older than 48 hours); transactions 18,502 total (17 older than 48 hours); ledgers 2,020 total (none older than 48 hours). Every one of the 9 older operations and all 17 older transactions currently present was independently matched to a subscription payment or payment intent.
+- This confirms that the current Supabase chain tables no longer contain older-than-48-hour non-payment-linked operation/transaction history. Do not infer that this historical data is backed up by D1: the private D1 financial/payment tables are empty and it has only 17 chain verification records. A historical Horizon backfill or a verified external archive would be required to reconstruct any missing non-payment-linked chain history.
+- The retained Cron run records contain only the status and `1 row` wrapper result, not the JSON deletion counts returned by the function. The database stats-reset timestamp returned `NULL`; consequently, the high `n_tup_del` table counters cannot be attributed to this specific 50-run window or treated as exact deleted-row totals. Do not quote those counters as an exact deletion count.
+- The independent `private.pi_user_analysis_history` table is only 32 KB and contained zero rows at the same audit. Its scheduled daily task deletes only rows whose `expires_at` has passed. No change to that TTL schedule is justified by current storage evidence.
+
+**Recovery requirement:** keep retention disabled and keep the one-minute Mainnet chain indexer running. Do not run a new retention cleanup. Before attempting to reconstruct the older chain history, preserve the current cursor/state and the payment-linked chain evidence, then design and validate a bounded read-only Horizon backfill into a separate archive. Reconcile counts, ledger ranges and transaction hashes before merging any recovered history into the live read model.
+
