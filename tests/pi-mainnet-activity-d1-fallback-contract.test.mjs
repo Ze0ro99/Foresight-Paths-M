@@ -16,12 +16,13 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /pi_horizon_indexer_state/);
   assert.match(route, /normalizeD1WorkerIndexerStatus/);
-  assert.match(route, /indexerStatus: d1IndexerStatus/);
-  assert.match(route, /chainEvidence: d1EvidenceRows/);
-  assert.match(route, /indexer_last_synced_at: dataFreshness\.sourceLastSyncedAtUtc/);
-  assert.match(route, /pioneerUidMapped: false/);
-  assert.match(route, /subscriptionEntitlementVerified: false/);
-  assert.match(route, /chainEvidenceProvesSubscription: false/);
+  assert.match(route, /const d1IndexerStatus = d1Read\.indexerStatus/);
+  assert.match(route, /const d1EvidenceRows = d1Rows/);
+  assert.match(route, /const d1FallbackRows = d1EvidenceRows\.filter/);
+  assert.match(route, /const recentRows = \[\.\.\.supabaseRecentRows, \.\.\.d1FallbackRows\]/);
+  assert.match(route, /const d1FlowRows = d1FallbackRows\.filter/);
+  const response = route.slice(route.lastIndexOf('return NextResponse.json({'));
+  assert.doesNotMatch(response, /chainEvidence|indexerStatus|indexer_last_synced_at|pioneerUidMapped|subscriptionEntitlementVerified|chainEvidenceProvesSubscription/);
 });
 
 test('verified chain evidence remains separate from the explicitly selected private subscription ledger', async () => {
@@ -42,7 +43,11 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
   assert.doesNotMatch(route, /requestHost\\.endsWith/);
   assert.match(route, /const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence/);
-  assert.match(route, /proxyDiagnostics:/);
+  assert.match(route, /let workerProxyDiagnostic:/);
+  assert.match(route, /onDiagnostic:/);
+  assert.match(route, /normalizeD1WorkerIndexerStatus\(diagnostic\.indexerStatus\)/);
+  const response = route.slice(route.lastIndexOf('return NextResponse.json({'));
+  assert.doesNotMatch(response, /proxyDiagnostics|workerProxyDiagnostic|errorName|candidateRows/);
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
