@@ -33,6 +33,25 @@ export function parseDatabaseUrl(value) {
   };
 }
 
+export function assertDatabaseBackupReadiness(result) {
+  if (typeof result !== 'string') {
+    throw new Error('Mainnet SQL readiness probe did not return a result; refusing to start pg_dump.');
+  }
+  const [checkedAt, inRecovery, transactionReadOnly, databaseSize] =
+    result.split('|').map((part) => part.trim());
+  if (!checkedAt || !Number.isFinite(Date.parse(checkedAt)) ||
+      !inRecovery || !transactionReadOnly || !databaseSize) {
+    throw new Error('Mainnet SQL readiness probe returned an incomplete result; refusing to start pg_dump.');
+  }
+  if (!['f', 'false'].includes(inRecovery.toLowerCase())) {
+    throw new Error('Mainnet PostgreSQL is still in recovery; refusing to start pg_dump.');
+  }
+  if (transactionReadOnly.toLowerCase() !== 'off') {
+    throw new Error('Mainnet PostgreSQL session is read-only; refusing to start pg_dump.');
+  }
+  return { checkedAt, databaseSize };
+}
+
 export function assertMainnetDatabaseTarget(value) {
   const parsed = parseDatabaseUrl(value);
   const host = parsed.host.toLowerCase();
@@ -203,6 +222,16 @@ async function runBackup() {
   const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
   if (!databaseUrl) throw new Error('Set DATABASE_URL or SUPABASE_DB_URL before creating the backup.');
   const connectionEnv = databaseEnvironment(databaseUrl);
+  const readiness = await checkDatabase();
+  if (readiness.state !== 'connected') {
+    throw new Error(
+      'Mainnet SQL readiness check failed; pg_dump was not started. ' +
+      String(readiness.diagnostic ?? readiness.state).slice(0, 500)
+    );
+  }
+  const readinessSummary = assertDatabaseBackupReadiness(readiness.result);
+  outputLine('Database readiness', 'confirmed (not in recovery / read-write)');
+  outputLine('Database size', readinessSummary.databaseSize);
   const pgDump = getToolVersion('pg_dump');
   if (!pgDump.available) throw new Error('pg_dump is required. Run the tooling preparation script first.');
   const versionMatch = pgDump.version?.match(/\b(\d+)\./);
