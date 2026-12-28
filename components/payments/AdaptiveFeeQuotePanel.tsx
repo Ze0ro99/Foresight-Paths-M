@@ -20,6 +20,9 @@ type NetworkFee = {
   status: 'live' | 'fallback';
   source: string;
   estimatedFeePi: string;
+  baseFeePi: string | null;
+  p50FeePi: string | null;
+  p95FeePi: string | null;
   estimateBasis: string;
   lastLedger: string | null;
   ratioPercent: string | null;
@@ -68,6 +71,9 @@ const COPY: { en: Record<string, string>; ar: Record<string, string> } = {
     p95: 'Horizon p95',
     p50: 'Horizon p50',
     baseFee: 'Ledger base fee',
+    networkBase: 'Base fee',
+    networkP50: 'p50',
+    networkP95: 'p95',
     fallback: 'Fallback only — not live',
     lastLedger: 'Horizon ledger',
     expiry: 'Quote expires',
@@ -101,6 +107,9 @@ const COPY: { en: Record<string, string>; ar: Record<string, string> } = {
     p95: 'p95 من Horizon',
     p50: 'p50 من Horizon',
     baseFee: 'رسم الدفتر الأساسي',
+    networkBase: 'الرسم الأساسي',
+    networkP50: 'p50',
+    networkP95: 'p95',
     fallback: 'قيمة احتياطية فقط — ليست حية',
     lastLedger: 'دفتر Horizon',
     expiry: 'ينتهي العرض',
@@ -275,6 +284,9 @@ export default function AdaptiveFeeQuotePanel({ locale }: { locale: AppLocale })
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400">
             <span>{copy.ratio}: <strong className="text-slate-200">{state.quote.networkFee.ratioPercent || '—'}</strong></span>
+            {state.quote.networkFee.baseFeePi && <span>{copy.networkBase}: <strong className="text-slate-200">{number(state.quote.networkFee.baseFeePi)}</strong></span>}
+            {state.quote.networkFee.p50FeePi && <span>{copy.networkP50}: <strong className="text-slate-200">{number(state.quote.networkFee.p50FeePi)}</strong></span>}
+            {state.quote.networkFee.p95FeePi && <span>{copy.networkP95}: <strong className="text-slate-200">{number(state.quote.networkFee.p95FeePi)}</strong></span>}
             <span>{copy.lastLedger}: <strong className="font-mono text-slate-200">{state.quote.networkFee.lastLedger || '—'}</strong></span>
             {state.quote.networkFee.freshness?.expiresAt && (
               <span>{copy.expiry}: <time dateTime={state.quote.networkFee.freshness.expiresAt} className="text-slate-200">{new Date(state.quote.networkFee.freshness.expiresAt).toLocaleTimeString(locale)}</time></span>
