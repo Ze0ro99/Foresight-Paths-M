@@ -14,7 +14,7 @@ test('Opsaeden overview is Pi-authenticated, read-only and labels operational re
   const getStart = route.indexOf('export async function GET');
   const identityIndex = route.indexOf('getPiRequestIdentity(request)', getStart);
   const adminGateIndex = route.indexOf('isAuthorizedOpsaedenAdmin(identity, env)', getStart);
-  const probeIndex = route.indexOf('const [horizon, supabase, d1, publicCache]', getStart);
+  const probeIndex = route.indexOf('const [horizon, supabase, d1, publicCache, sharedLimiterHealth]', getStart);
   assert.ok(identityIndex >= getStart && adminGateIndex > identityIndex && probeIndex > adminGateIndex,
     'non-admin callers must be rejected before infrastructure probes run');
   assert.doesNotMatch(route, /x-admin|request\.json\(\).*role|headers\.get\(['"]role/);
