@@ -176,12 +176,12 @@ test('Mainnet Production promotions require explicit manual dispatch; push runs 
     ['primary', primaryWorkflow, 'Automatic Mainnet Production promotion is disabled'],
     ['backup', backupWorkflow, 'Automatic Mainnet backup Production promotion is disabled'],
   ]) {
-    assert.match(workflow, /^on:\\n  push:\\n    branches: \\[main\\]\\n  workflow_dispatch:/m, name + ' must retain CI push diagnostics and manual release');
+    assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:/m, name + ' must retain CI push diagnostics and manual release');
     assert.ok(workflow.includes(message), name + ' must explicitly disable automatic Production promotion');
     assert.ok(workflow.includes('workflow_dispatch:'));
     assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
   }
-  assert.match(vercelWorkflow, /^on:[\\s\\S]*?^  pull_request:/m, 'Vercel Preview remains available for approved pull requests');
+  assert.match(vercelWorkflow, /^on:[\s\S]*?^  pull_request:/m, 'Vercel Preview remains available for approved pull requests');
   assert.doesNotMatch(vercelWorkflow, /^  workflow_run:/m, 'Mainnet CI must not auto-promote Vercel Production');
   assert.match(vercelWorkflow, /^  workflow_dispatch:/m, 'explicit Vercel deployment dispatch remains available');
   assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"));
@@ -189,7 +189,7 @@ test('Mainnet Production promotions require explicit manual dispatch; push runs 
 });
 
 test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
-  const expressionFor = (source) => source.match(/^\\s+if:\\s*(.*)$/m)?.[1] || '';
+  const expressionFor = (source) => source.match(/^\s+if:\s*(.*)$/m)?.[1] || '';
   const isBalanced = (expression) => {
     let depth = 0;
     let inSingleQuotedString = false;
