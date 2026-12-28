@@ -82,8 +82,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "foresight-paths-mainnet-d1",
-      "database_id": "a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900",
+      "database_name": "foresight-paths-mainnet-d1-independent-backup-20261226",
+      "database_id": "21f95b0e-4895-482f-9977-1fb51e20ace5",
       "migrations_dir": "d1/migrations",
       "preview_database_id": "893fbc23-93d0-4342-838b-b9c7480fe8cc"
     },
