@@ -100,3 +100,15 @@ The read-only operations overview is restricted to a server-side Pioneer UID all
 - The allowlist is not populated by this change. An owner must add the intended Pioneer UID(s) to the private runtime configuration, then redeploy the relevant runtime. Do not assume that an authenticated Pi account is an administrator.
 
 The endpoint remains read-only. This gate grants visibility into the operations overview only; it does not grant payment approval, wallet signing, database mutation, worker deployment or agent execution privileges.
+
+## Shared limiter health probe — 29 December 2026
+
+Opsaeden's restricted, read-only operations overview can probe the shared Durable Object used for the network-wide Workers AI budget.
+
+- The probe calls only the read-only `health()` RPC and verifies that the SQLite per-Pioneer quota table is present. It reports whether the shared AI-budget table has already been initialized, but does not create it.
+- The RPC uses the same deterministic singleton object name as the AI budget and the network-isolated namespace resolved from explicit `PI_NETWORK` and `PI_SANDBOX_MODE` runtime values. Mainnet Primary/Backup share the Mainnet namespace; Testnet Preview remains isolated.
+- The probe does not call `consume()`, `reserveAiBudget()`, insert quota rows, or reserve Workers AI Neurons. A missing binding, missing quota table, malformed RPC result, exception or timeout fails closed.
+- A successful check proves only that the current Worker can reach the Durable Object and that its quota table exists. It does not prove Primary/Backup failover, restart persistence, per-Pioneer acceptance or provider free-tier capacity.
+- `ABU_SAIDEN_SHARED_LIMITER_READY`, `ABU_SAIDEN_AI_ENABLED` and `ABU_SAIDEN_WORKERS_AI_ENABLED` remain false until all remaining acceptance checks pass.
+
+The Opsaeden endpoint itself is restricted to the verified Pioneer UIDs in the private server-side `OPSAEDEN_ADMIN_PI_UIDS` allowlist. Configure this value only in the Vercel Production and Cloudflare Worker server environment; never use a `NEXT_PUBLIC_` variable or commit the UID values. When unset, all callers receive HTTP 403 before infrastructure probes run.
