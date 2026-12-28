@@ -281,4 +281,3 @@ export async function GET(request: Request) {
     'Vercel-CDN-Cache-Control': sharedCacheControl,
   } });
 }
-}
