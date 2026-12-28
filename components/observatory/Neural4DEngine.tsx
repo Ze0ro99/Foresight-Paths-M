@@ -6,9 +6,8 @@ import { Download, Layers, Sparkles } from 'lucide-react';
 import type { ObservatoryTelemetry } from '@/lib/obsidian/canvas-mapper';
 import type { MapPredictiveOutlook } from '@/lib/types';
 import { createSingleFlightTask, derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
-import { saveNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
-import { createNeural4DCanvasExport, createNeural4DDraft, deriveNeural4DModel, NEURAL4D_PHASES } from '@/lib/obsidian/neural4d-model.mjs';
+import { createNeural4DCanvasExport, deriveNeural4DModel, NEURAL4D_PHASES } from '@/lib/obsidian/neural4d-model.mjs';
 
 type PiHeartbeat = {
   status: 'unavailable' | 'stale' | 'live';
@@ -34,7 +33,6 @@ type HermesStatus = {
 type Props = {
   telemetry: ObservatoryTelemetry;
   predictiveOutlook?: MapPredictiveOutlook | null;
-  onGenerateSolution?: (draft: ReturnType<typeof createNeural4DDraft>) => void;
 };
 
 const VERTEX_SHADER = `
@@ -115,7 +113,7 @@ function downloadFile(filename: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Neural4DEngine({ telemetry, predictiveOutlook = null, onGenerateSolution }: Props) {
+export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState('ALL');
@@ -136,7 +134,6 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
     },
   }), [telemetry, hermesStatus]);
   const model = useMemo(() => deriveNeural4DModel(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
-  const draft = useMemo(() => createNeural4DDraft(engineTelemetry, piHeartbeat, predictiveOutlook), [engineTelemetry, piHeartbeat, predictiveOutlook]);
 
 
   useEffect(() => {
@@ -507,49 +504,28 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
   }, [model, phase]);
 
   const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat, predictiveOutlook), null, 2), 'application/json');
-  const generateSolution = () => {
-    if (onGenerateSolution) {
-      onGenerateSolution(draft);
-      return;
-    }
-    const saved = saveNeural4DDraft(window.localStorage, draft);
-    if (saved) {
-      window.location.assign('/portals/agent-contract-studio?source=neural4d');
-      return;
-    }
-    downloadFile('foresight-4d-agent-soroban-draft.json', JSON.stringify(draft, null, 2), 'application/json');
-  };
-  const exportMarkdown = () => downloadFile('foresight-4d-topology.md', [
-    '# Foresight Paths — 4D Neural Engine', '',
-    '## Live telemetry snapshot',
-    '- Source status: ' + model.dataStatus,
-    '- Source timestamp: ' + (model.dataTimestamp || 'unavailable'),
-    '- Rnext: ' + (model.risk * 100).toFixed(1) + '% (heuristic)',
-    '- Map outlook: ' + model.mapOutlook.status + ' · 24h records: ' + (model.mapOutlook.evidenceCount24h ?? 'unavailable'),
-    '- Map momentum / cross-domain: ' + model.mapOutlook.momentum + ' / ' + model.mapOutlook.crossDomainSignal,
-    '- Map scenario branches: ' + model.mapOutlook.forecastCount + ' (uncalibrated weights only)',
-    '- Φπ: ' + engineTelemetry.metrics.phiPi.toFixed(3),
-    '- Documented / disputed / symbolic: ' + engineTelemetry.metrics.evidenceDocumented + ' / ' + engineTelemetry.metrics.evidenceDisputed + ' / ' + engineTelemetry.metrics.evidenceSymbolic,
-    '- Pi SDK connected: ' + engineTelemetry.piNetwork.sdkConnected,
-    '- Hermes paired: ' + model.hermesConnected,
-    '- Hermes last heartbeat: ' + (hermesStatus.lastSeenAt || 'not available'),
-    '- Pi Mainnet index status: ' + model.piHeartbeatStatus,
-    '- Latest Pi ledger sequence: ' + (model.piLedgerSequence ?? 'unavailable'),
-    '- Pi source mode: ' + model.piSourceMode + ' · sample: ' + (model.piSourceSampledAtUtc || model.piIndexerSyncedAt || 'unavailable'),
-    '- Pulse basis: ' + model.pulseMode,
+  const generateSolution = () => exportMarkdown();
+  const exportMarkdown = () => downloadFile('foresight-observation-summary.md', [
+    '# Foresight Paths — Observation Summary',
     '',
-    '## Review boundary',
-    '- Visual threads are deterministic render cues, not individual records, causal proof, blockchain transaction pulses, or calibrated probabilities.',
-    '- Agent and Soroban outputs are drafts only; no signing, deployment, payment, or automatic action is enabled.',
+    '- Public observations: ' + model.sourceCount,
+    '- Pi Network connection: ' + (model.piHeartbeatStatus === 'live' ? 'Available' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'),
+    '- Latest Pi ledger: ' + (model.piLedgerSequence ?? 'Not available'),
+    '- Map observations · 24h: ' + (model.mapOutlook.evidenceCount24h ?? 'Not available'),
+    '- Map outlook: ' + (model.mapOutlook.status === 'ready' ? 'Available' : model.mapOutlook.status === 'cached' ? 'Recently updated' : 'Limited data'),
+    '',
+    '## How to read this summary',
+    '- This view combines recent public observations from the connected sources.',
+    '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
   ].join('\n'), 'text/markdown;charset=utf-8');
 
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Engine · Local WebGL</p><h2 className="mt-1 text-base font-bold text-white">Detection → Audit → Investigation → Solutions</h2></div>
+        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Observatory · Interactive view</p><h2 className="mt-1 text-base font-bold text-white">Observe → Understand → Explore → Respond</h2></div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> .canvas</button>
-          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> .md</button>
+          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Save Obsidian canvas</button>
+          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Export summary</button>
           <Link href="/guide?from=neural4d" className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-500"><Sparkles className="h-3 w-3" /> Open Obsidian AI Brain</Link>
         </div>
       </div>
@@ -559,43 +535,51 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
           style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/35 to-transparent motion-safe:animate-pulse" aria-hidden="true" />
         <canvas ref={fallbackCanvasRef} className={renderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
-        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive WebGL 4D causal flow with depth and temporal pulses; visual threads are render cues" />
+        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive 4D view of recent public observations and connections" />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-60 motion-safe:animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-200" /></span>
-              {model.dataStatus} · {model.piHeartbeatStatus}
+              {model.sourceCount > 0 ? 'Observations available' : 'Waiting for public data'} · {model.piHeartbeatStatus === 'live' ? 'Connected' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'}
             </div>
-            <p className="mt-1 text-[9px] font-mono text-slate-400">LEDGER {model.piLedgerSequence ?? '—'} · {renderMode.toUpperCase()}</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">Latest ledger {model.piLedgerSequence ?? '—'}</p>
           </div>
           <div className="rounded-lg border border-violet-200/20 bg-[#0b0a1c]/75 px-2.5 py-2 text-right backdrop-blur">
             <p className="text-[9px] font-bold uppercase tracking-[.18em] text-violet-100">NEURAL / 4D</p>
-            <p className="mt-1 text-[9px] font-mono text-slate-400">T+ {model.pulseHz.toFixed(2)} Hz · {model.threadCount} STRANDS</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">Live signal field</p>
           </div>
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3">
           <div className="max-w-[65%] rounded-lg border border-white/10 bg-[#050811]/75 px-2.5 py-2 backdrop-blur">
-            <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-slate-300">MAP SIGNAL FIELD</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-slate-300">MAP ACTIVITY</p>
             <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,.75)]" style={{ width: Math.round(Math.max(0, Math.min(1, model.mapOutlook.activityIntensity)) * 100) + '%' }} />
             </div>
           </div>
           <span className="rounded-lg border border-emerald-200/15 bg-[#06150f]/75 px-2.5 py-2 text-[9px] font-mono text-emerald-100 backdrop-blur">
-            Φπ {engineTelemetry.metrics.phiPi.toFixed(3)} · RNEXT {(model.risk * 100).toFixed(1)}%
+            Network observation
           </span>
         </div>
-        {renderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">This device cannot initialize WebGL or Canvas 2D rendering. Telemetry and exports remain available.</p>}
+        {renderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual field is unavailable on this device. Other information remains available.</p>}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs md:grid-cols-6">
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Verified-source records</p><p className="font-bold text-white">{model.sourceCount}</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Rnext heuristic</p><p className="font-bold text-rose-200">{(model.risk * 100).toFixed(1)}%</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">{model.pulseMode === 'pi-mainnet-measured' ? 'Pi ledger pulse (measured)' : 'Φπ pulse proxy (not ledger Hz)'}</p><p className="font-bold text-cyan-200">{model.pulseHz.toFixed(2)} Hz</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Pi Mainnet ledger source</p><p className="font-bold text-amber-200">{model.piHeartbeatStatus === 'live' ? 'Live' : model.piHeartbeatStatus === 'stale' ? 'Stale' : 'Unavailable'}</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Hermes SoloHost</p><p className="font-bold text-emerald-200">{hermesStatus.status === 'live' ? 'Paired · Live' : hermesStatus.status === 'stale' ? 'Paired · Stale' : hermesStatus.status === 'unpaired' ? 'Not paired' : hermesStatus.status === 'signed_out' ? 'Pi sign-in required' : 'Not verified'}</p><p className="mt-1 text-[10px] text-slate-500">{model.densityMultiplier.toFixed(1)}× density · device paired</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Map evidence activity</p><p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'} · 24h</p><p className="mt-1 text-[10px] text-slate-500">{model.mapOutlook.status} · {model.mapOutlook.momentum}</p></div>
+      <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+        <div className="rounded bg-white/[0.04] p-3">
+          <p className="text-slate-400">Verified observations</p>
+          <p className="font-bold text-white">{model.sourceCount}</p>
+        </div>
+        <div className="rounded bg-white/[0.04] p-3">
+          <p className="text-slate-400">Pi Network connection</p>
+          <p className="font-bold text-cyan-200">{model.piHeartbeatStatus === 'live' ? 'Available' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'}</p>
+        </div>
+        <div className="rounded bg-white/[0.04] p-3">
+          <p className="text-slate-400">Map observations · 24h</p>
+          <p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'}</p>
+        </div>
       </div>
-      <p className="mt-2 text-[10px] leading-5 text-slate-500">T uses elapsed browser time and, after two fresh samples, the mean Pi ledger-close interval. The 4D heartbeat reads the latest public Mainnet ledger directly from Horizon, without the Supabase indexer; the separate history/analytics portal remains indexed until its other consumers are migrated. Latest ledger: {model.piLedgerSequence ?? '—'} · source: {model.piSourceMode === 'direct-horizon' ? (model.piSourceSampledAtUtc || 'Horizon') : (model.piIndexerSyncedAt || '—')}. A Φπ proxy is clearly labelled until a measured ledger pulse is available. The cyan map glow reflects source-observation volume only; Pi heartbeat frequency remains a separate input. Hermes status requires the signed-in Pioneer session and a recent signed device heartbeat; the device&apos;s model provider may be local or remote and is not inferred from pairing. Visual strands do not represent individual transactions.</p>
-      {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-amber-200" /><p className="flex-1 text-xs text-amber-100">Risk threshold or local Hermes pairing suggests draft-only agent and hash-only Soroban work.</p><button type="button" onClick={generateSolution} className="rounded bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950">Draft Agent & Contract</button></div>}
+      <p className="mt-2 text-[10px] leading-5 text-slate-500">
+        This animated field summarizes recent public network and map observations. The cyan map glow reflects source-observation volume only; it is not a forecast. This view is exploratory, not a complete history or a guaranteed forecast.
+      </p>
+      {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
     </section>
   );
 }

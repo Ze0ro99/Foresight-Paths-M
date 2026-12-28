@@ -72,15 +72,16 @@ test('draft exposes timestamp and evidence categories without treating risk as c
   assert.equal(draft.status, 'draft_only');
 });
 
-test('4D Canvas export contains four linked stage nodes and a safety snapshot', () => {
+test('4D Canvas export creates a connected, user-friendly observation map without internal diagnostics', () => {
   const canvas = createNeural4DCanvasExport(telemetry);
   assert.equal(canvas.nodes.filter((node) => node.id.startsWith('4d-') && node.id !== '4d-snapshot').length, 4);
   assert.equal(canvas.edges.length, 3);
   assert.ok(canvas.edges.every((edge) => canvas.nodes.some((node) => node.id === edge.fromNode) && canvas.nodes.some((node) => node.id === edge.toNode)));
   const snapshot = canvas.nodes.find((node) => node.id === '4d-snapshot');
-  assert.match(snapshot.text, /render cues, not causal proof/);
-  assert.match(snapshot.text, /draft-only/);
-  assert.match(snapshot.text, /Source records: 27/);
+  assert.match(snapshot.text, /Recent observation summary/);
+  assert.match(snapshot.text, /Public observations: 27/);
+  assert.match(snapshot.text, /Latest Pi ledger: Not available/);
+  assert.doesNotMatch(snapshot.text, /Rnext|Φπ|Hermes|indexer|Soroban|agent|draft-only|render cues/i);
 });
 
 const mainnetSample = (sequence, fetchedAtUtc, syncedAtUtc) => ({
@@ -149,7 +150,7 @@ test('4D exports label the Pi heartbeat and preserve draft-only safety', () => {
   assert.equal(model.piLedgerSequence, 30165085);
   assert.equal(draft.piMainnet.ledgerSequence, 30165085);
   assert.equal(draft.status, 'draft_only');
-  assert.match(canvas.nodes.find((node) => node.id === '4d-snapshot').text, /Pi ledger sequence: 30165085/);
+  assert.match(canvas.nodes.find((node) => node.id === '4d-snapshot').text, /Latest Pi ledger: 30165085/);
 });
 
 test('missing Pi ledger sequence is not coerced into a live zero ledger', () => {
@@ -230,9 +231,10 @@ test('4D draft and Obsidian Canvas carry the map outlook as read-only uncalibrat
   assert.equal(draft.mapOutlook.topScenarioWeightPct, 42.5);
   const snapshot = canvas.nodes.find((node) => node.id === '4d-snapshot');
   assert.match(snapshot.text, /Map outlook status: ready/);
-  assert.match(snapshot.text, /Map observations \(24h\): 24/);
+  assert.match(snapshot.text, /Map observations · 24h: 24/);
   assert.match(snapshot.text, /Map scenario weights: 1 \(uncalibrated\)/);
-  assert.match(snapshot.text, /draft-only/);
+  assert.match(snapshot.text, /exploratory summary/i);
+  assert.doesNotMatch(snapshot.text, /draft-only|signing|deployment|Soroban|agent/i);
 });
 
 test('stale map evidence does not create an activity glow or expose scenario weights in the 4D model', () => {

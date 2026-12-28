@@ -21,16 +21,12 @@ test('four-stage phase filter is applied in shader and mapped in point buffer', 
   assert.match(component, /pointData\.push\(-0\.88 \+ t \* 1\.76, strand, pointZ,/);
 });
 
-test('solution action invokes integration callback or downloads a local draft instead of being a no-op', () => {
-  assert.match(component, /if \(onGenerateSolution\)/);
-  assert.match(component, /onGenerateSolution\(draft\)/);
-  assert.match(component, /foresight-4d-agent-soroban-draft\.json/);
-  assert.match(component, /onClick=\{generateSolution\}/);
-  assert.match(component, /saveNeural4DDraft\(window\.localStorage, draft\)/);
-  assert.match(component, /\/portals\/agent-contract-studio\?source=neural4d/);
-  assert.match(component, /fetch\('\/api\/hermes\/status'/);
+test('review action exports the user-facing observation summary without navigating to agent or contract workspaces', () => {
+  assert.match(component, /const generateSolution = \(\) => exportMarkdown\(\)/);
+  assert.match(component, /foresight-observation-summary\.md/);
+  assert.match(component, /Prepare review brief/);
+  assert.doesNotMatch(component, /saveNeural4DDraft|createNeural4DDraft|agent-contract-studio|soroban-draft/i);
 });
-
 test('WebGL engine remains browser-local and uses no Three.js or external rendering endpoint', () => {
   assert.match(component, /getContext\('webgl'/);
   assert.doesNotMatch(component, /from ['"]three['"]/);
@@ -61,13 +57,12 @@ test('Pi heartbeat polling is single-flight, time-bounded and rejects failed HTT
   assert.ok(component.includes("if (!response.ok) throw new Error('Pi Mainnet heartbeat request failed')"));
 });
 
-test('renderer uses the direct read-only Pi Horizon heartbeat and labels measured versus proxy pulse', () => {
+test('renderer reads the public Pi Mainnet heartbeat without exposing telemetry internals in the UI', () => {
   assert.match(component, /fetch\('\/api\/pi\/mainnet-heartbeat'/);
   assert.match(component, /derivePiLedgerPulse/);
-  assert.match(component, /pi-mainnet-measured/);
-  assert.match(component, /Φπ pulse proxy/);
-  assert.match(component, /piSourceMode/);
+  assert.match(component, /normalizePiMainnetHeartbeat/);
   assert.match(component, /90_000/);
+  assert.doesNotMatch(component, /Φπ pulse proxy|piSourceMode|Rnext heuristic|STRANDS/i);
 });
 
 test('Canvas 2D fallback is present when WebGL cannot initialize', () => {
@@ -90,10 +85,16 @@ test('Command Center mounts the live 4D renderer in its production page composit
 });
 
 
-test('4D stage has a lightweight instrument HUD around the existing WebGL and Canvas2D renderers', () => {
-  assert.match(component, /MAP SIGNAL FIELD/);
-  assert.match(component, /LEDGER \{model\.piLedgerSequence/);
+test('4D stage presents an accessible activity view while preserving reduced-motion and renderer fallbacks', () => {
+  assert.match(component, /MAP ACTIVITY/);
+  assert.match(component, /Latest ledger \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
+  assert.match(component, /Prepare review brief/);
+  assert.match(component, /Save Obsidian canvas/);
+  assert.match(component, /Export summary/);
+  assert.doesNotMatch(component, /Rnext heuristic|Φπ pulse proxy|STRANDS|density multiplier/i);
+  assert.doesNotMatch(component, /directly from Horizon|without the Supabase indexer|Supabase|Durable Object/);
+  assert.doesNotMatch(component, /Draft Agent & Contract|Risk threshold or local Hermes pairing/);
 });

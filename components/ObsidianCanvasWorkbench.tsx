@@ -57,9 +57,9 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'Enter a passphrase of at least 12 characters before encrypting or restoring.',
     encryptedBackupReady: 'Encrypted PioneerVault backup exported. Keep the passphrase separately.',
     importedEncryptedBackup: 'Encrypted PioneerVault backup decrypted and merged locally.',
-    encryptedBackupHelp: 'Creates an AES-256-GCM encrypted file in this browser. The passphrase never leaves this device.',
-    cloudTitle: 'Optional private D1 cloud copy',
-    cloudHelp: 'Manual only. Stores ciphertext in your private Mainnet D1 account after Pi sign-in. The passphrase and plaintext never leave this browser. One copy per account, maximum 1.5 MB; each upload replaces the previous revision, so download an older copy first if you need to keep it. Larger vaults can still use the local encrypted export.',
+    encryptedBackupHelp: 'Creates an encrypted file in this browser. The passphrase never leaves this device.',
+    cloudTitle: 'Optional encrypted cloud backup',
+    cloudHelp: 'Manual backup only. Your notes are encrypted in this browser before upload and are available only after you sign in with Pi. The passphrase and readable notes never leave this browser. One backup per account (up to 1.5 MB). Each new upload replaces the previous backup, so download an older copy first if you want to keep it. For larger vaults, use the local encrypted export.',
     cloudCheck: 'Check cloud copy',
     cloudUpload: 'Upload encrypted copy',
     cloudDownload: 'Download encrypted copy',
@@ -69,15 +69,15 @@ const COPY = withLocaleTreeFallback({
     cloudDelete: 'Delete cloud copy',
     cloudDeleteConfirm: 'Permanently delete this encrypted cloud copy for your current Pi account? Your local vault will not be changed.',
     cloudDeleted: 'Encrypted cloud copy deleted. Your local vault is unchanged.',
-    cloudDisabled: 'Private D1 cloud backup is not enabled yet. Your local encrypted export remains available.',
+    cloudDisabled: 'Encrypted cloud backup is currently unavailable. Your local encrypted export remains available.',
     cloudSignIn: 'Sign in with Pi to access your private encrypted cloud copy.',
     cloudNoCopy: 'No encrypted cloud copy has been saved for this Pi account yet.',
     cloudUploaded: 'Encrypted cloud copy saved successfully.',
     cloudDownloaded: 'Encrypted cloud copy downloaded. Use Import files on another device and enter the same passphrase.',
     cloudConflict: 'The cloud copy changed on another device. Check its status and retry so a newer copy is not overwritten.',
-    cloudStorageLimit: 'The free D1 storage safety ceiling was reached. Your previous cloud copy is unchanged; use the local encrypted export.',
+    cloudStorageLimit: 'The available cloud backup space has reached its limit. Your previous backup is unchanged; use the local encrypted export.',
     cloudUnavailable: 'The encrypted cloud copy is temporarily unavailable. Your local vault is unchanged.',
-    cloudPrivacy: 'The passphrase and decrypted notes stay in this browser. Mainnet D1 stores only the encrypted envelope; cloud backup is manual and does not auto-sync.',
+    cloudPrivacy: 'Your passphrase and readable notes stay in this browser. Only the encrypted backup is uploaded when you choose to do so; backups are manual and do not update automatically.',
     buildGraph: 'Build knowledge graph', notesView: 'Notes', canvasView: 'Canvas graph',
     emptyNotes: 'No notes yet. Create your first note or import Markdown.',
     selectNote: 'Select a note or create a new one to begin editing.',
@@ -100,7 +100,7 @@ const COPY = withLocaleTreeFallback({
     sourceInvalid: 'Source URL must be a valid HTTP(S) address without credentials.',
     importedCount: 'Imported notes',
     backupHelp: 'Portable JSON backup; it contains only notes saved in this browser vault.',
-    privacy: 'Your vault is stored in browser storage on this device. It is not sent to Foresight APIs, Supabase, an agent or a hosted model.',
+    privacy: 'Your vault stays in browser storage on this device unless you choose to create or upload an encrypted backup.',
   },
   ar: {
     title: 'PioneerVault — عقل Obsidian',
@@ -117,9 +117,9 @@ const COPY = withLocaleTreeFallback({
     backupPassphraseRequired: 'أدخل عبارة مرور لا تقل عن 12 حرفاً قبل التشفير أو الاستعادة.',
     encryptedBackupReady: 'تم تصدير نسخة PioneerVault مشفّرة. احتفظ بعبارة المرور بشكل منفصل.',
     importedEncryptedBackup: 'تم فك تشفير نسخة PioneerVault ودمجها محلياً.',
-    encryptedBackupHelp: 'ينشئ ملفاً مشفّراً بخوارزمية AES-256-GCM داخل هذا المتصفح. لا تغادر عبارة المرور هذا الجهاز.',
-    cloudTitle: 'نسخة سحابية خاصة اختيارية على D1',
-    cloudHelp: 'رفع يدوي فقط. تُحفظ البيانات المشفّرة في قاعدة D1 الخاصة بحسابك بعد تسجيل الدخول إلى Pi. لا تغادر عبارة المرور أو النص الصريح هذا المتصفح. نسخة واحدة لكل حساب وبحد أقصى 1.5 ميغابايت؛ كل رفع يستبدل الإصدار السابق، فقم بتنزيل النسخة القديمة أولاً إن أردت الاحتفاظ بها. ويمكن استخدام التصدير المحلي المشفّر للخزن الأكبر.',
+    encryptedBackupHelp: 'ينشئ ملفاً مشفّراً داخل هذا المتصفح. لا تغادر عبارة المرور هذا الجهاز.',
+    cloudTitle: 'نسخة احتياطية سحابية مشفّرة اختيارية',
+    cloudHelp: 'نسخ احتياطي يدوي فقط. تُشفّر ملاحظاتك داخل هذا المتصفح قبل رفعها، ولا يمكن الوصول إليها إلا بعد تسجيل الدخول عبر Pi. لا تغادر عبارة المرور أو الملاحظات المقروءة هذا المتصفح. نسخة واحدة لكل حساب (حتى 1.5 ميغابايت). يستبدل كل رفع النسخة السابقة، لذا نزّل النسخة القديمة أولاً إن أردت الاحتفاظ بها. استخدم التصدير المحلي المشفّر للخزن الأكبر.',
     cloudCheck: 'فحص النسخة السحابية',
     cloudUpload: 'رفع النسخة المشفّرة',
     cloudDownload: 'تنزيل النسخة المشفّرة',
@@ -129,15 +129,15 @@ const COPY = withLocaleTreeFallback({
     cloudDelete: 'حذف النسخة السحابية',
     cloudDeleteConfirm: 'هل تريد حذف النسخة السحابية المشفّرة نهائياً من حساب Pi الحالي؟ لن تتغير الخزنة المحلية.',
     cloudDeleted: 'تم حذف النسخة السحابية المشفّرة. لم تتغير الخزنة المحلية.',
-    cloudDisabled: 'النسخ السحابي الخاص عبر D1 غير مفعّل بعد. يظل التصدير المحلي المشفّر متاحاً.',
+    cloudDisabled: 'النسخ الاحتياطي السحابي المشفّر غير متاح حالياً. يظل التصدير المحلي المشفّر متاحاً.',
     cloudSignIn: 'سجّل الدخول عبر Pi للوصول إلى نسختك السحابية المشفّرة الخاصة.',
     cloudNoCopy: 'لا توجد نسخة سحابية مشفّرة محفوظة لهذا الحساب حتى الآن.',
     cloudUploaded: 'تم حفظ النسخة السحابية المشفّرة بنجاح.',
     cloudDownloaded: 'تم تنزيل النسخة المشفّرة. استخدم «استيراد ملفات» على الجهاز الآخر وأدخل عبارة المرور نفسها.',
     cloudConflict: 'تغيّرت النسخة السحابية من جهاز آخر. افحص الحالة وأعد المحاولة حتى لا تستبدل نسخة أحدث.',
-    cloudStorageLimit: 'تم بلوغ سقف الأمان للتخزين المجاني في D1. لم تتغير نسختك السابقة؛ استخدم التصدير المحلي المشفّر.',
+    cloudStorageLimit: 'تم بلوغ الحد المتاح للنسخ الاحتياطي السحابي. لم تتغير نسختك السابقة؛ استخدم التصدير المحلي المشفّر.',
     cloudUnavailable: 'النسخة السحابية المشفّرة غير متاحة مؤقتاً. لم تتغير خزنتك المحلية.',
-    cloudPrivacy: 'تبقى عبارة المرور والملاحظات بعد فك التشفير داخل هذا المتصفح. يخزن D1 على Mainnet الغلاف المشفّراً فقط؛ النسخ يدوي ولا توجد مزامنة تلقائية.',
+    cloudPrivacy: 'تبقى عبارة المرور والملاحظات المقروءة داخل هذا المتصفح. لا تُرفع إلا النسخة المشفّرة عندما تختار ذلك؛ والنسخ يدوي ولا يتحدّث تلقائياً.',
     buildGraph: 'إنشاء خريطة المعرفة', notesView: 'الملاحظات', canvasView: 'رسم Canvas',
     emptyNotes: 'لا توجد ملاحظات بعد. أنشئ أول ملاحظة أو استورد ملف Markdown.',
     selectNote: 'اختر ملاحظة أو أنشئ واحدة جديدة لبدء التحرير.',
@@ -160,7 +160,7 @@ const COPY = withLocaleTreeFallback({
     sourceInvalid: 'يجب أن يكون رابط المصدر HTTP(S) صالحاً دون بيانات اعتماد.',
     importedCount: 'ملاحظات مستوردة',
     backupHelp: 'نسخة JSON قابلة للنقل؛ تحتوي فقط على الملاحظات المحفوظة في خزنة هذا المتصفح.',
-    privacy: 'تُخزّن خزنتك في المتصفح على هذا الجهاز. لا تُرسل إلى واجهات Foresight أو Supabase أو وكيل أو نموذج مستضاف.',
+    privacy: 'تبقى خزنتك في مساحة المتصفح على هذا الجهاز، ما لم تختر إنشاء نسخة احتياطية مشفّرة أو رفعها.',
   },
 });
 
@@ -686,7 +686,7 @@ export default function ObsidianCanvasWorkbench() {
               {cloudState === 'ready' && cloudExists ? <span className="text-[10px] text-emerald-300">· rev {cloudRevision}</span> : null}
             </p>
             <span className="text-[10px] text-emerald-100/60">
-              {cloudState === 'disabled' ? copy.cloudDisabled : cloudState === 'missing' ? copy.cloudNoCopy : cloudState === 'ready' ? 'D1 · private' : 'Pi sign-in required'}
+              {cloudState === 'disabled' ? copy.cloudDisabled : cloudState === 'missing' ? copy.cloudNoCopy : cloudState === 'ready' ? (locale === 'ar' ? 'نسخة خاصة جاهزة' : 'Private backup ready') : (locale === 'ar' ? 'يتطلب تسجيل الدخول عبر Pi' : 'Pi sign-in required')}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -804,6 +804,11 @@ export default function ObsidianCanvasWorkbench() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-bold text-white">{copy.preview}</h2>
               <button type="button" onClick={() => downloadText('pioneervault-knowledge.canvas', JSON.stringify(canvas, null, 2) + '\n', 'application/json;charset=utf-8')} disabled={!canvas.nodes.length} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-cyan-600 px-3 text-xs font-bold text-white disabled:opacity-40"><Download className="h-4 w-4" aria-hidden="true" />Export .canvas</button>
+            </div>
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              <div className="rounded-lg border border-violet-300/15 bg-violet-300/[0.04] px-3 py-2"><p className="text-[10px] text-slate-400">{copy.notes}</p><p className="mt-1 text-lg font-bold text-white">{notes.length}</p></div>
+              <div className="rounded-lg border border-cyan-300/15 bg-cyan-300/[0.04] px-3 py-2"><p className="text-[10px] text-slate-400">{copy.nodes}</p><p className="mt-1 text-lg font-bold text-white">{canvas.nodes.length}</p></div>
+              <div className="rounded-lg border border-sky-300/15 bg-sky-300/[0.04] px-3 py-2"><p className="text-[10px] text-slate-400">{copy.links}</p><p className="mt-1 text-lg font-bold text-white">{canvas.edges.length}</p></div>
             </div>
             {canvas.nodes.length ? (
               <div className="max-h-[72vh] overflow-auto rounded-xl border border-cyan-300/10 bg-[radial-gradient(ellipse_at_top,#17243a_0%,#090d18_65%)]" aria-label={locale === 'ar' ? 'رسم مكاني لعلاقات المعرفة' : 'Spatial knowledge graph'}>

@@ -16,12 +16,13 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /normalizeD1VerifiedChainActivity/);
   assert.match(route, /pi_horizon_indexer_state/);
   assert.match(route, /normalizeD1WorkerIndexerStatus/);
-  assert.match(route, /indexerStatus: d1IndexerStatus/);
-  assert.match(route, /chainEvidence: d1EvidenceRows/);
-  assert.match(route, /indexer_last_synced_at: dataFreshness\.sourceLastSyncedAtUtc/);
-  assert.match(route, /pioneerUidMapped: false/);
-  assert.match(route, /subscriptionEntitlementVerified: false/);
-  assert.match(route, /chainEvidenceProvesSubscription: false/);
+  assert.match(route, /const d1IndexerStatus = d1Read\.indexerStatus/);
+  assert.match(route, /const d1EvidenceRows = d1Rows/);
+  assert.match(route, /const d1FallbackRows = d1EvidenceRows\.filter/);
+  assert.match(route, /const recentRows = \[\.\.\.supabaseRecentRows, \.\.\.d1FallbackRows\]/);
+  assert.match(route, /const d1FlowRows = d1FallbackRows\.filter/);
+  const response = route.slice(route.lastIndexOf('return NextResponse.json({'));
+  assert.doesNotMatch(response, /chainEvidence|indexerStatus|indexer_last_synced_at|pioneerUidMapped|subscriptionEntitlementVerified|chainEvidenceProvesSubscription/);
 });
 
 test('verified chain evidence remains separate from the explicitly selected private subscription ledger', async () => {
@@ -42,12 +43,16 @@ test('Vercel falls back to the fixed Mainnet Worker when its direct D1 binding r
   assert.match(route, /process\.env\.VERCEL_ENV === 'production'/);
   assert.doesNotMatch(route, /requestHost\\.endsWith/);
   assert.match(route, /const shouldUseWorkerProxy = isVercelProduction && !hasDirectD1Evidence/);
-  assert.match(route, /proxyDiagnostics:/);
+  assert.match(route, /let workerProxyDiagnostic:/);
+  assert.match(route, /onDiagnostic:/);
+  assert.match(route, /normalizeD1WorkerIndexerStatus\(diagnostic\.indexerStatus\)/);
+  const response = route.slice(route.lastIndexOf('return NextResponse.json({'));
+  assert.doesNotMatch(response, /proxyDiagnostics|workerProxyDiagnostic|errorName|candidateRows/);
   assert.match(route, /const hasDirectD1Evidence = d1Read\.rows\.length > 0/);
   assert.match(route, /const shouldUseWorkerProxy =/);
   assert.match(route, /!hasDirectD1Evidence/);
   assert.ok(route.includes('const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;'));
-  assert.match(route, /mainnet_worker_read_only_proxy/);
+  assert.doesNotMatch(response, /cloudflare_d1_horizon_verified_evidence|pi_horizon_mainnet/);
   assert.doesNotMatch(route, /process\.env\.VERCEL === '1'/);
 });
 
@@ -115,4 +120,22 @@ test('verified-chain heartbeat is preserved when no chain records are available'
   assert.ok(route.includes('function unavailable(indexerStatus: ReturnType<typeof normalizeD1WorkerIndexerStatus> = null)'));
   assert.ok(route.includes('if (chainEvidence.length === 0) return unavailable(indexerStatus);'));
   assert.ok(route.includes('subscriptionEntitlementVerified: false,\n        indexerStatus,'));
+});
+
+
+
+
+test('public activity API returns an allowlisted payload without exposing D1, indexer, or receipt fingerprints', async () => {
+  const route = await read('../app/api/pi/mainnet-activity/route.ts');
+  assert.match(route, /toPublicActivityRows\(recentRows\)/);
+  assert.match(route, /toPublicActivityRows\(flowRows\)/);
+  assert.match(route, /toPublicVerifiedReceipts\(data\.verifiedAppReceipts/);
+  assert.match(route, /dataFreshness: \{ status: dataFreshness\.status \}/);
+  const responseStart = route.lastIndexOf('return NextResponse.json({');
+  const responseEnd = route.indexOf('}, { headers: {', responseStart);
+  assert.ok(responseStart >= 0 && responseEnd > responseStart);
+  const response = route.slice(responseStart, responseEnd);
+  for (const field of ['proxyDiagnostics', 'indexerStatus', 'fallbackRecordsAdded', 'data_source', 'evidence_sha256', 'memo_sha256', 'signatures_sha256', 'pioneerUidMapped', 'subscriptionEntitlementVerified', 'healthy_resources', 'total_resources']) {
+    assert.ok(!response.includes(field), 'public response leaks ' + field);
+  }
 });
