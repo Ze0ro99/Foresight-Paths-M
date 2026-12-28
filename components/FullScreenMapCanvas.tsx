@@ -302,6 +302,16 @@ export default function FullScreenMapCanvas({
     [viewBox.w],
   );
 
+  // Keep ADS-B request centres stable while users zoom/pan the current map
+  // viewport; only the selected region changes the provider cache key.
+  const aircraftFeedCenter = useMemo<[number, number]>(() => {
+    const preset = REGION_VIEWBOX_PRESETS[regionView];
+    return [
+      (preset.centerX / MAP_W) * 360 - 180,
+      90 - (preset.centerY / MAP_H) * 180,
+    ];
+  }, [regionView]);
+
   useEffect(() => {
     if (!aircraftLayerEnabled || !mapLibreEnabled) return;
 
@@ -313,8 +323,8 @@ export default function FullScreenMapCanvas({
       pending = controller;
       setAircraftStatus((current) => current === 'live' ? 'live' : 'loading');
       const params = new URLSearchParams({
-        lat: mapLibreCenter[1].toFixed(2),
-        lon: mapLibreCenter[0].toFixed(2),
+        lat: aircraftFeedCenter[1].toFixed(2),
+        lon: aircraftFeedCenter[0].toFixed(2),
       });
       try {
         const response = await fetch('/api/map/aircraft?' + params.toString(), {
@@ -355,7 +365,7 @@ export default function FullScreenMapCanvas({
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [aircraftLayerEnabled, mapLibreEnabled, mapLibreCenter]);
+  }, [aircraftLayerEnabled, mapLibreEnabled, aircraftFeedCenter]);
 
   // Unified collision avoidance across all visible layers: events, forecasts, encrypted nodes & global sensors
   const positionedPins = useMemo<PositionedPin[]>(() => {
