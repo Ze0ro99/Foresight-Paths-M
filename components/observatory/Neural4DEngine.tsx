@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Layers } from 'lucide-react';
+import { Download, Layers, Sparkles } from 'lucide-react';
 import type { ObservatoryTelemetry } from '@/lib/obsidian/canvas-mapper';
 import type { MapPredictiveOutlook } from '@/lib/types';
 import { createSingleFlightTask, derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
@@ -519,37 +519,27 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
     }
     downloadFile('foresight-4d-agent-soroban-draft.json', JSON.stringify(draft, null, 2), 'application/json');
   };
-  const exportMarkdown = () => downloadFile('foresight-4d-topology.md', [
-    '# Foresight Paths — 4D Neural Engine', '',
-    '## Live telemetry snapshot',
-    '- Source status: ' + model.dataStatus,
-    '- Source timestamp: ' + (model.dataTimestamp || 'unavailable'),
-    '- Rnext: ' + (model.risk * 100).toFixed(1) + '% (heuristic)',
-    '- Map outlook: ' + model.mapOutlook.status + ' · 24h records: ' + (model.mapOutlook.evidenceCount24h ?? 'unavailable'),
-    '- Map momentum / cross-domain: ' + model.mapOutlook.momentum + ' / ' + model.mapOutlook.crossDomainSignal,
-    '- Map scenario branches: ' + model.mapOutlook.forecastCount + ' (uncalibrated weights only)',
-    '- Φπ: ' + engineTelemetry.metrics.phiPi.toFixed(3),
-    '- Documented / disputed / symbolic: ' + engineTelemetry.metrics.evidenceDocumented + ' / ' + engineTelemetry.metrics.evidenceDisputed + ' / ' + engineTelemetry.metrics.evidenceSymbolic,
-    '- Pi SDK connected: ' + engineTelemetry.piNetwork.sdkConnected,
-    '- Hermes paired: ' + model.hermesConnected,
-    '- Hermes last heartbeat: ' + (hermesStatus.lastSeenAt || 'not available'),
-    '- Pi Mainnet index status: ' + model.piHeartbeatStatus,
-    '- Latest Pi ledger sequence: ' + (model.piLedgerSequence ?? 'unavailable'),
-    '- Pi source mode: ' + model.piSourceMode + ' · sample: ' + (model.piSourceSampledAtUtc || model.piIndexerSyncedAt || 'unavailable'),
-    '- Pulse basis: ' + model.pulseMode,
+  const exportMarkdown = () => downloadFile('foresight-observation-summary.md', [
+    '# Foresight Paths — Observation Summary',
     '',
-    '## Review boundary',
-    '- Visual threads are deterministic render cues, not individual records, causal proof, blockchain transaction pulses, or calibrated probabilities.',
-    '- Agent and Soroban outputs are drafts only; no signing, deployment, payment, or automatic action is enabled.',
-  ].join('\n'), 'text/markdown;charset=utf-8');
+    '- Public observations: ' + model.sourceCount,
+    '- Pi Network connection: ' + (model.piHeartbeatStatus === 'live' ? 'Available' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'),
+    '- Latest Pi ledger: ' + (model.piLedgerSequence ?? 'Not available'),
+    '- Map observations · 24h: ' + (model.mapOutlook.evidenceCount24h ?? 'Not available'),
+    '- Map outlook: ' + (model.mapOutlook.status === 'ready' ? 'Available' : model.mapOutlook.status === 'cached' ? 'Recently updated' : 'Limited data'),
+    '',
+    '## How to read this summary',
+    '- This view combines recent public observations from the connected sources.',
+    '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
+  ].join('\\n'), 'text/markdown;charset=utf-8');
 
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Engine · Local WebGL</p><h2 className="mt-1 text-base font-bold text-white">Detection → Audit → Investigation → Solutions</h2></div>
+        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Observatory · Interactive view</p><h2 className="mt-1 text-base font-bold text-white">Observe → Understand → Explore → Respond</h2></div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> .canvas</button>
-          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> .md</button>
+          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Save Obsidian canvas</button>
+          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Export summary</button>
           <Link href="/guide?from=neural4d" className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-500"><Sparkles className="h-3 w-3" /> Open Obsidian AI Brain</Link>
         </div>
       </div>
@@ -559,12 +549,12 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
           style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/35 to-transparent motion-safe:animate-pulse" aria-hidden="true" />
         <canvas ref={fallbackCanvasRef} className={renderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
-        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive WebGL 4D causal flow with depth and temporal pulses; visual threads are render cues" />
+        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Interactive 4D view of recent public observations and connections" />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-60 motion-safe:animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-200" /></span>
-              {model.dataStatus} · {model.piHeartbeatStatus}
+              {model.sourceCount > 0 ? 'Observations available' : 'Waiting for public data'} · {model.piHeartbeatStatus === 'live' ? 'Connected' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'}
             </div>
             <p className="mt-1 text-[9px] font-mono text-slate-400">Latest ledger {model.piLedgerSequence ?? '—'}</p>
           </div>
@@ -603,6 +593,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
       <p className="mt-2 text-[10px] leading-5 text-slate-500">
         This animated field summarizes recent public network and map observations. It is an exploratory visualization, not a complete view of every transaction or a guaranteed forecast.
       </p>
+      {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
     </section>
   );
 }
