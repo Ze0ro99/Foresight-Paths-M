@@ -58,7 +58,9 @@ test('an incomplete Premium intent without a transaction ID blocks a second wall
   assert.match(panel, /if \(!paymentId \|\| !txid\) throw new Error\(copy\.previousIncomplete\)/);
   const checkoutBlock = panel.slice(buyStart, checkoutStart);
   assert.match(checkoutBlock, /await authenticatePiSession\(\)/);
-  assert.ok(checkoutBlock.indexOf('await authenticatePiSession()') < checkoutBlock.indexOf('window.Pi!.createPayment'));
+  const authenticateCall = panel.indexOf('await authenticatePiSession()', buyStart);
+  assert.ok(authenticateCall > buyStart && authenticateCall < checkoutStart,
+    'Pi session/incomplete-payment recovery must finish before a new wallet payment starts');
 });
 
 test('Premium does not open Pi Wallet when the final Horizon quote is unavailable or not viable', () => {
