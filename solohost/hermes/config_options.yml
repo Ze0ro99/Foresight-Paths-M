@@ -66,16 +66,16 @@ fields:
     label: Local model identifier
     type: select
     required: true
-    default: "ai/smollm2"
+    default: "ai/smollm2:360M-Q4_K_M"
     visible_if:
       field: HERMES_MODEL_PROVIDER
       in: [dmr]
-    help: Smallest default for constrained devices. The Hermes container is capped at 768 MiB and both Hermes and Docker Model Runner use a 2048-token context by default. On a 4 GB Windows device, run one agent task at a time and avoid running a local Supabase stack or Pi Node beside local model inference.
+    help: 'Low-memory default: SmolLM2 360M Q4 at a 2048-token context. Llama 3.2 is explicitly the 3B Q4 variant and needs about 2.77 GiB of VRAM according to Docker Hub model metadata; avoid it on a 4 GB Windows host or whenever free memory is below 3 GiB. The Hermes service itself is capped at 768 MiB. Run one agent task at a time and avoid running local Supabase or Pi Node beside local inference.'
     options:
-      - value: "ai/smollm2"
+      - value: "ai/smollm2:360M-Q4_K_M"
         label: "Small / low-resource — SmolLM2"
-      - value: "ai/llama3.2"
-        label: "General assistant — Llama 3.2"
+      - value: "ai/llama3.2:3B-Q4_K_M"
+        label: "General assistant — Llama 3.2 3B Q4"
       - value: "ai/qwen3"
         label: "Stronger reasoning — Qwen3"
       - value: "ai/qwen3-coder"
