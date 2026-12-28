@@ -325,7 +325,7 @@ test('backup candidate is smoke-tested for read-only agents, disabled settlement
   assert.match(backupWorkflow, /Backup candidate read-only and financial safety gates passed/);
   assert.match(backupWorkflow, /agentWorkbench\?\.mode !== 'read_only_simulation'/);
   assert.match(backupWorkflow, /externalActionsEnabled !== false/);
-  assert.match(backupWorkflow, /economy\\.mode !== 'simulation_only'/);
+  assert.match(backupWorkflow, /economy\.mode !== 'simulation_only'/);
   assert.match(backupWorkflow, /liveBalancesEnabled !== false/);
   assert.match(backupWorkflow, /transfersEnabled !== false/);
   assert.match(backupWorkflow, /piPaymentsEnabled !== false/);
