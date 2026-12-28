@@ -86,3 +86,17 @@ To register a local device:
 The publishable key is used only by the device-side pairing client; it is not a service-role secret. Never substitute a Supabase secret key, Pi access token, wallet seed, or signing credential. If the one-time code is absent, the container does not start the pairing heartbeat process and the public MCP connector remains independently usable.
 
 A successful heartbeat proves only that the paired device can sign a liveness message. It does not prove model inference, task execution, useful compute, an active subscription, or PFO reward eligibility. Heartbeats remain zero-compute-unit events.
+
+
+## Windows Docker health recovery
+
+The optional host-side watchdog is documented in [WINDOWS_AUTO_RECOVERY.md](./WINDOWS_AUTO_RECOVERY.md).
+It can be installed as a current-user Scheduled Task and checks the Hermes container every
+five minutes while that user is logged in. It only restarts a single Hermes container after
+three consecutive failed health probes, with a free-memory guard and a strict restart budget.
+It does not restart Docker Desktop or WSL, pull images, change model/provider settings, or
+delete containers, images, or persistent volumes.
+
+The low-memory model default is pinned to SmolLM2 360M Q4 at 2,048 context tokens.
+Llama 3.2 remains available as an explicit 3B Q4 option; it is not recommended on a 4 GB
+Windows host with low available memory.
