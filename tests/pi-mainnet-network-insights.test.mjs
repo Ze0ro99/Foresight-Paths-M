@@ -96,13 +96,13 @@ test('network suggestions provide actionable, evidence-scoped agent and contract
   assert.match(contract.acceptanceChecks.join(' '), /No contract is signed/i);
 });
 
-test('consumer Observatory receives only allowlisted aggregate analytics', async () => {
+test('consumer Observatory receives allowlisted aggregate analytics without internal workplans', async () => {
   const page = readFileSync(new URL('../app/portals/pi-mainnet-observatory/page.tsx', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
-  assert.match(page, /buildPiMainnetNetworkInsights/);
-  assert.match(page, /draftRecommendations/);
+  assert.match(page, /payload\?\.networkInsights/);
+  assert.match(page, /networkInsights\.report/);
   assert.match(page, /flow: data\?\.flow \?\? \[\]/);
-  assert.doesNotMatch(page, /data\?\.proposals|pi_chain_proposals|supabase\.from/);
+  assert.doesNotMatch(page, /buildPiMainnetNetworkInsights|draftRecommendations|draftTranslations|implementationSteps|requiredAccess|pi_chain_proposals|supabase\.from/);
   assert.match(route, /buildPiMainnetNetworkInsights/);
   assert.match(route, /toPublicPiMainnetNetworkInsights/);
   assert.match(route, /networkInsights,/);
