@@ -531,7 +531,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
     '## How to read this summary',
     '- This view combines recent public observations from the connected sources.',
     '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
-  ].join('\\n'), 'text/markdown;charset=utf-8');
+  ].join('\n'), 'text/markdown;charset=utf-8');
 
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
