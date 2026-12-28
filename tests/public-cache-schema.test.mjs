@@ -28,12 +28,13 @@ test('public cache preserves full Dev provenance and source-specific fields', ()
 
 test('Primary and backup Workers use a dedicated public D1 database, not the private payment DB', () => {
   const mainId = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
+  const backupId = '21f95b0e-4895-482f-9977-1fb51e20ace5';
   const publicId = '78fb7912-0803-4cba-b562-79fb48ba75a2';
   const previewId = '9a3d97e9-91ef-44f5-b0ac-17104f184727';
-  for (const worker of [mainWorker, backupWorker]) {
+  for (const [worker, expectedPrivateId] of [[mainWorker, mainId], [backupWorker, backupId]]) {
     const main = worker.d1_databases.find(x => x.binding === 'DB');
     const pub = worker.d1_databases.find(x => x.binding === 'PUBLIC_DB');
-    assert.equal(main.database_id, mainId);
+    assert.equal(main.database_id, expectedPrivateId);
     assert.equal(pub.database_name, 'foresight-mainnet-public-cache');
     assert.equal(pub.database_id, publicId);
     assert.equal(pub.preview_database_id, previewId);
