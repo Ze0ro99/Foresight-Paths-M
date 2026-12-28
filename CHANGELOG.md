@@ -1,7 +1,7 @@
 ## [2.1.0] — 2026-12-26
 
 ### Operations observability follow-up — 2026-12-28
-- Add a Pi-authenticated Opsaeden health probe for the shared Mainnet/Testnet-isolated Durable Object limiter. It validates the SQLite quota and AI-budget schemas via read-only RPC, without consuming Pioneer quota or reserving Workers AI Neurons.
+- Add a Pi-authenticated Opsaeden health probe for the shared Mainnet/Testnet-isolated Durable Object limiter. It verifies the SQLite quota table through read-only RPC and reports whether the AI-budget table has been lazily initialized, without consuming Pioneer quota or reserving Workers AI Neurons.
 - Display shared limiter RPC health separately from model activation. Workers AI, Gemini and payment gates remain closed; the deterministic assistant fallback remains active until the remaining authenticated Pi Browser and cross-worker acceptance checks pass.
 
 ### Free Mainnet access
