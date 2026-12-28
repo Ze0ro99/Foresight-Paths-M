@@ -203,7 +203,7 @@ export default function CloudAgentView({
     voteFor: ar ? 'أؤيد' : 'Support',
     voteAgainst: ar ? 'لا أؤيد' : 'Do not support',
     alreadyVoted: ar ? 'تم تسجيل تصويتك' : 'Your vote is recorded',
-    subscriptions: ar ? 'معاينة خطط الاشتراك المستمر' : 'Recurring subscription plan previews',
+    subscriptions: ar ? 'معاينة خطط خدمات الوكلاء (غير مفعّلة)' : 'Agent-service plan previews (inactive)',
     plan: ar ? 'نوع المتابعة' : 'Monitoring plan',
     serviceId: ar ? 'Pi Service ID (اختياري)' : 'Pi Service ID (optional)',
     periods: ar ? 'عدد الفترات للمعاينة' : 'Preview periods',
@@ -213,7 +213,7 @@ export default function CloudAgentView({
     safety: ar ? 'ضوابط التشغيل' : 'Execution safeguards',
     noAttack: ar ? 'الأمن السيبراني دفاعي ومصرّح به فقط: حفظ الأدلة، التحقق، العزل للأنظمة المملوكة أو المفوضة، التصحيح والاستعادة. لا يوجد اختراق مضاد أو فخ هجومي أو مطاردة للمهاجم.' : 'Cybersecurity is defensive and authorized only: preserve evidence, verify, contain owned/authorized systems, patch, and recover. No hack-back, offensive trap, or attacker pursuit.',
     noAuto: ar ? 'كل الجولات محاكاة وقراءة فقط. لا تغييرات خارجية ولا توقيع ولا تحويلات ولا تنفيذ عقود.' : 'All runs are read-only simulations. No external changes, signing, transfers, or contract execution.',
-    marketUnavailable: ar ? 'تحليلات الأسواق تحتاج موصل أسعار تاريخية معتمد؛ لن نعرض أسعارًا أو توقعات مختلقة.' : 'Market analysis requires a trusted historical price feed; no prices or forecasts are fabricated.',
+    marketUnavailable: ar ? 'تحليل الأسعار التاريخية داخل الوكيل غير مفعّل حالياً. مؤشر السوق المنفصل في المرصد يعرض حركة 24 ساعة فقط، ولا يمثل سعر Pi أو PFOs أو توقعاً سعرياً.' : 'Historical-price analysis is not enabled in this agent workspace. The separate Observatory market panel shows 24-hour movement only; it is not a Pi/PFOs price or a price forecast.', 
     noCode: ar ? 'تعرض هذه الشاشة النتائج والخدمات فقط؛ تفاصيل التنفيذ البرمجية مخفية عن المستخدم.' : 'This view presents outcomes and services only; implementation code is hidden from users.',
     signalCount: ar ? 'الإشارات العالمية المتاحة في الخريطة' : 'Global signals currently on the map',
   };
@@ -485,8 +485,8 @@ export default function CloudAgentView({
             <h3 className="font-bold text-white">{ar ? 'مكافآت Hermes بالحوسبة الموثقة' : 'Hermes verified-compute rewards'}</h3>
             <p className="mt-1 text-[11px] leading-5 text-slate-400">
               {ar
-                ? 'تُحتسب النقاط تدريجياً بحسب وحدات الحوسبة التي يثبتها مدقق مستقل. توقيع الجهاز وحده لا يكفي لصرف المكافآت.'
-                : 'Points accrue proportionally to compute units confirmed by an independent attestor. A device signature alone is not sufficient.'}
+                ? 'تُحتسب النقاط تدريجياً بحسب وحدات الحوسبة التي يثبتها مدقق مستقل. توقيع الجهاز وحده لا يكفي لصرف المكافآت. هذه العدادات تخص عمل الحوسبة الموثّق للأجهزة، ولا تمثل مهام تطوير التطبيق أو نسبة اكتمال المنتج.'
+                : 'Points accrue proportionally to compute units confirmed by an independent attestor. A device signature alone is not sufficient. These counters track verified device compute work, not software-development tasks or product-completion status.'}
             </p>
           </div>
           {accessToken && hermesRewards && (
@@ -507,7 +507,7 @@ export default function CloudAgentView({
                 <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.receipts}</p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-                <p className="text-[10px] text-slate-400">{ar ? 'مهام مكتملة ومثبتة' : 'Verified completed tasks'}</p>
+                <p className="text-[10px] text-slate-400">{ar ? 'مهام حوسبة موثّقة' : 'Verified compute tasks'}</p>
                 <p className="mt-1 text-xl font-bold tabular-nums text-white">{hermesRewards.progress.verifiedCompletedTasks}</p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/20 p-3">
@@ -522,9 +522,9 @@ export default function CloudAgentView({
             <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3 text-[11px] leading-5 text-slate-300">
               <p>{ar ? 'المعدل المقترح:' : 'Proposed rate:'} <strong className="text-white">{hermesRewards.policy.pfoPerVerifiedComputeUnit ?? '—'} PFOs</strong> {ar ? 'لكل وحدة حوسبة موثقة' : 'per independently verified compute unit'}</p>
               <p>{ar ? 'الحد اليومي لكل جهاز:' : 'Per-device daily caps:'} <strong className="text-white">{hermesRewards.policy.dailyReceiptLimitPerDevice}</strong> {ar ? 'إيصالاً و' : 'receipts and'} <strong className="text-white">{hermesRewards.policy.dailyComputeUnitLimitPerDevice}</strong> {ar ? 'وحدة حوسبة' : 'compute units'}</p>
-              <p>{ar ? 'الاشتراك المجاني:' : 'Free subscription:'} <strong className="text-white">{hermesRewards.policy.verifiedTasksForThreeMonths ?? '—'}</strong> {ar ? 'مهمة موثقة للحصول على' : 'verified tasks for'} <strong className="text-white">{hermesRewards.policy.subscriptionMonths}</strong> {ar ? 'أشهر' : 'months'}</p>
+              <p>{ar ? 'حد مكافأة الاشتراك المقترح:' : 'Proposed subscription reward threshold:'} <strong className="text-white">{hermesRewards.policy.verifiedTasksForThreeMonths ?? '—'}</strong> {ar ? 'مهمة موثقة للحصول على' : 'verified tasks for'} <strong className="text-white">{hermesRewards.policy.subscriptionMonths}</strong> {ar ? 'أشهر' : 'months'}</p>
               {hermesRewards.progress.remainingTasksForSubscription !== null && (
-                <p>{ar ? 'المتبقي للاشتراك:' : 'Tasks remaining:'} <strong className="text-white">{hermesRewards.progress.remainingTasksForSubscription}</strong></p>
+                <p>{ar ? 'المتبقي لاستحقاق مكافأة Hermes:' : 'Compute tasks remaining for Hermes reward:'} <strong className="text-white">{hermesRewards.progress.remainingTasksForSubscription}</strong></p>
               )}
               {hermesRewards.progress.activeSubscription && (
                 <p className="mt-1 text-emerald-200">{ar ? 'ينتهي الاشتراك في:' : 'Subscription expires:'} {formatDate(hermesRewards.progress.activeSubscription.expiresAt, ar)}</p>
@@ -759,11 +759,11 @@ export default function CloudAgentView({
       </section>
 
       <section className="rounded-xl border border-amber-300/20 bg-amber-950/10 p-4">
-        <h3 className="font-bold text-amber-100">{ar ? 'اشتراكات ومدفوعات Pi معطّلة في إصدار Mainnet' : 'Pi subscriptions and payments are disabled in this Mainnet release'}</h3>
+        <h3 className="font-bold text-amber-100">{ar ? 'فوترة الوكلاء والسوق غير مفعّلة على Mainnet' : 'Agent and marketplace billing is not enabled on Mainnet'}</h3>
         <p className="mt-2 text-[11px] leading-5 text-amber-50/75">
           {ar
-            ? 'هذا الإصدار يقتصر على التحقق من هوية Pi وعمليات القراءة والتحليل. لا يطلب نطاق payments، ولا ينشئ اشتراكات أو يوقّع معاملات أو يخصم Pi أو يمنح استحقاقات مدفوعة.'
-            : 'This release is limited to Pi identity verification and read-only analysis. It never requests the payments scope, creates subscriptions, signs transactions, charges Pi, or grants paid entitlements.'}
+            ? 'تتوفر عضوية Premium عبر مسار دفع Pi U2A مستقل. أما فوترة تنفيذ الوكلاء وتأجيرهم وتسوية السوق ومكافآت Hermes واسترداد PFOs فهي غير مفعّلة على Mainnet. المعاينات أعلاه لا تفتح نافذة محفظة ولا تخصم Pi ولا تمنح استحقاقاً.'
+            : 'Premium membership remains available through its separate Pi U2A checkout. Agent execution billing, marketplace rentals and settlement, Hermes rewards, and PFOs redemption are not enabled on Mainnet. The previews above never open a wallet prompt, charge Pi, or grant entitlements.'}
         </p>
       </section>
 
@@ -778,7 +778,7 @@ export default function CloudAgentView({
         <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-slate-400">
           <span className="rounded bg-white/5 px-2 py-1">{ar ? 'لا توقيع' : 'No signing'}</span>
           <span className="rounded bg-white/5 px-2 py-1">{ar ? 'لا تحويلات' : 'No transfers'}</span>
-          <span className="rounded bg-white/5 px-2 py-1">{ar ? 'لا Mainnet' : 'No Mainnet'}</span>
+          <span className="rounded bg-white/5 px-2 py-1">{ar ? 'Mainnet للقراءة فقط' : 'Mainnet · read-only'}</span>
           <span className="rounded bg-white/5 px-2 py-1">{ar ? 'تصويت غير ملزم' : 'Non-binding voting'}</span>
         </div>
       </section>
