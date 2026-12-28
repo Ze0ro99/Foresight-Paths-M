@@ -1,8 +1,6 @@
 name: Cloudflare Workers Mainnet Backup Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       apply_d1_migrations:
