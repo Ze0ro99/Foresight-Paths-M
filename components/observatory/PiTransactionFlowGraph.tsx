@@ -164,14 +164,6 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
     }),
     [operations, verifiedReceiptHashes],
   );
-  const memoFingerprintCount = verifiedAppReceipts.filter((receipt) =>
-    typeof receipt.memo_sha256 === 'string' && /^[a-f0-9]{64}$/.test(receipt.memo_sha256)
-  ).length;
-  const signatureFingerprintCount = verifiedAppReceipts.filter((receipt) =>
-    Number(receipt.signature_count) > 0
-    && typeof receipt.signatures_sha256 === 'string'
-    && /^[a-f0-9]{64}$/.test(receipt.signatures_sha256)
-  ).length;
   const initialNodes = useMemo<AccountNode[]>(() => {
     const count = network.accounts.length;
     return network.accounts.map((account, index) => {
@@ -256,26 +248,26 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
   const selected = network.edges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const paymentLabel = ar ? 'عمليات الدفع الأصلية في العينة' : 'Native payment operations in sample';
   const coverage = ar
-    ? 'العرض يقتصر على أحدث عمليات الدفع الأصلية التي جُمعت في قاعدة المفهرس. لا يمثل كامل تاريخ Pi Mainnet ولا جميع حساباتها.'
-    : 'This view is limited to the latest native payment operations stored by the indexer. It is not the full Pi Mainnet history or every network account.';
+    ? 'يعرض هذا الرسم عينة حديثة من مدفوعات Pi العامة، ولا يمثل كامل تاريخ الشبكة.'
+    : 'This view shows a recent sample of public Pi payments. It is not the complete Pi Network history.';
 
   return (
     <section aria-labelledby="pi-flow-graph-title" dir={ar ? 'rtl' : 'ltr'} className="overflow-hidden rounded-2xl border border-cyan-300/20 bg-[#07111d] shadow-2xl shadow-black/20">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200/75">{ar ? 'تدفق معاملات موثق' : 'Indexed on-chain payment flow'}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200/75">{ar ? 'حركة مدفوعات حديثة' : 'Recent on-chain payment flow'}</p>
           <h2 id="pi-flow-graph-title" className="mt-1 flex items-center gap-2 text-lg font-bold text-white">
             <Network className="h-5 w-5 text-cyan-200" />{ar ? 'شبكة حركة معاملات Pi' : 'Pi Transaction Neural Network'}
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">
             {ar
-              ? 'النقاط المتحركة تمثل عمليات دفع أصلية ناجحة من مفهرس Pi Horizon. اسحب العقد، كبّر وصغّر، واضغط على رابط لرؤية تفاصيل آخر تحويل في هذا المسار.'
-              : 'Moving particles represent successful native payments indexed from Pi Horizon. Drag nodes, zoom and pan, then select a link to inspect its latest transfer.'}
+              ? 'تمثل النقاط المتحركة مدفوعات Pi العامة الناجحة. اسحب العقد وكبّر أو صغّر الرسم، ثم اختر أحد المسارات لعرض تفاصيل التحويل العامة.'
+              : 'Moving points show recent successful Pi payments. Drag nodes, zoom and pan, then select a link to inspect the public transfer details.'}
           </p>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-slate-400">
           <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" />
-          {ar ? 'تحديث دوري من البيانات المفهرسة' : 'Periodic indexed-data refresh'}
+          {ar ? 'يتجدد نشاط الشبكة دورياً' : 'Network activity refreshes periodically'}
         </div>
       </header>
 
@@ -293,7 +285,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
           <div className="mt-1 text-xl font-bold tabular-nums text-white">{fmt(network.displayedAccounts, locale)}</div>
         </div>
         <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.035] p-3">
-          <div className="text-[10px] text-amber-100/70">{ar ? 'إيصالات تطبيق مطابقة في العينة' : 'Verified app receipts in sample'}</div>
+          <div className="text-[10px] text-amber-100/70">{ar ? 'مدفوعات Foresight المؤكدة' : 'Foresight payments confirmed'}</div>
           <div className="mt-1 text-xl font-bold tabular-nums text-amber-200">{fmt(network.verifiedAppReceiptOperations, locale)}</div>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
@@ -358,13 +350,13 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
           <p className="text-xs text-slate-400">{ar ? 'اختر أحد الروابط المتحركة لعرض تفاصيل التحويلات المجمعة عليه.' : 'Select one of the moving links to inspect the payments aggregated on that route.'}</p>
         )}
         <div className="flex flex-wrap items-center gap-3 text-[10px]">
-          <span className="inline-flex items-center gap-1.5 text-amber-200"><span className="h-1.5 w-5 rounded-full bg-amber-300" />{ar ? 'ذهبي: إيصال تطبيق مكتمل ومطابق' : 'Gold: completed, matched app receipt'}</span>
-          <span className="inline-flex items-center gap-1.5 text-cyan-200"><span className="h-1.5 w-5 rounded-full bg-cyan-300" />{ar ? 'سماوي/بنفسجي: نشاط Pi عام غير منسوب' : 'Cyan/violet: un-attributed public Pi activity'}</span>
+          <span className="inline-flex items-center gap-1.5 text-amber-200"><span className="h-1.5 w-5 rounded-full bg-amber-300" />{ar ? 'ذهبي: مدفوعات Foresight المؤكدة' : 'Gold: confirmed Foresight payments'}</span>
+          <span className="inline-flex items-center gap-1.5 text-cyan-200"><span className="h-1.5 w-5 rounded-full bg-cyan-300" />{ar ? 'سماوي/بنفسجي: نشاط شبكة Pi العام' : 'Cyan/violet: public Pi network activity'}</span>
         </div>
         <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.035] p-3 text-[10px] leading-5 text-slate-400">
           {ar
-            ? 'لا يظهر الخيط الذهبي إلا عند تطابق إيصال Pi مكتمل من الخادم مع هاش معاملة ناجحة، وتوقيع مفهرس، ودفع Pi أصلي إلى عنوان الاستلام المحدد وبالمبلغ نفسه. بصمة المذكرة SHA-256 مساعدة عند وجود مذكرة؛ لا نخزن نص المذكرة أو التواقيع الخام. بصمات التواقيع: ' + fmt(signatureFingerprintCount, locale) + ' · بصمات المذكرات: ' + fmt(memoFingerprintCount, locale) + '.'
-            : 'Gold is shown only when a server-completed Pi receipt matches a successful transaction hash, indexed signature fingerprint, native Pi payment, exact receiving address and exact amount. The SHA-256 memo fingerprint is supplementary when a memo exists; raw memos and signatures are never stored. Signature fingerprints: ' + fmt(signatureFingerprintCount, locale) + ' · memo fingerprints: ' + fmt(memoFingerprintCount, locale) + '.'}
+            ? 'يشير اللون الذهبي إلى مدفوعات أكدها تطبيق Foresight، بينما تعرض الألوان الأخرى نشاط شبكة Pi العام. لا يكشف هذا الرسم بيانات الحسابات الخاصة أو بيانات الاعتماد.'
+            : 'Gold highlights payments confirmed by Foresight; the other colors show public Pi network activity. This view does not reveal private account or credential data.'}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
           <span>{coverage}</span>
