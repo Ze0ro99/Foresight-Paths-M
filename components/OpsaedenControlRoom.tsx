@@ -20,7 +20,11 @@ type Overview = {
     fiveUsePromotion: { enabled: boolean; windowDays: number; requiredConsumedUses: number; rewardDays: number };
     appWallet: { receivingAddressConfigured: boolean; piPlatformApiKeyConfigured: boolean };
   };
-  ai: { provider: string; enabled: boolean; bindingPresent: boolean; sharedLimiterPresent: boolean; perPioneerRequestsPerMinute: number; perPioneerRequestsPerUtcDay: number; fallback: string };
+  ai: {
+    provider: string; enabled: boolean; bindingPresent: boolean; sharedLimiterPresent: boolean;
+    sharedLimiterHealth: { state: State; available: boolean; storage: string | null; schemaVersion: number | null; reason: string | null };
+    perPioneerRequestsPerMinute: number; perPioneerRequestsPerUtcDay: number; fallback: string;
+  };
   agents: { cloudExecutionEnabled: boolean; mainnetMode: string; catalogMode: string; hermesRewardsEnabled: boolean };
   economicRisk: { calibratedProbabilityAvailable: boolean; label: string; note: string };
   recommendations: string[];
@@ -112,7 +116,8 @@ export default function OpsaedenControlRoom({ locale }: Props) {
       { key: 'Supabase PostgreSQL', sub: data.data.supabase.httpStatus ? 'HTTP ' + data.data.supabase.httpStatus : 'Mainnet data plane', state: data.data.supabase.state, icon: Database },
       { key: 'Service D1 ledger', sub: d1?.schemaPresent ? (d1.ready ? 'Receipt + journal + credits' : 'Schema present; readiness incomplete') : 'Not provisioned in this runtime', state: d1?.ready ? 'healthy' : 'disabled', icon: Layers3 },
       { key: 'Public intelligence cache', sub: data.data.publicCache.datasets.length + ' datasets checked', state: data.data.publicCache.state, icon: Activity },
-      { key: 'Workers AI + shared limiter', sub: data.ai.perPioneerRequestsPerMinute + '/min · ' + data.ai.perPioneerRequestsPerUtcDay + '/day per Pioneer', state: data.ai.enabled ? 'healthy' : 'disabled', icon: BrainCircuit },
+      { key: 'Shared limiter RPC', sub: data.ai.sharedLimiterHealth.available ? 'SQLite schema verified · no quota consumed' : 'RPC or SQLite schema unavailable', state: data.ai.sharedLimiterHealth.state, icon: BrainCircuit },
+      { key: 'Workers AI model', sub: data.ai.perPioneerRequestsPerMinute + '/min · ' + data.ai.perPioneerRequestsPerUtcDay + '/day per Pioneer', state: data.ai.enabled ? 'healthy' : 'disabled', icon: BrainCircuit },
       { key: 'Agent execution', sub: data.agents.mainnetMode + ' · ' + data.agents.catalogMode, state: data.agents.cloudExecutionEnabled ? 'active' : 'disabled', icon: Bot },
     ];
   }, [data]);
@@ -130,6 +135,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
       'Subscriptions maintenance: ' + String(data.services.subscriptions.maintenance),
       'Link Sentinel payments enabled: ' + String(data.services.linkInspection.paymentsEnabled),
       'Workers AI enabled: ' + String(data.ai.enabled),
+      'Shared limiter RPC: ' + data.ai.sharedLimiterHealth.state + ' · SQLite ' + String(data.ai.sharedLimiterHealth.available),
       'Economic-collapse probability: not calibrated',
       '',
       ...data.recommendations.map((item, index) => (index + 1) + '. ' + item),
@@ -274,7 +280,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
           <h2 className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-violet-200" /> {ar ? 'الذكاء الاصطناعي والوكلاء' : 'AI & agent fleet'}</h2>
           <StatusBadge state={data?.ai.enabled ? 'healthy' : 'disabled'} ar={ar} />
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'المزود' : 'Provider'}</p>
             <p className="mt-1 text-xs font-bold">{data?.ai.provider ?? 'Cloudflare Workers AI'}</p>
@@ -284,6 +290,11 @@ export default function OpsaedenControlRoom({ locale }: Props) {
             <p className="text-[10px] text-slate-400">{ar ? 'حد كل رائد' : 'Per Pioneer budget'}</p>
             <p className="mt-1 text-xs font-bold">{data?.ai.perPioneerRequestsPerMinute ?? 3} / min</p>
             <p className="mt-1 text-[9px] text-slate-500">{data?.ai.perPioneerRequestsPerUtcDay ?? 10} / UTC day</p>
+          </div>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
+            <p className="text-[10px] text-slate-400">{ar ? 'فحص محدد الحصة المشترك' : 'Shared limiter health'}</p>
+            <p className="mt-1 text-xs font-bold">{data?.ai.sharedLimiterHealth.available ? (ar ? 'اتصال SQLite سليم' : 'RPC + SQLite healthy') : (ar ? 'فشل فحص الاتصال' : 'Health check failed')}</p>
+            <p className="mt-1 text-[9px] text-slate-500">{ar ? 'فحص قراءة فقط؛ لا يحجز Neurons أو حد الرائد' : 'Read-only probe; no Neurons or Pioneer quota reserved'}</p>
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'تنفيذ الوكلاء في Mainnet' : 'Mainnet agent execution'}</p>
