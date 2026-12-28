@@ -209,7 +209,7 @@ jobs:
             echo "Preview source verified: ${TARGET_REF}@${TARGET_SHA}"
             exit 0
           fi
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "::notice::Production retry is enabled only for the latest exact Mainnet commit after successful push CI validation."
             echo "deploy=true" >> "${GITHUB_OUTPUT}"
             exit 0
