@@ -8,6 +8,7 @@ import { getLinkScannerCopy } from '@/lib/link-scanner-i18n';
 import { estimatePlanEconomics } from '@/lib/plan-economics.mjs';
 import PlanEconomicsEstimator from '@/components/PlanEconomicsEstimator';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
+import { createRetryablePiPaymentCallback } from '@/lib/pi-payment-callbacks.mjs';
 
 type IncompletePiPayment = { identifier?: string; transaction?: { txid?: string } | null; metadata?: Record<string, unknown> | null };
 const LINK_INSPECTION_AMOUNT_PI = 0.00003;
@@ -337,38 +338,46 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
 
     await new Promise<void>((resolve, reject) => {
       let finished = false;
-      let completionStarted = false;
       const finish = (callback: () => void) => {
         if (finished) return;
         finished = true;
         callback();
       };
+
+      const approvalCallback = createRetryablePiPaymentCallback(async (paymentId: string) => {
+        try {
+          await postPiPayment('/api/pi/services/link-inspection/approve', { paymentId });
+          setMessage(locale === 'ar'
+            ? 'تم اعتماد طلب الدفع خادمياً. أكمل التأكيد في محفظة Pi.'
+            : 'Payment approved by the server. Confirm it in Pi Wallet.');
+        } catch (error) {
+          setMessage(locale === 'ar'
+            ? 'تعذّر اعتماد الدفع مؤقتاً؛ سيحاول Pi إكمال الاعتماد مجدداً.'
+            : 'Payment approval is temporarily unavailable; Pi will retry the callback.');
+          throw error instanceof Error ? error : new Error(copy.inspectFailed);
+        }
+      });
+
+      const completionCallback = createRetryablePiPaymentCallback(async (paymentId: string, txid: string) => {
+        try {
+          await postPiPayment('/api/pi/services/link-inspection/complete', { paymentId, txid });
+          await runPaidInspection(paymentId, requestId);
+          finish(resolve);
+        } catch (error) {
+          setMessage(locale === 'ar'
+            ? 'جارٍ إعادة محاولة إكمال الدفع والتحقق منه؛ لم يُسجّل الفحص نجاحاً بعد.'
+            : 'Payment completion or inspection is being retried; no successful report has been recorded yet.');
+          throw error instanceof Error ? error : new Error(copy.inspectFailed);
+        }
+      });
+
       window.Pi!.createPayment({
         amount: LINK_INSPECTION_AMOUNT_PI,
         memo: LINK_INSPECTION_MEMO,
         metadata: LINK_INSPECTION_METADATA,
       }, {
-        onReadyForServerApproval: async (paymentId: string) => {
-          try {
-            await postPiPayment('/api/pi/services/link-inspection/approve', { paymentId });
-            setMessage(locale === 'ar'
-              ? 'تم اعتماد طلب الدفع خادمياً. أكمل التأكيد في محفظة Pi.'
-              : 'Payment approved by the server. Confirm it in Pi Wallet.');
-          } catch (error) {
-            finish(() => reject(error instanceof Error ? error : new Error(copy.inspectFailed)));
-          }
-        },
-        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-          if (completionStarted) return;
-          completionStarted = true;
-          try {
-            await postPiPayment('/api/pi/services/link-inspection/complete', { paymentId, txid });
-            await runPaidInspection(paymentId, requestId);
-            finish(resolve);
-          } catch (error) {
-            finish(() => reject(error instanceof Error ? error : new Error(copy.inspectFailed)));
-          }
-        },
+        onReadyForServerApproval: approvalCallback,
+        onReadyForServerCompletion: completionCallback,
         onCancel: () => finish(() => reject(new Error(
           locale === 'ar' ? 'تم إلغاء الدفع؛ لم يتم تنفيذ الفحص.' : 'Payment cancelled; no inspection was performed.'
         ))),
