@@ -156,3 +156,19 @@ The private D1 database includes an application subscription-ledger schema and i
 
 Do not enable either gate as part of backup preparation. First perform the independent database dump and restore drill above; only then plan a separate reviewed import with record-level read-back, payment/intent/entitlement reconciliation, balanced-journal checks and a controlled rollback path.
 
+## Exact root cause of the temporary-file failure — 2026-12-28
+
+PostgreSQL log correlation by backend process ID identified the statement responsible for the only observed `pgsql_tmp` "No space left on device" error at 2026-12-28 11:34:21.745 UTC:
+
+- It occurred inside `public.prune_operational_chain_window()`, at the transaction cleanup statement.
+- The failed CTE selected `ctid` values from `public.pi_chain_transactions`, filtered rows older than the 48-hour cutoff, excluded hashes referenced by subscription payments and payment intents, sorted candidates by `created_at`, then used `LIMIT 50000 FOR UPDATE SKIP LOCKED` before deleting those rows.
+- The process logged PostgreSQL command tag `SELECT`, with the cleanup statement shown in the PL/pgSQL context. The temporary-file error was therefore produced by the old transaction-retention batch, not by the optional draft-proposal generator. The latter has separate cumulative temporary-block statistics and was not the source of this specific log event.
+
+### Why the low-temp hardening did not protect production at the time
+
+The repository contains `supabase/migrations/20261219172000_mainnet_retention_low_temp_batches.sql`. It replaces the sort-heavy candidate selection with a precomputed set of payment/intent-protected hashes, removes the large `ORDER BY` sort, and bounds the operation/transaction batches at 20,000 rows (with a smaller ledger batch).
+
+However, the live Supabase `list_migrations` result at the audit did **not** include version `20261219172000`. It contained the earlier `mainnet_chain_retention_48h` migration (version `20261219165252`) followed by the 2026-12-28 pause migration. Thus the 20,000-row low-temp migration existed in the repository but had not been applied to Mainnet when the 50,000-row query failed.
+
+The current production function has since been replaced by the no-op recovery guard and the chain-retention cron job is unscheduled. Keep it that way until the logical backup and independent restore drill pass. If a later reviewed decision ever resumes retention, it must not restore the old sort-heavy 50,000-row implementation; review and validate the low-temp design (or a new retention design) separately after the backup gate.
+
