@@ -1,0 +1,137 @@
+# Mainnet Recovery Verification — 2026-12-28
+
+**Snapshot time:** 2026-12-28 12:15 UTC  
+**Repository SHA checked:** \`afbe3c143bc2b37adbe827296be713ecb9c28ddcde8aecb63fe368afe9c85ebb\`  
+**Supabase project:** \`zbnhrfndkonltgvwsiev\` (PostgreSQL 17.12)  
+**Scope:** read-only production verification. No database rows, schema, cron schedules, Worker settings, secrets, payment flags, or deployments were changed.
+
+## 1. Recovery state
+
+A direct PostgreSQL SQL connection succeeded. The live probe returned:
+
+- \`pg_is_in_recovery() = false\`.
+- \`transaction_read_only = off\` and \`default_transaction_read_only = off\`.
+- \`pg_database_size(current_database()) = 71,816,883 bytes\` (reported by PostgreSQL as 68 MB).
+- The probe time was 2026-12-28 12:15:10 UTC.
+
+The unified PostgreSQL logs for the preceding 24-hour window still contained recovery-era errors:
+
+- SQLSTATE \`57P03\`: 25,811 occurrences, first 2026-12-27 12:13:10 UTC, last 2026-12-28 11:21:26 UTC.
+- SQLSTATE \`53100\`: 32 occurrences, first 2026-12-27 14:21:37 UTC, last 2026-12-28 11:34:21 UTC.
+- A follow-up query beginning 2026-12-28 11:34:22 UTC returned no new \`57P03\` or \`53100\` records through the query time.
+
+This is evidence that PostgreSQL recovery completed and that the errors stopped in the checked interval. It is not yet a long-duration stability certification.
+
+### WAL and disk boundary
+
+- \`pg_ls_waldir()\` reported 503,316,850 bytes (approximately 480 MiB) in the WAL directory.
+- \`pg_replication_slots\` returned no slots.
+- \`cron.job_run_details\` was 88 kB with 46 retained rows at the measurement point.
+- The connected SQL tools do not expose a reliable physical free-disk measurement. The earlier reported database size of approximately 1.3 GB is materially different from the current 68 MB SQL measurement; do not infer that every historical row or disk allocation has been reconciled from the smaller number alone.
+
+**Do not run migrations, retention changes, VACUUM, index rebuilds, bulk writes, or payment activation based only on this recovery probe.** Obtain a full backup, confirm physical disk headroom with Supabase, and reconcile the size discrepancy first.
+
+## 2. Mainnet record integrity — exact read-only counts
+
+| Area | Live rows |
+|---|---:|
+| Pi chain operations | 1,547 |
+| Pi chain transactions | 1,155 |
+| Pi chain ledgers | 100 |
+| Pi chain proposals | 42 |
+| News items | 2,793 |
+| Hazard events | 3,042 |
+| CISA KEV items | 159 |
+| Source registry | 8 |
+| Agent catalogue templates | 30,000 |
+| Subscription payments | 17 |
+| Subscription payment intents | 25 |
+| Subscription entitlements | 14 |
+| User wallets | 22 |
+| Pi referral profiles | 137 |
+| Private financial transactions | 17 |
+| Private financial entries | 34 |
+| Private financial accounts | 3 |
+
+The 30,000 agent catalogue rows are intentional generated draft blueprints from migration \`20261205120000_agent_catalog_hermes_rewards.sql\`: 10,000 each for \`ai_agent\`, \`smart_contract\`, and \`smart_contract_agent\`. All are \`available_draft\`, await owner pricing approval, and have both Mainnet and Testnet execution disabled. Their approximately 41 MB relation size is not evidence of accidental duplication; do not delete these rows as disk cleanup.
+
+## 3. Payment and journal reconciliation
+
+Read-only aggregate reconciliation returned:
+
+- 17 subscription payment rows, with 17 distinct payment IDs and 17 distinct transaction IDs, across 14 Pioneer UIDs.
+- 14 active, unexpired subscription entitlements across 14 Pioneer UIDs.
+- All 14 entitlement \`last_payment_id\` references match a subscription payment; no unmatched last-payment references were found.
+- All 17 subscription payments match a private financial transaction by payment ID and transaction ID.
+- The private financial journal has 17 transaction groups and zero unbalanced groups. Debits and credits both total 17,000 stroops.
+- Payment intents: 17 \`completed\` and 8 \`approved\`. An \`approved\` intent is not a completed receipt and must not grant an entitlement.
+
+These aggregate checks do not authorize manual grants, expiry changes, compensation, replay, or payment reprocessing. Preserve payment IDs, transaction IDs, Pi UIDs, wallet rows, entitlements, and journal entries unchanged.
+
+## 4. Active background schedules and retention
+
+Seven Mainnet Supabase \`pg_cron\` jobs are currently active:
+
+| Job | Schedule |
+|---|---|
+| \`pi-mainnet-chain-indexer\` | Every minute |
+| \`pi-mainnet-public-24h-overview-refresh\` | Every 5 minutes |
+| \`foresight-mainnet-news-refresh\` | Every 5 minutes |
+| \`foresight-mainnet-cisa-kev-refresh\` | At minutes 8, 23, 38, 53 |
+| \`foresight-mainnet-hazard-refresh\` | At minutes 13, 28, 43, 58 |
+| \`prune-mainnet-operational-chain-window\` | Every 5 minutes |
+| \`prune-pi-user-analysis-history\` | Daily at 03:17 UTC |
+
+The retained recent \`cron.job_run_details\` rows showed no recorded failures in the queried sample. The history table is intentionally short-retained; absence of older run rows is not proof that every expected schedule execution occurred.
+
+**Retention is active and is a data policy, not merely telemetry cleanup.** The current \`prune_operational_chain_window()\` function deletes bounded batches of operational chain operations and transactions older than 48 hours, except hashes referenced by subscription payments or payment intents. It retains the latest five ledgers and removes cron run details older than seven days. It does not delete subscription, entitlement, wallet, or private financial tables. Review this policy explicitly before changing it.
+
+Applied Mainnet migration history contains 74 entries and its latest recorded entry is \`20261219165252_mainnet_chain_retention_48h\`. The repository migrations below are therefore not recorded as applied:
+
+- \`20261221160000_pause_mainnet_retention_until_backup.sql\` — replaces the 48-hour prune function with a no-op and unschedules its job.
+- \`20261222010000_mainnet_pause_background_jobs_during_recovery.sql\` — unschedules the seven listed background jobs.
+
+Neither migration was applied during this audit. Do not run a blanket \`supabase db push\`; first classify every pending migration against the live Mainnet schema and decide the required retention/cadence policy after backup and disk review.
+
+## 5. Production runtime and safety gates
+
+### Vercel Mainnet
+
+- The canonical \`foresight-paths-mainnet.vercel.app\` alias points to the current Production deployment built from the checked Mainnet commit.
+- \`/api/health\` returned HTTP 200 and \`operational_with_restricted_features\`.
+- The runtime-error query returned no clusters in the last 24 hours.
+- \`/api/pi/mainnet-heartbeat\` returned \`connected\`; at the probe, ledger sequence was 30,505,297 and both indexed resources (operations and transactions) were healthy.
+- Public datasets \`news\`, \`hazards\`, \`kev\`, and \`sources\` returned HTTP 200 with bounded results.
+
+### Cloudflare Workers
+
+- Primary Worker \`foresight-paths-m\` has one \`*/30 * * * *\` schedule.
+- Backup Worker \`foresight-paths-mainnet-backup\` has no schedule.
+- Both Workers retain separate payment/entitlement fail-closed flags; payment approval, payment-intent ledger readiness, entitlement ledger enablement, and payment processing are false. Subscription maintenance is true. \`PLATFORM_FEE_BPS=0\`.
+- AI flags and \`GEMINI_FREE_TIER_CONFIRMED\` remain false; do not infer model availability from a configured key.
+- \`PI_OBSIDIAN_D1_SYNC_ENABLED=true\` permits the optional encrypted cloud-copy feature. It is manual, requires a verified Pi session, and stores only the client-encrypted envelope. There is no scheduled or automatic vault sync. Local encrypted export remains available.
+- The Primary and Backup Workers use the same Mainnet D1 data store for their configured application routes; the backup Worker is compute/route redundancy, not an independent database backup.
+
+### Dynamic fees and agents
+
+- Horizon network-fee estimates use p95, then p50, then the ledger base fee; the Horizon response is cached for 15 seconds and a returned quote is valid for 20 seconds.
+- Fee endpoints are quote-only. They do not approve, submit, sign, or complete a Pi payment and do not grant entitlements.
+- The Mainnet Worker service-fee setting is \`PLATFORM_FEE_BPS=0\`. The existing published service prices are unchanged; the network-fee estimate is shown separately and is not silently deducted from the recipient amount.
+- The Free Agent Workbench remains browser-local and read-only simulation. Premium server-backed agent features remain entitlement-gated. External agent actions, signing, transfers, and smart-contract execution remain disabled.
+
+## 6. Backup status and required next sequence
+
+The repository contains \`scripts/supabase-recovery.mjs\`. It rejects non-Mainnet database targets, requires \`pg_dump\` 17 or later, writes a restricted local dump, checks the PostgreSQL completion footer, and records a SHA-256 manifest. It **does not perform an isolated restore test**. No newly created Mainnet dump or independently restored backup was established by this audit.
+
+Required order:
+
+1. Run the script's \`--preflight\` from the owner's secured environment, confirm that the database URL targets only project \`zbnhrfndkonltgvwsiev\`, and keep all credentials out of logs and Git.
+2. Create the Mainnet dump with \`--backup\`; verify the file, completion footer, size, and SHA-256 manifest.
+3. Perform an isolated PostgreSQL 17 restore drill in a separate, disposable environment. Verify schemas, row counts, RLS/policies, functions, indexes, payment-to-entitlement links, and balanced financial journals. The Development Supabase project is not a Mainnet schema replica and must not be used as the repair authority.
+4. Confirm physical disk headroom and the database-size discrepancy with Supabase; retain the WAL and log observations above as the baseline.
+5. Reconcile every pending migration and the intended cron/retention policy. Only then consider a separately reviewed, bounded database maintenance change.
+6. Keep checkout, subscriptions, wallet signing, A2U, transfers, x402 settlement, autonomous agent actions, and contract deployment disabled until the relevant receipt/entitlement gates and Pi Browser acceptance are complete.
+
+## 7. Change record
+
+This snapshot was prepared from read-only production evidence. No SQL writes, migrations, deletions, VACUUM, cron changes, D1 writes, Worker setting changes, Vercel setting changes, payment actions, or wallet operations were performed.
