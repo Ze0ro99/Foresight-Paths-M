@@ -96,4 +96,7 @@ test('4D stage has a lightweight instrument HUD around the existing WebGL and Ca
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
+  assert.doesNotMatch(component, /Rnext heuristic|Φπ pulse proxy|STRANDS|density multiplier/i);
+  assert.doesNotMatch(component, /directly from Horizon|without the Supabase indexer|Supabase|Durable Object/);
+  assert.doesNotMatch(component, /Draft Agent & Contract|Risk threshold or local Hermes pairing/);
 });
