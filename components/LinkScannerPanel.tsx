@@ -120,19 +120,6 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const copy = getLinkScannerCopy(locale);
   const { status: piSessionStatus, user: piUser, authenticateWithPi } = usePiSession();
   const hasPiSession = piSessionStatus === 'authenticated';
-  useEffect(() => {
-    const onSessionUpdated = (event: Event) => {
-      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
-      if (authenticated !== false) return;
-      setReport(null);
-      setRoadmap(null);
-      setIdeasError('');
-      setIdeasBusy(false);
-      setMessage('');
-    };
-    window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
-    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
-  }, []);
   const username = piUser?.username ?? '';
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -149,6 +136,19 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [unitPrice, setUnitPrice] = useState('10');
   const [variableCostPerUnit, setVariableCostPerUnit] = useState('3');
   const [expectedMonthlyUnits, setExpectedMonthlyUnits] = useState('100');
+  useEffect(() => {
+    const onSessionUpdated = (event: Event) => {
+      const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
+      if (authenticated !== false) return;
+      setReport(null);
+      setRoadmap(null);
+      setIdeasError('');
+      setIdeasBusy(false);
+      setMessage('');
+    };
+    window.addEventListener('foresight:pi-session-updated', onSessionUpdated);
+    return () => window.removeEventListener('foresight:pi-session-updated', onSessionUpdated);
+  }, []);
   const economics = estimatePlanEconomics({
     currency: economicsCurrency,
     initialInvestment: Number(initialInvestment),
