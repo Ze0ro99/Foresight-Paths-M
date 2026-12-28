@@ -113,6 +113,19 @@ Neither migration was applied during this audit. Do not run a blanket `supabase 
 
 ### Vercel Mainnet
 
+### Payment readiness and actual Production gates — 2026-12-28 12:22 UTC
+
+The current Vercel Production environment metadata was inspected with secret values masked. The live API and environment agree:
+
+- `/api/pi/feature-readiness` returned HTTP 200. The U2A integration is implemented; the server API key and receiving wallet are configured; the Mainnet approval flag and Mainnet payment feature flag are true.
+- Supabase ledger availability and schema reachability both report true. Aggregate completed-payment evidence and a prior live Pi Browser Mainnet transaction read-back are verified; this proves a historical verified receipt exists, not the identity/session of the current visitor.
+- **Checkout remains disabled.** The exact missing Production gates are `PI_PAYMENT_INTENT_LEDGER_READY=false` and `PI_ENTITLEMENT_LEDGER_ENABLED=false`.
+- The compatibility flag `PI_PAYMENTS_ENABLED=false` remains set across environments. `PLATFORM_FEE_BPS=0`; no platform surcharge is active.
+- `/api/health` remains `operational_with_restricted_features`: payments, subscriptions, U2A signing, A2U, transfers and x402 settlement are disabled. The one-time `monthly-30d` pass is in disabled/manual-renewal mode; it is not native recurring billing.
+- Cloudflare Primary and Backup Worker configs retain their independent fail-closed payment/ledger flags; they are not a substitute entitlement ledger. Agent workbench stays user-triggered read-only simulation and external agent actions remain disabled.
+
+**Release decision:** leave all payment gates as-is. The two missing Production variables are not mere health indicators: setting them true would remove the current checkout blockers alongside the already-true Mainnet application and approval flags. Before considering that separate production action, run the backup + isolated restore drill, reconcile all live receipts/intents and pending approvals, review the disk/WAL headroom and current subscription maintenance state, and complete an owner-authorized Pi Browser Mainnet U2A acceptance test. Never use an approved-only intent or Horizon chain evidence alone to grant time.
+
 - The canonical `foresight-paths-mainnet.vercel.app` alias points to the current Production deployment built from the checked Mainnet commit.
 - `/api/health` returned HTTP 200 and `operational_with_restricted_features`.
 - The runtime-error query returned no clusters in the last 24 hours.
