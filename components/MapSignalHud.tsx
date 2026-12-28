@@ -28,9 +28,18 @@ function timeLabel(value: string | null, locale: AppLocale) {
 export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStatus, onSelectItem }: Props) {
   const ar = locale === 'ar';
   const rtl = isRtlLocale(locale);
-  const latest = [...signals]
-    .filter((signal) => Number.isFinite(Date.parse(signal.occurredAtIso || signal.publishedAtIso)))
-    .sort((a, b) => Date.parse(b.occurredAtIso || b.publishedAtIso) - Date.parse(a.occurredAtIso || a.publishedAtIso))
+  const latest = signals
+    .map((signal) => {
+      const occurredAtIso = signal.occurredAtIso;
+      const timestamp = typeof occurredAtIso === 'string' && Number.isFinite(Date.parse(occurredAtIso))
+        ? occurredAtIso
+        : Number.isFinite(Date.parse(signal.publishedAtIso))
+          ? signal.publishedAtIso
+          : null;
+      return { signal, timestamp };
+    })
+    .filter((entry): entry is { signal: GlobalSensedSignal; timestamp: string } => entry.timestamp !== null)
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     .slice(0, 3);
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
@@ -80,12 +89,14 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
             const status = sourceStatus?.[source.key] ?? 'unknown';
             const online = status === 'ok' || status === 'live';
             const cached = status === 'cached';
+            const stale = status === 'stale' || status === 'delayed';
+            const unavailable = status === 'unavailable' || status === 'error' || status === 'failed';
             return (
               <div key={source.key} className="flex min-w-0 items-center gap-1.5">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: source.color }} />
                 <span className="truncate text-[10px] text-slate-300">{source.label}</span>
-                <span className={`ms-auto text-[9px] ${online ? 'text-emerald-300' : cached ? 'text-amber-300' : 'text-slate-500'}`}>
-                  {online ? (ar ? 'مباشر' : 'LIVE') : cached ? (ar ? 'مخزن' : 'CACHE') : '—'}
+                <span className={`ms-auto text-[9px] ${online ? 'text-emerald-300' : cached || stale ? 'text-amber-300' : 'text-slate-500'}`}>
+                  {online ? (ar ? 'مباشر' : 'LIVE') : cached ? (ar ? 'مخزن' : 'CACHE') : stale ? (ar ? 'قديم' : 'STALE') : unavailable ? (ar ? 'غير متاح' : 'OFFLINE') : '—'}
                 </span>
               </div>
             );
@@ -97,7 +108,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
         <p className="mb-2 text-[10px] font-semibold text-slate-200">{ar ? 'أحدث الوقائع الجغرافية' : 'LATEST GEOLOCATED SIGNALS'}</p>
         {latest.length ? (
           <div className="space-y-1.5">
-            {latest.map((signal) => (
+            {latest.map(({ signal, timestamp }) => (
               <button
                 key={signal.id}
                 type="button"
@@ -108,7 +119,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
                   <span className="min-w-0 truncate text-[10px] font-semibold text-white">{signal.title}</span>
                   <span className="shrink-0 text-[9px] text-cyan-200">{signal.source === 'EMSC_Seismic' ? 'EMSC' : signal.source === 'USGS_Seismic' ? 'USGS' : signal.source === 'NASA_EONET' ? 'NASA' : signal.source}</span>
                 </span>
-                <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName} · {timeLabel(signal.occurredAtIso || signal.publishedAtIso, locale)}</span>
+                <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName} · {timeLabel(timestamp, locale)}</span>
               </button>
             ))}
           </div>
