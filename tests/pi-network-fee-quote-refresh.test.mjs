@@ -49,7 +49,7 @@ test('Premium checks a fresh network-fee quote internally before checkout withou
   assert.doesNotMatch(panel, /networkFeeQuote\.status === 'available'.*Pi/);
 });
 
-test('the adaptive fee preview is not mounted in the user's wallet UI', () => {
+test("the adaptive fee preview is not mounted in the user wallet UI", () => {
   const wallet = read('../components/WalletCenter.tsx');
   assert.doesNotMatch(wallet, /import AdaptiveFeeQuotePanel/);
   assert.doesNotMatch(wallet, /<AdaptiveFeeQuotePanel/);
