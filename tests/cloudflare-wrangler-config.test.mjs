@@ -185,6 +185,9 @@ test('source-sync chores and portal-only changes remain excluded from Worker Pro
     assert.ok(workflow.includes('push:'), name + ' must deploy from main pushes after exact-SHA CI');
     assert.ok(!workflow.includes('workflow_run:'), name + ' must not use the skipped workflow_run job condition');
   }
+  assert.ok(primaryWorkflow.includes('== ops\\(backup\\):*'), 'backup-only changes must not promote the primary Worker');
+  assert.ok(!backupWorkflow.includes('== ops\\(backup\\):*'), 'backup-only changes must still deploy the backup Worker');
+  assert.ok(vercelWorkflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'ops(backup):')"), 'backup-only changes must not deploy Vercel');
   assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
 });
 
@@ -219,15 +222,19 @@ test('Mainnet deployment workflow guards use balanced GitHub expressions', () =>
 
 test('primary and backup Workers keep private and public D1 databases isolated', () => {
   const expectedMainnet = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
+  const expectedMainnetBackup = '21f95b0e-4895-482f-9977-1fb51e20ace5';
   const expectedMainnetPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
   const expectedPublic = '78fb7912-0803-4cba-b562-79fb48ba75a2';
   const expectedPublicPreview = '9a3d97e9-91ef-44f5-b0ac-17104f184727';
-  for (const worker of [mainWorker, backupWorker]) {
+  for (const [worker, expectedDatabaseId, expectedDatabaseName] of [
+    [mainWorker, expectedMainnet, 'foresight-paths-mainnet-d1'],
+    [backupWorker, expectedMainnetBackup, 'foresight-paths-mainnet-d1-independent-backup-20261226'],
+  ]) {
     assert.equal(worker.d1_databases?.length, 2);
     const privateDb = worker.d1_databases.find(binding => binding.binding === 'DB');
     const publicDb = worker.d1_databases.find(binding => binding.binding === 'PUBLIC_DB');
-    assert.equal(privateDb.database_name, 'foresight-paths-mainnet-d1');
-    assert.equal(privateDb.database_id, expectedMainnet);
+    assert.equal(privateDb.database_name, expectedDatabaseName);
+    assert.equal(privateDb.database_id, expectedDatabaseId);
     assert.equal(privateDb.migrations_dir, 'd1/migrations');
     assert.equal(privateDb.preview_database_id, expectedMainnetPreview);
     assert.equal(publicDb.database_name, 'foresight-mainnet-public-cache');
