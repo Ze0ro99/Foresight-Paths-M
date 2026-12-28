@@ -330,11 +330,12 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       !currentFeeQuote.expiresAtMs ||
       currentFeeQuote.expiresAtMs <= Date.now()
     ) throw new Error(copy.feeQuoteUnavailable);
-    setMessage(currentFeeQuote.paymentViable === false
-      ? copy.networkFeeWarning
-      : (locale === 'ar'
-        ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
-        : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.'));
+    if (currentFeeQuote.paymentViable === false) {
+      throw new Error(copy.networkFeeWarning);
+    }
+    setMessage(locale === 'ar'
+      ? 'افتح محفظة Pi لتأكيد دفع 0.00003 Pi لهذا الفحص. سيظهر رسم الشبكة منفصلاً في المحفظة.'
+      : 'Confirm the 0.00003 Pi service price in Pi Wallet. The network fee is separate and will be shown by the wallet.');
 
     await new Promise<void>((resolve, reject) => {
       let finished = false;
