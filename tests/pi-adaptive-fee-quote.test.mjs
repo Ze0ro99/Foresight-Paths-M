@@ -36,3 +36,19 @@ test('advisory quotes cannot charge or include network fees', () => {
   assert.equal(quote.effortSource, 'client_estimate_untrusted');
   assert.equal(ADAPTIVE_FEE_POLICY.chargeable, false);
 });
+
+
+test('adaptive micro-fee floor starts at exactly one stroop when effort is zero', () => {
+  const minimum = calculateAdaptiveFeeQuote('0.0000001', 0);
+  assert.equal(minimum.minimumFeeStroops, '1');
+  assert.equal(minimum.adaptiveFeeStroops, '1');
+  assert.equal(minimum.adaptiveFeePi, '0.0000001');
+});
+
+test('the default effort premium is additive and remains a draft, not an enabled tariff', () => {
+  const quote = calculateAdaptiveFeeQuote('0.0000001', 1);
+  assert.equal(quote.adaptiveFeeStroops, '6');
+  assert.equal(quote.effortFeeStroops, '5');
+  assert.equal(quote.chargeable, false);
+  assert.equal(quote.payable, false);
+});
