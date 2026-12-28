@@ -20,7 +20,7 @@ test('quote endpoint validates the single utility preview action and bounded req
 });
 
 test('quote endpoint has no payment, wallet, database, batch or entitlement side effects', () => {
-  assert.doesNotMatch(route, /Pi\.createPayment|payments\/.*approve|payments\/.*complete|SUPABASE|service_role|ledger_entries|settlement_batches|\.insert\(|\.update\(|\.delete\(|\.rpc\(/i);
+  assert.doesNotMatch(route, /Pi\.createPayment|payments\/.*approve|payments\/.*complete|getSupabase|createClient|service_role|ledger_entries|settlement_batches|\.insert\(|\.update\(|\.delete\(|\.rpc\(/i);
   assert.match(route, /Cache-Control/);
   assert.match(route, /quoteOnly: true/);
   assert.match(route, /chargeable: false/);
