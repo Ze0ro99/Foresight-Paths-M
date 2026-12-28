@@ -62,7 +62,7 @@ test('read-only health probe calls the shared budget object without reserving Ne
       storage: 'sqlite',
       schemaVersion: 1,
       quotaTablePresent: true,
-      aiBudgetTablePresent: true,
+      aiBudgetTablePresent: false,
     }),
   );
   assert.deepEqual(await probeAbuSaidenAiBudgetHealth(ns), {
@@ -70,7 +70,8 @@ test('read-only health probe calls the shared budget object without reserving Ne
     storage: 'sqlite',
     schemaVersion: 1,
     quotaTablePresent: true,
-    aiBudgetTablePresent: true,
+    aiBudgetTablePresent: false,
+    budgetTableState: 'lazy',
   });
   assert.equal(reserveCalls, 0);
   assert.equal(
@@ -79,9 +80,9 @@ test('read-only health probe calls the shared budget object without reserving Ne
   );
 });
 
-test('health probe fails closed for missing schemas, unavailable RPC and timeouts', async () => {
-  const valid = { ok: true, storage: 'sqlite', schemaVersion: 1, quotaTablePresent: true, aiBudgetTablePresent: true };
-  const malformed = namespaceWith(() => null, async () => ({ ...valid, aiBudgetTablePresent: false }));
+test('health probe fails closed for missing quota table, unavailable RPC and timeouts', async () => {
+  const valid = { ok: true, storage: 'sqlite', schemaVersion: 1, quotaTablePresent: true, aiBudgetTablePresent: false };
+  const malformed = namespaceWith(() => null, async () => ({ ...valid, quotaTablePresent: false, ok: false }));
   const throws = namespaceWith(() => null, async () => { throw new Error('storage failure'); });
   const slow = namespaceWith(() => null, () => new Promise(() => {}));
   const noHealth = namespaceWith(() => null);
