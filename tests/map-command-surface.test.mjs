@@ -63,6 +63,24 @@ test('MapLibre intelligence overlay is bound to the active filtered feed and map
   assert.match(hud, /kind: 'global_signal'/);
 });
 
+test('map intelligence HUD falls back to a valid published timestamp when occurrence time is malformed', () => {
+  const hud = readFileSync(new URL('../components/MapSignalHud.tsx', import.meta.url), 'utf8');
+  assert.match(hud, /Number\.isFinite\(Date\.parse\(occurredAtIso\)\)/);
+  assert.match(hud, /Number\.isFinite\(Date\.parse\(signal\.publishedAtIso\)\)/);
+  assert.match(hud, /timeLabel\(timestamp, locale\)/);
+});
+
+test('map intelligence HUD distinguishes stale, delayed and unavailable providers from cached or live feeds', () => {
+  const hud = readFileSync(new URL('../components/MapSignalHud.tsx', import.meta.url), 'utf8');
+  for (const status of ['stale', 'delayed', 'unavailable', 'error', 'failed']) {
+    assert.ok(hud.includes("'" + status + "'"), 'missing provider status: ' + status);
+  }
+  assert.match(hud, /STALE/);
+  assert.match(hud, /OFFLINE/);
+  assert.match(hud, /قديم/);
+  assert.match(hud, /غير متاح/);
+});
+
 test('forecast inspector explicitly marks model weights as uncalibrated heuristics', () => {
   assert.match(panels, /not a calibrated probability/);
   assert.match(panels, /استدلالي فقط · ليس احتمالًا معايرًا/);
