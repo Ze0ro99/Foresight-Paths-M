@@ -18,17 +18,13 @@ test("Mainnet Observatory exposes deterministic draft-only workplans from bounde
   assert.match(result.recommendations[0].evidence, /Design-only draft/);
 });
 
-test("Mainnet Observatory renders translated agent/contract drafts and never adds an execution path", () => {
-  assert.match(page, /buildPiMainnetNetworkInsights\(/);
-  assert.match(page, /draftRecommendations\.map/);
-  assert.match(page, /DRAFT ONLY|مسودة فقط/);
-  assert.match(page, /لا تنشر عقوداً أو تشغّل وكلاء/);
-  assert.match(page, /View draft specification|عرض مواصفات المقترح/);
-  assert.match(page, /draftTranslations/);
+test("Mainnet Observatory keeps development workplans and contract proposals out of the public interface", () => {
+  assert.doesNotMatch(page, /buildPiMainnetNetworkInsights|draftRecommendations|draftTranslations|implementationSteps|requiredAccess|View draft specification|DRAFT ONLY|مسودة فقط/);
   assert.doesNotMatch(page, /submitTransaction|sendTransaction|invokeContract|signTransaction/);
+  assert.match(page, /payload\?\.networkInsights/);
 });
 
-test("draft recommendations are generated from the already loaded public datasets only", () => {
+test("public Observatory analytics consume only the loaded, allowlisted network snapshot", () => {
   assert.match(page, /windows,\s*flow: data\?\.flow \?\? \[\],\s*recent/);
   assert.doesNotMatch(page, /data\?\.proposals|pi_mainnet_agent_proposals|supabase\.from/);
 });
