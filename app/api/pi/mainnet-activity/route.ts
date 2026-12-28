@@ -72,7 +72,7 @@ function toPublicActivityRows(rows: unknown[]): Array<Record<string, unknown>> {
       : null;
     const account = (candidate: unknown) => typeof candidate === 'string' && candidate.length <= 80 ? candidate : null;
     const rawAmount = row.amount === null || row.amount === undefined ? null : String(row.amount);
-    const amount = rawAmount !== null && /^\\d{1,18}(?:\\.\\d{1,7})?$/.test(rawAmount) ? rawAmount : null;
+    const amount = rawAmount !== null && /^\d{1,18}(?:\.\d{1,7})?$/.test(rawAmount) ? rawAmount : null;
     const fromAccount = account(row.from_account ?? row.source_account);
     const toAccount = account(row.to_account);
     return [{
