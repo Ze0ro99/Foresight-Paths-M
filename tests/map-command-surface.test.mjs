@@ -104,3 +104,12 @@ test('map exposes opt-in bounded aircraft traffic and clearly marks vessel AIS a
   assert.match(mapLibre, /text-rotate': \['get', 'heading'\]/);
   assert.match(mapLibre, /ADS-B\.lol · public feed/);
 });
+
+
+test('aircraft provider centre follows the region preset, not zoom-dependent map viewport', () => {
+  assert.match(mapCanvas, /const aircraftFeedCenter = useMemo/);
+  assert.match(mapCanvas, /\[regionView\]/);
+  assert.match(mapCanvas, /lat: aircraftFeedCenter\[1\]/);
+  assert.match(mapCanvas, /lon: aircraftFeedCenter\[0\]/);
+  assert.doesNotMatch(mapCanvas, /\[aircraftLayerEnabled, mapLibreEnabled, mapLibreCenter\]/);
+});
