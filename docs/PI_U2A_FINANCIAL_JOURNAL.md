@@ -17,9 +17,9 @@ The existing payment flow remains the source of truth:
 | Source | Network | Amount |
 |---|---|---:|
 | Premium 30-day pass (\`monthly-30d\`) | Pi Network | 1,000 stroops / 0.0001 Pi |
-| Link Sentinel (\`link-inspection\`) | Pi Network or Pi Testnet | 500 stroops / 0.00005 Pi |
+| Link Sentinel (\`link-inspection\`) — new purchases | Pi Network or Pi Testnet | 300 stroops / 0.00003 Pi |
 
-The Premium table is Mainnet-specific. Link Sentinel stores an explicit network value so Testnet and Mainnet receipts cannot be mixed.
+The Premium table is Mainnet-specific. Link Sentinel stores an explicit network value so Testnet and Mainnet receipts cannot be mixed. Historic 500-stroop service intents are preserved and reconciled only at their original amount; new application purchases use 300 stroops. Mainnet's live amount constraint/RPC still enforces 500 until the pending forward migration `20261225194000_link_sentinel_price_300_stroops` is safely applied after backup/restore, isolated testing and Testnet wallet acceptance. Checkout remains disabled meanwhile.
 
 ## Double-entry model
 
