@@ -218,15 +218,19 @@ test('Mainnet deployment workflow guards use balanced GitHub expressions', () =>
 
 test('primary and backup Workers keep private and public D1 databases isolated', () => {
   const expectedMainnet = 'a39c54b0-10a4-4d04-aa8f-ef4e1c8d4900';
+  const expectedMainnetBackup = '21f95b0e-4895-482f-9977-1fb51e20ace5';
   const expectedMainnetPreview = '893fbc23-93d0-4342-838b-b9c7480fe8cc';
   const expectedPublic = '78fb7912-0803-4cba-b562-79fb48ba75a2';
   const expectedPublicPreview = '9a3d97e9-91ef-44f5-b0ac-17104f184727';
-  for (const worker of [mainWorker, backupWorker]) {
+  for (const [worker, expectedDatabaseId, expectedDatabaseName] of [
+    [mainWorker, expectedMainnet, 'foresight-paths-mainnet-d1'],
+    [backupWorker, expectedMainnetBackup, 'foresight-paths-mainnet-d1-independent-backup-20261226'],
+  ]) {
     assert.equal(worker.d1_databases?.length, 2);
     const privateDb = worker.d1_databases.find(binding => binding.binding === 'DB');
     const publicDb = worker.d1_databases.find(binding => binding.binding === 'PUBLIC_DB');
-    assert.equal(privateDb.database_name, 'foresight-paths-mainnet-d1');
-    assert.equal(privateDb.database_id, expectedMainnet);
+    assert.equal(privateDb.database_name, expectedDatabaseName);
+    assert.equal(privateDb.database_id, expectedDatabaseId);
     assert.equal(privateDb.migrations_dir, 'd1/migrations');
     assert.equal(privateDb.preview_database_id, expectedMainnetPreview);
     assert.equal(publicDb.database_name, 'foresight-mainnet-public-cache');
@@ -250,6 +254,20 @@ test('primary and backup Workers keep private and public D1 databases isolated',
   assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').database_id, expectedPublicPreview);
   assert.equal(previewMigrations.d1_databases.find(binding => binding.binding === 'PUBLIC_DB_PREVIEW').migrations_dir, 'd1/public-cache-migrations');
   assert.equal(previewMigrations.d1_databases.some(binding => [expectedMainnet, expectedPublic].includes(binding.database_id)), false);
+});
+
+test('backup candidate is smoke-tested for read-only agents, disabled settlement and standby heartbeat before manual promotion', () => {
+  assert.match(backupWorkflow, /Backup candidate read-only and financial safety gates passed/);
+  assert.match(backupWorkflow, /agentWorkbench\\?\\.mode !== 'read_only_simulation'/);
+  assert.match(backupWorkflow, /externalActionsEnabled !== false/);
+  assert.match(backupWorkflow, /economy\\.mode !== 'simulation_only'/);
+  assert.match(backupWorkflow, /liveBalancesEnabled !== false/);
+  assert.match(backupWorkflow, /transfersEnabled !== false/);
+  assert.match(backupWorkflow, /piPaymentsEnabled !== false/);
+  assert.match(backupWorkflow, /nativeRecurringSubscription !== false/);
+  assert.match(backupWorkflow, /awaiting_indexer/);
+  assert.match(backupWorkflow, /api\\/pi\\/mainnet-heartbeat/);
+  assert.match(backupWorkflow, /Promote the exact smoke-tested Worker version to production/);
 });
 
 test('database binding rollout keeps payment and AI production gates fail-closed', () => {
