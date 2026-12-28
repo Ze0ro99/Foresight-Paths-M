@@ -5,8 +5,19 @@ import { readFile } from 'node:fs/promises';
 test('Opsaeden overview is Pi-authenticated, read-only and labels operational readiness correctly', async () => {
   const route = await readFile(new URL('../app/api/opsaeden/ops/overview/route.ts', import.meta.url), 'utf8');
   assert.match(route, /getPiRequestIdentity/);
+  assert.match(route, /OPSAEDEN_ADMIN_PI_UIDS/);
+  assert.match(route, /isAuthorizedOpsaedenAdmin\(identity, env\)/);
+  assert.match(route, /Opsaeden administrator access is required/);
+  assert.match(route, /}, 403\)/);
   assert.match(route, /method: 'GET'/);
   assert.match(route, /Cache-Control.*no-store/);
+  const getStart = route.indexOf('export async function GET');
+  const identityIndex = route.indexOf('getPiRequestIdentity(request)', getStart);
+  const adminGateIndex = route.indexOf('isAuthorizedOpsaedenAdmin(identity, env)', getStart);
+  const probeIndex = route.indexOf('const [horizon, supabase, d1, publicCache]', getStart);
+  assert.ok(identityIndex >= getStart && adminGateIndex > identityIndex && probeIndex > adminGateIndex,
+    'non-admin callers must be rejected before infrastructure probes run');
+  assert.doesNotMatch(route, /x-admin|request\.json\(\).*role|headers\.get\(['"]role/);
   assert.match(route, /read_only_operations_director/);
   assert.match(route, /operational_readiness_index/);
   assert.match(route, /not a probability of network or economic collapse/);
