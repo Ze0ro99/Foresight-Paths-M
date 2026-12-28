@@ -48,3 +48,11 @@ These are draft research artifacts, not executable agents or deployed contracts.
 ## Verified application receipt provenance
 
 The `pi_chain_verified_app_receipts` view is an invoker-secure projection. Its source payment and payment-intent tables remain private, and only the server-side Mainnet activity route reads the projection with the server-only Supabase secret/service-role credential; all other public observatory read projections continue to use the publishable key. The browser publishable key has no direct access to the view. The route exposes only the bounded, allowlisted chain and fingerprint fields needed by the observatory; it never returns payment IDs, Pi user IDs, raw memo contents, signatures or XDR. This access boundary does not sign or submit transactions and does not change payment or entitlement state.
+
+
+
+## Direct Horizon heartbeat for Neural 4D
+
+The Neural 4D panel now reads the newest public Mainnet ledger directly through `GET /api/pi/mainnet-heartbeat`, which calls `https://api.mainnet.minepi.com/ledgers?order=desc&limit=1` with a five-second timeout and a 15-second shared cache. This read-only heartbeat does not require Supabase, D1, a user wallet, or a scheduled indexer job. It returns only the latest ledger sequence, close time and protocol version.
+
+This change is intentionally limited to the 4D pulse. The Observatory activity/history API, cached aggregates, and verified application receipt provenance still depend on their existing indexed/read-model paths. Keep the current indexer and its receipt evidence until every dependent consumer has an on-demand replacement and record-level reconciliation has been verified. No historical table, Cron schedule, payment record or entitlement was deleted or changed.

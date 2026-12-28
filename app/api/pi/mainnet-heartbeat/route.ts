@@ -4,118 +4,100 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// Keep the 4D heartbeat lightweight. Rolling activity windows are loaded by
-// the Observatory's separately cached analytics endpoint, never on every pulse.
-const TABLES = {
-  ledger: 'pi_chain_ledgers?select=sequence,closed_at,protocol_version&order=sequence.desc&limit=1',
-  indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at&order=resource.asc',
+const HORIZON_LEDGER_URL = 'https://api.mainnet.minepi.com/ledgers?order=desc&limit=1';
+const HORIZON_TIMEOUT_MS = 5000;
+const CDN_CACHE_SECONDS = 15;
+const CDN_STALE_SECONDS = 30;
+
+type HorizonLedger = {
+  sequence?: unknown;
+  closed_at?: unknown;
+  protocol_version?: unknown;
 };
 
-async function readTable(base: string, key: string, path: string) {
-  const response = await fetch(base + '/rest/v1/' + path, {
-    headers: { apikey: key, Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error('INDEX_READ_' + response.status);
-  const value: unknown = await response.json();
-  if (!Array.isArray(value)) throw new Error('INDEX_INVALID_RESPONSE');
-  return value;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export async function GET() {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!base || !key) {
-    return NextResponse.json(
-      { status: 'unavailable', fetchedAtUtc: new Date().toISOString() },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
-    );
+async function readLatestLedger() {
+  const response = await fetch(HORIZON_LEDGER_URL, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'force-cache',
+    next: { revalidate: CDN_CACHE_SECONDS },
+    signal: AbortSignal.timeout(HORIZON_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error('HORIZON_READ_FAILED');
+
+  const payload: unknown = await response.json();
+  if (!isRecord(payload) || !isRecord(payload._embedded) ||
+      !Array.isArray(payload._embedded.records)) {
+    throw new Error('HORIZON_INVALID_LEDGER_PAGE');
+  }
+  const first = payload._embedded.records[0];
+  if (!isRecord(first)) throw new Error('HORIZON_LEDGER_MISSING');
+
+  const ledger = first as HorizonLedger;
+  const sequence = typeof ledger.sequence === 'number' ? ledger.sequence : Number(ledger.sequence);
+  const protocolVersion = typeof ledger.protocol_version === 'number'
+    ? ledger.protocol_version
+    : Number(ledger.protocol_version);
+  const closedAt = typeof ledger.closed_at === 'string' ? ledger.closed_at : '';
+  const closedAtMs = Date.parse(closedAt);
+
+  if (!Number.isSafeInteger(sequence) || sequence <= 0 ||
+      !Number.isSafeInteger(protocolVersion) || protocolVersion <= 0 ||
+      !Number.isFinite(closedAtMs)) {
+    throw new Error('HORIZON_LEDGER_INVALID_FIELDS');
   }
 
-  const names = Object.keys(TABLES) as Array<keyof typeof TABLES>;
-  const results = await Promise.allSettled(
-    names.map(async (name) => [name, await readTable(base, key, TABLES[name])] as const),
-  );
-  const data: Record<string, unknown[]> = {};
-  const unavailable: string[] = [];
-  results.forEach((result, index) => {
-    if (result.status === 'fulfilled') data[result.value[0]] = result.value[1];
-    else unavailable.push(names[index]);
-  });
+  return { sequence, protocolVersion, closedAt: new Date(closedAtMs).toISOString() };
+}
 
-  const ledger = (data.ledger?.[0] ?? null) as Record<string, unknown> | null;
-  const indexerRows = data.indexer ?? [];
-  const syncTimes = indexerRows
-    .map((row) => {
-      const value = row && typeof row === 'object'
-        ? (row as Record<string, unknown>).last_synced_at
-        : null;
-      if (typeof value !== 'string') return null;
-      const timestamp = Date.parse(value);
-      return Number.isFinite(timestamp) ? { value, timestamp } : null;
-    })
-    .filter((value): value is { value: string; timestamp: number } => value !== null)
-    .sort((left, right) => left.timestamp - right.timestamp);
-  const indexerLastSyncedAt = syncTimes.at(-1)?.value ?? null;
-  const ledgerSequence = Number(ledger?.sequence);
-  const hasLedger = Number.isSafeInteger(ledgerSequence) && ledgerSequence > 0;
-  const hasValidIndexerRows = indexerRows.length > 0 && indexerRows.every((row) =>
-    typeof row === 'object' && row !== null && !Array.isArray(row) &&
-    typeof (row as Record<string, unknown>).resource === 'string' &&
-    ((row as Record<string, unknown>).resource as string).trim().length > 0 &&
-    typeof (row as Record<string, unknown>).sync_status === 'string' &&
-    ((row as Record<string, unknown>).sync_status as string).trim().length > 0
-  );
-  const requiredIndexerResources = ['operations', 'transactions'] as const;
-  const indexerResourceNames = indexerRows
-    .map((row) => typeof row === 'object' && row !== null && !Array.isArray(row)
-      ? (row as Record<string, unknown>).resource
-      : null)
-    .filter((resource): resource is string => typeof resource === 'string')
-    .map((resource) => resource.trim());
-  const hasRequiredIndexerRows = indexerResourceNames.length === indexerRows.length &&
-    new Set(indexerResourceNames).size === indexerResourceNames.length &&
-    requiredIndexerResources.every((resource) => indexerResourceNames.includes(resource));
-  const healthyResources = indexerRows.filter(
-    (row) => typeof row === 'object' && row !== null && (row as Record<string, unknown>).sync_status === 'healthy',
-  ).length;
-  const resourceSyncAges = indexerRows.map((row) => {
-    const value = row && typeof row === 'object'
-      ? (row as Record<string, unknown>).last_synced_at
-      : null;
-    const timestamp = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-    return Number.isFinite(timestamp) ? Math.floor((Date.now() - timestamp) / 1000) : null;
-  });
-  const indexerFresh = resourceSyncAges.length > 0 &&
-    resourceSyncAges.every((age) => age !== null && age >= -30 && age <= 180);
-  const indexerHealthy = hasValidIndexerRows &&
-    hasRequiredIndexerRows &&
-    healthyResources === indexerRows.length &&
-    indexerFresh;
-  const overview = ledger && hasLedger
-    ? [{
-        latest_ledger_sequence: ledger.sequence,
-        latest_ledger_closed_at: ledger.closed_at,
-        protocol_version: ledger.protocol_version,
-        indexer_last_synced_at: indexerLastSyncedAt,
-        healthy_resources: healthyResources,
-        total_resources: indexerRows.length,
-      }]
-    : [];
-  const status = unavailable.length
-    ? (hasLedger ? 'partial' : 'unavailable')
-    : hasLedger && indexerHealthy
-      ? 'connected'
-      : hasLedger ? 'partial' : 'awaiting_indexer';
-
-  return NextResponse.json({
-    status,
-    network: 'Pi Mainnet',
-    source: 'same-origin read-only ledger and indexer summary',
-    data: { overview, windows: [], indexer: indexerRows },
-    deferred: ['activity_windows'],
-    unavailable,
-    fetchedAtUtc: new Date().toISOString(),
-  }, { headers: { 'Cache-Control': 'no-store' } });
+/**
+ * Read-only 4D heartbeat. It reads only the newest public Mainnet ledger
+ * directly from Pi Horizon; it does not depend on Supabase tables, cron or
+ * the application's historical transaction mirror.
+ */
+export async function GET() {
+  const fetchedAtUtc = new Date().toISOString();
+  try {
+    const ledger = await readLatestLedger();
+    return NextResponse.json({
+      status: 'connected',
+      network: 'Pi Mainnet',
+      source: 'Pi Mainnet Horizon direct read-only ledger',
+      sourceMode: 'direct-horizon',
+      data: {
+        overview: [{
+          latest_ledger_sequence: ledger.sequence,
+          latest_ledger_closed_at: ledger.closedAt,
+          protocol_version: ledger.protocolVersion,
+        }],
+        windows: [],
+        indexer: [],
+      },
+      deferred: ['activity_windows', 'historical_activity'],
+      unavailable: [],
+      fetchedAtUtc,
+    }, {
+      headers: {
+        'Cache-Control': `public, max-age=0, s-maxage=${CDN_CACHE_SECONDS}, stale-while-revalidate=${CDN_STALE_SECONDS}`,
+      },
+    });
+  } catch {
+    return NextResponse.json({
+      status: 'unavailable',
+      network: 'Pi Mainnet',
+      source: 'Pi Mainnet Horizon direct read-only ledger',
+      sourceMode: 'direct-horizon',
+      data: { overview: [], windows: [], indexer: [] },
+      deferred: ['activity_windows', 'historical_activity'],
+      unavailable: ['horizon_latest_ledger'],
+      fetchedAtUtc: new Date().toISOString(),
+    }, {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
 }
