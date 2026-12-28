@@ -321,6 +321,20 @@ test('D1 verification evidence migration adds immutable proof tables and verifie
   assert.equal(migration.includes('DELETE FROM'), false);
 });
 
+test('backup candidate is smoke-tested for read-only agents, disabled settlement and standby heartbeat before promotion', () => {
+  assert.match(backupWorkflow, /Backup candidate read-only and financial safety gates passed/);
+  assert.match(backupWorkflow, /agentWorkbench\?\.mode !== 'read_only_simulation'/);
+  assert.match(backupWorkflow, /externalActionsEnabled !== false/);
+  assert.match(backupWorkflow, /microEconomy\?\.mode !== 'simulation_only'/);
+  assert.match(backupWorkflow, /liveBalancesEnabled !== false/);
+  assert.match(backupWorkflow, /transfersEnabled !== false/);
+  assert.match(backupWorkflow, /piPaymentsEnabled !== false/);
+  assert.match(backupWorkflow, /nativeRecurringSubscription !== false/);
+  assert.match(backupWorkflow, /awaiting_indexer/);
+  assert.match(backupWorkflow, /api\/pi\/mainnet-heartbeat/);
+  assert.match(backupWorkflow, /Promote the exact smoke-tested Worker version to production/);
+});
+
 test('primary and backup Mainnet rollout workflows serialize shared D1 migrations', () => {
   assert.ok(primaryWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
   assert.ok(backupWorkflow.includes('group: foresight-mainnet-cloudflare-rollout'));
