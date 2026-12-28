@@ -577,7 +577,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         </div>
       </div>
       <p className="mt-2 text-[10px] leading-5 text-slate-500">
-        This animated field summarizes recent public network and map observations. It is an exploratory visualization, not a complete view of every transaction or a guaranteed forecast.
+        This animated field summarizes recent public network and map observations. The cyan map glow reflects source-observation volume only; it is not a forecast. This view is exploratory, not a complete history or a guaranteed forecast.
       </p>
       {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
     </section>
