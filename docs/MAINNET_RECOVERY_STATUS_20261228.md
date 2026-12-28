@@ -154,6 +154,14 @@ The current Vercel Production environment metadata was inspected with secret val
 - `PI_OBSIDIAN_D1_SYNC_ENABLED=true` permits the optional encrypted cloud-copy feature. It is manual, requires a verified Pi session, and stores only the client-encrypted envelope. There is no scheduled or automatic vault sync. Local encrypted export remains available.
 - The Primary and Backup Workers use the same Mainnet D1 data store for their configured application routes; the backup Worker is compute/route redundancy, not an independent database backup.
 
+### Link Sentinel payment readiness — 2026-12-28
+
+- Current application code prices a new inspection at 300 stroops / 0.00003 Pi. Historic 500-stroop intents remain supported at their original recorded amount and are never re-priced.
+- Mainnet has the service-ledger table and `pi_service_usage_ledger_ready()` returns true, but the table currently contains zero intents. Vercel `PI_LINK_INSPECTION_PAYMENTS_ENABLED` is absent/effective false; Cloudflare `PI_D1_SERVICE_LEDGER_ENABLED=false`.
+- Mainnet migration history includes the base service ledger, reservation migrations and the old 500-stroop migration, but not `20261225194000_link_sentinel_price_300_stroops`. Live SQL confirms `pi_service_payment_intents_amount_stroops_check = (amount_stroops = 500)` and the live `record_pi_service_payment_intent` RPC inserts and compares 500 stroops. Current application code sends 300; this is a confirmed incompatibility.
+- Do not enable checkout or apply the 300-stroop migration until a Mainnet dump has passed an isolated PostgreSQL 17 restore drill, the migration is tested in an isolated environment, and a real Pi Testnet wallet payment/read-back at 300 stroops succeeds. Then apply the forward migration once to Mainnet and read back the constraint and RPC before considering the product gate.
+- New checkout also requires a fresh, unexpired Horizon quote with `paymentViable=true`. The current checkout code is being hardened to block if the quote is unavailable, expired or network fee equals/exceeds the 300-stroop service price.
+
 ### Dynamic fees and agents
 
 - Horizon network-fee estimates use p95, then p50, then the ledger base fee; the Horizon response is cached for 15 seconds and a returned quote is valid for 20 seconds.
