@@ -22,7 +22,6 @@ test('manual Production dispatch deploys only after exact successful Mainnet CI 
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /workflow_run:/);
   assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
-  assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
   assert.ok(workflow.includes('Waiting for exact Mainnet CI'));
   assert.ok(workflow.includes('Production deploy blocked: exact Mainnet CI completed'));
   assert.match(workflow, /vercel deploy --prebuilt --prod/);
