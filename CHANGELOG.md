@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Mainnet backup isolation — 29 December 2026
+- Point the Backup Worker configuration at the existing independent private D1 snapshot instead of the Primary private D1. Keep the public-content cache shared; keep the backup Horizon indexer, Pi payments, D1 payment ledger and AI execution disabled.
+- Add candidate smoke checks for application health, read-only agent/micro-economy safety, Pi session configuration and the intentional `awaiting_indexer` standby heartbeat before any manual Backup Worker promotion.
+- The independent D1 snapshot has 17 exactly matching verified chain records/evidence rows but an idle cursor at 0. It is stale-capable read-only redundancy, not continuous replication or a Supabase backup.
+
 ### Operations observability follow-up — 29 December 2026
 - Add a Pi-authenticated Opsaeden health probe for the shared Mainnet/Testnet-isolated Durable Object limiter. It verifies the SQLite quota table through read-only RPC and reports whether the AI-budget table has been lazily initialized, without consuming Pioneer quota or reserving Workers AI Neurons.
 - Restrict the operations overview to a server-side `OPSAEDEN_ADMIN_PI_UIDS` allowlist. The endpoint fails closed with HTTP 403 when the runtime allowlist is unset or the verified Pi UID is not listed.
