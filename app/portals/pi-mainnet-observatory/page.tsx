@@ -187,7 +187,7 @@ export default function PiMainnetObservatoryPage() {
   };
   const status = payload?.status ?? 'awaiting_data';
   const statusLabel = status === 'connected' ? c.connected : status === 'partial' ? c.partial : status === 'awaiting_data' ? c.awaiting : c.unavailable;
-  return <main  return <main className="min-h-screen bg-[#07070B] text-white">
+  return <main className="min-h-screen bg-[#07070B] text-white">
     <GatewayNavigation locale={locale} />
     <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
