@@ -151,6 +151,7 @@ The current Vercel Production environment metadata was inspected with secret val
 ## 6. Backup status and required next sequence
 
 The repository contains `scripts/supabase-recovery.mjs`. It rejects non-Mainnet database targets, requires `pg_dump` 17 or later, writes a restricted local dump, checks the PostgreSQL completion footer, and records a SHA-256 manifest. It **does not perform an isolated restore test**. No newly created Mainnet dump or independently restored backup was established by this audit.
+The `--backup` path has now been hardened to perform a fresh SQL readiness probe immediately before invoking `pg_dump`; it blocks if PostgreSQL is in recovery, if the session is read-only, or if the probe is incomplete. Unit tests cover healthy, recovering, read-only and malformed probe results. This protects the dump command from a stale earlier preflight; it does not replace physical disk checks or an isolated restore drill.
 
 Required order:
 
