@@ -50,7 +50,13 @@ test('snapshot migrations do not mutate chain or economy ledgers', () => {
   }
 });
 
-test('Mainnet activity API requests and returns the snapshot freshness marker', () => {
-  assert.match(route, /snapshot_refreshed_at_utc/);
-  assert.match(route, /overview_snapshot_refreshed_at_utc/);
+test('Mainnet activity API reads the private snapshot marker but does not expose it publicly', () => {
+  assert.match(route, /networkOverview: 'pi_chain_public_24h_overview[^']*snapshot_refreshed_at_utc/);
+  const responseStart = route.lastIndexOf('return NextResponse.json({');
+  const responseEnd = route.indexOf('}, { headers: {', responseStart);
+  assert.ok(responseStart >= 0 && responseEnd > responseStart);
+  const response = route.slice(responseStart, responseEnd);
+  assert.match(response, /fetchedAtUtc: generatedAtUtc/);
+  assert.match(response, /dataFreshness: \\{ status: dataFreshness\\.status \\}/);
+  assert.doesNotMatch(response, /snapshot_refreshed_at_utc|overview_snapshot_refreshed_at_utc/);
 });
