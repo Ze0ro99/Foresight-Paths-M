@@ -106,3 +106,33 @@ Reconcile physical disk headroom and the database-size discrepancy with Supabase
 Then decide, in a separate reviewed change, whether to apply the pending retention pause migration or redesign it with smaller batches/lower frequency. Pausing retention preserves older operational chain history but can increase database growth. Do not choose blindly.
 
 Keep Mainnet checkout disabled until the exact payment/entitlement ledger flags, Pi Platform approve/complete/read-back flow, receipt idempotency, actual Pi Browser acceptance, and current subscription-maintenance behavior have been separately verified and explicitly authorized.
+
+## Operational backup boundary — 2026-12-28 audit
+
+This section records a read-only operational snapshot. Recheck it before using it as a current status.
+
+### Backup status
+
+- No Mainnet logical dump was produced during this audit. There is no verified dump SHA-256, second-copy verification, or isolated restore transcript.
+- The Cloudflare Worker backup is runtime redundancy only. Both the Primary and Backup Worker currently use the same private Mainnet D1 database and the same public-cache D1 database. A second Worker pointing at the same D1 database is not an independent database backup.
+- The private D1 database has financial-table schemas, but those tables were empty at audit time: zero rows in `pi_financial_transactions`, `pi_financial_entries`, `pi_payment_intents`, `pi_subscription_payments`, and `pi_subscription_entitlements`. It held 17 verified chain records and 17 chain-record verification rows. It therefore cannot restore the Supabase payment, entitlement, or financial-journal records.
+- Cloudflare R2 was not enabled for this account. The account API returned error 10042 ("Please enable R2 through the Cloudflare Dashboard"). No R2 bucket or object archive was created.
+
+### Database and WAL observations
+
+Read-only Mainnet SQL at 2026-12-28 18:18 UTC confirmed PostgreSQL 17.12 was accepting reads and writes and was not in recovery. Logical database size was 98 MB at that instant. This value does not measure provider physical disk headroom.
+
+The WAL statistics counter had been reset at 11:16:55 UTC. Since that reset, `pg_stat_statements` attributed approximately 337 MB of WAL to `public.prune_operational_chain_window()` across 67 calls, approximately 97 MB to inserts into `public.pi_chain_operations`, and approximately 58 MB to inserts into `public.pi_chain_transactions`. These counters are cumulative and do not identify the timestamp of each call. The chain-retention cron job is now absent, and the current retention function is the documented no-op recovery guard. Do not infer that the previous WAL volume is still being generated at the same rate.
+
+The PostgreSQL log sample for the preceding 24 hours contained one temporary-file write failure (`pgsql_tmp`, "No space left on device") at 11:34:21 UTC on 2026-12-28. The same sample contained no `57P03`, `53100`, explicit "disk full", or out-of-memory messages. A read-only `pg_stat_statements` inspection attributed about 51 MB of temporary blocks to the draft-proposal generator across 26 calls since the statistics reset; this is a cumulative observation, not proof that this function caused the specific failed write.
+
+### Required recovery gates remain unchanged
+
+1. Obtain an approved secure PostgreSQL connection on the operator machine and run the repository's `--preflight` and `--backup` procedure.
+2. Store the dump only on an encrypted, access-controlled destination; verify its SHA-256 after making the second copy.
+3. Restore it to a separate disposable PostgreSQL 17 / Supabase-compatible environment.
+4. Compare payment, intent, entitlement, private financial, and chain-record counts and relationships, then verify balanced journal entries and RLS/grants.
+5. Only after the restore drill passes should a separate reviewed change consider retention redesign or any external archive activation.
+
+Until these gates pass, keep Mainnet retention disabled, keep the chain indexer active, preserve verified Pi payments and financial records, and do not describe D1 or the Worker backup as a complete Supabase backup.
+
