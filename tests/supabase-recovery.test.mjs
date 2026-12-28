@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  assertDatabaseBackupReadiness,
   assertMainnetDatabaseTarget,
   environmentSummary,
   hashFileSha256,
@@ -43,6 +44,35 @@ test('database target validation accepts only Mainnet direct and project-specifi
   assert.equal(assertMainnetDatabaseTarget(direct.toString()).host, 'db.zbnhrfndkonltgvwsiev.supabase.co');
   assert.equal(assertMainnetDatabaseTarget(pooler.toString()).username, 'postgres.zbnhrfndkonltgvwsiev');
   assert.throws(() => assertMainnetDatabaseTarget(dev.toString()), /must target Supabase Mainnet/);
+});
+
+test('backup readiness permits a normal read-write Mainnet connection', () => {
+  const result = assertDatabaseBackupReadiness(
+    '2026-12-28 12:00:00+00|f|off|68 MB',
+  );
+  assert.deepEqual(result, {
+    checkedAt: '2026-12-28 12:00:00+00',
+    databaseSize: '68 MB',
+  });
+});
+
+test('backup readiness blocks recovery, read-only and malformed probes', () => {
+  assert.throws(
+    () => assertDatabaseBackupReadiness('2026-12-28 12:00:00+00|t|off|68 MB'),
+    /still in recovery/,
+  );
+  assert.throws(
+    () => assertDatabaseBackupReadiness('2026-12-28 12:00:00+00|f|on|68 MB'),
+    /read-only/,
+  );
+  assert.throws(
+    () => assertDatabaseBackupReadiness(''),
+    /incomplete result/,
+  );
+  assert.throws(
+    () => assertDatabaseBackupReadiness(null),
+    /did not return a result/,
+  );
 });
 
 test('environment summary reports presence without revealing values', () => {
