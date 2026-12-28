@@ -90,12 +90,15 @@ test('Command Center mounts the live 4D renderer in its production page composit
 });
 
 
-test('4D stage has a lightweight instrument HUD around the existing WebGL and Canvas2D renderers', () => {
+test('4D stage presents an accessible activity view while preserving reduced-motion and renderer fallbacks', () => {
   assert.match(component, /MAP ACTIVITY/);
   assert.match(component, /LEDGER \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
+  assert.match(component, /Prepare review brief/);
+  assert.match(component, /Save Obsidian canvas/);
+  assert.match(component, /Export summary/);
   assert.doesNotMatch(component, /Rnext heuristic|Φπ pulse proxy|STRANDS|density multiplier/i);
   assert.doesNotMatch(component, /directly from Horizon|without the Supabase indexer|Supabase|Durable Object/);
   assert.doesNotMatch(component, /Draft Agent & Contract|Risk threshold or local Hermes pairing/);
