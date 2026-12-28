@@ -75,6 +75,29 @@ Gemini remains a separately gated alternative and is not silently used as an ove
 - Cross-worker runtime RPC, SQLite persistence after Durable Object restart, and verified-Pi-session acceptance in Pi Browser/desktop are still required before setting `ABU_SAIDEN_SHARED_LIMITER_READY=true` or enabling Workers AI.
 - The account-level Arabic Workers AI inference smoke test is evidence that the selected model responds, not proof of authenticated application integration or user acceptance.
 
+## Shared limiter health probe — 28 December 2026
+
+Opsaeden's Pi-authenticated, no-store operations overview now probes the shared
+Durable Object used for the network-wide Workers AI budget. The probe calls
+only the read-only `health()` RPC and verifies the SQLite quota and AI-budget
+table schemas. The DO constructor creates the two schema shells idempotently;
+it does not insert quota rows or reserve Neurons.
+
+The probe uses the same deterministic singleton object name as the AI budget
+and resolves the network-isolated namespace from the runtime's explicit
+`PI_NETWORK` and `PI_SANDBOX_MODE` values. Mainnet Primary/Backup therefore
+target the shared Mainnet namespace, while Testnet Preview stays isolated.
+
+The result proves only that the current serving Worker can reach that
+Durable Object and that its two SQLite tables exist. It is not by itself proof
+of Primary-to-Backup failover, per-Pioneer quota consumption, restart
+persistence, an end-user Pi Browser session, or provider free-tier capacity.
+Keep `ABU_SAIDEN_SHARED_LIMITER_READY`, `ABU_SAIDEN_AI_ENABLED`, and
+`ABU_SAIDEN_WORKERS_AI_ENABLED` false until those remaining acceptance checks
+are completed. The health call never invokes `consume()` or
+`reserveAiBudget()`, so it spends no Pioneer request allowance and reserves
+no Workers AI Neurons.
+
 ## Authenticated local-mode Neural 4D handoff
 
 When a Pioneer opens **Obsidian AI Brain** through `/guide?from=neural4d`, the first assistant request may ask for one current operational snapshot using the explicit `include4DSnapshot: true` request field.
