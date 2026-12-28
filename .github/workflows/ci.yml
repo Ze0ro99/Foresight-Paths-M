@@ -98,14 +98,14 @@ jobs:
           workflow=".github/workflows/cloudflare-workers-primary-deploy.yml"
           backup_workflow=".github/workflows/cloudflare-workers-backup.yml"
 
-          # Automatic Production promotion is driven by main pushes, not a job-level
-          # workflow_run condition that could skip the diagnostics before they run.
+          # Main pushes run fail-closed diagnostics only. Production requires an explicit
+          # workflow_dispatch after exact-SHA CI and release review.
           for candidate in "${workflow}" "${backup_workflow}"; do
             grep -Fq 'push:' "${candidate}"
             grep -Fq 'branches: [main]' "${candidate}"
             grep -Fq 'workflow_dispatch:' "${candidate}"
             ! grep -Fq 'workflow_run:' "${candidate}"
-            grep -Fq 'PUSH_COMMIT_MESSAGE' "${candidate}"
+            grep -Fq 'Automatic Mainnet' "${candidate}"
             grep -Fq 'head_sha=${TARGET_SHA}' "${candidate}"
             grep -Fq 'for attempt in {1..120}' "${candidate}"
             grep -Fq "github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true" "${candidate}"

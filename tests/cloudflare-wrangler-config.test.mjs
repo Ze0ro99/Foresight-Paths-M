@@ -171,26 +171,25 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 });
 
 
-test('source-sync chores and portal-only changes remain excluded from Worker Production while Vercel promotion stays protected', () => {
-  const sourceSyncReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'chore(portals):')";
-  const docsReleaseGuard = "!startsWith(github.event.workflow_run.head_commit.message, 'docs')";
-  assert.ok(vercelWorkflow.includes(sourceSyncReleaseGuard));
-  assert.ok(vercelWorkflow.includes(docsReleaseGuard));
-  assert.ok(!vercelWorkflow.includes("!startsWith(github.event.workflow_run.head_commit.message, 'feat(portal')"), 'portal UI updates must remain eligible for staged Vercel promotion');
-
-  for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
-    assert.ok(workflow.includes('PUSH_COMMIT_MESSAGE'), name + ' must inspect the pushed commit message before production deployment');
-    assert.ok(workflow.includes('== feat\\(portal*'), name + ' must exclude portal-only changes from Worker promotion');
-    assert.ok(workflow.includes('== docs*'), name + ' must exclude documentation-only changes from Worker promotion');
-    assert.ok(workflow.includes('push:'), name + ' must deploy from main pushes after exact-SHA CI');
-    assert.ok(!workflow.includes('workflow_run:'), name + ' must not use the skipped workflow_run job condition');
+test('Mainnet Production promotions require explicit manual dispatch; push runs fail closed and pull-request previews remain separate', () => {
+  for (const [name, workflow, message] of [
+    ['primary', primaryWorkflow, 'Automatic Mainnet Production promotion is disabled'],
+    ['backup', backupWorkflow, 'Automatic Mainnet backup Production promotion is disabled'],
+  ]) {
+    assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:/m, name + ' must retain CI push diagnostics and manual release');
+    assert.ok(workflow.includes(message), name + ' must explicitly disable automatic Production promotion');
+    assert.ok(workflow.includes('workflow_dispatch:'));
+    assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
   }
-  assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"), 'an explicit protected Production dispatch remains available');
+  assert.match(vercelWorkflow, /^on:[\s\S]*?^  pull_request:/m, 'Vercel Preview remains available for approved pull requests');
+  assert.doesNotMatch(vercelWorkflow, /^  workflow_run:/m, 'Mainnet CI must not auto-promote Vercel Production');
+  assert.match(vercelWorkflow, /^  workflow_dispatch:/m, 'explicit Vercel deployment dispatch remains available');
+  assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"));
+  assert.doesNotMatch(vercelWorkflow, /github\\.event\\.workflow_run\\.head_commit\\.message/);
 });
 
-
 test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
-  const expressionFor = (source) => source.match(/^\\s+if:\\s*(.*)$/m)?.[1] || '';
+  const expressionFor = (source) => source.match(/^\s+if:\s*(.*)$/m)?.[1] || '';
   const isBalanced = (expression) => {
     let depth = 0;
     let inSingleQuotedString = false;

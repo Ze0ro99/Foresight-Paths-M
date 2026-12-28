@@ -38,20 +38,17 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PUSH_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ "${EVENT_NAME}" == "push" ]]; then
             if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
-              echo "::error::Backup promotion is allowed only from a push to main."
+              echo "::error::Backup workflow push diagnostics are allowed only on main."
               exit 1
             fi
-            if [[ "${PUSH_COMMIT_MESSAGE}" == feat\(portal* || "${PUSH_COMMIT_MESSAGE}" == docs* || "${PUSH_COMMIT_MESSAGE}" == fix\(db\):* || "${PUSH_COMMIT_MESSAGE}" == chore\(db\):* || "${PUSH_COMMIT_MESSAGE}" == test\(db\):* || "${PUSH_COMMIT_MESSAGE}" == ops\(db\):* ]]; then
-              echo "::notice::Skipping backup Worker promotion for portal-preview/documentation/database-only change."
-              echo "ready=false" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
+            echo "::notice::Automatic Mainnet backup Production promotion is disabled; use an explicit workflow_dispatch after review."
+            echo "ready=false" >> "${GITHUB_OUTPUT}"
+            exit 0
           elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
               echo "::error::Manual backup promotion is allowed only from main."

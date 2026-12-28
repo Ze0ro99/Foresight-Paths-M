@@ -9,13 +9,6 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-  workflow_run:
-    workflows:
-      - Foresight Paths Mainnet CI (bounded GDELT budget)
-    types:
-      - completed
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       deployment_target:
@@ -37,7 +30,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && !startsWith(github.event.workflow_run.head_commit.message, 'chore(portals):') && !contains(github.event.workflow_run.head_commit.message, 'fix(db):') && !contains(github.event.workflow_run.head_commit.message, 'chore(db):') && !contains(github.event.workflow_run.head_commit.message, 'test(db):') && !contains(github.event.workflow_run.head_commit.message, 'ops(db):') && !startsWith(github.event.workflow_run.head_commit.message, 'docs')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -50,7 +43,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}
           PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -59,12 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           DEPLOYMENT_TARGET="${REQUESTED_TARGET}"
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
-            test -n "${WORKFLOW_RUN_SHA}"
-            TARGET_SHA="${WORKFLOW_RUN_SHA}"
-            TARGET_REF="main"
-            DEPLOYMENT_TARGET="production"
-          elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             if [[ "${PULL_REQUEST_HEAD_REPO}" != "${GITHUB_REPOSITORY}" ||
                   "${PULL_REQUEST_BASE_REF}" != "main" ||
                   ( "${PULL_REQUEST_HEAD_REF}" != "feat/mainnet-dynamic-fee-preview-checkout" &&
@@ -222,7 +209,7 @@ jobs:
             echo "Preview source verified: ${TARGET_REF}@${TARGET_SHA}"
             exit 0
           fi
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "::notice::Production retry is enabled only for the latest exact Mainnet commit after successful push CI validation."
             echo "deploy=true" >> "${GITHUB_OUTPUT}"
             exit 0
