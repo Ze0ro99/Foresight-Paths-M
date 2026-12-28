@@ -26,7 +26,8 @@ test('Primary Worker secrets and deployment steps are gated behind a successful 
     primary.indexOf('name: Verify successful Mainnet CI and select exact source SHA'),
     primary.indexOf('name: Check deployment credentials without printing values'),
   );
-  assert.match(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.doesNotMatch(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.match(gate, /Automatic Mainnet Production promotion is disabled/);
   assert.equal((gate.match(/^\s+GH_TOKEN:/gm) || []).length, 1, 'primary exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
@@ -42,7 +43,8 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
     backup.indexOf('name: Verify successful Mainnet CI before enabling backup deployment'),
     backup.indexOf('name: Check Cloudflare and Vercel credentials'),
   );
-  assert.match(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.doesNotMatch(gate, /PUSH_COMMIT_MESSAGE/);
+  assert.match(gate, /Automatic Mainnet backup Production promotion is disabled/);
   assert.equal((gate.match(/^\s+GH_TOKEN:/gm) || []).length, 1, 'backup exact-SHA gate must define GH_TOKEN exactly once');
   assert.match(gate, /head_sha=\$\{TARGET_SHA\}/);
   assert.match(gate, /head_sha == \$sha and \.head_branch == "main" and \.event == "push"/);
@@ -55,10 +57,8 @@ test('Backup Worker resolves the same exact SHA and waits for successful Mainnet
 });
 
 test('Portal preview and documentation-only commits remain excluded from automatic Production promotion', () => {
-  assert.match(primary, /PUSH_COMMIT_MESSAGE.*\$\{\{ github\.event\.head_commit\.message \}\}/);
-  assert.match(backup, /PUSH_COMMIT_MESSAGE.*\$\{\{ github\.event\.head_commit\.message \}\}/);
-  assert.match(primary, /feat\\\(portal\*/);
-  assert.match(backup, /feat\\\(portal\*/);
-  assert.match(primary, /PUSH_COMMIT_MESSAGE.*docs\*/);
-  assert.match(backup, /PUSH_COMMIT_MESSAGE.*docs\*/);
+  assert.match(primary, /Automatic Mainnet Production promotion is disabled/);
+  assert.match(backup, /Automatic Mainnet backup Production promotion is disabled/);
+  assert.match(primary, /echo "eligible=false"/);
+  assert.match(backup, /echo "ready=false"/);
 });
