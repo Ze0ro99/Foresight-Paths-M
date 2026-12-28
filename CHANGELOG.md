@@ -1,5 +1,9 @@
 ## [2.1.0] — 2026-12-26
 
+### Operations observability follow-up — 2026-12-28
+- Add a Pi-authenticated Opsaeden health probe for the shared Mainnet/Testnet-isolated Durable Object limiter. It validates the SQLite quota and AI-budget schemas via read-only RPC, without consuming Pioneer quota or reserving Workers AI Neurons.
+- Display shared limiter RPC health separately from model activation. Workers AI, Gemini and payment gates remain closed; the deterministic assistant fallback remains active until the remaining authenticated Pi Browser and cross-worker acceptance checks pass.
+
 ### Free Mainnet access
 - Add the browser-local Free Agent Workbench with eight reviewed deterministic read-only templates, no Pi sign-in or subscription requirement, and a maximum of 20 local profiles.
 - Read only the existing public Mainnet cache through bounded GET requests for news, hazards, CISA KEV and source-registry records. No private D1 or Supabase access is used by the local workbench.
