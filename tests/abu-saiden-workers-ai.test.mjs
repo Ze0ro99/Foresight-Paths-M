@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   reserveAbuSaidenAiBudget,
+  probeAbuSaidenAiBudgetHealth,
 } from '../lib/abu-saiden-ai-budget.mjs';
 import { ABU_SAIDEN_AI_BUDGET } from '../lib/abu-saiden-rate-limit-core.mjs';
 
-function namespaceWith(handler) {
+function namespaceWith(handler, healthHandler = null) {
   let objectName = null;
   return {
     get objectName() { return objectName; },
@@ -15,7 +16,10 @@ function namespaceWith(handler) {
       return { name };
     },
     get() {
-      return { reserveAiBudget: handler };
+      return {
+        reserveAiBudget: handler,
+        ...(healthHandler ? { health: healthHandler } : {}),
+      };
     },
   };
 }
@@ -47,6 +51,49 @@ test('reserves a deterministic network-wide object without sending user identity
     ns.objectName,
     createHash('sha256').update('foresight-paths:abu-saiden:workers-ai-budget:v1').digest('hex'),
   );
+});
+
+test('read-only health probe calls the shared budget object without reserving Neurons', async () => {
+  let reserveCalls = 0;
+  const ns = namespaceWith(
+    async () => { reserveCalls += 1; throw new Error('must not reserve during health check'); },
+    async () => ({
+      ok: true,
+      storage: 'sqlite',
+      schemaVersion: 1,
+      quotaTablePresent: true,
+      aiBudgetTablePresent: false,
+    }),
+  );
+  assert.deepEqual(await probeAbuSaidenAiBudgetHealth(ns), {
+    available: true,
+    storage: 'sqlite',
+    schemaVersion: 1,
+    quotaTablePresent: true,
+    aiBudgetTablePresent: false,
+    budgetTableState: 'lazy',
+  });
+  assert.equal(reserveCalls, 0);
+  assert.equal(
+    ns.objectName,
+    createHash('sha256').update('foresight-paths:abu-saiden:workers-ai-budget:v1').digest('hex'),
+  );
+});
+
+test('health probe fails closed for missing quota table, unavailable RPC and timeouts', async () => {
+  const valid = { ok: true, storage: 'sqlite', schemaVersion: 1, quotaTablePresent: true, aiBudgetTablePresent: false };
+  const malformed = namespaceWith(() => null, async () => ({ ...valid, quotaTablePresent: false, ok: false }));
+  const throws = namespaceWith(() => null, async () => { throw new Error('storage failure'); });
+  const slow = namespaceWith(() => null, () => new Promise(() => {}));
+  const noHealth = namespaceWith(() => null);
+  assert.equal((await probeAbuSaidenAiBudgetHealth(null)).available, false);
+  assert.equal((await probeAbuSaidenAiBudgetHealth(noHealth)).available, false);
+  assert.equal((await probeAbuSaidenAiBudgetHealth(malformed)).available, false);
+  assert.equal((await probeAbuSaidenAiBudgetHealth(throws)).available, false);
+  assert.deepEqual(await probeAbuSaidenAiBudgetHealth(slow, { timeoutMs: 100 }), {
+    available: false,
+    reason: 'shared_limiter_health_unavailable',
+  });
 });
 
 test('stops additional inference when the shared daily neuron budget is exhausted', async () => {

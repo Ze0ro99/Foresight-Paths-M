@@ -180,9 +180,28 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
     };
   }
 
-  // Read-only probe; it returns no per-user state.
-  health(): { ok: true; storage: 'sqlite'; schemaVersion: 1 } {
-    return { ok: true, storage: 'sqlite', schemaVersion: 1 };
+  // Read-only probe; it never consumes user quota or reserves Neurons.
+  health(): {
+    ok: boolean;
+    storage: 'sqlite';
+    schemaVersion: 1;
+    quotaTablePresent: boolean;
+    aiBudgetTablePresent: boolean;
+  } {
+    const rows = this.ctx.storage.sql.exec<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' " +
+      "AND name IN ('abu_saiden_quota', 'abu_saiden_ai_budget')",
+    ).toArray();
+    const tables = new Set(rows.map((row) => String(row.name)));
+    const quotaTablePresent = tables.has('abu_saiden_quota');
+    const aiBudgetTablePresent = tables.has('abu_saiden_ai_budget');
+    return {
+      ok: quotaTablePresent,
+      storage: 'sqlite',
+      schemaVersion: 1,
+      quotaTablePresent,
+      aiBudgetTablePresent,
+    };
   }
 }
 
