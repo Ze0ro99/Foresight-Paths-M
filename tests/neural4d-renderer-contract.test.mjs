@@ -92,7 +92,7 @@ test('Command Center mounts the live 4D renderer in its production page composit
 
 test('4D stage presents an accessible activity view while preserving reduced-motion and renderer fallbacks', () => {
   assert.match(component, /MAP ACTIVITY/);
-  assert.match(component, /LEDGER \{model\.piLedgerSequence/);
+  assert.match(component, /Latest ledger \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
