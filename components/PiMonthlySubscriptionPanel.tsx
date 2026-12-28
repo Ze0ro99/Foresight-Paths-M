@@ -215,11 +215,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   async function authenticatePiSession(): Promise<{ recoveredIncomplete: boolean }> {
     const auth = await authenticateWithPi(['username', 'payments']);
     const interrupted = auth.incompletePayment as PaymentRecord | null;
-    if (
-      interrupted?.metadata?.planKey === 'monthly-30d' &&
-      interrupted.identifier &&
-      interrupted.transaction?.txid
-    ) {
+    if (interrupted?.metadata?.planKey === 'monthly-30d') {
+      // A known incomplete Premium payment must never be ignored just because
+      // Pi has not attached its transaction ID yet. Block a new charge until
+      // the original payment can be completed or reconciled.
+      if (!interrupted.identifier) throw new Error(copy.previousIncomplete);
       await completeInterruptedPayment(interrupted);
       return { recoveredIncomplete: true };
     }
@@ -254,6 +254,12 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       // Pi Wallet remains authoritative and this value is never added to PLAN_AMOUNT.
       const latestNetworkFeeQuote = await loadNetworkFeeQuote();
       setNetworkFeeQuote(latestNetworkFeeQuote);
+      if (latestNetworkFeeQuote.status !== 'available') {
+        throw new Error(copy.networkFeeUnavailable);
+      }
+      if (latestNetworkFeeQuote.paymentViable !== true) {
+        throw new Error(copy.networkFeeWarning);
+      }
       await new Promise<void>((resolve, reject) => {
         let finished = false;
         const finish = (fn: () => void) => {
