@@ -67,14 +67,6 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
         'updated_at_ms INTEGER NOT NULL' +
         ')',
       );
-      ctx.storage.sql.exec(
-        'CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget (' +
-        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
-        'day_window INTEGER NOT NULL, ' +
-        'reserved_neurons INTEGER NOT NULL, ' +
-        'updated_at_ms INTEGER NOT NULL' +
-        ')',
-      );
     });
   }
 
@@ -204,7 +196,7 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
     const quotaTablePresent = tables.has('abu_saiden_quota');
     const aiBudgetTablePresent = tables.has('abu_saiden_ai_budget');
     return {
-      ok: quotaTablePresent && aiBudgetTablePresent,
+      ok: quotaTablePresent,
       storage: 'sqlite',
       schemaVersion: 1,
       quotaTablePresent,
