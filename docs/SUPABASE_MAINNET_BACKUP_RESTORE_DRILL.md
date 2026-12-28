@@ -1,0 +1,106 @@
+# Supabase Mainnet Backup and Restore Drill
+
+**Target:** Supabase Mainnet project `zbnhrfndkonltgvwsiev`  
+**PostgreSQL:** 17.x (the checked Mainnet server is 17.12)  
+**Status at 2026-12-28:** SQL connectivity restored; no new backup or independent restore drill was completed in this audit.
+
+## Purpose and safety boundary
+
+This runbook covers a logical database backup and a separate isolated restore test. It is not a migration or cleanup procedure.
+
+- Never run a test restore against Mainnet.
+- Do not restore over the existing Development project: its schema is not a verified Mainnet replica.
+- Do not apply pending migrations, disable retention jobs, run `VACUUM`, or delete data as part of this backup operation.
+- The private database URL is a secret. Keep it in a local, access-controlled environment file or secure environment injection; never paste it into chat, GitHub, Jira, terminal transcripts, or logs.
+- The backup file contains private user and financial records. Store it only on an encrypted, access-controlled volume. Do not commit or upload it to the repository.
+- This logical dump does not include Supabase Storage object contents or provider-managed global configuration; those require separate backup procedures.
+
+## 1. Pre-flight on the secured operator machine
+
+Use a clean checkout of the approved Mainnet repository branch and inspect the recovery tooling before execution.
+
+Required tools:
+
+- Node.js supported by the repository.
+- `pg_dump` and `psql` version 17 or later.
+- `pg_restore` version 17 or later for format inspection if needed.
+- A secure destination volume with sufficient free space for the dump and a second verification copy.
+
+Create a local environment entry for `DATABASE_URL` or `SUPABASE_DB_URL` using the Supabase Mainnet direct database host or the project-specific session pooler username. The repository script rejects URLs that do not target Mainnet project `zbnhrfndkonltgvwsiev`. Set SSL mode to `require`. Do not use the public anon/publishable key as a database password.
+
+From the repository root:
+
+```powershell
+node scripts/supabase-recovery.mjs --preflight
+```
+
+Confirm that the displayed project ref is exactly `zbnhrfndkonltgvwsiev`, PostgreSQL tools are present, and the connection result is `connected`. The script redacts database URLs in connection diagnostics. Stop on any target mismatch, `57P03`, `53100`, disk-full response, or connectivity failure.
+
+Before dumping, confirm physical free disk with the Supabase dashboard/support and the destination volume. The SQL database-size and WAL-directory measurements are not a substitute for the provider's physical disk headroom. The current snapshot had a ~68 MB SQL size, ~480 MiB WAL directory, and unresolved historical ~1.3 GB size discrepancy; reconcile this before assuming a small dump.
+
+## 2. Create the logical Mainnet dump
+
+Run:
+
+```powershell
+node scripts/supabase-recovery.mjs --backup
+```
+
+The repository tool:
+
+1. Validates the database URL against the exact Mainnet project ref.
+2. Requires `pg_dump` 17 or newer.
+3. Creates a timestamped `recovery-backups` directory (or `SUPABASE_BACKUP_DIR`) with restrictive permissions where supported.
+4. Dumps to `backup_pre_agent.sql.partial`; only renames it after a successful `pg_dump`.
+5. Rejects a file smaller than 1 KiB or missing the PostgreSQL completion footer.
+6. Computes SHA-256 and writes `backup_manifest.json`.
+7. Records the project ref, timestamp, file size, digest and logical-dump format.
+
+The script does not modify the database. It does not run `VACUUM`, DDL, cleanup, cron changes or migrations.
+
+On Windows, review the destination NTFS ACLs explicitly; POSIX mode bits alone are not a substitute for Windows ACL protection. Copy the completed dump and manifest to a second encrypted storage device or approved secure backup location. Verify the SHA-256 digest again after copying.
+
+## 3. Isolated restore drill
+
+The dump is not considered restore-verified until it has been restored to a separate disposable PostgreSQL 17 / Supabase-compatible environment.
+
+- Use an isolated environment with no production credentials, no Mainnet application routes and no scheduled jobs.
+- Do not point the restore target at the Dev project unless it has first been deliberately reset as a disposable target and that destructive reset has been separately approved. The current Dev project is not a canonical Mainnet schema replica.
+- Ensure Supabase-specific roles, extensions, schemas and required platform objects are provisioned in the test environment. A plain PostgreSQL container may require a documented compatibility setup; do not treat role/extension errors as evidence that the dump is corrupt.
+- Restore the plain SQL dump with `psql -X -v ON_ERROR_STOP=1` into the isolated empty test database. Capture the restore transcript privately; redact connection strings and all secret material.
+- A restore failure must be investigated on the isolated target only. Never "fix" the live Mainnet schema by replaying the dump or running migrations blindly.
+
+After restore, compare at minimum:
+
+- All expected schemas, tables, views, functions, triggers, extensions and indexes.
+- Row counts for subscription payments, payment intents, entitlements, wallets, private financial transactions, journal entries, chain operations/transactions/ledgers, news, hazards, CISA KEV and agent catalogue.
+- Uniqueness of payment IDs and transaction IDs.
+- Every entitlement's last-payment reference and owner linkage.
+- Payment-to-private-ledger links by payment ID and txid.
+- Debit/credit equality per financial transaction.
+- RLS enabled state, policies, grants and service-only access on private payment and entitlement tables.
+- Expected cron definitions in source versus the deliberately isolated restore policy. Do not enable restored scheduled jobs in the test environment.
+
+Never publish UIDs, wallet addresses, payment IDs, transaction IDs, credential values or full restore logs.
+
+## 4. Evidence required to mark the backup verified
+
+Record privately, then publish only a redacted summary:
+
+- Project ref and backup timestamp.
+- Dump byte size and SHA-256 digest.
+- Confirmation that the PostgreSQL completion footer exists.
+- Confirmation that the copied file's SHA-256 still matches.
+- Restore target identifier (non-production only), server version and restore result.
+- Aggregate table-count comparison and financial-integrity checks.
+- Any omitted objects or provider-managed data (Storage objects and global configuration are outside this logical dump).
+
+A dump with a valid footer/hash is a completed logical backup, not proof that restore works. The restore drill is a separate required gate.
+
+## 5. Only after backup and restore pass
+
+Reconcile physical disk headroom and the database-size discrepancy with Supabase. Review the measured WAL source: the 48-hour `public.prune_operational_chain_window()` retention function was the dominant statement-level WAL producer in the 2026-12-28 measurement window.
+
+Then decide, in a separate reviewed change, whether to apply the pending retention pause migration or redesign it with smaller batches/lower frequency. Pausing retention preserves older operational chain history but can increase database growth. Do not choose blindly.
+
+Keep Mainnet checkout disabled until the exact payment/entitlement ledger flags, Pi Platform approve/complete/read-back flow, receipt idempotency, actual Pi Browser acceptance, and current subscription-maintenance behavior have been separately verified and explicitly authorized.
