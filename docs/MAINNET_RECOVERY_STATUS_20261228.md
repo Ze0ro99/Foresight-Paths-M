@@ -22,6 +22,19 @@ The unified PostgreSQL logs for the preceding 24-hour window still contained rec
 
 This is evidence that PostgreSQL recovery completed and that the errors stopped in the checked interval. It is not yet a long-duration stability certification.
 
+### Follow-up stability sample — 2026-12-28 12:28:53 UTC
+
+A later read-only SQL sample returned:
+
+- `pg_is_in_recovery() = false` and `transaction_read_only = off`.
+- Database size approximately 70 MB.
+- WAL directory approximately 448 MB, down from the earlier ~480 MiB sample.
+- `pg_stat_wal.wal_bytes = 527,445,827` since the same statistics reset at 11:16:55 UTC. Compared with 522,594,004 bytes at 12:17:25 UTC, the counter increased by approximately 4.85 MB over 11 minutes 28 seconds.
+- `cron.job_run_details` total relation size was 112 kB at this sample.
+- A subsequent 24-hour-window log query starting 11:34:22 UTC returned no `57P03` or `53100` records through this sample time.
+
+The current WAL footprint and short-interval WAL rate are materially lower than the preceding sample. This is encouraging, but it is still not a physical free-disk measurement or a sustained stability guarantee. Continue to keep the backup/restore and storage reconciliation gates in place.
+
 ### WAL and disk boundary
 
 - `pg_ls_waldir()` reported 503,316,850 bytes (approximately 480 MiB) in the WAL directory.
