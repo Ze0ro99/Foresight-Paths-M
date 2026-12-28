@@ -19,6 +19,8 @@ type PiHeartbeat = {
   activityCount15m: number | null;
   pulseHz: number | null;
   pulseMode: string;
+  sourceMode?: 'direct-horizon' | 'indexed';
+  sourceSampledAtUtc?: string | null;
   ledgerIntervalMs?: number;
 };
 
@@ -229,7 +231,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
       }
     });
     void refreshPiHeartbeat();
-    timer = window.setInterval(() => void refreshPiHeartbeat(), 300_000);
+    timer = window.setInterval(() => void refreshPiHeartbeat(), 90_000);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
@@ -533,7 +535,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
     '- Hermes last heartbeat: ' + (hermesStatus.lastSeenAt || 'not available'),
     '- Pi Mainnet index status: ' + model.piHeartbeatStatus,
     '- Latest Pi ledger sequence: ' + (model.piLedgerSequence ?? 'unavailable'),
-    '- Pi indexer sync: ' + (model.piIndexerSyncedAt || 'unavailable'),
+    '- Pi source mode: ' + model.piSourceMode + ' · sample: ' + (model.piSourceSampledAtUtc || model.piIndexerSyncedAt || 'unavailable'),
     '- Pulse basis: ' + model.pulseMode,
     '',
     '## Review boundary',
@@ -561,11 +563,11 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null, on
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Verified-source records</p><p className="font-bold text-white">{model.sourceCount}</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Rnext heuristic</p><p className="font-bold text-rose-200">{(model.risk * 100).toFixed(1)}%</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">{model.pulseMode === 'pi-mainnet-measured' ? 'Pi ledger pulse (measured)' : 'Φπ pulse proxy (not ledger Hz)'}</p><p className="font-bold text-cyan-200">{model.pulseHz.toFixed(2)} Hz</p></div>
-        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Pi Mainnet index heartbeat</p><p className="font-bold text-amber-200">{model.piHeartbeatStatus === 'live' ? 'Live' : model.piHeartbeatStatus === 'stale' ? 'Stale' : 'Unavailable'}</p></div>
+        <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Pi Mainnet ledger source</p><p className="font-bold text-amber-200">{model.piHeartbeatStatus === 'live' ? 'Live' : model.piHeartbeatStatus === 'stale' ? 'Stale' : 'Unavailable'}</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Hermes SoloHost</p><p className="font-bold text-emerald-200">{hermesStatus.status === 'live' ? 'Paired · Live' : hermesStatus.status === 'stale' ? 'Paired · Stale' : hermesStatus.status === 'unpaired' ? 'Not paired' : hermesStatus.status === 'signed_out' ? 'Pi sign-in required' : 'Not verified'}</p><p className="mt-1 text-[10px] text-slate-500">{model.densityMultiplier.toFixed(1)}× density · device paired</p></div>
         <div className="rounded bg-white/[0.04] p-2"><p className="text-slate-400">Map evidence activity</p><p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'} · 24h</p><p className="mt-1 text-[10px] text-slate-500">{model.mapOutlook.status} · {model.mapOutlook.momentum}</p></div>
       </div>
-      <p className="mt-2 text-[10px] leading-5 text-slate-500">T uses elapsed browser time and, after two fresh indexed samples, the average Pi ledger-close interval from the same-origin read-only index. Latest ledger: {model.piLedgerSequence ?? '—'} · index sync: {model.piIndexerSyncedAt || '—'}. A Φπ proxy is clearly labelled until a measured ledger pulse is available. The cyan map glow reflects source-observation volume only; Pi heartbeat frequency remains a separate input. Hermes status requires the signed-in Pioneer session and a recent signed device heartbeat; the device&apos;s model provider may be local or remote and is not inferred from pairing. Visual strands do not represent individual transactions.</p>
+      <p className="mt-2 text-[10px] leading-5 text-slate-500">T uses elapsed browser time and, after two fresh samples, the mean Pi ledger-close interval. The 4D heartbeat reads the latest public Mainnet ledger directly from Horizon, without the Supabase indexer; the separate history/analytics portal remains indexed until its other consumers are migrated. Latest ledger: {model.piLedgerSequence ?? '—'} · source: {model.piSourceMode === 'direct-horizon' ? (model.piSourceSampledAtUtc || 'Horizon') : (model.piIndexerSyncedAt || '—')}. A Φπ proxy is clearly labelled until a measured ledger pulse is available. The cyan map glow reflects source-observation volume only; Pi heartbeat frequency remains a separate input. Hermes status requires the signed-in Pioneer session and a recent signed device heartbeat; the device&apos;s model provider may be local or remote and is not inferred from pairing. Visual strands do not represent individual transactions.</p>
       {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-amber-200" /><p className="flex-1 text-xs text-amber-100">Risk threshold or local Hermes pairing suggests draft-only agent and hash-only Soroban work.</p><button type="button" onClick={generateSolution} className="rounded bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950">Draft Agent & Contract</button></div>}
     </section>
   );
