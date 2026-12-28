@@ -101,7 +101,7 @@ test('consumer Observatory receives allowlisted aggregate analytics without inte
   const route = readFileSync(new URL('../app/api/pi/mainnet-activity/route.ts', import.meta.url), 'utf8');
   assert.match(page, /payload\?\.networkInsights/);
   assert.match(page, /networkInsights\.report/);
-  assert.match(page, /flow: data\?\.flow \?\? \[\]/);
+  assert.match(page, /operations=\{data\?\.flow \?\? \[\]\}/);
   assert.doesNotMatch(page, /buildPiMainnetNetworkInsights|draftRecommendations|draftTranslations|implementationSteps|requiredAccess|pi_chain_proposals|supabase\.from/);
   assert.match(route, /buildPiMainnetNetworkInsights/);
   assert.match(route, /toPublicPiMainnetNetworkInsights/);
