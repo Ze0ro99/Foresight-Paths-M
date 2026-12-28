@@ -99,14 +99,19 @@ test('subscription status avoids a duplicate readiness RPC before per-user entit
   assert.match(route, /\['active', 'expired', 'not_subscribed'\]\.includes\(resolved.status\)/);
 });
 
-test('subscription network-fee refresh is independent from entitlement status polling', async () => {
+test('subscription network-fee viability is checked only before opening Pi Wallet', async () => {
   const panel = await read('../components/PiMonthlySubscriptionPanel.tsx');
   const refreshStart = panel.indexOf('const refresh = useCallback');
   const refreshEnd = panel.indexOf('  }, [copy.connectionUnavailable', refreshStart);
   assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
   assert.doesNotMatch(panel.slice(refreshStart, refreshEnd), /loadNetworkFeeQuote/);
-  assert.match(panel, /const quote = await loadNetworkFeeQuote\(\)/);
-  assert.match(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS/);
+  const quoteIndex = panel.indexOf('const latestNetworkFeeQuote = await loadNetworkFeeQuote()');
+  const paymentIndex = panel.indexOf('window.Pi!.createPayment', quoteIndex);
+  assert.ok(quoteIndex >= 0 && paymentIndex > quoteIndex);
+  assert.match(panel, /latestNetworkFeeQuote\.status !== 'available'/);
+  assert.match(panel, /latestNetworkFeeQuote\.paymentViable !== true/);
+  assert.doesNotMatch(panel, /NETWORK_FEE_REFRESH_INTERVAL_MS|setInterval\(.*refreshQuote/);
+  assert.doesNotMatch(panel, /networkFeeQuote\.estimatePi|networkFeeQuote\.totalUserOutlayPi/);
 });
 
 test('public aggregate health response has a short shared cache during recovery', async () => {
