@@ -203,7 +203,7 @@ export default function PiMainnetObservatoryPage() {
         <Stat label={c.latest} value={fmt(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
         <Stat label={c.tx} value={fmtAvailable(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmtAvailable(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
         <Stat label={c.volume} value={pi(overview.native_payment_volume_24h, dateLocale)} icon={ArrowUpRight} /><Stat label={c.last} value={date(overview.latest_activity_at, dateLocale)} icon={RefreshCw} />
-        <Stat label={c.source} value="Pi Horizon" icon={Blocks} />
+        <Stat label={c.source} value="Pi Mainnet" icon={Blocks} />
       </section>
       <section className="mt-7"><PiTransactionFlowGraph operations={data?.flow ?? []} verifiedAppReceipts={data?.verifiedAppReceipts ?? []} locale={locale} fetchedAtUtc={payload?.fetchedAtUtc} /></section>
       <section className="mt-7"><PiPublicWalletActivity locale={locale} /></section>
