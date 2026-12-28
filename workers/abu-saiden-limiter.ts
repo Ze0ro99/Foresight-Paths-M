@@ -67,6 +67,14 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
         'updated_at_ms INTEGER NOT NULL' +
         ')',
       );
+      ctx.storage.sql.exec(
+        'CREATE TABLE IF NOT EXISTS abu_saiden_ai_budget (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        'day_window INTEGER NOT NULL, ' +
+        'reserved_neurons INTEGER NOT NULL, ' +
+        'updated_at_ms INTEGER NOT NULL' +
+        ')',
+      );
     });
   }
 
@@ -180,9 +188,28 @@ abstract class AbuSaidenRateLimiterBase extends DurableObject<LimiterEnv> {
     };
   }
 
-  // Read-only probe; it returns no per-user state.
-  health(): { ok: true; storage: 'sqlite'; schemaVersion: 1 } {
-    return { ok: true, storage: 'sqlite', schemaVersion: 1 };
+  // Read-only probe; it never consumes user quota or reserves Neurons.
+  health(): {
+    ok: boolean;
+    storage: 'sqlite';
+    schemaVersion: 1;
+    quotaTablePresent: boolean;
+    aiBudgetTablePresent: boolean;
+  } {
+    const rows = this.ctx.storage.sql.exec<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' " +
+      "AND name IN ('abu_saiden_quota', 'abu_saiden_ai_budget')",
+    ).toArray();
+    const tables = new Set(rows.map((row) => String(row.name)));
+    const quotaTablePresent = tables.has('abu_saiden_quota');
+    const aiBudgetTablePresent = tables.has('abu_saiden_ai_budget');
+    return {
+      ok: quotaTablePresent && aiBudgetTablePresent,
+      storage: 'sqlite',
+      schemaVersion: 1,
+      quotaTablePresent,
+      aiBudgetTablePresent,
+    };
   }
 }
 
