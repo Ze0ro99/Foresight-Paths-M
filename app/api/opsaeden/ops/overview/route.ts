@@ -33,7 +33,7 @@ function isAuthorizedOpsaedenAdmin(identity: unknown, env: Record<string, unknow
     typeof env.OPSAEDEN_ADMIN_PI_UIDS === 'string' ? env.OPSAEDEN_ADMIN_PI_UIDS : '',
     typeof process.env.OPSAEDEN_ADMIN_PI_UIDS === 'string' ? process.env.OPSAEDEN_ADMIN_PI_UIDS : '',
   ].join(',');
-  const allowlist = new Set(configured.split(/[\\s,]+/).map((value) => value.trim()).filter(Boolean));
+  const allowlist = new Set(configured.split(/[\s,]+/).map((value) => value.trim()).filter(Boolean));
   return allowlist.has(uid);
 }
 
