@@ -116,10 +116,27 @@ test("all three Supabase refresh handlers verify HMAC before obtaining an admin 
   const sources = await Promise.all(paths.map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   for (const source of sources) {
     const auth = source.indexOf("authorizeScheduledRequest(request");
-    const admin = Math.max(source.indexOf("getAdminCredential()"), source.indexOf("adminCredential()"));
+    const admin = Math.max(source.indexOf("const credential = getAdminCredential()"), source.indexOf("const credential = adminCredential()"));
     assert.ok(auth >= 0, "scheduler HMAC check is present");
     assert.ok(admin > auth, "the function must authorize before obtaining admin persistence credentials");
     assert.match(source, /FORESIGHT_SCHEDULER_HMAC_SECRET/);
     assert.match(source, /schedulerAuth\.ok/);
+  }
+});
+
+test("hazard source cadence locks are claimed before any upstream request", async () => {
+  const source = await readFile(new URL("../supabase/functions/hazard-refresh/index.ts", import.meta.url), "utf8");
+  const cases = [
+    ["async function refreshUsgs", "claimSourceRefresh(base, credential, sourceKey)", "fetch(USGS_URL)"],
+    ["async function refreshGdacs", "claimSourceRefresh(base, credential, sourceKey)", "fetchGdacsCollection("],
+    ["async function refreshEonet", "claimSourceRefresh(base, credential, sourceKey)", "fetch(EONET_URL)"],
+  ];
+  for (const [start, claim, upstream] of cases) {
+    const offset = source.indexOf(start);
+    assert.ok(offset >= 0, start + " exists");
+    const body = source.slice(offset, source.indexOf("\n}", offset) + 2);
+    assert.ok(body.indexOf(claim) >= 0, claim + " exists in " + start);
+    assert.ok(body.indexOf(claim) < body.indexOf(upstream), "cadence guard runs before the upstream fetch");
+    assert.match(body, /persistBatch\(base, credential, sourceKey, rows, true\)/);
   }
 });
