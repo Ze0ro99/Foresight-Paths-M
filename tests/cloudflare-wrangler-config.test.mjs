@@ -181,6 +181,8 @@ test('Mainnet Production promotion is gated by successful Mainnet CI workflow_ru
     assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_SHA'));
     assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_REPOSITORY'));
     assert.ok(workflow.includes('Push events are diagnostics only'));
+    assert.ok(workflow.includes('/commits/main'), name + ' rejects stale CI completions');
+    assert.ok(workflow.includes(name === 'primary' ? 'Skipping stale Mainnet CI completion' : 'Skipping stale backup CI completion'));
   }
   assert.ok(vercelWorkflow.includes('workflow_dispatch:'));
   assert.ok(vercelWorkflow.includes('workflow_run:'));
@@ -190,6 +192,9 @@ test('Mainnet Production promotion is gated by successful Mainnet CI workflow_ru
   assert.ok(vercelWorkflow.includes('github.event.workflow_run.head_repository.full_name == github.repository'));
   assert.ok(vercelWorkflow.includes('github.event_name == \'workflow_dispatch\''));
   assert.ok(!vercelWorkflow.includes('github.event.workflow_run.head_commit.message'));
+  assert.ok(backupWorkflow.includes('Capture the single stable backup Production version for rollback'));
+  assert.ok(backupWorkflow.includes('wrangler rollback'));
+  assert.ok(backupWorkflow.includes('PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}'));
 });
 
 test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
