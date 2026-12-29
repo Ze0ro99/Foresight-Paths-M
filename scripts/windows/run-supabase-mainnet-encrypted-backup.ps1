@@ -46,7 +46,7 @@ function Set-RestrictedBackupAcl {
     }
     foreach ($sidValue in $allowedSids) {
         $found = $false
-        foreach ($accessRule in $verified.Access) {
+        foreach ($accessRule in $verified.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {
             if ($accessRule.IdentityReference.Value -eq $sidValue -and
                 $accessRule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and
                 (($accessRule.FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::FullControl) -eq [System.Security.AccessControl.FileSystemRights]::FullControl)) {
