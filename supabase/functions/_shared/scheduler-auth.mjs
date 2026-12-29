@@ -55,6 +55,10 @@ export async function signSchedulerRequest({
  * The source-specific claim_source_refresh RPC remains the durable cadence /
  * duplicate-work guard after authentication. This helper intentionally has no
  * database dependency and fails closed when the secret is absent.
+ *
+ * @param {Request} request
+ * @param {{ secret?: string, body?: string, nowMs?: number }} [options]
+ * @returns {Promise<{ ok: boolean, reason: string }>}
  */
 export async function authorizeScheduledRequest(
   request,
