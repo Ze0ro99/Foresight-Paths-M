@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -9,8 +10,11 @@ import {
   assertMainnetDatabaseTarget,
   environmentSummary,
   hashFileSha256,
+  parseBackupEncryptionKey,
   parseDatabaseUrl,
   readFileTail,
+  verifyEncryptedBackup,
+  writeEncryptedBackupFromStream,
 } from '../scripts/supabase-recovery.mjs';
 
 test('database URL parsing keeps connection values out of diagnostic summaries', () => {
@@ -107,6 +111,69 @@ test('backup integrity verification streams SHA-256 and reads only a bounded foo
     const tail = await readFileTail(backupPath, 512);
     assert.ok(Buffer.byteLength(tail) <= 512);
     assert.match(tail, /PostgreSQL database dump complete/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('backup encryption key requires exactly 32 random bytes encoded as hex', () => {
+  const key = parseBackupEncryptionKey('ab'.repeat(32));
+  assert.equal(key.length, 32);
+  assert.throws(() => parseBackupEncryptionKey('too-short'), /exactly 64 hexadecimal/);
+  assert.throws(() => parseBackupEncryptionKey('zz'.repeat(32)), /exactly 64 hexadecimal/);
+});
+
+test('backup stream is encrypted at rest and authenticated decrypt verifies footer and SHA-256', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'foresight-encrypted-backup-'));
+  const encryptedPath = path.join(directory, 'backup.sql.enc');
+  const key = parseBackupEncryptionKey('23'.repeat(32));
+  const plain = Buffer.concat([
+    Buffer.from('-- PostgreSQL database dump\\n'),
+    Buffer.alloc(4096, 0x61),
+    Buffer.from('\\nPostgreSQL database dump complete\\n'),
+  ]);
+  try {
+    const result = await writeEncryptedBackupFromStream(
+      Readable.from([plain.subarray(0, 101), plain.subarray(101)]),
+      encryptedPath,
+      key,
+      { nonce: Buffer.from('00112233445566778899aabb', 'hex') },
+    );
+    const encrypted = readFileSync(encryptedPath);
+    assert.equal(encrypted.subarray(0, 8).toString('ascii'), 'FPDBENC1');
+    assert.equal(encrypted.includes(Buffer.from('PostgreSQL database dump complete')), false);
+    assert.equal(result.plaintextBytes, plain.length);
+    assert.equal(result.plaintextSha256, createHash('sha256').update(plain).digest('hex'));
+
+    const verified = await verifyEncryptedBackup(encryptedPath, key);
+    assert.equal(verified.footerVerified, true);
+    assert.equal(verified.authentication, 'AES-256-GCM verified');
+    assert.equal(verified.plaintextSha256, result.plaintextSha256);
+    assert.equal(verified.plaintextBytes, plain.length);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('encrypted backup rejects a wrong key and modified ciphertext', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'foresight-encrypted-tamper-'));
+  const encryptedPath = path.join(directory, 'backup.sql.enc');
+  const corruptedPath = path.join(directory, 'backup-corrupted.sql.enc');
+  const key = parseBackupEncryptionKey('45'.repeat(32));
+  const plain = Buffer.concat([
+    Buffer.alloc(4096, 0x62),
+    Buffer.from('\\nPostgreSQL database dump complete\\n'),
+  ]);
+  try {
+    await writeEncryptedBackupFromStream(Readable.from([plain]), encryptedPath, key);
+    await assert.rejects(
+      () => verifyEncryptedBackup(encryptedPath, parseBackupEncryptionKey('56'.repeat(32))),
+    );
+
+    const changed = readFileSync(encryptedPath);
+    changed[24] ^= 0x01;
+    writeFileSync(corruptedPath, changed, { mode: 0o600 });
+    await assert.rejects(() => verifyEncryptedBackup(corruptedPath, key));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
