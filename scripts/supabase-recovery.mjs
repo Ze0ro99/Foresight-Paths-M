@@ -137,8 +137,9 @@ export async function verifyEncryptedBackup(filePath, key) {
     sink,
   );
 
-  if (plaintextBytes < 1024 || !tail.includes(BACKUP_FOOTER)) {
-    throw new Error('Decrypted backup is incomplete or missing the PostgreSQL completion footer.');
+  const footerText = tail.toString('utf8').trimEnd();
+  if (plaintextBytes < 1024 || !footerText.endsWith(BACKUP_FOOTER.toString('utf8'))) {
+    throw new Error('Decrypted backup is incomplete or missing the terminal PostgreSQL completion footer.');
   }
   return {
     plaintextBytes,
