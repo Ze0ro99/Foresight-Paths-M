@@ -15,6 +15,13 @@ on:
         type: boolean
         required: true
         default: false
+  workflow_run:
+    workflows:
+      - Foresight Paths Mainnet CI (bounded GDELT budget)
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -39,6 +46,11 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
         run: |
           set -euo pipefail
           if [[ "${EVENT_NAME}" == "push" ]]; then
@@ -46,7 +58,7 @@ jobs:
               echo "::error::Backup workflow push diagnostics are allowed only on main."
               exit 1
             fi
-            echo "::notice::Automatic Mainnet backup Production promotion is disabled; use an explicit workflow_dispatch after review."
+            echo "::notice::Push events are diagnostics only; a successful exact-SHA Mainnet CI workflow_run performs staged backup promotion."
             echo "ready=false" >> "${GITHUB_OUTPUT}"
             exit 0
           elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
@@ -54,13 +66,22 @@ jobs:
               echo "::error::Manual backup promotion is allowed only from main."
               exit 1
             fi
+            TARGET_SHA="${GITHUB_SHA}"
+          elif [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            if [[ "${WORKFLOW_RUN_CONCLUSION}" != "success" ||
+                  "${WORKFLOW_RUN_EVENT}" != "push" ||
+                  "${WORKFLOW_RUN_HEAD_BRANCH}" != "main" ||
+                  "${WORKFLOW_RUN_HEAD_REPOSITORY}" != "${GITHUB_REPOSITORY}" ]]; then
+              echo "::error::Backup workflow_run requires successful Mainnet CI for a push from this repository's main branch."
+              exit 1
+            fi
+            TARGET_SHA="${WORKFLOW_RUN_HEAD_SHA}"
+            echo "::notice::Exact Mainnet CI succeeded for ${TARGET_SHA}; preparing a staged backup candidate with Production D1 migrations disabled."
           else
             echo "::notice::Unsupported backup deployment event; no Cloudflare write will be attempted."
             echo "ready=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
-
-          TARGET_SHA="${GITHUB_SHA}"
           if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Expected an exact 64-character SHA-256 source commit."
             exit 1
