@@ -127,9 +127,9 @@ test("all three Supabase refresh handlers verify HMAC before obtaining an admin 
 test("hazard source cadence locks are claimed before any upstream request", async () => {
   const source = await readFile(new URL("../supabase/functions/hazard-refresh/index.ts", import.meta.url), "utf8");
   const cases = [
-    ["async function refreshUsgs", "claimSourceRefresh(base, credential, sourceKey)", "fetch(USGS_URL)"],
+    ["async function refreshUsgs", "claimSourceRefresh(base, credential, sourceKey)", "fetch(USGS_URL,"],
     ["async function refreshGdacs", "claimSourceRefresh(base, credential, sourceKey)", "fetchGdacsCollection("],
-    ["async function refreshEonet", "claimSourceRefresh(base, credential, sourceKey)", "fetch(EONET_URL)"],
+    ["async function refreshEonet", "claimSourceRefresh(base, credential, sourceKey)", "fetch(EONET_URL,"],
   ];
   for (const [start, claim, upstream] of cases) {
     const offset = source.indexOf(start);
@@ -139,4 +139,23 @@ test("hazard source cadence locks are claimed before any upstream request", asyn
     assert.ok(body.indexOf(claim) < body.indexOf(upstream), "cadence guard runs before the upstream fetch");
     assert.match(body, /persistBatch\(base, credential, sourceKey, rows, true\)/);
   }
+});
+
+test("News and CISA cadence guards run before any upstream source fetch", async () => {
+  const [news, cisa] = await Promise.all([
+    readFile(new URL("../supabase/functions/news-refresh/index.ts", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/functions/cisa-kev-refresh/index.ts", import.meta.url), "utf8"),
+  ]);
+
+  const newsClaim = news.indexOf('const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh"');
+  const newsSupplemental = news.indexOf("await refreshSupplementalOfficialSources(base, credential);");
+  const newsPrimary = news.indexOf("fetchGdeltArticles(GDELT_BROAD_QUERY");
+  assert.ok(newsClaim >= 0 && newsClaim < newsSupplemental && newsSupplemental < newsPrimary);
+
+  const cisaStart = cisa.indexOf("async function refreshCatalog(");
+  const cisaEnd = cisa.indexOf("\n}", cisaStart) + 2;
+  const cisaRefresh = cisa.slice(cisaStart, cisaEnd);
+  const cisaClaim = cisaRefresh.indexOf("const claim = await adminRequest(");
+  const cisaUpstream = cisaRefresh.indexOf("fetch(CISA_FEED_URL");
+  assert.ok(cisaClaim >= 0 && cisaClaim < cisaUpstream);
 });
