@@ -80,13 +80,11 @@ export async function writeEncryptedBackupFromStream(readable, outputPath, key, 
  * Authenticates and verifies an encrypted dump without writing plaintext to disk.
  * A successful result proves GCM authentication, SHA-256 and the pg_dump footer.
  */
-export async function verifyEncryptedBackup(filePath, key) {
-  assertBackupEncryptionKey(key);
+function readEncryptedBackupContainer(filePath) {
   const size = statSync(filePath).size;
   if (size <= BACKUP_HEADER_BYTES + BACKUP_TAG_BYTES + 1024) {
     throw new Error('Encrypted backup is too small or truncated.');
   }
-
   const descriptor = openSync(filePath, 'r');
   const header = Buffer.alloc(BACKUP_HEADER_BYTES);
   const tag = Buffer.alloc(BACKUP_TAG_BYTES);
@@ -99,12 +97,15 @@ export async function verifyEncryptedBackup(filePath, key) {
   } finally {
     closeSync(descriptor);
   }
-
   if (!header.subarray(0, BACKUP_MAGIC.length).equals(BACKUP_MAGIC)) {
     throw new Error('Encrypted backup file magic/version is invalid.');
   }
+  return { size, nonce: header.subarray(BACKUP_MAGIC.length), tag };
+}
 
-  const nonce = header.subarray(BACKUP_MAGIC.length);
+export async function verifyEncryptedBackup(filePath, key) {
+  assertBackupEncryptionKey(key);
+  const { size, nonce, tag } = readEncryptedBackupContainer(filePath);
   const decipher = createDecipheriv('aes-256-gcm', key, nonce);
   decipher.setAAD(BACKUP_AAD);
   decipher.setAuthTag(tag);
@@ -147,6 +148,18 @@ export async function verifyEncryptedBackup(filePath, key) {
     footerVerified: true,
     authentication: 'AES-256-GCM verified',
   };
+}
+
+export function parseLocalRestoreDatabaseUrl(value) {
+  const parsed = parseDatabaseUrl(value);
+  const host = parsed.host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
+    throw new Error('SUPABASE_RESTORE_DATABASE_URL must target a local loopback PostgreSQL instance only.');
+  }
+  if (parsed.sslmode !== 'disable' && parsed.sslmode !== 'require') {
+    throw new Error('SUPABASE_RESTORE_DATABASE_URL has an unsupported SSL mode.');
+  }
+  return parsed;
 }
 
 export function parseDatabaseUrl(value) {
@@ -322,6 +335,86 @@ async function checkDatabase() {
   return { state: 'connected', result: String(result.stdout ?? '').trim() };
 }
 
+/**
+ * Restore an authenticated encrypted dump directly into a local disposable
+ * PostgreSQL database. Remote Supabase URLs (including Mainnet and Dev) are
+ * rejected so this helper cannot overwrite a hosted project.
+ */
+export async function restoreEncryptedBackupToLocalDatabase({
+  backupPath,
+  key,
+  databaseUrl,
+  acknowledgment,
+  spawnImpl = spawn,
+} = {}) {
+  if (acknowledgment !== 'LOCAL_DISPOSABLE_DATABASE_ONLY') {
+    throw new Error('Set the explicit LOCAL_DISPOSABLE_DATABASE_ONLY acknowledgment before restoring.');
+  }
+  if (typeof backupPath !== 'string' || !backupPath) {
+    throw new Error('SUPABASE_ENCRYPTED_BACKUP_PATH is required.');
+  }
+  assertBackupEncryptionKey(key);
+  const parsed = parseLocalRestoreDatabaseUrl(databaseUrl);
+  const verified = await verifyEncryptedBackup(backupPath, key);
+  const { size, nonce, tag } = readEncryptedBackupContainer(backupPath);
+  const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+  decipher.setAAD(BACKUP_AAD);
+  decipher.setAuthTag(tag);
+
+  const restoreEnv = {
+    ...process.env,
+    PGHOST: parsed.host,
+    PGPORT: parsed.port,
+    PGDATABASE: parsed.database,
+    PGUSER: parsed.username,
+    PGPASSWORD: parsed.password,
+    PGSSLMODE: parsed.sslmode,
+    PGCONNECT_TIMEOUT: '8',
+  };
+  const child = spawnImpl('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '--no-password'], {
+    env: restoreEnv,
+    stdio: ['pipe', 'ignore', 'pipe'],
+    windowsHide: true,
+  });
+  let stderrTail = '';
+  child.stderr.on('data', (chunk) => {
+    stderrTail = fixedTailAppend(Buffer.from(stderrTail, 'utf8'), Buffer.from(chunk), 4096).toString('utf8');
+  });
+  const exited = new Promise((resolve) => {
+    child.once('error', (error) => resolve({ code: null, signal: null, error }));
+    child.once('close', (code, signal) => resolve({ code, signal, error: null }));
+  });
+
+  const timeout = setTimeout(() => {
+    try { child.kill('SIGTERM'); } catch {}
+    setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 5000).unref?.();
+  }, 60 * 60 * 1000);
+  timeout.unref?.();
+  try {
+    await pipeline(
+      createReadStream(backupPath, {
+        start: BACKUP_HEADER_BYTES,
+        end: size - BACKUP_TAG_BYTES - 1,
+      }),
+      decipher,
+      child.stdin,
+    );
+    const exit = await exited;
+    if (exit.error || exit.code !== 0) {
+      throw new Error(
+        'Local restore failed (exit=' + String(exit.code) + ', signal=' + String(exit.signal || 'none') + '); ' +
+        String(exit.error?.message ?? stderrTail.slice(-1200)).slice(0, 1200)
+      );
+    }
+    return { restored: true, targetDatabase: parsed.database, ...verified };
+  } catch (error) {
+    try { child.kill('SIGTERM'); } catch {}
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function secureBackupDirectory() {
   const base = process.env.SUPABASE_BACKUP_DIR
     ? path.resolve(process.env.SUPABASE_BACKUP_DIR)
@@ -488,8 +581,22 @@ export async function main(args = process.argv.slice(2)) {
     runDiagnostics();
     return 0;
   }
+  if (mode === '--restore-drill') {
+    const key = parseBackupEncryptionKey(process.env.SUPABASE_BACKUP_ENCRYPTION_KEY);
+    const result = await restoreEncryptedBackupToLocalDatabase({
+      backupPath: process.env.SUPABASE_ENCRYPTED_BACKUP_PATH,
+      key,
+      databaseUrl: process.env.SUPABASE_RESTORE_DATABASE_URL,
+      acknowledgment: process.env.SUPABASE_RESTORE_TARGET_ACK,
+    });
+    outputLine('Restore drill', 'successful (local target only)');
+    outputLine('Target database', result.targetDatabase);
+    outputLine('Restored plaintext bytes', String(result.plaintextBytes));
+    outputLine('Verified plaintext SHA-256', result.plaintextSha256);
+    return 0;
+  }
   if (mode !== '--preflight') {
-    throw new Error('Usage: node scripts/supabase-recovery.mjs [--preflight|--backup|--diagnostics]');
+    throw new Error('Usage: node scripts/supabase-recovery.mjs [--preflight|--backup|--diagnostics|--restore-drill]');
   }
 
   outputLine('Project ref', PROJECT_REF);
