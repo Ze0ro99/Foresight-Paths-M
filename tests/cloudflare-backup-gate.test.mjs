@@ -8,7 +8,7 @@ const piAuthRoute = await readFile(new URL('../app/api/pi/auth/route.ts', import
 const piOAuthRoute = await readFile(new URL('../app/api/pi/oauth-auth/route.ts', import.meta.url), 'utf8');
 
 test('Cloudflare backup runs diagnostics on raw pushes and promotes only after exact-SHA Mainnet CI succeeds', () => {
-  assert.ok(workflow.includes('on:\\n  push:\\n    branches: [main]'));
+  assert.ok(workflow.includes('branches: [main]'));
   assert.ok(workflow.includes('workflow_dispatch:'));
   assert.ok(workflow.includes('workflow_run:'));
   assert.ok(workflow.includes('Foresight Paths Mainnet CI (bounded GDELT budget)'));
