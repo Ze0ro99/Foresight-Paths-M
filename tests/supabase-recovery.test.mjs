@@ -223,9 +223,9 @@ test("local restore streams authenticated plaintext directly to local psql stdin
   const encryptedPath = path.join(directory, "backup.sql.enc");
   const key = parseBackupEncryptionKey("89".repeat(32));
   const plain = Buffer.concat([
-    Buffer.from("-- isolated test database dump\\n"),
+    Buffer.from("-- isolated test database dump\n"),
     Buffer.alloc(2048, 0x64),
-    Buffer.from("\\nPostgreSQL database dump complete\\n"),
+    Buffer.from("\nPostgreSQL database dump complete\n"),
   ]);
   const received = [];
   let spawnTarget = null;
