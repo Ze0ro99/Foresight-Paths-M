@@ -36,6 +36,9 @@ test('Windows backup runner performs Mainnet preflight and disk headroom checks 
 });
 
 test('Windows backup runner clears or restores process-scoped secrets and never emits secret variables', () => {
+  assert.ok(source.includes('Remove-Item Env:DATABASE_URL'));
+  assert.ok(source.includes('$env:DATABASE_URL = $databaseUrl'));
+  assert.ok(source.includes('if ($hadDatabaseUrl) { $env:DATABASE_URL = $originalDatabaseUrl }'));
   assert.ok(source.includes('Remove-Item Env:SUPABASE_DB_URL'));
   assert.ok(source.includes('Remove-Item Env:SUPABASE_BACKUP_ENCRYPTION_KEY'));
   assert.ok(source.includes('Remove-Item Env:SUPABASE_BACKUP_DIR'));
