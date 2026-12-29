@@ -40,7 +40,7 @@ test('3D view supports pointer rotation without rebuilding the WebGL loop per po
   assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uTilt'\), rotationRef\.current\.pitch\)/);
   assert.match(component, /onPointerLeave=\{\(\) => \{ rotationRef\.current = \{ yaw: 0, pitch: 0 \}; \}\}/);
   assert.match(component, /touch-pan-y/);
-  assert.match(component, /\}, \[model, phase\]\)/);
+  assert.match(component, /\}, \[model, phase, liveLedgerPulseAvailable\]\)/);
 });
 
 test('4D renderer is paused until measured Mainnet ledger cadence is available', () => {
@@ -76,7 +76,7 @@ test('Canvas 2D fallback is present when WebGL cannot initialize', () => {
   assert.match(component, /fallbackCanvasRef/);
   assert.match(component, /getContext\('2d'\)/);
   assert.match(component, /setRenderMode\('canvas2d'\)/);
-  assert.match(component, /renderMode === 'unavailable'/);
+  assert.match(component, /effectiveRenderMode === 'unavailable'/);
 });
 
 test('separate line and particle buffers rebind WebGL attributes before each draw', () => {
