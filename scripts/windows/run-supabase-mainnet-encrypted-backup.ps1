@@ -112,9 +112,11 @@ $encryptionKeySecure = $null
 $databaseUrl = $null
 $encryptionKey = $null
 $originalDb = $env:SUPABASE_DB_URL
+$originalDatabaseUrl = $env:DATABASE_URL
 $originalKey = $env:SUPABASE_BACKUP_ENCRYPTION_KEY
 $originalBackupDir = $env:SUPABASE_BACKUP_DIR
 $hadDb = Test-Path Env:SUPABASE_DB_URL
+$hadDatabaseUrl = Test-Path Env:DATABASE_URL
 $hadKey = Test-Path Env:SUPABASE_BACKUP_ENCRYPTION_KEY
 $hadBackupDir = Test-Path Env:SUPABASE_BACKUP_DIR
 
@@ -142,6 +144,7 @@ try {
     New-Item -ItemType Directory -Path $runDirectory -ErrorAction Stop | Out-Null
     Set-RestrictedBackupAcl -DirectoryPath $runDirectory
 
+    $env:DATABASE_URL = $databaseUrl
     $env:SUPABASE_DB_URL = $databaseUrl
     $env:SUPABASE_BACKUP_ENCRYPTION_KEY = $encryptionKey
     $env:SUPABASE_BACKUP_DIR = $runDirectory
@@ -220,9 +223,11 @@ try {
         Pop-Location
     }
 } finally {
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
     Remove-Item Env:SUPABASE_DB_URL -ErrorAction SilentlyContinue
     Remove-Item Env:SUPABASE_BACKUP_ENCRYPTION_KEY -ErrorAction SilentlyContinue
     Remove-Item Env:SUPABASE_BACKUP_DIR -ErrorAction SilentlyContinue
+    if ($hadDatabaseUrl) { $env:DATABASE_URL = $originalDatabaseUrl }
     if ($hadDb) { $env:SUPABASE_DB_URL = $originalDb }
     if ($hadKey) { $env:SUPABASE_BACKUP_ENCRYPTION_KEY = $originalKey }
     if ($hadBackupDir) { $env:SUPABASE_BACKUP_DIR = $originalBackupDir }
