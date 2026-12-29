@@ -20,11 +20,29 @@ function validateSchedulerConfig({ supabaseUrl, publishableKey, hmacSecret }) {
   } catch {
     throw new Error("SUPABASE_MAINNET_URL must be a valid HTTPS URL.");
   }
-  if (parsed.origin !== MAINNET_SUPABASE_ORIGIN || parsed.username || parsed.password) {
-    throw new Error("SUPABASE_MAINNET_URL must match the canonical Foresight Mainnet project.");
+  if (parsed.origin !== MAINNET_SUPABASE_ORIGIN || parsed.pathname !== "/" ||
+      parsed.search || parsed.hash || parsed.username || parsed.password) {
+    throw new Error("SUPABASE_MAINNET_URL must match the canonical Foresight Mainnet project origin.");
   }
   if (typeof publishableKey !== "string" || publishableKey.length < 12) {
     throw new Error("SUPABASE_MAINNET_PUBLISHABLE_KEY is required.");
+  }
+  if (publishableKey.startsWith("sb_publishable_")) {
+    // Current Supabase publishable-key format.
+  } else {
+    const jwtParts = publishableKey.split(".");
+    if (jwtParts.length !== 3) {
+      throw new Error("SUPABASE_MAINNET_PUBLISHABLE_KEY must be a Supabase publishable or legacy anon key.");
+    }
+    let claims;
+    try {
+      claims = JSON.parse(Buffer.from(jwtParts[1], "base64url").toString("utf8"));
+    } catch {
+      throw new Error("SUPABASE_MAINNET_PUBLISHABLE_KEY is not a valid legacy anon key.");
+    }
+    if (claims?.role !== "anon") {
+      throw new Error("A service-role or non-public Supabase key is not accepted by the scheduler runner.");
+    }
   }
   if (typeof hmacSecret !== "string" || hmacSecret.length < 32) {
     throw new Error("FORESIGHT_SCHEDULER_HMAC_SECRET must contain at least 32 characters.");
