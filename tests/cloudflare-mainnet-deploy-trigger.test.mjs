@@ -46,6 +46,8 @@ test('Primary Worker deploys the exact successful workflow_run head SHA and vali
   assert.ok(gate.includes('"${WORKFLOW_RUN_HEAD_REPOSITORY}" != "${GITHUB_REPOSITORY}"'));
   assert.ok(gate.includes('head_sha=${TARGET_SHA}&event=push'));
   assert.ok(gate.includes('head_branch == "main"'));
+  assert.ok(gate.includes('/commits/main'));
+  assert.ok(gate.includes('Skipping stale Mainnet CI completion'));
   assert.ok(gate.includes('echo "eligible=true" >> "${GITHUB_OUTPUT}"'));
   assert.ok(primary.includes("steps.target.outputs.eligible == 'true'"));
   assert.ok(primary.includes("steps.credentials.outputs.ready == 'true'"));
@@ -66,6 +68,8 @@ test('Backup Worker uses the identical workflow_run SHA and checks its gates bef
   assert.ok(gate.includes('head_sha=${TARGET_SHA}&event=push'));
   assert.ok(gate.includes('echo "sha=${TARGET_SHA}"'));
   assert.ok(gate.includes('echo "ready=true" >> "${GITHUB_OUTPUT}"'));
+  assert.ok(gate.includes('/commits/main'));
+  assert.ok(gate.includes('Skipping stale backup CI completion'));
   assert.ok(backup.includes('GATE_SHA: ${{ steps.upstream.outputs.sha }}'));
   assert.ok(backup.includes("steps.upstream.outputs.ready == 'true'"));
   assert.ok(backup.includes("steps.credentials.outputs.ready == 'true'"));
@@ -80,6 +84,9 @@ test('Raw main push events remain diagnostics-only while candidate promotion kee
   assert.ok(primary.includes('wrangler rollback'));
   assert.ok(backup.includes('wrangler versions upload'));
   assert.ok(backup.includes('wrangler versions deploy'));
+  assert.ok(backup.includes('Capture the single stable backup Production version for rollback'));
+  assert.ok(backup.includes('wrangler rollback'));
+  assert.ok(backup.includes('PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}'));
   assert.ok(primary.includes('Apply idempotent D1 migrations to Mainnet before Worker rollout'));
   assert.ok(backup.includes('apply_d1_migrations == true'));
   assert.ok(primary.includes('Keep Production D1 migrations disabled for automatic code promotions'));
