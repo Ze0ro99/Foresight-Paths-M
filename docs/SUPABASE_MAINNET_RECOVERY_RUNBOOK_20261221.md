@@ -77,9 +77,9 @@ The recovery script accepts only the direct host `db.zbnhrfndkonltgvwsiev.supaba
 
     npm run supabase:backup
 
-The command uses pg_dump against the configured PostgreSQL 17 database, writes backup_pre_agent.sql under a timestamped ignored backup directory, validates the completion footer using a bounded 512-byte tail read, computes SHA-256 in a streaming pass without loading the dump into process memory, and writes a manifest. It stops immediately if PostgreSQL is unavailable. It does not try to restore, migrate or clean anything.
+The command requires `SUPABASE_BACKUP_ENCRYPTION_KEY` (64 hex characters encoding 32 random bytes) in addition to the secured Mainnet database URL. It streams `pg_dump` directly through AES-256-GCM into `backup_pre_agent.sql.enc`; no plaintext SQL file is written to disk. It then authenticates/decrypts the encrypted stream in memory, validates the PostgreSQL completion footer, computes separate plaintext and ciphertext SHA-256 hashes, and writes a manifest without storing the encryption key. A missing/invalid key, unsuccessful dump, bad authentication tag, missing footer, or failed integrity check aborts the backup and removes the incomplete encrypted artifact.
 
-This is a logical database backup; object contents stored outside PostgreSQL and provider-level project configuration require separate backup procedures. Keep the file private.
+Keep the encryption key separately in an approved recovery vault. Store the encrypted database artifact and manifest only on an encrypted, access-controlled volume, and verify the ciphertext hash after the second copy. This is a logical database backup; object contents stored outside PostgreSQL and provider-level project configuration require separate backup procedures. The isolated restore drill remains a separate acceptance gate.
 
 ### 3. Read-only diagnostics
 

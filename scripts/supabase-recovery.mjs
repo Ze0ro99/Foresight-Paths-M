@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { Transform, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import {
-  chmodSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync,
+  appendFileSync, chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync,
+  openSync, readFileSync, readSync, closeSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,6 +13,154 @@ import { pathToFileURL } from 'node:url';
 const PROJECT_REF = 'zbnhrfndkonltgvwsiev';
 const ROOT = process.cwd();
 const DIAGNOSTICS_SQL = path.resolve(ROOT, 'supabase/ops/recovery-diagnostics.sql');
+const BACKUP_MAGIC = Buffer.from('FPDBENC1', 'ascii');
+const BACKUP_HEADER_BYTES = 20; // 8-byte magic + 12-byte AES-GCM nonce
+const BACKUP_TAG_BYTES = 16;
+const BACKUP_AAD = Buffer.from('Foresight Paths Mainnet PostgreSQL backup v1:' + PROJECT_REF, 'utf8');
+const BACKUP_FOOTER = Buffer.from('PostgreSQL database dump complete', 'utf8');
+
+export function parseBackupEncryptionKey(value) {
+  if (typeof value !== 'string' || !/^[0-9a-f]{64}$/i.test(value)) {
+    throw new Error('SUPABASE_BACKUP_ENCRYPTION_KEY must be exactly 64 hexadecimal characters (32 random bytes).');
+  }
+  return Buffer.from(value, 'hex');
+}
+
+function assertBackupEncryptionKey(key) {
+  if (!Buffer.isBuffer(key) || key.length !== 32) {
+    throw new Error('An AES-256 backup encryption key (32 bytes) is required.');
+  }
+}
+
+function fixedTailAppend(current, chunk, maxBytes = 512) {
+  if (chunk.length >= maxBytes) return chunk.subarray(chunk.length - maxBytes);
+  const combined = Buffer.concat([current, chunk]);
+  return combined.length <= maxBytes ? combined : combined.subarray(combined.length - maxBytes);
+}
+
+/**
+ * Encrypt a PostgreSQL dump stream directly to disk with AES-256-GCM.
+ * No plaintext SQL file is created. The returned verification is performed
+ * by streaming the ciphertext back through the authenticated decryptor.
+ */
+export async function writeEncryptedBackupFromStream(readable, outputPath, key, {
+  nonce = randomBytes(12),
+} = {}) {
+  assertBackupEncryptionKey(key);
+  if (!Buffer.isBuffer(nonce) || nonce.length !== 12) {
+    throw new Error('AES-GCM nonce must be exactly 12 bytes.');
+  }
+
+  const cipher = createCipheriv('aes-256-gcm', key, nonce);
+  cipher.setAAD(BACKUP_AAD);
+  const output = createWriteStream(outputPath, { flags: 'wx', mode: 0o600 });
+  try {
+    output.write(Buffer.concat([BACKUP_MAGIC, nonce]));
+    await pipeline(readable, cipher, output);
+    appendFileSync(outputPath, cipher.getAuthTag(), { mode: 0o600 });
+    try { chmodSync(outputPath, 0o600); } catch {}
+
+    const encryptedBytes = statSync(outputPath).size;
+    const ciphertextSha256 = await hashFileSha256(outputPath);
+    const verification = await verifyEncryptedBackup(outputPath, key);
+    return {
+      encryptedBytes,
+      ciphertextSha256,
+      plaintextBytes: verification.plaintextBytes,
+      plaintextSha256: verification.plaintextSha256,
+    };
+  } catch (error) {
+    try { output.destroy(); } catch {}
+    try { unlinkSync(outputPath); } catch {}
+    throw error;
+  }
+}
+
+/**
+ * Authenticates and verifies an encrypted dump without writing plaintext to disk.
+ * A successful result proves GCM authentication, SHA-256 and the pg_dump footer.
+ */
+function readEncryptedBackupContainer(filePath) {
+  const size = statSync(filePath).size;
+  if (size <= BACKUP_HEADER_BYTES + BACKUP_TAG_BYTES + 1024) {
+    throw new Error('Encrypted backup is too small or truncated.');
+  }
+  const descriptor = openSync(filePath, 'r');
+  const header = Buffer.alloc(BACKUP_HEADER_BYTES);
+  const tag = Buffer.alloc(BACKUP_TAG_BYTES);
+  try {
+    const headerBytes = readSync(descriptor, header, 0, header.length, 0);
+    const tagBytes = readSync(descriptor, tag, 0, tag.length, size - BACKUP_TAG_BYTES);
+    if (headerBytes !== BACKUP_HEADER_BYTES || tagBytes !== BACKUP_TAG_BYTES) {
+      throw new Error('Encrypted backup header or authentication tag is truncated.');
+    }
+  } finally {
+    closeSync(descriptor);
+  }
+  if (!header.subarray(0, BACKUP_MAGIC.length).equals(BACKUP_MAGIC)) {
+    throw new Error('Encrypted backup file magic/version is invalid.');
+  }
+  return { size, nonce: header.subarray(BACKUP_MAGIC.length), tag };
+}
+
+export async function verifyEncryptedBackup(filePath, key) {
+  assertBackupEncryptionKey(key);
+  const { size, nonce, tag } = readEncryptedBackupContainer(filePath);
+  const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+  decipher.setAAD(BACKUP_AAD);
+  decipher.setAuthTag(tag);
+
+  const hash = createHash('sha256');
+  let plaintextBytes = 0;
+  let tail = Buffer.alloc(0);
+  const verifier = new Transform({
+    transform(chunk, encoding, callback) {
+      const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding);
+      hash.update(data);
+      plaintextBytes += data.length;
+      tail = fixedTailAppend(tail, data, 512);
+      callback();
+    },
+  });
+  const sink = new Writable({
+    write(chunk, encoding, callback) {
+      callback();
+    },
+  });
+
+  await pipeline(
+    createReadStream(filePath, {
+      start: BACKUP_HEADER_BYTES,
+      end: size - BACKUP_TAG_BYTES - 1,
+    }),
+    decipher,
+    verifier,
+    sink,
+  );
+
+  const footerText = tail.toString('utf8').trimEnd();
+  if (plaintextBytes < 1024 || !footerText.endsWith(BACKUP_FOOTER.toString('utf8'))) {
+    throw new Error('Decrypted backup is incomplete or missing the terminal PostgreSQL completion footer.');
+  }
+  return {
+    plaintextBytes,
+    plaintextSha256: hash.digest('hex'),
+    footerVerified: true,
+    authentication: 'AES-256-GCM verified',
+  };
+}
+
+export function parseLocalRestoreDatabaseUrl(value) {
+  const parsed = parseDatabaseUrl(value);
+  const host = parsed.host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
+    throw new Error('SUPABASE_RESTORE_DATABASE_URL must target a local loopback PostgreSQL instance only.');
+  }
+  if (parsed.sslmode !== 'disable' && parsed.sslmode !== 'require') {
+    throw new Error('SUPABASE_RESTORE_DATABASE_URL has an unsupported SSL mode.');
+  }
+  return parsed;
+}
 
 export function parseDatabaseUrl(value) {
   if (typeof value !== 'string' || !value.trim()) {
@@ -184,6 +335,86 @@ async function checkDatabase() {
   return { state: 'connected', result: String(result.stdout ?? '').trim() };
 }
 
+/**
+ * Restore an authenticated encrypted dump directly into a local disposable
+ * PostgreSQL database. Remote Supabase URLs (including Mainnet and Dev) are
+ * rejected so this helper cannot overwrite a hosted project.
+ */
+export async function restoreEncryptedBackupToLocalDatabase({
+  backupPath,
+  key,
+  databaseUrl,
+  acknowledgment,
+  spawnImpl = spawn,
+} = {}) {
+  if (acknowledgment !== 'LOCAL_DISPOSABLE_DATABASE_ONLY') {
+    throw new Error('Set the explicit LOCAL_DISPOSABLE_DATABASE_ONLY acknowledgment before restoring.');
+  }
+  if (typeof backupPath !== 'string' || !backupPath) {
+    throw new Error('SUPABASE_ENCRYPTED_BACKUP_PATH is required.');
+  }
+  assertBackupEncryptionKey(key);
+  const parsed = parseLocalRestoreDatabaseUrl(databaseUrl);
+  const verified = await verifyEncryptedBackup(backupPath, key);
+  const { size, nonce, tag } = readEncryptedBackupContainer(backupPath);
+  const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+  decipher.setAAD(BACKUP_AAD);
+  decipher.setAuthTag(tag);
+
+  const restoreEnv = {
+    ...process.env,
+    PGHOST: parsed.host,
+    PGPORT: parsed.port,
+    PGDATABASE: parsed.database,
+    PGUSER: parsed.username,
+    PGPASSWORD: parsed.password,
+    PGSSLMODE: parsed.sslmode,
+    PGCONNECT_TIMEOUT: '8',
+  };
+  const child = spawnImpl('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '--no-password'], {
+    env: restoreEnv,
+    stdio: ['pipe', 'ignore', 'pipe'],
+    windowsHide: true,
+  });
+  let stderrTail = '';
+  child.stderr.on('data', (chunk) => {
+    stderrTail = fixedTailAppend(Buffer.from(stderrTail, 'utf8'), Buffer.from(chunk), 4096).toString('utf8');
+  });
+  const exited = new Promise((resolve) => {
+    child.once('error', (error) => resolve({ code: null, signal: null, error }));
+    child.once('close', (code, signal) => resolve({ code, signal, error: null }));
+  });
+
+  const timeout = setTimeout(() => {
+    try { child.kill('SIGTERM'); } catch {}
+    setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 5000).unref?.();
+  }, 60 * 60 * 1000);
+  timeout.unref?.();
+  try {
+    await pipeline(
+      createReadStream(backupPath, {
+        start: BACKUP_HEADER_BYTES,
+        end: size - BACKUP_TAG_BYTES - 1,
+      }),
+      decipher,
+      child.stdin,
+    );
+    const exit = await exited;
+    if (exit.error || exit.code !== 0) {
+      throw new Error(
+        'Local restore failed (exit=' + String(exit.code) + ', signal=' + String(exit.signal || 'none') + '); ' +
+        String(exit.error?.message ?? stderrTail.slice(-1200)).slice(0, 1200)
+      );
+    }
+    return { restored: true, targetDatabase: parsed.database, ...verified };
+  } catch (error) {
+    try { child.kill('SIGTERM'); } catch {}
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function secureBackupDirectory() {
   const base = process.env.SUPABASE_BACKUP_DIR
     ? path.resolve(process.env.SUPABASE_BACKUP_DIR)
@@ -221,6 +452,7 @@ export async function readFileTail(filePath, maxBytes = 512) {
 async function runBackup() {
   const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
   if (!databaseUrl) throw new Error('Set DATABASE_URL or SUPABASE_DB_URL before creating the backup.');
+  const encryptionKey = parseBackupEncryptionKey(process.env.SUPABASE_BACKUP_ENCRYPTION_KEY);
   const connectionEnv = databaseEnvironment(databaseUrl);
   const readiness = await checkDatabase();
   if (readiness.state !== 'connected') {
@@ -240,47 +472,82 @@ async function runBackup() {
   }
 
   const directory = secureBackupDirectory();
-  const partial = path.join(directory, 'backup_pre_agent.sql.partial');
-  const finalPath = path.join(directory, 'backup_pre_agent.sql');
-  const result = run('pg_dump', ['--no-password', '--format=plain', '--file', partial], {
+  const partial = path.join(directory, 'backup_pre_agent.sql.enc.partial');
+  const finalPath = path.join(directory, 'backup_pre_agent.sql.enc');
+  const child = spawn('pg_dump', ['--no-password', '--format=plain'], {
     env: connectionEnv,
-    timeout: 60 * 60 * 1000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
-  if (result.error || result.status !== 0) {
-    throw new Error(
-      'Full database dump failed; no schema or cleanup command was run. ' +
-      String(result.stderr ?? result.error?.message ?? 'pg_dump_failed').split(/\r?\n/).slice(-4).join(' ').slice(0, 800)
-    );
-  }
+  let stderrTail = '';
+  child.stderr.on('data', (chunk) => {
+    stderrTail = fixedTailAppend(Buffer.from(stderrTail, 'utf8'), Buffer.from(chunk), 4096).toString('utf8');
+  });
+  const exited = new Promise((resolve) => {
+    child.once('error', (error) => resolve({ code: null, signal: null, error }));
+    child.once('close', (code, signal) => resolve({ code, signal, error: null }));
+  });
 
-  const stat = statSync(partial);
-  if (stat.size < 1024) {
-    throw new Error('Backup file is unexpectedly small; refusing to mark it as complete.');
+  const timeout = setTimeout(() => {
+    try { child.kill('SIGTERM'); } catch {}
+    setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 5000).unref?.();
+  }, 60 * 60 * 1000);
+  timeout.unref?.();
+
+  try {
+    const encrypted = await writeEncryptedBackupFromStream(child.stdout, partial, encryptionKey);
+    const exit = await exited;
+    if (exit.error || exit.code !== 0) {
+      throw new Error(
+        'pg_dump failed (exit=' + String(exit.code) + ', signal=' + String(exit.signal || 'none') + '); ' +
+        String(exit.error?.message ?? stderrTail.slice(-1200)).slice(0, 1200) +
+        '; no plaintext dump was written.'
+      );
+    }
+
+    renameSync(partial, finalPath);
+    const manifest = {
+      createdAtUtc: new Date().toISOString(),
+      projectRef: PROJECT_REF,
+      databaseBackup: path.basename(finalPath),
+      encryptedBytes: encrypted.encryptedBytes,
+      ciphertextSha256: encrypted.ciphertextSha256,
+      decryptedPlaintextBytes: encrypted.plaintextBytes,
+      decryptedPlaintextSha256: encrypted.plaintextSha256,
+      format: 'Foresight AES-256-GCM encrypted PostgreSQL plain-format dump',
+      encryption: {
+        algorithm: 'AES-256-GCM',
+        keySource: 'SUPABASE_BACKUP_ENCRYPTION_KEY (32 random bytes; not stored in manifest)',
+        nonceBytes: 12,
+        authenticationTagBytes: 16,
+        authenticatedData: 'Foresight Paths Mainnet PostgreSQL backup v1:' + PROJECT_REF,
+      },
+      verification: {
+        ciphertextSha256: 'computed',
+        gcmAuthentication: 'passed',
+        pgDumpCompletionFooter: 'passed',
+        plaintextSha256AfterAuthenticatedDecrypt: 'computed',
+        plaintextWasWrittenToDisk: false,
+      },
+      note: 'Logical database backup only. Storage objects and provider-managed global configuration require separate backup procedures.',
+    };
+    const manifestPath = path.join(directory, 'backup_manifest.json');
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
+    try { chmodSync(manifestPath, 0o600); } catch {}
+    outputLine('Backup status', 'encrypted and verified');
+    outputLine('Backup file', finalPath);
+    outputLine('Encrypted size', String(encrypted.encryptedBytes) + ' bytes');
+    outputLine('Ciphertext SHA-256', encrypted.ciphertextSha256);
+    outputLine('Decrypted verification', 'AES-256-GCM, footer and SHA-256 passed');
+    return { directory, finalPath, manifestPath, ...encrypted };
+  } catch (error) {
+    try { child.kill('SIGTERM'); } catch {}
+    try { unlinkSync(partial); } catch {}
+    try { unlinkSync(finalPath); } catch {}
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  const tail = await readFileTail(partial, 512);
-  if (!tail.includes('PostgreSQL database dump complete')) {
-    throw new Error('Backup completion footer is missing; the dump is not accepted as a valid backup.');
-  }
-  chmodSync(partial, 0o600);
-  const digest = await hashFileSha256(partial);
-  renameSync(partial, finalPath);
-  const manifest = {
-    createdAtUtc: new Date().toISOString(),
-    projectRef: PROJECT_REF,
-    databaseBackup: path.basename(finalPath),
-    bytes: stat.size,
-    sha256: digest,
-    format: 'plain PostgreSQL pg_dump',
-    note: 'Database logical backup only. External Storage objects and provider-managed global configuration require separate backup procedures.',
-  };
-  const manifestPath = path.join(directory, 'backup_manifest.json');
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
-  try { chmodSync(manifestPath, 0o600); } catch {}
-  outputLine('Backup status', 'verified');
-  outputLine('Backup file', finalPath);
-  outputLine('Backup size', String(stat.size) + ' bytes');
-  outputLine('SHA-256', digest);
-  return { directory, finalPath, manifestPath, bytes: stat.size, sha256: digest };
 }
 
 function runDiagnostics() {
@@ -314,8 +581,22 @@ export async function main(args = process.argv.slice(2)) {
     runDiagnostics();
     return 0;
   }
+  if (mode === '--restore-drill') {
+    const key = parseBackupEncryptionKey(process.env.SUPABASE_BACKUP_ENCRYPTION_KEY);
+    const result = await restoreEncryptedBackupToLocalDatabase({
+      backupPath: process.env.SUPABASE_ENCRYPTED_BACKUP_PATH,
+      key,
+      databaseUrl: process.env.SUPABASE_RESTORE_DATABASE_URL,
+      acknowledgment: process.env.SUPABASE_RESTORE_TARGET_ACK,
+    });
+    outputLine('Restore drill', 'successful (local target only)');
+    outputLine('Target database', result.targetDatabase);
+    outputLine('Restored plaintext bytes', String(result.plaintextBytes));
+    outputLine('Verified plaintext SHA-256', result.plaintextSha256);
+    return 0;
+  }
   if (mode !== '--preflight') {
-    throw new Error('Usage: node scripts/supabase-recovery.mjs [--preflight|--backup|--diagnostics]');
+    throw new Error('Usage: node scripts/supabase-recovery.mjs [--preflight|--backup|--diagnostics|--restore-drill]');
   }
 
   outputLine('Project ref', PROJECT_REF);
