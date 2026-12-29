@@ -18,9 +18,13 @@ test('normal CI workflow-run deployments skip docs, tests, and workflow-only cha
   assert.match(workflow, /vercel\.json\)/);
 });
 
-test('manual Production dispatch deploys only after exact successful Mainnet CI validation', () => {
+test('manual dispatch and successful Mainnet CI workflow_run are the only Production promotion paths', () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.doesNotMatch(workflow, /workflow_run:/);
+  assert.match(workflow, /workflow_run:/);
+  assert.match(workflow, /Foresight Paths Mainnet CI \\(bounded GDELT budget\\)/);
+  assert.match(workflow, /WORKFLOW_RUN_HEAD_SHA/);
+  assert.match(workflow, /WORKFLOW_RUN_HEAD_REPOSITORY/);
+  assert.match(workflow, /WORKFLOW_RUN_CONCLUSION/);
   assert.match(workflow, /GITHUB_EVENT_NAME.*workflow_dispatch/s);
   assert.ok(workflow.includes('Waiting for exact Mainnet CI'));
   assert.ok(workflow.includes('Production deploy blocked: exact Mainnet CI completed'));
@@ -54,10 +58,14 @@ test('automatic pull request Preview is restricted to this same-repository branc
   assert.ok(workflow.includes('Preview blocked: exact-head Mainnet CI completed'));
 });
 
-test('Mainnet Production has no automatic push/workflow-run/schedule trigger and requires manual dispatch', () => {
+test('Mainnet Production runs only after successful exact-main CI completion or guarded manual dispatch', () => {
   assert.match(workflow, /^  workflow_dispatch:/m);
-  assert.doesNotMatch(workflow, /^  workflow_run:/m);
+  assert.match(workflow, /^  workflow_run:/m);
   assert.doesNotMatch(workflow, /^  push:/m);
+  assert.match(workflow, /github.event.workflow_run.conclusion == 'success'/);
+  assert.match(workflow, /github.event.workflow_run.event == 'push'/);
+  assert.match(workflow, /github.event.workflow_run.head_branch == 'main'/);
+  assert.match(workflow, /github.event.workflow_run.head_repository.full_name == github.repository/);
   assert.doesNotMatch(workflow, /^  schedule:/m);
   assert.ok(!workflow.includes("      - '**'"));
   assert.ok(!workflow.includes("github.event_name == 'push' && github.ref_name != 'main'"));
@@ -69,7 +77,7 @@ test('Mainnet Production has no automatic push/workflow-run/schedule trigger and
   assert.ok(workflow.includes("REQUESTED_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || inputs.deployment_target || 'production' }}"));
 });
 
-test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only', () => {
+test('Preview runs coalesce by branch ref and cancel superseded Preview jobs only; production workflow_run is never cancelled', () => {
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.head_ref)"));
   assert.ok(workflow.includes("format('foresight-mainnet-preview-{0}', github.ref_name)"));
   assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.deployment_target == 'preview') }}"));
