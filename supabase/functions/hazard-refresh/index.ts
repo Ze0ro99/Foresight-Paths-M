@@ -1,5 +1,4 @@
 import {
-import { authorizeScheduledRequest } from "../_shared/scheduler-auth.mjs";
   normalizeUsgsFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
@@ -8,6 +7,7 @@ import { authorizeScheduledRequest } from "../_shared/scheduler-auth.mjs";
   toEonetHazardPersistenceRows,
   toGdacsHazardPersistenceRows,
 } from "./global-sense-normalization.mjs";
+import { authorizeScheduledRequest } from "../_shared/scheduler-auth.mjs";
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 
