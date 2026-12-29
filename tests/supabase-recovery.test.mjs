@@ -101,7 +101,7 @@ test('backup integrity verification streams SHA-256 and reads only a bounded foo
   const directory = mkdtempSync(path.join(tmpdir(), 'foresight-supabase-recovery-'));
   const backupPath = path.join(directory, 'backup_pre_agent.sql');
   const content = Buffer.alloc(3 * 1024 * 1024, 0x61);
-  const footer = Buffer.from('PostgreSQL database dump complete\\n');
+  const footer = Buffer.from('PostgreSQL database dump complete\n');
   footer.copy(content, content.length - footer.length);
   writeFileSync(backupPath, content);
 
@@ -128,9 +128,9 @@ test('backup stream is encrypted at rest and authenticated decrypt verifies foot
   const encryptedPath = path.join(directory, 'backup.sql.enc');
   const key = parseBackupEncryptionKey('23'.repeat(32));
   const plain = Buffer.concat([
-    Buffer.from('-- PostgreSQL database dump\\n'),
+    Buffer.from('-- PostgreSQL database dump\n'),
     Buffer.alloc(4096, 0x61),
-    Buffer.from('\\nPostgreSQL database dump complete\\n'),
+    Buffer.from('\nPostgreSQL database dump complete\n'),
   ]);
   try {
     const result = await writeEncryptedBackupFromStream(
@@ -162,7 +162,7 @@ test('encrypted backup rejects a wrong key and modified ciphertext', async () =>
   const key = parseBackupEncryptionKey('45'.repeat(32));
   const plain = Buffer.concat([
     Buffer.alloc(4096, 0x62),
-    Buffer.from('\\nPostgreSQL database dump complete\\n'),
+    Buffer.from('\nPostgreSQL database dump complete\n'),
   ]);
   try {
     await writeEncryptedBackupFromStream(Readable.from([plain]), encryptedPath, key);
