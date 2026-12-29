@@ -1,64 +1,100 @@
-# Pi Next 2026 Submission Readiness
+# Pi Next 2026 — Mainnet Readiness Checklist
 
-This checklist tracks the official Pi Next requirements for the Foresight Paths Mainnet application. It is an internal release checklist, not evidence of Pi Core Team approval or hackathon registration.
+**Application:** Foresight Paths Observatory  
+**Production app:** https://foresight-paths-mainnet.vercel.app  
+**Repository:** https://github.com/Ze0ro99/Foresight-Paths-M  
+**Last technical audit:** 29 December 2026 (Asia/Amman)
+
+This checklist separates repository evidence from actions that only the app owner can complete in Pi Browser and the Pi Developer Portal. Passing the technical checks does not mean the Pi Core Team has approved an ecosystem listing or accepted a hackathon submission.
 
 Official references:
 - Pi Next: https://minepi.com/pi-next/
 - Pi Next registration: https://developers.minepi.com/hackathon/register
-- Pi Mainnet launch: https://developers.minepi.com/docs/build-first-app/Launch
+- Mainnet production access: https://developers.minepi.com/docs/build-first-app/Production
+- Mainnet listing requirements: https://developers.minepi.com/docs/build-first-app/MainnetListing
 
-## Official submission requirements
+## 1. Mainnet production integration
 
-- [x] English application name: **Foresight Paths Observatory**.
-- [x] English application description and Open Graph metadata.
-- [x] English is the default UI language; Arabic, French, Indonesian, and Vietnamese are selectable, with Arabic RTL layout.
-- [x] Mainnet Pi SDK initialization (sandbox: false) and server-side identity verification.
-- [x] Optimized Observatory logo asset included in the repository at public/foresight-paths-observatory.webp.
-- [ ] Upload the accepted logo file to the Mainnet Pi Developer Portal and verify its preview.
-- [x] Public privacy policy at /privacy.
-- [x] Pi validation endpoint implemented at /validation-key.txt (must be verified against the registered Mainnet app after deployment).
-- [ ] Confirm the exact production URL in the Mainnet Pi Developer Portal.
-- [ ] Configure the PiNet listing/subdomain and verify metadata previews in Pi Browser.
-- [ ] Confirm the portal accepts the supplied logo dimensions and file format.
-- [ ] Capture genuine screenshots of the deployed Mainnet application; do not use mockups as live-product evidence.
-- [ ] Publish a public demo video no longer than 3 minutes covering the problem, target users, feature walkthrough, and Pi integration.
-- [ ] Register the project and every team member in the Pi Next Hackathon tab before submission.
-- [ ] Submit the app in the Developer Web Console by **January 5, 2027, 11:59 PM PST (January 6, 2027, 07:59 UTC)**. Only one team member should submit each app.
+- [x] Separate Mainnet repository and Supabase project are in use; no Testnet payment ledger is reused.
+- [x] Production Pi SDK configuration uses `sandbox: false`.
+- [x] Pi SDK script is included in the production app.
+- [x] Normal sign-in uses Pi Authentication SDK; backend identity verification uses Pi Platform API `GET /v2/me`.
+- [x] Root `/validation-key.txt` endpoint responds with plain text in production.
+- [x] Mainnet U2A payment flow is configured and the production readiness endpoint reports at least one completed Mainnet payment read back from Pi.
+- [x] Server-side payment lifecycle and private ledger are configured; no payment completion is inferred from a browser callback alone.
+- [ ] Owner verifies the exact validation key in the Pi Developer Portal and records the successful portal result.
+- [ ] Owner confirms the exact Mainnet production URL in the portal and confirms app wallet / Incoming Multisig approval.
+- [ ] Owner tests a fresh Pi Browser sign-in, refresh, logout, invalid/expired token rejection, and current visitor identity. The runtime readiness field for the current visitor is not proof of identity.
+- [ ] Owner confirms app listing/KYC requirements in the Pi Developer Portal; no Pi Core Team approval is claimed by this checklist.
 
-## Product and technical release gates
+## 2. Mainnet payments and economic boundaries
 
-- [x] Separate Mainnet repository and Supabase project; no Testnet payment ledger is reused.
-- [x] Source-attributed news, global hazard feeds, and event mapping are present.
-- [x] Public URL inspection is passive, SSRF-protected, rate-limited, and does not execute target code.
-- [x] Agent, contract, marketplace, and subscription artifacts are labelled as drafts/previews.
-- [x] Public health and Pi verification endpoints avoid exposing secret names or key formats.
-- [x] Exact-head GitHub Actions passed dependency audit, lint, unit tests, TypeScript, Deno checks for all four Supabase Edge Functions, and production build.
-- [ ] Obtain a READY Vercel deployment for that exact commit and run the documented smoke tests. Vercel's Git clone still fails before build.
-- [ ] Verify Pi Browser authentication on the exact registered Mainnet app domain.
-- [ ] Verify news ingestion and global map coverage with live upstream sources.
-- [ ] Review the privacy policy contact method and retention process before public submission.
-- [ ] Complete accessibility, mobile, tablet, desktop, and PiNet embedding checks.
+Production readiness snapshot:
+- U2A checkout: enabled.
+- Price: **0.0001 Pi** (1,000 stroops).
+- Benefit: **one-time 30-day pass with manual renewal**.
+- Native recurring subscriptions: disabled.
+- A2U payouts, outgoing transfers, user wallet signing, and x402 settlement: disabled.
+- Agent workbench: read-only simulation; external actions disabled.
+- Micro-economy: simulation only; live balances, transfers, and Pi settlement disabled.
 
-## Pi payments and subscriptions
+Read-only financial reconciliation on 29 December 2026:
+- 17 completed Mainnet subscription payments; 17 unique payment IDs and 17 unique transaction IDs.
+- 17 matching private journal transactions and 34 balanced debit/credit entries.
+- 14 active entitlements linked to the latest recorded payment of each paid owner.
+- 8 payment intents remain `approved`; they are not completed payments and must not grant entitlements.
+- 9/17 payments currently have matching auxiliary chain-provenance receipt rows. Reconcile the remaining 8 against authoritative Pi evidence before changing records.
+- 9 outage-recovery gift records of 3 days already exist. Do not grant duplicates.
 
-The application currently keeps payments, A2U, signing, transfers, paid entitlements, and x402 settlement disabled.
+No financial database writes, payment retries, or entitlement mutations were performed during this audit.
 
-The official Pi subscription documentation currently describes the v1 subscription contract as Testnet-only and says it will be replaced before Mainnet. Therefore, Foresight Paths must not advertise automatic recurring Mainnet subscriptions or call the Testnet subscription contract from this Mainnet app. Keep monthly plans as non-payment previews until Pi publishes and approves the Mainnet subscription contract and the project completes its wallet, ledger, reconciliation, cancellation, and security work.
+## 3. App utility and user experience
 
-Official references:
-- Pi subscriptions overview: https://developers.minepi.com/docs/subscriptions/Overview
-- Pi subscription implementation: https://developers.minepi.com/docs/subscriptions/Implementation
-- Pi Mainnet launch and app wallet checklist: https://developers.minepi.com/docs/build-first-app/Launch
+- [x] Public news, hazards, CISA KEV, and global observation cache are populated.
+- [x] Map overlays expose per-source status and last update instead of claiming complete global coverage.
+- [x] Public health, Pi verification, feature-readiness, heartbeat, and validation-key endpoints respond successfully.
+- [x] The 4D renderer now stays static until measured Pi Mainnet ledger cadence is available; no fallback proxy pulse is shown.
+- [x] Obsidian Canvas and observation-summary exports remain available without enabling agents or financial actions.
+- [ ] Re-run responsive, accessibility, Pi Browser embedding, keyboard, and RTL/LTR checks on the exact production commit.
+- [ ] Capture genuine screenshots from the production app; do not use mockups as evidence.
+- [ ] Review privacy policy, terms, contact route, retention, and complaint/appeal processes before listing.
 
-## SoloHost and Hermes
+## 4. Owner actions in Pi Developer Portal
 
-- [x] Agent and contract generator provides downloadable draft artifacts and a Hermes-oriented AGENTS.md build brief.
-- [x] The cloud-agent endpoint remains fail-closed; no unrestricted shell, wallet, payment, or contract execution is enabled.
-- [ ] Build and publish a public, versioned container image before submitting any SoloHost package.
-- [ ] Generate both required SoloHost files (docker-compose.yml and config_options.yml) against the exact image and pass the official SoloHost validator.
-- [ ] Verify clean install, restart, update, uninstall, and reinstall on a disposable Pi Desktop host.
-- [ ] Connect only a user-owned Hermes runtime with explicit permissions; never mount Vercel/Supabase service keys, Pi Server API keys, wallet seeds, or session tokens into Hermes.
+- [ ] Upload the approved app icon/logo and confirm its preview.
+- [ ] Verify the exact production HTTPS URL and keep `validation-key.txt` at the domain root.
+- [ ] Confirm Incoming Multisig approval and the intended app wallet are attached to this Mainnet app.
+- [ ] Run a fresh Pi Browser authentication test against the registered production domain.
+- [ ] Complete the Developer Portal checklist and request ecosystem listing when all in-app interactions are functional.
+- [ ] Ensure all monetized transactions are Pi-only and occur within the Pi app flow; do not present USD checkout.
+- [ ] Confirm developer KYC and all team-member registration requirements in the Portal.
+
+## 5. Pi Next submission
+
+- [ ] Confirm the current Pi Next schedule and submission window in the official portal; do not assume this checklist itself registers the team.
+- [ ] Register the project and every required team member in the Pi Next Hackathon tab.
+- [ ] Prepare the final app description, problem statement, architecture, Pi utility, and evidence of real usage.
+- [ ] Capture genuine Pi Browser screenshots and prepare a public demo video no longer than 3 minutes.
+- [ ] Submit the app in the Developer Web Console before the portal's current deadline. The previously published target was **January 5, 2027, 11:59 PM PST (January 6, 2027, 07:59 UTC)**; verify it has not changed before submission.
+- [ ] Save the portal confirmation and submission identifier outside source control.
+
+## 6. Cloudflare backup, Hermes, and agent safety
+
+- [x] Independent private D1 database exists and PR #485 has been merged to bind the backup Worker to it in repository configuration.
+- [x] Shared public-content D1 cache remains shared.
+- [x] Primary and backup deploy workflows retain manual promotion gates.
+- [ ] Execute the dedicated manual backup Worker deployment after exact-head CI and candidate smoke checks pass.
+- [ ] Verify the deployed backup Worker is bound to the independent private D1 and still reads the shared public cache.
+- [ ] Verify rollback to the last stable Worker version.
+- [x] Cloud-agent and Hermes-facing features remain fail-closed / read-only in production.
+- [ ] Publish and validate a versioned SoloHost image and its required manifests before any public listing.
+- [ ] Never mount payment keys, Supabase elevated credentials, Pi server keys, wallet seeds, or user session tokens into Hermes.
 
 ## Current release status
 
-The source branch is under development. GitHub Actions passes on exact head a4cb0e3 (lint, tests, TypeScript, Deno checks, dependency audit, and production build). Vercel's Git deployment still fails during repository cloning before build. No old deployment is accepted as proof of current-head readiness.
+- `v2.1.0` is already published.
+- The live Vercel production deployment was `READY` for the previously audited `main` commit, and the health/data/Pi verification endpoints were returning HTTP 200 at the audit time.
+- PR #485 was merged to `main` to isolate the backup Worker's private D1 binding. Its push-triggered Cloudflare deploy jobs completed with production steps skipped because the production promotion is manual; this is not a Worker deployment.
+- The backup Worker still requires the manual production promotion and post-deploy verification.
+- Pi Mainnet U2A is operational, but fresh visitor authentication and Developer Portal validation/listing approval remain owner-side gates.
+- The 4D visualization must not animate from proxy values; it is paused until verified Mainnet ledger-cadence samples arrive.
