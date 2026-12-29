@@ -111,3 +111,15 @@ test('normalizes transaction metadata and fingerprints memo/signatures without c
   assert.equal(noMemo.memo_type, 'none');
   assert.equal(noMemo.signature_count, 1);
 });
+
+
+test('builds a bounded transaction-scoped receipt operation URL', () => {
+  const hash = 'A'.repeat(64);
+  const url = new URL(buildHorizonTransactionOperationsUrl(hash, { limit: 10 }));
+  assert.equal(url.origin, 'https://api.mainnet.minepi.com');
+  assert.equal(url.pathname, '/transactions/' + hash.toLowerCase() + '/operations');
+  assert.equal(url.searchParams.get('order'), 'asc');
+  assert.equal(url.searchParams.get('limit'), '10');
+  assert.throws(() => buildHorizonTransactionOperationsUrl('https://evil.test'), /Invalid Pi Mainnet transaction hash/);
+  assert.throws(() => buildHorizonTransactionOperationsUrl('a'.repeat(64), { limit: 21 }), /Invalid transaction operation page size/);
+});
