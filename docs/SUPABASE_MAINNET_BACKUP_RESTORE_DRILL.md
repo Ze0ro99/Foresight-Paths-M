@@ -86,13 +86,24 @@ This logical dump does not include Supabase Storage object contents or provider-
 
 ## 3. Isolated restore drill
 
-The dump is not considered restore-verified until it has been restored to a separate disposable PostgreSQL 17 / Supabase-compatible environment.
+The encrypted dump is not considered restore-verified until it has been restored to a separate disposable PostgreSQL 17 / Supabase-compatible environment.
 
-- Use an isolated environment with no production credentials, no Mainnet application routes and no scheduled jobs.
-- Do not point the restore target at the Dev project unless it has first been deliberately reset as a disposable target and that destructive reset has been separately approved. The current Dev project is not a canonical Mainnet schema replica.
-- Ensure Supabase-specific roles, extensions, schemas and required platform objects are provisioned in the test environment. A plain PostgreSQL container may require a documented compatibility setup; do not treat role/extension errors as evidence that the dump is corrupt.
-- Restore the plain SQL dump with `psql -X -v ON_ERROR_STOP=1` into the isolated empty test database. Capture the restore transcript privately; redact connection strings and all secret material.
-- A restore failure must be investigated on the isolated target only. Never "fix" the live Mainnet schema by replaying the dump or running migrations blindly.
+- Use a local loopback PostgreSQL target only (`localhost`, `127.0.0.1`, or `::1`). The repository restore helper rejects all hosted targets, including both Mainnet and Dev Supabase URLs.
+- Prepare an empty disposable database yourself before running the drill. The helper does not drop, create, reset, migrate or truncate the target.
+- Ensure Supabase-specific roles, extensions, schemas and required platform objects are provisioned in the isolated test environment. A plain PostgreSQL container may require a documented compatibility setup; do not treat role/extension errors as evidence that the dump is corrupt.
+- The tool first re-verifies the GCM authentication tag, completion footer and SHA-256, then decrypts the dump directly into local `psql` stdin. It does not write the plaintext SQL to disk or print it to the terminal.
+- The target URL must use a loopback hostname. For a local PostgreSQL instance without TLS, include `sslmode=disable` explicitly.
+
+Set these environment variables in the secured operator shell (do not put the password or encryption key in command history or commit them):
+
+```powershell
+$env:SUPABASE_ENCRYPTED_BACKUP_PATH = "D:\recovery-backups\[timestamp]\backup_pre_agent.sql.enc"
+$env:SUPABASE_RESTORE_DATABASE_URL = "postgresql://postgres:[local-password]@127.0.0.1:5432/foresight_restore?sslmode=disable"
+$env:SUPABASE_RESTORE_TARGET_ACK = "LOCAL_DISPOSABLE_DATABASE_ONLY"
+npm run supabase:restore-drill
+```
+
+The same separately stored `SUPABASE_BACKUP_ENCRYPTION_KEY` must be available to the process. The restore runner refuses to start unless the explicit local-target acknowledgment is present. It uses `psql -X -v ON_ERROR_STOP=1 --no-password` and streams plaintext only through the process pipe. A restore failure is investigated on the isolated target only; discard/recreate that disposable target before another attempt. Never replay the dump into Mainnet or a hosted Dev project.
 
 After restore, compare at minimum:
 
