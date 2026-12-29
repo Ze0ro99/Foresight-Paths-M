@@ -139,6 +139,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
     && model.piLedgerIntervalMs !== null
     && Number.isFinite(model.pulseHz)
     && model.pulseHz > 0;
+  const effectiveRenderMode = liveLedgerPulseAvailable ? renderMode : 'paused';
 
 
   useEffect(() => {
@@ -244,10 +245,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   }, []);
 
   useEffect(() => {
-    if (!liveLedgerPulseAvailable) {
-      setRenderMode('paused');
-      return;
-    }
+    if (!liveLedgerPulseAvailable) return;
     const canvas = canvasRef.current;
     const fallbackCanvas = fallbackCanvasRef.current;
     if (!canvas || !fallbackCanvas) return;
@@ -543,8 +541,8 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"
           style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent" aria-hidden="true" />
-        <canvas ref={fallbackCanvasRef} className={renderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
-        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={renderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="4D topology driven only by verified Pi Mainnet ledger cadence" />
+        <canvas ref={fallbackCanvasRef} className={effectiveRenderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
+        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={effectiveRenderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="4D topology driven only by verified Pi Mainnet ledger cadence" />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
@@ -569,13 +567,13 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
             Network observation
           </span>
         </div>
-        {renderMode === 'paused' && <div role="status" className="absolute inset-0 z-20 grid content-center justify-items-center gap-2 p-5 text-center">
+        {effectiveRenderMode === 'paused' && <div role="status" className="absolute inset-0 z-20 grid content-center justify-items-center gap-2 p-5 text-center">
           <p className="text-sm font-semibold text-slate-200">4D motion paused</p>
           <p className="max-w-md text-xs leading-5 text-slate-400">{model.piHeartbeatStatus === 'live'
             ? 'The Mainnet ledger is reachable, but measured cadence samples are not available yet. No proxy pulse or simulated activity is shown.'
             : 'A fresh Mainnet ledger connection is not currently verified. Visual motion is paused; no proxy pulse or simulated activity is shown.'}</p>
         </div>}
-        {renderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual renderer is unavailable on this device. Other information remains available.</p>}
+        {effectiveRenderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual renderer is unavailable on this device. Other information remains available.</p>}
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         <div className="rounded bg-white/[0.04] p-3">
