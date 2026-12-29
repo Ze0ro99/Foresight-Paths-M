@@ -117,3 +117,29 @@ test("manual runner reports sanitized failures and continues across all fixed ta
   });
   assert.equal(JSON.stringify(result).includes("sensitive upstream detail"), false);
 });
+
+test("manual runner rejects service-role JWTs even when they are syntactically valid", async () => {
+  let calls = 0;
+  const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  const serviceRoleJwt = "e30." + payload + ".signature";
+  await assert.rejects(() => runSourceRefreshScheduler({
+    supabaseUrl: MAINNET_SUPABASE_ORIGIN,
+    publishableKey: serviceRoleJwt,
+    hmacSecret: SECRET,
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response("{}");
+    },
+  }), /service-role or non-public/);
+  assert.equal(calls, 0);
+});
+
+test("manual workflow is opt-in dispatch only and has no unattended schedule", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(new URL("../.github/workflows/supabase-source-refresh-manual.yml", import.meta.url), "utf8");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /confirm_mainnet_refresh:/);
+  assert.doesNotMatch(workflow, /^\s+schedule:/m);
+  assert.match(workflow, /SUPABASE_MAINNET_PUBLISHABLE_KEY:\s*\$\{\{ vars\.SUPABASE_MAINNET_PUBLISHABLE_KEY \}\}/);
+  assert.match(workflow, /FORESIGHT_SCHEDULER_HMAC_SECRET:\s*\$\{\{ secrets\.FORESIGHT_SCHEDULER_HMAC_SECRET \}\}/);
+});
