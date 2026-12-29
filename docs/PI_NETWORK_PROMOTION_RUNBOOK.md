@@ -60,9 +60,9 @@ Pi official guidance:
 ## Deployment procedure
 
 - Merge only exact-head PRs with green CI and Cloudflare Preview.
-- Keep production deploy workflows manual. A successful Preview or a skipped push-triggered deployment is not a production promotion.
-- For the primary and backup Cloudflare Workers, use the dedicated manual deployment workflow. Validate the exact candidate's health, fail-closed finance/agent gates, and rollback reference before promotion.
-- Do not apply Supabase or D1 schema migrations as a side effect of a routine code promotion.
+- Vercel and both Cloudflare Workers now promote only from a completed, successful Mainnet CI `workflow_run` for the exact push SHA on this repository's `main` branch, or from their guarded manual `workflow_dispatch` path. Raw `push` events remain diagnostic only.
+- The automatic post-CI path builds an exact-SHA candidate, checks the candidate's health/readiness and fail-closed finance/agent gates, captures the rollback reference, and promotes only after those checks pass. Vercel uses a prebuilt Production deployment with domain promotion deferred until smoke tests pass.
+- D1 migrations remain disabled for the automatic path. They can run only through a manual dispatch with the corresponding migration input explicitly enabled after backup/recovery review. Supabase migrations are never part of routine code promotion.
 - After deployment, re-check the production API endpoints listed above, map source freshness, Pi session, U2A checkout, and Cloudflare worker version.
 - Preserve the last stable production Worker version for rollback.
 

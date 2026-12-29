@@ -7,22 +7,32 @@ const secretSync = await readFile(new URL('../scripts/sync-vercel-secrets-to-clo
 const piAuthRoute = await readFile(new URL('../app/api/pi/auth/route.ts', import.meta.url), 'utf8');
 const piOAuthRoute = await readFile(new URL('../app/api/pi/oauth-auth/route.ts', import.meta.url), 'utf8');
 
-test('Cloudflare backup runs on main pushes and gates on successful exact-SHA Mainnet CI', () => {
-  assert.match(workflow, /on:\s*\n\s+push:\s*\n\s+branches:\s+\[main\]/);
+test('Cloudflare backup runs diagnostics on raw pushes and promotes only after exact-SHA Mainnet CI succeeds', () => {
+  assert.ok(workflow.includes('branches: [main]'));
   assert.ok(workflow.includes('workflow_dispatch:'));
-  assert.doesNotMatch(workflow, /workflow_run:/);
+  assert.ok(workflow.includes('workflow_run:'));
+  assert.ok(workflow.includes('Foresight Paths Mainnet CI (bounded GDELT budget)'));
+  assert.ok(workflow.includes('WORKFLOW_RUN_CONCLUSION'));
+  assert.ok(workflow.includes('WORKFLOW_RUN_EVENT'));
+  assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_BRANCH'));
+  assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_SHA'));
+  assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_REPOSITORY'));
+  assert.ok(workflow.includes('Push events are diagnostics only'));
+  assert.ok(workflow.includes('echo "ready=false"'));
+  assert.ok(workflow.includes('TARGET_SHA="${WORKFLOW_RUN_HEAD_SHA}"'));
+  assert.ok(workflow.includes('head_sha=${TARGET_SHA}&event=push'));
+  assert.ok(workflow.includes('for attempt in {1..120}'));
+  assert.ok(workflow.includes('/commits/main'));
+  assert.ok(workflow.includes('Skipping stale backup CI completion'));
+  assert.ok(workflow.includes('Capture the single stable backup Production version for rollback'));
+  assert.ok(workflow.includes('/workers/scripts/foresight-paths-mainnet-backup/deployments'));
+  assert.ok(workflow.includes('PREVIOUS_VERSION_ID'));
+  assert.ok(workflow.includes('wrangler rollback'));
+  assert.ok(workflow.includes('exact-SHA Mainnet CI'));
+  assert.ok(workflow.includes("steps.upstream.outputs.ready == 'true'"));
   assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
-  assert.match(workflow, /Automatic Mainnet backup Production promotion is disabled/);
-  assert.match(workflow, /echo "ready=false"/);
-  assert.match(workflow, /Verify successful Mainnet CI before enabling backup deployment[\s\S]*?head_sha=\$\{TARGET_SHA\}/);
   assert.ok(workflow.includes('  actions: read'));
   assert.ok(workflow.includes('GITHUB_REF_NAME') && workflow.includes('!= "main"'));
-  assert.ok(workflow.includes('/actions/workflows/ci.yml/runs?branch=main&head_sha='));
-  assert.ok(workflow.includes('ci_status'));
-  assert.ok(workflow.includes('ci_conclusion'));
-  assert.ok(workflow.includes('for attempt in {1..120}'));
-  assert.ok(workflow.includes('exact-SHA Mainnet CI'));
-  assert.match(workflow, /steps\.upstream\.outputs\.ready == 'true'/);
   assert.doesNotMatch(workflow, /CLOUDFLARE_BACKUP_DEPLOY_ENABLED/);
 });
 

@@ -15,6 +15,13 @@ on:
         type: boolean
         required: true
         default: false
+  workflow_run:
+    workflows:
+      - Foresight Paths Mainnet CI (bounded GDELT budget)
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -39,6 +46,11 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
         run: |
           set -euo pipefail
           if [[ "${EVENT_NAME}" == "push" ]]; then
@@ -46,7 +58,7 @@ jobs:
               echo "::error::Backup workflow push diagnostics are allowed only on main."
               exit 1
             fi
-            echo "::notice::Automatic Mainnet backup Production promotion is disabled; use an explicit workflow_dispatch after review."
+            echo "::notice::Push events are diagnostics only; a successful exact-SHA Mainnet CI workflow_run performs staged backup promotion."
             echo "ready=false" >> "${GITHUB_OUTPUT}"
             exit 0
           elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
@@ -54,13 +66,22 @@ jobs:
               echo "::error::Manual backup promotion is allowed only from main."
               exit 1
             fi
+            TARGET_SHA="${GITHUB_SHA}"
+          elif [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            if [[ "${WORKFLOW_RUN_CONCLUSION}" != "success" ||
+                  "${WORKFLOW_RUN_EVENT}" != "push" ||
+                  "${WORKFLOW_RUN_HEAD_BRANCH}" != "main" ||
+                  "${WORKFLOW_RUN_HEAD_REPOSITORY}" != "${GITHUB_REPOSITORY}" ]]; then
+              echo "::error::Backup workflow_run requires successful Mainnet CI for a push from this repository's main branch."
+              exit 1
+            fi
+            TARGET_SHA="${WORKFLOW_RUN_HEAD_SHA}"
+            echo "::notice::Exact Mainnet CI succeeded for ${TARGET_SHA}; preparing a staged backup candidate with Production D1 migrations disabled."
           else
             echo "::notice::Unsupported backup deployment event; no Cloudflare write will be attempted."
             echo "ready=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
-
-          TARGET_SHA="${GITHUB_SHA}"
           if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Expected an exact 64-character SHA-256 source commit."
             exit 1
@@ -92,6 +113,18 @@ jobs:
           if [[ "${ci_status}" != "completed" || "${ci_conclusion}" != "success" ]]; then
             echo "::error::Timed out waiting for successful exact-SHA Mainnet CI; backup deployment is blocked."
             exit 1
+          fi
+          if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+            latest_main_sha="$(curl --fail --silent --show-error \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/main" | jq -er '.sha')"
+            if [[ "${latest_main_sha}" != "${TARGET_SHA}" ]]; then
+              echo "::notice::Skipping stale backup CI completion for ${TARGET_SHA}; main now points to ${latest_main_sha}."
+              echo "ready=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
           fi
           echo "sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
           echo "ready=true" >> "${GITHUB_OUTPUT}"
@@ -208,6 +241,33 @@ jobs:
               ;;
           esac
 
+      - name: Capture the single stable backup Production version for rollback
+        id: previous
+        if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Accept: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/foresight-paths-mainnet-backup/deployments" \
+            --output "${RUNNER_TEMP}/backup-worker-deployments.json"
+          jq -e '.success == true and (.result.deployments | type == "array" and length > 0)' "${RUNNER_TEMP}/backup-worker-deployments.json" >/dev/null
+          active_count="$(jq '.result.deployments[0].versions | length' "${RUNNER_TEMP}/backup-worker-deployments.json")"
+          if [[ "${active_count}" != "1" ]]; then
+            echo "::error::Backup Worker currently has a split deployment. Refusing to overwrite a gradual rollout."
+            exit 1
+          fi
+          previous_version="$(jq -er '.result.deployments[0].versions[0] | select(.percentage == 100) | .version_id' "${RUNNER_TEMP}/backup-worker-deployments.json")"
+          if [[ ! "${previous_version}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::Could not resolve one stable 100% backup Production version for rollback."
+            exit 1
+          fi
+          echo "version_id=${previous_version}" >> "${GITHUB_OUTPUT}"
+          echo "Captured the current 100% backup Production version for rollback."
       - name: Discover existing Worker secret names without reading values
         id: worker_session_secret
         if: steps.credentials.outputs.ready == 'true' && steps.worker_state.outputs.exists == 'true'
@@ -442,22 +502,37 @@ jobs:
           npx wrangler versions deploy --config wrangler.mainnet-backup.jsonc "${VERSION_ID}@100%" --yes \
             --message "Promote smoke-tested Mainnet SHA-256 commit ${TARGET_SHA}"
 
-      - name: Smoke-test stable Cloudflare Worker after bootstrap or promotion
+      - name: Smoke-test stable Cloudflare Worker after bootstrap or promotion; roll back if unhealthy
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           WORKER_URL: https://foresight-paths-mainnet-backup.kamelkadah910.workers.dev
+          PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}
         run: |
           set -euo pipefail
+          failed_path=""
           for route in / /privacy /api/health /api/pi/verify /validation-key.txt; do
             code="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
               --connect-timeout 12 --max-time 35 -o "$RUNNER_TEMP/production-response" \
-              -w '%{http_code}' "${WORKER_URL}${route}")"
-            if [[ "$code" != "200" ]]; then
-              echo "::error::Cloudflare production smoke test failed for ${route}: HTTP ${code}."
-              exit 1
+              -w '%{http_code}' "${WORKER_URL}${route}")" || code="000"
+            echo "Backup Mainnet endpoint ${route}: HTTP ${code}"
+            if [[ "${code}" != "200" ]]; then
+              failed_path="${route}"
+              break
             fi
           done
+          if [[ -n "${failed_path}" ]]; then
+            echo "::error::Backup Worker failed post-promotion smoke at ${failed_path}."
+            if [[ -n "${PREVIOUS_VERSION_ID:-}" ]]; then
+              npx wrangler rollback "${PREVIOUS_VERSION_ID}" --config wrangler.mainnet-backup.jsonc \
+                --name foresight-paths-mainnet-backup \
+                --message "Automatic backup rollback after stable smoke failure at ${failed_path}"
+              echo "Rollback to ${PREVIOUS_VERSION_ID} requested."
+            else
+              echo "::warning::No previous backup Worker version exists to restore after initial bootstrap."
+            fi
+            exit 1
+          fi
           echo "Cloudflare backup Worker production routes passed."
 
       - name: Remove pulled Vercel secrets, packaged credentials and temporary source
@@ -470,4 +545,6 @@ jobs:
             "$RUNNER_TEMP/wrangler-upload-output.jsonl" \
             "$RUNNER_TEMP/cloudflare-worker-check.json" \
             "$RUNNER_TEMP/cloudflare-worker-secret-names.json" \
-            "$RUNNER_TEMP/mainnet-source.tar.gz"
+            "$RUNNER_TEMP/mainnet-source.tar.gz" \
+            "$RUNNER_TEMP/backup-worker-deployments.json" \
+            "$RUNNER_TEMP/production-response"

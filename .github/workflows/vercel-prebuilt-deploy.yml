@@ -19,6 +19,13 @@ on:
         options:
           - production
           - preview
+  workflow_run:
+    workflows:
+      - Foresight Paths Mainnet CI (bounded GDELT budget)
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -30,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -48,6 +55,11 @@ jobs:
           PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PULL_REQUEST_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PULL_REQUEST_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
         run: |
           set -euo pipefail
           DEPLOYMENT_TARGET="${REQUESTED_TARGET}"
@@ -135,11 +147,22 @@ jobs:
             fi
           else
             DEPLOYMENT_TARGET="production"
-            if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${GITHUB_REF_NAME}" != "main" ]]; then
-              echo "::error::Production dispatch is allowed only from main. Select Preview for branch testing."
-              exit 1
+            if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]]; then
+              if [[ "${WORKFLOW_RUN_CONCLUSION}" != "success" ||
+                    "${WORKFLOW_RUN_EVENT}" != "push" ||
+                    "${WORKFLOW_RUN_HEAD_BRANCH}" != "main" ||
+                    "${WORKFLOW_RUN_HEAD_REPOSITORY}" != "${GITHUB_REPOSITORY}" ]]; then
+                echo "::error::Vercel Production workflow_run requires successful Mainnet CI for a push from this repository's main branch."
+                exit 1
+              fi
+              TARGET_SHA="${WORKFLOW_RUN_HEAD_SHA}"
+            else
+              if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${GITHUB_REF_NAME}" != "main" ]]; then
+                echo "::error::Production dispatch is allowed only from main. Select Preview for branch testing."
+                exit 1
+              fi
+              TARGET_SHA="${GITHUB_SHA}"
             fi
-            TARGET_SHA="${GITHUB_SHA}"
             TARGET_REF="main"
             RESPONSE="$(curl --fail --silent --show-error \
               -H "Accept: application/vnd.github+json" \

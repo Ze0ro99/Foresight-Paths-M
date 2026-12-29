@@ -98,14 +98,19 @@ jobs:
           workflow=".github/workflows/cloudflare-workers-primary-deploy.yml"
           backup_workflow=".github/workflows/cloudflare-workers-backup.yml"
 
-          # Main pushes run fail-closed diagnostics only. Production requires an explicit
-          # workflow_dispatch after exact-SHA CI and release review.
+          # Raw main pushes remain diagnostic-only. A downstream Production candidate
+          # is eligible only after the successful exact-SHA Mainnet CI workflow_run.
           for candidate in "${workflow}" "${backup_workflow}"; do
             grep -Fq 'push:' "${candidate}"
             grep -Fq 'branches: [main]' "${candidate}"
             grep -Fq 'workflow_dispatch:' "${candidate}"
-            ! grep -Fq 'workflow_run:' "${candidate}"
-            grep -Fq 'Automatic Mainnet' "${candidate}"
+            grep -Fq 'workflow_run:' "${candidate}"
+            grep -Fq 'Foresight Paths Mainnet CI (bounded GDELT budget)' "${candidate}"
+            grep -Fq 'Push events are diagnostics only' "${candidate}"
+            grep -Fq 'WORKFLOW_RUN_CONCLUSION' "${candidate}"
+            grep -Fq 'WORKFLOW_RUN_EVENT' "${candidate}"
+            grep -Fq 'WORKFLOW_RUN_HEAD_SHA' "${candidate}"
+            grep -Fq 'WORKFLOW_RUN_HEAD_REPOSITORY' "${candidate}"
             grep -Fq 'head_sha=${TARGET_SHA}' "${candidate}"
             grep -Fq 'for attempt in {1..120}' "${candidate}"
             grep -Fq "github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true" "${candidate}"
@@ -121,6 +126,11 @@ jobs:
           grep -q "wrangler versions upload" "${workflow}"
           grep -q "wrangler versions deploy" "${workflow}"
           grep -q "wrangler rollback" "${workflow}"
+          grep -Fq 'Skipping stale Mainnet CI completion' "${workflow}"
+          grep -Fq '/commits/main' "${workflow}"
+          grep -Fq 'Capture the single stable backup Production version for rollback' "${backup_workflow}"
+          grep -Fq 'wrangler rollback' "${backup_workflow}"
+          grep -Fq 'Skipping stale backup CI completion' "${backup_workflow}"
           grep -Fq '/workers/scripts/foresight-paths-m/subdomain' "${workflow}"
           grep -q 'The primary workers.dev endpoint is still not serving' "${workflow}"
           grep -Fq 'rm -rf "${RUNNER_TEMP}/primary-wrangler-dry-run"' "${workflow}"

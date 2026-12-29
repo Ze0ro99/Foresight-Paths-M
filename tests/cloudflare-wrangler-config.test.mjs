@@ -171,21 +171,30 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 });
 
 
-test('Mainnet Production promotions require explicit manual dispatch; push runs fail closed and pull-request previews remain separate', () => {
-  for (const [name, workflow, message] of [
-    ['primary', primaryWorkflow, 'Automatic Mainnet Production promotion is disabled'],
-    ['backup', backupWorkflow, 'Automatic Mainnet backup Production promotion is disabled'],
-  ]) {
-    assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:/m, name + ' must retain CI push diagnostics and manual release');
-    assert.ok(workflow.includes(message), name + ' must explicitly disable automatic Production promotion');
-    assert.ok(workflow.includes('workflow_dispatch:'));
-    assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
+test('Mainnet Production promotion is gated by successful Mainnet CI workflow_run or explicit manual dispatch', () => {
+  for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
+    assert.ok(workflow.includes('branches: [main]'), name + ' retains raw push diagnostics');
+    assert.ok(workflow.includes('workflow_dispatch:'), name + ' retains guarded manual dispatch');
+    assert.ok(workflow.includes('workflow_run:'), name + ' deploys after completed Mainnet CI');
+    assert.ok(workflow.includes('Foresight Paths Mainnet CI (bounded GDELT budget)'));
+    assert.ok(workflow.includes('WORKFLOW_RUN_CONCLUSION'));
+    assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_SHA'));
+    assert.ok(workflow.includes('WORKFLOW_RUN_HEAD_REPOSITORY'));
+    assert.ok(workflow.includes('Push events are diagnostics only'));
+    assert.ok(workflow.includes('/commits/main'), name + ' rejects stale CI completions');
+    assert.ok(workflow.includes(name === 'primary' ? 'Skipping stale Mainnet CI completion' : 'Skipping stale backup CI completion'));
   }
-  assert.match(vercelWorkflow, /^on:[\s\S]*?^  pull_request:/m, 'Vercel Preview remains available for approved pull requests');
-  assert.doesNotMatch(vercelWorkflow, /^  workflow_run:/m, 'Mainnet CI must not auto-promote Vercel Production');
-  assert.match(vercelWorkflow, /^  workflow_dispatch:/m, 'explicit Vercel deployment dispatch remains available');
-  assert.ok(vercelWorkflow.includes("github.event_name == 'workflow_dispatch'"));
-  assert.doesNotMatch(vercelWorkflow, /github\\.event\\.workflow_run\\.head_commit\\.message/);
+  assert.ok(vercelWorkflow.includes('workflow_dispatch:'));
+  assert.ok(vercelWorkflow.includes('workflow_run:'));
+  assert.ok(vercelWorkflow.includes('github.event.workflow_run.conclusion == \'success\''));
+  assert.ok(vercelWorkflow.includes('github.event.workflow_run.event == \'push\''));
+  assert.ok(vercelWorkflow.includes('github.event.workflow_run.head_branch == \'main\''));
+  assert.ok(vercelWorkflow.includes('github.event.workflow_run.head_repository.full_name == github.repository'));
+  assert.ok(vercelWorkflow.includes('github.event_name == \'workflow_dispatch\''));
+  assert.ok(!vercelWorkflow.includes('github.event.workflow_run.head_commit.message'));
+  assert.ok(backupWorkflow.includes('Capture the single stable backup Production version for rollback'));
+  assert.ok(backupWorkflow.includes('wrangler rollback'));
+  assert.ok(backupWorkflow.includes('PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}'));
 });
 
 test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
