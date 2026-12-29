@@ -23,11 +23,11 @@ test('Opsaeden displays source coverage, momentum and cross-domain context witho
   assert.match(commandCenter, /economic-collapse probability is not calculated/i);
 });
 
-test('Neural 4D uses map observation volume for a separate glow layer and preserves the Pi pulse input', () => {
+test('Neural 4D keeps map evidence static and separate from the measured Pi pulse input', () => {
   assert.match(neural4d, /uniform float uMapActivity/);
   assert.match(neural4d, /getUniformLocation\(program, 'uMapActivity'\), model\.mapOutlook\.activityIntensity/);
   assert.match(neural4d, /getUniformLocation\(program, 'uPulse'\), model\.pulseHz/);
-  assert.match(neural4d, /The cyan map glow reflects source-observation volume only/);
+  assert.match(neural4d, /The map glow reflects source-observation volume only/);
   assert.match(neuralModel, /const mapActivityIntensity = mapEvidenceCount === null \? 0 : clamp01\(mapEvidenceCount \/ 30\)/);
   assert.match(neuralModel, /mapCrossDomainSignal === 'convergent_watch'/);
 });

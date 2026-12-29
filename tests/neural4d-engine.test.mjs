@@ -41,6 +41,21 @@ test('4D model derives source-backed counts and clamps density to constrained-de
   assert.ok(result.threadCount <= 72);
   assert.equal(result.solutionTrigger, true);
   assert.equal(result.hermesConnected, false);
+  assert.equal(result.pulseHz, 0);
+  assert.equal(result.pulseMode, 'awaiting-verified-ledger-samples');
+});
+
+test('4D pulse remains zero until a fresh Mainnet ledger cadence is measured', () => {
+  const withoutHeartbeat = deriveNeural4DModel(telemetry);
+  assert.equal(withoutHeartbeat.pulseHz, 0);
+  assert.equal(withoutHeartbeat.pulseMode, 'awaiting-verified-ledger-samples');
+
+  const staleHeartbeat = deriveNeural4DModel(telemetry, {
+    status: 'stale', pulseHz: 0.2, ledgerSequence: 100, lastLedgerClosedAt: null,
+    indexerSyncedAt: null, sampledAtUtc: null, activityCount15m: null, pulseMode: 'pi-mainnet-measured',
+  });
+  assert.equal(staleHeartbeat.pulseHz, 0);
+  assert.equal(staleHeartbeat.pulseMode, 'awaiting-verified-ledger-samples');
 });
 
 test('unavailable and unknown feeds do not contribute synthetic live counts', () => {
@@ -205,7 +220,7 @@ const mapOutlookFixture = {
   note: 'Uncalibrated scenario weights; not economic collapse probability.',
 };
 
-test('map outlook animates as an independent evidence layer without changing the Pi heartbeat risk basis', () => {
+test('map outlook is an independent evidence layer without changing the Pi heartbeat risk basis', () => {
   const baseTelemetry = {
     ...telemetry,
     metrics: { ...telemetry.metrics, rNext: 0.2 },

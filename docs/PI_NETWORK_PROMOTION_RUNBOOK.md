@@ -1,60 +1,87 @@
-# Pi Network Promotion Runbook — V1
+# Pi Network Mainnet Runbook
 
-## Scope
+**Environment:** Production Mainnet application  
+**Repository:** `Ze0ro99/Foresight-Paths-M`  
+**Public app:** `https://foresight-paths-mainnet.vercel.app`  
+**Last production verification:** 29 December 2026 (Asia/Amman)
 
-Foresight Paths V1 is registered on **Pi Testnet**. The app's registered network is fixed in Pi Developer Portal; changing the SDK Sandbox flag does not change the registered network or enable Mainnet. Any future Mainnet release requires a separate Mainnet app, separate credentials and deployment, an independent security review, and explicit owner approval.
+This runbook describes the live Mainnet configuration and the remaining owner-controlled Pi Developer Portal checks. It is not proof of Pi Core Team listing approval, hackathon acceptance, or a current visitor's identity.
 
-## Testnet operating modes
+## Production architecture and safeguards
 
-| Mode | Pi SDK initialization | Server settings | Use |
-| --- | --- | --- | --- |
-| Sandbox Testnet | `Pi.init({ version: "2.0", sandbox: true })` | `PI_NETWORK=Pi Testnet`, `PI_SANDBOX_MODE=true`, `NEXT_PUBLIC_PI_SANDBOX_MODE=true` | Development Sandbox only |
-| Direct Testnet | `Pi.init({ version: "2.0", sandbox: false })` | `PI_NETWORK=Pi Testnet`, `PI_SANDBOX_MODE=false`, `NEXT_PUBLIC_PI_SANDBOX_MODE=false`, `PI_DIRECT_TESTNET_ENABLED=true` | Direct Pi Browser testing against the registered Testnet app |
-| Mainnet | Separate app and deployment | Not supported by V1 | Future release only |
+- The production app is registered/configured for **Pi Mainnet**; the SDK is initialized with `sandbox: false`.
+- The Pi SDK script is loaded by the app. Normal sign-in uses `Pi.authenticate`; the backend verifies the access token against Pi `GET /v2/me` and issues an encrypted HttpOnly session. Normal sign-in requests `username`; payment/wallet scopes are requested only by their relevant flows.
+- Never accept a client callback as settlement proof. U2A payments require backend Platform API approval, blockchain completion, and server-side transaction read-back before an entitlement is granted.
+- Keep Pi Server API keys and Supabase elevated keys on the server only. Never place them in `NEXT_PUBLIC_*` variables, client bundles, logs, Obsidian, or Hermes.
+- Supabase is the source of truth for subscription payment records and entitlements. Cloudflare D1 contains public data cache and chain-observation/backup data; it is not the payment ledger.
+- The independent private D1 configured for the backup Worker was merged into `main` in PR #485. The production Worker must still be promoted through the repository's explicit manual deployment workflow before the backup runtime can be considered isolated.
 
-The server refuses payment execution when the registered network is missing/unsupported, browser/server Sandbox settings differ, or direct mode is not explicitly enabled. The normal V1 sign-in requests the `username` scope only.
+## Current Mainnet behavior
 
-## Vercel environment variables
+| Capability | Current verified mode |
+| --- | --- |
+| Pi identity SDK | Configured; current visitor identity still requires a fresh Pi Browser sign-in test |
+| U2A checkout | Enabled and runtime readiness reports a successful Mainnet payment lifecycle |
+| Monthly pass | `0.0001 Pi` (1,000 stroops), one-time 30-day pass, manual renewal |
+| Native recurring subscription | Disabled |
+| A2U / outgoing payouts | Disabled |
+| Wallet signing and user-to-user transfers | Disabled |
+| x402 settlement | Disabled |
+| Agent workbench | Read-only simulation; external actions disabled |
+| Micro-economy | Simulation only; live balances, transfers, and Pi settlement disabled |
 
-Configure values directly in Vercel. Never paste secret values into chat, source files, browser forms, or logs.
+Production readiness and verification endpoints were HTTP 200 at the last check:
+- `/api/health`
+- `/api/pi/verify`
+- `/api/pi/feature-readiness`
+- `/api/pi/mainnet-heartbeat`
+- `/validation-key.txt`
 
-- `PI_NETWORK`: exact value `Pi Testnet`.
-- `PI_SANDBOX_MODE`: `false` for direct Testnet; `true` only for Sandbox.
-- `NEXT_PUBLIC_PI_SANDBOX_MODE`: same boolean string as `PI_SANDBOX_MODE`.
-- `PI_DIRECT_TESTNET_ENABLED`: `true` only when intentionally testing direct Pi Testnet mode.
-- `PI_APP_SESSION_SECRET`: server-only session-encryption secret, at least 32 characters.
-- `PI_API_KEY`: Testnet Server API Key; server-only and only needed for Platform API/payment operations.
-- `SUPABASE_SECRET_KEY`: preferred elevated server-only Supabase key (`sb_secret_...`) for private ledger RPCs. `SUPABASE_SERVICE_ROLE_KEY` remains a backward-compatible alias for legacy deployments. Never use a publishable/anon key or expose it in a browser variable.
-- `PI_PAYMENTS_ENABLED`: keep `false` until a separate, explicitly approved Test-Pi payment test.
-- `PI_PAYMENT_INTENT_LEDGER_READY`: keep `false` until the private RPCs and service-role credential are verified at runtime.
-- `PI_ENTITLEMENT_LEDGER_ENABLED`: keep `false`; V1 does not issue paid credits or entitlements.
-- `PI_MAINNET_PAYMENTS_APPROVED`: keep `false`.
+The public Pi heartbeat currently confirms a read-only direct Horizon ledger connection, but it does not yet expose activity windows or a healthy indexed activity stream. Therefore 4D motion must remain paused until fresh Mainnet ledger samples establish a measured cadence. Do not substitute a synthetic/proxy pulse.
 
-## Pi sign-in and public URL
+## Pi Developer Portal — owner verification
 
-1. Select the existing Pi Testnet app in Developer Portal and confirm its exact Production/Development URL settings.
-2. The App Studio sign-in path requests `username` only and sends the returned access token to the server-side App Studio exchange endpoint. The server validates the returned Pioneer identity and session token before issuing its encrypted HttpOnly cookie. This external endpoint still requires an actual Pi Browser login test.
-3. The separate Pi Sign-In OAuth option uses the registered HTTPS redirect URI and a random `state`; the browser checks state and clears the URL fragment, then the server validates the access token with Pi `GET /v2/me` before issuing a separate encrypted HttpOnly cookie.
-4. A Vercel Preview marked `READY` is not necessarily public. Keep SSO enabled; use an owner-approved public HTTPS app URL for Pi Browser testing.
-5. Confirm `GET /api/pi/verify` reports `network: Pi Testnet`, matching SDK/server Sandbox configuration, direct-Testnet status, and no secrets.
-6. Test login, logout, session persistence after refresh, and rejection of invalid/expired tokens. Do not run payments in this phase.
+These steps require the app owner in Pi Browser and cannot be inferred from HTTP success alone:
 
-## Payment and Mainnet boundaries
+1. Open the correct **Mainnet** app in the Pi Developer Portal and confirm the registered production URL is exactly `https://foresight-paths-mainnet.vercel.app`.
+2. Retrieve the portal's current domain validation key. Confirm the root `/validation-key.txt` endpoint serves that exact plain-text value, then trigger **Verify** in the portal. Keep the file in place for later re-checks.
+3. Confirm the app wallet is connected and the approved Incoming Multisig arrangement for U2A is attached to this Mainnet app.
+4. Open the exact production URL inside Pi Browser and test sign-in, refresh/session persistence, logout, and rejection of invalid/expired sessions. The health endpoint and an older completed payment do not verify the current visitor.
+5. Perform one explicitly approved, low-value U2A production transaction only when needed for a fresh end-to-end check. Verify server approval, Pi completion, transaction read-back, a single ledger record, and the resulting 30-day entitlement. Do not create duplicate payments just to test.
+6. Check the app name, description, icon/logo, privacy policy, terms/contact information, and actual in-app interactions against the current Pi Mainnet Listing Requirements. Listing and Pi Next submission remain owner decisions.
 
-Payment approval/completion/recovery remain disabled. The backend's plan prices and Pi Testnet payment ownership/network checks do not make a payment test safe by themselves. Before a Test-Pi transaction, separately approve the exact demo amount and ensure the private ledger uses a valid service-role key. Every test response must keep `entitlementGranted: false`.
+Pi official guidance:
+- Mainnet app access and domain verification: https://developers.minepi.com/docs/build-first-app/Production
+- App registration and immutable network selection: https://developers.minepi.com/docs/build-first-app/RegisterApp
+- Mainnet listing requirements: https://developers.minepi.com/docs/build-first-app/MainnetListing
+- Platform API identity and payment lifecycle: https://developers.minepi.com/docs/api-reference/Platform
+- U2A payment implementation: https://developers.minepi.com/docs/accept-payment/Payments
 
-Mainnet is not an environment toggle on this Testnet app. A future Mainnet release requires a separate application registration, URL, Server API Key, isolated ledger namespace, entitlement/refund design, independent security review, and explicit owner approval. Do not enable A2U, auto-signing, x402 settlement, or paid entitlement delivery as a side effect.
+## Deployment procedure
 
-## V1 release gates
+- Merge only exact-head PRs with green CI and Cloudflare Preview.
+- Keep production deploy workflows manual. A successful Preview or a skipped push-triggered deployment is not a production promotion.
+- For the primary and backup Cloudflare Workers, use the dedicated manual deployment workflow. Validate the exact candidate's health, fail-closed finance/agent gates, and rollback reference before promotion.
+- Do not apply Supabase or D1 schema migrations as a side effect of a routine code promotion.
+- After deployment, re-check the production API endpoints listed above, map source freshness, Pi session, U2A checkout, and Cloudflare worker version.
+- Preserve the last stable production Worker version for rollback.
 
-- Exact-head GitHub Actions lint, unit tests, TypeScript, and production build pass.
-- Vercel Preview is `READY` on that exact commit; stale deploys do not count.
-- Pi Browser can open the approved public HTTPS URL and complete identity verification.
-- The App Studio exchange or optional OAuth path is tested end-to-end; invalid/cross-user sessions fail closed.
-- Supabase private RPCs are verified as service-role-only and the migration history matches the tracked migration files.
-- Health/data endpoints report partial or unavailable upstream data honestly.
-- Human review and explicit release approval are complete before merge or production release.
+## Read-only financial reconciliation snapshot
 
-## Known external prerequisites
+As checked on 29 December 2026:
+- 17 completed Mainnet subscription payments with unique payment IDs and transaction IDs.
+- 17 matching private journal transactions, with 34 debit/credit entries; all 17 journals were balanced.
+- 14 active 30-day entitlements, each linked to its owner's latest recorded payment.
+- 8 additional payment intents remain `approved`, not completed; do not treat them as revenue or issue entitlements.
+- 9 of the 17 payment transaction IDs currently have matching chain-provenance receipt rows. The remaining 8 need separate evidence reconciliation; do not invalidate or recreate those payments solely because the auxiliary receipt index is incomplete.
+- 9 outage-recovery gifts of 3 days are already recorded. Do not repeat or overwrite them.
 
-The owner must verify the Pi Developer Portal redirect/development URL and perform the real Pi Browser authentication test. The correct elevated `SUPABASE_SERVICE_ROLE_KEY` and Pi Testnet Server API Key, if payment/ledger functionality is needed, must be entered directly into Vercel. Do not send either secret to chat. Do not mark the app fully released until these gates are evidenced.
+No financial records were changed during this audit.
+
+## Non-negotiable safety boundaries
+
+- No Test-Pi payments in the Mainnet app, no USD checkout, and no external redirect that substitutes for Pi utility.
+- No A2U, wallet seed collection, auto-signing, user transfers, or x402 settlement unless separately reviewed and explicitly approved.
+- Never copy payment records or user wallet information into the independent backup D1 as an improvised ledger.
+- Keep agents read-only until a scoped permission, audit trail, user confirmation, and rollback path exist.
+- Do not label forecasts, model outputs, or the 4D topology as calibrated predictions or transaction-by-transaction visualizations.

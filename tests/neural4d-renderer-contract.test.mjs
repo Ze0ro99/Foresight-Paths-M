@@ -40,11 +40,18 @@ test('3D view supports pointer rotation without rebuilding the WebGL loop per po
   assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uTilt'\), rotationRef\.current\.pitch\)/);
   assert.match(component, /onPointerLeave=\{\(\) => \{ rotationRef\.current = \{ yaw: 0, pitch: 0 \}; \}\}/);
   assert.match(component, /touch-pan-y/);
-  assert.match(component, /\}, \[model, phase\]\)/);
+  assert.match(component, /\}, \[model, phase, liveLedgerPulseAvailable\]\)/);
 });
 
-test('4D renderer draws connected filament segments and moving pulses', () => {
-  assert.match(component, /LINE_FRAGMENT_SHADER/);
+test('4D renderer is paused until measured Mainnet ledger cadence is available', () => {
+  assert.match(component, /liveLedgerPulseAvailable/);
+  assert.match(component, /const effectiveRenderMode = liveLedgerPulseAvailable \? renderMode : 'paused'/);
+  assert.match(component, /if \(!liveLedgerPulseAvailable\) return/);
+  assert.doesNotMatch(component, /setRenderMode\('paused'\)/);
+  assert.match(component, /useState<'webgl' \| 'canvas2d' \| 'paused' \| 'unavailable'>\('paused'\)/);
+  assert.match(component, /model\.pulseMode === 'pi-mainnet-measured'/);
+  assert.match(component, /4D motion paused/);
+  assert.match(component, /No proxy pulse or simulated activity is shown/);
   assert.match(component, /gl\.drawArrays\(gl\.LINES/);
   assert.match(component, /gl\.drawArrays\(gl\.POINTS/);
   assert.match(component, /bezierPoint/);
@@ -69,7 +76,7 @@ test('Canvas 2D fallback is present when WebGL cannot initialize', () => {
   assert.match(component, /fallbackCanvasRef/);
   assert.match(component, /getContext\('2d'\)/);
   assert.match(component, /setRenderMode\('canvas2d'\)/);
-  assert.match(component, /renderMode === 'unavailable'/);
+  assert.match(component, /effectiveRenderMode === 'unavailable'/);
 });
 
 test('separate line and particle buffers rebind WebGL attributes before each draw', () => {
@@ -89,12 +96,13 @@ test('4D stage presents an accessible activity view while preserving reduced-mot
   assert.match(component, /MAP ACTIVITY/);
   assert.match(component, /Latest ledger \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
+  assert.match(component, /4D motion remains paused until verified Mainnet ledger samples establish a real cadence/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
   assert.match(component, /Prepare review brief/);
   assert.match(component, /Save Obsidian canvas/);
   assert.match(component, /Export summary/);
-  assert.doesNotMatch(component, /Rnext heuristic|Φπ pulse proxy|STRANDS|density multiplier/i);
+  assert.doesNotMatch(component, /Rnext heuristic|Φπ pulse proxy|STRANDS|density multiplier|Live signal field/i);
   assert.doesNotMatch(component, /directly from Horizon|without the Supabase indexer|Supabase|Durable Object/);
   assert.doesNotMatch(component, /Draft Agent & Contract|Risk threshold or local Hermes pairing/);
 });
