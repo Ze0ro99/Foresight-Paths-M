@@ -23,7 +23,7 @@ test('Cloudflare backup runs diagnostics on raw pushes and promotes only after e
   assert.ok(workflow.includes('head_sha=${TARGET_SHA}&event=push'));
   assert.ok(workflow.includes('for attempt in {1..120}'));
   assert.ok(workflow.includes('exact-SHA Mainnet CI'));
-  assert.match(workflow, /steps\\.upstream\\.outputs\\.ready == 'true'/);
+  assert.ok(workflow.includes("steps.upstream.outputs.ready == 'true'"));
   assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
   assert.ok(workflow.includes('  actions: read'));
   assert.ok(workflow.includes('GITHUB_REF_NAME') && workflow.includes('!= "main"'));
