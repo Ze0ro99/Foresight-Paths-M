@@ -21,7 +21,7 @@ test('normal CI workflow-run deployments skip docs, tests, and workflow-only cha
 test('manual dispatch and successful Mainnet CI workflow_run are the only Production promotion paths', () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /workflow_run:/);
-  assert.match(workflow, /Foresight Paths Mainnet CI \\(bounded GDELT budget\\)/);
+  assert.ok(workflow.includes('Foresight Paths Mainnet CI (bounded GDELT budget)'));
   assert.match(workflow, /WORKFLOW_RUN_HEAD_SHA/);
   assert.match(workflow, /WORKFLOW_RUN_HEAD_REPOSITORY/);
   assert.match(workflow, /WORKFLOW_RUN_CONCLUSION/);
