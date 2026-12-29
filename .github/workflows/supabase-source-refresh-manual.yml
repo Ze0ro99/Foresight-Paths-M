@@ -1,0 +1,41 @@
+name: Signed Supabase Mainnet Source Refresh (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_mainnet_refresh:
+        description: "Confirm a bounded request to the three fixed Mainnet public-source refresh endpoints"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-mainnet-source-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: ${{ inputs.confirm_mainnet_refresh == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run signed, fixed-source refresh calls
+        env:
+          SUPABASE_MAINNET_URL: https://zbnhrfndkonltgvwsiev.supabase.co
+          SUPABASE_MAINNET_PUBLISHABLE_KEY: ${{ vars.SUPABASE_MAINNET_PUBLISHABLE_KEY }}
+          FORESIGHT_SCHEDULER_HMAC_SECRET: ${{ secrets.FORESIGHT_SCHEDULER_HMAC_SECRET }}
+        run: node scripts/run-supabase-source-refresh.mjs
