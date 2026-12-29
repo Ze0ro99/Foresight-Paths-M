@@ -8,6 +8,7 @@ import {
   normalizeOperation,
   normalizeTransaction,
   parsePagingToken,
+  buildHorizonTransactionOperationsUrl,
 } from "./horizon.mjs";
 
 const HORIZON_BASE = "https://api.mainnet.minepi.com";
@@ -274,6 +275,39 @@ async function syncResource(base: string, credential: SupabaseCredential, resour
 }
 
 
+const RECEIPT_OPERATION_BACKFILL_LIMIT = 10;
+const RECEIPT_OPERATION_PAGE_LIMIT = 20;
+
+async function fetchHorizonReceiptOperations(hash: string): Promise<HorizonRecord[]> {
+  const url = buildHorizonTransactionOperationsUrl(hash, { limit: RECEIPT_OPERATION_PAGE_LIMIT });
+  const parsed = new URL(url);
+  if (
+    parsed.origin !== HORIZON_BASE ||
+    parsed.pathname !== "/transactions/" + hash.toLowerCase() + "/operations"
+  ) {
+    throw new Error("HORIZON_RECEIPT_OPERATIONS_URL_REJECTED");
+  }
+  let payload: unknown;
+  try {
+    const response = await fetch(parsed.toString(), {
+      headers: { Accept: "application/hal+json, application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) throw new Error("HORIZON_HTTP_" + response.status);
+    payload = await response.json();
+  } catch (error) {
+    const timeoutCode = classifyRequestTimeout(error, "HORIZON", "receipt_operations");
+    if (timeoutCode) throw new Error(timeoutCode);
+    throw error;
+  }
+  if (!isJsonRecord(payload) || !isJsonRecord(payload._embedded) || !Array.isArray(payload._embedded.records)) {
+    throw new Error("HORIZON_INVALID_RECEIPT_OPERATIONS");
+  }
+  if (!payload._embedded.records.every(isJsonRecord)) throw new Error("HORIZON_INVALID_RECEIPT_OPERATION_RECORD");
+  return payload._embedded.records as HorizonRecord[];
+}
+
 async function fetchHorizonTransaction(hash: string): Promise<HorizonRecord> {
   if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error("HORIZON_TRANSACTION_HASH_REJECTED");
   const url = new URL("/transactions/" + hash.toLowerCase(), HORIZON_BASE);
@@ -318,20 +352,36 @@ async function syncAppReceiptProvenance(base: string, credential: SupabaseCreden
     .filter(isJsonRecord)
     .map((row) => typeof row.txid === "string" ? row.txid.toLowerCase() : "")
     .filter((hash) => /^[0-9a-f]{64}$/.test(hash)))].slice(0, 25);
-  if (!hashes.length) return { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0 };
+  if (!hashes.length) {
+    return {
+      receiptHashesScanned: 0,
+      transactionsRefreshed: 0,
+      pending: 0,
+      receiptOperationHashesScanned: 0,
+      receiptOperationsRefreshed: 0,
+      receiptOperationsPending: 0,
+    };
+  }
 
   const existingQuery = new URLSearchParams({
-    select: "hash,provenance_checked_at",
+    select: "hash,provenance_checked_at,operation_count",
     hash: "in.(" + hashes.join(",") + ")",
   });
   const existingRows = await adminRequest(
     base, credential, "rest/v1/pi_chain_transactions?" + existingQuery.toString(),
   );
   if (!Array.isArray(existingRows)) throw new Error("RECEIPT_PROVENANCE_LOOKUP_INVALID");
-  const checked = new Set(existingRows.filter(isJsonRecord)
-    .filter((row) => typeof row.provenance_checked_at === "string")
-    .map((row) => typeof row.hash === "string" ? row.hash.toLowerCase() : ""));
-  const pendingHashes = hashes.filter((hash) => !checked.has(hash));
+  const transactionByHash = new Map<string, JsonRecord>();
+  for (const row of existingRows.filter(isJsonRecord)) {
+    if (typeof row.hash === "string" && /^[0-9a-f]{64}$/.test(row.hash.toLowerCase())) {
+      transactionByHash.set(row.hash.toLowerCase(), row);
+    }
+  }
+
+  const pendingHashes = hashes.filter((hash) => {
+    const row = transactionByHash.get(hash);
+    return typeof row?.provenance_checked_at !== "string";
+  });
   let refreshed = 0;
   const batch = pendingHashes.slice(0, 10);
 
@@ -340,13 +390,96 @@ async function syncAppReceiptProvenance(base: string, credential: SupabaseCreden
     const row = await normalizeTransaction(record);
     if (!row || row.hash !== hash) throw new Error("RECEIPT_PROVENANCE_RECORD_MISMATCH");
     await upsertRows(base, credential, "pi_chain_transactions", "hash", [row]);
+    transactionByHash.set(hash, row);
     refreshed += 1;
+  }
+
+  const operationQuery = new URLSearchParams({
+    select: "transaction_hash",
+    transaction_hash: "in.(" + hashes.join(",") + ")",
+  });
+  const operationRows = await adminRequest(
+    base, credential, "rest/v1/pi_chain_operations?" + operationQuery.toString(),
+  );
+  if (!Array.isArray(operationRows)) throw new Error("RECEIPT_OPERATION_LOOKUP_INVALID");
+
+  const indexedOperationCounts = new Map<string, number>();
+  for (const row of operationRows.filter(isJsonRecord)) {
+    const hash = typeof row.transaction_hash === "string" ? row.transaction_hash.toLowerCase() : "";
+    if (/^[0-9a-f]{64}$/.test(hash)) {
+      indexedOperationCounts.set(hash, (indexedOperationCounts.get(hash) || 0) + 1);
+    }
+  }
+
+  const missingOperationHashes = hashes.filter((hash) => {
+    const transaction = transactionByHash.get(hash);
+    const expected = Number(transaction?.operation_count);
+    const indexed = indexedOperationCounts.get(hash) || 0;
+    return Number.isSafeInteger(expected) && expected > indexed;
+  });
+  let operationsRefreshed = 0;
+  let operationsPending = Math.max(0, missingOperationHashes.length - RECEIPT_OPERATION_BACKFILL_LIMIT);
+
+  for (const hash of missingOperationHashes.slice(0, RECEIPT_OPERATION_BACKFILL_LIMIT)) {
+    try {
+      const transaction = transactionByHash.get(hash);
+      const expectedOperationCount = Number(transaction?.operation_count);
+      // Refuse unexpectedly large or malformed transaction payloads. A future
+      // explicit pagination implementation can handle those without truncation.
+      if (
+        !Number.isSafeInteger(expectedOperationCount) ||
+        expectedOperationCount < 1 ||
+        expectedOperationCount > RECEIPT_OPERATION_PAGE_LIMIT
+      ) {
+        operationsPending += 1;
+        continue;
+      }
+
+      const records = await fetchHorizonReceiptOperations(hash);
+      if (records.length !== expectedOperationCount) {
+        operationsPending += 1;
+        continue;
+      }
+
+      const normalizedRows = records.map((record) => normalizeOperation(record));
+      if (normalizedRows.some((row) => row === null)) {
+        operationsPending += 1;
+        continue;
+      }
+      const normalized = normalizedRows.filter(isPresent);
+      if (normalized.some((row) =>
+        row.transaction_hash !== hash || row.transaction_successful !== true
+      )) {
+        operationsPending += 1;
+        continue;
+      }
+
+      // This is only an idempotent public-chain read-model upsert. The strict
+      // receipt view still independently checks signature fingerprints, native
+      // asset, exact stroops amount, app destination, and completed receipt.
+      await upsertRows(
+        base,
+        credential,
+        "pi_chain_operations",
+        "id",
+        normalized,
+      );
+      indexedOperationCounts.set(hash, normalized.length);
+      operationsRefreshed += normalized.length;
+    } catch {
+      // Keep the normal forward cursor sync healthy; report a bounded pending
+      // count instead of logging txids or failing the full indexer invocation.
+      operationsPending += 1;
+    }
   }
 
   return {
     receiptHashesScanned: hashes.length,
     transactionsRefreshed: refreshed,
     pending: Math.max(0, pendingHashes.length - refreshed),
+    receiptOperationHashesScanned: missingOperationHashes.length,
+    receiptOperationsRefreshed: operationsRefreshed,
+    receiptOperationsPending: operationsPending,
   };
 }
 
@@ -453,6 +586,9 @@ Deno.serve(async (request) => {
     let receiptProvenanceStatus = "completed";
     try {
       receiptProvenance = await syncAppReceiptProvenance(base, credential);
+      receiptProvenanceStatus = receiptProvenance.pending > 0 || receiptProvenance.receiptOperationsPending > 0
+        ? "partial"
+        : "completed";
     } catch {
       receiptProvenanceStatus = "failed";
       console.warn("Pi Mainnet receipt provenance refresh did not complete.");
