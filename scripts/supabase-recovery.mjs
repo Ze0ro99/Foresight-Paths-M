@@ -450,6 +450,7 @@ async function runBackup() {
   } catch (error) {
     try { child.kill('SIGTERM'); } catch {}
     try { unlinkSync(partial); } catch {}
+    try { unlinkSync(finalPath); } catch {}
     throw error;
   } finally {
     clearTimeout(timeout);
