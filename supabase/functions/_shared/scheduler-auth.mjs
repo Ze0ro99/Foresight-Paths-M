@@ -74,7 +74,7 @@ export async function authorizeScheduledRequest(
   const timestamp = request.headers.get("x-foresight-scheduler-timestamp") || "";
   const nonce = request.headers.get("x-foresight-scheduler-nonce") || "";
   const signature = request.headers.get("x-foresight-scheduler-signature") || "";
-  if (!/^\\d{10}$/.test(timestamp) || !UUID_PATTERN.test(nonce) || !SIGNATURE_PATTERN.test(signature)) {
+  if (!/^\d{10}$/.test(timestamp) || !UUID_PATTERN.test(nonce) || !SIGNATURE_PATTERN.test(signature)) {
     return { ok: false, reason: "signature_headers_invalid" };
   }
 
