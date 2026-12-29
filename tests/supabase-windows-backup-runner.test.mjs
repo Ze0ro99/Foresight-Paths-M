@@ -19,7 +19,7 @@ test('Windows backup runner restricts the per-run directory and refuses non-encr
   assert.ok(source.includes('$verified.AreAccessRulesProtected'));
   assert.ok(source.includes('[System.IO.DriveType]::Fixed'));
   assert.ok(source.includes('Type YES'));
-  assert.ok(source.includes('$backupParent.StartsWith($uncPrefix)'));
+  assert.ok(source.includes('$backupParentInput.StartsWith($uncPrefix)'));
   assert.ok(source.includes('The backup destination must be outside the Git repository.'));
 });
 
