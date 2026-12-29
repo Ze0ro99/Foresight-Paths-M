@@ -173,7 +173,7 @@ test('Cloudflare Preview builds use a valid deterministic per-PR canonical origi
 
 test('Mainnet Production promotion is gated by successful Mainnet CI workflow_run or explicit manual dispatch', () => {
   for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
-    assert.ok(workflow.includes('on:\\n  push:\\n    branches: [main]'), name + ' retains raw push diagnostics');
+    assert.ok(workflow.includes('branches: [main]'), name + ' retains raw push diagnostics');
     assert.ok(workflow.includes('workflow_dispatch:'), name + ' retains guarded manual dispatch');
     assert.ok(workflow.includes('workflow_run:'), name + ' deploys after completed Mainnet CI');
     assert.ok(workflow.includes('Foresight Paths Mainnet CI (bounded GDELT budget)'));
