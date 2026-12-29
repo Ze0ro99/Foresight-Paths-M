@@ -24,7 +24,7 @@ test('Cloudflare production workflows subscribe only to completed Mainnet CI on 
     }
     assert.ok(workflow.includes('Push events are diagnostics only'), name + ' leaves raw push events fail-closed');
     assert.ok(workflow.includes(name === 'primary' ? 'echo "eligible=false"' : 'echo "ready=false"'));
-    assert.ok(workflow.includes('echo "TARGET_SHA=' ) === false, 'do not leak source identifiers to output');
+    assert.ok(!workflow.includes('echo "TARGET_SHA='), 'do not leak a separate target identifier output');
     assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
     assert.ok(!/^    if:/m.test(workflow.slice(workflow.indexOf('jobs:'), workflow.indexOf('\n    steps:'))), name + ' runs the event gate before credential steps');
   }
