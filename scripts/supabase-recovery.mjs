@@ -389,9 +389,9 @@ async function runBackup() {
   child.stderr.on('data', (chunk) => {
     stderrTail = fixedTailAppend(Buffer.from(stderrTail, 'utf8'), Buffer.from(chunk), 4096).toString('utf8');
   });
-  const exited = new Promise((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', (code, signal) => resolve({ code, signal }));
+  const exited = new Promise((resolve) => {
+    child.once('error', (error) => resolve({ code: null, signal: null, error }));
+    child.once('close', (code, signal) => resolve({ code, signal, error: null }));
   });
 
   const timeout = setTimeout(() => {
@@ -403,10 +403,11 @@ async function runBackup() {
   try {
     const encrypted = await writeEncryptedBackupFromStream(child.stdout, partial, encryptionKey);
     const exit = await exited;
-    if (exit.code !== 0) {
+    if (exit.error || exit.code !== 0) {
       throw new Error(
         'pg_dump failed (exit=' + String(exit.code) + ', signal=' + String(exit.signal || 'none') + '); ' +
-        'no plaintext dump was written. ' + stderrTail.slice(-1200)
+        String(exit.error?.message ?? stderrTail.slice(-1200)).slice(0, 1200) +
+        '; no plaintext dump was written.'
       );
     }
 
