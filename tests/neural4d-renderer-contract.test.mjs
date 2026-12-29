@@ -45,7 +45,9 @@ test('3D view supports pointer rotation without rebuilding the WebGL loop per po
 
 test('4D renderer is paused until measured Mainnet ledger cadence is available', () => {
   assert.match(component, /liveLedgerPulseAvailable/);
-  assert.match(component, /if \(!liveLedgerPulseAvailable\) \{\s*setRenderMode\('paused'\)/);
+  assert.match(component, /const effectiveRenderMode = liveLedgerPulseAvailable \? renderMode : 'paused'/);
+  assert.match(component, /if \(!liveLedgerPulseAvailable\) return/);
+  assert.doesNotMatch(component, /setRenderMode\('paused'\)/);
   assert.match(component, /useState<'webgl' \| 'canvas2d' \| 'paused' \| 'unavailable'>\('paused'\)/);
   assert.match(component, /model\.pulseMode === 'pi-mainnet-measured'/);
   assert.match(component, /4D motion paused/);
