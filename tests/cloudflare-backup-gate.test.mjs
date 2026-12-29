@@ -22,6 +22,12 @@ test('Cloudflare backup runs diagnostics on raw pushes and promotes only after e
   assert.ok(workflow.includes('TARGET_SHA="${WORKFLOW_RUN_HEAD_SHA}"'));
   assert.ok(workflow.includes('head_sha=${TARGET_SHA}&event=push'));
   assert.ok(workflow.includes('for attempt in {1..120}'));
+  assert.ok(workflow.includes('/commits/main'));
+  assert.ok(workflow.includes('Skipping stale backup CI completion'));
+  assert.ok(workflow.includes('Capture the single stable backup Production version for rollback'));
+  assert.ok(workflow.includes('/workers/scripts/foresight-paths-mainnet-backup/deployments'));
+  assert.ok(workflow.includes('PREVIOUS_VERSION_ID'));
+  assert.ok(workflow.includes('wrangler rollback'));
   assert.ok(workflow.includes('exact-SHA Mainnet CI'));
   assert.ok(workflow.includes("steps.upstream.outputs.ready == 'true'"));
   assert.doesNotMatch(workflow, /PUSH_COMMIT_MESSAGE/);
