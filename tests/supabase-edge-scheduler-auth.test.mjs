@@ -81,6 +81,15 @@ test("rejects a replayed signature against a different path, body, method, nonce
     secret: SECRET, body: BODY, nowMs: NOW_MS,
   })).ok, false);
 
+  const changedNonceHeaders = new Headers(request.headers);
+  changedNonceHeaders.set("x-foresight-scheduler-nonce", "223e4567-e89b-42d3-a456-426614174000");
+  const changedNonce = new Request(request.url, {
+    method: "POST", headers: changedNonceHeaders, body: BODY,
+  });
+  assert.equal((await authorizeScheduledRequest(changedNonce, {
+    secret: SECRET, body: BODY, nowMs: NOW_MS,
+  })).ok, false);
+
   const badSignature = new Request(request.url, {
     method: "POST",
     headers: { ...Object.fromEntries(request.headers), "x-foresight-scheduler-signature": "0".repeat(64) },
@@ -147,9 +156,10 @@ test("News and CISA cadence guards run before any upstream source fetch", async 
     readFile(new URL("../supabase/functions/cisa-kev-refresh/index.ts", import.meta.url), "utf8"),
   ]);
 
-  const newsClaim = news.indexOf('const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh"');
-  const newsSupplemental = news.indexOf("await refreshSupplementalOfficialSources(base, credential);");
-  const newsPrimary = news.indexOf("fetchGdeltArticles(GDELT_BROAD_QUERY");
+  const newsHandler = news.slice(news.indexOf("Deno.serve("));
+  const newsClaim = newsHandler.indexOf('const claimed = await adminRpc<boolean>(base, credential, "claim_source_refresh"');
+  const newsSupplemental = newsHandler.indexOf("await refreshSupplementalOfficialSources(base, credential);");
+  const newsPrimary = newsHandler.indexOf("fetchGdeltArticles(GDELT_BROAD_QUERY");
   assert.ok(newsClaim >= 0 && newsClaim < newsSupplemental && newsSupplemental < newsPrimary);
 
   const cisaStart = cisa.indexOf("async function refreshCatalog(");
