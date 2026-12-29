@@ -582,7 +582,7 @@ Deno.serve(async (request) => {
     if (ledgerSyncStatus === "degraded") {
       console.warn("Pi Mainnet ledger refresh did not complete:", ledgerSyncErrorCode);
     }
-    let receiptProvenance = { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0 };
+    let receiptProvenance = { receiptHashesScanned: 0, transactionsRefreshed: 0, pending: 0, receiptOperationHashesScanned: 0, receiptOperationsRefreshed: 0, receiptOperationsPending: 0 };
     let receiptProvenanceStatus = "completed";
     try {
       receiptProvenance = await syncAppReceiptProvenance(base, credential);
