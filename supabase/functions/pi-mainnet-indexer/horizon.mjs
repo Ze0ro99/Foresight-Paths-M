@@ -168,3 +168,24 @@ export function buildHorizonPageUrl(resource, { cursor = null, order = "desc", l
   if (parsedCursor !== null) url.searchParams.set("cursor", parsedCursor);
   return url.toString();
 }
+
+
+/**
+ * Build a fixed, bounded transaction-scoped operations URL for receipt
+ * provenance repair. This never accepts arbitrary origins, paths or hashes.
+ */
+export function buildHorizonTransactionOperationsUrl(hash, { limit = 20 } = {}) {
+  if (typeof hash !== "string" || !HASH_RE.test(hash)) {
+    throw new TypeError("Invalid Pi Mainnet transaction hash.");
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+    throw new RangeError("Invalid transaction operation page size.");
+  }
+  const url = new URL(
+    "/transactions/" + hash.toLowerCase() + "/operations",
+    "https://api.mainnet.minepi.com",
+  );
+  url.searchParams.set("order", "asc");
+  url.searchParams.set("limit", String(limit));
+  return url.toString();
+}
