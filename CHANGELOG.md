@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.1.1] — 2026-12-29
+
 ### Operations observability follow-up — 29 December 2026
 - Add a Pi-authenticated Opsaeden health probe for the shared Mainnet/Testnet-isolated Durable Object limiter. It verifies the SQLite quota table through read-only RPC and reports whether the AI-budget table has been lazily initialized, without consuming Pioneer quota or reserving Workers AI Neurons.
 - Restrict the operations overview to a server-side `OPSAEDEN_ADMIN_PI_UIDS` allowlist. The endpoint fails closed with HTTP 403 when the runtime allowlist is unset or the verified Pi UID is not listed.
