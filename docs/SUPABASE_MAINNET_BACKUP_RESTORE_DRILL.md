@@ -38,9 +38,27 @@ Confirm that the displayed project ref is exactly `zbnhrfndkonltgvwsiev`, Postgr
 
 Before dumping, confirm physical free disk with the Supabase dashboard/support and the destination volume. The SQL database-size and WAL-directory measurements are not a substitute for the provider's physical disk headroom. An earlier snapshot recorded a ~68 MB SQL size, a ~480 MiB WAL-directory measurement, and an unresolved historical ~1.3 GB size discrepancy. These are historical observations, not current physical free-space measurements. The read-only audit on 2026-12-28 at 18:18 UTC measured 98 MB of logical database size; physical disk headroom remains unverified. Reconcile the current size and disk headroom with Supabase Dashboard/support before assuming a small dump.
 
-## 2. Create the logical Mainnet dump
+## 2. Create the encrypted logical Mainnet dump
 
-Before creating a dump, the `--backup` mode now performs its own fresh Mainnet `psql` readiness probe; it refuses to start `pg_dump` unless the project-specific URL connects, `pg_is_in_recovery()` is false, and `transaction_read_only` is `off`. Run `--preflight` first as an operator check, but do not rely on an earlier preflight alone—the backup command repeats this gate immediately before dumping. Unit tests cover healthy, recovering, read-only and malformed-probe results.
+Before creating a dump, `--backup` performs a fresh Mainnet `psql` readiness probe. It refuses to start `pg_dump` unless the project-specific connection succeeds, `pg_is_in_recovery() = false`, and `transaction_read_only` is `off`. Run `--preflight` first as an operator check, but do not rely on an earlier preflight alone.
+
+### Encryption key
+
+Generate a dedicated 32-byte random key locally:
+
+```powershell
+openssl rand -hex 32
+```
+
+Store the 64-character hexadecimal result in the secured operator environment as:
+
+```text
+SUPABASE_BACKUP_ENCRYPTION_KEY
+```
+
+Do not commit this key, store it beside the backup, upload it to the repository, or paste it into chat/issues. Keep a separate recovery copy in a password manager or encrypted key vault, with access restricted to the backup operators. Losing the key makes the backup unrecoverable.
+
+### Create and verify
 
 Run:
 
@@ -50,17 +68,21 @@ node scripts/supabase-recovery.mjs --backup
 
 The repository tool:
 
-1. Validates the database URL against the exact Mainnet project ref.
-2. Requires `pg_dump` 17 or newer.
-3. Creates a timestamped `recovery-backups` directory (or `SUPABASE_BACKUP_DIR`) with restrictive permissions where supported.
-4. Dumps to `backup_pre_agent.sql.partial`; only renames it after a successful `pg_dump`.
-5. Rejects a file smaller than 1 KiB or missing the PostgreSQL completion footer.
-6. Computes SHA-256 and writes `backup_manifest.json`.
-7. Records the project ref, timestamp, file size, digest and logical-dump format.
+1. Validates `DATABASE_URL` / `SUPABASE_DB_URL` against the exact Mainnet project ref.
+2. Requires `pg_dump` 17 or newer and verifies the server is not in recovery and is not read-only.
+3. Requires a 32-byte `SUPABASE_BACKUP_ENCRYPTION_KEY` before starting the dump.
+4. Streams PostgreSQL plain-format output directly from `pg_dump` through AES-256-GCM into `backup_pre_agent.sql.enc.partial`. It does not create an intermediate plaintext SQL file.
+5. Appends the 128-bit GCM authentication tag and renames the encrypted file only after `pg_dump` exits successfully.
+6. Streams the encrypted file back through the authenticated decryptor without writing plaintext to disk, verifying the GCM tag, PostgreSQL completion footer, decrypted byte count and plaintext SHA-256.
+7. Computes a separate ciphertext SHA-256 and writes a manifest containing both hashes, encrypted and plaintext byte counts, algorithm, nonce/tag sizes, and the project ref. The encryption key itself is never stored in the manifest.
 
-The script does not modify the database. It does not run `VACUUM`, DDL, cleanup, cron changes or migrations.
+The encrypted output is `backup_pre_agent.sql.enc`. The manifest is `backup_manifest.json`. Both are placed in a timestamped directory under `recovery-backups`, or under `SUPABASE_BACKUP_DIR` when explicitly set. Restrictive file permissions are applied where supported.
 
-On Windows, review the destination NTFS ACLs explicitly; POSIX mode bits alone are not a substitute for Windows ACL protection. Copy the completed dump and manifest to a second encrypted storage device or approved secure backup location. Verify the SHA-256 digest again after copying.
+The tool does not change the database. It does not run `VACUUM`, DDL, cleanup, cron changes, migrations or data writes. On any dump, encryption, authentication or footer failure, it removes the incomplete `.partial` artifact and stops.
+
+On Windows, inspect the destination NTFS ACLs explicitly; POSIX mode bits alone are not a substitute for Windows ACL protection. Copy the encrypted dump and manifest to a second encrypted storage location. Verify the ciphertext SHA-256 after copying. Keep the encryption key separate from both copies.
+
+This logical dump does not include Supabase Storage object contents or provider-managed global configuration; those require separate backup procedures.
 
 ## 3. Isolated restore drill
 
@@ -90,14 +112,16 @@ Never publish UIDs, wallet addresses, payment IDs, transaction IDs, credential v
 Record privately, then publish only a redacted summary:
 
 - Project ref and backup timestamp.
-- Dump byte size and SHA-256 digest.
-- Confirmation that the PostgreSQL completion footer exists.
-- Confirmation that the copied file's SHA-256 still matches.
+- Encrypted dump byte size and ciphertext SHA-256.
+- Decrypted plaintext byte count and plaintext SHA-256, computed through authenticated streaming verification without saving plaintext.
+- Confirmation that the AES-256-GCM authentication tag and PostgreSQL completion footer passed.
+- Confirmation that the copied encrypted file's SHA-256 still matches.
+- Confirmation that the 32-byte encryption key is stored separately in an approved recovery vault.
 - Restore target identifier (non-production only), server version and restore result.
 - Aggregate table-count comparison and financial-integrity checks.
 - Any omitted objects or provider-managed data (Storage objects and global configuration are outside this logical dump).
 
-A dump with a valid footer/hash is a completed logical backup, not proof that restore works. The restore drill is a separate required gate.
+An encrypted file with a valid authentication tag/footer and matching checksums is a verified encrypted logical dump, not proof that restore works. The isolated restore drill is a separate required gate.
 
 ## 5. Only after backup and restore pass
 
