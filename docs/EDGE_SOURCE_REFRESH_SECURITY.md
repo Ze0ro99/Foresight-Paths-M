@@ -48,7 +48,7 @@ The repository helper `supabase/functions/_shared/scheduler-auth.mjs` exports `s
 2. After PostgreSQL accepts a read-only SQL connection, inspect the actual `cron.job` state and current source-run cadence; do not infer live status from old migration files.
 3. Configure the Edge Function secret in Supabase, then prepare a trusted scheduler caller that signs each request. A caller that currently sends only `apikey` is intentionally rejected.
 4. Update the scheduler caller and validate one request per function in a controlled environment. Confirm bad signatures, expired timestamps, altered paths/bodies, and missing secrets are rejected; confirm valid requests respect source cadence and record bounded error codes.
-5. Review the exact caller, credentials, and migration change before any Mainnet schedule is re-enabled. Do not deploy an unsiged compatibility fallback.
+5. Review the exact caller, credentials, and migration change before any Mainnet schedule is re-enabled. Do not deploy an unsigned compatibility fallback.
 
 ## Production safety
 
