@@ -55,13 +55,21 @@ test('hazards, KEV and sources route to separate public tables only', async () =
   }
 });
 
-test('reader rejects unknown datasets, overlarge limits and invalid timestamps before querying', async () => {
-  const database = mockDatabase([]);
-  await assert.rejects(readPublicDataset(database, 'payments'), /PUBLIC_READ_UNKNOWN_DATASET/);
-  await assert.rejects(readPublicDataset(database, 'news', { limit: 9 }), /PUBLIC_READ_INVALID_LIMIT/);
-  await assert.rejects(readPublicDataset(database, 'news', { limit: 0 }), /PUBLIC_READ_INVALID_LIMIT/);
-  await assert.rejects(readPublicDataset(database, 'news', { since: 'not-a-date' }), /PUBLIC_READ_INVALID_SINCE/);
-  assert.equal(database.captured, null);
+test('source registry exposes bounded last-error diagnostics but not internal metadata', async () => {
+  const row = {
+    source_key: 'nasa-eonet',
+    last_success_at: '2026-12-29T12:00:00.000Z',
+    last_error_at: '2026-12-29T11:30:00.000Z',
+    last_error_code: 'PUBLIC_REFRESH_HTTP_429',
+    freshness_state: 'fresh',
+  };
+  const database = mockDatabase([row]);
+  const result = await readPublicDataset(database, 'sources', { limit: 4 });
+
+  assert.deepEqual(result.rows, [row]);
+  assert.match(database.captured.sql, /last_success_at, last_error_at, last_error_code/);
+  assert.match(database.captured.sql, /freshness_state, provenance_sha256/);
+  assert.doesNotMatch(database.captured.sql, /metadata_json|payment|wallet|uid|secret|token/i);
 });
 
 test('sources ignore time filters because source freshness has its own timestamp semantics', async () => {
@@ -72,6 +80,15 @@ test('sources ignore time filters because source freshness has its own timestamp
   });
   assert.doesNotMatch(database.captured.sql, /WHERE/);
   assert.deepEqual(database.captured.values, [3]);
+});
+
+test('reader rejects unknown datasets, overlarge limits and invalid timestamps before querying', async () => {
+  const database = mockDatabase([]);
+  await assert.rejects(readPublicDataset(database, 'payments'), /PUBLIC_READ_UNKNOWN_DATASET/);
+  await assert.rejects(readPublicDataset(database, 'news', { limit: 9 }), /PUBLIC_READ_INVALID_LIMIT/);
+  await assert.rejects(readPublicDataset(database, 'news', { limit: 0 }), /PUBLIC_READ_INVALID_LIMIT/);
+  await assert.rejects(readPublicDataset(database, 'news', { since: 'not-a-date' }), /PUBLIC_READ_INVALID_SINCE/);
+  assert.equal(database.captured, null);
 });
 
 test('reader rejects missing bindings and malformed D1 result envelopes', async () => {
