@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { authorizeScheduledRequest } from "../_shared/scheduler-auth.mjs";
 import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import { normalizeCisaKevCatalog } from "./cisa-kev.mjs";
 
@@ -221,6 +222,20 @@ async function refreshCatalog(base: string, credential: { key: string; legacy: b
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
+
+  const declaredLength = Number(request.headers.get("content-length") || "0");
+  if (declaredLength > 1024) return json({ ok: false, error: "Request is too large." }, 413);
+  const body = await request.text();
+  if (new TextEncoder().encode(body).length > 1024) return json({ ok: false, error: "Request is too large." }, 413);
+  if (body.trim() && body.trim() !== "{}") return json({ ok: false, error: "This endpoint accepts no source or query overrides." }, 400);
+
+  const schedulerAuth = await authorizeScheduledRequest(request, {
+    secret: Deno.env.get("FORESIGHT_SCHEDULER_HMAC_SECRET") ?? undefined,
+    body,
+  });
+  if (!schedulerAuth.ok) {
+    return json({ ok: false, error: "A valid internal scheduler signature is required." }, 401);
+  }
 
   const providedKey = request.headers.get("apikey") || "";
   if (!providedKey || !publishableKeys().has(providedKey)) {
