@@ -571,7 +571,9 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         </div>
         {renderMode === 'paused' && <div role="status" className="absolute inset-0 z-20 grid content-center justify-items-center gap-2 p-5 text-center">
           <p className="text-sm font-semibold text-slate-200">4D motion paused</p>
-          <p className="max-w-md text-xs leading-5 text-slate-400">A live Mainnet ledger connection is available, but verified ledger-cadence samples are not available yet. No proxy pulse or simulated activity is shown.</p>
+          <p className="max-w-md text-xs leading-5 text-slate-400">{model.piHeartbeatStatus === 'live'
+            ? 'The Mainnet ledger is reachable, but measured cadence samples are not available yet. No proxy pulse or simulated activity is shown.'
+            : 'A fresh Mainnet ledger connection is not currently verified. Visual motion is paused; no proxy pulse or simulated activity is shown.'}</p>
         </div>}
         {renderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual renderer is unavailable on this device. Other information remains available.</p>}
       </div>
