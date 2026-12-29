@@ -178,3 +178,19 @@ test('encrypted backup rejects a wrong key and modified ciphertext', async () =>
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("authenticated but incomplete dump is rejected and its partial ciphertext is removed", async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'foresight-encrypted-incomplete-'));
+  const partialPath = path.join(directory, 'backup.sql.enc.partial');
+  const key = parseBackupEncryptionKey('67'.repeat(32));
+  const incompleteDump = Buffer.alloc(4096, 0x63);
+  try {
+    await assert.rejects(
+      () => writeEncryptedBackupFromStream(Readable.from([incompleteDump]), partialPath, key),
+      /terminal PostgreSQL completion footer/,
+    );
+    assert.equal(require('node:fs').existsSync(partialPath), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
