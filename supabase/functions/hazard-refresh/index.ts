@@ -127,11 +127,10 @@ async function markError(
   }
 }
 
-async function persistBatch(
+async function claimSourceRefresh(
   base: string,
   credential: { key: string; legacy: boolean },
   sourceKey: string,
-  rows: Array<Record<string, unknown>>,
 ) {
   const claim = await adminRequest(
     base,
@@ -147,7 +146,20 @@ async function persistBatch(
     5000,
   );
   if (!claim.ok) throw new Error(sourceKey.toUpperCase() + "_REFRESH_GUARD_" + claim.status);
-  if (await claim.json() !== true) return { status: "skipped", persistedCount: 0 };
+  return await claim.json() === true;
+}
+
+async function persistBatch(
+  base: string,
+  credential: { key: string; legacy: boolean },
+  sourceKey: string,
+  rows: Array<Record<string, unknown>>,
+  cadenceClaimed = false,
+) {
+  if (!cadenceClaimed) {
+    const claimed = await claimSourceRefresh(base, credential, sourceKey);
+    if (!claimed) return { status: "skipped", persistedCount: 0 };
+  }
 
   const ingest = await adminRequest(
     base,
@@ -166,6 +178,8 @@ async function persistBatch(
 async function refreshUsgs(base: string, credential: { key: string; legacy: boolean }) {
   const sourceKey = "usgs-earthquakes";
   try {
+    const claimed = await claimSourceRefresh(base, credential, sourceKey);
+    if (!claimed) return { source: "USGS", status: "skipped", fetchedCount: 0, persistedCount: 0 };
     const response = await fetch(USGS_URL, {
       headers: { Accept: "application/geo+json, application/json" },
       cache: "no-store",
@@ -192,7 +206,7 @@ async function refreshUsgs(base: string, credential: { key: string; legacy: bool
       };
     });
     const rows = toUsgsHazardPersistenceRows(signals, observedAt);
-    const persisted = await persistBatch(base, credential, sourceKey, rows);
+    const persisted = await persistBatch(base, credential, sourceKey, rows, true);
     return { source: "USGS", fetchedCount: features.length, ...persisted };
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 80) : "USGS_REFRESH_FAILED";
@@ -227,6 +241,8 @@ async function fetchGdacsCollection(url: string) {
 async function refreshGdacs(base: string, credential: { key: string; legacy: boolean }) {
   const sourceKey = "gdacs-global-disasters";
   try {
+    const claimed = await claimSourceRefresh(base, credential, sourceKey);
+    if (!claimed) return { source: "GDACS", status: "skipped", fetchedCount: 0, persistedCount: 0 };
     let collection: { type: "FeatureCollection"; features: unknown[] };
     let provider: "gdacs_app_feed" | "gdacs_search_fallback";
     try {
@@ -243,7 +259,7 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
     const rows = toGdacsHazardPersistenceRows(events, observedAt);
     // An empty, valid GeoJSON FeatureCollection is a healthy feed result.
     // The empty batch still claims the source refresh and updates last_success_at.
-    const persisted = await persistBatch(base, credential, sourceKey, rows);
+    const persisted = await persistBatch(base, credential, sourceKey, rows, true);
     return {
       source: "GDACS",
       provider,
@@ -262,6 +278,8 @@ async function refreshGdacs(base: string, credential: { key: string; legacy: boo
 async function refreshEonet(base: string, credential: { key: string; legacy: boolean }) {
   const sourceKey = "nasa-eonet";
   try {
+    const claimed = await claimSourceRefresh(base, credential, sourceKey);
+    if (!claimed) return { source: "NASA EONET", status: "skipped", fetchedCount: 0, persistedCount: 0 };
     const response = await fetch(EONET_URL, {
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -285,7 +303,7 @@ async function refreshEonet(base: string, credential: { key: string; legacy: boo
       url: event.url,
     }));
     const rows = toEonetHazardPersistenceRows(signals, observedAt);
-    const persisted = await persistBatch(base, credential, sourceKey, rows);
+    const persisted = await persistBatch(base, credential, sourceKey, rows, true);
     return { source: "NASA EONET", fetchedCount: events.length, ...persisted };
   } catch (error) {
     const code = error instanceof Error ? error.message.slice(0, 80) : "EONET_REFRESH_FAILED";
