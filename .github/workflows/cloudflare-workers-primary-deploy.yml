@@ -452,12 +452,29 @@ jobs:
             throw new Error('Mainnet heartbeat returned an unrecognized status.');
           }
           if (heartbeat.status === 'connected') {
-            const sequence = Number(heartbeat.data?.overview?.[0]?.latest_ledger_sequence);
-            const indexer = heartbeat.data?.indexer ?? [];
-            if (!Number.isSafeInteger(sequence) || sequence <= 0 || indexer.length === 0 ||
-                !indexer.every((row) => row?.sync_status === 'healthy')) {
-              throw new Error('Mainnet heartbeat claimed connected without healthy indexer evidence.');
+            const overview = heartbeat.data?.overview?.[0] ?? {};
+            const sequence = Number(overview.latest_ledger_sequence);
+            const protocolVersion = Number(overview.protocol_version);
+            const closedAtMs = Date.parse(overview.latest_ledger_closed_at || '');
+            const fetchedAtMs = Date.parse(heartbeat.fetchedAtUtc || '');
+            const now = Date.now();
+            const freshSample = Number.isFinite(fetchedAtMs) && fetchedAtMs <= now + 15000 && now - fetchedAtMs <= 120000;
+            const freshLedger = Number.isFinite(closedAtMs) && closedAtMs <= now + 30000 && now - closedAtMs <= 300000;
+            const indexer = Array.isArray(heartbeat.data?.indexer) ? heartbeat.data.indexer : [];
+            const directHorizon = heartbeat.network === 'Pi Mainnet' &&
+              heartbeat.sourceMode === 'direct-horizon' &&
+              heartbeat.source === 'Pi Mainnet Horizon direct read-only ledger' &&
+              Array.isArray(heartbeat.data?.windows) &&
+              indexer.length === 0;
+            const healthyIndexer = indexer.length > 0 &&
+              indexer.every((row) => row?.sync_status === 'healthy');
+            if (!Number.isSafeInteger(sequence) || sequence <= 0 ||
+                !Number.isSafeInteger(protocolVersion) || protocolVersion <= 0 ||
+                !freshSample || !freshLedger || !(directHorizon || healthyIndexer)) {
+              throw new Error('Mainnet heartbeat lacks a fresh direct-Horizon ledger sample or a healthy D1 indexer.');
             }
+            console.log('Connected Pi Mainnet heartbeat validated using ' +
+              (directHorizon ? 'direct read-only Horizon' : 'healthy indexed ledger evidence') + '.');
           }
           console.log('Pi Mainnet heartbeat is read-only; no wallet or payment operation was called.');
           NODE

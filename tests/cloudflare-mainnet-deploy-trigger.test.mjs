@@ -76,6 +76,33 @@ test('Backup Worker uses the identical workflow_run SHA and checks its gates bef
   assert.ok(backup.includes('wrangler.mainnet-backup.jsonc'));
 });
 
+test('Primary and backup candidate heartbeat accepts fresh direct Horizon with no D1 indexer, or a healthy indexed sample', () => {
+  for (const [name, workflow] of [['primary', primary], ['backup', backup]]) {
+    const start = workflow.indexOf("const heartbeat = JSON.parse");
+    const end = workflow.indexOf("Pi Mainnet heartbeat is read-only", start);
+    assert.ok(start >= 0 && end > start, name + ' has a candidate heartbeat gate');
+    const gate = workflow.slice(start, end);
+    for (const evidence of [
+      "heartbeat.status === 'connected'",
+      "heartbeat.sourceMode === 'direct-horizon'",
+      "heartbeat.source === 'Pi Mainnet Horizon direct read-only ledger'",
+      "heartbeat.network === 'Pi Mainnet'",
+      "Number.isSafeInteger(sequence)",
+      "Number.isSafeInteger(protocolVersion)",
+      "latest_ledger_closed_at",
+      "freshSample",
+      "freshLedger",
+      "indexer.length === 0",
+      "healthyIndexer",
+      "indexer.every((row) => row?.sync_status === 'healthy')",
+      "directHorizon || healthyIndexer",
+    ]) {
+      assert.ok(gate.includes(evidence), name + ' validates ' + evidence);
+    }
+    assert.ok(!gate.includes("indexer.length === 0 ||"), name + ' must not reject the documented direct-Horizon mode');
+  }
+});
+
 test('Raw main push events remain diagnostics-only while candidate promotion keeps rollback and D1 migration controls', () => {
   assert.ok(primary.includes('echo "eligible=false"'));
   assert.ok(backup.includes('echo "ready=false"'));
