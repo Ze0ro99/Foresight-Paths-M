@@ -197,6 +197,24 @@ test('Mainnet Production promotion is gated by successful Mainnet CI workflow_ru
   assert.ok(backupWorkflow.includes('PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}'));
 });
 
+test('Primary and backup heartbeat smoke gates accept direct read-only Horizon without indexed history', () => {
+  for (const [name, workflow] of [['primary', primaryWorkflow], ['backup', backupWorkflow]]) {
+    const start = workflow.indexOf("const heartbeat = JSON.parse");
+    const end = workflow.indexOf("Pi Mainnet heartbeat is read-only", start);
+    assert.ok(start >= 0 && end > start, name + ' candidate heartbeat gate exists');
+    const gate = workflow.slice(start, end);
+    assert.ok(gate.includes("heartbeat.sourceMode === 'direct-horizon'"));
+    assert.ok(gate.includes("heartbeat.source === 'Pi Mainnet Horizon direct read-only ledger'"));
+    assert.ok(gate.includes("Number.isSafeInteger(protocolVersion)"));
+    assert.ok(gate.includes("Number.isSafeInteger(sequence)"));
+    assert.ok(gate.includes("freshSample") && gate.includes("freshLedger"));
+    assert.ok(gate.includes("indexer.length === 0"));
+    assert.ok(gate.includes("healthyIndexer"));
+    assert.ok(gate.includes("directHorizon || healthyIndexer"));
+    assert.ok(!gate.includes("indexer.length === 0 ||"));
+  }
+});
+
 test('Mainnet deployment workflow guards use balanced GitHub expressions', () => {
   const expressionFor = (source) => source.match(/^\s+if:\s*(.*)$/m)?.[1] || '';
   const isBalanced = (expression) => {
