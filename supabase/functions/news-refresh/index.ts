@@ -1,4 +1,5 @@
 import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
+import { authorizeScheduledRequest } from "../_shared/scheduler-auth.mjs";
 import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import {
   GDELT_BROAD_QUERY,
@@ -386,16 +387,24 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
 
-  const providedKey = request.headers.get("apikey") || "";
-  if (!providedKey || !getPublishableKeys().has(providedKey)) {
-    return json({ ok: false, error: "A valid project publishable API key is required." }, 401);
-  }
-
   const declaredLength = Number(request.headers.get("content-length") || "0");
   if (declaredLength > MAX_BODY_BYTES) return json({ ok: false, error: "Request is too large." }, 413);
   const body = await request.text();
   if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) return json({ ok: false, error: "Request is too large." }, 413);
   if (body.trim() && body.trim() !== "{}") return json({ ok: false, error: "This endpoint accepts no source, URL, or query overrides." }, 400);
+
+  const schedulerAuth = await authorizeScheduledRequest(request, {
+    secret: Deno.env.get("FORESIGHT_SCHEDULER_HMAC_SECRET") ?? undefined,
+    body,
+  });
+  if (!schedulerAuth.ok) {
+    return json({ ok: false, error: "A valid internal scheduler signature is required." }, 401);
+  }
+
+  const providedKey = request.headers.get("apikey") || "";
+  if (!providedKey || !getPublishableKeys().has(providedKey)) {
+    return json({ ok: false, error: "A valid project publishable API key is required." }, 401);
+  }
 
   const base = Deno.env.get("SUPABASE_URL")?.trim();
   const credential = getAdminCredential();
