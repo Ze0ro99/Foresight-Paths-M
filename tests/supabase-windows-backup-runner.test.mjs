@@ -27,7 +27,8 @@ test('Windows backup runner performs Mainnet preflight and disk headroom checks 
   assert.ok(source.includes('db.zbnhrfndkonltgvwsiev.supabase.co'));
   assert.ok(source.includes('postgres.zbnhrfndkonltgvwsiev:'));
   assert.ok(source.includes('--preflight'));
-  assert.ok(source.includes("'\|false\|off\|'"));
+  const slash = String.fromCharCode(92);
+  assert.ok(source.includes("'" + slash + "|false" + slash + "|off" + slash + "|'"));
   assert.ok(source.includes('$driveInfo.AvailableFreeSpace'));
   assert.ok(source.includes('--backup'));
   assert.ok(source.includes('ciphertextSha256'));
