@@ -83,7 +83,7 @@ No financial database writes, payment retries, or entitlement mutations were per
 - [x] Independent private D1 database exists and PR #485 has been merged to bind the backup Worker to it in repository configuration.
 - [x] Shared public-content D1 cache remains shared.
 - [x] Primary and backup deploy workflows retain manual promotion gates.
-- [ ] Execute the dedicated manual backup Worker deployment after exact-head CI and candidate smoke checks pass.
+- [ ] Confirm the post-CI workflow_run promotes the primary and backup Worker only after exact-SHA candidate smoke checks pass.
 - [ ] Verify the deployed backup Worker is bound to the independent private D1 and still reads the shared public cache.
 - [ ] Verify rollback to the last stable Worker version.
 - [x] Cloud-agent and Hermes-facing features remain fail-closed / read-only in production.
@@ -93,8 +93,8 @@ No financial database writes, payment retries, or entitlement mutations were per
 ## Current release status
 
 - `v2.1.0` is already published.
-- The live Vercel production deployment was `READY` for the previously audited `main` commit, and the health/data/Pi verification endpoints were returning HTTP 200 at the audit time.
+- The live Vercel production deployment was `READY` for the previously audited `main` commit. The release workflow is configured to build and smoke-test the exact successful Mainnet CI SHA before promoting production domains.
 - PR #485 was merged to `main` to isolate the backup Worker's private D1 binding. Its push-triggered Cloudflare deploy jobs completed with production steps skipped because the production promotion is manual; this is not a Worker deployment.
-- The backup Worker still requires the manual production promotion and post-deploy verification.
+- The backup Worker promotion is now scheduled by the successful exact-main-CI workflow_run gate; confirm its run and post-deploy binding/smoke evidence before calling the backup isolated.
 - Pi Mainnet U2A is operational, but fresh visitor authentication and Developer Portal validation/listing approval remain owner-side gates.
 - The 4D visualization must not animate from proxy values; it is paused until verified Mainnet ledger-cadence samples arrive.
