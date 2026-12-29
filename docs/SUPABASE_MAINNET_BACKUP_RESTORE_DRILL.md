@@ -84,6 +84,22 @@ On Windows, inspect the destination NTFS ACLs explicitly; POSIX mode bits alone 
 
 This logical dump does not include Supabase Storage object contents or provider-managed global configuration; those require separate backup procedures.
 
+### Windows PowerShell 5.1 operator helper
+
+For a Windows operator workstation, run this helper from the approved repository checkout:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\run-supabase-mainnet-encrypted-backup.ps1
+```
+
+The helper requires an existing folder on a local fixed drive whose volume encryption has been confirmed by the operator. It creates a unique per-run subdirectory with an explicit NTFS allowlist for the current Windows user, Local System, and local Administrators; it does not change the parent folder ACL. It requires at least the larger of 1 GiB or twice the live logical database size as free space.
+
+It prompts for the exact Mainnet PostgreSQL URL and the separately stored 64-character encryption key using hidden secure input. It validates the Mainnet project host, runs the repository's fresh read-only `--preflight`, verifies `pg_dump` 17+, then invokes the encrypted streaming backup. It checks the resulting manifest, project ref, encryption/authentication flags, and ciphertext SHA-256 before reporting success. The connection URL and encryption key are never passed as process command-line arguments, written to a file, or printed by the helper. Process-scoped environment variables are cleared or restored when the helper exits.
+
+The key is a separate recovery requirement: store it in an approved password manager or encrypted recovery vault, not inside the backup directory or beside the encrypted dump. The helper does not copy backups to a second device and does not run a restore drill. After it succeeds, copy the encrypted dump and manifest to a second encrypted location and verify the ciphertext SHA-256 there. The isolated restore drill remains mandatory.
+
+This helper does not run automatically in GitHub Actions and does not modify the database. It only creates a backup when an operator explicitly launches it locally and supplies the required connection and key.
+
 ## 3. Isolated restore drill
 
 The encrypted dump is not considered restore-verified until it has been restored to a separate disposable PostgreSQL 17 / Supabase-compatible environment.

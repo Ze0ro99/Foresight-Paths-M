@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Windows Mainnet backup operations
+- Add a local Windows PowerShell 5.1 helper for encrypted Mainnet logical backups, with hidden secret prompts, restricted per-run NTFS permissions, database preflight and ciphertext-manifest verification.
+
 ## [2.1.1] — 2026-12-29
 
 ### Operations observability follow-up — 29 December 2026
