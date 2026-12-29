@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -189,7 +189,7 @@ test("authenticated but incomplete dump is rejected and its partial ciphertext i
       () => writeEncryptedBackupFromStream(Readable.from([incompleteDump]), partialPath, key),
       /terminal PostgreSQL completion footer/,
     );
-    assert.equal(require('node:fs').existsSync(partialPath), false);
+    assert.equal(existsSync(partialPath), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
