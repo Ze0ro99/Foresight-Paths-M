@@ -41,7 +41,7 @@ const QUERY_TEXT_LIMIT = 4_000;
 const QUERY_RESULT_LIMIT = 50;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  let timer: ReturnType<typeof window.setTimeout> | undefined;
+  let timer: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => reject(new Error(message)), timeoutMs);
   });
@@ -260,7 +260,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
 
     const validation = validateLocalDataFile(file);
     if (!validation.ok) {
-      setErrorCode(validation.code);
+      setErrorCode(validation.code ?? 'invalid_file');
       return;
     }
 
@@ -341,7 +341,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
     setMessage(copy.querying);
     const validation = validateLocalDataQuery(query);
     if (!validation.ok) {
-      setErrorCode(validation.code);
+      setErrorCode(validation.code ?? 'query_failed');
       setStatus('ready');
       setMessage(copy.ready);
       return;
@@ -498,7 +498,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
               spellCheck={false}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-sm text-emerald-100 outline-none focus:border-cyan-500"
             />
-            <button type="button" onClick={() => void runQuery()} disabled={status === 'querying'} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-40">
+            <button type="button" onClick={() => void runQuery()} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-40">
               {copy.runQuery}
             </button>
           </section>
