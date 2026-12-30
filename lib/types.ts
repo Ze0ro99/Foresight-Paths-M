@@ -67,7 +67,7 @@ export type QKeyDomainId =
   | 'weather_warfare'
   | 'trump_era';
 
-export type AppLocale = 'ar' | 'en' | 'fr' | 'id' | 'vi' | 'es' | 'zh' | 'hi' | 'pt' | 'ru' | 'de' | 'ja' | 'ko' | 'tr' | 'it' | 'bn' | 'fa' | 'ur' | 'sw' | 'th';
+export type AppLocale = 'ar' | 'en' | 'fr' | 'id' | 'vi' | 'es' | 'zh' | 'hi' | 'pt' | 'ru' | 'de' | 'ja' | 'ko' | 'tr' | 'it' | 'bn' | 'fa' | 'ur' | 'sw' | 'th' | 'nl' | 'pl' | 'uk' | 'ms' | 'tl';
 
 export interface AIAnalysisQuality {
   model: string;
