@@ -10,6 +10,40 @@
 | Browser-only public CSV/JSON/Parquet analysis | User's current browser session | DuckDB-Wasm, lazy loaded and opt-in |
 | Application source and migrations | GitHub | CI artifacts and release history |
 
+## Browser-local public data lab
+
+The \`/portals/local-data-lab\` workspace is opt-in and runs DuckDB-Wasm
+**1.32.0** in a single browser Worker. It accepts only a user-selected
+CSV, JSON or Parquet file; it does not query Supabase, either D1 database,
+the public-data API, or any private Pi/payment endpoint.
+
+- The DuckDB JavaScript module, Worker and Wasm bundle are pinned to
+  \`@duckdb/duckdb-wasm@1.32.0\` and are loaded from jsDelivr only after the
+  user chooses a file and confirms that it contains public data. Those
+  requests fetch code assets only. The dataset is registered through the
+  browser FileReader interface and its bytes are never uploaded.
+- Each file is limited to **16 MiB**, **500,000 rows**, and a **50-row
+  preview**. DuckDB runs with one thread in an in-memory database. The
+  connection and Worker are closed when the user clears the session, when
+  the page unmounts, or after a query timeout.
+- The SQL editor accepts a single read-only \`SELECT\` from \`local_data\`.
+  It blocks DDL/DML, multiple statements, comments, external file readers,
+  external HTTP helpers, joins/unions/CTEs, and additional \`FROM\` clauses.
+  Queries are limited to 4,000 characters, 15 seconds and 50 displayed rows.
+- Header checks reject columns that look like Pioneer/user IDs, wallet,
+  payment, receipt, entitlement, balance, financial, contact, credential or
+  secret fields. A bounded 50-row sample and query results are scanned for
+  obvious email addresses, Pi wallet addresses, JWTs and common API-token
+  formats. These checks are guardrails, not comprehensive data-loss
+  prevention: users must attest that the entire file is public and contains
+  no personal, account, wallet or payment information.
+- Only the local-lab route adds the \`wasm-unsafe-eval\` CSP capability and
+  jsDelivr to \`connect-src\`; other application routes keep the existing
+  policy. The browser may request the pinned code assets from the CDN, but
+  dataset bytes and SQL results remain in the browser session.
+- This feature adds no npm runtime dependency, no database schema, no Worker
+  binding, no scheduled job, no paid storage and no production data import.
+
 ## Production public-cache initialization — 2026-12-26
 
 The dedicated Production `PUBLIC_DB` (database ID
