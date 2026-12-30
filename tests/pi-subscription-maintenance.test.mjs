@@ -6,7 +6,8 @@ import { getPiSubscriptionSalesState, isPiSubscriptionsMaintenance } from '../li
 test('Mainnet monthly subscription sales fail closed in Production unless explicitly reopened', () => {
   assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network' }), true);
   assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'true' }), true);
-  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false' }), false);
+  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false' }), true);
+  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false', PI_NEW_SALES_OWNER_APPROVED: 'true' }), false);
 });
 
 test('Testnet and test environments are unaffected unless the maintenance flag is explicit', () => {

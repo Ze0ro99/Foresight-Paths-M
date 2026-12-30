@@ -117,7 +117,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState('ALL');
-  const [renderMode, setRenderMode] = useState<'webgl' | 'canvas2d' | 'paused' | 'unavailable'>('paused');
+  const [renderMode, setRenderMode] = useState<'webgl' | 'canvas2d' | 'unavailable'>('webgl');
   const [piHeartbeat, setPiHeartbeat] = useState<PiHeartbeat | null>(null);
   const previousHeartbeatRef = useRef<PiHeartbeat | null>(null);
   const rotationRef = useRef({ yaw: 0, pitch: 0 });
@@ -139,7 +139,11 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
     && model.piLedgerIntervalMs !== null
     && Number.isFinite(model.pulseHz)
     && model.pulseHz > 0;
-  const effectiveRenderMode = liveLedgerPulseAvailable ? renderMode : 'paused';
+  // Interface motion always animates for readability; only a measured ledger
+  // cadence may be labelled as Mainnet pulse. The fallback rate is purely
+  // visual and is labelled as such in the UI.
+  const visualPulseHz = liveLedgerPulseAvailable ? model.pulseHz : 0.35;
+  const effectiveRenderMode = renderMode;
 
 
   useEffect(() => {
@@ -245,7 +249,6 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   }, []);
 
   useEffect(() => {
-    if (!liveLedgerPulseAvailable) return;
     const canvas = canvasRef.current;
     const fallbackCanvas = fallbackCanvasRef.current;
     if (!canvas || !fallbackCanvas) return;
@@ -300,7 +303,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
             context.lineWidth = 0.7;
             context.stroke();
           }
-          const progress = (elapsed * Math.max(0.05, model.pulseHz) + i / count) % 1;
+          const progress = (elapsed * Math.max(0.05, visualPulseHz) + i / count) % 1;
           const pulseX = progress * width;
           const pulseY = height * 0.5 + offset + Math.sin(progress * Math.PI * 4 + i) * 8;
           context.beginPath();
@@ -448,7 +451,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
     const uniforms = (program: WebGLProgram, now: number) => {
       gl.useProgram(program);
       gl.uniform1f(gl.getUniformLocation(program, 'uTime'), now);
-      gl.uniform1f(gl.getUniformLocation(program, 'uPulse'), model.pulseHz);
+      gl.uniform1f(gl.getUniformLocation(program, 'uPulse'), visualPulseHz);
       gl.uniform1f(gl.getUniformLocation(program, 'uRisk'), model.risk);
       gl.uniform1f(gl.getUniformLocation(program, 'uMapActivity'), model.mapOutlook.activityIntensity);
       gl.uniform1f(gl.getUniformLocation(program, 'uRotation'), rotationRef.current.yaw);
@@ -508,7 +511,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
       gl.deleteShader(lineShaders.vertex);
       gl.deleteShader(lineShaders.fragment);
     };
-  }, [model, phase, liveLedgerPulseAvailable]);
+  }, [model, phase, visualPulseHz]);
 
   const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat, predictiveOutlook), null, 2), 'application/json');
   const generateSolution = () => exportMarkdown();
@@ -529,7 +532,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Observatory · motion requires measured Mainnet cadence</p><h2 className="mt-1 text-base font-bold text-white">Observe → Understand → Explore → Respond</h2></div>
+        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Observatory · animated interface, measured pulse when verified</p><h2 className="mt-1 text-base font-bold text-white">Observe → Understand → Explore → Respond</h2></div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Save Obsidian canvas</button>
           <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Export summary</button>
@@ -542,7 +545,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
           style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent" aria-hidden="true" />
         <canvas ref={fallbackCanvasRef} className={effectiveRenderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
-        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={effectiveRenderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="4D topology driven only by verified Pi Mainnet ledger cadence" />
+        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={effectiveRenderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Animated 4D topology. Motion is interface animation unless a measured Pi Mainnet ledger cadence is shown." />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
@@ -553,7 +556,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
           </div>
           <div className="rounded-lg border border-violet-200/20 bg-[#0b0a1c]/75 px-2.5 py-2 text-right backdrop-blur">
             <p className="text-[9px] font-bold uppercase tracking-[.18em] text-violet-100">NEURAL / 4D</p>
-            <p className="mt-1 text-[9px] font-mono text-slate-400">{liveLedgerPulseAvailable ? 'Measured ledger cadence' : 'Static snapshot · motion paused'}</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">{liveLedgerPulseAvailable ? 'Measured ledger cadence' : 'Interface motion · not a Mainnet pulse'}</p>
           </div>
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3">
@@ -567,12 +570,6 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
             Network observation
           </span>
         </div>
-        {effectiveRenderMode === 'paused' && <div role="status" className="absolute inset-0 z-20 grid content-center justify-items-center gap-2 p-5 text-center">
-          <p className="text-sm font-semibold text-slate-200">4D motion paused</p>
-          <p className="max-w-md text-xs leading-5 text-slate-400">{model.piHeartbeatStatus === 'live'
-            ? 'The Mainnet ledger is reachable, but measured cadence samples are not available yet. No proxy pulse or simulated activity is shown.'
-            : 'A fresh Mainnet ledger connection is not currently verified. Visual motion is paused; no proxy pulse or simulated activity is shown.'}</p>
-        </div>}
         {effectiveRenderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual renderer is unavailable on this device. Other information remains available.</p>}
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
@@ -592,7 +589,7 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
       <p className="mt-2 text-[10px] leading-5 text-slate-500">
         {liveLedgerPulseAvailable
           ? 'The visual motion follows measured Pi Mainnet ledger-close cadence; it does not depict individual transactions. The map glow reflects source-observation volume only, not a forecast.'
-          : '4D motion remains paused until verified Mainnet ledger samples establish a real cadence. No synthetic pulse is shown. The map observation metrics remain available as a static snapshot.'}
+          : 'The 4D motion is interface animation for readability only; it is not a measured Mainnet pulse and does not depict transactions. When verified ledger samples arrive, the motion rate switches to the measured cadence and is labelled as such.'}
       </p>
       {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
     </section>

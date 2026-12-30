@@ -29,7 +29,8 @@ test('verified chain evidence remains separate from the explicitly selected priv
   const readiness = await read('../app/api/pi/feature-readiness/route.ts');
   assert.match(readiness, /getMainnetReleaseReadinessSnapshot/);
   assert.match(readiness, /resolveD1SubscriptionLedger/);
-  assert.match(readiness, /const checkoutEnabled = paymentConfigured && subscriptionLedgerReady/);
+  assert.match(readiness, /const checkoutEnabled = paymentConfigured && subscriptionLedgerReady && sales\.salesEnabled/);
+  assert.match(readiness, /maintenance_new_sales_paused/);
   assert.match(readiness, /ledgerBackend: d1\.enabled \? 'cloudflare_d1' : 'supabase'/);
   assert.match(readiness, /ledgerReadyOverride: d1\.enabled \? d1\.ready : null/);
   assert.doesNotMatch(readiness, /listVerifiedChainRecords/);

@@ -165,6 +165,9 @@ export async function GET() {
         dateReleased: typeof metadata.catalog_date_released === 'string' ? metadata.catalog_date_released : String(cached.rows[0].catalog_date_released || ''),
         count: typeof metadata.catalog_count === 'number' ? metadata.catalog_count : cached.rows.length,
         validatedCount: typeof metadata.validated_count === 'number' ? metadata.validated_count : cached.rows.length,
+        cachedRecords: cached.rows.length,
+        returnedRecords: vulnerabilities.length,
+        completeness: 'newest_cached_subset_of_full_catalog',
         vulnerabilities,
         note: 'CISA KEV is global threat intelligence. Inclusion means CISA lists a vulnerability as known exploited; it does not prove a customer asset is affected. Verify vendor, product, version, and exposure before action. Cached records retain original CISA dates and display the source refresh time separately.',
       }, { headers: { 'Cache-Control': stale ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=900, stale-while-revalidate=1800' } });

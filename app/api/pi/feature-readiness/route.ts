@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getMainnetReleaseReadinessSnapshot, getPiPaymentConfiguration } from '@/lib/pi-mainnet-payments.mjs';
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
+import { getPiSubscriptionSalesState } from '@/lib/pi-subscription-maintenance.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,8 +44,14 @@ export async function GET() {
     : paymentEvidence.verified
       ? 'verified'
       : 'not_verified';
-  const checkoutEnabled = paymentConfigured && subscriptionLedgerReady;
-  const checkoutMode = !paymentConfigured
+  const sales = getPiSubscriptionSalesState();
+  // New sales stay closed while subscription maintenance is active, even when
+  // payment configuration and the ledger are ready. Existing entitlements and
+  // reconciliation of already-approved payments are unaffected.
+  const checkoutEnabled = paymentConfigured && subscriptionLedgerReady && sales.salesEnabled;
+  const checkoutMode = sales.maintenance
+    ? 'maintenance_new_sales_paused'
+    : !paymentConfigured
     ? 'disabled'
     : !ledgerAvailable
       ? 'temporarily_unavailable'
@@ -76,7 +83,9 @@ export async function GET() {
     ledgerSchemaReachable: subscriptionLedgerReady,
     paymentEvidenceStatus,
     checkoutEnabled,
-    missingRequirements,
+    subscriptionsMaintenance: sales.maintenance,
+    newSalesEnabled: sales.salesEnabled,
+    missingRequirements: sales.maintenance ? [...missingRequirements, 'Explicit owner approval to reopen new subscription sales'] : missingRequirements,
     livePiBrowserTransactionVerified: paymentEvidence.verified,
     completedMainnetPaymentRecorded: paymentEvidence.verified,
     paymentEvidenceChecked: paymentEvidence.checked,
@@ -96,6 +105,8 @@ export async function GET() {
       monthlySubscription: {
         ledgerReady: subscriptionLedgerReady,
         checkoutEnabled,
+        subscriptionsMaintenance: sales.maintenance,
+        newSalesEnabled: sales.salesEnabled,
         mode: checkoutMode,
         billing: 'one_time_30_day_pass_manual_renewal',
         nativeRecurringSubscription: false,
