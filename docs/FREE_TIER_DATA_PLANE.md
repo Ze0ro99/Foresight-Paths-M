@@ -44,6 +44,19 @@ the public-data API, or any private Pi/payment endpoint.
 - This feature adds no npm runtime dependency, no database schema, no Worker
   binding, no scheduled job, no paid storage and no production data import.
 
+## Browser-local public-data snapshot time travel
+
+The Local Data Lab includes an opt-in, user-controlled snapshot archive for public CSV, JSON and Parquet files. This is a prospective local archive; it does not reconstruct prior contents from Mainnet D1 because the public importer upserts current rows and retains import manifests rather than historical row versions.
+
+- Files are selected by the Pioneer, explicitly attested as public-only, screened for obvious sensitive headers and values, and imported in the browser through the pinned DuckDB-Wasm 1.32.0 Worker.
+- A copy is stored in this browser's IndexedDB only. No dataset bytes, SQL, comparison rows or snapshot blobs are sent to Foresight APIs, Supabase, Cloudflare or D1.
+- The archive is limited to **3 snapshots**, **8 MiB per snapshot** and **24 MiB total**. Every snapshot stores a SHA-256 file checksum, actual local capture time, label, row count and up to 50 column names. A source as-of time is optional user-declared metadata and is not independently verified.
+- Two snapshots can be compared locally up to **25,000 rows per snapshot** and a **15-second query timeout**. Rows are matched by normalized full-row content, not a guaranteed business key; duplicates are counted as a multiset, and a changed row appears as one removal plus one addition.
+- The downloadable Markdown report includes snapshot labels, filenames, capture/source timestamps, SHA-256 fingerprints, row/column change counts and comparison limits. It deliberately omits row values.
+- Pioneers can delete individual snapshots or clear all local archive data. Browser storage can be cleared by the browser or device; this archive is not a cloud backup or a guaranteed durable store.
+- Header and bounded sample screening are guardrails, not comprehensive DLP. Users must attest that the entire file is public. Never import receipts, wallets, private identity, entitlement, contact, credential or secret files.
+- The archive changes no Mainnet schema or row and is independent of the public-cache D1. Historical D1 replay, cross-device archive sync, R2 snapshots and server-side time-travel remain out of scope until a separately reviewed free-tier storage/retention design is approved.
+
 ## Production public-cache initialization — 2026-12-26
 
 The dedicated Production `PUBLIC_DB` (database ID
