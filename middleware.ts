@@ -29,6 +29,10 @@ export async function middleware(request: NextRequest) {
   const supabaseConnectOrigin = resolveSupabaseConnectOrigin(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL,
   );
+  const duckDbConnectOrigins = request.nextUrl.pathname === '/local-analytics'
+    ? ' https://cdn.jsdelivr.net https://extensions.duckdb.org'
+    : '';
+
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -39,7 +43,7 @@ export async function middleware(request: NextRequest) {
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "font-src 'self' data: https://tiles.openfreemap.org",
-    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org`,
+    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org${duckDbConnectOrigins}`,
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     'upgrade-insecure-requests',
   ].join('; ');
