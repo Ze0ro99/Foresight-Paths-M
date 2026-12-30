@@ -3,7 +3,7 @@
 **Application:** Foresight Paths Observatory  
 **Tagline:** Explore Insights and Discover New Paths  
 **Production:** https://foresight-paths-mainnet.vercel.app  
-**Official deadline:** Tuesday, January 5, 2027, 11:59 PM PST / Wednesday, January 6, 2027, 07:59 UTC.
+**Official deadline:** Tuesday, January 5, 2027, 11:59 PM PST / Wednesday, January 6, 2027, 07:59 UTC. Re-checked against the current Pi Next and Developer Console pages on 31 December 2026.
 
 ## Verified technical readiness
 
@@ -23,6 +23,13 @@ According to the official [Pi Next page](https://minepi.com/pi-next/) and [Devel
 3. Provide an English app name, a logo following Pi trademark guidelines, an accurate English description, interface preview images, PiNet integration and a privacy policy.
 4. Publish a public demo video of no more than three minutes that shows the app, user interface, intended audience, problem solved and how Pi is integrated (such as Pi Sign-in or Pi payments).
 5. For a SoloHost submission, also complete the Pi Desktop/SoloHost publication flow and enter the exact assigned SoloHost App ID when requested.
+
+
+## Latest owner-action check — 31 December 2026
+
+The official Pi Next page still lists the deadline above. It confirms that every team member must register, one member submits each app, and the final app submission includes a public demo video of no more than three minutes. The listing also requires an English name/description, compliant logo, preview images, PiNet integration and a privacy policy.
+
+This audit did not access the owner's Pi Browser or Developer Web Console session. Registration, team membership, KYC, production domain verification, assigned PiNet URL, and final submission/video link remain **not verified**. Do not claim Pi Core Team approval, PiNet listing or hackathon acceptance solely because the public app returns HTTP 200.
 
 ## Owner-only / external-console items — not verified here
 
