@@ -393,6 +393,7 @@ async function main() {
       if (result === "deleted") supersededDeleted += 1;
       else if (result === "advanced") skippedChanged += 1;
       else if (result === "protected") skippedProtected += 1;
+      else if (result === "rejected") skippedRejected += 1;
       else if (result === "already-absent") absent += 1;
       console.log(`${result}: explicitly superseded ${candidate.ref} (PR #${candidate.pullNumber}; ${candidate.reason})`);
     }
@@ -414,6 +415,7 @@ async function main() {
       if (result === "deleted") duplicateDeleted += 1;
       else if (result === "advanced") skippedChanged += 1;
       else if (result === "protected") skippedProtected += 1;
+      else if (result === "rejected") skippedRejected += 1;
       else if (result === "already-absent") absent += 1;
       console.log(`${result}: duplicate ref ${duplicate.ref}; retained canonical ${duplicate.canonicalRef} (same SHA ${duplicate.expectedSha})`);
     }
