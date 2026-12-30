@@ -101,3 +101,28 @@ test('external portal destinations use canonical project domains from the verifi
     assert.ok(page.includes("url: PORTAL_URL_BY_ID['" + id + "']"), 'directory does not read ' + id + ' URL from registry');
   }
 });
+
+test('portal directory surfaces ready local tools and labels preview status honestly', () => {
+  for (const href of [
+    "href: '/portals/local-data-lab'",
+    "href: '/obsidian-canvas'",
+    "href: '/portals/community'",
+    "href: '/portals/subscription-quote-preview'",
+    "href: '/portals/settings'",
+    "href: '/guide'",
+    "href: '/agents/catalog'",
+  ]) assert.ok(page.includes(href), 'missing surfaced feature ' + href);
+  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'معاينة / قريباً', 'يتطلب Pi login', 'الإرسال والغرف الحية غير مفعلة بعد']) {
+    assert.ok(page.includes(label), 'missing honest status label ' + label);
+  }
+  assert.match(page, /\{portal\.status\}/);
+});
+
+test('subscription preview surfaces the quote estimator and link scanner shows purchase availability upfront', () => {
+  const portalRoute = readFileSync(new URL('../app/portals/[portal]/page.tsx', import.meta.url), 'utf8');
+  const linkScanner = readFileSync(new URL('../components/LinkScannerPanel.tsx', import.meta.url), 'utf8');
+  assert.match(portalRoute, /<SubscriptionQuotePanel \/>/);
+  assert.match(linkScanner, /purchaseAvailability/);
+  assert.match(linkScanner, /copy\.purchaseUnavailable/);
+  assert.match(linkScanner, /hasInspectionCredit/);
+});

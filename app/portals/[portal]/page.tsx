@@ -18,6 +18,7 @@ const ServiceStatusPanel = dynamic(() => import('@/components/ServiceStatusPanel
 const PiProfileOverview = dynamic(() => import('@/components/PiProfileOverview'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const MarketIndicatorsPanel = dynamic(() => import('@/components/MarketIndicatorsPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const ServicePricingCatalog = dynamic(() => import('@/components/ServicePricingCatalog'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const SubscriptionQuotePanel = dynamic(() => import('@/components/SubscriptionQuotePanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -55,7 +56,7 @@ export default function PortalRoutePage() {
       content = <AgentContractStudioPortal locale={locale} />;
       break;
     case 'subscription-quote-preview':
-      content = <PiMonthlySubscriptionPanel locale={locale} />;
+      content = <><PiMonthlySubscriptionPanel locale={locale} /><SubscriptionQuotePanel /></>;
       break;
     case 'service-status':
       content = <ServiceStatusPanel locale={locale} />;

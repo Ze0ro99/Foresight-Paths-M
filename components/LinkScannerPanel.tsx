@@ -122,12 +122,27 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const [roadmap, setRoadmap] = useState<AiRoadmap | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [ideasError, setIdeasError] = useState('');
+  const [purchaseAvailability, setPurchaseAvailability] = useState<'unknown' | 'available' | 'unavailable'>('unknown');
+  const [hasInspectionCredit, setHasInspectionCredit] = useState(false);
   const [economicsCurrency, setEconomicsCurrency] = useState<'USD' | 'PFO'>('USD');
   const [initialInvestment, setInitialInvestment] = useState('1000');
   const [monthlyFixedCost, setMonthlyFixedCost] = useState('150');
   const [unitPrice, setUnitPrice] = useState('10');
   const [variableCostPerUnit, setVariableCostPerUnit] = useState('3');
   const [expectedMonthlyUnits, setExpectedMonthlyUnits] = useState('100');
+  useEffect(() => {
+    if (!hasPiSession) return;
+    let cancelled = false;
+    fetch('/api/pi/services/link-inspection/credits', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (cancelled || !response.ok || payload.ok !== true) return;
+        setPurchaseAvailability(payload.purchaseEnabled === true ? 'available' : 'unavailable');
+        setHasInspectionCredit(Array.isArray(payload.credits) && payload.credits.length > 0);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [hasPiSession]);
   useEffect(() => {
     const onSessionUpdated = (event: Event) => {
       const authenticated = (event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated;
@@ -464,6 +479,15 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2.5">
         <span className="text-xs text-white/65">{locale === 'ar' ? 'رسوم فحص الرابط لكل استخدام' : 'Link inspection price per use'}</span>
         <strong className="text-sm font-bold tabular-nums text-violet-100">0.00003 Pi</strong>
+        {hasPiSession && purchaseAvailability !== 'unknown' && (
+          <span role="status" className={'rounded-full border px-2.5 py-1 text-[10px] font-bold ' + (purchaseAvailability === 'available' || hasInspectionCredit ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100' : 'border-amber-300/25 bg-amber-300/10 text-amber-100')}>
+            {purchaseAvailability === 'available'
+              ? (locale === 'ar' ? 'الشراء متاح' : 'Purchase available')
+              : hasInspectionCredit
+                ? (locale === 'ar' ? 'لديك رصيد فحص متاح' : 'Inspection credit available')
+                : copy.purchaseUnavailable}
+          </span>
+        )}
         <p className="basis-full text-[10px] leading-5 text-white/45">
           {locale === 'ar'
             ? 'كل دفعة تمنح رصيد فحص واحداً. إذا تعذر إكمال الفحص بسبب مشكلة في الهدف أو الخدمة، يُحرَّر الحجز ويبقى الرصيد متاحاً لإعادة المحاولة؛ ولا يعني ذلك استرداد معاملة Pi.'
@@ -489,7 +513,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
         </div>
         <button
           type="submit"
-          disabled={!hasPiSession || busy || !url.trim()}
+          disabled={!hasPiSession || busy || !url.trim() || (purchaseAvailability === 'unavailable' && !hasInspectionCredit)}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ScanSearch className="h-4 w-4" aria-hidden="true" />}

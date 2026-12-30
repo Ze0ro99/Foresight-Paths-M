@@ -9,6 +9,10 @@ import {
   ChartColumn,
   Coins,
   Gift,
+  Database,
+  Brain,
+  MessageCircle,
+  Settings,
   Globe2,
   Network,
   Newspaper,
@@ -37,19 +41,20 @@ type SpecialistPortal = {
   detail: string;
   url?: string;
   href?: string;
+  status: string;
   icon: LucideIcon;
 };
 
 const SPECIALIST_PORTALS: SpecialistPortal[] = [
-  { id: 'wallet', group: 'economy', name: 'PFO Wallet', ar: 'محفظة PFO', description: 'Read-only Pi wallet overview, network selection, and public account activity.', detail: 'عرض معلومات المحفظة وشبكة Pi ونشاط الحساب العام.', href: '/portals/wallet', icon: Wallet },
-  { id: 'intelligence', group: 'intelligence', name: 'Foresight Intelligence', ar: 'الاستخبارات الاستشرافية', description: 'Global events, source-backed indicators, and evidence-aware map intelligence.', detail: 'الأحداث العالمية والمؤشرات المرتبطة بالمصادر وذكاء الخريطة.', url: PORTAL_URL_BY_ID['foresight-intelligence'], icon: Globe2 },
-  { id: 'link-sentinel', group: 'security', name: 'Link Sentinel', ar: 'حارس الروابط', description: 'Passive URL and application-link analysis with local safety checks.', detail: 'تحليل سلبي للروابط ومؤشرات أمان التطبيقات.', url: PORTAL_URL_BY_ID['foresight-link-sentinel'], icon: ScanSearch },
-  { id: 'scenario-studio', group: 'intelligence', name: 'Scenario Studio', ar: 'استوديو السيناريوهات', description: 'Scenario planning workspace and structured futures workflow.', detail: 'مساحة بناء السيناريوهات وتنظيم مسارات المستقبل.', url: PORTAL_URL_BY_ID['foresight-scenario-studio'], icon: ChartColumn },
-  { id: 'neural-4d', group: 'intelligence', name: 'Pi Neural 4D Observatory', ar: 'مرصد Pi العصبي رباعي الأبعاد', description: '4D visualization and source-scoped network telemetry views.', detail: 'تصوير رباعي الأبعاد ومشاهد قياس مرتبطة بالمصادر.', url: PORTAL_URL_BY_ID['pi-neural-4d-observatory'], icon: BrainCircuit },
-  { id: 'agent-economy', group: 'economy', name: 'PFO Agent Economy', ar: 'اقتصاد وكلاء PFO', description: 'Agent catalogue, plan economics, and marketplace workspace.', detail: 'كتالوج الوكلاء واقتصاد الخطط ومساحة السوق.', url: PORTAL_URL_BY_ID['pfo-agent-economy'], icon: Coins },
-  { id: 'cyber-defense', group: 'security', name: 'Foresight Cyber Defense', ar: 'الدفاع السيبراني', description: 'KEV context, defensive playbooks, and security guidance.', detail: 'سياق الثغرات المستغلة وخطط الدفاع والإرشادات الأمنية.', url: PORTAL_URL_BY_ID['foresight-cyber-defense'], icon: ShieldCheck },
-  { id: 'hermes-hosting', group: 'operations', name: 'Hermes Hosting', ar: 'استضافة Hermes', description: 'Hermes runtime and managed-device hosting workspace.', detail: 'مساحة تشغيل Hermes واستضافة الأجهزة المدارة.', url: PORTAL_URL_BY_ID['hermes-hosting'], icon: ServerCog },
-  { id: 'community', group: 'operations', name: 'Foresight Community', ar: 'مجتمع Foresight', description: 'Community workspace and collaboration tools.', detail: 'مساحة المجتمع وأدوات التعاون.', url: PORTAL_URL_BY_ID['foresight-community'], icon: Users },
+  { id: 'wallet', status: 'يتطلب Pi login', group: 'economy', name: 'PFO Wallet', ar: 'محفظة PFO', description: 'Read-only Pi wallet overview, network selection, and public account activity.', detail: 'عرض معلومات المحفظة وشبكة Pi ونشاط الحساب العام.', href: '/portals/wallet', icon: Wallet },
+  { id: 'intelligence', status: 'معاينة', group: 'intelligence', name: 'Foresight Intelligence', ar: 'الاستخبارات الاستشرافية', description: 'Global events, source-backed indicators, and evidence-aware map intelligence.', detail: 'الأحداث العالمية والمؤشرات المرتبطة بالمصادر وذكاء الخريطة.', url: PORTAL_URL_BY_ID['foresight-intelligence'], icon: Globe2 },
+  { id: 'link-sentinel', status: 'يعمل محلياً', group: 'security', name: 'Link Sentinel', ar: 'حارس الروابط', description: 'Passive URL and application-link analysis with local safety checks.', detail: 'تحليل سلبي للروابط ومؤشرات أمان التطبيقات.', url: PORTAL_URL_BY_ID['foresight-link-sentinel'], icon: ScanSearch },
+  { id: 'scenario-studio', status: 'يعمل محلياً', group: 'intelligence', name: 'Scenario Studio', ar: 'استوديو السيناريوهات', description: 'Scenario planning workspace and structured futures workflow.', detail: 'مساحة بناء السيناريوهات وتنظيم مسارات المستقبل.', url: PORTAL_URL_BY_ID['foresight-scenario-studio'], icon: ChartColumn },
+  { id: 'neural-4d', status: 'معاينة', group: 'intelligence', name: 'Pi Neural 4D Observatory', ar: 'مرصد Pi العصبي رباعي الأبعاد', description: '4D visualization and source-scoped network telemetry views.', detail: 'تصوير رباعي الأبعاد ومشاهد قياس مرتبطة بالمصادر.', url: PORTAL_URL_BY_ID['pi-neural-4d-observatory'], icon: BrainCircuit },
+  { id: 'agent-economy', status: 'معاينة / مسودات', group: 'economy', name: 'PFO Agent Economy', ar: 'اقتصاد وكلاء PFO', description: 'Agent catalogue, plan economics, and marketplace workspace.', detail: 'كتالوج الوكلاء واقتصاد الخطط ومساحة السوق.', url: PORTAL_URL_BY_ID['pfo-agent-economy'], icon: Coins },
+  { id: 'cyber-defense', status: 'يعمل جزئياً', group: 'security', name: 'Foresight Cyber Defense', ar: 'الدفاع السيبراني', description: 'KEV context, defensive playbooks, and security guidance.', detail: 'سياق الثغرات المستغلة وخطط الدفاع والإرشادات الأمنية.', url: PORTAL_URL_BY_ID['foresight-cyber-defense'], icon: ShieldCheck },
+  { id: 'hermes-hosting', status: 'معاينة / قريباً', group: 'operations', name: 'Hermes Hosting', ar: 'استضافة Hermes', description: 'Hermes runtime and managed-device hosting workspace.', detail: 'مساحة تشغيل Hermes واستضافة الأجهزة المدارة.', url: PORTAL_URL_BY_ID['hermes-hosting'], icon: ServerCog },
+  { id: 'community', status: 'معاينة / Demo', group: 'operations', name: 'Foresight Community', ar: 'مجتمع Foresight', description: 'Community workspace and collaboration tools.', detail: 'مساحة المجتمع وأدوات التعاون.', url: PORTAL_URL_BY_ID['foresight-community'], icon: Users },
 ];
 
 const INTERNAL_GROUPS = [
@@ -92,6 +97,20 @@ const INTERNAL_GROUPS = [
       { id: 'agent-marketplace', name: 'اقتصاد الوكلاء والسوق', href: '/portals/agent-marketplace', description: 'كتالوج الوكلاء وإدارة عروضهم.', icon: Store },
       { id: 'agent-contract-studio', name: 'استوديو الوكلاء والعقود', href: '/portals/agent-contract-studio', description: 'إنشاء مسودات الوكلاء والعقود.', icon: Calculator },
       { id: 'referral-rewards', name: 'مكافآت الإحالة', href: '/portals/referral-rewards', description: 'متابعة الإحالات والأهلية للمكافآت.', icon: Gift },
+    ],
+  },
+  {
+    id: 'local-tools',
+    title: 'أدوات محلية ومجتمع وحساب',
+    note: 'ميزات تعمل في المتصفح أو بجلسة Pi، مع تعليم المعاينة بصدق قبل الدخول.',
+    portals: [
+      { id: 'local-data-lab', name: 'مختبر البيانات المحلي', href: '/portals/local-data-lab', description: 'تحليل CSV ولقطات عامة محلياً في المتصفح دون رفع بياناتك.', icon: Database },
+      { id: 'obsidian-brain', name: 'عقل Obsidian', href: '/obsidian-canvas', description: 'خزنة ملاحظات محلية وتصدير مشفر؛ النسخ السحابي اختياري بجلسة Pi.', icon: Brain },
+      { id: 'community-preview', name: 'مجتمع Foresight (معاينة/قريباً)', href: '/portals/community', description: 'معاينة مساحة المجتمع؛ الإرسال والغرف الحية غير مفعلة بعد.', icon: MessageCircle },
+      { id: 'subscription-preview', name: 'معاينة العضوية', href: '/portals/subscription-quote-preview', description: 'شروط عضوية 30 يوماً وحالة بوابات الدفع دون تحصيل من هذه الصفحة.', icon: Coins },
+      { id: 'profile-settings', name: 'الملف والإعدادات', href: '/portals/settings', description: 'ملف Pi وإعدادات الحساب واللغة داخل التطبيق.', icon: Settings },
+      { id: 'agent-catalog', name: 'كتالوج الوكلاء (مسودات)', href: '/agents/catalog', description: 'تصفح مخططات وكلاء مولّدة كمسودات؛ ليست منتجات منفذة أو قابلة للشراء.', icon: Store },
+      { id: 'guide', name: 'دليل الاستخدام', href: '/guide', description: 'شرح البوابات والميزات وحدود كل خدمة.', icon: Newspaper },
     ],
   },
 ] as const;
@@ -204,7 +223,7 @@ export default function PortalDirectoryPage() {
                             <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-violet-200/15 bg-violet-200/[0.07] text-violet-100">
                               <Icon className="h-5 w-5" aria-hidden="true" />
                             </span>
-                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-slate-400">{portal.href ? 'داخل التطبيق' : 'تطبيق مستقل'}</span>
+                            <span className="flex flex-wrap justify-end gap-1.5"><span className="rounded-full border border-emerald-200/20 bg-emerald-200/[0.06] px-2.5 py-1 text-[10px] font-semibold text-emerald-100">{portal.status}</span><span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-slate-400">{portal.href ? 'داخل التطبيق' : 'تطبيق مستقل'}</span></span>
                           </div>
                           <h4 className="mt-4 text-base font-bold text-white">{portal.ar}</h4>
                           <p className="mt-1 text-xs font-semibold text-violet-100/90" dir="ltr">{portal.name}</p>
