@@ -112,3 +112,20 @@ works with stated limits; **blocked** = external/device/Pi gate;
 Free-tier posture: bounded/cached public reads (this PR: 500-row cap, 300s
 shared cache), snapshot-first sources, no new paid dependency. No cost,
 secret, compensation repeat, or payment-gate change in this re-audit.
+
+
+## Hermes + SoloHost live recheck — 31 December 2026 (02:23 Asia/Amman / 30-Dec 23:23 UTC)
+
+Classification: **partial / local runtime unverified / device-to-app pairing not evidenced**.
+
+- Latest production Hermes MCP smoke on main `8f1e856a2e31ab4993becfdd1217eb2e687463a76e35cb8c79c64262c5aeeb2f`: [GitHub run #52848245091](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/52848245091) succeeded. The log says `Foresight MCP production smoke: PASS`, protocol `2025-11-25`, server `foresight-paths-mainnet`, and exactly nine allowed tools. Every advertised tool is checked for `readOnlyHint=true` and `destructiveHint=false`.
+- The same smoke response explicitly says `degraded=true`, `dataReadiness=degraded`, `activityWindows=deferred`. The smoke proves hosted Foresight MCP transport and tool discovery, not a local Hermes process or fresh complete data.
+- Live `GET /api/health`: HTTP 200; application is `operational_with_restricted_features`. Agent execution is simulation, external actions/wallet signing/transfers/A2U/x402 are disabled.
+- Live `GET /api/hermes/status` without the owner's Pi session: HTTP 401 `signed_out`, `authenticated=false`, `paired=false`. This is an expected auth boundary and does not inspect the signed-in owner's private device status.
+- SELECT-only Supabase aggregate on `hermes_runtime_devices`, `hermes_runtime_receipts` and `hermes_runtime_attestations`: 0 device rows, 0 receipts, 0 attestations, no last-seen heartbeat timestamp. No device-to-app heartbeat is currently recorded in this project.
+- Current Mainnet Worker settings show the separate Abu Saiden Durable Object binding on Primary and Backup; these are not a Hermes heartbeat or local-agent connection. Abu Saiden model/shared-limiter flags remain false.
+- The current PR CI official SoloHost package validator passed static package checks (Compose/settings contract). It does not start Docker on the owner's PC.
+- There is no authorized local Docker/Windows/Pi Desktop connection in this audit session. Therefore Ka's statement that Hermes/SoloHost were started locally remains **operator-reported**; running container state, dashboard login, chosen model, workspace persistence and local inference cannot be independently confirmed here.
+
+**To prove app pairing:** open Foresight Paths in Pi Browser with the owner account, complete the device-pairing flow, then allow the local Hermes runtime to send its signed liveness heartbeat. The owner-scoped `/api/hermes/status` should then show an active paired device, and the Supabase aggregate should show a recent `last_seen_at`. Do not expose the session cookie, Pi access token, dashboard password, signing key or device private key. Local model inference is a separate acceptance and remains unverified.
+
