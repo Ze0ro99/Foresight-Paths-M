@@ -29,17 +29,19 @@ export async function middleware(request: NextRequest) {
   const supabaseConnectOrigin = resolveSupabaseConnectOrigin(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL,
   );
+  const isLocalDataLabPath = request.nextUrl.pathname === '/portals/local-data-lab' ||
+    request.nextUrl.pathname.startsWith('/portals/local-data-lab/');
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "form-action 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://sdk.minepi.com https://unpkg.com https://cdn.jsdelivr.net`,
+    `script-src 'self' 'nonce-${nonce}' ${isLocalDataLabPath ? "'wasm-unsafe-eval' " : ''}https://sdk.minepi.com https://unpkg.com https://cdn.jsdelivr.net`,
     "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "font-src 'self' data: https://tiles.openfreemap.org",
-    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org`,
+    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org${isLocalDataLabPath ? ' https://cdn.jsdelivr.net' : ''}`,
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     'upgrade-insecure-requests',
   ].join('; ');
