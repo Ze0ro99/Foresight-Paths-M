@@ -4,6 +4,28 @@
 **Repository:** `Ze0ro99/Foresight-Paths-M`  
 **Rule:** this document records observed configuration only. Secret values, user identities, payment records and wallet material are deliberately excluded.
 
+## Operational snapshot after PR #524 — 31 December 2026
+
+This snapshot supersedes the 30-Dec-2026 20:38 UTC state below. See [PRODUCTION_AUDIT_2026-12-31_AFTER_PR524.md](./PRODUCTION_AUDIT_2026-12-31_AFTER_PR524.md) for the complete feature-by-feature evidence.
+
+| Area | Current verified state |
+|---|---|
+| Source | `main=8f1e856a2e31ab4993becfdd1217eb2e687463a76e35cb8c79c64262c5aeeb2f`; PR #524 merged. |
+| Vercel | Production deployment `dpl_7pTQBNwURtt7uTaV4N5fN7We94VV` READY on the audited head. |
+| Cloudflare | Primary and Backup Workers at 100% traffic on the same SHA. Dedicated Abu Saiden limiter namespaces exist and the Mainnet class is bound to both Workers. |
+| Premium | Existing one-time 0.0001 Pi / 30-day U2A pass is open with manual renewal. No payment was initiated. |
+| Link Sentinel | **Closed.** Vercel Link flag is absent; Primary/Backup Link flags are false; Mainnet still has a 500-stroop-only constraint; 300-stroop migration and Testnet acceptance/read-back are outstanding. The latest recorded quote says `paymentViable=false`. |
+| Community / OIDC | Community page is live, but Mainnet Community schema and Custom OIDC acceptance are not present. OIDC issuer/private-key variable names are absent from Vercel Production metadata. |
+| Reputation | PR #524 added the weekly empty-state board; no Mainnet Community event schema or verified-event producer was found. |
+| Abu Saiden | Shared limiter namespaces/bindings exist, but shared-limiter readiness and both AI provider gates remain false. |
+| Map / signals | Market indicators 7/7; Global Sense and news are explicitly partial. The bounded ADS-B snapshot was returned but its observation timestamp lagged fetch by more than six hours. |
+| AIS | No live AIS source is configured. AISStream ends 31-Dec-2026 UTC; AISHub API access requires an operator-owned station that shares its receiver feed. |
+| Marketplace / agents / contracts | Zero live marketplace listings and PFO grants; hosted execution and contract signing/deployment remain disabled. |
+| Pi Next | Technical app is live; Developer Console registration, KYC, team entries, assigned PiNet URL and final demo submission remain owner actions. |
+
+No database writes, migrations, entitlement changes, compensation replay, wallet operations or paid upgrades were performed in this snapshot.
+
+
 ## Authoritative Production snapshot — 2026-12-30 20:38 UTC
 
 This snapshot supersedes earlier environment snapshots below. Detailed acceptance-by-feature evidence is in [PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md](./PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md). It records what was observed, not a claim that every designed feature is production-ready.
