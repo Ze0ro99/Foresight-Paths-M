@@ -47,3 +47,12 @@ test('portable comparison report excludes row samples and documents declared sou
   assert.ok(documentation.includes('Browser-local public-data snapshot time travel'));
   assert.ok(documentation.includes('No dataset bytes, SQL, comparison rows or snapshot blobs'));
 });
+
+test('snapshot comparison input carries JSDoc types for TypeScript consumers', () => {
+  // Regression: without these types TS inferred never[] for the defaulted
+  // column arrays and LocalSnapshotArchive failed with TS2322.
+  assert.ok(archive.includes('olderColumns?: string[]'));
+  assert.ok(archive.includes('newerColumns?: string[]'));
+  assert.ok(archive.includes('olderRows: PublicSnapshotRow[]'));
+  assert.ok(archive.includes('@returns {PublicSnapshotComparison}'));
+});
