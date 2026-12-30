@@ -220,6 +220,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
       cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) {
@@ -251,7 +252,15 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
   const startPaidInspection = async (requestId: string) => {
     const auth = await authenticateWithPi(['username', 'payments']);
     const interrupted = auth.incompletePayment as IncompletePiPayment | null;
+    if (interrupted?.identifier && !interrupted.transaction?.txid) {
+      // Approved-but-unsigned incomplete payment: block a new charge until
+      // the original is completed or cancelled in Pi Wallet.
+      throw new Error(locale === 'ar'
+        ? 'توجد دفعة سابقة غير مكتملة بلا معاملة على السلسلة بعد. أكملها أو ألغها في محفظة Pi قبل بدء دفع جديد.'
+        : 'A previous incomplete payment has no on-chain transaction yet. Complete or cancel it in Pi Wallet before starting a new payment.');
+    }
     if (interrupted?.identifier && interrupted.transaction?.txid && isLinkInspectionPayment(interrupted)) {
+      await postPiPayment('/api/pi/services/link-inspection/approve', { paymentId: interrupted.identifier });
       await postPiPayment('/api/pi/services/link-inspection/complete', {
         paymentId: interrupted.identifier,
         txid: interrupted.transaction.txid,
@@ -260,6 +269,7 @@ export default function LinkScannerPanel({ locale }: { locale: AppLocale }) {
       return;
     }
     if (interrupted?.identifier && interrupted.transaction?.txid && interrupted.metadata?.planKey === 'monthly-30d') {
+      await postPiPayment('/api/pi/subscriptions/approve', { paymentId: interrupted.identifier });
       await postPiPayment('/api/pi/subscriptions/complete', {
         paymentId: interrupted.identifier,
         txid: interrupted.transaction.txid,

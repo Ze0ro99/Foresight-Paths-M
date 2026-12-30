@@ -17,6 +17,10 @@ import {
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
 
+// Payment reconciliation chains several bounded upstream calls; give the
+// function an explicit budget so the platform never cuts it mid-sequence.
+export const maxDuration = 30;
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 

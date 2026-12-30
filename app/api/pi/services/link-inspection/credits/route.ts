@@ -8,6 +8,10 @@ import {
   getLinkInspectionRuntimeConfig,
 } from '@/lib/pi-service-payments.mjs';
 
+// Payment reconciliation chains several bounded upstream calls; give the
+// function an explicit budget so the platform never cuts it mid-sequence.
+export const maxDuration = 30;
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 

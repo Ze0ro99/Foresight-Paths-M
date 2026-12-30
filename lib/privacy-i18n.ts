@@ -23,7 +23,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Back to Foresight Paths Observatory',
     brand: 'Foresight Paths Observatory',
     title: 'Privacy Policy',
-    lastUpdated: 'Last updated: December 2, 2026',
+    lastUpdated: 'Last updated: December 30, 2026',
     introduction: 'This policy explains how Foresight Paths Observatory processes information when you use the Mainnet application. The application is a research and intelligence workspace. It is not a financial service or a source of guaranteed predictions.',
     sections: [
       {
@@ -52,7 +52,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. Payments and wallet information',
         paragraphs: [
-          'In this release, Pi payments, automatic recurring subscriptions, App-to-User payouts, wallet signing, transfers, paid entitlement activation, and x402 settlement are disabled. Subscription and marketplace screens are previews only and do not charge Pi or grant paid access. We do not collect wallet passphrases or private signing keys.',
+          'Pi User-to-App payments are used only for the optional Premium pass (0.0001 Pi for 30 days, manually renewed; no automatic recurring charge) and, when its checkout is enabled, Link Sentinel inspections. Payment approval and completion are verified server-side with the Pi Platform API, and payment intent/receipt records are kept for reconciliation and entitlement proof. Automatic recurring subscriptions, App-to-User payouts, wallet signing, transfers, marketplace settlement, and x402 settlement are disabled. We do not collect wallet passphrases or private signing keys. Hosting and processing may involve Vercel, Cloudflare, and Supabase; optional local Hermes/SoloHost pairing sends only signed liveness heartbeats, never wallet secrets.',
         ],
       },
       {
@@ -89,7 +89,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← العودة إلى مرصد مسارات الاستشراف',
     brand: 'مرصد مسارات الاستشراف',
     title: 'سياسة الخصوصية',
-    lastUpdated: 'آخر تحديث: 2 ديسمبر 2026',
+    lastUpdated: 'آخر تحديث: 30 ديسمبر 2026',
     introduction: 'توضح هذه السياسة كيفية معالجة مرصد مسارات الاستشراف للمعلومات عند استخدام تطبيق Mainnet. التطبيق مساحة عمل للبحث والاستخبارات وتحليل المصادر، وليس خدمة مالية أو مصدراً لتوقعات مضمونة.',
     sections: [
       {
@@ -155,7 +155,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Retour à l’Observatoire Foresight Paths',
     brand: 'Observatoire Foresight Paths',
     title: 'Politique de confidentialité',
-    lastUpdated: 'Dernière mise à jour : 2 décembre 2026',
+    lastUpdated: 'Dernière mise à jour : 30 décembre 2026',
     introduction: 'Cette politique explique comment l’Observatoire Foresight Paths traite les informations lorsque vous utilisez l’application Mainnet. L’application est un espace de recherche et de veille stratégique. Ce n’est ni un service financier ni une source de prévisions garanties.',
     sections: [
       {
@@ -221,7 +221,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Kembali ke Observatorium Foresight Paths',
     brand: 'Observatorium Foresight Paths',
     title: 'Kebijakan Privasi',
-    lastUpdated: 'Terakhir diperbarui: 2 Desember 2026',
+    lastUpdated: 'Terakhir diperbarui: 30 Desember 2026',
     introduction: 'Kebijakan ini menjelaskan cara Observatorium Foresight Paths memproses informasi saat Anda menggunakan aplikasi Mainnet. Aplikasi ini merupakan ruang kerja riset dan intelijen. Aplikasi ini bukan layanan keuangan dan bukan sumber prediksi yang dijamin.',
     sections: [
       {
