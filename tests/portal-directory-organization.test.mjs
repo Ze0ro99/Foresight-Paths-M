@@ -40,7 +40,7 @@ test('main application workspaces retain their own destination paths', () => {
     "href: '/portals/agent-contract-studio'",
     "href: '/portals/referral-rewards'",
   ]) assert.ok(page.includes(href), 'missing internal portal route ' + href);
-  assert.equal((page.match(/url: PORTAL_URL_BY_ID\['[a-z0-9-]+'\]/g) || []).length, 8);
+  assert.equal((page.match(/url: PORTAL_URL_BY_ID\['[a-z0-9-]+'\]/g) || []).length, 7);
   assert.match(page, /portalRepositories\.portals\.map\(\(\{ id, deploymentUrl \}\) => \[id, deploymentUrl\]\)/);
   assert.doesNotMatch(page, /https:\/\/[^'\s]+\.vercel\.app/);
   const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
@@ -95,7 +95,6 @@ test('external portal destinations use canonical project domains from the verifi
     'pi-neural-4d-observatory',
     'pfo-agent-economy',
     'foresight-cyber-defense',
-    'hermes-hosting',
     'foresight-community',
   ]) {
     assert.ok(page.includes("url: PORTAL_URL_BY_ID['" + id + "']"), 'directory does not read ' + id + ' URL from registry');
@@ -112,7 +111,7 @@ test('portal directory surfaces ready local tools and labels preview status hone
     "href: '/guide'",
     "href: '/agents/catalog'",
   ]) assert.ok(page.includes(href), 'missing surfaced feature ' + href);
-  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'معاينة / قريباً', 'يتطلب Pi login', 'الإرسال والغرف الحية غير مفعلة بعد']) {
+  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'اقتران ونبض حي', 'يتطلب Pi login', 'الإرسال والغرف الحية غير مفعلة بعد']) {
     assert.ok(page.includes(label), 'missing honest status label ' + label);
   }
   assert.match(page, /\{portal\.status\}/);
