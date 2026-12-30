@@ -139,15 +139,12 @@ test('public Pi verification status does not disclose secret names or key format
   assert.doesNotMatch(route, /missingRequirements|appSessionSecretConfigured|appValidationKeyConfigured|supabaseServerKeyKind/);
 });
 
-test('successful Pi sign-in refreshes server-rendered routes after the HttpOnly session is established', async () => {
+test('every verified Pi session refreshes server-rendered routes after the HttpOnly cookie is set', async () => {
   const provider = await read('../components/auth/PiSessionProvider.tsx');
   assert.ok(provider.includes("import { useRouter } from 'next/navigation';"));
-
-  const sdkSignIn = provider.indexOf("await authenticateWithPi(['username']);");
-  const sdkRefresh = provider.indexOf('router.refresh();', sdkSignIn);
-  assert.ok(sdkSignIn >= 0 && sdkRefresh > sdkSignIn, 'Pi SDK sign-in must refresh server-rendered routes after verification');
-
-  const oauthSignIn = provider.indexOf('await acceptVerifiedSession(oauthToken as string);');
-  const oauthRefresh = provider.indexOf('router.refresh();', oauthSignIn);
-  assert.ok(oauthSignIn >= 0 && oauthRefresh > oauthSignIn, 'validated OAuth callback must refresh server-rendered routes after verification');
+  const acceptStart = provider.indexOf('const acceptVerifiedSession = useCallback');
+  const refreshBoundary = provider.indexOf('const refresh = useCallback', acceptStart);
+  const routerRefresh = provider.indexOf('router.refresh();', acceptStart);
+  assert.ok(acceptStart >= 0 && refreshBoundary > acceptStart, 'verified session callback must exist');
+  assert.ok(routerRefresh > acceptStart && routerRefresh < refreshBoundary, 'all verified Pi auth flows must refresh server-rendered routes in the shared session acceptance path');
 });
