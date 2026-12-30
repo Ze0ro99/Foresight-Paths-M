@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import GatewayNavigation from '@/components/GatewayNavigation';
 import LocalDataLab from '@/components/LocalDataLab';
+import LocalSnapshotArchive from '@/components/LocalSnapshotArchive';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -20,6 +21,9 @@ export default function LocalDataLabPage() {
     <div className="min-h-screen bg-[#07070B] text-white">
       <GatewayNavigation locale={locale} />
       <LocalDataLab locale={locale} />
+      <div className="mx-auto w-full max-w-7xl px-4 pb-12 md:px-8">
+        <LocalSnapshotArchive locale={locale} />
+      </div>
     </div>
   );
 }
