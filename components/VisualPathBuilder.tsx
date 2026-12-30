@@ -5,7 +5,7 @@ import { isRtlLocale } from '@/lib/i18n';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { ArrowDown, ArrowUp, Download, Plus, Trash2, Workflow } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus, Trash2, Upload, Workflow } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 
 type PathStepKind = 'source' | 'verify' | 'classify' | 'assess' | 'respond';
@@ -244,6 +244,17 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function importJson(file: File | undefined) {
+    if (!file || file.size > 262144) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const stepsValue = parsed && typeof parsed === 'object' && 'steps' in parsed
+        ? (parsed as { steps: unknown }).steps
+        : parsed;
+      if (isValidSteps(stepsValue)) setSteps(stepsValue);
+    } catch { /* invalid draft file: keep current steps */ }
+  }
+
   const direction = isRtlLocale(locale) ? 'rtl' : 'ltr';
 
   return (
@@ -256,9 +267,15 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
             <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">{copy.subtitle}</p>
           </div>
         </div>
-        <button type="button" onClick={exportJson} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]">
-          <Download className="h-4 w-4" />{copy.export}
-        </button>
+        <div className="flex items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]">
+            <Upload className="h-4 w-4" />{locale === 'ar' ? 'استيراد JSON' : 'Import JSON'}
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void importJson(event.target.files?.[0])} />
+          </label>
+          <button type="button" onClick={exportJson} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]">
+            <Download className="h-4 w-4" />{copy.export}
+          </button>
+        </div>
       </div>
 
       <p className="mt-3 rounded-lg border border-amber-300/15 bg-amber-300/[0.04] p-3 text-[11px] leading-5 text-amber-100/80">{copy.draftOnly}</p>

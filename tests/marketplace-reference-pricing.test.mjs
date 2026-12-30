@@ -22,15 +22,16 @@ test('demand premium adds 25 bps per unique renter and caps at 1000 bps', () => 
   assert.equal(quote.referencePricePfos, 1100);
 });
 
-test('seller markup caps at 1500 bps and combines additively with demand premium', () => {
+test('total adjustment caps at +15% over cost, demand first', () => {
   const quote = calculateMarketplaceReferencePrice({
     effortUnits: 2,
     uniqueRenters: 40,
     sellerMarkupBps: 5000,
   });
   assert.equal(quote.demandPremiumBps, 1000);
-  assert.equal(quote.sellerMarkupBps, 1500);
-  assert.equal(quote.referencePricePfos, 250);
+  assert.equal(quote.sellerMarkupBps, 500);
+  assert.equal(quote.totalAdjustmentBps, 1500);
+  assert.equal(quote.referencePricePfos, 230);
 });
 
 test('marketplace reference never creates a payable quote', () => {
@@ -39,7 +40,7 @@ test('marketplace reference never creates a payable quote', () => {
     uniqueRenters: 200,
     sellerMarkupBps: STORED_MARKETPLACE_POLICY.sellerMarkupCapBps,
   });
-  assert.equal(quote.referencePricePfos, 4250);
+  assert.equal(quote.referencePricePfos, 3910);
   assert.equal(quote.payable, false);
   assert.equal(quote.reason, 'indicative_policy_only');
 });
