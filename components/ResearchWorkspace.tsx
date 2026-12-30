@@ -130,8 +130,16 @@ export default function ResearchWorkspace() {
       if (!response.ok) return;
       const data = (await response.json()) as {
         signals: GlobalSensedSignal[];
+        coverageNote?: string;
+        sourceStatus?: Record<string, string>;
+        sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number };
       };
-      if (!Array.isArray(data.signals)) return;
+      if (!Array.isArray(data.signals) || data.signals.length === 0) return;
+      // Show persisted observations immediately so the page never sits at
+      // zero while the slower live refresh runs or if it fails.
+      setSenseSourceCounts((current) => current ?? data.sources ?? null);
+      setSenseSourceStatus((current) => current ?? data.sourceStatus ?? null);
+      setSenseCoverageNote((current) => current ?? data.coverageNote ?? null);
 
       setGlobalSignals((current) => {
         const merged = new Map(current.map((signal) => [signal.id, signal]));
@@ -204,6 +212,7 @@ export default function ResearchWorkspace() {
 
   useEffect(() => {
     let cancelled = false;
+    const snapshotTimer = window.setTimeout(() => void refreshCachedHazards(), 0);
     (async () => {
       try {
         const res = await fetch('/api/global-sense', {
@@ -219,7 +228,7 @@ export default function ResearchWorkspace() {
           sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
           signals: GlobalSensedSignal[];
         };
-        if (!cancelled && Array.isArray(data.signals)) {
+        if (!cancelled && Array.isArray(data.signals) && data.signals.length > 0) {
           setGlobalSignals(data.signals);
           setLastSenseUtc(data.fetchedAtUtc);
           setSenseCoverageNote(data.coverageNote ?? null);
@@ -232,8 +241,9 @@ export default function ResearchWorkspace() {
     })();
     return () => {
       cancelled = true;
+      window.clearTimeout(snapshotTimer);
     };
-  }, []);
+  }, [refreshCachedHazards]);
 
   useEffect(() => {
     if (!autoSenseEnabled) return;

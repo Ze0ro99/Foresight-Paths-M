@@ -40,18 +40,16 @@ test('3D view supports pointer rotation without rebuilding the WebGL loop per po
   assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uTilt'\), rotationRef\.current\.pitch\)/);
   assert.match(component, /onPointerLeave=\{\(\) => \{ rotationRef\.current = \{ yaw: 0, pitch: 0 \}; \}\}/);
   assert.match(component, /touch-pan-y/);
-  assert.match(component, /\}, \[model, phase, liveLedgerPulseAvailable\]\)/);
+  assert.match(component, /\}, \[model, phase, visualPulseHz\]\)/);
 });
 
-test('4D renderer is paused until measured Mainnet ledger cadence is available', () => {
+test('4D renderer animates as labelled interface motion until measured cadence is available', () => {
   assert.match(component, /liveLedgerPulseAvailable/);
-  assert.match(component, /const effectiveRenderMode = liveLedgerPulseAvailable \? renderMode : 'paused'/);
-  assert.match(component, /if \(!liveLedgerPulseAvailable\) return/);
-  assert.doesNotMatch(component, /setRenderMode\('paused'\)/);
-  assert.match(component, /useState<'webgl' \| 'canvas2d' \| 'paused' \| 'unavailable'>\('paused'\)/);
+  assert.match(component, /const visualPulseHz = liveLedgerPulseAvailable \? model\.pulseHz : 0\.35/);
+  assert.match(component, /Interface motion · not a Mainnet pulse/);
   assert.match(component, /model\.pulseMode === 'pi-mainnet-measured'/);
-  assert.match(component, /4D motion paused/);
-  assert.match(component, /No proxy pulse or simulated activity is shown/);
+  assert.doesNotMatch(component, /4D motion paused/);
+  assert.match(component, /prefers-reduced-motion: reduce/);
   assert.match(component, /gl\.drawArrays\(gl\.LINES/);
   assert.match(component, /gl\.drawArrays\(gl\.POINTS/);
   assert.match(component, /bezierPoint/);
@@ -96,7 +94,7 @@ test('4D stage presents an accessible activity view while preserving reduced-mot
   assert.match(component, /MAP ACTIVITY/);
   assert.match(component, /Latest ledger \{model\.piLedgerSequence/);
   assert.match(component, /pointer-events-none absolute inset-x-3 top-3/);
-  assert.match(component, /4D motion remains paused until verified Mainnet ledger samples establish a real cadence/);
+  assert.match(component, /interface animation for readability only/);
   assert.match(component, /prefers-reduced-motion/);
   assert.match(component, /fallbackCanvasRef/);
   assert.match(component, /Prepare review brief/);

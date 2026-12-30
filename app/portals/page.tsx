@@ -110,6 +110,7 @@ const INTERNAL_GROUPS = [
       { id: 'subscription-preview', name: 'معاينة العضوية', href: '/portals/subscription-quote-preview', description: 'شروط عضوية 30 يوماً وحالة بوابات الدفع دون تحصيل من هذه الصفحة.', icon: Coins },
       { id: 'profile-settings', name: 'الملف والإعدادات', href: '/portals/settings', description: 'ملف Pi وإعدادات الحساب واللغة داخل التطبيق.', icon: Settings },
       { id: 'agent-catalog', name: 'كتالوج الوكلاء (مسودات)', href: '/agents/catalog', description: 'تصفح مخططات وكلاء مولّدة كمسودات؛ ليست منتجات منفذة أو قابلة للشراء.', icon: Store },
+      { id: 'opsaeden', name: 'Opsaeden · غرفة التحكم (قراءة فقط)', href: '/portals/opsaeden', description: 'غرفة عمليات للقراءة فقط؛ أقسام الإدارة تتطلب حساب Pi مخوّلاً.', icon: Settings },
       { id: 'guide', name: 'دليل الاستخدام', href: '/guide', description: 'شرح البوابات والميزات وحدود كل خدمة.', icon: Newspaper },
     ],
   },
