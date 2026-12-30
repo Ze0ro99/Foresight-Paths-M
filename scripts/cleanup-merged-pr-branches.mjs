@@ -104,6 +104,14 @@ const APPROVED_SUPERSEDED_BRANCHES = Object.freeze([
   },
 ]);
 
+export function classifyBranchDeleteResponse(response) {
+  const status = Number(response?.status);
+  if (status === 404) return "already-absent";
+  if (status === 422) return "rejected";
+  if (!response?.ok) return "error";
+  return "deleted";
+}
+
 export function selectMergedHeadBranches({ pullRequests, openPullRequests = [], branches, repository, defaultBranch = "main" }) {
   const branchByName = new Map(branches.map((branch) => [branch.name, branch]));
   const openHeadRefs = new Set(
@@ -294,9 +302,11 @@ async function deleteRef(ref, expectedSha) {
       "X-GitHub-Api-Version": "2022-11-28",
     },
   });
-  if (response.status === 404) return "already-absent";
-  if (!response.ok) throw new Error(`GitHub API could not delete branch ${ref} (HTTP ${response.status}).`);
-  return "deleted";
+  const deletionResult = classifyBranchDeleteResponse(response);
+  if (deletionResult === "error") {
+    throw new Error(`GitHub API could not delete branch ${ref} (HTTP ${response.status}).`);
+  }
+  return deletionResult;
 }
 
 async function listAll(path) {
@@ -356,6 +366,7 @@ async function main() {
   let absent = 0;
   let skippedChanged = 0;
   let skippedProtected = 0;
+  let skippedRejected = 0;
   const mergedRefs = new Set(candidates.map((candidate) => candidate.ref));
   for (const candidate of candidates) {
     const result = await deleteRef(candidate.ref, candidate.expectedSha);
@@ -363,6 +374,7 @@ async function main() {
     else if (result === "already-absent") absent += 1;
     else if (result === "advanced") skippedChanged += 1;
     else if (result === "protected") skippedProtected += 1;
+    else if (result === "rejected") skippedRejected += 1;
     console.log(`${result}: ${candidate.ref} (merged PR #${candidate.pullNumber}, exact head SHA verified)`);
   }
 
@@ -407,7 +419,7 @@ async function main() {
     }
   }
 
-  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${supersededDeleted} explicitly superseded branches deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} refs already absent, ${skippedChanged} moved branches and ${skippedProtected} protected refs kept.`);
+  console.log(`Branch cleanup complete: ${deleted} merged heads deleted, ${supersededDeleted} explicitly superseded branches deleted, ${duplicateDeleted} exact duplicate refs deleted, ${absent} refs already absent, ${skippedChanged} moved branches, ${skippedProtected} protected refs kept and ${skippedRejected} GitHub-rejected refs kept.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
