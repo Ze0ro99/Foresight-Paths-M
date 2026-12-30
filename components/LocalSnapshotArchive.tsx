@@ -11,10 +11,8 @@ import {
   comparePublicSnapshotRows,
   buildPublicSnapshotComparisonMarkdown,
   MAX_PUBLIC_SNAPSHOT_COMPARE_ROWS,
-  MAX_PUBLIC_SNAPSHOT_FILE_BYTES,
   MAX_PUBLIC_SNAPSHOT_TOTAL_BYTES,
   MAX_PUBLIC_SNAPSHOTS,
-  type PublicSnapshotRecord,
 } from '@/lib/public-snapshot-archive.mjs';
 import {
   findPrivateLocalDataColumns,
@@ -47,6 +45,20 @@ type DuckDBModule = {
   DuckDBDataProtocol: { BROWSER_FILEREADER: number };
 };
 type DuckDBEngine = { db: DuckDBInstance; connection: DuckDBConnection; worker: Worker; browserFileReader: number };
+type PublicSnapshotRecord = {
+  id: string;
+  label: string;
+  fileName: string;
+  format: 'csv' | 'json' | 'parquet';
+  sizeBytes: number;
+  capturedAt: string;
+  sourceAsOf: string | null;
+  sha256: string;
+  rowCount: number | null;
+  columns: string[];
+  blob?: Blob;
+};
+type PublicSnapshotSummary = Omit<PublicSnapshotRecord, 'blob'>;
 type SnapshotInspection = { rowCount: number; columns: string[]; rows?: Array<Record<string, unknown>> };
 type ComparisonView = {
   older: PublicSnapshotRecord;
@@ -69,7 +81,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
 }
 
 function buildSnapshotSql(format: string, internalName: string): string {
-  if (!/^foresight_snapshot_[a-f0-9]+_[0-9]+\\.(csv|json|parquet)$/i.test(internalName)) {
+  if (!/^foresight_snapshot_[a-f0-9]+\\.(csv|json|parquet)$/i.test(internalName)) {
     throw new Error('snapshot_internal_name_invalid');
   }
   switch (format) {
@@ -96,7 +108,7 @@ async function sha256Hex(blob: Blob): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function fileFromSnapshot(record: PublicSnapshotRecord): File {
+function fileFromSnapshot(record: PublicSnapshotRecord & { blob: Blob }): File {
   return new File([record.blob], record.fileName, {
     type: record.blob.type || 'application/octet-stream',
     lastModified: Date.parse(record.capturedAt) || Date.now(),
@@ -117,6 +129,8 @@ function errorMessage(error: unknown, ar: boolean): string {
     snapshot_archive_count_limit: { ar: 'وصل الأرشيف إلى حد 3 لقطات. احذف لقطة قديمة أولًا.', en: 'The archive is full (3 snapshots). Delete an older snapshot first.' },
     snapshot_archive_storage_limit: { ar: 'وصل الأرشيف إلى حد 24 MiB. احذف لقطة قديمة أولًا.', en: 'The archive reached its 24 MiB storage limit. Delete an older snapshot first.' },
     snapshot_file_too_large: { ar: 'الحد الأقصى لكل لقطة 8 MiB.', en: 'Each snapshot is limited to 8 MiB.' },
+    unsupported_format: { ar: 'الصيغ المدعومة فقط CSV وJSON وParquet.', en: 'Only CSV, JSON and Parquet files are supported.' },
+    snapshot_missing: { ar: 'لم تعد إحدى اللقطات موجودة في الأرشيف.', en: 'One of the selected snapshots is no longer in the archive.' },
     snapshot_label_invalid: { ar: 'أدخل اسمًا للّقطة لا يتجاوز 80 حرفًا.', en: 'Enter a snapshot label up to 80 characters.' },
     snapshot_as_of_invalid: { ar: 'تاريخ المصدر المدخل غير صالح.', en: 'The declared source date is invalid.' },
     snapshot_compare_row_limit: { ar: 'تتجاوز إحدى اللقطتين حد المقارنة المحلي البالغ 25,000 صف.', en: 'One snapshot exceeds the local comparison limit of 25,000 rows.' },
@@ -131,30 +145,6 @@ function errorMessage(error: unknown, ar: boolean): string {
   return messages[code]?.[ar ? 'ar' : 'en'] ?? (ar ? 'تعذر إكمال العملية. تحقق من الملف والمساحة المتاحة.' : 'The operation failed. Check the file and available browser storage.');
 }
 
-function SnapshotTable({ rows, columns, ar }: { rows: Array<Record<string, unknown>>; columns: string[]; ar: boolean }) {
-  if (rows.length === 0) return <p className="text-xs text-slate-400">{ar ? 'لا توجد صفوف في عينة العرض.' : 'No rows in the sample.'}</p>;
-  return (
-    <div className="max-h-60 overflow-auto rounded-lg border border-white/10">
-      <table className="min-w-full border-collapse text-xs">
-        <thead className="sticky top-0 bg-slate-800 text-cyan-100">
-          <tr>{columns.map(column => <th key={column} className="whitespace-nowrap px-3 py-2 text-start">{column}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, 5).map((row, index) => (
-            <tr key={index} className="border-t border-white/5 odd:bg-white/[0.02]">
-              {columns.map(column => (
-                <td key={column} className="max-w-[240px] truncate px-3 py-2 text-slate-300" title={String(row[column] ?? '')}>
-                  {row[column] === null || row[column] === undefined ? '—' : String(row[column])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) {
   const ar = locale === 'ar';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -164,7 +154,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
   const [label, setLabel] = useState('');
   const [sourceAsOf, setSourceAsOf] = useState('');
   const [consent, setConsent] = useState(false);
-  const [snapshots, setSnapshots] = useState<PublicSnapshotRecord[]>([]);
+  const [snapshots, setSnapshots] = useState<PublicSnapshotSummary[]>([]);
   const [olderId, setOlderId] = useState('');
   const [newerId, setNewerId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -308,8 +298,9 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
   ): Promise<SnapshotInspection> {
     const format = getLocalDataFormat(selectedFile.name);
     if (!format) throw new Error('unsupported_format');
-    const validationName = 'upload' + String(Date.now()) + String(++operationCounter.current);
-    const internalName = 'foresight_snapshot_' + validationName + '.' + format;
+    const randomBytes = window.crypto.getRandomValues(new Uint8Array(8));
+    const nonce = Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('') + (++operationCounter.current).toString(16);
+    const internalName = 'foresight_snapshot_' + nonce + '.' + format;
     await withTimeout(
       engine.db.registerFileHandle(internalName, selectedFile, engine.browserFileReader, true),
       QUERY_TIMEOUT_MS,
