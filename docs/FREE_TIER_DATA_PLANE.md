@@ -85,9 +85,18 @@ Prepare one local JSON file with these top-level arrays. Export only the listed 
 
 The source IDs in news and hazard rows must match the exported `source_registry.id` values. The snapshot is a local working file and must be handled as public data only after review of metadata and descriptions. Keep it outside the repository and delete it securely after the approved reconciliation window.
 
-## Optional local analytics
+## Browser-local analytics workspace
 
-DuckDB-Wasm is a future opt-in browser-only layer for public CSV, JSON and Parquet. It must be lazy loaded, keep files in the browser, enforce file/memory/query limits and never open private payment or user data. Add the exact MIT-licensed package version only in a separate reviewed change after the schema/Preview contract is accepted.
+The `/local-analytics` route adds an opt-in DuckDB-Wasm workspace for user-selected CSV, JSON and Parquet files. It is initialized only after an explicit click and uses the pinned MIT-licensed DuckDB-Wasm `1.32.0` browser module from jsDelivr; the package is not added to the server/npm dependency graph, so the Wasm engine does not enter the normal application bundle.
+
+- Files are limited to 10 MiB and one file per temporary browser session. Import uses `registerFileBuffer` into an in-memory DuckDB database; no upload API, Supabase client, D1 binding or external file URL is used.
+- User SQL is limited to a single `SELECT` query over the `local_data` table. DDL, DML, external readers, URL access, joins and multi-statement input are rejected before execution.
+- Query time is bounded to 15 seconds and output is capped at 200 rows. Results may be exported to CSV from the browser.
+- The DuckDB runtime and its signed extensions may be fetched from the pinned jsDelivr package and the official DuckDB extension repository after initialization. CSP allows those origins only on `/local-analytics`; the worker is created from a Blob URL and remains browser-local.
+- The in-memory database is destroyed on reset, timeout or page exit. Reloading the page clears the temporary session. No local file, query text or result is transmitted to Foresight.
+- The workbench is not a Pi financial-data viewer and must never be used to import receipts, private identity data, wallet records, entitlements, credentials or user secrets.
+
+This feature intentionally avoids a server-side analytics database or a paid runtime. Preview acceptance must cover Chromium and Pi Browser, CSV/JSON/Parquet import, query timeout/cancellation, CSP/worker loading, mobile memory use, and proof that no file bytes leave the browser before a Mainnet release.
 
 ## Rollout
 
