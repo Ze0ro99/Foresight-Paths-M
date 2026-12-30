@@ -4,6 +4,20 @@
 **Network target:** Pi Mainnet for production. Pi Testnet uses a separate Pi app registration, API key, wallet, and isolated Supabase project. The same migration enforces the explicit network and matching app identity; never share payment rows across projects.  
 **Payment authority:** the Foresight Paths Mainnet host (\`Ze0ro99/Foresight-Paths-M\`).
 
+## Fail-closed gate correction — 31 December 2026
+
+The checkout predicate is fail-closed on both networks:
+
+- Mainnet requires `PI_LINK_INSPECTION_PAYMENTS_ENABLED=true` explicitly. Missing, empty or `false` values mean disabled.
+- Testnet requires its separate `PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED=true` explicitly. A Mainnet flag never enables Testnet, and vice versa.
+- Unsupported network values always mean disabled.
+
+An owner approval note or the general `PI_MAINNET_PAYMENTS_ENABLED=true` setting is not a Link Sentinel enablement signal. This code correction does **not** open checkout and does not change any production variable.
+
+Link Sentinel remains closed until all three independent release gates are recorded: (1) an encrypted Mainnet backup successfully restored in an isolated PostgreSQL 17 restore drill, (2) a separate Pi Testnet app/wallet accepts exactly 300 stroops and the server reads back the accepted payment, and (3) a fresh, unexpired Mainnet fee quote returns `paymentViable=true`. Mainnet's current database constraint/RPC still require 500 stroops and the forward 300-stroop migration remains unapplied. Do not apply that migration or set a Link flag before the gates pass.
+
+
+
 ## Scope
 
 The fee applies once per Link Sentinel target inspection. It is independent from the existing 0.0001 Pi / 30-day Premium pass. It does not purchase Premium time, PFO/PFOs points, agent execution, contract deployment or any other service.
