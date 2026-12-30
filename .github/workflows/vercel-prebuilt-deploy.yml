@@ -456,7 +456,14 @@ jobs:
             const overview = heartbeat.data?.overview?.[0] ?? {};
             const sequence = Number(overview.latest_ledger_sequence);
             const indexer = heartbeat.data?.indexer ?? [];
-            if (!Number.isSafeInteger(sequence) || sequence <= 0 || indexer.length === 0 || !indexer.every((row) => row?.sync_status === 'healthy')) throw new Error('Pi heartbeat claimed connected without healthy indexer evidence.');
+            if (!Number.isSafeInteger(sequence) || sequence <= 0) throw new Error('Pi heartbeat claimed connected without a valid latest ledger sequence.');
+            if (heartbeat.sourceMode === 'direct-horizon') {
+              const deferred = heartbeat.deferred ?? [];
+              if (indexer.length > 0 && !indexer.every((row) => row?.sync_status === 'healthy')) throw new Error('Direct-Horizon heartbeat included unhealthy indexer rows.');
+              if (!deferred.includes('activity_windows') || !deferred.includes('historical_activity')) throw new Error('Direct-Horizon heartbeat did not clearly report deferred historical data.');
+            } else if (indexer.length === 0 || !indexer.every((row) => row?.sync_status === 'healthy')) {
+              throw new Error('Indexed Pi heartbeat claimed connected without healthy indexer evidence.');
+            }
           }
           console.log('Preview E2E smoke passed: Command Center 4D entry point, health, Pi readiness and read-only Mainnet heartbeat.');
           console.log('No wallet signing, transfers, checkout, payment operation, or external agent action was invoked.');
