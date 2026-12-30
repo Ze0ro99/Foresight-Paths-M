@@ -195,6 +195,10 @@ export function buildHorizonTransactionOperationsUrl(hash, { limit = 20 } = {}) 
  * Accept only a complete, successful transaction operation set before an
  * idempotent upsert. Duplicate operation IDs are rejected because an upsert
  * would collapse them and otherwise make the refreshed count misleading.
+ *
+ * @param {Array<{ id: unknown, transaction_hash: unknown, transaction_successful: unknown }>} records
+ * @param {{ transactionHash?: string, expectedOperationCount?: number, maxOperationCount?: number }} [options]
+ * @returns {boolean}
  */
 export function hasCompleteSuccessfulOperationSet(
   records,
