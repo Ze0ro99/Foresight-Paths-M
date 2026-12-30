@@ -4,6 +4,26 @@
 **Repository:** `Ze0ro99/Foresight-Paths-M`  
 **Rule:** this document records observed configuration only. Secret values, user identities, payment records and wallet material are deliberately excluded.
 
+## Authoritative Production snapshot — 2026-12-30 20:38 UTC
+
+This snapshot supersedes earlier environment snapshots below. Detailed acceptance-by-feature evidence is in [PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md](./PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md). It records what was observed, not a claim that every designed feature is production-ready.
+
+| Area | Verified state at 2026-12-30 20:38 UTC |
+|---|---|
+| Source / deployed feature head | Main feature head `062ae61745393e9c27d0a372a6eb372edc4bcefead7df0819ff1d6e8a213039a`; PR #522 merged. Vercel and both Cloudflare Workers were deployed and stable-smoke-tested against this exact SHA. |
+| Vercel Production | `foresight-paths-mainnet.vercel.app` returned HTTP 200 for `/`, `/portals`, wallet, command center, referral rewards, Pi observatory, community, Obsidian Canvas, whitepaper and privacy pages. Latest observed deployment `dpl_J9wFDjx6MMgY5rKCPsyn5eNP39Y5` was READY on the exact SHA. |
+| Cloudflare Primary / Backup | Primary `foresight-paths-m` and Backup `foresight-paths-mainnet-backup` both deployed at 100% traffic and passed exact-SHA candidate and stable post-promotion smoke tests. Their current deployment/version evidence is available in Cloudflare and the deployment workflows. |
+| Supabase Mainnet | PostgreSQL 17.12, database 332,453,555 bytes at the SQL snapshot, `pg_is_in_recovery()=false`, `transaction_read_only=off`. Existing subscription history read-only counts: 25 intents, 17 payments, 14 entitlements. No rows were modified. |
+| Premium U2A | Production readiness returned HTTP 200 with `checkoutEnabled=true`, `newSalesEnabled=true`, `subscriptionsMaintenance=false`, all current ledger gates ready and historical completed-payment evidence verified. Product remains a one-time 0.0001 Pi / 30-day pass with manual renewal, not recurring billing. No payment was initiated in this audit. |
+| Link Sentinel | Closed. Vercel Production has no `PI_LINK_INSPECTION_PAYMENTS_ENABLED` variable; Cloudflare Primary and Backup explicitly set it to `false` and `PI_D1_SERVICE_LEDGER_ENABLED=false`. Supabase service-intent table has 0 rows; its constraint and RPC still enforce 500 stroops; the forward 300-stroop migration is absent. A fresh quote reported `paymentViable=false`. Do not open. |
+| Pi protocol | Live Mainnet Horizon reported protocol 28 at ledger 30545942. Protocol 29/30, Soroban construction/deployment, wallet signing, A2U and x402 are not enabled or claimed. |
+| Map / public data | Market indicators API returned 7/7 requested symbols. The bounded ADS-B snapshot returned HTTP 200 (600 normalized provider records, capped; 250 NM region). News and Global Sense returned `partial` coverage and must remain labelled partial. |
+| Obsidian cloud copy | `PI_OBSIDIAN_D1_SYNC_ENABLED=true` on Primary and Backup. Sync is manual, encrypted client-side and Pi-session-gated; not automatic. No authenticated device upload/download acceptance was performed. |
+| AI / agent execution | Abu Saiden/Gemini/Workers AI activation flags and shared-limiter readiness remain `false`. Hosted `/api/cloud-agent/run` intentionally returns HTTP 503 `not_ready`; local Hermes execution needs operator-device acceptance. |
+| Free-tier / finance boundary | No paid-tier upgrade, Mainnet payment, A2U, x402, transfer, wallet signing, entitlement mutation, migration or repeat of the 14-day compensation was performed. |
+
+**Release metadata correction in this PR:** at the snapshot, `package.json` and `package-lock.json` still said 2.1.5, while published tag `v2.1.5` pointed to older commit `92e9b5e6a54074cbfacae4a0c7a14e055fd3007e50034ce00f547f7318f38193`. This PR prepares version 2.1.6 so the release workflow can publish the already-deployed feature set under a new exact-head tag after the required CI and Production deployment checks pass. It changes release metadata and documentation only; it does not change runtime flags or database state.
+
 ## Current operational override — 2026-12-28 (supersedes stale 2026-12-19 values below)
 
 This dated section is the current read-only Production snapshot. The historical inventory below is retained as a 2026-12-19 record and must not be used as current deployment or payment-flag truth.
