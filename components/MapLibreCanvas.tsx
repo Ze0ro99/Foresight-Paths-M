@@ -79,7 +79,7 @@ interface LineFeature {
   geometry: LineGeometry;
   properties: {
     id: string;
-    layer: 'cable' | 'trajectory';
+    layer: 'cable' | 'trajectory' | 'aircraft-heading';
     name: string;
     status: string;
     capacityTbps?: number;
@@ -552,7 +552,22 @@ export default function MapLibreCanvas({
 
   const lines = useMemo<FeatureCollection<LineFeature>>(() => ({
     type: 'FeatureCollection',
-    features: showInfrastructure ? subseaCables.map((cable) => ({
+    features: [
+      // Live ADS-B heading vectors: short projected segment from the observed
+      // position along the reported track, scaled by ground speed. This is a
+      // heading indicator, not a filed flight route.
+      ...(showAircraft ? aircraft.slice(0, 400).map((point) => {
+        const distanceDeg = Math.min(2.5, Math.max(0.25, (point.speedKnots ?? 240) / 240));
+        const rad = (point.track * Math.PI) / 180;
+        const endLat = Math.max(-85, Math.min(85, point.lat + Math.cos(rad) * distanceDeg));
+        const endLng = point.lng + (Math.sin(rad) * distanceDeg) / Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
+        return {
+          type: 'Feature' as const,
+          geometry: { type: 'LineString' as const, coordinates: [[point.lng, point.lat] as [number, number], [endLng, endLat] as [number, number]] },
+          properties: { id: 'heading-' + point.id, layer: 'aircraft-heading' as const, name: 'ADS-B heading vector', status: 'observed', capacityTbps: 0 },
+        };
+      }) : []),
+      ...(showInfrastructure ? subseaCables.map((cable) => ({
       type: 'Feature' as const,
       geometry: {
         type: 'LineString' as const,
@@ -568,8 +583,9 @@ export default function MapLibreCanvas({
         status: cable.status,
         capacityTbps: cable.capacityTbps,
       },
-    })) : [],
-  }), [subseaCables, showInfrastructure]);
+    })) : []),
+    ],
+  }), [subseaCables, showInfrastructure, aircraft, showAircraft]);
 
   const trajectoryLines = useMemo<FeatureCollection<LineFeature>>(() => {
     const features: LineFeature[] = [];
