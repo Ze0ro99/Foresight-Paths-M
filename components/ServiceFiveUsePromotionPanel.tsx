@@ -88,8 +88,8 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
           </h3>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-slate-300">
             {isArabic
-              ? 'استخدم خمس خدمات مدفوعة ومكتملة خلال نافذة الحملة لتحصل على 30 يوماً من Premium. يبدأ العداد عند أول استخدام مؤهل.'
-              : 'Complete and consume five paid service uses during the campaign window to earn 30 days of Premium. The seven-day clock starts with the first eligible use.'}
+              ? 'استخدم خمس خدمات مدفوعة ومكتملة خلال نافذة الحملة لتحصل على 14 يوماً من Premium. يبدأ العداد عند أول استخدام مؤهل.'
+              : 'Complete and consume five paid service uses during the campaign window to earn 14 days of Premium. The seven-day clock starts with the first eligible use.'}
           </p>
         </div>
         <button type="button" onClick={() => void refresh()} disabled={busy} className="rounded-lg border border-amber-100/15 px-3 py-2 text-[10px] font-semibold text-amber-100 hover:bg-amber-100/[0.05] disabled:opacity-40">
@@ -111,7 +111,7 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
         </span>
         {granted ? (
           <span className="rounded-full border border-emerald-200/25 bg-emerald-200/[0.08] px-3 py-1 text-emerald-100">
-            {isArabic ? 'مكافأة 30 يوماً مُنحت' : '30-day reward granted'}
+            {isArabic ? 'مكافأة 14 يوماً مُنحت' : '14-day reward granted'}
           </span>
         ) : ended ? (
           <span className="rounded-full border border-slate-200/15 px-3 py-1 text-slate-300">
@@ -147,8 +147,8 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
 
       <p className="mt-3 text-[10px] leading-5 text-slate-400">
         {isArabic
-          ? 'يُحتسب كل paymentId مرة واحدة فقط بعد اكتمال الفحص واستهلاك الرصيد. تنتهي أهلية المنح بعد سبعة أيام؛ المكافآت التي مُنحت قبل الانتهاء تبقى صالحة لمدة 30 يوماً.'
-          : 'Each verified payment ID counts once, only after the scan completes and its credit is consumed. No new reward is granted after seven days; rewards earned before expiry remain valid for 30 days.'}
+          ? 'يُحتسب كل paymentId مرة واحدة فقط بعد اكتمال الفحص واستهلاك الرصيد. تنتهي أهلية المنح بعد سبعة أيام؛ المكافآت التي مُنحت قبل الانتهاء تبقى صالحة لمدة 14 يوماً.'
+          : 'Each verified payment ID counts once, only after the scan completes and its credit is consumed. No new reward is granted after seven days; rewards earned before expiry remain valid for 14 days.'}
       </p>
     </section>
   );

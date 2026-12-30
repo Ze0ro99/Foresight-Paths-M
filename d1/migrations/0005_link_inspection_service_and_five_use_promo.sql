@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS pi_service_promotion_campaigns (
   starts_at TEXT,
   ends_at TEXT,
   required_uses INTEGER NOT NULL CHECK(required_uses=5),
-  reward_days INTEGER NOT NULL CHECK(reward_days=30),
+  reward_days INTEGER NOT NULL CHECK(reward_days=14),
   created_at TEXT NOT NULL,
   CHECK((status='pending' AND starts_at IS NULL AND ends_at IS NULL) OR
         (status IN ('active','ended') AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND ends_at>starts_at))
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS pi_service_promotion_campaigns (
 INSERT OR IGNORE INTO pi_service_promotion_campaigns
   (campaign_key,status,starts_at,ends_at,required_uses,reward_days,created_at)
 VALUES
-  ('five-paid-service-uses-7d-v1','pending',NULL,NULL,5,30,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+  ('five-paid-service-uses-7d-v1','pending',NULL,NULL,5,14,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
 
 CREATE TABLE IF NOT EXISTS pi_service_promotion_events (
   event_id TEXT PRIMARY KEY,
@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS pi_service_promotion_grants (
   pi_uid TEXT NOT NULL REFERENCES user_wallets(pi_uid) ON DELETE RESTRICT,
   completed_uses INTEGER NOT NULL CHECK(completed_uses>=5),
   granted_at TEXT NOT NULL,
-  reward_days INTEGER NOT NULL CHECK(reward_days=30),
+  reward_days INTEGER NOT NULL CHECK(reward_days=14),
   UNIQUE(campaign_key,pi_uid)
 );
 
