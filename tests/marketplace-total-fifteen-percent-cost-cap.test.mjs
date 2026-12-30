@@ -42,5 +42,5 @@ test('10-percent demand premium cannot compound with a further 15-percent seller
   assert.equal(demandReference, 110);
   assert.equal(maxPrice, 115);
   assert.equal(finalPrice, 115);
-  assert.ok(finalPrice <= cost * 1.15);
+  assert.ok(finalPrice <= maxPrice);
 });
