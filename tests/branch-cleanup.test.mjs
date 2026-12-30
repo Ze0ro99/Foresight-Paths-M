@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectMergedHeadBranches, selectExactDuplicateBranches, selectExplicitlySupersededBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
+import { classifyBranchDeleteResponse, selectMergedHeadBranches, selectExactDuplicateBranches, selectExplicitlySupersededBranches } from "../scripts/cleanup-merged-pr-branches.mjs";
 
 const repository = "Ze0ro99/Foresight-Paths-M";
 const mergedPull = (overrides = {}) => ({
@@ -310,4 +310,13 @@ test("PFO PR 192 is selectable only with its directly fetched closed-unmerged re
     pullRequests: [{ ...closed, merged_at: "2026-12-27T21:00:00Z" }],
     branches: [branch], repository, approved: [entry],
   }), []);
+});
+
+
+test("branch cleanup treats GitHub HTTP 422 as a safely retained ref", () => {
+  assert.equal(classifyBranchDeleteResponse({ status: 204, ok: true }), "deleted");
+  assert.equal(classifyBranchDeleteResponse({ status: 404, ok: false }), "already-absent");
+  assert.equal(classifyBranchDeleteResponse({ status: 422, ok: false }), "rejected");
+  assert.equal(classifyBranchDeleteResponse({ status: 403, ok: false }), "error");
+  assert.equal(classifyBranchDeleteResponse({ status: 500, ok: false }), "error");
 });
