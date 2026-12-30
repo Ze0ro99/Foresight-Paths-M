@@ -36,12 +36,17 @@ export async function middleware(request: NextRequest) {
     "base-uri 'self'",
     "object-src 'none'",
     "form-action 'self'",
-    `script-src 'self' 'nonce-${nonce}' ${isLocalDataLabPath ? "'wasm-unsafe-eval' " : ''}https://sdk.minepi.com https://unpkg.com/maplibre-gl@6.20.0/ https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/`,
+    // Local Data Lab only: DuckDB-Wasm 1.32.0 loads via jsDelivr +esm, whose
+    // pinned module graph is apache-arrow@17.0.0 -> flatbuffers@24.3.25 and
+    // tslib@2.6.3. The blob worker importScripts() the pinned mainWorker from
+    // the same DuckDB path (script-src), and Wasm compilation needs
+    // 'wasm-unsafe-eval'. Paths are version-pinned; the CDN host is not opened.
+    `script-src 'self' 'nonce-${nonce}' ${isLocalDataLabPath ? "'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://cdn.jsdelivr.net/npm/apache-arrow@17.0.0/ https://cdn.jsdelivr.net/npm/flatbuffers@24.3.25/ https://cdn.jsdelivr.net/npm/tslib@2.6.3/ " : ''}https://sdk.minepi.com https://unpkg.com/maplibre-gl@6.20.0/ https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/`,
     "style-src 'self' 'unsafe-inline' https://unpkg.com/maplibre-gl@6.20.0/ https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/",
     "img-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "font-src 'self' data: https://tiles.openfreemap.org",
-    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org${isLocalDataLabPath ? ' https://cdn.jsdelivr.net' : ''}`,
+    `connect-src 'self' https://socialchain.app https://api.minepi.com ${supabaseConnectOrigin} https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://demotiles.maplibre.org${isLocalDataLabPath ? ' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/' : ''}`,
     "frame-ancestors 'self' https://appstudio-u7cm9zhmha0ruwv8.piappengine.com https://*.pinet.com https://*.minepi.com",
     'upgrade-insecure-requests',
   ].join('; ');
