@@ -254,10 +254,22 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
   }, [ar]);
 
   useEffect(() => {
+    let cancelled = false;
     mountedRef.current = true;
-    void refreshSnapshots();
-    return () => { mountedRef.current = false; };
-  }, [refreshSnapshots]);
+    void listPublicSnapshots().then(entries => {
+      if (cancelled || !mountedRef.current) return;
+      setSnapshots(entries);
+      setOlderId(current => entries.some(item => item.id === current) ? current : (entries[entries.length - 1]?.id ?? ''));
+      setNewerId(current => entries.some(item => item.id === current) ? current : (entries[0]?.id ?? ''));
+      setError('');
+    }).catch(caught => {
+      if (!cancelled && mountedRef.current) setError(errorMessage(caught, ar));
+    });
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+    };
+  }, [ar]);
 
   async function withDuckDB<T>(task: (engine: DuckDBEngine) => Promise<T>): Promise<T> {
     let worker: Worker | null = null;
