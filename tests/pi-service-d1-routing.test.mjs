@@ -43,7 +43,7 @@ test('Link Sentinel scan rate limiting can be served from the same D1 service le
   assert.doesNotMatch(route, /consume_url_inspection_slot/);
 });
 
-test('subscription sales maintenance is separate from Link Sentinel service payment flags', async () => {
+test('Premium sales are owner-approved independently while Link Sentinel and D1 service billing remain disabled', async () => {
   const primary = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   const backup = JSON.parse(await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
   for (const config of [primary, backup]) {
@@ -51,6 +51,7 @@ test('subscription sales maintenance is separate from Link Sentinel service paym
     assert.equal(config.vars.PI_NEW_SALES_OWNER_APPROVED, 'true');
     assert.equal(config.vars.PI_D1_SERVICE_LEDGER_ENABLED, 'false');
     assert.equal(config.vars.PI_LINK_INSPECTION_PAYMENTS_ENABLED, 'false');
+    assert.equal(config.vars.PI_SERVICE_FIVE_USE_PROMOTION_ENABLED, 'false');
   }
 });
 
