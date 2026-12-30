@@ -308,14 +308,19 @@ test('backup candidate is smoke-tested for read-only agents, disabled settlement
   assert.match(backupWorkflow, /Promote the exact smoke-tested Worker version to production/);
 });
 
-test('database binding rollout keeps payment and AI production gates fail-closed', () => {
+test('database binding rollout opens only owner-approved Premium sales and keeps service and AI gates fail-closed', () => {
   for (const worker of [mainWorker, backupWorker]) {
     assert.equal(worker.vars.PI_PAYMENTS_ENABLED, 'false');
-    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_ENABLED, 'true');
     assert.equal(worker.vars.PI_D1_PAYMENT_LEDGER_ENABLED, 'false');
-    assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'false');
-    assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'false');
-    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_APPROVED, 'false');
+    assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'true');
+    assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'true');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_APPROVED, 'true');
+    assert.equal(worker.vars.PI_SUBSCRIPTIONS_MAINTENANCE, 'false');
+    assert.equal(worker.vars.PI_NEW_SALES_OWNER_APPROVED, 'true');
+    assert.equal(worker.vars.PI_LINK_INSPECTION_PAYMENTS_ENABLED, 'false');
+    assert.equal(worker.vars.PI_D1_SERVICE_LEDGER_ENABLED, 'false');
+    assert.equal(worker.vars.PI_SERVICE_FIVE_USE_PROMOTION_ENABLED, 'false');
     assert.equal(worker.vars.ABU_SAIDEN_AI_ENABLED, 'false');
     assert.equal(worker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
   }
