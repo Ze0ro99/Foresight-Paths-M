@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Activity, Download, FileUp, LoaderCircle, Play, RefreshCw, ShieldCheck, Table2 } from 'lucide-react';
 import {
+  BROWSER_LOCAL_ANALYTICS_LIMITS,
+  buildBrowserLocalSelectQuery,
+  resolveBrowserLocalFile,
+} from '@/lib/browser-local-analytics.mjs';
+import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
   isRtlLocale,
@@ -10,18 +15,6 @@ import {
 } from '@/lib/i18n';
 
 const DUCKDB_CDN_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_RESULT_ROWS = 200;
-const MAX_QUERY_CHARACTERS = 3000;
-const QUERY_TIMEOUT_MS = 15000;
-const LOCAL_FILE_NAMES = {
-  csv: 'foresight-local-upload.csv',
-  json: 'foresight-local-upload.json',
-  parquet: 'foresight-local-upload.parquet',
-} as const;
-
-type LocalFileFormat = keyof typeof LOCAL_FILE_NAMES;
-
 type DuckDBBundle = {
   mainModule: string;
   mainWorker: string;
@@ -89,16 +82,6 @@ function csvCell(value: unknown): string {
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
-function validateLocalSelect(sql: string): string {
-  const trimmed = sql.trim();
-  if (!trimmed || trimmed.length > MAX_QUERY_CHARACTERS) {
-    throw new Error('QUERY_LENGTH');
-  }
-  if (!/^SELECT\b/i.test(trimmed) || BLOCKED_SQL.test(trimmed) || !/\bFROM\s+local_data\b/i.test(trimmed)) {
-    throw new Error('QUERY_SCOPE');
-  }
-  return 'SELECT * FROM (' + trimmed + ') AS local_result LIMIT ' + (MAX_RESULT_ROWS + 1);
-}
 
 async function runWithTimeout<T>(promise: Promise<T>): Promise<T> {
   let timeoutId: number | undefined;
@@ -106,7 +89,7 @@ async function runWithTimeout<T>(promise: Promise<T>): Promise<T> {
     return await Promise.race([
       promise,
       new Promise<T>((_, reject) => {
-        timeoutId = window.setTimeout(() => reject(new Error('LOCAL_QUERY_TIMEOUT')), QUERY_TIMEOUT_MS);
+        timeoutId = window.setTimeout(() => reject(new Error('LOCAL_QUERY_TIMEOUT')), BROWSER_LOCAL_ANALYTICS_LIMITS.queryTimeoutMs);
       }),
     ]);
   } finally {
@@ -282,13 +265,12 @@ export default function BrowserLocalAnalyticsWorkbench() {
       setError(copy.alreadyLoaded);
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
-      setError(copy.size);
-      return;
-    }
-    const extension = file.name.toLowerCase().split('.').pop() as LocalFileFormat | undefined;
-    if (extension !== 'csv' && extension !== 'json' && extension !== 'parquet') {
-      setError(copy.format);
+    let resolvedFile: ReturnType<typeof resolveBrowserLocalFile>;
+    try {
+      resolvedFile = resolveBrowserLocalFile(file.name, file.size);
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : '';
+      setError(code === 'LOCAL_FILE_TOO_LARGE' ? copy.size : copy.format);
       return;
     }
     setBusy(true);
@@ -297,13 +279,8 @@ export default function BrowserLocalAnalyticsWorkbench() {
     try {
       const active = engineRef.current;
       if (!active) throw new Error('LOCAL_ENGINE_NOT_READY');
-      await active.db.registerFileBuffer(LOCAL_FILE_NAMES[extension], new Uint8Array(await file.arrayBuffer()));
-      const importSql = extension === 'csv'
-        ? "CREATE TABLE local_data AS SELECT * FROM read_csv_auto('foresight-local-upload.csv')"
-        : extension === 'json'
-          ? "CREATE TABLE local_data AS SELECT * FROM read_json_auto('foresight-local-upload.json')"
-          : "CREATE TABLE local_data AS SELECT * FROM read_parquet('foresight-local-upload.parquet')";
-      await runWithTimeout(active.connection.query(importSql));
+      await active.db.registerFileBuffer(resolvedFile.internalName, new Uint8Array(await file.arrayBuffer()));
+      await runWithTimeout(active.connection.query(resolvedFile.importSql));
       const countResult = await runWithTimeout(active.connection.query('SELECT COUNT(*) AS row_count FROM local_data'));
       const countRow = countResult.toArray()[0]?.toJSON() ?? {};
       const count = Number(countRow.row_count ?? 0);
@@ -341,7 +318,7 @@ export default function BrowserLocalAnalyticsWorkbench() {
     }
     let boundedSql: string;
     try {
-      boundedSql = validateLocalSelect(query);
+      boundedSql = buildBrowserLocalSelectQuery(query);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : '';
       setError(message === 'QUERY_LENGTH' ? copy.queryLength : copy.queryInvalid);
@@ -353,12 +330,12 @@ export default function BrowserLocalAnalyticsWorkbench() {
     try {
       const result = await runWithTimeout(active.connection.query(boundedSql));
       const allRows = result.toArray();
-      const rows = allRows.slice(0, MAX_RESULT_ROWS).map((row) => row.toJSON());
+      const rows = allRows.slice(0, BROWSER_LOCAL_ANALYTICS_LIMITS.maxResultRows).map((row) => row.toJSON());
       if (!mountedRef.current) return;
       setOutput({
         columns: result.schema.fields.map((field) => field.name),
         rows,
-        truncated: allRows.length > MAX_RESULT_ROWS,
+        truncated: allRows.length > BROWSER_LOCAL_ANALYTICS_LIMITS.maxResultRows,
       });
       setNotice(rows.length === 0 ? copy.empty : '');
     } catch (caught) {
@@ -503,7 +480,7 @@ export default function BrowserLocalAnalyticsWorkbench() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 rows={5}
-                maxLength={MAX_QUERY_CHARACTERS}
+                maxLength={BROWSER_LOCAL_ANALYTICS_LIMITS.maxQueryCharacters}
                 spellCheck={false}
                 aria-label={copy.query}
                 className="mt-3 w-full resize-y rounded-xl border border-white/10 bg-[#060A13] p-3 font-mono text-xs leading-6 text-cyan-50 outline-none focus:border-cyan-200/40"
