@@ -352,11 +352,14 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
         'query_timeout',
       );
       const resultRows = tableRows(table);
-      if (findPrivateLocalDataValues(resultRows).length > 0) {
+      const resultColumns = table.schema?.fields?.map((field) => field.name) ?? Object.keys(resultRows[0] ?? {});
+      if (findPrivateLocalDataColumns(resultColumns).length > 0) {
+        setQueryRows(null);
+        setErrorCode('private_columns');
+      } else if (findPrivateLocalDataValues(resultRows).length > 0) {
         setQueryRows(null);
         setErrorCode('private_values');
       } else {
-        const resultColumns = table.schema?.fields?.map((field) => field.name) ?? Object.keys(resultRows[0] ?? {});
         setQueryColumns(localDataPreviewColumns(resultColumns, 20));
         setQueryRows(resultRows);
       }
@@ -399,7 +402,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
           <input type="checkbox" className="mt-1 size-4 accent-cyan-400" checked={consent} onChange={(event) => {
               const nextConsent = event.target.checked;
               setConsent(nextConsent);
-              if (!nextConsent) void clearSession('');
+              if (!nextConsent) void clearSession(copy.idle);
             }} />
           <span>{copy.publicOnly}</span>
         </label>
@@ -414,7 +417,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
               accept=".csv,.json,.parquet"
               onChange={(event) => {
                 const nextFile = event.target.files?.[0] ?? null;
-                void clearSession('');
+                void clearSession(copy.idle);
                 setFile(nextFile);
                 setErrorCode(null);
                 setStatus('idle');
