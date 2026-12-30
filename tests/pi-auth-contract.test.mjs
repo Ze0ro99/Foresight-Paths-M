@@ -138,3 +138,10 @@ test('public Pi verification status does not disclose secret names or key format
   const route = await read('../app/api/pi/verify/route.ts');
   assert.doesNotMatch(route, /missingRequirements|appSessionSecretConfigured|appValidationKeyConfigured|supabaseServerKeyKind/);
 });
+
+test('successful Pi sign-in refreshes server-rendered routes after the HttpOnly session is established', async () => {
+  const provider = await read('../components/auth/PiSessionProvider.tsx');
+  assert.match(provider, /import \\{ useRouter \\} from 'next\\/navigation'/);
+  assert.match(provider, /await authenticateWithPi\\(\\['username'\\]\\);\\s*router\\.refresh\\(\\);/);
+  assert.match(provider, /await acceptVerifiedSession\\(oauthToken as string\\);\\s*router\\.refresh\\(\\);/);
+});
