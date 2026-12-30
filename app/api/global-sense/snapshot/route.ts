@@ -92,5 +92,5 @@ export async function GET() {
     sources: { usgsCount, eonetCount, gdacsCount },
     coverageNote: 'This is a read-only snapshot of previously persisted, source-attributed hazard observations. It does not fetch upstream feeds or create new observations. Cached records are not live telemetry; unavailable sources remain explicit.',
     signals,
-  }, { headers: { 'Cache-Control': 'no-store' } });
+  }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
 }

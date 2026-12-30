@@ -110,7 +110,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/news', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const response = await fetch('/api/news', { cache: 'default', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('NEWS_FEED_UNAVAILABLE');
       const payload = (await response.json()) as Payload;
       if (!Array.isArray(payload.articles) || typeof payload.fetchedAtUtc !== 'string') {
@@ -127,7 +127,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
 
   useEffect(() => {
     const initialFetch = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 120000);
+    const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 120000);
     return () => {
       window.clearTimeout(initialFetch);
       window.clearInterval(interval);

@@ -77,7 +77,11 @@ async function markRefreshError(base: string, credential: AdminCredential, code:
     }, 3000);
   } catch { /* diagnostics never replace cached results */ }
 }
+let lastRefreshAttemptAt = 0;
 async function refreshCache(base: string, credential: AdminCredential) {
+  const now = Date.now();
+  if (now - lastRefreshAttemptAt < REFRESH_SECONDS * 1000) return { refreshed: false, reason: 'refresh_interval_not_elapsed' };
+  lastRefreshAttemptAt = now;
   const claimResponse = await adminFetch(base, credential, 'rpc/claim_source_refresh', {
     method: 'POST', body: JSON.stringify({ p_source_key: SOURCE_KEY, p_min_interval_seconds: REFRESH_SECONDS }),
   }, 4000);

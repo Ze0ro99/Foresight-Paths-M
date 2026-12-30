@@ -111,6 +111,7 @@ function getPublicSupabaseConfig() {
   return { base: base.endsWith('/') ? base : base + '/', key };
 }
 
+const publicDatasetCache = new Map<string, { at: number; rows: unknown[] }>();
 async function readPublicDataset(
   table: string,
   select: string,
@@ -129,6 +130,9 @@ async function readPublicDataset(
   if (offset > 0) url.searchParams.set('offset', String(offset));
   for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
 
+  const cacheKey = url.toString();
+  const cached = publicDatasetCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 60_000) return cached.rows;
   const response = await fetch(url, {
     headers: { apikey: config.key, Accept: 'application/json' },
     cache: 'no-store',
@@ -137,6 +141,8 @@ async function readPublicDataset(
   if (!response.ok) throw new Error('public_data_query_failed');
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('public_data_invalid_response');
+  if (publicDatasetCache.size > 200) publicDatasetCache.clear();
+  publicDatasetCache.set(cacheKey, { at: Date.now(), rows });
   return rows;
 }
 
@@ -235,9 +241,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (body.method === 'tools/call') {
-    const forwarded = request.headers.get('x-vercel-forwarded-for') || '';
-    const forwardedFallback = request.headers.get('x-forwarded-for') || '';
-    const clientKey = (forwarded.split(',')[0] || forwardedFallback.split(',').pop() || 'unknown').trim();
+    // Trust only platform-set headers; raw forwarded-for headers are client-spoofable
+    // and its absence on Cloudflare collapsed every caller into one bucket.
+    const forwarded = request.headers.get('cf-connecting-ip') || request.headers.get('x-vercel-forwarded-for') || '';
+    const clientKey = (forwarded.split(',')[0] || 'unknown').trim();
     const rate = consumeMcpRateLimit(clientKey);
     if (!rate.allowed) {
       return json(

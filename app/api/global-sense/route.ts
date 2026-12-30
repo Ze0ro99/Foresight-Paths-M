@@ -14,6 +14,8 @@ import {
 } from '@/lib/global-sense-normalization.mjs';
 
 const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const PERSIST_GATE_MS = 15 * 60 * 1000;
+const lastPersistAttemptAt = new Map<string, number>();
 const GDACS_APP_FEED_URL = 'https://www.gdacs.org/contentdata/xml/gdacs_app_feed.json';
 
 function isGdacsFeatureCollection(value: unknown): value is { type: 'FeatureCollection'; features: unknown[] } {
@@ -32,6 +34,11 @@ async function persistHazards(
   const keyKind = getSupabaseServerKeyKind(key);
   if (keyKind !== 'secret_key' && keyKind !== 'legacy_service_role_jwt') return 'server_key_misconfigured';
   if (rows.length === 0) return 'no_new_rows';
+  // Free-tier guard: a public GET must not spend a Supabase RPC round-trip
+  // per request. The scheduled hazard-refresh remains the primary writer.
+  const now = Date.now();
+  if (now - (lastPersistAttemptAt.get(sourceKey) ?? 0) < PERSIST_GATE_MS) return 'rate_limited';
+  lastPersistAttemptAt.set(sourceKey, now);
 
   const headers = {
     ...getSupabaseServerHeaders(key),
@@ -42,7 +49,7 @@ async function persistHazards(
     const claim = await fetch(`${base}/rest/v1/rpc/claim_source_refresh`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ p_source_key: sourceKey, p_min_interval_seconds: 90 }),
+      body: JSON.stringify({ p_source_key: sourceKey, p_min_interval_seconds: 900 }),
       cache: 'no-store',
       signal: AbortSignal.timeout(2000),
     });
