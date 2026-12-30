@@ -168,3 +168,74 @@ export function buildHorizonPageUrl(resource, { cursor = null, order = "desc", l
   if (parsedCursor !== null) url.searchParams.set("cursor", parsedCursor);
   return url.toString();
 }
+
+
+/**
+ * Build a fixed, bounded transaction-scoped operations URL for receipt
+ * provenance repair. This never accepts arbitrary origins, paths or hashes.
+ */
+export function buildHorizonTransactionOperationsUrl(hash, { limit = 20 } = {}) {
+  if (typeof hash !== "string" || !HASH_RE.test(hash)) {
+    throw new TypeError("Invalid Pi Mainnet transaction hash.");
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+    throw new RangeError("Invalid transaction operation page size.");
+  }
+  const url = new URL(
+    "/transactions/" + hash.toLowerCase() + "/operations",
+    "https://api.mainnet.minepi.com",
+  );
+  url.searchParams.set("order", "asc");
+  url.searchParams.set("limit", String(limit));
+  return url.toString();
+}
+
+
+/**
+ * Accept only a complete, successful transaction operation set before an
+ * idempotent upsert. Duplicate operation IDs are rejected because an upsert
+ * would collapse them and otherwise make the refreshed count misleading.
+ *
+ * @param {Array<{ id: unknown, transaction_hash: unknown, transaction_successful: unknown }>} records
+ * @param {{ transactionHash?: string, expectedOperationCount?: number, maxOperationCount?: number }} [options]
+ * @returns {boolean}
+ */
+export function hasCompleteSuccessfulOperationSet(
+  records,
+  { transactionHash, expectedOperationCount, maxOperationCount = 20 } = {},
+) {
+  const hash = typeof transactionHash === "string" ? transactionHash.toLowerCase() : "";
+  if (
+    !HASH_RE.test(hash) ||
+    !Number.isSafeInteger(expectedOperationCount) ||
+    !Number.isSafeInteger(maxOperationCount) ||
+    maxOperationCount < 1 ||
+    maxOperationCount > 20 ||
+    expectedOperationCount < 1 ||
+    expectedOperationCount > maxOperationCount ||
+    !Array.isArray(records) ||
+    records.length !== expectedOperationCount
+  ) {
+    return false;
+  }
+
+  const seenOperationIds = new Set();
+  for (const record of records) {
+    if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+    const id = parsePagingToken(record.id);
+    const recordHash = typeof record.transaction_hash === "string"
+      ? record.transaction_hash.toLowerCase()
+      : "";
+    if (
+      !id ||
+      !HASH_RE.test(recordHash) ||
+      recordHash !== hash ||
+      record.transaction_successful !== true ||
+      seenOperationIds.has(id)
+    ) {
+      return false;
+    }
+    seenOperationIds.add(id);
+  }
+  return true;
+}

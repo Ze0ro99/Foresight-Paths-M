@@ -104,6 +104,9 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh lockfile for package security overrides
+        run: npm install --package-lock-only --no-audit --no-fund --ignore-scripts
+
       - name: Build the exact OpenNext Worker artifact with its deterministic Preview origin
         env:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}

@@ -156,6 +156,17 @@ test('primary Cloudflare entrypoint exports the scheduled handler required by th
   assert.ok(worker.includes('export default worker'));
 });
 
+test('Cloudflare Preview refreshes package-lock overrides before the OpenNext npm ci build', () => {
+  const refreshStep = previewWorkflow.indexOf('name: Refresh lockfile for package security overrides');
+  const buildStep = previewWorkflow.indexOf('name: Build the exact OpenNext Worker artifact');
+  assert.ok(refreshStep >= 0, 'Preview refreshes package-lock metadata for security overrides');
+  assert.ok(buildStep > refreshStep, 'lockfile refresh runs before the build that invokes npm ci');
+  assert.match(
+    previewWorkflow.slice(refreshStep, buildStep),
+    /npm install --package-lock-only --no-audit --no-fund --ignore-scripts/,
+  );
+});
+
 test('Cloudflare Preview builds use a valid deterministic per-PR canonical origin', () => {
   assert.equal(mainWorker.previews.vars.NEXT_PUBLIC_SITE_URL, 'https://foresight-paths-m.kamelkadah910.workers.dev');
   assert.match(previewWorkflow, /NEXT_PUBLIC_SITE_URL: https:\/\/pr-\$\{\{ github\.event\.pull_request\.number \|\| inputs\.pr_number \}\}-foresight-paths-m\.kamelkadah910\.workers\.dev/);
