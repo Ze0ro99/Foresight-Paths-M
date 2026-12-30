@@ -6,10 +6,12 @@ import {
   MAX_LOCAL_DATA_ROWS,
   buildLocalDataSelectSql,
   findPrivateLocalDataColumns,
+  findPrivateLocalDataValues,
   getLocalDataFormat,
   localDataPreviewColumns,
   normalizeLocalDataColumnName,
   validateLocalDataFile,
+  validateLocalDataQuery,
 } from '../lib/local-data-lab.mjs';
 
 test('accepts only CSV, JSON and Parquet local files', () => {
@@ -53,11 +55,32 @@ test('allows ordinary public event and source columns', () => {
   ]), []);
 });
 
-test('builds read-only SQL only for the three allowlisted formats', () => {
+test('blocks obvious private values in the sampled data', () => {
+  const wallet = 'G' + 'A'.repeat(55);
+  assert.deepEqual(findPrivateLocalDataValues([
+    { source: 'news', contact: 'analyst@example.org', wallet },
+    { title: 'Public incident' },
+  ]), ['email', 'pi_wallet_address']);
+  assert.deepEqual(findPrivateLocalDataValues([{ note: 'clean public event summary' }]), []);
+});
+
+test('builds read SQL only for the three allowlisted formats', () => {
   assert.match(buildLocalDataSelectSql('csv'), /^SELECT \* FROM read_csv_auto\('foresight_local_data\.csv'/);
   assert.match(buildLocalDataSelectSql('json'), /read_json_auto\('foresight_local_data\.json'\)/);
   assert.match(buildLocalDataSelectSql('parquet'), /read_parquet\('foresight_local_data\.parquet'\)/);
   assert.throws(() => buildLocalDataSelectSql('csv; DROP TABLE local_data'), TypeError);
+});
+
+test('allows only one read-only SELECT over local_data', () => {
+  assert.deepEqual(validateLocalDataQuery('SELECT COUNT(*) FROM local_data'), {
+    ok: true, sql: 'SELECT COUNT(*) FROM local_data',
+  });
+  assert.equal(validateLocalDataQuery('DELETE FROM local_data').code, 'select_only');
+  assert.equal(validateLocalDataQuery('SELECT * FROM other_table').code, 'local_data_only');
+  assert.equal(validateLocalDataQuery('SELECT * FROM local_data; DROP TABLE local_data').code, 'query_syntax_blocked');
+  assert.equal(validateLocalDataQuery('SELECT * FROM local_data JOIN other_table ON true').code, 'query_shape_blocked');
+  assert.equal(validateLocalDataQuery('SELECT * FROM local_data WHERE id IN (SELECT id FROM other_table)').code, 'query_shape_blocked');
+  assert.equal(validateLocalDataQuery("SELECT read_csv_auto('https://example.org/file.csv') FROM local_data").code, 'query_operation_blocked');
 });
 
 test('caps the number of columns shown in the browser preview', () => {
