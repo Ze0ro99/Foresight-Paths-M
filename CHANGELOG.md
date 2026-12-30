@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [2.1.3] — 2026-12-30
+
+### Browser-local public-data analytics
+- Add the opt-in `/portals/local-data-lab` workspace for local CSV, JSON and Parquet analysis using pinned DuckDB-Wasm 1.32.0 in a browser Worker.
+- Require explicit public-data consent. Enforce the 16 MiB file limit, 500,000-row ceiling, 50-row preview, 4,000-character read-only SELECT policy, 15-second query timeout and bounded output.
+- Screen detected column names and bounded samples/results for obvious Pioneer identity, wallet, payment, contact, credential and secret data. These checks are guardrails, not comprehensive DLP.
+- Keep dataset bytes in browser memory; no file upload, server-side analytics query, Supabase access, D1 access or private payment-ledger access is added. Scope Wasm execution and the pinned CDN connection permission to the Local Data Lab route.
+
+### Maintenance reliability
+- Treat GitHub HTTP 422 branch-delete rejections as safely retained refs and continue cleanup. Keep authentication, permission and server errors fatal; never retry with weaker branch eligibility or force-delete semantics.
+
+### Release boundary
+- Preserve the existing Pi receipt, subscription and financial history. No payment, entitlement, journal, wallet, A2U transfer, payout, signing or x402 operation is enabled by this release.
+- Require exact-SHA Mainnet CI, Vercel Production promotion and stable-route smoke tests, plus Cloudflare Primary and independent Backup smoke tests, before the automated release workflow publishes v2.1.3.
+
 ## [2.1.2] — 2026-12-30
 
 ### Pi Mainnet receipt indexing
