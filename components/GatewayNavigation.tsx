@@ -88,7 +88,7 @@ const GROUPS: GatewayGroup[] = [
     icon: MessageCircle,
     label: { en: 'Community', ar: 'المجتمع', fr: 'Communauté', id: 'Komunitas', vi: 'Cộng đồng' },
     items: [
-      { id: 'community-hub', href: '/portals/community', icon: MessageCircle, label: { en: 'Foresight Community', ar: 'مجتمع Foresight', fr: 'Communauté Foresight', id: 'Komunitas Foresight', vi: 'Cộng đồng Foresight' } },
+      { id: 'community-hub', href: '/portals/community', icon: MessageCircle, label: { en: 'Foresight Community (Preview)', ar: 'مجتمع Foresight (معاينة/قريباً)', fr: 'Communauté Foresight (Aperçu)', id: 'Komunitas Foresight (Pratinjau)', vi: 'Cộng đồng Foresight (Xem trước)' } },
     ],
   },
   {

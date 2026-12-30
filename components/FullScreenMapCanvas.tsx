@@ -205,6 +205,7 @@ export default function FullScreenMapCanvas({
   isSimulatingAi,
   hasMoreSeedEvents,
 }: FullScreenMapCanvasProps) {
+  const [dismissedSheetId, setDismissedSheetId] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<MapFilterMode>('all');
   const [timeRange, setTimeRange] = useState<TimeRangeKey>('all');
   const [regionView, setRegionView] = useState<RegionViewKey>('global');
@@ -329,7 +330,7 @@ export default function FullScreenMapCanvas({
       try {
         const response = await fetch('/api/map/aircraft?' + params.toString(), {
           method: 'GET',
-          cache: 'no-store',
+          cache: 'default',
           signal: controller.signal,
         });
         const payload = await response.json() as {
@@ -566,7 +567,7 @@ export default function FullScreenMapCanvas({
               autoSenseEnabled
                 ? 'border-[#16A34A]/70 bg-[#16A34A]/15 text-[#4ADE80]'
                 : 'border-[#312E81] bg-[#0C0D16] text-[#CBD5E1]'
-            }`}
+            } fp-map-touch`}
           >
             <Radio className="h-3 w-3" aria-hidden="true" />
             <span>{autoSenseEnabled ? copy.liveShort : copy.pausedShort}</span>
@@ -580,7 +581,7 @@ export default function FullScreenMapCanvas({
               mapLibreEnabled
                 ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
                 : 'border-[#312E81] bg-[#0C0D16] text-[#CBD5E1]'
-            }`}
+            } fp-map-touch`}
           >
             <MapIcon className="h-3 w-3" aria-hidden="true" />
             <span>{locale === 'ar' ? 'الخريطة المتجهية' : 'Vector map'}</span>
@@ -595,7 +596,7 @@ export default function FullScreenMapCanvas({
                 satelliteImageryEnabled
                   ? 'border-emerald-300 bg-emerald-950/80 text-emerald-100'
                   : 'border-[#2B2856] bg-[#0C0D16] text-[#CBD5E1]'
-              }`}
+              } fp-map-touch`}
             >
               <Globe className="h-3 w-3" aria-hidden="true" />
               <span>{satelliteImageryLabel}</span>
@@ -606,7 +607,7 @@ export default function FullScreenMapCanvas({
             <button
               type="button"
               onClick={onOpenCloudAgents}
-              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-[#9333EA] bg-[#2E1065]/80 px-2 py-1 text-[11px] font-semibold text-white"
+              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-[#9333EA] bg-[#2E1065]/80 px-2 py-1 text-[11px] font-semibold text-white fp-map-touch"
             >
               <Cloud className="h-3 w-3 text-[#C084FC]" aria-hidden="true" />
               <span>{copy.cloudShort}</span>
@@ -618,7 +619,7 @@ export default function FullScreenMapCanvas({
               type="button"
               onClick={onSimulateAiEvent}
               disabled={isSimulatingAi}
-              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded bg-[#7C3AED] px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded bg-[#7C3AED] px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50 fp-map-touch"
             >
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               <span>Gemini</span>
@@ -630,7 +631,7 @@ export default function FullScreenMapCanvas({
           type="button"
           onClick={() => setMobileToolsOpen((o) => !o)}
           aria-expanded={mobileToolsOpen}
-          className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-[#312E81] bg-[#101124] px-2 py-1 text-[11px] font-semibold text-[#E0E7FF]"
+          className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded border border-[#312E81] bg-[#101124] px-2 py-1 text-[11px] font-semibold text-[#E0E7FF] fp-map-touch"
         >
           <SlidersHorizontal className="h-3 w-3 text-[#C084FC]" aria-hidden="true" />
           <span>{copy.layersShort}</span>
@@ -657,7 +658,7 @@ export default function FullScreenMapCanvas({
                   timeRange === tr
                     ? 'bg-[#7C3AED] text-white'
                     : 'text-[#A5B4FC] hover:text-white'
-                }`}
+                } fp-map-touch`}
               >
                 {tr.toUpperCase()}
               </button>
@@ -676,7 +677,7 @@ export default function FullScreenMapCanvas({
                 setRegionView(e.target.value as RegionViewKey);
                 setZoomMult(1);
               }}
-              className="rounded border border-[#2B2856] bg-[#0C0D16] px-2 py-1 text-xs font-semibold text-white"
+              className="rounded border border-[#2B2856] bg-[#0C0D16] px-2 py-1 text-xs font-semibold text-white fp-map-touch"
             >
               {(Object.keys(REGION_VIEWBOX_PRESETS) as RegionViewKey[]).map((rk) => (
                 <option key={rk} value={rk}>
@@ -715,7 +716,7 @@ export default function FullScreenMapCanvas({
               autoSenseEnabled
                 ? 'border-[#16A34A]/70 bg-[#16A34A]/15 text-[#4ADE80]'
                 : 'border-[#312E81] bg-[#0C0D16] text-[#CBD5E1]'
-            }`}
+            } fp-map-touch`}
           >
             <Radio className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{autoSenseEnabled ? copy.autoSenseOn : copy.autoSenseOff}</span>
@@ -725,7 +726,7 @@ export default function FullScreenMapCanvas({
             type="button"
             disabled={isSensingNow}
             onClick={onSenseNow}
-            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-[#312E81] bg-[#0C0D16] px-2.5 py-1 text-xs font-semibold text-[#E0E7FF] hover:border-[#9333EA] disabled:opacity-50"
+            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-[#312E81] bg-[#0C0D16] px-2.5 py-1 text-xs font-semibold text-[#E0E7FF] hover:border-[#9333EA] disabled:opacity-50 fp-map-touch"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isSensingNow ? 'animate-spin' : ''}`}
@@ -738,7 +739,7 @@ export default function FullScreenMapCanvas({
             <button
               type="button"
               onClick={onOpenCloudAgents}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#9333EA] bg-[#2E1065]/70 px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#7C3AED] transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#9333EA] bg-[#2E1065]/70 px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#7C3AED] transition-colors fp-map-touch"
             >
               <Cloud className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden="true" />
               <span>{copy.cloudAgentShort}</span>
@@ -750,7 +751,7 @@ export default function FullScreenMapCanvas({
               type="button"
               onClick={onSimulateAiEvent}
               disabled={isSimulatingAi}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#7C3AED] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#7C3AED] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50 transition-colors fp-map-touch"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isSimulatingAi ? copy.simulatingGemini : copy.simulateGemini}</span>
@@ -760,7 +761,7 @@ export default function FullScreenMapCanvas({
       </div>
 
       {/* Layer Toggles & Stream Bar */}
-      <div className="z-20 flex flex-wrap items-center justify-between gap-2 border-b border-[#161835] bg-[#07070B]/95 px-3 py-1.5 text-[11px] sm:px-6">
+      <div className="z-20 flex flex-wrap items-center justify-between gap-2 border-b border-[#161835] bg-[#07070B]/95 px-3 py-1.5 text-[11px] sm:px-6 fp-map-touch">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -769,7 +770,7 @@ export default function FullScreenMapCanvas({
               displayLayers.live_events
                 ? 'border-[#E11D48] bg-[#2D0A18] text-white'
                 : 'border-[#2B2856] text-[#A5B4FC]'
-            }`}
+            } fp-map-touch`}
           >
             {copy.layerEvents} ({events.length + forecasts.length})
           </button>
@@ -780,7 +781,7 @@ export default function FullScreenMapCanvas({
               displayLayers.global_sensors
                 ? 'border-[#D97706] bg-[#2A1B08] text-[#FBBF24]'
                 : 'border-[#2B2856] text-[#A5B4FC]'
-            }`}
+            } fp-map-touch`}
           >
             <Globe className="h-3 w-3" aria-hidden="true" />
             <span>
@@ -796,7 +797,7 @@ export default function FullScreenMapCanvas({
               displayLayers.africa_country_borders
                 ? 'border-[#38BDF8] bg-[#0B2233] text-[#BAE6FD]'
                 : 'border-[#2B2856] text-[#A5B4FC]'
-            }`}
+            } fp-map-touch`}
           >
             <Globe className="h-3 w-3" aria-hidden="true" />
             <span>{africaBordersLabel}</span>
@@ -808,7 +809,7 @@ export default function FullScreenMapCanvas({
               displayLayers.subsea_chokepoints
                 ? 'border-[#0891B2] bg-[#082532] text-[#67E8F9]'
                 : 'border-[#2B2856] text-[#A5B4FC]'
-            }`}
+            } fp-map-touch`}
           >
             <Cable className="h-3 w-3" aria-hidden="true" />
             <span>{copy.layerCables}</span>
@@ -826,13 +827,13 @@ export default function FullScreenMapCanvas({
                   aircraftLayerEnabled
                     ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
                     : 'border-[#2B2856] text-[#A5B4FC] hover:border-cyan-400/60'
-                }`}
+                } fp-map-touch`}
               >
                 <Plane className="h-3 w-3" aria-hidden="true" />
                 <span>{locale === 'ar' ? 'الطائرات' : 'Aircraft'}{aircraftLayerEnabled ? ` (${aircraftPoints.length})` : ''}</span>
               </button>
               {aircraftLayerEnabled && (
-                <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100" aria-live="polite">
+                <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100 fp-map-touch" aria-live="polite">
                   {aircraftStatus === 'loading'
                     ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
                     : aircraftStatus === 'unavailable'
@@ -850,7 +851,7 @@ export default function FullScreenMapCanvas({
                 title={locale === 'ar'
                   ? 'مصدر AIS المباشر غير متصل؛ لا يتم إنشاء مواقع سفن افتراضية.'
                   : 'No live AIS provider is connected; ship positions are not synthesized.'}
-                className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-500"
+                className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-500 fp-map-touch"
                 aria-label={locale === 'ar' ? 'السفن: مصدر AIS غير متصل' : 'Ships: AIS provider offline'}
               >
                 <Ship className="h-3 w-3" aria-hidden="true" />
@@ -881,7 +882,7 @@ export default function FullScreenMapCanvas({
               mapLibreEnabled
                 ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
                 : 'border-[#2B2856] text-[#A5B4FC] hover:border-cyan-400/60'
-            }`}
+            } fp-map-touch`}
           >
             <MapIcon className="h-3 w-3" aria-hidden="true" />
             <span>{mapLibreEnabled
@@ -898,7 +899,7 @@ export default function FullScreenMapCanvas({
                 satelliteImageryEnabled
                   ? 'border-emerald-300 bg-emerald-950/80 text-emerald-100'
                   : 'border-[#2B2856] text-[#A5B4FC] hover:border-emerald-300/60'
-              }`}
+              } fp-map-touch`}
             >
               <Globe className="h-3 w-3" aria-hidden="true" />
               <span>{satelliteImageryLabel}</span>
@@ -915,7 +916,7 @@ export default function FullScreenMapCanvas({
                 onClick={() => setFilterMode(m)}
                 className={`rounded px-2 py-0.5 font-semibold ${
                   filterMode === m ? 'bg-[#312E81] text-white' : 'text-[#A5B4FC]'
-                }`}
+                } fp-map-touch`}
               >
                 {m === 'all'
                   ? copy.filterAll
@@ -989,7 +990,7 @@ export default function FullScreenMapCanvas({
           data-testid="full-screen-map"
           className={`relative h-full w-full overflow-x-auto overflow-y-hidden sm:overflow-hidden ${mapLibreEnabled ? 'hidden' : ''}`}
         >
-          <div className="relative h-full min-w-[780px] w-full sm:min-w-0">
+          <div className="relative h-full min-w-0 sm:min-w-[780px] w-full sm:min-w-0">
             <svg
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
               preserveAspectRatio="none"
@@ -1297,7 +1298,7 @@ export default function FullScreenMapCanvas({
                 <button
                   type="button"
                   onClick={() => setSelectedAfricanCountry(null)}
-                  className="rounded border border-cyan-400/30 px-1.5 py-0.5 text-cyan-100 hover:bg-cyan-900/40"
+                  className="rounded border border-cyan-400/30 px-1.5 py-0.5 text-cyan-100 hover:bg-cyan-900/40 fp-map-touch"
                   aria-label={locale === 'ar' ? 'إلغاء تحديد المنطقة' : 'Clear selected country'}
                 >
                   ×
@@ -1330,7 +1331,7 @@ export default function FullScreenMapCanvas({
                       active
                         ? 'z-20 border-white bg-[#92400E] text-white scale-110'
                         : 'border-[#F59E0B]/70 bg-[#1B1206]/95 text-[#FDE68A] hover:border-white'
-                    }`}
+                    } fp-map-touch`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
                     <span className="whitespace-nowrap">{pin.label}</span>
@@ -1355,7 +1356,7 @@ export default function FullScreenMapCanvas({
                       active
                         ? 'z-20 border-white bg-[#6D28D9] text-white scale-110'
                         : 'border-[#C084FC]/80 bg-[#1F0B3B]/95 text-[#E9D5FF] hover:border-white'
-                    }`}
+                    } fp-map-touch`}
                   >
                     <span aria-hidden="true">◆</span>
                     <span className="whitespace-nowrap">{pin.label}</span>
@@ -1390,7 +1391,7 @@ export default function FullScreenMapCanvas({
                       : isForecast
                       ? 'bg-[#0B0B18]/95 text-[#E0E7FF] hover:bg-[#1E1038]'
                       : 'bg-[#101124]/95 text-white hover:border-[#C084FC]'
-                  }`}
+                  } fp-map-touch`}
                 >
                   <span
                     className="inline-block h-2 w-2 shrink-0 rounded-full"
@@ -1433,6 +1434,30 @@ export default function FullScreenMapCanvas({
           />
         )}
 
+        {selectedItem && dismissedSheetId !== `${selectedItem.kind}:${selectedItem.id}` && (() => {
+          const ev = selectedItem.kind === 'event' ? events.find((e) => e.id === selectedItem.id) : undefined;
+          const sg = selectedItem.kind === 'global_signal' ? globalSignals.find((s) => s.id === selectedItem.id) : undefined;
+          const fc = selectedItem.kind === 'forecast' ? forecasts.find((x) => x.id === selectedItem.id) : undefined;
+          const title = ev?.title || sg?.title || fc?.title;
+          if (!title) return null;
+          const detail = ev?.summary || (sg ? `${sg.locationName} · ${sg.severityLabel}` : '') || fc?.mapLinkSummary || '';
+          const source = sg?.source || '';
+          return (
+            <section data-testid="map-mobile-inspector-sheet" dir={locale === 'ar' ? 'rtl' : 'ltr'}
+              className="absolute inset-x-2 bottom-14 z-30 max-h-[42dvh] overflow-y-auto rounded-2xl border border-cyan-200/25 bg-[#06101D]/96 p-3 text-slate-100 shadow-2xl backdrop-blur-xl lg:hidden">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/25" aria-hidden="true" />
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-sm font-bold leading-snug">{title}</h3>
+                <button type="button" aria-label={locale === 'ar' ? 'إغلاق التفاصيل' : 'Close details'}
+                  onClick={() => setDismissedSheetId(`${selectedItem.kind}:${selectedItem.id}`)}
+                  className="fp-map-touch shrink-0 rounded-lg border border-white/15 text-slate-200">✕</button>
+              </div>
+              {source ? <p className="mt-1 text-[10px] font-semibold text-cyan-200">{source}</p> : null}
+              {detail ? <p className="mt-2 text-xs leading-5 text-slate-300">{detail}</p> : null}
+            </section>
+          );
+        })()}
+
         {mapLibreEnabled && (
           <MapSignalHud
             locale={locale}
@@ -1449,7 +1474,7 @@ export default function FullScreenMapCanvas({
             dir={locale === 'ar' ? 'rtl' : 'ltr'}
             className="pointer-events-none absolute inset-x-0 top-3 z-20 hidden sm:flex justify-center px-3"
           >
-            <div className="rounded-md border border-[#312E81] bg-[#0B0B14]/90 px-3 py-1.5 text-center text-xs font-medium text-[#E0E7FF] backdrop-blur-md">
+            <div className="rounded-md border border-[#312E81] bg-[#0B0B14]/90 px-3 py-1.5 text-center text-xs font-medium text-[#E0E7FF] backdrop-blur-md fp-map-touch">
               {copy.mapHintPre}{' '}
               <span className="font-bold text-[#FDA4AF]">{copy.mapHintEvents}</span>{' '}
               {copy.mapHintOr}{' '}

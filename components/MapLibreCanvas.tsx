@@ -123,6 +123,7 @@ interface MapLibrePopupLike {
 }
 
 interface MapLibreMapLike {
+  cooperativeGestures?: { enable(): void; disable(): void; isEnabled?(): boolean };
   setProjection?(projection: { type: 'mercator' | 'globe' }): MapLibreMapLike;
   setStyle(style: string | Record<string, unknown>): MapLibreMapLike;
   addControl(control: unknown, position?: string): void;
@@ -616,6 +617,12 @@ export default function MapLibreCanvas({
     let styleFallbackTimeout: number | null = null;
     const handleMapResize = () => {
       if (!disposed && map && containerRef.current?.isConnected) map.resize();
+      // One-finger pan/pinch must work in fullscreen/expanded mode; the
+      // cooperative (two-finger) guard only protects page scroll when embedded.
+      try {
+        if (document.fullscreenElement) map?.cooperativeGestures?.disable();
+        else map?.cooperativeGestures?.enable();
+      } catch { /* older runtimes without the handler keep embedded behaviour */ }
     };
     hasLoadedRef.current = false;
     let startupTimeout: number | null = window.setTimeout(() => {
@@ -1086,7 +1093,7 @@ export default function MapLibreCanvas({
   return (
     <div data-testid="maplibre-situation-map" className="fp-maplibre-fullscreen-root absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
       <div ref={containerRef} className="absolute inset-0 h-full w-full" aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'} />
-      <div className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
+      <div className={`pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] ${status === 'ready' && !tileWarning ? 'max-sm:hidden' : ''} rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl`}>
         <div className="font-semibold">{statusText}</div>
         <div className="mt-1 text-[10px] text-slate-400">
           OpenFreeMap · OpenMapTiles · OpenStreetMap
@@ -1115,6 +1122,20 @@ export default function MapLibreCanvas({
         )}
       </div>
 
+      {status === 'ready' && (
+        <button
+          type="button"
+          onClick={() => {
+            const root = containerRef.current?.parentElement;
+            if (document.fullscreenElement) void document.exitFullscreen?.();
+            else void root?.requestFullscreen?.();
+          }}
+          aria-label={ar ? 'توسيع الخريطة ملء الشاشة' : 'Expand map to full screen'}
+          className="absolute bottom-16 left-3 z-20 inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[11px] font-semibold text-cyan-50 shadow-xl backdrop-blur transition hover:border-cyan-200/60 hover:bg-[#0C2430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+        >
+          {ar ? '⛶ توسيع الخريطة' : '⛶ Expand map'}
+        </button>
+      )}
       {status === 'ready' && (
         <button
           type="button"
@@ -1150,7 +1171,7 @@ export default function MapLibreCanvas({
         </div>
       )}
 
-      <div aria-label={ar ? 'مفتاح طبقات الخريطة' : 'Map layer legend'} className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(94%,720px)] flex-wrap gap-x-3 gap-y-1.5 rounded-xl border border-white/10 bg-[#06101D]/90 px-3 py-2.5 text-[9px] text-slate-200 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
+      <div aria-label={ar ? 'مفتاح طبقات الخريطة' : 'Map layer legend'} className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(94%,720px)] flex-nowrap gap-x-3 gap-y-1.5 overflow-x-auto sm:flex-wrap rounded-xl border border-white/10 bg-[#06101D]/90 px-3 py-2.5 text-[9px] text-slate-200 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#67E8F9]" />{ar ? 'مطابقة مصدرية' : 'Source match'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FBBF24]" />{ar ? 'موقع مبلغ عنه' : 'Reported place'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_#FB7185]" />{ar ? 'حدث مرصود' : 'Observed event'}</span>

@@ -2,21 +2,22 @@
 
 import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import type { ReactNode } from 'react';
-import AgentMarketplacePanel from '@/components/AgentMarketplacePanel';
-import PiMicroEconomyPanel from '@/components/PiMicroEconomyPanel';
-import AgentContractStudioPortal from '@/components/AgentContractStudioPortal';
-import CisaKevPanel from '@/components/CisaKevPanel';
-import CyberDefensePlaybooks from '@/components/CyberDefensePlaybooks';
-import LinkScannerPanel from '@/components/LinkScannerPanel';
-import LiveNewsPanel from '@/components/LiveNewsPanel';
+const AgentMarketplacePanel = dynamic(() => import('@/components/AgentMarketplacePanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const PiMicroEconomyPanel = dynamic(() => import('@/components/PiMicroEconomyPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const AgentContractStudioPortal = dynamic(() => import('@/components/AgentContractStudioPortal'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const CisaKevPanel = dynamic(() => import('@/components/CisaKevPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const CyberDefensePlaybooks = dynamic(() => import('@/components/CyberDefensePlaybooks'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const LinkScannerPanel = dynamic(() => import('@/components/LinkScannerPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const LiveNewsPanel = dynamic(() => import('@/components/LiveNewsPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 import PortalFrame from '@/components/PortalFrame';
-import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
-import ServiceStatusPanel from '@/components/ServiceStatusPanel';
-import PiProfileOverview from '@/components/PiProfileOverview';
-import MarketIndicatorsPanel from '@/components/MarketIndicatorsPanel';
-import ServicePricingCatalog from '@/components/ServicePricingCatalog';
+const PiMonthlySubscriptionPanel = dynamic(() => import('@/components/PiMonthlySubscriptionPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const ServiceStatusPanel = dynamic(() => import('@/components/ServiceStatusPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const PiProfileOverview = dynamic(() => import('@/components/PiProfileOverview'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const MarketIndicatorsPanel = dynamic(() => import('@/components/MarketIndicatorsPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const ServicePricingCatalog = dynamic(() => import('@/components/ServicePricingCatalog'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,

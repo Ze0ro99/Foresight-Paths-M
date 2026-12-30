@@ -222,3 +222,8 @@ html[data-theme='light'] .main-top-nav select {
   color: #172b45 !important;
   color-scheme: light;
 }
+
+/* Mobile map touch targets: every map toolbar control is at least 44px. */
+@media (max-width: 767px) {
+  .fp-map-touch { min-height: 44px !important; min-width: 44px; }
+}
