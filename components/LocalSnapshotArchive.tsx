@@ -242,7 +242,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
 
   const refreshSnapshots = useCallback(async () => {
     try {
-      const entries = await listPublicSnapshots();
+      const entries = await listPublicSnapshots() as PublicSnapshotSummary[];
       if (!mountedRef.current) return;
       setSnapshots(entries);
       setOlderId(current => entries.some(item => item.id === current) ? current : (entries[entries.length - 1]?.id ?? ''));
@@ -256,7 +256,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
   useEffect(() => {
     let cancelled = false;
     mountedRef.current = true;
-    void listPublicSnapshots().then(entries => {
+    void listPublicSnapshots().then((entries: PublicSnapshotSummary[]) => {
       if (cancelled || !mountedRef.current) return;
       setSnapshots(entries);
       setOlderId(current => entries.some(item => item.id === current) ? current : (entries[entries.length - 1]?.id ?? ''));
