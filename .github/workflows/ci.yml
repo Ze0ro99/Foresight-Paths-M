@@ -158,6 +158,8 @@ jobs:
       - name: Test Cloudflare secret packaging with synthetic fixtures
         shell: bash
         run: |
+          unset PI_MAINNET_PAYMENTS_ENABLED PI_APP_WALLET_ADDRESS PINETWORK_API_KEY
+          export GH_FALLBACK_PI_MAINNET_PAYMENTS_ENABLED=false
           set -euo pipefail
           fixture_root="$RUNNER_TEMP/secret-sync-fixture"
           mkdir -p "$fixture_root/bootstrap" "$fixture_root/existing"

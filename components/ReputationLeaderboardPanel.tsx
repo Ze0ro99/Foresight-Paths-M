@@ -1,16 +1,15 @@
-import {
-  REPUTATION_EVENT_POINTS,
-  teamLeaderboard,
-  weeklyLeaderboard,
-} from '@/lib/reputation-teams.mjs';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { REPUTATION_EVENT_POINTS } from '@/lib/reputation-teams.mjs';
 import type { AppLocale } from '@/lib/types';
 
 /**
- * Weekly reputation / teams board. Scores come ONLY from verified community
- * events fed to lib/reputation-teams.mjs. No verified-event source is wired
- * to production yet, so the board renders its honest empty state and the
- * published scoring rules — never estimated or fabricated points, and never
- * a Pi/PFO payout promise.
+ * Weekly reputation / teams board. Scores come ONLY from verified events
+ * served by /api/community/reputation (today: published marketplace
+ * listings). Until real verified events exist it renders its honest empty
+ * state and the published scoring rules — never estimated or fabricated
+ * points, and never a Pi/PFO payout promise.
  */
 const COPY = {
   en: {
@@ -47,19 +46,17 @@ const COPY = {
   },
 };
 
-function currentWeekStartIso(now = new Date()): string {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = start.getUTCDay();
-  start.setUTCDate(start.getUTCDate() - ((day + 6) % 7));
-  return start.toISOString();
-}
-
 export default function ReputationLeaderboardPanel({ locale }: { locale: AppLocale }) {
   const copy = locale === 'ar' ? COPY.ar : COPY.en;
-  const weekStart = currentWeekStartIso();
-  // No production verified-event feed is wired yet: pass none, render empty.
-  const board = weeklyLeaderboard([], weekStart);
-  const teams = teamLeaderboard([], [], weekStart);
+  const [board, setBoard] = useState<Array<{ rank: number; label: string; points: number; level: string }>>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/community/reputation')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (!cancelled && Array.isArray(data?.board)) setBoard(data.board); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   return (
     <section aria-label={copy.title} className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5">
       <h2 className="text-base font-bold text-white">{copy.title}</h2>
@@ -68,14 +65,14 @@ export default function ReputationLeaderboardPanel({ locale }: { locale: AppLoca
       ) : (
         <ol className="mt-3 space-y-2">
           {board.map((row) => (
-            <li key={row.piUid} className="flex items-center justify-between text-sm text-slate-200">
-              <span>#{row.rank} · {row.level}</span>
+            <li key={`${row.rank}-${row.label}`} className="flex items-center justify-between text-sm text-slate-200">
+              <span>#{row.rank} · {row.label} · {row.level}</span>
               <span>{row.points}</span>
             </li>
           ))}
         </ol>
       )}
-      {teams.length === 0 && (
+      {board.length === 0 && (
         <p className="mt-2 text-sm leading-6 text-slate-400">{copy.teamsEmpty}</p>
       )}
       <h3 className="mt-5 text-sm font-bold text-white">{copy.rules}</h3>

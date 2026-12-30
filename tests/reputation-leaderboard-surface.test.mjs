@@ -12,7 +12,7 @@ test('leaderboard panel is mounted in the community portal', () => {
 });
 
 test('leaderboard renders honest empty state, no fabricated scores or payout promise', () => {
-  assert.match(panel, /weeklyLeaderboard\(\[\]/);
+  assert.match(panel, /\/api\/community\/reputation/);
   assert.match(panel, /No verified community events this week yet/);
   assert.match(panel, /no payout promise/);
   assert.doesNotMatch(panel, /Math\.random|mock|sampleData|demoPoints/i);

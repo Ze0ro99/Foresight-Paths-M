@@ -97,3 +97,19 @@ Not enabled:
 - Do not expose the dashboard on a public host or through an unauthenticated tunnel.
 - Do not put secrets in prompts, generated source, GitHub, logs, exported artifacts, or browser responses.
 - Review generated contracts and agent code; compile and test them before use. No generated code is deployed automatically.
+
+
+## Latest cloud-side verification — 31 December 2026
+
+This section supersedes earlier operator reports wherever later cloud evidence differs.
+
+- [Hermes MCP Production Smoke #52848245091](https://github.com/Ze0ro99/Foresight-Paths-M/actions/runs/52848245091) passed on main SHA `8f1e856a2e31ab4993becfdd1217eb2e687463a76e35cb8c79c64262c5aeeb2f`. The production smoke completed Streamable HTTP `initialize`, initialized notification, `ping`, `tools/list`, a source-status call and a 4D snapshot call. It verified nine fixed tools, all read-only and non-destructive.
+- MCP smoke data was degraded: ledger available, activity windows deferred, indexer status available, source registry available; the response included `degraded=true` and `dataReadiness=degraded`. This is not complete data readiness.
+- Public health returned HTTP 200 / `operational_with_restricted_features`.
+- Unauthenticated `GET /api/hermes/status` returned HTTP 401 `signed_out`; owner-scoped status was not inspected because no Pi Browser session was supplied to this audit.
+- Read-only Supabase aggregate: `hermes_runtime_devices=0`, `hermes_runtime_receipts=0`, `hermes_runtime_attestations=0`; maximum device `last_seen_at` was null. No paired-device heartbeat is recorded in Mainnet Supabase at the time of this check.
+- The official SoloHost validator passed on the current PR's CI run for YAML/compose package-contract validation only. It does not prove the local Docker containers or local inference are running.
+- The owner reported launching Hermes/SoloHost on the local PC. The remote cloud audit has no Docker Desktop/Windows host connection, so container health, UI login, volumes, model selection, local inference and MCP connection from the local agent remain operator-side checks, not independently verified facts.
+
+**Pairing acceptance:** use the Pi Browser owner session to complete device pairing and then confirm a fresh signed heartbeat appears in the owner-scoped Hermes status. Keep the dashboard loopback-only at `127.0.0.1:19119`; do not send the password, cookies, tokens or private keys into GitHub issues, chat, logs or MCP prompts. Do not enable unattended execution, wallet operations, payment actions, A2U, x402 or contract signing.
+

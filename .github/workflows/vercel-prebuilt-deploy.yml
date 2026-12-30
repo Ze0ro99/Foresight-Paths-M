@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/mainnet-dynamic-fee-preview-checkout' || github.head_ref == 'feat/temporal-risk-and-workspace-economics' || github.head_ref == 'feat/cyber-defense-layered-playbooks' || github.head_ref == 'feat/pi-mainnet-network-insights' || github.head_ref == 'feat/workspace-plan-economics' || github.head_ref == 'feat/pfo-governance-pq-activation' || github.head_ref == 'feat/pfo-workspace-economics-panel' || github.head_ref == 'chore/release-2.0.18' || github.head_ref == 'feat/guarded-openrouter-free-fallback' || github.head_ref == 'fix/pi-mainnet-proposal-rpc-throttle' || github.head_ref == 'fix/pi-mainnet-data-cache-staleness' || github.head_ref == 'feat/neural4d-hermes-integration-20261210' || github.head_ref == 'feat/72h-release-notice-news-source-expansion' || github.head_ref == 'feat/mainnet-account-settings-responsive-20261218' || github.head_ref == 'feat/obsidian-brain-pioneervault-20261218' || github.head_ref == 'chore/release-v2.0.42-pioneervault-20261218' || github.head_ref == 'feat/pi-u2a-financial-journal-20261218' || github.head_ref == 'feat/pi-supabase-community-identity-20261218' || github.head_ref == 'fix/mainnet-4d-portal-domain-registry-20261218' || github.head_ref == 'feat/mainnet-portal-shell-pricing-voice-20261218' || github.head_ref == 'feat/phase5-reputation-verified-feed'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -85,7 +85,8 @@ jobs:
                     "${PULL_REQUEST_HEAD_REF}" != "feat/pi-u2a-financial-journal-20261218" &&
                     "${PULL_REQUEST_HEAD_REF}" != "feat/pi-supabase-community-identity-20261218" &&
                     "${PULL_REQUEST_HEAD_REF}" != "fix/mainnet-4d-portal-domain-registry-20261218" &&
-                    "${PULL_REQUEST_HEAD_REF}" != "feat/mainnet-portal-shell-pricing-voice-20261218" ) ]]; then
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/mainnet-portal-shell-pricing-voice-20261218" &&
+                    "${PULL_REQUEST_HEAD_REF}" != "feat/phase5-reputation-verified-feed" ) ]]; then
               echo "::notice::Skipping automatic Preview for an untrusted or unapproved pull request ref."
               echo "eligible=false" >> "${GITHUB_OUTPUT}"
               exit 0
@@ -433,6 +434,7 @@ jobs:
           check_preview_get "/api/health" "health" >/dev/null
           check_preview_get "/api/pi/feature-readiness" "readiness" >/dev/null
           check_preview_get "/api/pi/mainnet-heartbeat" "heartbeat" >/dev/null
+          check_preview_get "/api/community/reputation" "reputation" >/dev/null
 
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -440,6 +442,18 @@ jobs:
           const health = readJson('health');
           const readiness = readJson('readiness');
           const heartbeat = readJson('heartbeat');
+          const reputation = readJson('reputation');
+          if (reputation.ok !== true || reputation.source !== 'published_listings' || reputation.configured !== true || reputation.degraded === true || !Array.isArray(reputation.board) || !Number.isSafeInteger(reputation.verifiedEvents) || reputation.verifiedEvents < 0 || reputation.verifiedEvents > 500 || reputation.board.length > 20) {
+            throw new Error('Preview reputation feed is not returning a bounded, configured published-listing result.');
+          }
+          const reputationText = JSON.stringify(reputation);
+          if (/owner_pi_uid|ownerPiUid|piUid/i.test(reputationText)) throw new Error('Preview reputation feed exposed a private Pioneer identifier.');
+          for (const row of reputation.board) {
+            if (!Number.isSafeInteger(row.rank) || row.rank < 1 || typeof row.label !== 'string' || row.label.length < 1 || row.label.length > 60 || !Number.isSafeInteger(row.points) || row.points < 0 || !Number.isSafeInteger(row.events) || row.events < 1) {
+              throw new Error('Preview reputation feed returned an invalid public board row.');
+            }
+          }
+          if (reputation.verifiedEvents === 0 && reputation.board.length !== 0) throw new Error('Empty verified-event source must render an honest empty board.');
           if (health.services?.application !== 'ok') throw new Error('Preview application health is not ok.');
           const services = health.services ?? {};
           for (const [key, expected] of Object.entries({ agentExecution: 'simulation', agentExternalActions: 'disabled', agentWalletSigning: 'disabled', smartContracts: 'draft_only', signing: 'disabled', transfers: 'disabled', a2u: 'disabled', x402Settlement: 'disabled' })) {
@@ -455,9 +469,16 @@ jobs:
             const overview = heartbeat.data?.overview?.[0] ?? {};
             const sequence = Number(overview.latest_ledger_sequence);
             const indexer = heartbeat.data?.indexer ?? [];
-            if (!Number.isSafeInteger(sequence) || sequence <= 0 || indexer.length === 0 || !indexer.every((row) => row?.sync_status === 'healthy')) throw new Error('Pi heartbeat claimed connected without healthy indexer evidence.');
+            if (!Number.isSafeInteger(sequence) || sequence <= 0) throw new Error('Pi heartbeat claimed connected without a valid latest ledger sequence.');
+            if (heartbeat.sourceMode === 'direct-horizon') {
+              const deferred = heartbeat.deferred ?? [];
+              if (indexer.length > 0 && !indexer.every((row) => row?.sync_status === 'healthy')) throw new Error('Direct-Horizon heartbeat included unhealthy indexer rows.');
+              if (!deferred.includes('activity_windows') || !deferred.includes('historical_activity')) throw new Error('Direct-Horizon heartbeat did not clearly report deferred historical data.');
+            } else if (indexer.length === 0 || !indexer.every((row) => row?.sync_status === 'healthy')) {
+              throw new Error('Indexed Pi heartbeat claimed connected without healthy indexer evidence.');
+            }
           }
-          console.log('Preview E2E smoke passed: Command Center 4D entry point, health, Pi readiness and read-only Mainnet heartbeat.');
+          console.log('Preview E2E smoke passed: 4D entry point, health, Pi readiness, direct/indexed Horizon and published-listing reputation feed.');
           console.log('No wallet signing, transfers, checkout, payment operation, or external agent action was invoked.');
           NODE
 
