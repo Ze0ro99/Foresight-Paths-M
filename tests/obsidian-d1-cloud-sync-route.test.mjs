@@ -37,7 +37,7 @@ test("encrypted cloud copy is enabled only on Mainnet after the additive D1 migr
   assert.match(mainnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
   assert.match(testnetVars, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "false"/);
   assert.match(backupConfig, /"PI_OBSIDIAN_D1_SYNC_ENABLED": "true"/);
-  for (const flag of ["PI_MAINNET_PAYMENTS_ENABLED", "PI_PAYMENT_INTENT_LEDGER_READY", "PI_ENTITLEMENT_LEDGER_ENABLED", "PI_MAINNET_PAYMENTS_APPROVED", "PI_NEW_SALES_OWNER_APPROVED"]) {
+  for (const flag of ["PI_PAYMENT_INTENT_LEDGER_READY", "PI_ENTITLEMENT_LEDGER_ENABLED", "PI_MAINNET_PAYMENTS_APPROVED", "PI_NEW_SALES_OWNER_APPROVED"]) {
     assert.match(mainnetVars, new RegExp('"'+flag+'": "true"'));
     assert.match(backupConfig, new RegExp('"'+flag+'": "true"'));
   }
@@ -47,6 +47,8 @@ test("encrypted cloud copy is enabled only on Mainnet after the additive D1 migr
   }
   assert.match(mainnetVars, /"PI_SUBSCRIPTIONS_MAINTENANCE": "false"/);
   assert.match(backupConfig, /"PI_SUBSCRIPTIONS_MAINTENANCE": "false"/);
+  assert.doesNotMatch(mainnetVars, /"PI_MAINNET_PAYMENTS_ENABLED"/);
+  assert.doesNotMatch(backupConfig, /"PI_MAINNET_PAYMENTS_ENABLED"/);
 });
 
 test("the encrypted cloud slot is not indexed into the plaintext vault FTS table", () => {
