@@ -28,7 +28,7 @@ test('service payment module prefers isolated D1 only when explicitly enabled an
 test('service approvals require recorded Pi Platform approval while completion captures all verified fields', async () => {
   const approve = await readFile(new URL('../app/api/pi/services/link-inspection/approve/route.ts', import.meta.url), 'utf8');
   const complete = await readFile(new URL('../app/api/pi/services/link-inspection/complete/route.ts', import.meta.url), 'utf8');
-  assert.match(approve, /developerApproved: approved\.status\?\.developer_approved === true/);
+  assert.match(approve, /developerApproved: payment\.status\?\.developer_approved === true/);
   assert.match(approve, /senderWalletAddress: payment\.from_address/);
   assert.match(approve, /direction: payment\.direction/);
   assert.match(complete, /developerCompleted: payment\.status\?\.developer_completed === true/);

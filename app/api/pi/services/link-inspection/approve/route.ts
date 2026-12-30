@@ -59,22 +59,35 @@ export async function POST(request: NextRequest) {
       return reply({ ok: false, error: 'This link-inspection payment is already completed. Start a new inspection payment.' }, 409);
     }
 
-    const payment = await readPiPayment(paymentId, config);
+    let payment = await readPiPayment(paymentId, config);
+    if (payment.identifier !== paymentId) {
+      return reply({ ok: false, error: 'The Pi payment identifier did not match the requested payment.' }, 422);
+    }
     const validation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId, gateway.network, validationProduct);
     if (!validation.ok) return reply({ ok: false, error: validation.error }, 422);
     if (payment.status?.developer_completed === true) {
       return reply({ ok: false, error: 'The payment is already completed. Reconcile its existing receipt before starting another inspection.' }, 409);
     }
 
-    let approved = payment;
     if (payment.status?.developer_approved !== true) {
-      approved = await piPlatformRequest(
+      await piPlatformRequest(
         '/payments/' + encodeURIComponent(paymentId) + '/approve',
         { apiKey: config.apiKey, method: 'POST' },
       );
+      // Read the PaymentDTO back from Pi after approval, exactly as the
+      // subscription approve route does: the approve response alone is never
+      // trusted to record the intent. A retry after a lost response lands
+      // here with developer_approved already true and skips the POST, so
+      // approval stays idempotent and no second entitlement can be created.
+      payment = await readPiPayment(paymentId, config);
+      if (payment.identifier !== paymentId) {
+        return reply({ ok: false, error: 'The Pi approval read-back returned a different payment identifier.' }, 422);
+      }
     }
-    if (approved.status?.developer_approved !== true) {
-      throw new PiPaymentError('Pi did not confirm server-side approval for the link-inspection payment.', 502);
+    const finalValidation = validateLinkInspectionPayment(payment, identity.user.uid, config.walletAddress, paymentId, gateway.network, validationProduct);
+    if (!finalValidation.ok) return reply({ ok: false, error: finalValidation.error }, 422);
+    if (payment.status?.developer_approved !== true || payment.status?.developer_completed === true) {
+      throw new PiPaymentError('Pi did not confirm the approved, incomplete link-inspection payment on read-back.', 409);
     }
 
     const intent = await recordPiServicePaymentIntent({
@@ -87,7 +100,7 @@ export async function POST(request: NextRequest) {
       direction: payment.direction,
       amountStroops: Number(validationProduct.amountStroops),
       memo: payment.memo,
-      developerApproved: approved.status?.developer_approved === true,
+      developerApproved: payment.status?.developer_approved === true,
       developerCompleted: false,
       transactionVerified: false,
       transactionObjectVerified: false,
@@ -98,6 +111,7 @@ export async function POST(request: NextRequest) {
     return reply({
       ok: true,
       approved: true,
+      idempotent: intent.idempotent === true,
       paymentId,
       serviceKey: PI_LINK_INSPECTION.serviceKey,
       amountPi: validationProduct.amountPi,
