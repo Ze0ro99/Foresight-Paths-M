@@ -12,6 +12,7 @@ import {
   ChartNoAxesCombined,
   ChevronDown,
   Coins,
+  Database,
   FileCode2,
   Gift,
   Globe2,
@@ -76,6 +77,7 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Operations', ar: 'التشغيل', fr: 'Opérations', id: 'Operasi', vi: 'Vận hành' },
     items: [
       { id: 'obsidian-brain', href: '/obsidian-canvas', icon: Brain, label: { en: 'Obsidian Brain', ar: 'عقل Obsidian', fr: 'Cerveau Obsidian', id: 'Otak Obsidian', vi: 'Bộ não Obsidian' } },
+      { id: 'local-data-lab', href: '/portals/local-data-lab', icon: Database, label: { en: 'Local Data Lab', ar: 'مختبر البيانات المحلي', fr: 'Laboratoire de données local', id: 'Lab Data Lokal', vi: 'Phòng dữ liệu cục bộ' } },
       { id: 'pi-mainnet-observatory', href: '/portals/pi-mainnet-observatory', icon: Activity, label: { en: 'Pi Mainnet observatory', ar: 'مرصد Pi Mainnet', fr: 'Observatoire Pi Mainnet', id: 'Observatorium Pi Mainnet', vi: 'Đài quan sát Pi Mainnet' } },
       { id: 'service-status', href: '/portals/service-status', icon: AppWindow, label: { en: 'Service center', ar: 'مركز الخدمات', fr: 'Centre de services', id: 'Pusat layanan', vi: 'Trung tâm dịch vụ' } },
       { id: 'portal-network', href: '/portals', icon: Layers3, label: { en: 'Portal directory', ar: 'دليل البوابات', fr: 'Répertoire des portails', id: 'Direktori portal', vi: 'Danh mục cổng' } },
