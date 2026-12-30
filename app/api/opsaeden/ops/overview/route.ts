@@ -225,7 +225,7 @@ export async function GET(request: NextRequest) {
       services: {
         subscriptions: { maintenance: subscriptionsMaintenance, newSalesEnabled: !subscriptionsMaintenance },
         linkInspection: { paymentsEnabled: linkInspectionEnabled, d1LedgerEnabled: serviceLedgerEnabled, d1LedgerReady: d1.serviceLedger?.ready === true },
-        fiveUsePromotion: { enabled: promoEnabled, windowDays: 7, requiredConsumedUses: 5, rewardDays: 30 },
+        fiveUsePromotion: { enabled: promoEnabled, windowDays: 7, requiredConsumedUses: 5, rewardDays: 14 },
         appWallet: { receivingAddressConfigured: appWalletConfigured, piPlatformApiKeyConfigured: piApiKeyConfigured },
       },
       ai: {
