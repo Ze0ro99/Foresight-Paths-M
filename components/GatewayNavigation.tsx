@@ -11,6 +11,7 @@ import {
   Brain,
   ChartNoAxesCombined,
   ChevronDown,
+  Database,
   Coins,
   FileCode2,
   Gift,
@@ -104,6 +105,7 @@ const GROUPS: GatewayGroup[] = [
     label: { en: 'Markets & analytics', ar: 'الأسواق والتحليلات', fr: 'Marchés et analyses', id: 'Pasar & analitik', vi: 'Thị trường và phân tích' },
     items: [
       { id: 'market-analytics', href: '/portals/market-analytics', icon: ChartNoAxesCombined, label: { en: 'Markets & analytics', ar: 'الأسواق والتحليلات', fr: 'Marchés et analyses', id: 'Pasar & analitik', vi: 'Thị trường và phân tích' } },
+      { id: 'local-analytics', href: '/local-analytics', icon: Database, label: { en: 'Browser-local data lab', ar: 'مختبر البيانات المحلي', fr: 'Laboratoire de données local', id: 'Lab data lokal browser', vi: 'Phòng dữ liệu cục bộ' } },
       { id: 'pricing-catalog', href: '/portals/pricing', icon: Coins, label: { en: 'Service pricing', ar: 'تسعير الخدمات', fr: 'Tarification des services', id: 'Harga layanan', vi: 'Định giá dịch vụ' } },
     ],
   },
