@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PI_LINK_INSPECTION,
+  isLinkInspectionPaymentEnabled,
   getLinkInspectionProductForAmount,
   getLinkInspectionPaymentGateway,
   validateLinkInspectionPayment,
@@ -12,6 +13,36 @@ import {
   releasePiServiceUsageReservation,
   listAvailablePiServiceUsageCredits,
 } from '../lib/pi-service-payments.mjs';
+
+test('Link Sentinel fails closed unless its own network flag is explicitly true', () => {
+  assert.equal(isLinkInspectionPaymentEnabled({}), false);
+  assert.equal(isLinkInspectionPaymentEnabled({ PI_NETWORK: 'Pi Network' }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: '',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'false',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), true);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Testnet',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Testnet',
+    PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), true);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Unsupported Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+    PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), false);
+});
 
 const wallet = 'G' + 'A'.repeat(55);
 const payment = {
