@@ -134,7 +134,7 @@ test('service D1 migration is additive, isolated, append-only and does not alter
   assert.match(migration, /PI_SERVICE_USAGE_CREDIT_TRANSITION_INVALID/);
   assert.match(migration, /PI_SERVICE_PROMOTION_REQUIRES_FIVE_COMPLETED_USES_IN_WINDOW/);
   assert.match(migration, /entitlement_source='service_promotion'/);
-  assert.match(migration, /reward_days INTEGER NOT NULL CHECK\(reward_days=30\)/);
+  assert.match(migration, /reward_days INTEGER NOT NULL CHECK\(reward_days=14\)/);
   assert.match(migration, /required_uses INTEGER NOT NULL CHECK\(required_uses=5\)/);
   assert.doesNotMatch(migration, /\bDROP\s+TABLE\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
   assert.doesNotMatch(migration, /INSERT INTO pi_subscription_payments/i);
@@ -424,7 +424,7 @@ test('five completed and consumed paid service uses inside seven days grant exac
     const progress=await ledger.getPromotionStatus({piUid:UID,now:new Date(base+4*24*60*60*1000).toISOString()});
     assert.equal(progress.completedUses,5);
     assert.equal(progress.granted,true);
-    assert.equal(progress.rewardDays,30);
+    assert.equal(progress.rewardDays,14);
   } finally { harness.close(); }
 });
 
