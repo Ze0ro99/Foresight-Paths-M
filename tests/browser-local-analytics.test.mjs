@@ -15,12 +15,12 @@ const portalDirectory = readFileSync(new URL('../app/portals/page.tsx', import.m
 const planeDoc = readFileSync(new URL('../docs/FREE_TIER_DATA_PLANE.md', import.meta.url), 'utf8');
 
 test('stable DuckDB-Wasm runtime is pinned and initialized only after explicit user action', () => {
-  assert.match(component, /@duckdb\\/duckdb-wasm@1\\.32\\.0\\/\\+esm/);
-  assert.match(component, /async function initializeEngine\\(\\)/);
-  assert.match(component, /await import\\(/);
-  assert.match(component, /new Worker\\(workerUrl\\)/);
-  assert.match(component, /AsyncDuckDB/);
-  assert.match(component, /maximumThreads:\\s*1/);
+  assert.ok(component.includes('@duckdb/duckdb-wasm@1.32.0/+esm'));
+  assert.ok(component.includes('async function initializeEngine()'));
+  assert.ok(component.includes('await import('));
+  assert.ok(component.includes('new Worker(workerUrl)'));
+  assert.ok(component.includes('AsyncDuckDB'));
+  assert.ok(component.includes('maximumThreads: 1'));
 });
 
 test('local file resolver accepts only bounded CSV, JSON and Parquet with fixed internal paths', () => {
@@ -56,33 +56,33 @@ test('query limits bound both execution time and returned rows', () => {
   assert.equal(BROWSER_LOCAL_ANALYTICS_LIMITS.maxResultRows, 200);
   assert.equal(BROWSER_LOCAL_ANALYTICS_LIMITS.queryTimeoutMs, 15000);
   assert.equal(BROWSER_LOCAL_ANALYTICS_LIMITS.maxQueryCharacters, 3000);
-  assert.match(component, /runWithTimeout/);
-  assert.match(component, /active\\.db\\.terminate\\(\\)/);
+  assert.ok(component.includes('runWithTimeout'));
+  assert.ok(component.includes('active.db.terminate()'));
 });
 
 test('local file ingestion uses a browser buffer and never uploads the selected file', () => {
-  assert.match(component, /registerFileBuffer/);
-  assert.doesNotMatch(component, /\\bfetch\\s*\\(/i);
+  assert.ok(component.includes('registerFileBuffer'));
+  assert.doesNotMatch(component, /\bfetch\s*\(/i);
   assert.doesNotMatch(component, /FormData|XMLHttpRequest|sendBeacon/i);
-  assert.match(component, /path:\\s*':memory:'/);
+  assert.ok(component.includes("path: ':memory:'"));
 });
 
 test('DuckDB CDN and extension origins are scoped to the local analytics route in CSP', () => {
-  assert.match(middleware, /request\\.nextUrl\\.pathname === '\\/local-analytics'/);
-  assert.match(middleware, /https:\\/\\/cdn\\.jsdelivr\\.net/);
-  assert.match(middleware, /https:\\/\\/extensions\\.duckdb\\.org/);
-  assert.match(middleware, /worker-src 'self' blob:/);
+  assert.ok(middleware.includes("request.nextUrl.pathname === '/local-analytics'"));
+  assert.ok(middleware.includes('https://cdn.jsdelivr.net'));
+  assert.ok(middleware.includes('https://extensions.duckdb.org'));
+  assert.ok(middleware.includes("worker-src 'self' blob:"));
 });
 
 test('local analytics route is reachable from the app navigation and portal directory', () => {
-  assert.match(route, /BrowserLocalAnalyticsWorkbench/);
-  assert.match(navigation, /href: '\\/local-analytics'/);
-  assert.match(portalDirectory, /href: '\\/local-analytics'/);
+  assert.ok(route.includes('BrowserLocalAnalyticsWorkbench'));
+  assert.ok(navigation.includes("href: '/local-analytics'"));
+  assert.ok(portalDirectory.includes("href: '/local-analytics'"));
 });
 
 test('free-tier data-plane documentation records the local-only boundaries', () => {
-  assert.match(planeDoc, /Browser-local analytics workspace/);
-  assert.match(planeDoc, /No local file, query text or result is transmitted/);
-  assert.match(planeDoc, /10 MiB/);
-  assert.match(planeDoc, /200 rows/);
+  assert.ok(planeDoc.includes('Browser-local analytics workspace'));
+  assert.ok(planeDoc.includes('No local file, query text or result is transmitted'));
+  assert.ok(planeDoc.includes('10 MiB'));
+  assert.ok(planeDoc.includes('200 rows'));
 });
