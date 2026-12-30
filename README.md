@@ -116,7 +116,9 @@ See [Security and evidence gates](docs/SECURITY_AND_EVIDENCE_GATES.md), [release
 
 ## Payments, fees, and subscriptions
 
-**U2A checkout is enabled in Production for one 30-day Premium pass at 0.0001 Pi (manual renewal).** The private ledger contains eight server-verified completed Mainnet U2A receipts and eight active unexpired entitlements; six approved-but-incomplete payment intents do not grant access; this product is not native recurring billing. Other paid products (PFO top-ups, rentals and permanent agent sales) are not settled through Pi.
+**U2A checkout is enabled in Production for one 30-day Premium pass at 0.0001 Pi (manual renewal).** Live ledger counts verified against Supabase Mainnet on 30 December 2026: 25 payment intents, 17 server-verified completed Mainnet U2A receipts, 14 active entitlements across 22 wallets, and 8 approved-but-incomplete payment intents. Approved-but-incomplete intents do not grant access and are not counted as revenue or settlement; this product is not native recurring billing. Other paid products (PFO top-ups, rentals and permanent agent sales) are not settled through Pi.
+
+**Compensation reconciliation (30 December 2026):** 9 compensation entitlements are actually recorded in `subscription_entitlement_gifts`; the 18 figure from the earlier draft (#414) is a verification target list, not recorded entitlements. No further compensation may be granted until each candidate is matched against its Pi PaymentDTO with idempotency checks.
 
 **Adaptive service-fee preview:** Wallet includes an Arabic/English estimator using exact integer stroops and a 300 ms debounced quote request. Its `POST /api/payments/quote` response is explicitly `quoteOnly`, `payable=false` and `chargeable=false`; it is not a payment authorization and does not change Premium's fixed 0.0001 Pi / 30-day price. Pi protocol/network fees remain separate and are calculated by Pi Wallet.
 
@@ -247,7 +249,7 @@ See [Pi Next submission checklist](docs/PI_NEXT_SUBMISSION_CHECKLIST.md).
 - [ ] Official Mainnet recurring subscription contract available and integrated.
 - [x] Pi SDK U2A approval/completion callback integration and server-side read-back for the one-time 30-day Premium pass.
 - [x] Mainnet U2A Production configuration, receiving address presence, server API key presence, approval flag, payment intent ledger and entitlement ledger verified by the public readiness endpoint.
-- [x] Production ledger evidence confirms eight completed Mainnet U2A receipts with distinct transaction IDs and eight matching active unexpired entitlements; six approved-but-incomplete intents are excluded from settlement.
+- [x] Production ledger evidence (live Supabase Mainnet check, 30 December 2026) confirms 25 payment intents, 17 completed Mainnet U2A receipts, 14 active entitlements and 22 wallets; 8 approved-but-incomplete intents are excluded from settlement and revenue.
 - [ ] Owner-approved Pi-to-PFO conversion rate, PFO purchase ledger and refund/reconciliation policy before enabling PFO top-ups.
 - [ ] Native Mainnet recurring subscription contract and A2U Outgoing Wallet/payout eligibility confirmed before those features are implemented.
 - [x] Agent and catalogue JSON bundle schemas, client validation and server-side template allowlists implemented; imports remain read-only or draft-only.
