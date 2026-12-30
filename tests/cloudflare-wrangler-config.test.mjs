@@ -12,6 +12,7 @@ const primaryWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-wo
 const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-prebuilt-deploy.yml', import.meta.url), 'utf8');
 const ciWorkflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const previewWorkflow = readFileSync(new URL('../.github/workflows/cloudflare-preview.yml', import.meta.url), 'utf8');
+const runtimeSecretSync = readFileSync(new URL('../scripts/sync-vercel-secrets-to-cloudflare.sh', import.meta.url), 'utf8');
 
 test('main Cloudflare Worker exposes the Workers AI binding without enabling its provider gate', () => {
   assert.deepEqual(mainWorker.ai, { binding: 'AI' });
@@ -311,7 +312,7 @@ test('backup candidate is smoke-tested for read-only agents, disabled settlement
 test('database binding rollout opens only owner-approved Premium sales and keeps service and AI gates fail-closed', () => {
   for (const worker of [mainWorker, backupWorker]) {
     assert.equal(worker.vars.PI_PAYMENTS_ENABLED, 'false');
-    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_ENABLED, 'true');
+    assert.equal(worker.vars.PI_MAINNET_PAYMENTS_ENABLED, undefined, 'the payment gate is managed as a secret, not a duplicate plaintext var');
     assert.equal(worker.vars.PI_D1_PAYMENT_LEDGER_ENABLED, 'false');
     assert.equal(worker.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'true');
     assert.equal(worker.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'true');
@@ -324,6 +325,7 @@ test('database binding rollout opens only owner-approved Premium sales and keeps
     assert.equal(worker.vars.ABU_SAIDEN_AI_ENABLED, 'false');
     assert.equal(worker.vars.ABU_SAIDEN_WORKERS_AI_ENABLED, 'false');
   }
+  assert.match(runtimeSecretSync, /optional=\(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED\)/);
 });
 
 
