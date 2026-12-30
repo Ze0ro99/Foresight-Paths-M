@@ -160,6 +160,7 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
       cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(copy.paymentFailed);
@@ -170,6 +171,10 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
     const paymentId = payment.identifier;
     const txid = payment.transaction?.txid;
     if (!paymentId || !txid) throw new Error(copy.previousIncomplete);
+    // Approve-then-complete: if the original approval reached Pi but the
+    // local intent save failed, approve re-persists the intent verified
+    // against Pi's own record; complete alone would 409 forever.
+    await postPayment('/api/pi/subscriptions/approve', { paymentId });
     await postPayment('/api/pi/subscriptions/complete', { paymentId, txid });
     setMessage(copy.previousReconciled);
     await refresh();
@@ -178,6 +183,11 @@ export default function PiMonthlySubscriptionPanel({ locale }: Props) {
   async function authenticatePiSession(): Promise<{ recoveredIncomplete: boolean }> {
     const auth = await authenticateWithPi(['username', 'payments']);
     const interrupted = auth.incompletePayment as PaymentRecord | null;
+    if (interrupted?.identifier && interrupted.metadata?.planKey !== 'monthly-30d') {
+      // An incomplete payment from another product must be reconciled in its
+      // own panel first; never open a second charge on top of it.
+      throw new Error(copy.previousIncomplete);
+    }
     if (interrupted?.metadata?.planKey === 'monthly-30d') {
       // A known incomplete Premium payment must never be ignored just because
       // Pi has not attached its transaction ID yet. Block a new charge until

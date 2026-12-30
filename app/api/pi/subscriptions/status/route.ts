@@ -6,6 +6,10 @@ import { getStoredPremiumEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
 import { getPiSubscriptionSalesState } from '@/lib/pi-subscription-maintenance.mjs';
 
+// Payment reconciliation chains several bounded upstream calls; give the
+// function an explicit budget so the platform never cuts it mid-sequence.
+export const maxDuration = 30;
+
 export const dynamic = 'force-dynamic';
 
 function reply(body: unknown, status = 200) {
