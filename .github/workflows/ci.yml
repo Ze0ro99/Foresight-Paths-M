@@ -237,8 +237,7 @@ jobs:
           cache: npm
       - name: Verify committed lockfile before refresh
         run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
-      - name: Refresh lockfile for security overrides
-        run: npm install --package-lock-only --no-audit --no-fund
+      # Lockfile drift must fail CI, not be silently rewritten: update the lockfile in an explicit dependency PR instead.
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Audit all production and development dependencies
@@ -259,7 +258,7 @@ jobs:
           curl --fail --location --silent --show-error \
             --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 90 \
             --connect-timeout 10 --max-time 120 \
-            https://raw.githubusercontent.com/pi-node/solohost/main/skills/solohost-package/scripts/validate_api.py \
+            https://raw.githubusercontent.com/pi-node/solohost/e5bb52ed03f18582d5f342e0b6f74d9a9792be27/skills/solohost-package/scripts/validate_api.py \
             -o /tmp/validate_solohost.py
           test -s /tmp/validate_solohost.py
           python3 /tmp/validate_solohost.py solohost/hermes

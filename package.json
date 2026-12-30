@@ -17,7 +17,8 @@
     "public-data:dry-run": "node scripts/public-data-dry-run.mjs",
     "public-data:export-dev": "node scripts/export-public-data-dev.mjs",
     "public-data:import-preview": "node scripts/import-public-data-preview.mjs",
-    "supabase:restore-drill": "node scripts/supabase-recovery.mjs --restore-drill"
+    "supabase:restore-drill": "node scripts/supabase-recovery.mjs --restore-drill",
+    "preview:worker": "wrangler preview"
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
