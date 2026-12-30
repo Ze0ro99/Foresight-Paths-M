@@ -35,7 +35,7 @@ import {
 } from './i18n-data';
 
 const LOCALE_STORAGE_KEY = 'foresight-paths.locale';
-const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th', 'nl', 'pl', 'uk', 'ms', 'tl'];
+const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th', 'nl', 'pl', 'uk', 'ms', 'tl', 'sv', 'ro', 'el', 'cs', 'hu'];
 const RTL_LOCALES: ReadonlySet<AppLocale> = new Set(['ar', 'fa', 'ur']);
 
 export function isRtlLocale(locale: AppLocale): boolean {
@@ -153,6 +153,11 @@ export const LOCALE_OPTIONS: {
   { code: 'uk', nativeLabel: 'Українська', dir: 'ltr' },
   { code: 'ms', nativeLabel: 'Bahasa Melayu', dir: 'ltr' },
   { code: 'tl', nativeLabel: 'Tagalog', dir: 'ltr' },
+  { code: 'sv', nativeLabel: 'Svenska', dir: 'ltr' },
+  { code: 'ro', nativeLabel: 'Română', dir: 'ltr' },
+  { code: 'el', nativeLabel: 'Ελληνικά', dir: 'ltr' },
+  { code: 'cs', nativeLabel: 'Čeština', dir: 'ltr' },
+  { code: 'hu', nativeLabel: 'Magyar', dir: 'ltr' },
 ];
 
 export interface FullUiCopy {

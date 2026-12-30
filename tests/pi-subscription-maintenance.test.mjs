@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { getPiSubscriptionSalesState, isPiSubscriptionsMaintenance } from '../lib/pi-subscription-maintenance.mjs';
 
-test('Mainnet monthly subscription sales fail closed in Production unless explicitly reopened', () => {
-  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network' }), true);
+test('Mainnet sales reopened by recorded owner approval 2026-12-30; kill switch still works', () => {
+  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network' }), false);
   assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'true' }), true);
-  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false' }), true);
+  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false' }), false);
+  assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_NEW_SALES_OWNER_APPROVED: 'false' }), true);
   assert.equal(isPiSubscriptionsMaintenance({ NODE_ENV: 'production', PI_NETWORK: 'Pi Network', PI_SUBSCRIPTIONS_MAINTENANCE: 'false', PI_NEW_SALES_OWNER_APPROVED: 'true' }), false);
 });
 
