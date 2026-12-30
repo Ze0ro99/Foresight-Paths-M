@@ -1,5 +1,12 @@
 # Link Sentinel — Pi per-use payment contract
 
+## Fail-closed correction — 31 December 2026
+
+Mainnet checkout must require `PI_LINK_INSPECTION_PAYMENTS_ENABLED=true` explicitly. A missing variable is not an approval and must evaluate to disabled. Testnet requires its own `PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED=true`; a Mainnet flag never enables Testnet, and vice versa.
+
+The current release candidate changes the application predicate to enforce this rule. It does not open sales. Current Production still has no Vercel Link flag and Cloudflare Primary/Backup explicitly set their Link flags to false. Do not set any flag until an encrypted Mainnet backup has passed an isolated PostgreSQL 17 restore, the separate Pi Testnet app/wallet accepts and reads back exactly 300 stroops, and a fresh quote reports `paymentViable=true`. Mainnet still has the 500-stroop constraint/RPC and the 300-stroop migration remains unapplied.
+
+
 **Current code price for a new inspection:** 0.00003 Pi (**300 stroops**). Existing historic 500-stroop intents are preserved and reconciled only at their original amount.  
 **Network target:** Pi Mainnet for production. Pi Testnet uses a separate Pi app registration, API key, wallet, and isolated Supabase project. The same migration enforces the explicit network and matching app identity; never share payment rows across projects.  
 **Payment authority:** the Foresight Paths Mainnet host (\`Ze0ro99/Foresight-Paths-M\`).
