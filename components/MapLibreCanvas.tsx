@@ -5,6 +5,7 @@ import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
+import { buildAircraftHeadingVectorFeatures } from '@/lib/map/aircraft-heading-vectors.mjs';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
 import type {
   AppLocale,
@@ -79,9 +80,11 @@ interface LineFeature {
   geometry: LineGeometry;
   properties: {
     id: string;
-    layer: 'cable' | 'trajectory';
+    layer: 'cable' | 'trajectory' | 'aircraft-heading';
     name: string;
     status: string;
+    horizonMinutes?: number;
+    speedEstimated?: boolean;
     capacityTbps?: number;
     highlighted?: boolean;
     distanceKm?: number;
@@ -552,24 +555,29 @@ export default function MapLibreCanvas({
 
   const lines = useMemo<FeatureCollection<LineFeature>>(() => ({
     type: 'FeatureCollection',
-    features: showInfrastructure ? subseaCables.map((cable) => ({
-      type: 'Feature' as const,
-      geometry: {
-        type: 'LineString' as const,
-        coordinates: [
-          [cable.from.lng, cable.from.lat] as [number, number],
-          [cable.to.lng, cable.to.lat] as [number, number],
-        ],
-      },
-      properties: {
-        id: cable.id,
-        layer: 'cable' as const,
-        name: cable.name,
-        status: cable.status,
-        capacityTbps: cable.capacityTbps,
-      },
-    })) : [],
-  }), [subseaCables, showInfrastructure]);
+    features: [
+      // Short, two-minute ADS-B heading projections are visual indicators only;
+      // they are not filed airline routes, ETAs or predicted destinations.
+      ...(showAircraft ? buildAircraftHeadingVectorFeatures(aircraft) as LineFeature[] : []),
+      ...(showInfrastructure ? subseaCables.map((cable) => ({
+        type: 'Feature' as const,
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: [
+            [cable.from.lng, cable.from.lat] as [number, number],
+            [cable.to.lng, cable.to.lat] as [number, number],
+          ],
+        },
+        properties: {
+          id: cable.id,
+          layer: 'cable' as const,
+          name: cable.name,
+          status: cable.status,
+          capacityTbps: cable.capacityTbps,
+        },
+      })) : []),
+    ],
+  }), [subseaCables, showInfrastructure, aircraft, showAircraft]);
 
   const trajectoryLines = useMemo<FeatureCollection<LineFeature>>(() => {
     const features: LineFeature[] = [];
@@ -896,6 +904,7 @@ export default function MapLibreCanvas({
             id: 'fp-cable-lines-glow',
             type: 'line',
             source: 'fp-cable-lines',
+            filter: ['!=', ['get', 'layer'], 'aircraft-heading'],
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
               'line-color': ['match', ['get', 'status'], 'elevated_watch', '#F59E0B', '#22D3EE'],
@@ -908,12 +917,39 @@ export default function MapLibreCanvas({
             id: 'fp-cable-lines',
             type: 'line',
             source: 'fp-cable-lines',
+            filter: ['!=', ['get', 'layer'], 'aircraft-heading'],
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
               'line-color': ['match', ['get', 'status'], 'elevated_watch', '#FBBF24', '#67E8F9'],
               'line-width': 1.25,
               'line-dasharray': [2, 1.6],
               'line-opacity': 0.72,
+            },
+          }, firstSymbolLayer);
+          map.addLayer({
+            id: 'fp-aircraft-heading-glow',
+            type: 'line',
+            source: 'fp-cable-lines',
+            filter: ['==', ['get', 'layer'], 'aircraft-heading'],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#38BDF8',
+              'line-width': 3.6,
+              'line-blur': 1.8,
+              'line-opacity': 0.28,
+            },
+          }, firstSymbolLayer);
+          map.addLayer({
+            id: 'fp-aircraft-heading-core',
+            type: 'line',
+            source: 'fp-cable-lines',
+            filter: ['==', ['get', 'layer'], 'aircraft-heading'],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#7DD3FC',
+              'line-width': 1.35,
+              'line-dasharray': [1.2, 1],
+              'line-opacity': 0.92,
             },
           }, firstSymbolLayer);
 
