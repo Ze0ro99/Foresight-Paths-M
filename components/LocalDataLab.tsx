@@ -31,7 +31,7 @@ type DuckDBModule = {
   AsyncDuckDB: new (logger: unknown, worker: Worker) => DuckDBInstance;
   DuckDBDataProtocol: { BROWSER_FILEREADER: number };
 };
-type LocalEngine = { db: DuckDBInstance; connection: DuckDBConnection; worker: Worker };
+type LocalEngine = { db: DuckDBInstance; connection: DuckDBConnection; worker: Worker; browserFileReader: number };
 type LabStatus = 'idle' | 'loading' | 'ready' | 'querying' | 'error';
 
 const DUCKDB_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
@@ -229,7 +229,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
         query: { castBigIntToDouble: true, castDecimalToDouble: true, queryPollingInterval: 100 },
       });
       const connection = await db.connect();
-      const engine = { db, connection, worker };
+      const engine = { db, connection, worker, browserFileReader: moduleNamespace.DuckDBDataProtocol.BROWSER_FILEREADER };
       engineRef.current = engine;
       return engine;
     } catch (error) {
@@ -270,9 +270,8 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
           ? 'foresight_local_data.json'
           : 'foresight_local_data.parquet';
 
-      const moduleNamespace = await import(/* webpackIgnore: true */ DUCKDB_MODULE_URL) as DuckDBModule;
       await withTimeout(
-        engine.db.registerFileHandle(registeredName, file, moduleNamespace.DuckDBDataProtocol.BROWSER_FILEREADER, true),
+        engine.db.registerFileHandle(registeredName, file, engine.browserFileReader, true),
         QUERY_TIMEOUT_MS,
         'query_timeout',
       );
