@@ -578,6 +578,31 @@ jobs:
             monthly.ledgerReady === false &&
             monthly.checkoutEnabled === false &&
             ['temporarily_unavailable', 'disabled'].includes(monthly.mode);
+          // A healthy private ledger may still deliberately keep new sales paused
+          // until the owner explicitly approves reopening. Accept that restricted
+          // state only when every independent readiness/evidence signal agrees.
+          const ownerApprovalPaused = monthly.mode === 'maintenance_new_sales_paused' &&
+            monthly.ledgerReady === true &&
+            monthly.checkoutEnabled === false &&
+            monthly.subscriptionsMaintenance === true &&
+            monthly.newSalesEnabled === false &&
+            u2a.integrationImplemented === true &&
+            u2a.checkoutEnabled === false &&
+            u2a.subscriptionsMaintenance === true &&
+            u2a.newSalesEnabled === false &&
+            u2a.serverApiKeyConfigured === true &&
+            u2a.receivingWalletAddressConfigured === true &&
+            u2a.portalApprovalFlag === true &&
+            u2a.paymentIntentLedgerFlag === true &&
+            u2a.entitlementLedgerFlag === true &&
+            u2a.ledgerSchemaReachable === true &&
+            u2a.ledgerAvailability === 'available' &&
+            u2a.paymentEvidenceStatus === 'verified' &&
+            u2a.completedMainnetPaymentRecorded === true &&
+            u2a.livePiBrowserTransactionVerified === true &&
+            Array.isArray(u2a.missingRequirements) &&
+            u2a.missingRequirements.length === 1 &&
+            u2a.missingRequirements[0] === 'Explicit owner approval to reopen new subscription sales';
           if (readiness.features?.monthlySubscription?.ledgerReady !== true && !databaseUnavailable) {
             throw new Error('Staged candidate monthly subscription ledger is not reachable and no explicit safe outage mode is reported.');
           }
@@ -615,6 +640,8 @@ jobs:
               throw new Error('Database-outage deployment is unsafe: Mainnet checkout or unverified payment evidence is not fail-closed.');
             }
             console.log('Restricted deployment accepted: private Mainnet ledger unavailable; checkout and entitlement verification remain disabled.');
+          } else if (ownerApprovalPaused) {
+            console.log('Restricted deployment accepted: private ledger and historical payment evidence are healthy; new sales remain paused pending explicit owner approval.');
           } else {
             if (
               u2a.integrationImplemented !== true ||
