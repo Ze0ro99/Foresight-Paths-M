@@ -5,6 +5,7 @@ import { Archive, Clock3, Download, LoaderCircle, ShieldCheck, Trash2 } from 'lu
 import type { AppLocale } from '@/lib/types';
 import {
   deletePublicSnapshot,
+  clearPublicSnapshots,
   listPublicSnapshots,
   savePublicSnapshot,
   getPublicSnapshot,
@@ -185,6 +186,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
     sha: 'SHA-256',
     declared: 'المصدر حسب التاريخ المعلن',
     delete: 'حذف',
+    clearAll: 'مسح الأرشيف كاملًا',
     older: 'اللقطة الأقدم',
     newer: 'اللقطة الأحدث',
     compare: 'مقارنة اللقطتين',
@@ -221,6 +223,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
     sha: 'SHA-256',
     declared: 'Declared source date',
     delete: 'Delete',
+    clearAll: 'Clear entire archive',
     older: 'Older snapshot',
     newer: 'Newer snapshot',
     compare: 'Compare snapshots',
@@ -390,6 +393,19 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
     }
   }
 
+  async function clearArchive() {
+    setError('');
+    setNotice('');
+    try {
+      await clearPublicSnapshots();
+      setComparisonView(null);
+      await refreshSnapshots();
+      setNotice(ar ? 'تم مسح كل اللقطات المحلية من هذا الجهاز.' : 'All local snapshots were cleared from this device.');
+    } catch (caught) {
+      setError(errorMessage(caught, ar));
+    }
+  }
+
   async function compareSnapshots() {
     setError('');
     setNotice('');
@@ -536,7 +552,17 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
       {notice ? <p role="status" className="rounded-lg border border-cyan-300/15 bg-cyan-300/[0.04] p-3 text-xs text-cyan-100 break-all">{notice}</p> : null}
 
       <div className="space-y-3 border-t border-white/10 pt-4">
-        <h3 className="text-sm font-bold text-white">{copy.archive}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-white">{copy.archive}</h3>
+          <button
+            type="button"
+            onClick={() => void clearArchive()}
+            disabled={saving || comparing || snapshots.length === 0}
+            className="min-h-8 rounded-lg border border-rose-300/15 px-3 text-[10px] font-semibold text-rose-100 hover:bg-rose-300/[0.05] disabled:opacity-40"
+          >
+            {copy.clearAll}
+          </button>
+        </div>
         {snapshots.length === 0 ? <p className="text-xs text-slate-500">{copy.empty}</p> : (
           <div className="space-y-2">
             {snapshots.map(snapshot => (
