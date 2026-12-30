@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+## [2.1.7] — 2026-12-31
+
+### Security hardening
+- Make Link Sentinel payment flags fail closed on both networks: Mainnet requires `PI_LINK_INSPECTION_PAYMENTS_ENABLED=true`; Testnet requires its own `PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED=true`.
+- A missing environment variable can no longer be interpreted as permission to open Link Sentinel.
+- Preserve the independent Mainnet backup/restore, Testnet acceptance/read-back and viable fee-quote gates. This is a safety correction, not a Link Sentinel reopening.
+
+### Audit and readiness documentation
+- Add the current post-PR #524 acceptance audit for reputation, Community/OIDC, voice, translation, notifications, Abu Saiden, AIS, service rewards, marketplace, agents/contracts, Hermes/SoloHost/MCP, maps and Pi Next.
+- Refresh the environment matrix and Link Sentinel release-gate status from read-only production observations.
+- No Supabase schema, financial record, entitlement, payment, wallet or runtime feature flag is modified by this release.
+
+### Verification boundary
+- CI must prove the explicit Mainnet/Testnet flag matrix.
+- Production must remain fail-closed while the Link release gates are outstanding.
+- No Mainnet/Testnet payment, A2U, x402, transfer, withdrawal, signing, grant or repeated outage compensation is part of this release.
+
 ## [2.1.6] — 2026-12-30
 
 ### Verified production feature set
