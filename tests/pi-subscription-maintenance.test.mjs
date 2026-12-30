@@ -49,7 +49,7 @@ test('Cloudflare Primary and Backup configs reopen only owner-approved Premium s
   const primary = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   const backup = JSON.parse(await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
   for (const config of [primary, backup]) {
-    assert.equal(config.vars.PI_MAINNET_PAYMENTS_ENABLED, 'true');
+    assert.equal(config.vars.PI_MAINNET_PAYMENTS_ENABLED, undefined);
     assert.equal(config.vars.PI_MAINNET_PAYMENTS_APPROVED, 'true');
     assert.equal(config.vars.PI_PAYMENT_INTENT_LEDGER_READY, 'true');
     assert.equal(config.vars.PI_ENTITLEMENT_LEDGER_ENABLED, 'true');
@@ -59,6 +59,8 @@ test('Cloudflare Primary and Backup configs reopen only owner-approved Premium s
     assert.equal(config.vars.PI_D1_SERVICE_LEDGER_ENABLED, 'false');
     assert.equal(config.vars.PI_SERVICE_FIVE_USE_PROMOTION_ENABLED, 'false');
   }
+  const runtimeSecretSync = await readFile(new URL('../scripts/sync-vercel-secrets-to-cloudflare.sh', import.meta.url), 'utf8');
+  assert.match(runtimeSecretSync, /optional=\(PINETWORK_API_KEY PI_APP_WALLET_ADDRESS PI_MAINNET_PAYMENTS_ENABLED\)/);
   assert.equal(primary.vars.PI_PAYMENTS_ENABLED, 'false');
   assert.equal(primary.vars.PI_D1_PAYMENT_LEDGER_ENABLED, 'false');
   assert.equal(primary.vars.PI_D1_SUBSCRIPTION_LEGACY_IMPORT_VERIFIED, 'false');
