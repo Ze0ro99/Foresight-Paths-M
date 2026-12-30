@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [2.1.4] — 2026-12-30
+
+### Production promotion race prevention
+- Revalidate the exact current `main` SHA inside the Vercel Production promotion step and immediately before Cloudflare Primary and Backup 100% Worker promotion.
+- Fail closed if `main` advanced after candidate build/smoke or GitHub cannot confirm the current head; do not promote an older candidate over a newer deployment.
+- Add behavior tests for exact-SHA acceptance, stale-SHA rejection, malformed inputs and GitHub API failures. Keep provider rollback and existing per-target deployment concurrency controls.
+
 ## [2.1.3] — 2026-12-30
 
 ### Browser-local public-data analytics

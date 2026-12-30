@@ -149,3 +149,15 @@ test('production smoke allows only the explicit empty news-cache timeout during 
   assert.ok(workflow.includes('production-health-response'));
   assert.ok(workflow.includes('Post-promotion production smoke test failed for ${path}: HTTP ${code}.'));
 });
+
+
+test('Vercel Production revalidates the exact current main SHA immediately before alias promotion', () => {
+  const start = workflow.indexOf('      - name: Promote the exact smoke-tested staged Production deployment');
+  const end = workflow.indexOf('\n      - name:', start + 1);
+  assert.ok(start >= 0 && end > start, 'Production promotion step exists');
+  const step = workflow.slice(start, end);
+  assert.ok(step.includes('GH_TOKEN: ${{ github.token }}'));
+  assert.ok(step.includes('TARGET_SHA: ${{ steps.target.outputs.sha }}'));
+  assert.ok(step.includes('node scripts/assert-current-main-sha.mjs'));
+  assert.ok(step.indexOf('node scripts/assert-current-main-sha.mjs') < step.indexOf('vercel promote'));
+});

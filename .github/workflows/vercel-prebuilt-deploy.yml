@@ -640,9 +640,12 @@ jobs:
         if: steps.target.outputs.environment == 'production' && steps.source.outputs.deploy == 'true' && steps.credentials.outputs.ready == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
         run: |
           set -euo pipefail
+          node scripts/assert-current-main-sha.mjs
           vercel promote "${DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
 
       - name: Verify stable production domain after promotion and roll back if unhealthy
