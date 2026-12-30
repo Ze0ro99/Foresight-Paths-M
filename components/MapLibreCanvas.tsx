@@ -1216,6 +1216,9 @@ export default function MapLibreCanvas({
         <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 border-t border-dashed border-amber-300" />{ar ? 'نقاط ربط كابل بحري' : 'Subsea cable endpoints'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 bg-cyan-300/70" />{ar ? 'حدود الدول' : 'Country borders'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 border-t border-dashed border-amber-300/70" />{ar ? 'حدود متنازع عليها' : 'Disputed boundaries'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rotate-45 bg-sky-200 shadow-[0_0_8px_#BAE6FD]" />{ar ? 'طائرة ADS-B' : 'ADS-B aircraft'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 bg-sky-200/80" />{ar ? 'إسقاط اتجاه دقيقتين (ليس مساراً مودعاً)' : '2-min heading projection (not a filed route)'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-orange-300 shadow-[0_0_8px_#FDBA74]" />{ar ? 'نقطة اختناق' : 'Chokepoint'}</span>
       </div>
     </div>
   );
