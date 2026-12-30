@@ -47,7 +47,8 @@ test('subscription sales maintenance is separate from Link Sentinel service paym
   const primary = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   const backup = JSON.parse(await readFile(new URL('../wrangler.mainnet-backup.jsonc', import.meta.url), 'utf8'));
   for (const config of [primary, backup]) {
-    assert.equal(config.vars.PI_SUBSCRIPTIONS_MAINTENANCE, 'true');
+    assert.equal(config.vars.PI_SUBSCRIPTIONS_MAINTENANCE, 'false');
+    assert.equal(config.vars.PI_NEW_SALES_OWNER_APPROVED, 'true');
     assert.equal(config.vars.PI_D1_SERVICE_LEDGER_ENABLED, 'false');
     assert.equal(config.vars.PI_LINK_INSPECTION_PAYMENTS_ENABLED, 'false');
   }

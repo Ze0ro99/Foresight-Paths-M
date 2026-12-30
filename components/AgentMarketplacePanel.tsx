@@ -164,6 +164,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [agentId, setAgentId] = useState('');
   const [publicTitle, setPublicTitle] = useState('');
   const [publicSummary, setPublicSummary] = useState('');
+  const [differentiation, setDifferentiation] = useState('');
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('100');
   const [pricingMode, setPricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
@@ -339,6 +340,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     if (!economyAvailable) {
       setError(t('economyUnavailable', locale)); return;
     }
+    const originality = assessListingOriginality(
+      { title: publicTitle, summary: publicSummary, differentiation },
+      [...listings, ...ownListings],
+    );
+    if (!originality.allowed) { setError(originality.reason); return; }
     const agent = agents.find((item) => item.id === agentId);
     const manifest = agent ? MANIFESTS[agent.template_key] : null;
     if (!manifest) { setError(t('notReady', locale)); return; }
@@ -734,6 +740,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}
               </select>{eligibleAgents.length === 0 && <p className="mt-1 text-xs text-amber-200">{t('noAgents', locale)}</p>}</div>
               <div><FieldLabel>{t('publicTitle', locale)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
+              <div><FieldLabel>{locale === 'ar' ? 'ما الذي يميّز عرضك؟ (أسرع/أقوى/جهد أقل/قدرة جديدة)' : 'What differentiates your listing? (faster/stronger/lower effort/new capability)'}</FieldLabel><input value={differentiation} onChange={(event) => setDifferentiation(event.target.value)} maxLength={200} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{t('summary', locale)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><FieldLabel>{t('category', locale)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{t('category_' + key, locale)}</option>)}</select></div>

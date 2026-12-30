@@ -3,7 +3,7 @@
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 import { isRtlLocale } from '@/lib/i18n';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, Upload, Workflow } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -255,6 +255,17 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
     } catch { /* invalid draft file: keep current steps */ }
   }
 
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  function dropStep(target: number) {
+    if (dragIndex === null || dragIndex === target) return;
+    setSteps((current) => {
+      const next = [...current];
+      const [moved] = next.splice(dragIndex, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+    setDragIndex(null);
+  }
   const direction = isRtlLocale(locale) ? 'rtl' : 'ltr';
 
   return (
@@ -295,7 +306,7 @@ export default function VisualPathBuilder({ locale }: { locale: AppLocale }) {
       ) : (
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
           {steps.map((step, index) => (
-            <article key={step.id} className="relative rounded-xl border border-white/10 bg-white/[0.035] p-3">
+            <article key={step.id} draggable onDragStart={() => setDragIndex(index)} onDragEnd={() => setDragIndex(null)} onDragOver={(event) => event.preventDefault()} onDrop={() => dropStep(index)} className={"relative cursor-grab rounded-xl border bg-white/[0.035] p-3 active:cursor-grabbing " + (dragIndex === index ? 'border-cyan-300/50 opacity-70' : 'border-white/10')}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-300/10 text-xs font-bold text-cyan-100">{index + 1}</span>
