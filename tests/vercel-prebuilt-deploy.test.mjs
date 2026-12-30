@@ -115,6 +115,21 @@ test('Neural 4D Preview is allow-listed and smoke-tested behind Vercel protectio
   assert.ok(!smoke.includes('payment-intent'));
 });
 
+test('production deployment accepts explicit owner-approved maintenance without enabling new sales', () => {
+  assert.ok(workflow.includes("monthly.mode === 'maintenance_new_sales_paused'"));
+  assert.ok(workflow.includes("monthly.subscriptionsMaintenance === true"));
+  assert.ok(workflow.includes("monthly.newSalesEnabled === false"));
+  assert.ok(workflow.includes("u2a.checkoutEnabled === false"));
+  assert.ok(workflow.includes("u2a.paymentEvidenceStatus === 'verified'"));
+  assert.ok(workflow.includes("u2a.ledgerAvailability === 'available'"));
+  assert.ok(workflow.includes("u2a.completedMainnetPaymentRecorded === true"));
+  assert.ok(workflow.includes("u2a.livePiBrowserTransactionVerified === true"));
+  assert.ok(workflow.includes("u2a.missingRequirements.length === 1"));
+  assert.ok(workflow.includes("Explicit owner approval to reopen new subscription sales"));
+  assert.ok(workflow.includes("Restricted deployment accepted: private ledger and historical payment evidence are healthy; new sales remain paused pending explicit owner approval."));
+  assert.match(workflow, /if \(databaseUnavailable\) \{[\s\S]*?\} else if \(ownerApprovalPaused\) \{[\s\S]*?\} else \{/);
+});
+
 test('production deployment allows an explicit restricted-mode database outage only while checkout and payment evidence remain disabled', () => {
   assert.match(workflow, /const databaseUnavailable = health\.status === 'operational_with_restricted_features'/);
   assert.ok(workflow.includes("health.services?.dataBackend === 'temporarily_unavailable'"));
