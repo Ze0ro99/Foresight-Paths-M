@@ -1,5 +1,27 @@
 ## [Unreleased]
 
+## [2.1.6] — 2026-12-30
+
+### Verified production feature set
+- Include the bounded civilian ADS-B heading-indicator layer and clarify that projected headings are not airline schedules, filed routes, ETAs or destinations.
+- Add the verified map-indicator catalogue and preserve source-backed, partial-coverage labels for public news and Global Sense feeds.
+- Enforce the single total +15% marketplace pricing ceiling over the estimated workload-cost proxy for sale and rental pricing.
+- Add listing originality checks with a differentiation field and the staged creator takedown state machine; this is not legal IP registration.
+- Add deterministic reputation/team scoring rules and weekly leaderboard aggregation for verified events only. Persisted issuance, anti-abuse review, appeals and real rewards remain gated.
+- Add drag-and-drop ordering to the local Visual Path Builder and support validated JSON import/export for local drafts; no agent execution is implied.
+- Expand the supported locale list to 30 with English fallback for untranslated strings.
+- Record the owner-approved one-time Premium U2A sales state: 0.0001 Pi / 30 days, manual renewal; no native recurring billing.
+
+### Production restrictions and release boundaries
+- Keep Link Sentinel checkout disabled until Mainnet backup and isolated restore pass, Pi Testnet accepts and reads back exactly 300 stroops, and a fresh quote returns `paymentViable=true`.
+- Keep arbitrary hosted agent execution, community messaging/translation/voice rooms, model-backed Obsidian AI, reputation grants, Soroban building/signing/deployment, A2U, x402, transfers and wallet signing disabled or unclaimed until their independent acceptance gates pass.
+- Do not repeat the already-applied 14-day outage compensation. No payment, entitlement, journal, wallet balance, receipt or historical financial record was changed by this release.
+- No paid-tier upgrades, quota bypass, secret rotation or automatic Production database migration.
+
+### Verification
+- This version is prepared for the exact-head Mainnet CI and stable Production deployment gates. The release workflow must publish the new version only after Vercel canonical-domain smoke and both Cloudflare Worker smoke tests pass.
+- See `docs/PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md` and `docs/ENVIRONMENT_MATRIX.md` for the evidence snapshot and remaining owner/device gates.
+
 ## [2.1.5] — 2026-12-30
 
 ### Browser-local public snapshot time travel

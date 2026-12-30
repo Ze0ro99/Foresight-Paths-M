@@ -1,0 +1,85 @@
+# Foresight Paths — Production feature acceptance matrix
+
+**Audit timestamp:** 2026-12-30 20:38 UTC  
+**Repository:** [Ze0ro99/Foresight-Paths-M](https://github.com/Ze0ro99/Foresight-Paths-M)  
+**Feature-code baseline audited:** `062ae61745393e9c27d0a372a6eb372edc4bcefead7df0819ff1d6e8a213039a` (PR #522 merge).  
+**Production deployment at audit time:** Vercel `dpl_J9wFDjx6MMgY5rKCPsyn5eNP39Y5` READY; Cloudflare Primary and Backup exact-SHA deployments stable.  
+**Method:** public HTTP smoke tests, non-mutating Supabase SQL aggregates, GitHub CI/deployment workflow evidence, and metadata-only environment flag inspection. No secret value was read or decrypted.
+
+## Executive result
+
+The application is live and its current exact feature head passed Mainnet CI, staged Production verification, Vercel promotion, Primary/Backup Worker promotion, and MCP read-only smoke. The current operational result is **restricted but healthy**, not “all features enabled”.
+
+Premium's approved one-time U2A pass is available. Link Sentinel remains closed because its Mainnet schema is still 500-stroop-only, the required 300-stroop Testnet acceptance/read-back is not evidenced, and the fresh Mainnet network-fee quote says the 300-stroop purchase is not viable. Community messaging/translation/voice, live reputation issuance, populated marketplace, arbitrary hosted agents, model-backed Obsidian inference, and device-dependent integrations are not accepted as production capabilities.
+
+## Release and health evidence
+
+- Main feature head `062ae61745393e9c27d0a372a6eb372edc4bcefead7df0819ff1d6e8a213039a`; no open pull requests at the audit time; PR #522 merged.
+- Mainnet CI passed: dependency audit, lint, unit tests, PowerShell validation, SoloHost package validation, TypeScript, Supabase Edge Function Deno checks and Next production build. OpenNext local preview artifact build was intentionally skipped by that workflow.
+- Vercel SHA-256 staged deploy passed build, READY, Production smoke, exact-candidate promotion and canonical-domain smoke.
+- Cloudflare Primary and independent Backup deploys passed exact-head candidate smoke, promotion and stable post-promotion smoke. Automatic D1 schema migrations remained skipped by the deployment workflows.
+- Hermes MCP Production Smoke passed transport initialization and read-only tool discovery.
+- Public pages returned HTTP 200: `/`, `/portals`, `/portals/wallet`, `/portals/command-center`, `/portals/referral-rewards`, `/portals/pi-mainnet-observatory`, `/portals/community`, `/obsidian-canvas`, `/whitepaper`, and `/privacy`.
+- `/api/health`, `/api/pi/feature-readiness`, `/api/pi/network-readiness`, `/api/pi/mainnet-heartbeat`, `/api/market-indicators`, `/api/global-sense`, `/api/news`, and `/api/intelligence/overview` returned HTTP 200. The health/readiness response is `operational_with_restricted_features`.
+
+## Feature-by-feature matrix
+
+| Feature | What is actually verified | Current state / remaining acceptance |
+|---|---|---|
+| Global map, risk layers and indicators | Source-attributed hazard/news layers and selected-map indicators are in the deployed application. The bounded ADS-B endpoint returned HTTP 200 from `adsb.lol`, with a 250 NM regional cap and a capped response. | Active with bounded/partial coverage. ADS-B vectors are short two-minute heading projections, not filed airline routes, schedules, ETAs or destination prediction. Do not advertise a validated “60 indicators” count; a fully audited inventory is not available. AIS shipping coverage and scheduled airline paths remain unavailable. |
+| Market signals | `/api/market-indicators` returned HTTP 200 and 7/7 requested Binance public 24-hour ticker symbols. | Active for the returned symbols only. Do not treat these digital-asset market signals as a verified economy-wide fear/sentiment index. |
+| News and Global Sense | `/api/news` returned HTTP 200 with status `partial`; `/api/global-sense` returned HTTP 200 with coverage `partial`. | Active with explicit partial coverage; some providers/categories may have no results. No global fear index is verified. |
+| Portals / navigation | Ten public routes listed above returned HTTP 200, including wallet, command center, referrals, community, Obsidian, whitepaper and privacy. | Page delivery verified; HTTP 200 is not proof of each authenticated workflow or downstream capability. |
+| Pi identity and wallet | Readiness shows identity integration configured, but `piIdentity.runtimeVerified=false` in the public readiness payload. Unauthenticated `/api/pi/wallet` returned the expected HTTP 401 requiring Pi Browser sign-in. | Pi Browser login and wallet experience require an owner-device acceptance. This audit did not receive the user's Pi Browser cookies/session and did not open a payment or wallet prompt. |
+| Premium | `/api/pi/feature-readiness` returned `checkoutEnabled=true`, `newSalesEnabled=true`, `subscriptionsMaintenance=false`, Supabase ledger/schema gates ready and existing completed Mainnet payment evidence verified. Vercel and both Workers expose the owner-approval and ledger-ready flags. | Available as the existing one-time 0.0001 Pi / 30-day manual-renewal U2A pass. It is not native recurring billing. No test payment or new entitlement was created. This does not enable A2U, transfers, signing or x402. |
+| Link Sentinel | Product price is 300 stroops. The Mainnet service-intent table has 0 rows; its CHECK constraint still says `amount_stroops=500`; the 300/500 compatibility migration is not applied. Vercel flag is absent (effective false); Primary and Backup explicitly have Link payment and D1 service-ledger flags false. | **Closed.** The fresh quote-only request returned amount 300 stroops, p95 network fee 0.01 Pi, total outlay 0.01003 Pi and `paymentViable=false`. Remaining gates: encrypted Mainnet backup plus successful isolated PostgreSQL 17 restore; separate Pi Testnet app/wallet acceptance for exactly 300 stroops and server read-back; then a fresh fee quote with `paymentViable=true`. No payment was created. |
+| Community, messaging, voice and translation | Community portal page returns HTTP 200 and a voice-room UI component exists in source. The current voice architecture document labels the full service a proposal; production messaging, translated chat, SFU/TURN, live speech translation and audio-room acceptance are not evidenced. | Not enabled as a production service. Needs server-side room membership/moderation, media infrastructure and quota/quality/consent testing. The component's presence alone is not acceptance. Translation pricing is not approved. |
+| Reputation, teams and leaderboard | PR #522 merged a deterministic score engine that accepts verified event types only and includes a takedown state machine. | Scoring issuance is not live: no verified event producer, anti-abuse review/appeal path, or persisted team/reputation/notification schema was found. No points, rewards, Pi or PFO/PFOs grants were issued. |
+| Marketplace, agents and creator rights | Pricing policy row exists; final marketplace rental/sale price cap is 115% of the estimated workload-cost proxy. Mainnet counts: listings 0, sales 0, rental intents 0, rental entitlements 0, creator ownership 0, creator permissions 0, PFO economy ledger 0, PFO grants 0. `user_agents=2`, `agent_runs=4`, `agent_proposals=2`. | Marketplace infrastructure and originality guard exist, but there is no populated live inventory or settlement. Four runs are not evidence of live autonomous execution; current workbench is read-only simulation. Ownership attestation is not legal IP registration. |
+| Contracts / protocol-specific features | Live Pi Mainnet Horizon returned protocol 28 at ledger 30545942. Readiness explicitly marks protocol 29/30, Stellar JS SDK integration, raw XDR decoding, Soroban transaction building and contract deployment unsupported/not verified. | No contract building, signing or deployment. No wallet signing. Do not infer Pi protocol support from upstream Stellar capabilities. |
+| Obsidian and 4D | Local-first Markdown/JSON Canvas vault, 4D renderer and local snapshot handoff are present. `PI_OBSIDIAN_D1_SYNC_ENABLED=true` on both Primary and Backup Workers. | Manual encrypted D1 cloud copy is enabled behind verified Pi session and explicit upload/download; it is not background sync. Unauthenticated `/api/obsidian/d1-sync` returned expected HTTP 401. Cross-device sync, shared live snapshot cadence and owner-device acceptance remain pending. |
+| Hermes, SoloHost and MCP | Exact-head Hermes MCP Production Smoke succeeded for production transport/read-only tool discovery. `/api/hermes/status` returned expected HTTP 401 when signed out and source returns `remoteExecution=false`. | Hosted arbitrary agent execution remains disabled. `/api/cloud-agent/run` intentionally returns HTTP 503 `not_ready`. Local SoloHost/Hermes dashboard/model inference require the owner's PC, local resource budget and operator acceptance. |
+| Languages | PR #522 brings the supported locale list to 30. | Locale routing/fallback is implemented; untranslated strings fall back to English. This is not proof of human translation QA across every locale. |
+| Notifications | No production notification API or notification-specific persistent table was found in the inspected routes/schema. | No push/email/in-app delivery system is claimed as active. Requires provider, consent, delivery and preference tests. |
+| Pi Next package | Official Pi Next page confirms final submission deadline 5 Jan 2027, 23:59 PST / 6 Jan 2027, 07:59 UTC; all team members must register; one member submits; public demo video is at most 3 minutes. | Technical package is prepared, but Developer Console registration/team registration, KYC, domain validation, exact assigned PiNet URL, current preview images and public demo video need the owner in Pi Browser/Developer Web Console. No registration/submission confirmation is claimed. |
+
+## Supabase Mainnet read-only database evidence
+
+At 2026-12-30 20:37 UTC:
+
+- PostgreSQL 17.12; database size 332,453,555 bytes; `pg_is_in_recovery()=false`; `transaction_read_only=off`.
+- Subscription ledger counts: 25 payment intents, 17 payment records, 14 entitlements. The audit was SELECT-only; no entitlement or payment row was edited.
+- Link Sentinel: `pi_service_payment_intents` count 0; amount buckets 300=0, 500=0, other=0; current CHECK constraint is exactly 500; `pi_service_usage_ledger_ready()=true`; 300-stroop migration absent.
+- Marketplace counts as listed above. Agent data counts are descriptive only and do not establish active production execution.
+
+A healthy SQL connection is not a successful backup or restore drill. The current evidence still does not include a new encrypted Mainnet logical backup restored and validated in a separate isolated PostgreSQL 17 target. The local backup/restore runbook requires operator-controlled credentials, encryption key and isolated target; this cannot be substituted by a Mainnet query or by the separate Cloudflare D1 backup.
+
+## Explicit non-actions
+
+- No repeat of the 14-day outage compensation. The prior idempotent Mainnet compensation is already recorded as applied; this audit did not rerun it or modify entitlements.
+- No Supabase Mainnet migration, row write, delete, repair, vacuum, retention change or schema change.
+- No Pi payment, Testnet payment, approval/completion call, A2U, x402, transfer, withdrawal, signing or settlement.
+- No paid plan upgrade, quota bypass, additional provider account, secret read/decryption or secret rotation.
+- No activation of Link Sentinel, Abu Saiden/Gemini model inference, hosted cloud agents, community voice/translation or reputation grants.
+
+## Required owner / external acceptance
+
+1. From the secured owner machine, run the documented encrypted Mainnet backup and restore drill against a separate isolated PostgreSQL 17 instance. Do not restore to Mainnet or the existing Dev project.
+2. Register/confirm the separate Pi Testnet application and wallet, perform the 300-stroop test acceptance and read the completed payment back through the server flow; preserve evidence without sharing secrets.
+3. Only after both gates, obtain a fresh Mainnet Link quote showing `paymentViable=true`. A quote that says false is an automatic stop.
+4. Complete Pi Browser login and wallet acceptance on the production domain from the owner device.
+5. Complete Pi Next Developer Console registration, team entries, KYC/domain checks, assigned PiNet URL, preview media and public demo video before the official deadline.
+
+## Evidence links
+
+- [Main completion board #515](https://github.com/Ze0ro99/Foresight-Paths-M/issues/515)
+- [PR #517 — bounded ADS-B heading vectors](https://github.com/Ze0ro99/Foresight-Paths-M/pull/517)
+- [PR #519 — originality guard and locale expansion](https://github.com/Ze0ro99/Foresight-Paths-M/pull/519)
+- [PR #520 — price cap, map legend and builder JSON import](https://github.com/Ze0ro99/Foresight-Paths-M/pull/520)
+- [PR #521 — Premium sales on Workers](https://github.com/Ze0ro99/Foresight-Paths-M/pull/521)
+- [PR #522 — phase 3 reputation/team engine and owner-approved sales](https://github.com/Ze0ro99/Foresight-Paths-M/pull/522)
+- [Supabase Mainnet backup/restore runbook](./SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md)
+- [Link Sentinel payment gates](./LINK_SENTINEL_PI_MICROPAYMENT.md)
+- [Pi Next official page](https://minepi.com/pi-next/)
+- [Pi Developer Hackathon Console](https://developers.minepi.com/hackathon)
+
