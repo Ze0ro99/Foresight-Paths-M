@@ -81,7 +81,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
 }
 
 function buildSnapshotSql(format: string, internalName: string): string {
-  if (!/^foresight_snapshot_[a-f0-9]+\\.(csv|json|parquet)$/i.test(internalName)) {
+  if (!/^foresight_snapshot_[a-f0-9]+\.(csv|json|parquet)$/i.test(internalName)) {
     throw new Error('snapshot_internal_name_invalid');
   }
   switch (format) {
