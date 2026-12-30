@@ -13,7 +13,7 @@ test('snapshot archive is integrated into the existing Local Data Lab route', ()
 });
 
 test('snapshot blobs use IndexedDB and are never uploaded by the archive component', () => {
-  assert.ok(archive.includes('indexedDB.open(PUBLIC_SNAPSHOT_ARCHIVE_DB'));
+  assert.ok(archive.includes('indexedDBImpl.open(PUBLIC_SNAPSHOT_ARCHIVE_DB'));
   assert.ok(archive.includes('store.add(record)'));
   assert.doesNotMatch(component, /\bfetch\s*\(/i);
   assert.doesNotMatch(component, /FormData|XMLHttpRequest|sendBeacon/i);
