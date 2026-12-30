@@ -172,6 +172,18 @@ function toolError(id: string | number | null | undefined, message: string, prot
   }, status, protocolVersion);
 }
 
+async function readPersistedHazardSignals(origin: string) {
+  try {
+    const response = await fetch(new URL('/api/global-sense/snapshot', origin), {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return [];
+    const payload = await response.json() as { signals?: unknown };
+    return Array.isArray(payload.signals) ? payload.signals.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object') : [];
+  } catch { return []; }
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
@@ -482,6 +494,36 @@ export async function POST(request: NextRequest) {
         datasetArgs.offset ?? 0,
       );
       const offset = datasetArgs.offset ?? 0;
+      if (rows.length === 0 && (toolName === 'get_active_hazards' || toolName === 'get_scenario_forecasts')) {
+        // Public anon reads can return zero while persisted observations exist
+        // (project/RLS mismatch). Fall back to the app's own read-only snapshot
+        // of persisted, source-attributed observations instead of reporting 0.
+        const signals = await readPersistedHazardSignals(request.nextUrl.origin);
+        if (signals.length > 0) {
+          const records = toolName === 'get_active_hazards'
+            ? signals.slice(offset, offset + datasetArgs.limit).map((signal) => ({
+                hazard_type: signal.category, title: signal.title, severity_label: signal.severityLabel,
+                latitude: signal.lat, longitude: signal.lng, location_label: signal.locationName,
+                occurred_at: signal.occurredAtIso, observed_at: signal.observedAtIso,
+                source_url: signal.url, status: 'active', source: signal.source,
+              }))
+            : signals.slice(0, Math.min(datasetArgs.limit, 12)).map((signal) => ({
+                title: 'Exploratory scenario: ' + String(signal.title || 'hazard observation'),
+                narrative: 'Model-generated exploratory scenario derived from a persisted ' + String(signal.source || 'public') + ' observation. Not a calibrated forecast, probability, or instruction.',
+                horizon: 'near_term_watch', evidence_class: 'model_generated_exploratory',
+                generated_at: new Date().toISOString(), is_demo: false,
+                source_url: signal.url, location_label: signal.locationName,
+              }));
+          return toolResult(body.id as string | number | null, {
+            records, count: records.length, limit: datasetArgs.limit, offset,
+            nextOffset: null,
+            source: 'Persisted source-attributed observations (app snapshot fallback)',
+            evidenceNote: toolName === 'get_scenario_forecasts'
+              ? 'Exploratory model-generated scenarios derived from persisted observations; not calibrated forecasts.'
+              : 'Persisted observations with original source attribution; cached records are not live telemetry.',
+          }, responseProtocol);
+        }
+      }
       return toolResult(body.id as string | number | null, {
         records: sanitizePublicRows(dataset.table, rows),
         count: rows.length,

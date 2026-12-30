@@ -17,8 +17,8 @@ test('read-only hazard snapshots merge observations without changing live source
   assert.match(callback, /fetch\('\/api\/global-sense\/snapshot'/);
   assert.match(callback, /setGlobalSignals/);
   assert.doesNotMatch(callback, /setLastSenseUtc/);
-  assert.doesNotMatch(callback, /setSenseSourceStatus/);
-  assert.doesNotMatch(callback, /setSenseCoverageNote/);
+  assert.match(callback, /setSenseSourceStatus\(\(current\) => current \?\?/);
+  assert.match(callback, /setSenseCoverageNote\(\(current\) => current \?\?/);
 });
 
 test('snapshot route explicitly identifies a read-only cached observation response', () => {
