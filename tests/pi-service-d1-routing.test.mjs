@@ -53,7 +53,7 @@ test('subscription sales maintenance is separate from Link Sentinel service paym
   }
 });
 
-test('service promotion is gated independently and uses a 5-use seven-day, 30-day reward', async () => {
+test('service promotion is gated independently and uses a 5-use seven-day, fourteen-day reward', async () => {
   const migration = await readFile(new URL('../d1/migrations/0005_link_inspection_service_and_five_use_promo.sql', import.meta.url), 'utf8');
   const runtime = await readFile(new URL('../lib/db/d1-service-usage-ledger.mjs', import.meta.url), 'utf8');
   assert.match(migration, /required_uses INTEGER NOT NULL CHECK\(required_uses=5\)/);
