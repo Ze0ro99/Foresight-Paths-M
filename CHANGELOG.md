@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [2.1.5] — 2026-12-30
+
+### Browser-local public snapshot time travel
+- Add an opt-in IndexedDB archive to `/portals/local-data-lab` for user-selected public CSV, JSON and Parquet snapshots.
+- Store each file locally with SHA-256, actual capture timestamp, optional user-declared source as-of timestamp, row count and bounded column metadata.
+- Limit storage to 3 snapshots, 8 MiB per file and 24 MiB total. Keep the snapshot blobs, DuckDB queries and row comparisons inside the browser; no upload, D1 write, Supabase access or server-side time-travel endpoint is added.
+- Compare two snapshots locally up to 25,000 rows each, with a 15-second DuckDB query timeout. Match normalized full-row content as a multiset; changed rows count as removals plus additions.
+- Export a Markdown comparison report with provenance/checksums and count summaries, but without row contents. Allow individual and full archive deletion.
+- Document that source as-of values are user-declared, browser storage can be cleared, sensitive-data screening is not comprehensive DLP, and this prospective archive does not reconstruct historical Mainnet D1 rows.
+
+### Release boundary
+- No new npm runtime dependency, Mainnet schema migration, public D1 row write, private ledger write, payment, entitlement, wallet, A2U, transfer, signing or x402 behavior is introduced.
+
 ## [2.1.4] — 2026-12-30
 
 ### Production promotion race prevention
