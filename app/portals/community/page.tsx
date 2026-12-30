@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import PortalFrame from '@/components/PortalFrame';
 import CommunityPortal from '@/components/CommunityPortal';
+import ReputationLeaderboardPanel from '@/components/ReputationLeaderboardPanel';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -48,6 +49,7 @@ export default function CommunityPage() {
       description={copy.description}
     >
       <CommunityPortal locale={locale} />
+      <ReputationLeaderboardPanel locale={locale} />
     </PortalFrame>
   );
 }
