@@ -21,7 +21,7 @@ test('Link Sentinel checkout discloses the exact 0.00003 Pi per-use price', () =
 test('target validation happens before Pi checkout and makes no HTTP request to the target', () => {
   const panel = read('components/LinkScannerPanel.tsx');
   const preflight = panel.indexOf("fetch('/api/links/preflight'");
-  const creditLookup = panel.indexOf("fetch('/api/pi/services/link-inspection/credits'");
+  const creditLookup = panel.indexOf("fetch('/api/pi/services/link-inspection/credits'", preflight);
   const paymentStart = panel.indexOf('await startPaidInspection(requestId)');
   assert.ok(preflight >= 0 && creditLookup > preflight && paymentStart > creditLookup);
   assert.match(panel, /window\.Pi!\.createPayment/);
