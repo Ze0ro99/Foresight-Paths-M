@@ -5,6 +5,7 @@
 ### Security hardening
 - Make Link Sentinel payment flags fail closed on both networks: Mainnet requires `PI_LINK_INSPECTION_PAYMENTS_ENABLED=true`; Testnet requires its own `PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED=true`.
 - A missing environment variable can no longer be interpreted as permission to open Link Sentinel.
+- Pin patched transitive `glob`, `js-yaml` and `ws` versions while retaining the production OpenNext 1.20.19 and Wrangler 4.172.1 versions.
 - Preserve the independent Mainnet backup/restore, Testnet acceptance/read-back and viable fee-quote gates. This is a safety correction, not a Link Sentinel reopening.
 
 ### Audit and readiness documentation
