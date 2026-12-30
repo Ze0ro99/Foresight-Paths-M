@@ -396,7 +396,11 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
         <h2 className="text-lg font-semibold">{copy.privacyTitle}</h2>
         <p className="text-sm leading-7 text-slate-300">{copy.privacy}</p>
         <label className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-950/20 p-4 text-sm leading-6">
-          <input type="checkbox" className="mt-1 size-4 accent-cyan-400" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          <input type="checkbox" className="mt-1 size-4 accent-cyan-400" checked={consent} onChange={(event) => {
+              const nextConsent = event.target.checked;
+              setConsent(nextConsent);
+              if (!nextConsent) void clearSession('');
+            }} />
           <span>{copy.publicOnly}</span>
         </label>
 
@@ -409,7 +413,9 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
               type="file"
               accept=".csv,.json,.parquet"
               onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
+                const nextFile = event.target.files?.[0] ?? null;
+                void clearSession('');
+                setFile(nextFile);
                 setErrorCode(null);
                 setStatus('idle');
                 setMessage(copy.idle);
