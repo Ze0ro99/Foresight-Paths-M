@@ -36,9 +36,14 @@ async function persistHazards(
   if (rows.length === 0) return 'no_new_rows';
   // Free-tier guard: a public GET must not spend a Supabase RPC round-trip
   // per request. The scheduled hazard-refresh remains the primary writer.
+  // This in-memory gate is per-instance only and is NOT a distributed lock:
+  // the durable cross-instance claim is the atomic claim_source_refresh RPC
+  // below (single UPDATE ... WHERE last_checked_at < now() - interval, so
+  // concurrent instances serialize on the row and exactly one claims).
+  // The local timestamp is recorded only after the RPC answers, so a failed
+  // claim call never blocks a retry for the whole gate window.
   const now = Date.now();
   if (now - (lastPersistAttemptAt.get(sourceKey) ?? 0) < PERSIST_GATE_MS) return 'rate_limited';
-  lastPersistAttemptAt.set(sourceKey, now);
 
   const headers = {
     ...getSupabaseServerHeaders(key),
@@ -54,6 +59,9 @@ async function persistHazards(
       signal: AbortSignal.timeout(2000),
     });
     if (!claim.ok) return 'unavailable';
+    // RPC answered: record the local gate now (claimed or server-limited)
+    // so this instance stops spending RPC round-trips for the window.
+    lastPersistAttemptAt.set(sourceKey, now);
     if (!(await claim.json())) return 'rate_limited';
 
     const response = await fetch(`${base}/rest/v1/rpc/ingest_hazard_batch`, {
