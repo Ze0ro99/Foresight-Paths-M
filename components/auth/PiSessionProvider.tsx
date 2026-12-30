@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { initializePiSdk } from '@/lib/pi-sdk-client';
 
 const REFERRAL_STORAGE_KEY = 'foresight_pi_referral_code';
@@ -62,6 +63,7 @@ async function enrollReferralAfterSignIn() {
 }
 
 export function PiSessionProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [status, setStatus] = useState<PiSessionStatus>('loading');
   const [user, setUser] = useState<PiSessionUser | null>(null);
   const [scopes, setScopes] = useState<string[]>([]);
@@ -94,9 +96,12 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
       setError(null);
       void enrollReferralAfterSignIn();
+      // The verified same-origin API response has set the HttpOnly cookie.
+      // Refresh every server-rendered route segment after any Pi auth flow.
+      router.refresh();
     }
     return payload.user;
-  }, []);
+  }, [router]);
 
   const refresh = useCallback(async () => {
     try {
