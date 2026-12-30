@@ -19,7 +19,7 @@ test('Pi Browser CSP uses a request nonce and environment-specific trusted origi
   assert.match(connectSrc, /https:\/\/api\.minepi\.com/);
   assert.match(connectSrc, /https:\/\/demotiles\.maplibre\.org/);
   assert.match(connectSrc, /\$\{supabaseConnectOrigin\}/);
-  assert.ok(middleware.includes("style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net"));
+  assert.ok(middleware.includes("style-src 'self' 'unsafe-inline' https://unpkg.com/maplibre-gl@6.20.0/ https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/"));
   assert.match(middleware, /resolveSupabaseConnectOrigin\(\s*process\.env\.NEXT_PUBLIC_SUPABASE_URL \?\? process\.env\.SUPABASE_URL/);
   assert.doesNotMatch(connectSrc, /supabase\.co/);
   assert.doesNotMatch(connectSrc, /\*/);

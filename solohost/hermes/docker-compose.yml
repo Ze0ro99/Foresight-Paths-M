@@ -5,6 +5,8 @@ services:
     working_dir: /workspace
     init: true
     pids_limit: 256
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
