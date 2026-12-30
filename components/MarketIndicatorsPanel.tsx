@@ -79,7 +79,7 @@ export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Prop
       try {
         const response = await fetch('/api/market-indicators', {
           credentials: 'same-origin',
-          cache: 'no-store',
+          cache: 'default',
           signal: AbortSignal.timeout(9000),
         });
         const raw = await response.json().catch(() => null) as unknown;
@@ -118,7 +118,7 @@ export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Prop
     try {
       const response = await fetch('/api/market-indicators', {
         credentials: 'same-origin',
-        cache: 'no-store',
+        cache: 'default',
         signal: AbortSignal.timeout(9000),
       });
       const raw = await response.json().catch(() => null) as unknown;

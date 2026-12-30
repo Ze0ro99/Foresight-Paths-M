@@ -77,11 +77,21 @@ async function markRefreshError(base: string, credential: AdminCredential, code:
     }, 3000);
   } catch { /* diagnostics never replace cached results */ }
 }
+// Per-instance memory gate only; it is NOT a distributed lock. The durable
+// cross-instance claim is the atomic claim_source_refresh RPC (single
+// UPDATE ... WHERE last_checked_at < now() - interval), so concurrent
+// instances serialize on the source_registry row and exactly one claims.
+// The local timestamp is recorded only after the RPC answers, so a failed
+// claim call never blocks a retry for the whole refresh window.
+let lastRefreshAttemptAt = 0;
 async function refreshCache(base: string, credential: AdminCredential) {
+  const now = Date.now();
+  if (now - lastRefreshAttemptAt < REFRESH_SECONDS * 1000) return { refreshed: false, reason: 'refresh_interval_not_elapsed' };
   const claimResponse = await adminFetch(base, credential, 'rpc/claim_source_refresh', {
     method: 'POST', body: JSON.stringify({ p_source_key: SOURCE_KEY, p_min_interval_seconds: REFRESH_SECONDS }),
   }, 4000);
   if (!claimResponse.ok) throw new Error('CISA_REFRESH_GUARD_' + claimResponse.status);
+  lastRefreshAttemptAt = now;
   if (await claimResponse.json() !== true) return { refreshed: false, reason: 'refresh_interval_not_elapsed' };
   const response = await fetch(CISA_KEV_URL, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error('CISA_UPSTREAM_HTTP_' + response.status);

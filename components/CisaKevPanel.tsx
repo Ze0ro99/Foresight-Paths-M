@@ -53,7 +53,7 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/cyber/kev', { cache: 'no-store' });
+      const response = await fetch('/api/cyber/kev', { cache: 'default' });
       const payload = await response.json().catch(() => null) as Payload | null;
       if (!response.ok || !payload || payload.status !== 'ok' || !Array.isArray(payload.vulnerabilities)) {
         throw new Error('CISA_KEV_UNAVAILABLE');

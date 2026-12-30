@@ -124,7 +124,7 @@ export default function ResearchWorkspace() {
     try {
       const response = await fetch('/api/global-sense/snapshot', {
         credentials: 'same-origin',
-        cache: 'no-store',
+        cache: 'default',
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) return;
@@ -159,7 +159,7 @@ export default function ResearchWorkspace() {
     try {
       const res = await fetch('/api/global-sense', {
           credentials: 'same-origin',
-          cache: 'no-store',
+          cache: 'default',
           signal: AbortSignal.timeout(8000),
         });
       if (res.ok) {
@@ -208,7 +208,7 @@ export default function ResearchWorkspace() {
       try {
         const res = await fetch('/api/global-sense', {
           credentials: 'same-origin',
-          cache: 'no-store',
+          cache: 'default',
           signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) return;
@@ -244,7 +244,7 @@ export default function ResearchWorkspace() {
       try {
         const res = await fetch('/api/global-sense', {
           credentials: 'same-origin',
-          cache: 'no-store',
+          cache: 'default',
           signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) return;
