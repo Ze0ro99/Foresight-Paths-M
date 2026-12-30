@@ -82,14 +82,14 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
     <section className="overflow-hidden rounded-2xl border border-amber-200/20 bg-[radial-gradient(ellipse_at_top_right,rgba(217,119,6,0.14),transparent_55%),linear-gradient(135deg,#101523,#151224)] p-4 text-white md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200/70">SERVICE REWARD · 7 DAYS</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200/70">SERVICE REWARD · 14 DAYS FREE</p>
           <h3 className="mt-1 text-base font-bold text-white">
             {isArabic ? 'مكافأة خمس خدمات' : 'Five-use service reward'}
           </h3>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-slate-300">
             {isArabic
-              ? 'استخدم خمس خدمات مدفوعة ومكتملة خلال نافذة الحملة لتحصل على 30 يوماً من Premium. يبدأ العداد عند أول استخدام مؤهل.'
-              : 'Complete and consume five paid service uses during the campaign window to earn 30 days of Premium. The seven-day clock starts with the first eligible use.'}
+              ? 'أكمل خمس عمليات فحص Link Sentinel مدفوعة ومتحققاً من استخدامها خلال نافذة الحملة لتحصل على 14 يوماً مجانياً من Premium. يبدأ العداد عند أول استخدام مؤهل. الخدمات الأخرى لن تُحتسب حتى يرتبط استخدامها بدفتر إثبات مستقل.'
+              : 'Complete and consume five paid Link Sentinel inspections during the seven-day campaign window to earn 14 free days of Premium. The window starts with the first eligible use. Other services will count only after their own verified usage ledgers are integrated.'}
           </p>
         </div>
         <button type="button" onClick={() => void refresh()} disabled={busy} className="rounded-lg border border-amber-100/15 px-3 py-2 text-[10px] font-semibold text-amber-100 hover:bg-amber-100/[0.05] disabled:opacity-40">
@@ -141,7 +141,7 @@ export default function ServiceFiveUsePromotionPanel({ locale }: Props) {
 
       {granted && promotion?.grant?.grantedAt && (
         <p className="mt-3 text-[11px] leading-5 text-emerald-100">
-          {isArabic ? 'تاريخ المنح' : 'Reward issued'}: {formatDate(promotion.grant.grantedAt, locale)} · {promotion.grant.rewardDays ?? 30} {isArabic ? 'يوماً' : 'days'}
+          {isArabic ? 'تاريخ المنح' : 'Reward issued'}: {formatDate(promotion.grant.grantedAt, locale)} · {promotion.grant.rewardDays ?? 14} {isArabic ? 'يوماً' : 'days'}
         </p>
       )}
 

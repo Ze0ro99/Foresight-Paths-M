@@ -18,7 +18,4 @@
   `PI_NEW_SALES_OWNER_APPROVED=true`. Feature-readiness, subscription
   status and the approve route all honour the same gate. Existing
   entitlements and reconciliation of already-approved payments continue.
-- Two-day subscriber compensation is the idempotent migration
-  `20261230180000_subscriber_outage_two_day_compensation.sql`
-  (campaign key `subscriber-outage-compensation-2026-12-30`); it extends
-  active paid entitlement expiry only and does not create/alter payments.
+- Fourteen-day outage compensation (2026-12-16 00:00 through 2026-12-30 00:00 Asia/Amman) is prepared as an idempotent, not-yet-applied migration. It qualifies monthly Premium entitlements active at outage start with a verified Mainnet U2A payment completed by that time; the read-only cohort check found 12 eligible accounts. The migration extends entitlement expiry only and does not create or alter Pi payments. The earlier nine three-day gifts from the separate 2026-12-12 campaign remain untouched.

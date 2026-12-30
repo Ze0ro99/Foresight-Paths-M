@@ -134,7 +134,7 @@ test('service D1 migration is additive, isolated, append-only and does not alter
   assert.match(migration, /PI_SERVICE_USAGE_CREDIT_TRANSITION_INVALID/);
   assert.match(migration, /PI_SERVICE_PROMOTION_REQUIRES_FIVE_COMPLETED_USES_IN_WINDOW/);
   assert.match(migration, /entitlement_source='service_promotion'/);
-  assert.match(migration, /reward_days INTEGER NOT NULL CHECK\(reward_days=30\)/);
+  assert.match(migration, /reward_days INTEGER NOT NULL CHECK\(reward_days=14\)/);
   assert.match(migration, /required_uses INTEGER NOT NULL CHECK\(required_uses=5\)/);
   assert.doesNotMatch(migration, /\bDROP\s+TABLE\b|\bDELETE\s+FROM\s+(pi_verified_chain_records|pi_chain_record_verifications)/i);
   assert.doesNotMatch(migration, /INSERT INTO pi_subscription_payments/i);
@@ -401,7 +401,7 @@ test('the rate limiter enforces five inspections per rolling minute in D1', asyn
   } finally { harness.close(); }
 });
 
-test('five completed and consumed paid service uses inside seven days grant exactly thirty Premium days once', async () => {
+test('five completed and consumed paid Link Sentinel uses inside seven days grant exactly fourteen Premium days once', async () => {
   const { harness, ledger } = setup({promotionEnabled:true});
   try {
     const base=Date.parse('2026-12-23T12:00:00.000Z');
@@ -420,11 +420,11 @@ test('five completed and consumed paid service uses inside seven days grant exac
     assert.equal(entitlement.status,'active');
     assert.equal(entitlement.entitlement_source,'service_promotion');
     assert.equal(entitlement.source_reference,'five-paid-service-uses-7d-v1');
-    assert.equal(Date.parse(entitlement.expires_at),base+4*24*60*60*1000+30*24*60*60*1000);
+    assert.equal(Date.parse(entitlement.expires_at),base+4*24*60*60*1000+14*24*60*60*1000);
     const progress=await ledger.getPromotionStatus({piUid:UID,now:new Date(base+4*24*60*60*1000).toISOString()});
     assert.equal(progress.completedUses,5);
     assert.equal(progress.granted,true);
-    assert.equal(progress.rewardDays,30);
+    assert.equal(progress.rewardDays,14);
   } finally { harness.close(); }
 });
 
