@@ -28,7 +28,7 @@ test("snapshot archive accepts only bounded public CSV, JSON and Parquet files w
       sourceAsOf: null,
     },
   );
-  assert.equal(validatePublicSnapshotInput(file("hazards.json"), { label: "Hazards" }).format, undefined);
+  assert.equal(validatePublicSnapshotInput(file("hazards.json"), { label: "Hazards" }).format, "json");
   assert.equal(validatePublicSnapshotInput(file("hazards.json"), { label: "Hazards" }).ok, true);
   assert.equal(validatePublicSnapshotInput(file("events.parquet"), { label: "Events" }).format, "parquet");
   assert.equal(
