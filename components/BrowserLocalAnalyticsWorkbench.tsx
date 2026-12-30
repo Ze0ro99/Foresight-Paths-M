@@ -217,6 +217,7 @@ export default function BrowserLocalAnalyticsWorkbench() {
     setError('');
     setNotice('');
     let worker: Worker | null = null;
+    let workerUrl: string | null = null;
     let db: DuckDBEngine | null = null;
     let connection: DuckDBConnection | null = null;
     try {
@@ -224,11 +225,12 @@ export default function BrowserLocalAnalyticsWorkbench() {
       const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
       if (!bundle.mainModule || !bundle.mainWorker) throw new Error('DUCKDB_BUNDLE_UNAVAILABLE');
       const workerSource = 'importScripts(' + JSON.stringify(bundle.mainWorker) + ');';
-      const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+      workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
       worker = new Worker(workerUrl);
-      URL.revokeObjectURL(workerUrl);
       db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
       await db.instantiate(bundle.mainModule, bundle.pthreadWorker ?? null);
+      URL.revokeObjectURL(workerUrl);
+      workerUrl = null;
       await db.open({
         path: ':memory:',
         maximumThreads: 1,
@@ -246,6 +248,7 @@ export default function BrowserLocalAnalyticsWorkbench() {
       setEngineState('ready');
       setNotice(copy.engineReady);
     } catch {
+      if (workerUrl) URL.revokeObjectURL(workerUrl);
       try { await connection?.close(); } catch { /* best-effort local cleanup */ }
       try { await db?.terminate(); } catch { /* best-effort local cleanup */ }
       try { worker?.terminate(); } catch { /* best-effort local cleanup */ }
