@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildHorizonPageUrl,
   buildHorizonTransactionOperationsUrl,
+  hasCompleteSuccessfulOperationSet,
   normalizeLedger,
   normalizeOperation,
   normalizeTransaction,
@@ -123,4 +124,35 @@ test('builds a bounded transaction-scoped receipt operation URL', () => {
   assert.equal(url.searchParams.get('limit'), '10');
   assert.throws(() => buildHorizonTransactionOperationsUrl('https://evil.test'), /Invalid Pi Mainnet transaction hash/);
   assert.throws(() => buildHorizonTransactionOperationsUrl('a'.repeat(64), { limit: 21 }), /Invalid transaction operation page size/);
+});
+
+
+test('accepts only complete successful transaction operation sets with unique IDs', () => {
+  const hash = 'a'.repeat(64);
+  const rows = [
+    { id: '129490940397096961', transaction_hash: hash, transaction_successful: true },
+    { id: '129490940397096962', transaction_hash: hash, transaction_successful: true },
+  ];
+  const options = { transactionHash: hash, expectedOperationCount: 2, maxOperationCount: 20 };
+
+  assert.equal(hasCompleteSuccessfulOperationSet(rows, options), true);
+  assert.equal(hasCompleteSuccessfulOperationSet(rows.slice(0, 1), options), false);
+  assert.equal(hasCompleteSuccessfulOperationSet([...rows, rows[0]], options), false);
+  assert.equal(
+    hasCompleteSuccessfulOperationSet([rows[0], { ...rows[1], id: rows[0].id }], options),
+    false,
+  );
+  assert.equal(
+    hasCompleteSuccessfulOperationSet([rows[0], { ...rows[1], transaction_hash: 'b'.repeat(64) }], options),
+    false,
+  );
+  assert.equal(
+    hasCompleteSuccessfulOperationSet([rows[0], { ...rows[1], transaction_successful: false }], options),
+    false,
+  );
+  assert.equal(
+    hasCompleteSuccessfulOperationSet(rows, { ...options, expectedOperationCount: 21 }),
+    false,
+  );
+  assert.equal(hasCompleteSuccessfulOperationSet(rows, { ...options, transactionHash: 'bad' }), false);
 });
