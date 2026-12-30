@@ -12,7 +12,7 @@
 Every eligible published agent listing has a pricing mode:
 
 1. **Algorithmic (default):** the listing's current reference price is calculated server-side.
-2. **Seller price:** the owner can choose a lower price, or up to 15% above the current reference. The database checks the cap on publication and again immediately before settlement. If the reference changes and the seller's saved amount would exceed 115%, the effective price is automatically clamped to the current 115% limit without taking the listing offline.
+2. **Seller price:** the owner can choose a lower price or a price up to 15% above the estimated workload-cost basis. Demand premium and seller markup share this single final ceiling; they cannot compound into more than 115% of the cost estimate. The database checks the cap when pricing is refreshed and immediately before settlement.
 
 Default pricing parameters are stored in the singleton `marketplace_pricing_policy` row:
 - Base: 100 PFOs per normalized workload unit.
@@ -20,13 +20,17 @@ Default pricing parameters are stored in the singleton `marketplace_pricing_poli
 - Maximum demand premium: 1,000 basis points (10%).
 - Seller markup cap: 1,500 basis points (15%).
 
-The reference is:
+The estimated cost basis and reference are:
 
-`ceil(base × normalized_workload_units × (1 + demand_premium))`
+`cost_basis = ceil(base × normalized_workload_units)`
+
+`reference = min(ceil(cost_basis × (1 + demand_premium)), ceil(cost_basis × 1.15))`
+
+`maximum_final_price = ceil(cost_basis × 1.15)`
 
 Workload is currently a bounded proxy based on the number of data records/sources processed in a successful read-only agent analysis. It is explicitly **not** a measurement of CPU cycles, energy, electricity, GPU time, or hardware performance. A missing/incomplete analysis does not write a workload metric. The demand measure is distinct renters over the previous 30 days. Re-pricing is performed when the catalogue is read, the owner views their active listings, the owner sets pricing, and before a rental debit. Price changes are written to an audit history.
 
-This gives demand and verified platform workload a measured effect, while placing a 15% cap on a creator-selected premium. The platform's reference formula and parameters are service-side controlled, not supplied by a browser.
+Demand and verified platform workload can affect the reference, but the total final price—including demand premium and any seller markup—cannot exceed 115% of the estimated workload-cost basis. This is a deterministic PFOs policy proxy, not an audited compute invoice or a measurement of actual provider expenditure. The platform's reference formula and parameters are service-side controlled, not supplied by a browser.
 
 ## Rental preview and release gate
 
@@ -68,7 +72,7 @@ The seller must:
 3. Explicitly grant the separate `permanent_transfer` permission.
 4. Enable the permanent-sale option and select algorithmic pricing or a seller-entered price.
 
-The permanent-sale price has its own reference and price history. It reuses the bounded workload/demand reference and the same 15% maximum seller markup as rental pricing. If the reference rises or falls, the effective manual amount is clamped to the current 115% cap; stale seller input cannot take a listing offline.
+The permanent-sale price has its own reference and price history. It reuses the estimated workload-cost basis and the same single 115%-of-cost ceiling as rental pricing. Demand and seller inputs cannot compound beyond that ceiling; stale seller input is automatically clamped.
 
 A sale is one database transaction:
 - Lock the listing, agent, ownership record, and pricing record.

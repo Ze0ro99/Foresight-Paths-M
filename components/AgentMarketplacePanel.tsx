@@ -136,7 +136,7 @@ const COPY: Record<string, [string, string]> = {
   notReady: ['هذا القالب مخطط أو يتطلب موصلات خارجية ولم يعتمد للنشر.', 'This template is planned or requires external connectors and is not eligible for listing.'],
   success: ['تم حفظ الطلب كمعاينة غير مدفوعة.', 'The request was saved as a non-payment preview.'],
   emptyPrice: ['أدخل سعراً موجباً صحيحاً بوحدة PFOs.', 'Enter a positive integer PFOs price.'],
-  marketNote: ['السعر الخوارزمي يعتمد على عبء العمل والطلب خلال 30 يوماً. يستطيع البائع خفض السعر أو زيادته حتى 15% فوق المرجع. أرصدة PFO محاسبية داخلية فقط.', 'Algorithmic price follows measured workload and 30-day demand. Sellers can undercut or add up to 15% above the current reference. PFO credits are internal accounting only.'],
+  marketNote: ['السعر يعتمد على أساس تكلفة تقديري لعبء العمل والطلب خلال 30 يوماً. علاوة الطلب وسعر البائع معاً لا يتجاوزان 15% فوق أساس التكلفة التقديري. أرصدة PFO محاسبية داخلية فقط وليست Pi.', 'Price uses an estimated workload-cost basis and 30-day demand. Demand premium and seller markup together are capped at 15% above that cost estimate. PFO credits are internal accounting only, not Pi.'],
 };
 function t(key: string, locale: AppLocale) { return getMarketplaceCopy(locale, key) ?? COPY[key]?.[locale === 'ar' ? 0 : 1] ?? key; }
 
