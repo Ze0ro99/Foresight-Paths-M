@@ -50,8 +50,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
   });
 }
 
-async function disposeEngine(engine: LocalEngine | null): Promise<void> {
+async function disposeEngine(engine: LocalEngine | null, forceStop = false): Promise<void> {
   if (!engine) return;
+  if (forceStop) {
+    try { engine.worker.terminate(); } catch { /* worker may already be stopped */ }
+    return;
+  }
   try { await engine.connection.close(); } catch { /* worker may already be stopped */ }
   try { await engine.db.terminate(); } catch { /* worker may already be stopped */ }
   try { engine.worker.terminate(); } catch { /* worker may already be stopped */ }
@@ -186,10 +190,10 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
   const [queryRows, setQueryRows] = useState<Array<Record<string, unknown>> | null>(null);
   const [queryColumns, setQueryColumns] = useState<string[]>([]);
 
-  const clearSession = useCallback(async (successMessage?: string) => {
+  const clearSession = useCallback(async (successMessage?: string, forceStop = false) => {
     const current = engineRef.current;
     engineRef.current = null;
-    await disposeEngine(current);
+    await disposeEngine(current, forceStop);
     setColumns([]);
     setRows([]);
     setRowCount(null);
@@ -203,7 +207,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
   useEffect(() => () => {
     const current = engineRef.current;
     engineRef.current = null;
-    void disposeEngine(current);
+    void disposeEngine(current, true);
   }, []);
 
   const initializeEngine = useCallback(async (): Promise<LocalEngine> => {
@@ -223,12 +227,12 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
     try {
       await withTimeout(db.instantiate(bundle.mainModule, bundle.pthreadWorker), ENGINE_TIMEOUT_MS, 'engine_timeout');
       URL.revokeObjectURL(workerUrl);
-      await db.open({
+      await withTimeout(db.open({
         path: ':memory:',
         maximumThreads: 1,
         query: { castBigIntToDouble: true, castDecimalToDouble: true, queryPollingInterval: 100 },
-      });
-      const connection = await db.connect();
+      }), ENGINE_TIMEOUT_MS, 'engine_timeout');
+      const connection = await withTimeout(db.connect(), ENGINE_TIMEOUT_MS, 'engine_timeout');
       const engine = { db, connection, worker, browserFileReader: moduleNamespace.DuckDBDataProtocol.BROWSER_FILEREADER };
       engineRef.current = engine;
       return engine;
@@ -322,7 +326,8 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
       setStatus('ready');
     } catch (error) {
       const code = error instanceof Error ? error.message : 'engine_failed';
-      await clearSession('');
+      const forceStop = code === 'query_timeout' || code === 'engine_timeout';
+      await clearSession('', forceStop);
       setErrorCode(code in copy.errors ? code : 'engine_failed');
       setStatus('error');
     }
@@ -368,7 +373,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
     } catch (error) {
       const code = error instanceof Error ? error.message : 'query_failed';
       if (code === 'query_timeout') {
-        await clearSession('');
+        await clearSession('', true);
         setErrorCode('query_timeout');
         setStatus('error');
       } else {
@@ -399,7 +404,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
         <h2 className="text-lg font-semibold">{copy.privacyTitle}</h2>
         <p className="text-sm leading-7 text-slate-300">{copy.privacy}</p>
         <label className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-950/20 p-4 text-sm leading-6">
-          <input type="checkbox" className="mt-1 size-4 accent-cyan-400" checked={consent} onChange={(event) => {
+          <input type="checkbox" className="mt-1 size-4 accent-cyan-400" checked={consent} disabled={status === 'loading' || status === 'querying'} onChange={(event) => {
               const nextConsent = event.target.checked;
               setConsent(nextConsent);
               if (!nextConsent) void clearSession(copy.idle);
@@ -415,6 +420,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
               id="local-data-file"
               type="file"
               accept=".csv,.json,.parquet"
+              disabled={status === 'loading' || status === 'querying'}
               onChange={(event) => {
                 const nextFile = event.target.files?.[0] ?? null;
                 void clearSession(copy.idle);
