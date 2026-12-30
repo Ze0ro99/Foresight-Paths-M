@@ -2,7 +2,7 @@
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
@@ -257,7 +257,11 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
+    let lastFocusRefreshAt = 0;
     const onFocus = () => {
+      const now = Date.now();
+      if (document.hidden || now - lastFocusRefreshAt < 60_000) return;
+      lastFocusRefreshAt = now;
       void refresh();
       void refreshAppWallet();
     };
@@ -280,6 +284,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
       await navigator.clipboard.writeText(address);
       setAppWalletCopied(true);
+      window.setTimeout(() => setAppWalletCopied(false), 2500);
     } catch {
       setAppWalletCopied(false);
       setAppWalletError(copy.addressCopyError);
@@ -312,6 +317,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
       if (!navigator.clipboard?.writeText) throw new Error(copy.addressCopyError);
       await navigator.clipboard.writeText(piWalletAddress);
       setWalletAddressCopied(true);
+      window.setTimeout(() => setWalletAddressCopied(false), 2500);
     } catch {
       setWalletAddressCopied(false);
       setWalletAddressError(copy.addressCopyError);
@@ -323,7 +329,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const payments = payload?.payments || [];
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] px-3 py-5 text-white md:px-6">
+    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="mx-auto w-full max-w-[1600px] px-3 py-5 text-white md:px-6">
       <section className="mb-4 overflow-hidden rounded-2xl border border-violet-300/25 bg-[radial-gradient(ellipse_at_top_right,rgba(124,58,237,0.19),transparent_55%),linear-gradient(135deg,#090D1B,#0B1426_60%,#101029)] p-4 shadow-[0_18px_60px_rgba(4,8,24,0.35)] md:p-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -571,7 +577,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                         </p>
                       </div>
                       <p className="mt-3 text-[10px] text-slate-400">{copy.receiptTxid}</p>
-                      <code className="mt-1 block break-all text-[10px] leading-5 text-slate-300">{receipt.txid}</code>
+                      <span className="mt-1 flex items-start gap-2"><code className="block break-all text-[10px] leading-5 text-slate-300">{receipt.txid}</code><button type="button" aria-label={locale === 'ar' ? 'نسخ معرف المعاملة' : 'Copy transaction ID'} onClick={() => void navigator.clipboard?.writeText(receipt.txid)} className="min-h-11 shrink-0 rounded-md border border-white/10 px-2 text-[10px] text-slate-200"><Copy className="h-3.5 w-3.5" aria-hidden="true" /></button></span>
                       <p className="mt-2 text-[10px] text-slate-500">{date(receipt.completedAt, locale)}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {receipt.entries.map((entry) => (

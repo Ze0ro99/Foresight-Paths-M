@@ -2,7 +2,8 @@
 
 import { isRtlLocale } from '@/lib/i18n';
 
-import { Activity, Clock3, Radio, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, ChevronDown, Clock3, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 
 type Props = {
@@ -26,6 +27,7 @@ function timeLabel(value: string | null, locale: AppLocale) {
 }
 
 export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStatus, onSelectItem }: Props) {
+  const [open, setOpen] = useState(false);
   const ar = locale === 'ar';
   const rtl = isRtlLocale(locale);
   const latest = signals
@@ -61,7 +63,13 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
           <p className="text-[10px] font-bold tracking-[0.16em] text-cyan-100">{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
         </div>
         <span className="inline-flex items-center gap-1 text-[9px] text-slate-400"><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}</span>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+          aria-label={ar ? 'طي أو فتح مؤشرات الخريطة' : 'Collapse or expand map indicators'}
+          className="fp-map-touch inline-flex items-center justify-center rounded-md border border-white/10 text-cyan-100 sm:hidden">
+          <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
+        </button>
       </div>
+      <div className={open ? '' : 'max-sm:hidden'}>
 
       <div className="mt-3 grid grid-cols-3 gap-1.5">
         {[
@@ -132,6 +140,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
       <p className="mt-2 text-[9px] leading-4 text-slate-500 max-sm:hidden">
         {ar ? 'المؤشرات تصف البيانات المتاحة الآن؛ لا تمثل تغطية عالمية كاملة أو تنبؤًا معايرًا.' : 'Snapshot indicators only; not complete global coverage or calibrated forecasts.'}
       </p>
+      </div>
     </aside>
   );
 }
