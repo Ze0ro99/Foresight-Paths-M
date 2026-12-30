@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+## [2.1.2] — 2026-12-30
+
+### Pi Mainnet receipt indexing
+- Backfill missing successful chain-operation details for already-completed Pi U2A receipts after validating transaction identity, transaction success and operation-count completeness. This is index enrichment only; it does not create or alter payment receipts, entitlements or financial journals.
+
+### Reproducible builds
+- Align the npm lockfile with the existing minimatch security overrides so clean `npm ci` installs succeed.
+- Verify the committed lockfile before CI refreshes it, preventing automatic lockfile regeneration from hiding dependency drift.
+
+### Production verification
+- Promote the exact release commit through Vercel Production and Cloudflare Primary/independent Backup after Mainnet CI, isolated Preview validation and stable-route smoke tests.
+- Preserve existing Supabase Mainnet payment and entitlement history. No Supabase or D1 migration/import, financial posting, receipt mutation or wallet operation is part of this release.
+- Keep Abu Saiden model activation, hosted cloud-agent execution, A2U payouts, transfers, signing and x402 settlement gated.
+
 ### Windows Mainnet backup operations
 - Add a local Windows PowerShell 5.1 helper for encrypted Mainnet logical backups, with hidden secret prompts, restricted per-run NTFS permissions, database preflight and ciphertext-manifest verification.
 
