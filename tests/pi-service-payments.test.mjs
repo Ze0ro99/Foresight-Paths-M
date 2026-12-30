@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PI_LINK_INSPECTION,
+  isLinkInspectionPaymentEnabled,
   getLinkInspectionProductForAmount,
   getLinkInspectionPaymentGateway,
   validateLinkInspectionPayment,
@@ -55,6 +56,36 @@ test('rejects wrong amount, direction, network, user, memo, product metadata and
 
 test('rejects a Pi payment DTO whose identifier differs from the requested payment', () => {
   assert.equal(validateLinkInspectionPayment(payment, 'pi-user-link-123', wallet, 'different-payment-123').ok, false);
+});
+
+test('Link Sentinel checkout fails closed unless its network-specific flag is explicitly true', () => {
+  assert.equal(isLinkInspectionPaymentEnabled({}), false);
+  assert.equal(isLinkInspectionPaymentEnabled({ PI_NETWORK: 'Pi Network' }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: '',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'false',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), true);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Testnet',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), false);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Pi Testnet',
+    PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), true);
+  assert.equal(isLinkInspectionPaymentEnabled({
+    PI_NETWORK: 'Unsupported Network',
+    PI_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+    PI_TESTNET_LINK_INSPECTION_PAYMENTS_ENABLED: 'true',
+  }), false);
 });
 
 test('service payment readiness does not require Premium entitlement-ledger flags', () => {
