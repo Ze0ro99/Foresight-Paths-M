@@ -75,3 +75,24 @@ test('Premium does not open Pi Wallet when the final Horizon quote is unavailabl
   assert.match(checkoutBlock, /throw new Error\(copy\.networkFeeUnavailable\)/);
   assert.match(checkoutBlock, /throw new Error\(copy\.networkFeeWarning\)/);
 });
+
+test('incomplete-payment callback needs no session; recovery runs after session verification', () => {
+  // Pi may invoke onIncompletePaymentFound during authenticate(), before any
+  // app session exists. The provider callback must only capture the payment.
+  const authStart = provider.indexOf('const authenticateWithPi = useCallback');
+  const callbackStart = provider.indexOf('window.Pi.authenticate(normalizedScopes,', authStart);
+  const callbackEnd = provider.indexOf('});', callbackStart);
+  assert.ok(authStart >= 0 && callbackStart > authStart && callbackEnd > callbackStart);
+  const callbackBlock = provider.slice(callbackStart, callbackEnd);
+  assert.match(callbackBlock, /incompletePayment = payment;/);
+  assert.doesNotMatch(callbackBlock, /fetch\(|postPayment|acceptVerifiedSession/);
+  // The verified session is established before authenticateWithPi returns,
+  // so panel recovery posts always carry the session cookie.
+  const verifyAt = provider.indexOf('await acceptVerifiedSession(auth.accessToken)', callbackEnd);
+  const returnAt = provider.indexOf('incompletePayment,', callbackEnd);
+  assert.ok(verifyAt > callbackEnd && returnAt > verifyAt);
+  // Recovery itself happens after `await authenticateWithPi(...)` resolves.
+  const panelAuth = panel.indexOf('const auth = await authenticateWithPi');
+  const recovery = panel.indexOf('await completeInterruptedPayment(interrupted)', panelAuth);
+  assert.ok(panelAuth >= 0 && recovery > panelAuth);
+});
