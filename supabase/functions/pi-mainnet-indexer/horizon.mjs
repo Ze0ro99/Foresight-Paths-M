@@ -189,3 +189,49 @@ export function buildHorizonTransactionOperationsUrl(hash, { limit = 20 } = {}) 
   url.searchParams.set("limit", String(limit));
   return url.toString();
 }
+
+
+/**
+ * Accept only a complete, successful transaction operation set before an
+ * idempotent upsert. Duplicate operation IDs are rejected because an upsert
+ * would collapse them and otherwise make the refreshed count misleading.
+ */
+export function hasCompleteSuccessfulOperationSet(
+  records,
+  { transactionHash, expectedOperationCount, maxOperationCount = 20 } = {},
+) {
+  const hash = typeof transactionHash === "string" ? transactionHash.toLowerCase() : "";
+  if (
+    !HASH_RE.test(hash) ||
+    !Number.isSafeInteger(expectedOperationCount) ||
+    !Number.isSafeInteger(maxOperationCount) ||
+    maxOperationCount < 1 ||
+    maxOperationCount > 20 ||
+    expectedOperationCount < 1 ||
+    expectedOperationCount > maxOperationCount ||
+    !Array.isArray(records) ||
+    records.length !== expectedOperationCount
+  ) {
+    return false;
+  }
+
+  const seenOperationIds = new Set();
+  for (const record of records) {
+    if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+    const id = parsePagingToken(record.id);
+    const recordHash = typeof record.transaction_hash === "string"
+      ? record.transaction_hash.toLowerCase()
+      : "";
+    if (
+      !id ||
+      !HASH_RE.test(recordHash) ||
+      recordHash !== hash ||
+      record.transaction_successful !== true ||
+      seenOperationIds.has(id)
+    ) {
+      return false;
+    }
+    seenOperationIds.add(id);
+  }
+  return true;
+}
