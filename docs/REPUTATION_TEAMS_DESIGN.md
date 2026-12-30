@@ -1,7 +1,11 @@
 # Reputation, teams and weekly leaderboards — design
 
-Status: scoring engine implemented (`lib/reputation-teams.mjs`), issuance
-**not** live. Points exist only when verified community events exist.
+Status: scoring engine implemented (`lib/reputation-teams.mjs`) and wired to
+its first production verified-event source: published agent-marketplace
+listings via `GET /api/community/reputation` (`lib/reputation-event-feed.mjs`,
+deduplicated by listing id, public creator label only — never raw Pi UID).
+Points exist only when verified events exist; with zero published listings
+the board is honestly empty. Other event kinds await Community OIDC.
 
 - Events: verified report, evidence review, supported proposal, published
   listing, accepted help answer; penalties for upheld moderation/spam.
