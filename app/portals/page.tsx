@@ -71,6 +71,7 @@ const INTERNAL_GROUPS = [
     portals: [
       { id: 'global-news', name: 'الأخبار العالمية', href: '/#global-news', description: 'موجز الأخبار والتحديثات المصدرية.', icon: Newspaper },
       { id: 'analytics', name: 'التحليلات والمؤشرات', href: '/#observatory-analytics', description: 'مؤشرات الرصد ولوحات التحليل.', icon: ChartColumn },
+      { id: 'local-analytics', name: 'مختبر تحليل البيانات المحلي', href: '/local-analytics', description: 'تحليل ملفات CSV وJSON وParquet داخل المتصفح دون رفعها إلى الخادم.', icon: ChartColumn },
       { id: 'link-sentinel', name: 'حارس الروابط', href: '/#link-analyzer', description: 'تحليل سلبي لروابط التطبيقات.', icon: ScanSearch },
       { id: 'cyber-defense', name: 'الدفاع السيبراني', href: '/portals/cyber-defense', description: 'سياق KEV وخطط الاستجابة الدفاعية.', icon: ShieldCheck },
     ],
