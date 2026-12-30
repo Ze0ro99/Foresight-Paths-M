@@ -321,6 +321,10 @@ export default function BrowserLocalAnalyticsWorkbench() {
         setEngineState('idle');
         setError(copy.timeout);
       } else {
+        await disposeEngine();
+        setEngineState('idle');
+        setFileName('');
+        setRowCount(null);
         setError(copy.importFailed);
       }
       setNotice('');
