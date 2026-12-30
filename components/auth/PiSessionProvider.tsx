@@ -96,9 +96,12 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
       setScopes(Array.isArray(payload.scopes) ? payload.scopes : ['username']);
       setError(null);
       void enrollReferralAfterSignIn();
+      // The verified same-origin API response has set the HttpOnly cookie.
+      // Refresh every server-rendered route segment after any Pi auth flow.
+      router.refresh();
     }
     return payload.user;
-  }, []);
+  }, [router]);
 
   const refresh = useCallback(async () => {
     try {
@@ -167,9 +170,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       await authenticateWithPi(['username']);
-      // The API route has now set the HttpOnly cookie. Refresh server-rendered
-      // route segments so account-aware Server Components see the new session.
-      router.refresh();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Pi sign-in failed.';
       setError(message);
@@ -177,7 +177,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (mountedRef.current) setBusy(false);
     }
-  }, [authenticateWithPi, router]);
+  }, [authenticateWithPi]);
 
   const signInWithOAuth = useCallback(async () => {
     setBusy(true);
@@ -247,7 +247,6 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
               throw new Error('Pi OAuth state validation failed. Start sign-in again.');
             }
             await acceptVerifiedSession(oauthToken as string);
-            router.refresh();
           } catch (cause) {
             if (mountedRef.current) {
               setStatus('unauthenticated');
@@ -263,7 +262,7 @@ export function PiSessionProvider({ children }: { children: React.ReactNode }) {
 
     void refresh();
     return () => { mountedRef.current = false; };
-  }, [acceptVerifiedSession, refresh, router]);
+  }, [acceptVerifiedSession, refresh]);
 
   const clearError = useCallback(() => setError(null), []);
   const value = useMemo<PiSessionContextValue>(() => ({
