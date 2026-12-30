@@ -141,7 +141,7 @@ test('public Pi verification status does not disclose secret names or key format
 
 test('successful Pi sign-in refreshes server-rendered routes after the HttpOnly session is established', async () => {
   const provider = await read('../components/auth/PiSessionProvider.tsx');
-  assert.match(provider, /import \\{ useRouter \\} from 'next\\/navigation'/);
-  assert.match(provider, /await authenticateWithPi\\(\\['username'\\]\\);\\s*router\\.refresh\\(\\);/);
-  assert.match(provider, /await acceptVerifiedSession\\(oauthToken as string\\);\\s*router\\.refresh\\(\\);/);
+  assert.ok(provider.includes("import { useRouter } from 'next/navigation';"));
+  assert.ok(provider.includes("await authenticateWithPi(['username']);\\n      // The API route has now set the HttpOnly cookie. Refresh server-rendered\\n      // route segments so account-aware Server Components see the new session.\\n      router.refresh();"));
+  assert.ok(provider.includes("await acceptVerifiedSession(oauthToken as string);\\n            router.refresh();"));
 });
