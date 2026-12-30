@@ -45,10 +45,10 @@ When enabled:
 2. Five distinct verified payment IDs must each complete a successful service use inside the same seven-day window.
 3. Replayed, reserved, failed or merely purchased credits do not count.
 4. A Pi UID can receive this campaign grant only once.
-5. The reward is 30 days of Premium, recorded with source `service_promotion`, a campaign reference and exact expiry.
+5. The reward is 14 free days of Premium, recorded with source `service_promotion`, a campaign reference and exact expiry.
 6. No additional grant can be earned after the seven-day window. A reward issued within the window remains valid for its full 30 days after the campaign has ended.
 
-The D1 migration enforces the five-use count and grant window with triggers and append-only receipt/event/grant tables. The UI reads the progress from the ledger; it does not create rewards.
+The D1 migration enforces five distinct verified paid Link Sentinel use IDs within the seven-day campaign window, plus idempotent grant records. Link Sentinel is the only service currently connected to this usage ledger; other paid services are not counted until their own verified receipt and consumption events are integrated. The reward is 14 free days of Premium. The UI reads progress from the ledger; it does not create rewards.
 
 ## 5. Pricing and dynamic fee policy
 
