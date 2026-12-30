@@ -9,6 +9,7 @@ import {
   normalizeTransaction,
   parsePagingToken,
   buildHorizonTransactionOperationsUrl,
+  hasCompleteSuccessfulOperationSet,
 } from "./horizon.mjs";
 
 const HORIZON_BASE = "https://api.mainnet.minepi.com";
@@ -447,9 +448,11 @@ async function syncAppReceiptProvenance(base: string, credential: SupabaseCreden
         continue;
       }
       const normalized = normalizedRows.filter(isPresent);
-      if (normalized.some((row) =>
-        row.transaction_hash !== hash || row.transaction_successful !== true
-      )) {
+      if (!hasCompleteSuccessfulOperationSet(normalized, {
+        transactionHash: hash,
+        expectedOperationCount,
+        maxOperationCount: RECEIPT_OPERATION_PAGE_LIMIT,
+      })) {
         operationsPending += 1;
         continue;
       }
