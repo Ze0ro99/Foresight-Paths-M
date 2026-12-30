@@ -2,7 +2,7 @@
 ## Project Whitepaper — Draft 0.1
 
 **Status:** Working draft for community and Pi ecosystem review  
-**Draft date:** 14 December 2026  
+**Draft date:** 14 December 2026 · **Updated:** 30 December 2026 (public summary at /whitepaper; ADS-B aircraft layer, cost+15% marketplace ceiling, listing originality guard, sales gate, 25 interface locales)  
 **Project:** Foresight Paths Observatory / PFO  
 **Canonical Mainnet app:** https://foresight-paths-mainnet.vercel.app
 

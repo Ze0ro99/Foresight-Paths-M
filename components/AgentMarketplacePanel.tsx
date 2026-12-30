@@ -11,6 +11,7 @@ import { calculateRentalAllocation, formatPfos, parsePfos } from '@/lib/pi-micro
 import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/lib/agent-bundle.mjs';
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
+import { assessListingOriginality } from '@/lib/agent-ip-guard.mjs';
 import FreeAgentWorkbench from './FreeAgentWorkbench';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
@@ -183,6 +184,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [proposalKind, setProposalKind] = useState<Proposal['kind']>('agent');
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalSummary, setProposalSummary] = useState('');
+  const proposalOriginality = useMemo(() => assessListingOriginality({ title: proposalTitle, summary: proposalSummary }, proposals), [proposalTitle, proposalSummary, proposals]);
   const agentBundleInputRef = useRef<HTMLInputElement>(null);
   const proposalFormRef = useRef<HTMLFormElement>(null);
 
@@ -818,7 +820,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               </select>
               <input value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} required minLength={3} maxLength={120} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'proposalTitle')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
               <textarea value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} required minLength={10} maxLength={2000} rows={3} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'summary')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
-              <button type="submit" disabled={!token || Boolean(busy)} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'proposal' ? t('loading', locale) : governanceText(locale, 'submit')}</button>
+              {proposalTitle.trim().length >= 3 && proposalSummary.trim().length >= 10 && !proposalOriginality.allowed && <p className="rounded-lg border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] leading-5 text-rose-100">{locale === 'ar' ? 'حماية فكرية: هذا المقترح يطابق أو يشابه مقترحاً موجوداً. غيّره جوهرياً أو اذكر فرقاً واضحاً (أسرع، أقوى، جهد أقل، قدرة جديدة).' : 'IP guard: this proposal matches or closely resembles an existing one. Change it materially or state a clear differentiation (faster, stronger, lower effort, new capability).'}</p>}
+              <button type="submit" disabled={!token || Boolean(busy) || (proposalTitle.trim().length >= 3 && proposalSummary.trim().length >= 10 && !proposalOriginality.allowed)} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'proposal' ? t('loading', locale) : governanceText(locale, 'submit')}</button>
             </form>
             <div className="mt-4 space-y-2.5">
               {proposals.map((proposal) => <article key={proposal.id} className="rounded-lg border border-white/10 bg-slate-950/70 p-3">

@@ -35,7 +35,7 @@ import {
 } from './i18n-data';
 
 const LOCALE_STORAGE_KEY = 'foresight-paths.locale';
-const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th'];
+const SUPPORTED_LOCALES: readonly AppLocale[] = ['en', 'ar', 'fr', 'id', 'vi', 'es', 'zh', 'hi', 'pt', 'ru', 'de', 'ja', 'ko', 'tr', 'it', 'bn', 'fa', 'ur', 'sw', 'th', 'nl', 'pl', 'uk', 'ms', 'tl'];
 const RTL_LOCALES: ReadonlySet<AppLocale> = new Set(['ar', 'fa', 'ur']);
 
 export function isRtlLocale(locale: AppLocale): boolean {
@@ -148,6 +148,11 @@ export const LOCALE_OPTIONS: {
   { code: 'ur', nativeLabel: 'اردو', dir: 'rtl' },
   { code: 'sw', nativeLabel: 'Kiswahili', dir: 'ltr' },
   { code: 'th', nativeLabel: 'ไทย', dir: 'ltr' },
+  { code: 'nl', nativeLabel: 'Nederlands', dir: 'ltr' },
+  { code: 'pl', nativeLabel: 'Polski', dir: 'ltr' },
+  { code: 'uk', nativeLabel: 'Українська', dir: 'ltr' },
+  { code: 'ms', nativeLabel: 'Bahasa Melayu', dir: 'ltr' },
+  { code: 'tl', nativeLabel: 'Tagalog', dir: 'ltr' },
 ];
 
 export interface FullUiCopy {
