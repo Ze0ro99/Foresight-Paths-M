@@ -83,3 +83,32 @@ A healthy SQL connection is not a successful backup or restore drill. The curren
 - [Pi Next official page](https://minepi.com/pi-next/)
 - [Pi Developer Hackathon Console](https://developers.minepi.com/hackathon)
 
+
+## Re-audit 2026-12-31 (main 8f1e856, PR #524; live checks 23:09 UTC)
+
+Classification key: **verified** = proven live/code+tests; **partial** =
+works with stated limits; **blocked** = external/device/Pi gate;
+**unproven claim** = asserted somewhere but not evidenced.
+
+| Area | Class | Evidence |
+|---|---|---|
+| Pages/portals (/, /portals, community, wallet, command-center, local-data-lab, opsaeden, pi-mainnet-observatory, referral-rewards, settings, whitepaper, privacy) | verified (delivery) | All HTTP 200 live. 200 proves delivery, not authenticated workflows. |
+| Health/readiness APIs | verified | `operational_with_restricted_features`; Premium checkout/newSales true, missingRequirements []; A2U/transfers/signing/x402 disabled. |
+| Premium U2A pass | verified open | Readiness + completed-payment evidence; manual renewal, not recurring. |
+| Link Sentinel | blocked | 300-stroop migration not on Mainnet; backup/restore + Testnet acceptance + viable fee quote gates unmet. |
+| Map/news/markets/KEV/catalog APIs | partial | 200 live; coverage partial/capped by design; aircraft endpoint needs bounded params (400 without). AIS offline; no scheduled flight lines. |
+| Reputation/teams board | partial → wired | Engine + panel; this PR wires first verified source (published listings, deduped, public label). Zero listings = honest empty. Teams/anti-abuse/appeal still blocked on Community OIDC. |
+| Community messaging/voice/translation | blocked | UI/demo only; needs Pi OIDC→Supabase, TURN/SFU, moderation. |
+| Marketplace/agents/contracts | partial | Infra, +15% cap, IP guard, takedown; zero live listings/sales; agents read-only simulation; contracts draft-only. |
+| Obsidian/4D | partial | Local vault + manual encrypted D1 copy behind Pi session; no proven cross-device sync. 4D is labelled interface motion. |
+| Hermes/SoloHost/MCP | partial | MCP read-only smoke verified; hosted execution disabled; local device acceptance pending. |
+| Languages | partial | 30 locales, English fallback, no full human QA. |
+| Notifications | blocked | No production push/email system. |
+| Abu Saiden model | blocked | Flags + shared limiter exist; provider free-tier confirmation + Pi-session acceptance pending. |
+| Five-service reward | blocked | 14-day terms in code; service-use ledger linkage/flags incomplete. |
+| Pi Browser/phone, backup/restore #420, Pi Next submission | blocked (owner) | Device, encrypted backup + isolated restore, KYC/PiNet/video/team registration. |
+| "All features enabled" / "60 indicators" / live PFO economy | unproven claim | Contradicted by readiness payload and zero marketplace/PFO counts; do not advertise. |
+
+Free-tier posture: bounded/cached public reads (this PR: 500-row cap, 300s
+shared cache), snapshot-first sources, no new paid dependency. No cost,
+secret, compensation repeat, or payment-gate change in this re-audit.
