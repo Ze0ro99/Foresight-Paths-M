@@ -118,3 +118,21 @@ test('Raw main push events remain diagnostics-only while candidate promotion kee
   assert.ok(backup.includes('apply_d1_migrations == true'));
   assert.ok(primary.includes('Keep Production D1 migrations disabled for automatic code promotions'));
 });
+
+test('Primary and Backup re-read main immediately inside the exact Worker promotion step', () => {
+  const promotions = [
+    ['primary', primary, 'Promote the exact smoke-tested primary Worker version to Mainnet', 'wrangler.jsonc'],
+    ['backup', backup, 'Promote the exact smoke-tested Worker version to production', 'wrangler.mainnet-backup.jsonc'],
+  ];
+  for (const [name, workflow, stepName, config] of promotions) {
+    const start = workflow.indexOf('      - name: ' + stepName);
+    const end = workflow.indexOf('\n      - name:', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' promotion step exists');
+    const step = workflow.slice(start, end);
+    assert.ok(step.includes('GH_TOKEN: ${{ github.token }}'), name + ' receives only the scoped GitHub token');
+    assert.ok(step.includes('TARGET_SHA: ${{ steps.target.outputs.sha }}'), name + ' checks the candidate SHA');
+    assert.ok(step.includes('node scripts/assert-current-main-sha.mjs'), name + ' revalidates main in the promotion step');
+    assert.ok(step.indexOf('node scripts/assert-current-main-sha.mjs') < step.indexOf('wrangler versions deploy'), name + ' checks before 100% traffic promotion');
+    assert.ok(step.includes(config), name + ' keeps the correct isolated Worker config');
+  }
+});
