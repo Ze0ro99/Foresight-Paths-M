@@ -13,7 +13,7 @@ test('Mainnet activity, service status, map sources and Neural 4D use a five-min
   ]);
   assert.match(observatory, /setInterval\(\(\) => \{ void refresh\(\); \}, 300_000\)/);
   assert.match(serviceStatus, /setInterval\(refreshWhenVisible, 300_000\)/);
-  assert.match(globalPolling, /GLOBAL_SENSE_POLL_INTERVAL_MS = 300_000/);
+  assert.match(globalPolling, /GLOBAL_SENSE_POLL_INTERVAL_MS = 120_000/);
   assert.match(neural, /refreshPiHeartbeat\(\), 90_000/);
   assert.match(neural, /refreshHermesStatus\(\), 300_000/);
 });

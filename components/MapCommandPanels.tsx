@@ -8,6 +8,7 @@ import {
   Activity, AlertTriangle, Clock3, ExternalLink, Globe2, Layers3, MapPin, Radio, Signal, TrendingUp,
 } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, LiveEvent, SelectedMapItem } from '@/lib/types';
+import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
 
 type Props = {
   side: 'zone' | 'inspector';
@@ -169,11 +170,9 @@ export default function MapCommandPanels({
   const copy = COPY[locale];
   const isZone = side === 'zone';
   const recentEvents = events.slice().sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)).slice(0, 4);
-  const recentSignals = signals.slice().sort((a, b) => {
-    const aTime = Date.parse(a.observedAtIso || a.occurredAtIso || a.publishedAtIso);
-    const bTime = Date.parse(b.observedAtIso || b.occurredAtIso || b.publishedAtIso);
-    return bTime - aTime;
-  }).slice(0, 6);
+  // Significance + recency, not fetch time: every live record shares the
+  // same observedAt, which previously buried prominent quakes arbitrarily.
+  const recentSignals = rankDisasterSignals(signals).slice(0, 6);
 
   const selectedEvent = selectedItem?.kind === 'event' ? events.find((item) => item.id === selectedItem.id) : undefined;
   const selectedSignal = selectedItem?.kind === 'global_signal' ? signals.find((item) => item.id === selectedItem.id) : undefined;
@@ -294,7 +293,7 @@ export default function MapCommandPanels({
                       )}>
                       <span className="flex items-center justify-between gap-2 text-[9px]">
                         <span className="font-semibold text-cyan-100/80">{signal.source}</span>
-                        <span className="truncate text-slate-500">{formatUtc(signal.observedAtIso || signal.occurredAtIso || signal.publishedAtIso, locale)}</span>
+                        <span className="truncate text-slate-500">{formatUtc(signal.occurredAtIso || signal.publishedAtIso, locale)}</span>
                       </span>
                       <span className="mt-1 block line-clamp-2 text-[11px] font-semibold leading-4 text-slate-100">{signal.title}</span>
                       <span className="mt-1 flex items-center justify-between gap-2 text-[9px] text-slate-500">
