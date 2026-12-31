@@ -3,6 +3,10 @@
 ### Personal wallet on-chain intelligence and ships-mode framing
 - Connecting a Pi wallet address now reads its real public on-chain native balance and latest recorded incoming/outgoing transactions from Pi Mainnet Horizon (`/api/pi/personal-wallet`, read-only, no-store, address never persisted), with exact page totals, an honest not-on-Mainnet state, and a locked/not-yet-migrated caveat. No signing, transfer, A2U or x402 path is added; Send remains disabled and now lands on the honest fee preview, and Receive lands on the always-visible personal wallet section with copy/share.
 - Selecting Ships mode on the one map now frames the actual Digitraffic AIS coverage (Finnish waters / northern Baltic) so live vessels are on-screen; Events/Aircraft keep the user's region camera.
+### Disasters live: NOAA NWS alerts, fresher sensing
+- Add NOAA National Weather Service active alerts (api.weather.gov, free, no key, identifying User-Agent) to `/api/global-sense` as an auxiliary source beside USGS/EMSC/NASA EONET/GDACS: actual unexpired Moderate-or-higher alerts with provider geometry, pinned at the alert-area centroid with provider severity/urgency/certainty preserved verbatim; zone-only/expired/beyond-cap alerts are counted unpinned, never placed at a guessed point. GDACS tsunami episodes matching a live NOAA tsunami alert are suppressed as the same incident.
+- NOAA events join the on-device documented disaster archive and nearby-danger assessment (Extreme/Severe/Moderate awareness radii), and rank by provider severity plus recency.
+- Widen NASA EONET sensing from 12 to 50 fetched / 20 kept with category round-robin so one hazard type cannot crowd out the rest; browser global-sense polling tightens from 120s to 60s behind the shared 30s CDN cache.
 
 ### Community chat activation readiness
 - Re-run Cloudflare Preview smoke after transient failure.

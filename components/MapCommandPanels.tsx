@@ -139,6 +139,7 @@ const SOURCES = [
   { id: 'EMSC_Seismic', statusKey: 'emsc', label: 'EMSC' },
   { id: 'NASA_EONET', statusKey: 'nasaEonet', label: 'NASA EONET' },
   { id: 'GDACS', statusKey: 'gdacs', label: 'GDACS' },
+  { id: 'NOAA_NWS', statusKey: 'noaa', label: 'NOAA NWS' },
   { id: 'OSINT_Relay', statusKey: 'osint', label: 'OSINT relay' },
 ] as const;
 
