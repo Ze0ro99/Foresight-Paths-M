@@ -105,7 +105,8 @@ const INTERNAL_GROUPS = [
     note: 'ميزات تعمل في المتصفح أو بجلسة Pi، مع تعليم المعاينة بصدق قبل الدخول.',
     portals: [
       { id: 'local-data-lab', name: 'مختبر البيانات المحلي', href: '/portals/local-data-lab', description: 'تحليل CSV ولقطات عامة محلياً في المتصفح دون رفع بياناتك.', icon: Database },
-      { id: 'obsidian-brain', name: 'عقل Obsidian', href: '/obsidian-canvas', description: 'خزنة ملاحظات محلية وتصدير مشفر؛ النسخ السحابي اختياري بجلسة Pi.', icon: Brain },
+      { id: 'obsidian-brain', name: 'عقل Obsidian', href: '/obsidian-canvas', description: 'خزنة ملاحظات محلية تتزامن تلقائياً مع الأخبار والكوارث وشبكة Pi عند الفتح، وتصدير مشفر.', icon: Brain },
+      { id: 'pi-dev-tools', name: 'أدوات مطوّري Pi', href: '/portals/pi-dev-tools', description: 'فحص مفتاح التحقق من النطاق، حالة الشبكة، معاينة الرسوم، وروابط وثائق Pi الرسمية — للقراءة فقط وبلا أسرار.', icon: ShieldCheck },
       { id: 'community-preview', name: 'مجتمع Foresight (معاينة/قريباً)', href: '/portals/community', description: 'معاينة مساحة المجتمع؛ الإرسال والغرف الحية غير مفعلة بعد.', icon: MessageCircle },
       { id: 'subscription-preview', name: 'معاينة العضوية', href: '/portals/subscription-quote-preview', description: 'شروط عضوية 30 يوماً وحالة بوابات الدفع دون تحصيل من هذه الصفحة.', icon: Coins },
       { id: 'profile-settings', name: 'الملف والإعدادات', href: '/portals/profile', description: 'ملف Pi والعضوية والمستوى وإعدادات الحساب والتفضيلات واللغة في مكان واحد.', icon: Settings },

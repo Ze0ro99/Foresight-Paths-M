@@ -33,12 +33,14 @@ test('WebGL engine remains browser-local and uses no Three.js or external render
   assert.doesNotMatch(component, /https?:\/\//);
 });
 
-test('3D view supports pointer rotation without rebuilding the WebGL loop per pointer event', () => {
-  assert.match(component, /rotationRef\.current\.yaw = nx \* 0\.85/);
-  assert.match(component, /rotationRef\.current\.pitch = -ny \* 0\.48/);
-  assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uRotation'\), rotationRef\.current\.yaw\)/);
-  assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uTilt'\), rotationRef\.current\.pitch\)/);
-  assert.match(component, /onPointerLeave=\{\(\) => \{ rotationRef\.current = \{ yaw: 0, pitch: 0 \}; \}\}/);
+test('3D view supports drag/hover/keyboard rotation without rebuilding the WebGL loop per pointer event', () => {
+  // Phase 14c: hover parallax plus drag rotation, tap-to-select phase and
+  // keyboard control, all through refs so the render loop is not rebuilt.
+  assert.match(component, /hoverRef\.current\.yaw = nx \* 0\.35/);
+  assert.match(component, /hoverRef\.current\.pitch = -ny \* 0\.2/);
+  assert.match(component, /rotationRef\.current\.yaw \+= dx \* 0\.005/);
+  assert.match(component, /gl\.uniform1f\(gl\.getUniformLocation\(program, 'uRotation'\), rotationRef\.current\.yaw \+ hoverRef\.current\.yaw \+ now \* 0\.12\)/);
+  assert.match(component, /onPointerLeave=\{\(\) => \{ hoverRef\.current = \{ yaw: 0, pitch: 0 \}; dirtyRef\.current = true; \}\}/);
   assert.match(component, /touch-pan-y/);
   assert.match(component, /\}, \[model, phase, visualPulseHz\]\)/);
 });
