@@ -8,5 +8,5 @@ const guide = await readFile(new URL('../app/portals/page.tsx', import.meta.url)
 test('Hermes pairing workbench is reachable from an internal portal page', () => {
   assert.match(page, /CloudAgentView/);
   assert.match(page, /Remote execution stays disabled/);
-  assert.match(guide, /url: '\/portals\/hermes'/);
+  assert.match(guide, /href: '\/portals\/hermes'/);
 });

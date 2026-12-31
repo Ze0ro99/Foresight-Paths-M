@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Portal directory de-duplication (phase15c)
+- Reorganize `/portals` so no destination is listed twice: wallet and Hermes are in-app cards only (Hermes no longer opens a new tab mislabelled as an independent app), and the specialist section is the seven external applications only, each renamed as a standalone app.
+- Every directory card now declares one non-repeating indicator scope, cross-referencing its in-app or standalone counterpart where one exists.
+- Surface the dollar-stress/economy gauge as its own directory card deep-linking to the new `#dollar-stress-index` anchor; it remains a descriptive, source-backed gauge, not a collapse probability.
+- State the community chat gate precisely in the directory: rooms stay closed until the Supabase Custom OIDC provider is registered and the community tables are applied; no messages before that gate completes. Agent cards keep the free local-simulation honesty labels.
 ### Personal wallet on-chain intelligence and ships-mode framing
 - Connecting a Pi wallet address now reads its real public on-chain native balance and latest recorded incoming/outgoing transactions from Pi Mainnet Horizon (`/api/pi/personal-wallet`, read-only, no-store, address never persisted), with exact page totals, an honest not-on-Mainnet state, and a locked/not-yet-migrated caveat. No signing, transfer, A2U or x402 path is added; Send remains disabled and now lands on the honest fee preview, and Receive lands on the always-visible personal wallet section with copy/share.
 - Selecting Ships mode on the one map now frames the actual Digitraffic AIS coverage (Finnish waters / northern Baltic) so live vessels are on-screen; Events/Aircraft keep the user's region camera.

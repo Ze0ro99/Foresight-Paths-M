@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 const page = readFileSync(new URL('../app/portals/page.tsx', import.meta.url), 'utf8');
 const portalRegistry = JSON.parse(readFileSync(new URL('../config/portal-repositories.json', import.meta.url), 'utf8'));
 
-test('portal directory groups all nine specialist apps by user-facing domain', () => {
+test('portal directory groups all seven external specialist apps by user-facing domain', () => {
   for (const group of ['intelligence', 'security', 'economy', 'operations']) {
     assert.ok(page.includes("id: '" + group + "'"), 'missing specialist group ' + group);
   }
   const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
-  assert.equal((specialistList.match(/group: '(?:intelligence|security|economy|operations)'/g) || []).length, 9);
+  assert.equal((specialistList.match(/group: '(?:intelligence|security|economy|operations)'/g) || []).length, 7);
   assert.match(page, /SPECIALIST_PORTALS\.filter\(\(portal\) => portal\.group === group\.id\)/);
 });
 
@@ -44,8 +44,13 @@ test('main application workspaces retain their own destination paths', () => {
   assert.match(page, /portalRepositories\.portals\.map\(\(\{ id, deploymentUrl \}\) => \[id, deploymentUrl\]\)/);
   assert.doesNotMatch(page, /https:\/\/[^'\s]+\.vercel\.app/);
   const specialistList = page.slice(page.indexOf('const SPECIALIST_PORTALS'), page.indexOf('const INTERNAL_GROUPS'));
-  assert.match(specialistList, /id: 'wallet',[^\n]+href: '\/portals\/wallet'/);
-  assert.doesNotMatch(specialistList, /id: 'wallet',[^\n]+url:/);
+  // Wallet and Hermes are in-app only now; the specialist list is external-only
+  // so no destination is listed twice.
+  assert.doesNotMatch(specialistList, /id: 'wallet'/);
+  assert.doesNotMatch(specialistList, /id: 'hermes/);
+  assert.doesNotMatch(specialistList, /href:/);
+  assert.match(page, /id: 'wallet',[^\n]+href: '\/portals\/wallet'/);
+  assert.match(page, /id: 'hermes',[^\n]+href: '\/portals\/hermes'/);
 });
 
 test('wallet portal uses the main app Pi session and asks for wallet_address only on explicit action', async () => {
@@ -111,7 +116,7 @@ test('portal directory surfaces ready local tools and labels preview status hone
     "href: '/guide'",
     "href: '/agents/catalog'",
   ]) assert.ok(page.includes(href), 'missing surfaced feature ' + href);
-  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'اقتران ونبض حي', 'يتطلب Pi login', 'الإرسال والغرف الحية غير مفعلة بعد']) {
+  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'اقتران جهاز Hermes ونبضه الحي', 'يتطلب Pi login', 'الغرف مغلقة حتى تسجيل موفر OIDC في Supabase']) {
     assert.ok(page.includes(label), 'missing honest status label ' + label);
   }
   assert.match(page, /\{portal\.status\}/);
