@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
+import AlertCenterPanel from '@/components/AlertCenterPanel';
 import type { AppLocale } from '@/lib/types';
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
@@ -52,6 +53,18 @@ const COPY: Record<AppLocale, {
   reputation: string;
   reputationPending: string;
   reputationExplanation: string;
+  reputationLoading: string;
+  reputationUnavailable: string;
+  reputationWeek: string;
+  reputationMatched: string;
+  reputationNoMatch: string;
+  reputationRank: string;
+  reputationEvents: string;
+  levelNewcomer: string;
+  levelContributor: string;
+  levelAnalyst: string;
+  levelGuardian: string;
+  signOut: string;
   wallet: string;
   walletDescription: string;
   referrals: string;
@@ -84,7 +97,19 @@ const COPY: Record<AppLocale, {
     retry: 'Refresh status',
     reputation: 'Contribution reputation',
     reputationPending: 'Not issued yet',
-    reputationExplanation: 'Reputation and contribution badges will appear only after verified community events, anti-abuse review and an appeal process are operating. No score is estimated or fabricated.',
+    reputationExplanation: 'Levels come only from verified community events (today: published agent-marketplace listings). No score is estimated or fabricated, and points are a display score, never a payout.',
+    reputationLoading: 'Checking this week’s verified contribution events…',
+    reputationUnavailable: 'The weekly reputation board cannot be loaded right now; no level is assumed.',
+    reputationWeek: 'Week starting',
+    reputationMatched: 'Matched by your public creator label; if you publish under a different label it will not appear here.',
+    reputationNoMatch: 'No verified contribution events this week under your Pi username as a public creator label.',
+    reputationRank: 'Weekly rank',
+    reputationEvents: 'verified events',
+    levelNewcomer: 'Newcomer',
+    levelContributor: 'Contributor',
+    levelAnalyst: 'Analyst',
+    levelGuardian: 'Guardian',
+    signOut: 'Sign out of Foresight',
     wallet: 'Foresight wallet',
     walletDescription: 'Open your read-only Pi receipt, membership and internal PFO/PFOs account view.',
     referrals: 'Referral rewards',
@@ -117,7 +142,19 @@ const COPY: Record<AppLocale, {
     retry: 'تحديث الحالة',
     reputation: 'سمعة المساهمات',
     reputationPending: 'لم تُحتسب بعد',
-    reputationExplanation: 'لن تظهر السمعة وشارات المساهمة إلا بعد تفعيل أحداث مجتمع موثقة ومراجعة إساءة الاستخدام ومسار الاعتراض. لا نعرض نقاطاً تقديرية أو مختلقة.',
+    reputationExplanation: 'المستوى يأتي فقط من أحداث مجتمع موثقة (اليوم: قوائم سوق الوكلاء المنشورة). لا نعرض نقاطاً تقديرية أو مختلقة، والنقاط للعرض فقط وليست مدفوعات.',
+    reputationLoading: 'جارٍ فحص أحداث المساهمة الموثقة لهذا الأسبوع…',
+    reputationUnavailable: 'تعذر تحميل لوحة سمعة الأسبوع حالياً؛ لا نفترض أي مستوى.',
+    reputationWeek: 'أسبوع يبدأ في',
+    reputationMatched: 'طُوبق باسم المنشئ العام الخاص بك؛ إن نشرت باسم مختلف فلن يظهر هنا.',
+    reputationNoMatch: 'لا أحداث مساهمة موثقة هذا الأسبوع باسم مستخدم Pi الخاص بك كاسم منشئ عام.',
+    reputationRank: 'الترتيب الأسبوعي',
+    reputationEvents: 'حدثاً موثقاً',
+    levelNewcomer: 'وافد جديد',
+    levelContributor: 'مساهم',
+    levelAnalyst: 'محلّل',
+    levelGuardian: 'حارس',
+    signOut: 'تسجيل الخروج من Foresight',
     wallet: 'محفظة Foresight',
     walletDescription: 'افتح عرض إيصالات Pi والعضوية وحساب نقاط PFO/PFOs للقراءة فقط.',
     referrals: 'مكافآت الإحالة',
@@ -150,7 +187,19 @@ const COPY: Record<AppLocale, {
     retry: 'Actualiser le statut',
     reputation: 'Réputation des contributions',
     reputationPending: 'Pas encore attribuée',
-    reputationExplanation: 'Les badges ne seront affichés qu’après la vérification des événements communautaires, la lutte contre les abus et un processus d’appel.',
+    reputationExplanation: 'Les niveaux proviennent uniquement d’événements communautaires vérifiés (aujourd’hui : annonces publiées sur le marché des agents). Aucun score n’est estimé ou fabriqué.',
+    reputationLoading: 'Vérification des événements de contribution de la semaine…',
+    reputationUnavailable: 'Le classement hebdomadaire ne peut pas être chargé ; aucun niveau n’est supposé.',
+    reputationWeek: 'Semaine du',
+    reputationMatched: 'Associé par votre nom public de créateur ; un autre nom ne s’affichera pas ici.',
+    reputationNoMatch: 'Aucun événement de contribution vérifié cette semaine sous votre nom Pi comme nom public de créateur.',
+    reputationRank: 'Rang hebdomadaire',
+    reputationEvents: 'événements vérifiés',
+    levelNewcomer: 'Nouveau venu',
+    levelContributor: 'Contributeur',
+    levelAnalyst: 'Analyste',
+    levelGuardian: 'Gardien',
+    signOut: 'Se déconnecter de Foresight',
     wallet: 'Portefeuille Foresight',
     walletDescription: 'Consultez vos reçus Pi, votre adhésion et vos comptes internes PFO/PFOs.',
     referrals: 'Récompenses de parrainage',
@@ -180,7 +229,7 @@ function formatExpiry(value: string | null, locale: AppLocale) {
 
 export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale];
-  const { status: sessionStatus, user, signIn, busy, authenticateWithPi } = usePiSession();
+  const { status: sessionStatus, user, signIn, signOut, busy, authenticateWithPi } = usePiSession();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletBusy, setWalletBusy] = useState(false);
   const [walletNotice, setWalletNotice] = useState('');
@@ -188,6 +237,12 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
     state: 'loading',
     expiresAt: null,
   });
+  const [reputation, setReputation] = useState<{
+    state: 'loading' | 'ready' | 'unavailable';
+    weekStart: string | null;
+    verifiedEvents: number;
+    mine: { rank: number; label: string; points: number; events: number; level: string } | null;
+  }>({ state: 'loading', weekStart: null, verifiedEvents: 0, mine: null });
 
   const refreshMembership = useCallback(async (signal?: AbortSignal) => {
     if (sessionStatus !== 'authenticated' || !user?.uid) return;
@@ -239,6 +294,45 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
     };
   }, [refreshMembership, sessionStatus, user?.uid]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/community/reputation', {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => null) as {
+          ok?: boolean;
+          weekStart?: string;
+          verifiedEvents?: number;
+          board?: Array<{ rank: number; label: string; points: number; events: number; level: string }>;
+        } | null;
+        if (controller.signal.aborted) return;
+        if (!response.ok || !payload || payload.ok !== true || !Array.isArray(payload.board)) {
+          setReputation({ state: 'unavailable', weekStart: null, verifiedEvents: 0, mine: null });
+          return;
+        }
+        const username = user?.username?.trim().toLowerCase();
+        const mine = username
+          ? payload.board.find((row) => typeof row.label === 'string' && row.label.trim().toLowerCase() === username) ?? null
+          : null;
+        setReputation({
+          state: 'ready',
+          weekStart: typeof payload.weekStart === 'string' ? payload.weekStart : null,
+          verifiedEvents: Number.isFinite(payload.verifiedEvents) ? Number(payload.verifiedEvents) : 0,
+          mine,
+        });
+      } catch {
+        if (!controller.signal.aborted) {
+          setReputation({ state: 'unavailable', weekStart: null, verifiedEvents: 0, mine: null });
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [user?.username]);
+
   const expiryLabel = useMemo(
     () => formatExpiry(membership.expiresAt, locale),
     [membership.expiresAt, locale],
@@ -281,6 +375,12 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
         ? 'unavailable'
         : membership.state;
   const initials = (user?.username?.trim()?.[0] || 'π').toUpperCase();
+  const levelLabel = (level: string) => ({
+    newcomer: copy.levelNewcomer,
+    contributor: copy.levelContributor,
+    analyst: copy.levelAnalyst,
+    guardian: copy.levelGuardian,
+  } as Record<string, string>)[level] ?? level;
 
   return (
     <div className="space-y-5">
@@ -318,6 +418,16 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
           )}
           <span className="text-[11px] text-slate-500">{copy.noUid}</span>
           <span className="text-[11px] text-slate-500">{copy.kycUnavailable}</span>
+          {signedIn && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void signOut().catch(() => undefined)}
+              className="ms-auto min-h-10 rounded-lg border border-rose-300/20 bg-rose-300/[0.06] px-3 text-xs font-semibold text-rose-100 hover:bg-rose-300/[0.12] disabled:opacity-50"
+            >
+              {copy.signOut}
+            </button>
+          )}
         </div>
       </section>
 
@@ -373,7 +483,31 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
             <BadgeCheck className="h-5 w-5 text-violet-200" aria-hidden="true" />
             <h3 className="text-sm font-bold text-white">{copy.reputation}</h3>
           </div>
-          <p className="mt-4 text-sm font-semibold text-violet-100">{copy.reputationPending}</p>
+          {reputation.state === 'loading' && (
+            <p className="mt-4 text-sm text-slate-300">{copy.reputationLoading}</p>
+          )}
+          {reputation.state === 'unavailable' && (
+            <p role="status" className="mt-4 text-sm text-amber-100">{copy.reputationUnavailable}</p>
+          )}
+          {reputation.state === 'ready' && reputation.mine && (
+            <div className="mt-4">
+              <p className="text-lg font-bold text-violet-100">{levelLabel(reputation.mine.level)}</p>
+              <p className="mt-1 text-xs text-slate-300">
+                {copy.reputationRank}: #{reputation.mine.rank} · {reputation.mine.points} · {reputation.mine.events} {copy.reputationEvents}
+                {reputation.weekStart ? ' · ' + copy.reputationWeek + ' ' + reputation.weekStart.slice(0, 10) : ''}
+              </p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">{copy.reputationMatched}</p>
+            </div>
+          )}
+          {reputation.state === 'ready' && !reputation.mine && (
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-violet-100">{copy.reputationPending}</p>
+              <p className="mt-1 text-xs leading-6 text-slate-300">
+                {signedIn ? copy.reputationNoMatch : copy.signedOut}
+                {reputation.weekStart ? ' ' + copy.reputationWeek + ' ' + reputation.weekStart.slice(0, 10) + '.' : ''}
+              </p>
+            </div>
+          )}
           <p className="mt-2 text-xs leading-6 text-slate-300">{copy.reputationExplanation}</p>
         </section>
 
@@ -416,6 +550,8 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
           <p className="mt-3 text-xs leading-6 text-slate-300">{copy.referralsDescription}</p>
         </Link>
       </div>
+
+      <AlertCenterPanel />
 
       <section className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />

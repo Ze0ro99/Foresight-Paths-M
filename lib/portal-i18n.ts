@@ -102,8 +102,8 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     vi: { title: 'Đài quan sát chuỗi Pi Mainnet', description: 'Đọc sổ cái, giao dịch và thao tác Mainnet công khai; xem hoạt động, phân tích dựa trên bằng chứng và bản nháp tác nhân, hợp đồng.' },
   },
   'profile': {
-    en: { title: 'Pi profile', description: 'View your server-verified Pi account identity, current Premium membership and Foresight account entry points. Private identifiers are not exposed.' },
-    ar: { title: 'الملف الشخصي على Pi', description: 'اعرض هوية Pi التي تحقق منها الخادم وعضوية Premium الحالية وروابط حساب Foresight، دون إظهار المعرّفات الخاصة.' },
+    en: { title: 'Profile & settings', description: 'Your server-verified Pi identity, Premium membership, contribution level, language, preferences and account security in one place. Private identifiers are not exposed.' },
+    ar: { title: 'الملف والإعدادات', description: 'هوية Pi التي تحقق منها الخادم وعضوية Premium ومستوى المساهمات واللغة والتفضيلات وأمان الحساب في مكان واحد، دون إظهار المعرّفات الخاصة.' },
     fr: { title: 'Profil Pi', description: 'Consultez votre identité Pi vérifiée côté serveur, votre adhésion Premium et les accès à votre compte Foresight, sans exposer les identifiants privés.' },
     id: { title: 'Profil Pi', description: 'Lihat identitas Pi yang diverifikasi server, status keanggotaan Premium, dan akses akun Foresight tanpa menampilkan pengenal privat.' },
     vi: { title: 'Hồ sơ Pi', description: 'Xem danh tính Pi đã được máy chủ xác minh, trạng thái Premium và các mục tài khoản Foresight mà không tiết lộ mã định danh riêng tư.' },
@@ -116,8 +116,8 @@ export const PORTAL_PAGE_COPY: Record<string, Record<AppLocale, PortalPageCopy>>
     vi: { title: 'Trạng thái nền tảng', description: 'Tóm tắt đơn giản về khả năng hoạt động của các dịch vụ cốt lõi và thời điểm kiểm tra gần nhất.' },
   },
   'market-analytics': {
-    en: { title: 'Markets & analytics', description: 'A dedicated workspace for public market movement indicators, source status, and observatory-derived analytics. Market indicators are not Pi or PFO token prices.' },
-    ar: { title: 'الأسواق والتحليلات', description: 'مساحة مستقلة لمؤشرات حركة الأسواق العامة وحالة المصادر والتحليلات المشتقة من المرصد. هذه المؤشرات ليست أسعاراً لرموز Pi أو PFO.' },
+    en: { title: 'Markets & analytics', description: 'Dollar & economy stress gauge with declared methodology, plus public market movement indicators. These are not Pi or PFO token prices or forecasts.' },
+    ar: { title: 'الأسواق والتحليلات', description: 'مقياس ضغط الدولار والاقتصاد بمنهجية معلنة، مع مؤشرات حركة الأسواق العامة. ليست أسعاراً لرموز Pi أو PFO ولا تنبؤات.' },
     fr: { title: 'Marchés et analyses', description: 'Un espace dédié aux mouvements publics des marchés, à l’état des sources et aux analyses de l’observatoire. Ces indicateurs ne sont pas des prix Pi ou PFO.' },
     id: { title: 'Pasar & analitik', description: 'Ruang khusus untuk indikator pergerakan pasar publik, status sumber, dan analitik observatorium. Indikator ini bukan harga token Pi atau PFO.' },
     vi: { title: 'Thị trường và phân tích', description: 'Không gian riêng cho chỉ số biến động thị trường công khai, trạng thái nguồn và phân tích từ đài quan sát. Đây không phải giá token Pi hoặc PFO.' },

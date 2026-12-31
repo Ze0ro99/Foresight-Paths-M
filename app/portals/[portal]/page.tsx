@@ -17,6 +17,8 @@ const PiMonthlySubscriptionPanel = dynamic(() => import('@/components/PiMonthlyS
 const ServiceStatusPanel = dynamic(() => import('@/components/ServiceStatusPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const PiProfileOverview = dynamic(() => import('@/components/PiProfileOverview'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const MarketIndicatorsPanel = dynamic(() => import('@/components/MarketIndicatorsPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const DollarStressIndexPanel = dynamic(() => import('@/components/DollarStressIndexPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const AccountSettingsPanel = dynamic(() => import('@/components/AccountSettingsPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const ServicePricingCatalog = dynamic(() => import('@/components/ServicePricingCatalog'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const SubscriptionQuotePanel = dynamic(() => import('@/components/SubscriptionQuotePanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 import {
@@ -62,13 +64,13 @@ export default function PortalRoutePage() {
       content = <ServiceStatusPanel locale={locale} />;
       break;
     case 'market-analytics':
-      content = <MarketIndicatorsPanel locale={locale} />;
+      content = <div className="space-y-5"><DollarStressIndexPanel locale={locale} /><MarketIndicatorsPanel locale={locale} /></div>;
       break;
     case 'pricing':
       content = <ServicePricingCatalog locale={locale} />;
       break;
     case 'profile':
-      content = <PiProfileOverview locale={locale} />;
+      content = <div className="space-y-5"><PiProfileOverview locale={locale} /><AccountSettingsPanel embedded /></div>;
       break;
     default:
       content = (

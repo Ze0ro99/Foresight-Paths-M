@@ -262,7 +262,7 @@ export const ACCOUNT_SETTINGS_COPY: Record<AppLocale, {
   },
 });
 
-export default function AccountSettingsPanel() {
+export default function AccountSettingsPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const locale = useSyncExternalStore(
     subscribeToLocale,
     getStoredLocaleSnapshot,
@@ -333,6 +333,13 @@ export default function AccountSettingsPanel() {
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="settings-panel space-y-5">
+      {embedded ? (
+        <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-white">{copy.security}</h2>
+          <p className="mt-2 text-xs leading-6 text-slate-300">{copy.noPassphrase}</p>
+          <p className="mt-1 text-xs leading-6 text-slate-300">{copy.noSigning}</p>
+        </section>
+      ) : (
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
         <div className="rounded-2xl border border-cyan-200/15 bg-gradient-to-br from-cyan-950/35 via-black/35 to-violet-950/20 p-4 sm:p-5">
           <div className="flex items-center gap-3">
@@ -373,6 +380,7 @@ export default function AccountSettingsPanel() {
           <p className="mt-2 text-xs leading-6 text-slate-300">{copy.noSigning}</p>
         </div>
       </section>
+      )}
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">

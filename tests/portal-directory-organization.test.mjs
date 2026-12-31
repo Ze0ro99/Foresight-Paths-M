@@ -107,7 +107,7 @@ test('portal directory surfaces ready local tools and labels preview status hone
     "href: '/obsidian-canvas'",
     "href: '/portals/community'",
     "href: '/portals/subscription-quote-preview'",
-    "href: '/portals/settings'",
+    "href: '/portals/profile'",
     "href: '/guide'",
     "href: '/agents/catalog'",
   ]) assert.ok(page.includes(href), 'missing surfaced feature ' + href);

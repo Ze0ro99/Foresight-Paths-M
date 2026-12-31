@@ -23,7 +23,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScanSearch,
-  Settings,
   ShieldCheck,
   Store,
   Wallet,
@@ -123,8 +122,7 @@ const GROUPS: GatewayGroup[] = [
     icon: UserRound,
     label: { en: 'Account', ar: 'الحساب', fr: 'Compte', id: 'Akun', vi: 'Tài khoản' },
     items: [
-      { id: 'profile', href: '/portals/profile', icon: UserRound, label: { en: 'Pi profile', ar: 'الملف الشخصي', fr: 'Profil Pi', id: 'Profil Pi', vi: 'Hồ sơ Pi' } },
-      { id: 'settings', href: '/portals/settings', icon: Settings, label: { en: 'Profile & settings', ar: 'الملف والإعدادات', fr: 'Profil et paramètres', id: 'Profil & pengaturan', vi: 'Hồ sơ và cài đặt' } },
+      { id: 'profile', href: '/portals/profile', icon: UserRound, label: { en: 'Profile & settings', ar: 'الملف والإعدادات', fr: 'Profil et paramètres', id: 'Profil & pengaturan', vi: 'Hồ sơ và cài đặt' } },
     ],
   },
 ];

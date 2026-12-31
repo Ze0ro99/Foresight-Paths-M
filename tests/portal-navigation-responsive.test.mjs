@@ -36,7 +36,6 @@ test('navigation registry includes all major isolated workspaces and account des
     "href: '/portals/community'",
     "href: '/portals/wallet'",
     "href: '/portals/profile'",
-    "href: '/portals/settings'",
     "href: '/portals/referral-rewards'",
   ]) assert.ok(nav.includes(route), 'missing route ' + route);
 });
