@@ -11,6 +11,7 @@ import {
   normalizeEmscFeatures,
   normalizeEonetEvents,
   normalizeGdacsFeatures,
+  normalizeNoaaAlerts,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
 } from '@/lib/global-sense-normalization.mjs';
@@ -136,17 +137,24 @@ export async function GET() {
       provider: 'unavailable' as const,
     };
   };
-  const [usgsResult, eonetResult, gdacsResult, emscResult] = await Promise.all([
+  const noaaParams = new URLSearchParams({
+    status: 'actual',
+    message_type: 'alert,update',
+    severity: 'Extreme,Severe,Moderate',
+  });
+  const noaaUrl = 'https://api.weather.gov/alerts/active?' + noaaParams.toString();
+  const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult] = await Promise.all([
     fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
     fetchBoundedJson(
-      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=12&status=open',
-      { timeoutMs: 2500, maxResponseBytes: 1000000 },
+      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=50&status=open',
+      { timeoutMs: 2500, maxResponseBytes: 2000000 },
     ),
     fetchGdacsFeed(),
     fetchBoundedJson(emscUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
+    fetchBoundedJson(noaaUrl, { timeoutMs: 3500, maxResponseBytes: 3000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past week; significance-aware
@@ -243,7 +251,7 @@ export async function GET() {
     const events = normalizeEonetEvents(
       (eonetResult.data as { events: unknown[] }).events,
       Date.now(),
-      12,
+      DISASTER_SENSING.eonetMaxRecords,
     );
     for (const event of events) {
       liveSignals.push(
@@ -269,6 +277,40 @@ export async function GET() {
     eonetCount = events.length;
   }
 
+  // NOAA National Weather Service active alerts (free, no key, US and
+  // territories). Auxiliary like EMSC: its failure never degrades the core
+  // USGS/EONET/GDACS status, and zone-only alerts without provider geometry
+  // are reported as unpinned instead of being placed at a guessed point.
+  let noaaCount = 0;
+  let noaaUnpinnedCount = 0;
+  const noaaAvailable = noaaResult.ok && noaaResult.data && typeof noaaResult.data === 'object'
+    && Array.isArray((noaaResult.data as { features?: unknown }).features);
+  if (noaaAvailable) {
+    const rawAlerts = (noaaResult.data as { features: unknown[] }).features;
+    const alerts = normalizeNoaaAlerts(rawAlerts, sourceClockMs, DISASTER_SENSING.noaaMaxRecords);
+    noaaUnpinnedCount = Math.max(0, rawAlerts.length - alerts.length);
+    for (const alert of alerts) {
+      liveSignals.push(enrichGlobalSignal({
+        id: `noaa-${alert.id}`,
+        source: 'NOAA_NWS',
+        category: 'natural_hazard',
+        title: alert.title,
+        // Pin is the provider alert-area centroid, not an exact impact point.
+        locationName: `${alert.areaDesc} (alert-area centroid)`,
+        lat: alert.lat,
+        lng: alert.lng,
+        // Provider severity is a category, not a magnitude; do not invent one.
+        magnitudeOrSeverity: 0,
+        severityLabel: alert.severityLabel,
+        publishedAtIso: alert.occurredAt,
+        occurredAtIso: alert.occurredAt,
+        observedAtIso: new Date(sourceClockMs).toISOString(),
+        url: alert.url,
+      }));
+    }
+    noaaCount = alerts.length;
+  }
+
   // GDACS supplies provider-owned Point coordinates and current alert classes.
   let gdacsMatchedCount = 0;
   if (gdacsResult.ok && isGdacsFeatureCollection(gdacsResult.data)) {
@@ -281,6 +323,21 @@ export async function GET() {
     for (const event of events) {
       // A GDACS earthquake episode for an event already sensed via USGS/EMSC
       // is the same incident, not a second pin on the map.
+      if (event.eventType === 'TS') {
+        // A GDACS tsunami episode matching a live NOAA tsunami alert is the
+        // same incident already pinned from the issuing authority.
+        const gdacsTime = Date.parse(event.occurredAt);
+        const matchedNoaa = liveSignals.some((signal) => {
+          if (signal.source !== 'NOAA_NWS' || !/tsunami/i.test(signal.title + signal.severityLabel)) return false;
+          const signalTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
+          return Number.isFinite(signalTime) && Number.isFinite(gdacsTime)
+            && Math.abs(signalTime - gdacsTime) <= 6 * 60 * 60 * 1000;
+        });
+        if (matchedNoaa) {
+          gdacsMatchedCount += 1;
+          continue;
+        }
+      }
       if (event.eventType === 'EQ') {
         const gdacsTime = Date.parse(event.occurredAt);
         const matchedSeismic = liveSignals.some((signal) => {
@@ -459,18 +516,22 @@ export async function GET() {
       nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
       gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
       emsc: emscAvailable ? 'ok' : 'unavailable',
+      noaa: noaaAvailable ? 'ok' : 'unavailable',
     },
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
       emsc: emscAvailable ? null : emscResult.ok ? 'invalid_feature_collection' : emscResult.reason,
+      noaa: noaaAvailable ? null : noaaResult.ok ? 'invalid_feature_collection' : noaaResult.reason,
     },
-    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON' },
+    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON', noaa: 'NOAA National Weather Service api.weather.gov active alerts' },
     fetchedAtUtc: observedAt,
     sensing: {
       ranking: 'significance_plus_recency',
       usgs: { feed: DISASTER_SENSING.usgsFeed, minMagnitude: DISASTER_SENSING.usgsMinMagnitude, windowHours: DISASTER_SENSING.usgsWindowHours, maxRecords: DISASTER_SENSING.usgsMaxRecords },
       emsc: { minMagnitude: DISASTER_SENSING.emscMinMagnitude, windowHours: DISASTER_SENSING.emscWindowHours, maxRecords: DISASTER_SENSING.emscMaxRecords },
       gdacs: { maxRecords: DISASTER_SENSING.gdacsMaxRecords, ranking: 'alert_level_then_occurrence_time' },
+      eonet: { maxRecords: DISASTER_SENSING.eonetMaxRecords, ranking: 'category_round_robin_by_recency' },
+      noaa: { maxRecords: DISASTER_SENSING.noaaMaxRecords, severities: ['Extreme', 'Severe', 'Moderate'], geometryOnly: true, coverage: 'US and territories' },
       prominentMagnitude: DISASTER_SENSING.prominentMagnitude,
     },
     cache: {
@@ -478,10 +539,10 @@ export async function GET() {
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
       oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
     },
-    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted' },
+    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
-      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET and current GDACS GeoJSON point feeds, ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
+      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET, current GDACS GeoJSON point feeds and NOAA National Weather Service active Moderate-or-higher alerts (US and territories; pin is the provider alert-area centroid, alerts not pinned (no provider geometry, expired, or beyond the bounded cap) are counted in noaaUnpinnedCount, never placed at a guessed point), ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
@@ -490,6 +551,8 @@ export async function GET() {
       emscCount,
       emscUniqueCount,
       emscMatchedCount,
+      noaaCount,
+      noaaUnpinnedCount,
       cachedUsgsCount,
       cachedEonetCount,
       cachedGdacsCount,
