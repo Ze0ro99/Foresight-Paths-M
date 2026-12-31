@@ -129,3 +129,31 @@ Classification: **partial / local runtime unverified / device-to-app pairing not
 
 **To prove app pairing:** open Foresight Paths in Pi Browser with the owner account, complete the device-pairing flow, then allow the local Hermes runtime to send its signed liveness heartbeat. The owner-scoped `/api/hermes/status` should then show an active paired device, and the Supabase aggregate should show a recent `last_seen_at`. Do not expose the session cookie, Pi access token, dashboard password, signing key or device private key. Local model inference is a separate acceptance and remains unverified.
 
+
+## Phase 16 — 31 December 2026 (from main fc51dfc, PRs #539/#542/#543)
+
+Live recheck before changes: `/api/global-sense` ok/live with all five free
+official sources ok (USGS, NASA EONET, GDACS, EMSC, NOAA NWS) and 72 signals;
+`/api/dollar-stress-index` 200 (score 41.49, watch); Premium readiness open;
+A2U/x402/transfers/signing disabled. `/api/map/vessels` returned 0 vessels
+with 797 stale-dropped while the Digitraffic upstream itself held fresh
+reports — an empty snapshot was being shared-cached and anchored vessels
+reporting less often than 30 minutes were dropped entirely.
+
+Phase 16 fix: AIS freshness tiers — live ≤30 min, recent ≤2 h labelled with
+real age (never called live), older dropped; live/recent counts and oldest
+observation in the payload; empty snapshots are `no-store` so a momentarily
+stale upstream payload cannot pin "0 vessels" for all visitors. Coverage
+remains Finnish waters / northern Baltic only, CC BY 4.0, no synthesized
+positions, identifiers still stripped server-side.
+
+External gates, unchanged and precise:
+- Community chat: needs Custom OIDC registration in Supabase Mainnet, RSA
+  signing key in Vercel, chat migrations applied, moderator list, and a
+  two-account Pi Browser acceptance test. Fail-closed until then.
+- Link Sentinel: encrypted backup + isolated PostgreSQL 17 restore (#420),
+  real Pi Testnet 300-stroop acceptance/read-back, viable fee quote.
+- Hermes: Ka's device pairing code entry + signed heartbeat proof.
+- Pi Browser/phone visual acceptance and Pi Next owner items (KYC, PiNet,
+  demo video, team) before 5 Jan 2027 23:59 PST.
+No Mainnet payment was executed; any future one needs Ka's explicit OK first.

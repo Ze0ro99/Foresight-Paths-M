@@ -52,12 +52,19 @@ test('vessel normalizer drops stale, future, out-of-coverage and untimestamped r
     features: [
       feature(),
       feature({ properties: { timestampExternal: NOW - 31 * 60_000 } }),
+      feature({ properties: { timestampExternal: NOW - 121 * 60_000 } }),
       feature({ properties: { timestampExternal: NOW + 10 * 60_000 } }),
       feature({ lat: 31.95, lng: 35.91 }),
       feature({ properties: { timestampExternal: undefined } }),
     ],
   }, NOW);
-  assert.equal(feed.count, 1);
+  // 31-minute-old anchored report is kept but labelled recent, never live;
+  // only >2h and future reports count as stale-dropped.
+  assert.equal(feed.count, 2);
+  assert.equal(feed.liveCount, 1);
+  assert.equal(feed.recentCount, 1);
+  assert.equal(feed.vessels[1].freshness, 'recent');
+  assert.equal(feed.vessels[1].ageMinutes, 31);
   assert.equal(feed.staleDropped, 2);
 });
 
@@ -83,6 +90,8 @@ test('vessel endpoint is a fixed Digitraffic query with attribution, cache and n
   assert.match(route, /global: false/);
   assert.match(route, /AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\)/);
   assert.match(route, /s-maxage=/);
+  assert.match(route, /feed\.count > 0/);
+  assert.match(route, /'no-store'/);
   assert.doesNotMatch(route, /searchParams|get\('url'\)|http:\/\//);
   assert.doesNotMatch(route, /SUPABASE|service_role|\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
 });

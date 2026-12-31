@@ -39,6 +39,8 @@ export interface VesselTrafficPoint {
   speedKnots: number | null;
   navStatus: number | null;
   observedAt: string;
+  freshness?: 'live' | 'recent';
+  ageMinutes?: number;
 }
 
 export interface EvidenceMapPoint {
@@ -624,6 +626,9 @@ export default function MapLibreCanvas({
           point.speedKnots === null ? null : `${point.speedKnots.toFixed(1)} kt`,
           point.courseDeg === null ? null : `${Math.round(point.courseDeg)}°`,
           navStatusLabel(point.navStatus),
+          point.freshness === 'recent'
+            ? (locale === 'ar' ? `آخر رصد قبل ${point.ageMinutes ?? '?'} دقيقة` : `last seen ${point.ageMinutes ?? '?'} min ago`)
+            : null,
         ].filter(Boolean).join(' · ');
         pushPoint(
           point.id,
