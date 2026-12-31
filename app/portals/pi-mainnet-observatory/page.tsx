@@ -45,6 +45,7 @@ const TEXT = {
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
     deferredAnalytics: 'Short-window activity details are temporarily unavailable. The latest ledger and recent network samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Public network source', updated: 'Updated', stale: 'Network data may be delayed.', back: 'Command Center',
+    time: 'Time', status: 'Status', succeeded: 'Succeeded', failed: 'Failed', from: 'From', to: 'To',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'رؤى من أحدث نشاط شبكة Pi العام مع توضيح توقيت البيانات.',
@@ -61,6 +62,7 @@ const TEXT = {
     note: 'تلخص هذه المؤشرات بيانات عامة مفهرسة وعينات محدودة، ولا تمثل أرشيفاً تاريخياً كاملاً أو إذناً بتنفيذ المعاملات.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', deferredAnalytics: 'تفاصيل النشاط ضمن النوافذ القصيرة غير متاحة مؤقتاً، بينما تظل أحدث بيانات الدفتر وعينات الشبكة متاحة.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
     source: 'مصدر الشبكة العام', updated: 'آخر تحديث', stale: 'قد تكون بيانات الشبكة متأخرة.', back: 'مركز القيادة',
+    time: 'الوقت', status: 'الحالة', succeeded: 'ناجحة', failed: 'فاشلة', from: 'من', to: 'إلى',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -216,6 +218,52 @@ export default function PiMainnetObservatoryPage() {
         </div></div>)}
         {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.deferredAnalytics}</div>}
       </div></section>
+      <section className="mt-8 rounded-2xl border border-white/10 bg-[#101722] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{c.velocity}</h2>
+          <button onClick={() => void copyNetworkReport()} className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100">{c.copyReport}</button>
+        </div>
+        {reportMessage && <p role="status" className="mt-3 text-sm text-cyan-100">{reportMessage}</p>}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Stat label={c.operationsPerMinute} value={fmtRate(shortWindow?.operationsPerMinute, dateLocale)} icon={Activity} />
+          <Stat label={c.paymentsPerMinute} value={fmtRate(shortWindow?.paymentsPerMinute, dateLocale)} icon={ArrowUpRight} />
+          <Stat label={c.volumePerMinute} value={shortWindow?.nativeVolumePerMinute == null ? '—' : pi(shortWindow.nativeVolumePerMinute, dateLocale)} icon={ArrowUpRight} />
+          <Stat label={c.momentum} value={networkInsights.shortWindowMomentumPct == null ? '—' : fmtRate(networkInsights.shortWindowMomentumPct, dateLocale) + '%'} icon={Activity} />
+          <Stat label={c.nodes} value={fmt(networkInsights.nodeSample.uniqueNodes, dateLocale)} icon={Blocks} />
+        </div>
+        <h3 className="mt-6 text-sm font-semibold text-slate-200">{c.layers}</h3>
+        <div className="mt-3 space-y-3">
+          {networkInsights.recentOperationLayers.map((layer) => <div key={layer.id}>
+            <div className="flex items-center justify-between gap-3 text-sm"><span className="text-slate-300">{layerLabels[layer.id] ?? layer.id}</span><span className="tabular-nums text-slate-400">{fmt(layer.count, dateLocale)} · {fmtRate(layer.percentage, dateLocale)}%</span></div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300" style={{ width: Math.max(0, Math.min(100, layer.percentage)) + '%' }} /></div>
+          </div>)}
+          {!networkInsights.recentOperationLayers.length && <p className="text-sm text-slate-400">{loading ? c.loading : c.deferredAnalytics}</p>}
+        </div>
+        <p className="mt-4 text-xs leading-5 text-slate-500">{c.sampleNote}</p>
+      </section>
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-semibold">{c.recent}</h2>
+        {recent.length ? <div className="overflow-x-auto rounded-2xl border border-white/10">
+          <table className="w-full min-w-[760px] text-start text-sm">
+            <thead className="bg-white/[0.04] text-xs uppercase tracking-wider text-slate-400"><tr>
+              <th className="px-4 py-3 text-start font-semibold">{c.operation}</th>
+              <th className="px-4 py-3 text-start font-semibold">{c.amount}</th>
+              <th className="px-4 py-3 text-start font-semibold">{c.ledger}</th>
+              <th className="px-4 py-3 text-start font-semibold">{c.accounts}</th>
+              <th className="px-4 py-3 text-start font-semibold">{c.time}</th>
+              <th className="px-4 py-3 text-start font-semibold">{c.status}</th>
+            </tr></thead>
+            <tbody>{recent.slice(0, 15).map((row, i) => <tr key={String(row.id ?? row.transaction_hash ?? i)} className="border-t border-white/5">
+              <td className="px-4 py-3 font-medium text-slate-100">{String(row.operation_type ?? '—')}</td>
+              <td className="px-4 py-3 tabular-nums text-slate-200">{row.amount == null ? '—' : pi(row.amount, dateLocale)}</td>
+              <td className="px-4 py-3 tabular-nums text-slate-300">{fmtAvailable(row.ledger_sequence, dateLocale)}</td>
+              <td className="px-4 py-3 font-mono text-xs text-slate-400" dir="ltr">{c.from} {account(row.from_account ?? row.source_account)} → {c.to} {account(row.to_account)}</td>
+              <td className="px-4 py-3 text-slate-300">{date(row.created_at, dateLocale)}</td>
+              <td className={`px-4 py-3 font-semibold ${row.transaction_successful === false ? 'text-rose-300' : 'text-emerald-300'}`}>{row.transaction_successful === false ? c.failed : c.succeeded}</td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
+      </section>
       <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.025] p-5">
         <p className="text-sm leading-6 text-slate-300">{c.coverage}</p>
         <p className="mt-2 text-xs leading-5 text-slate-500">{c.note}</p>
