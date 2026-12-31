@@ -200,7 +200,7 @@ export default function DollarStressIndexPanel({ locale }: { locale: AppLocale }
   const index = snapshot?.index;
 
   return (
-    <section className="rounded-2xl border border-amber-300/15 bg-slate-950/70 p-4 sm:p-5" aria-labelledby="dollar-stress-title">
+    <section id="dollar-stress-index" className="scroll-mt-24 rounded-2xl border border-amber-300/15 bg-slate-950/70 p-4 sm:p-5" aria-labelledby="dollar-stress-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.22em] text-amber-200/80">{copy.eyebrow}</p>
