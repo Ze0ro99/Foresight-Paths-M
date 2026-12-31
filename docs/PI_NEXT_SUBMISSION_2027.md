@@ -40,3 +40,60 @@ These steps require the owner's Pi account and Pi Browser/Developer Web Console 
 The public technical app is deployed, but technical HTTP availability is not equivalent to Pi Core Team approval, PiNet listing, Pi Next registration, hackathon acceptance or reward eligibility. Do not claim any of those statuses until the Developer Console confirms them.
 
 For the live feature-by-feature status, see [PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md](./PRODUCTION_FEATURE_ACCEPTANCE_MATRIX_2026-12-30.md). For official details, see [Pi Next](https://minepi.com/pi-next/) and [Pi Developers](https://developers.minepi.com/hackathon).
+
+## Pi Next Q&A update — 31 December 2026 (team email, links re-verified 200)
+
+Official links checked live 2026-12-31: [Pi Next](https://minepi.com/pi-next/),
+[registration](https://developers.minepi.com/hackathon/register),
+[Developer Console](https://developers.minepi.com/),
+[SDK docs](https://developers.minepi.com/docs),
+[SoloHost](https://github.com/pi-node/solohost),
+[Discord](https://discord.gg/WSYpEk9UN) — all HTTP 200.
+
+Clarifications applied to this pack:
+- **Multisig wallet approval is NOT required to submit**; the owner's personal
+  Mainnet wallet may serve as the app wallet. A working payment flow is not
+  required without a Mainnet wallet, but a Mainnet app is required.
+- **Ecosystem listing request before the deadline is enough** even if still
+  under review after 5 Jan 2027; listing review is separate from hackathon
+  judging. Submit the Mainnet ecosystem listing request from the Developer
+  Portal in Pi Browser before the deadline. Development and listing updates
+  may continue during review.
+- If the app disappears from the `hackathon26` filter: withdraw and re-enter
+  from the Developer Console, re-check requirements and the app URL.
+- Max 3 apps per user; App Studio apps are not eligible. Ad Network is
+  separate and does not affect judging. KYC does not block entry, but the
+  whole team needs full KYC for prizes.
+- **U2A / app wallet are not mandatory** if the functionality does not need
+  them (Pi payments encouraged). Foresight keeps its verified Premium U2A
+  pass; no new payment is required for submission.
+- Name/domain must not imply an official Pi product; URL must not start
+  with "Pi". Local currency is reference-only; payments are in Pi with no
+  unofficial fixed exchange rate.
+- **PFO/PFOs are internal in-app points** for accounting/effort measurement:
+  not Pi, not an alternative currency or payment crypto, not on-chain
+  tokens, no fixed exchange rate, not transferable/withdrawable. Wallet copy
+  states this explicitly in-app.
+- Demo video: clearly-labelled Testnet scenes are allowed, but judging is on
+  the functional Mainnet app and its available features. Hosting on a private
+  domain, Drive, or YouTube (including unlisted) is acceptable if judges can
+  open it without requesting access. AI voice and licensed images are
+  acceptable with licence/attribution compliance. Video ≤3 minutes.
+- Multi-purpose apps can compete; criteria are utility, creativity,
+  innovation and real value. Source-code disclosure is not generally
+  required. A separate commercial version is allowed if the Pi version
+  complies independently.
+- Known issue: Testnet wallet creation bug acknowledged internally by the
+  team; do not block submission work on it.
+
+## Standing engineering notes (Ka, 31 Dec 2026)
+- Watch Supabase storage limits continuously so the connection never drops;
+  measure coin movement directly from the Pi blockchain (Horizon) instead of
+  duplicating it in the database.
+- Use free MCP/Hermes cloud checks until the local machine is available.
+- x402 and BN254 contract work stays Testnet-ready behind flags, activated
+  only when Pi permits; prepare for protocols 29/30 and Desktop 0.6.5
+  without claiming them live.
+- No developer/internal information in the user-facing app; updating one
+  facility must not break the rest; agent/contract rental economy stays
+  prominent with IP protection and effort-based bot fee mechanics.

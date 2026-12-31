@@ -99,7 +99,7 @@ test('Wallet labels verified Pi receipts separately from PFO/PFOs balances and k
   assert.match(walletView, /Verified Pi U2A receipts|إيصالات Pi U2A الموثقة/);
   assert.match(walletView, /financialJournal\.receipts/);
   assert.match(walletView, /amountStroops/);
-  assert.match(walletView, /PFO\/PFOs amounts are internal application accounting units/i);
+  assert.match(walletView, /PFO\/PFOs are internal in-app points/i);
   assert.match(walletView, /copy\.noSigning/);
   assert.match(walletView, /copy\.noTransfers/);
   assert.match(walletView, /copy\.noSettlement/);
