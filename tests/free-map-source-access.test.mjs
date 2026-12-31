@@ -27,9 +27,11 @@ test('source-derived event layer and map filters are available without Pro entit
   assert.match(map, /live_events: layers\.live_events/);
   assert.doesNotMatch(map, /live_events: isProMode\s*&&/);
 
-  const eventToggle = map.match(/onClick=\{\(\) => toggleLayer\('live_events'\)\}([\s\S]{0,500})/);
-  assert.ok(eventToggle, 'the source-derived event layer toggle exists');
-  assert.doesNotMatch(eventToggle[1], /isProMode|hidden/);
+  // Events are the always-on base of the one map; the mode switcher's
+  // Events option is their control and is never Pro-gated or hidden.
+  const eventToggle = map.match(/onClick=\{\(\) => selectMapMode\('events'\)\}([\s\S]{0,500})/);
+  assert.ok(eventToggle, 'the source-derived events mode control exists');
+  assert.doesNotMatch(eventToggle[1], /isProMode|['" ]hidden['" ]/);
   assert.match(map, /<div className="hidden sm:flex items-center gap-1">/);
 });
 

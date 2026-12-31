@@ -6,12 +6,14 @@ const map = await readFile(new URL('../components/MapLibreCanvas.tsx', import.me
 
 test('globe projection is opt-in and preserves the existing Mercator default', () => {
   assert.match(map, /useState<'mercator' \| 'globe'>\('mercator'\)/);
-  assert.match(map, /map\.setProjection\(\{ type: nextProjection \}\)/);
+  assert.match(map, /map\.setProjection\?\.\(\{ type: nextProjection \}\)/);
 });
 
 test('projection control is accessible, localized and available only after the map is ready', () => {
   assert.match(map, /aria-pressed=\{projectionMode === 'globe'\}/);
-  assert.match(map, /aria-label=\{projectionMode === 'globe' \? projectionCopy\.flatAriaLabel : projectionCopy\.globeAriaLabel\}/);
+  assert.match(map, /aria-pressed=\{projectionMode === 'mercator'\}/);
+  assert.match(map, /aria-label=\{projectionCopy\.flatAriaLabel\}/);
+  assert.match(map, /aria-label=\{projectionCopy\.globeAriaLabel\}/);
   assert.match(map, /PROJECTION_COPY: Record<AppLocale/);
   assert.match(map, /withLocaleTreeFallback/);
   for (const locale of ['ar', 'en', 'fr', 'id', 'vi']) {

@@ -15,7 +15,15 @@ Attribution: **Data: ADS-B.lol (ODbL 1.0)**. Reuse and derived databases must re
 
 ## Maritime traffic
 
-There is no enabled live vessel-position provider in this implementation. AISStream's published shutdown date is 2026-12-31. AISHub requires an operator to contribute a qualifying physical AIS receiver feed before it grants combined API access; its current terms also prohibit redistributing raw live or historical vessel positions. Therefore the map must show the AIS source as disconnected instead of synthesizing ship markers or redistributing unlicensed positions. Existing static maritime chokepoints and submarine-cable references remain reference layers, not live ships.
+The map can request a bounded, on-demand live AIS vessel snapshot from Digitraffic (Fintraffic), the Finnish Transport Infrastructure Agency's keyless open-data service. The adapter:
+
+- Covers **Finnish waters and the northern Baltic Sea only** — the reach of Digitraffic shore stations. It is labelled regional in the UI and must never be presented as global ship coverage; waters outside that region simply have no vessel markers.
+- Requests only when the user explicitly enables the Ships layer; the client refreshes at most every five minutes and skips refreshes while the tab is hidden. The server uses a fixed upstream URL (no user-supplied centre, radius or URL), a two-minute shared cache and a seven-second timeout, and identifies itself with the `Digitraffic-User` header plus gzip advertisement the provider requires.
+- Returns only position, course, heading, speed, navigational status and observation time. MMSI and other vessel identifiers never leave the server.
+- Honours AIS sentinel values (speed 102.3 kn, course 360°, heading 511 = not available) and drops reports older than 30 minutes, future-dated, untimestamped or outside the coverage box instead of showing last-known positions as live.
+- Shows provider-unavailable state honestly; ship positions are never synthesized. Static maritime chokepoints and submarine-cable references remain reference layers, not live ships.
+
+Attribution: **Finnish Transport Infrastructure Agency / Fintraffic, Digitraffic (CC BY 4.0)**. AISStream's published shutdown date is 2026-12-31 and AISHub requires contributing a qualifying physical receiver feed while prohibiting redistribution of raw positions, so neither is used; a wider-coverage provider still needs a separate licensing review before any global claim.
 
 ## Conflict, strikes and hazardous events
 
@@ -24,3 +32,23 @@ Existing USGS, EMSC, NASA EONET, GDACS, NASA FIRMS and source-attributed news/ev
 ## Operational boundary
 
 This is a read-only visualization adapter. It adds no database tables, no Cron jobs, no user-location persistence, no wallet/payment integration and no agent execution. Provider rate limits and attribution must remain visible in future UI changes.
+
+## Map modes and globe
+
+There is one map. A segmented mode switcher (Events / Live aircraft /
+Live · Ships · Baltic AIS) changes the overlay of that same events map:
+events are always the base layer, and exactly one live-traffic overlay
+(aircraft or vessels) can be on top at a time. Selecting a traffic mode
+re-enables the vector map if the classic fallback was showing; it never
+opens a separate map. Traffic feeds are requested only while their mode
+is active, under the bounds above.
+
+The same map can switch between the flat (Mercator) view and a 3D Earth
+globe using MapLibre GL JS globe projection (`setProjection`, runtime
+pinned at 6.20.0 in `public/maplibre-runtime.js`; no extra library or
+paid service). Events, aircraft and vessel indicators share the map's
+GeoJSON sources, so they appear on the globe unchanged. The switch
+crossfades and eases the camera to a globe-readable zoom; with
+`prefers-reduced-motion` it is instant with no camera animation.
+Rendering resolution is capped at 2x device pixel ratio for phone
+performance. Globe is opt-in: the flat map remains the default.
