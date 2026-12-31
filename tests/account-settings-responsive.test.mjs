@@ -4,12 +4,17 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('account settings are reachable from the account gateway and use the shared Pi session', async () => {
+test('account settings live inside the unified profile portal and use the shared Pi session', async () => {
   const nav = await read('../components/GatewayNavigation.tsx');
   const page = await read('../app/portals/settings/page.tsx');
+  const portalRoute = await read('../app/portals/[portal]/page.tsx');
   const panel = await read('../components/AccountSettingsPanel.tsx');
-  assert.match(nav, /href: '\/portals\/settings'/);
-  assert.match(page, /<PortalFrame/);
+  assert.match(nav, /id: 'profile', href: '\/portals\/profile'/);
+  assert.doesNotMatch(nav, /href: '\/portals\/settings'/);
+  assert.match(page, /redirect\('\/portals\/profile'\)/);
+  assert.match(portalRoute, /<PiProfileOverview locale=\{locale\} \/>/);
+  assert.match(portalRoute, /<AccountSettingsPanel embedded \/>/);
+  assert.match(panel, /embedded/);
   assert.match(panel, /usePiSession\(\)/);
   assert.match(panel, /signOut\(\)/);
   assert.match(panel, /user\?\.username/);

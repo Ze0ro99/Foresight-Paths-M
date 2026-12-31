@@ -30,8 +30,8 @@ test('disabled prefs never alert but still track seen', () => {
   assert.ok(r.nextSeen.includes('a'));
 });
 
-test('panel is mounted in settings and copy is honest about no push server', () => {
-  const page = readFileSync('app/portals/settings/page.tsx', 'utf8');
+test('panel is mounted in profile and copy is honest about no push server', () => {
+  const page = readFileSync('components/PiProfileOverview.tsx', 'utf8');
   const panel = readFileSync('components/AlertCenterPanel.tsx', 'utf8');
   assert.match(page, /<AlertCenterPanel \/>/);
   assert.match(panel, /لا يوجد خادم إشعارات دفع/);
