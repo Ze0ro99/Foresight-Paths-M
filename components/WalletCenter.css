@@ -1,0 +1,127 @@
+/* Foresight Wallet — premium wallet experience (phase 11 redesign).
+   Presentation only: no balances, fees or entitlements are defined here. */
+
+.fp-wallet {
+  --fp-wallet-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fp-wallet-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fp-wallet-shine {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  55%, 100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+@keyframes fp-wallet-aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(4%, -6%, 0) scale(1.12); opacity: 1; }
+}
+
+@keyframes fp-wallet-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes fp-wallet-pop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.fp-wallet-rise {
+  animation: fp-wallet-rise 560ms var(--fp-wallet-ease) both;
+}
+
+.fp-wallet-card {
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  transition: transform 420ms var(--fp-wallet-ease), box-shadow 420ms var(--fp-wallet-ease);
+  box-shadow:
+    0 24px 60px -18px rgba(76, 29, 149, 0.55),
+    0 8px 24px -8px rgba(8, 47, 73, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fp-wallet-card:hover {
+    transform: translateY(-3px) rotateX(1.6deg) rotateY(-1.2deg);
+    box-shadow:
+      0 34px 74px -18px rgba(76, 29, 149, 0.65),
+      0 12px 30px -8px rgba(8, 47, 73, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+}
+
+.fp-wallet-card::after {
+  content: "";
+  position: absolute;
+  inset-block: -20%;
+  inset-inline-start: 0;
+  width: 45%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  animation: fp-wallet-shine 5.5s var(--fp-wallet-ease) 900ms infinite;
+}
+
+.fp-wallet-aurora {
+  animation: fp-wallet-aurora 9s ease-in-out infinite;
+}
+
+.fp-wallet-glass {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  transition: border-color 240ms ease, background 240ms ease, transform 240ms var(--fp-wallet-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fp-wallet-glass-hover:hover {
+    border-color: rgba(196, 181, 253, 0.35);
+    transform: translateY(-2px);
+  }
+}
+
+.fp-wallet-action {
+  transition: transform 180ms var(--fp-wallet-ease), background 180ms ease, border-color 180ms ease, opacity 180ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fp-wallet-action:not(:disabled):active { transform: scale(0.96); }
+.fp-wallet-action:not(:disabled):hover { border-color: rgba(196, 181, 253, 0.45); }
+
+.fp-wallet-skeleton {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.13) 50%, rgba(255, 255, 255, 0.05) 60%);
+  background-size: 200% 100%;
+  animation: fp-wallet-shimmer 1.5s linear infinite;
+}
+
+.fp-wallet-tab-panel {
+  animation: fp-wallet-rise 380ms var(--fp-wallet-ease) both;
+}
+
+.fp-wallet-pop { animation: fp-wallet-pop 320ms var(--fp-wallet-ease) both; }
+
+.fp-wallet-row {
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.fp-wallet-row:hover { background: rgba(255, 255, 255, 0.045); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-wallet-rise,
+  .fp-wallet-tab-panel,
+  .fp-wallet-pop,
+  .fp-wallet-aurora,
+  .fp-wallet-skeleton { animation: none; }
+  .fp-wallet-card::after { animation: none; opacity: 0; }
+  .fp-wallet-card,
+  .fp-wallet-glass,
+  .fp-wallet-action,
+  .fp-wallet-row { transition: none; }
+  .fp-wallet-card:hover { transform: none; }
+}
