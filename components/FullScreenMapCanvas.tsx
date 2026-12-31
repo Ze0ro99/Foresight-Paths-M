@@ -42,6 +42,7 @@ import MapLibreCanvas from './MapLibreCanvas';
 import { resolveMapModeLayers } from '@/lib/map/map-modes.mjs';
 import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
+import DisasterArchivePanel from './DisasterArchivePanel';
 import type { AircraftTrafficPoint, EvidenceMapPoint, VesselTrafficPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
@@ -1597,6 +1598,17 @@ export default function FullScreenMapCanvas({
           />
         </div>
       </div>
+
+      {/* Mobile: disaster archive + probabilistic clock + nearby danger
+          (desktop shows the same panel inside the inspector column). */}
+      <details className="z-20 border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 lg:hidden">
+        <summary className="cursor-pointer text-[11px] font-semibold text-rose-200">
+          {locale === 'ar' ? 'أرشيف الكوارث · ساعة زلزال محتمل · خطر قريب منك' : 'Disaster archive · possible-quake clock · danger near you'}
+        </summary>
+        <div className="mt-2 max-h-[45dvh] overflow-y-auto">
+          <DisasterArchivePanel locale={locale} signals={globalSignals} />
+        </div>
+      </details>
 
       {/* Bottom Docked Interactive Feed: Observed Events + Live Global Sensors + Encrypted Nodes + Forecasts */}
       <div className="z-20 border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 sm:px-6 sm:py-3 backdrop-blur-md">
