@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { AppLocale, ForecastBranch, GlobalSensedSignal, LiveEvent, SelectedMapItem } from '@/lib/types';
 import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
+import DisasterArchivePanel from './DisasterArchivePanel';
 
 type Props = {
   side: 'zone' | 'inspector';
@@ -281,7 +282,7 @@ export default function MapCommandPanels({
             <p className="mt-1 text-[10px] text-slate-500">{copy.latestSignals} · {formatUtc(lastSenseUtc, locale)}</p>
           </header>
 
-          <section className="max-h-[44%] min-h-[128px] overflow-y-auto border-b border-white/[0.08] p-2.5">
+          <section className="max-h-[30%] min-h-[110px] overflow-y-auto border-b border-white/[0.08] p-2.5">
             {recentSignals.length ? (
               <div className="space-y-1.5">
                 {recentSignals.map((signal) => {
@@ -307,7 +308,11 @@ export default function MapCommandPanels({
             ) : <p className="rounded-lg border border-dashed border-white/10 p-3 text-[10px] leading-4 text-slate-500">{copy.noSignals}</p>}
           </section>
 
-          <section className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3">
+          <section className="min-h-0 flex-1 overflow-y-auto border-b border-white/[0.08] px-3.5 py-3">
+            <DisasterArchivePanel locale={locale} signals={signals} />
+          </section>
+
+          <section className="max-h-[26%] min-h-[96px] shrink-0 overflow-y-auto px-3.5 py-3">
             <div className="mb-2 flex items-center gap-2">
               <AlertTriangle className="h-3.5 w-3.5 text-violet-200" aria-hidden="true" />
               <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">{copy.selected}</h3>
