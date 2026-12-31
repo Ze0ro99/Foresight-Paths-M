@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import PortalFrame from '@/components/PortalFrame';
 import AccountSettingsPanel, { ACCOUNT_SETTINGS_COPY } from '@/components/AccountSettingsPanel';
+import AlertCenterPanel from '@/components/AlertCenterPanel';
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
@@ -25,6 +26,7 @@ export default function AccountSettingsPage() {
       description={copy.subtitle}
     >
       <AccountSettingsPanel />
+      <AlertCenterPanel />
     </PortalFrame>
   );
 }
