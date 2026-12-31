@@ -54,7 +54,8 @@ test("situation-room side rails preserve source coverage, alert details and resp
   assert.match(fullScreen, /<MapCommandPanels\s+side="inspector"/);
   assert.match(panels, /w-\[clamp\(258px,25vw,318px\)\]/);
   assert.match(panels, /w-\[clamp\(270px,23vw,310px\)\]/);
-  assert.match(panels, /max-h-\[44%\]/);
+  assert.match(panels, /max-h-\[30%\]/); // signals rail shares the inspector with the disaster archive panel
+  assert.match(panels, /<DisasterArchivePanel/);
   assert.match(panels, /sourceStatus\?\.\[row\.statusKey\]/);
   assert.match(panels, /selectedSignal\.source/);
   assert.match(panels, /selectedSignal\.url/);
