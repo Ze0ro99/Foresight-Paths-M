@@ -3,6 +3,7 @@
 import { isRtlLocale } from '@/lib/i18n';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+import { fetchCisaKevPayload } from '@/lib/cisa-kev-client.mjs';
 
 import { useCallback, useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
@@ -50,14 +51,10 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
     setLoading(true);
     try {
-      const response = await fetch('/api/cyber/kev', { cache: 'default' });
-      const payload = await response.json().catch(() => null) as Payload | null;
-      if (!response.ok || !payload || payload.status !== 'ok' || !Array.isArray(payload.vulnerabilities)) {
-        throw new Error('CISA_KEV_UNAVAILABLE');
-      }
+      const payload = await fetchCisaKevPayload({ force }) as Payload;
       setData(payload);
       setError('');
     } catch {
@@ -94,7 +91,7 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
           <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" className="rounded border border-rose-300/20 px-3 py-1.5 text-xs text-rose-100 hover:bg-rose-500/10">
             {copy.catalog}
           </a>
-          <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-50">
+          <button type="button" onClick={() => void refresh(true)} disabled={loading} className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-50">
             {loading ? copy.refreshing : copy.refresh}
           </button>
         </div>

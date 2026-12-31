@@ -21,3 +21,26 @@ test('caps item count and filters malformed CWE values',()=>{
  const rows=toCisaKevCacheRows(catalog,'2026-11-26T12:00:00.000Z','https://www.cisa.gov/known-exploited-vulnerabilities-catalog');rows[0].cwes=['CWE-94','DROP TABLE','CWE-287'];
  assert.equal(fromCisaKevCacheRows(rows,1).length,1);assert.deepEqual(fromCisaKevCacheRows(rows,1)[0].cwes,['CWE-94','CWE-287']);
 });
+import {isCisaKevCatalogUnchanged} from '../lib/cisa-kev-cache.mjs';
+import {readFileSync} from 'node:fs';
+const storedMeta={catalog_version:'2026.11.26',catalog_date_released:'2026-11-26T00:00:00.000Z',catalog_count:2,validated_count:2,cached_records:2};
+test('storage guard: identical catalog metadata skips the row rewrite',()=>{
+ assert.equal(isCisaKevCatalogUnchanged(storedMeta,catalog,2),true);
+});
+test('storage guard: any drift or missing field forces a rewrite',()=>{
+ assert.equal(isCisaKevCatalogUnchanged({...storedMeta,catalog_version:'2026.12.01'},catalog,2),false);
+ assert.equal(isCisaKevCatalogUnchanged({...storedMeta,catalog_count:3},catalog,2),false);
+ assert.equal(isCisaKevCatalogUnchanged({...storedMeta,cached_records:1},catalog,2),false);
+ assert.equal(isCisaKevCatalogUnchanged(null,catalog,2),false);
+ assert.equal(isCisaKevCatalogUnchanged({},catalog,2),false);
+ assert.equal(isCisaKevCatalogUnchanged(storedMeta,null,2),false);
+ assert.equal(isCisaKevCatalogUnchanged(storedMeta,catalog,0),false);
+});
+test('storage guard: kev route checks unchanged before the 100-row upsert',()=>{
+ const route=readFileSync(new URL('../app/api/cyber/kev/route.ts',import.meta.url),'utf8');
+ const guardAt=route.indexOf('isCisaKevCatalogUnchanged(metaRows[0]?.metadata, catalog, rows.length)');
+ const writeAt=route.indexOf("cisa_kev_items?on_conflict=cve_id");
+ assert.ok(guardAt>0&&writeAt>guardAt,'unchanged check precedes upsert');
+ assert.match(route,/if \(!catalogUnchanged\) \{/);
+ assert.match(route,/reason: 'catalog_unchanged'/);
+});
