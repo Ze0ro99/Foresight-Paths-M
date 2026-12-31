@@ -5,6 +5,7 @@ import { isRtlLocale } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { buildCyberDefenseIndicatorDraft, getCyberDefensePlaybooks } from '@/lib/cyber-defense-playbooks.mjs';
+import { fetchCisaKevPayload } from '@/lib/cisa-kev-client.mjs';
 
 type KevIndicator = {
   cveID: string;
@@ -83,14 +84,10 @@ export default function CyberDefensePlaybooks({ locale }: { locale: AppLocale })
   const done = Object.values(completed).filter(Boolean).length;
 
   useEffect(() => {
-    const controller = new AbortController();
     let active = true;
-    fetch('/api/cyber/kev', { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => null) as KevPayload | null;
-        if (!response.ok || !payload || payload.status !== 'ok' || !Array.isArray(payload.vulnerabilities)) {
-          throw new Error('CISA_KEV_UNAVAILABLE');
-        }
+    // Shared with CisaKevPanel (same portal page): one request, not two.
+    fetchCisaKevPayload()
+      .then((payload: KevPayload) => {
         if (active) {
           setKevItems(payload.vulnerabilities.slice(0, 16));
           setKevFetchedAt(typeof payload.fetchedAtUtc === 'string' ? payload.fetchedAtUtc : null);
@@ -99,7 +96,7 @@ export default function CyberDefensePlaybooks({ locale }: { locale: AppLocale })
       })
       .catch(() => { if (active) setKevFailed(true); })
       .finally(() => { if (active) setKevLoading(false); });
-    return () => { active = false; controller.abort(); };
+    return () => { active = false; };
   }, []);
 
   const toggle = (key: string) => {

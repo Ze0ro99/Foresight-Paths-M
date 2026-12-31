@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Supabase storage guard (phase18b)
+- Stop rewriting the identical 100-row CISA KEV cache on every 15-minute claimed refresh: when stored source metadata matches the fetched catalog exactly, skip the merge-upsert (WAL/dead-tuple churn on the free-tier disk) and keep only the single freshness PATCH; any drift forces the write.
+- Share one browser fetch of `/api/cyber/kev` between the co-mounted cyber panels (in-flight dedupe + 5-minute reuse, manual refresh forces, failures never cached) instead of two independent requests.
+- Document the Supabase audit, free-tier limits to watch, and honest monitoring gaps in `docs/SUPABASE_STORAGE_GUARD_2026-12-31.md`. No schema, payment, A2U/x402, or Link change.
+
 ### Agent & contract rental economy (phase18a)
 - Surface the rental economy first in the agent-marketplace portal (and after the contract studio): rent instead of repeating, bot fees by effort × frequency, and PFO/PFOs as internal in-app points only — not Pi, not an alternative currency, no fixed exchange rate, no transfer or withdrawal.
 - Add a transparent fee calculator (`lib/rental-economy.mjs`): cost basis, demand premium, seller markup after the shared +15%-over-cost ceiling, per-run and period totals, and creator/platform internal-points shares. Quotes are advisory (`payable: false`); marketplace settlement stays disabled and no earnings are promised.

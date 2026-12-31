@@ -81,7 +81,8 @@ test('indicator draft rejects empty selection, limits selection to five, and fil
 test('cyber defense UI uses the live CISA KEV endpoint and creates a manual, non-executing draft', () => {
   const component = readFileSync(new URL('../components/CyberDefensePlaybooks.tsx', import.meta.url), 'utf8');
   const helper = readFileSync(new URL('../lib/cyber-defense-playbooks.mjs', import.meta.url), 'utf8');
-  assert.match(component, /fetch\('\/api\/cyber\/kev'/);
+  assert.match(component, /fetchCisaKevPayload\(\)/);
+  assert.doesNotMatch(component, /cache: 'no-store'/);
   assert.match(component, /buildCyberDefenseIndicatorDraft\(kevItems, selectedKev, kevFetchedAt\)/);
   assert.match(component, /draftOnly/);
   assert.match(helper, /ownerApprovalRequired: true/);

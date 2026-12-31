@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { normalizeCisaKevCatalog } from '@/lib/cisa-kev.mjs';
-import { fromCisaKevCacheRows, toCisaKevCacheRows } from '@/lib/cisa-kev-cache.mjs';
+import { fromCisaKevCacheRows, isCisaKevCatalogUnchanged, toCisaKevCacheRows } from '@/lib/cisa-kev-cache.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -99,10 +99,26 @@ async function refreshCache(base: string, credential: AdminCredential) {
   if (!catalog || catalog.validatedCount < 1) throw new Error('CISA_INVALID_CATALOG');
   const observedAt = new Date().toISOString();
   const rows = toCisaKevCacheRows(catalog, observedAt, CISA_CATALOG_PAGE);
-  const write = await adminFetch(base, credential, 'cisa_kev_items?on_conflict=cve_id', {
-    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows),
-  }, 8000);
-  if (!write.ok) throw new Error('CISA_CACHE_WRITE_' + write.status);
+  // Storage guard: if the stored metadata already describes this exact
+  // catalog, skip the 100-row merge-upsert entirely. Rewriting identical
+  // rows every 15 minutes only churns WAL/dead tuples on the free-tier
+  // disk; the single source_registry freshness PATCH below still runs so
+  // last_success_at (and the stale flag derived from it) stays honest.
+  // A failed metadata read falls through to the write (previous behavior).
+  let catalogUnchanged = false;
+  try {
+    const metaResponse = await adminFetch(base, credential, 'source_registry?select=metadata&source_key=eq.' + encodeURIComponent(SOURCE_KEY) + '&limit=1', {}, 3000);
+    if (metaResponse.ok) {
+      const metaRows = await metaResponse.json() as Array<{ metadata?: Record<string, unknown> }>;
+      catalogUnchanged = Array.isArray(metaRows) && isCisaKevCatalogUnchanged(metaRows[0]?.metadata, catalog, rows.length);
+    }
+  } catch { catalogUnchanged = false; }
+  if (!catalogUnchanged) {
+    const write = await adminFetch(base, credential, 'cisa_kev_items?on_conflict=cve_id', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows),
+    }, 8000);
+    if (!write.ok) throw new Error('CISA_CACHE_WRITE_' + write.status);
+  }
   const metadata = {
     refresh_interval_seconds: REFRESH_SECONDS, cache_table: 'cisa_kev_items',
     catalog_version: catalog.catalogVersion, catalog_date_released: catalog.dateReleased,
@@ -113,7 +129,7 @@ async function refreshCache(base: string, credential: AdminCredential) {
     body: JSON.stringify({ last_success_at: observedAt, last_error_at: null, last_error_code: null, metadata, updated_at: observedAt }),
   }, 4000);
   if (!state.ok) throw new Error('CISA_SOURCE_STATE_' + state.status);
-  return { refreshed: true, catalog };
+  return catalogUnchanged ? { refreshed: false, reason: 'catalog_unchanged', catalog } : { refreshed: true, catalog };
 }
 async function fetchLiveWithoutPersistence() {
   const response = await fetch(CISA_KEV_URL, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
