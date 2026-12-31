@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Cloud, Download, FileJson, FileText, FolderOpen, Network, Plus, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Cloud, Download, FileJson, FileText, FolderOpen, Network, Plus, RefreshCw, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import PortalFrame from '@/components/PortalFrame';
 import { isRtlLocale, getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
@@ -14,6 +14,7 @@ import {
   parseVaultBackup,
   serializeVaultBackup,
   persistLocalVaultNotes,
+  readLocalVaultNotes,
   removeLocalVaultNote,
   getLocalVaultNotesSnapshot,
   getServerLocalVaultNotesSnapshot,
@@ -21,6 +22,8 @@ import {
 } from '@/lib/obsidian/pioneer-vault.mjs';
 import { validateJsonCanvas } from '@/lib/obsidian/json-canvas.mjs';
 import { encryptLocalVaultBackup, decryptLocalVaultBackup } from '@/lib/obsidian/local-vault-crypto.mjs';
+import { AUTO_SYNC_PREF_KEY, buildAutoSyncNotes, mergeAutoSyncNotes } from '@/lib/obsidian/auto-sync.mjs';
+import { derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
 
 type VaultNote = {
   id: string;
@@ -101,6 +104,11 @@ const COPY = withLocaleTreeFallback({
     importedCount: 'Imported notes',
     backupHelp: 'Portable JSON backup; it contains only notes saved in this browser vault.',
     privacy: 'Your vault stays in browser storage on this device unless you choose to create or upload an encrypted backup.',
+    autoSyncTitle: 'Auto-sync engine',
+    autoSyncHelp: 'On open (and every 10 minutes while open) PioneerVault collects the current news, disaster sensing and Pi Mainnet heartbeat into linked local notes. Summaries use deterministic rules — counts, tallies, keyword frequency, freshness. No AI model, paid or free, produces them, and your own notes are never overwritten.',
+    autoSyncOn: 'Auto-sync on', autoSyncOff: 'Auto-sync off', autoSyncNow: 'Sync now',
+    autoSyncing: 'Syncing…', autoSyncNever: 'Not synced yet in this session.',
+    autoSyncDone: 'Last synced', autoSyncFailed: 'Auto-sync could not reach the public feeds; existing notes are unchanged.',
   },
   ar: {
     title: 'PioneerVault — عقل Obsidian',
@@ -161,6 +169,11 @@ const COPY = withLocaleTreeFallback({
     importedCount: 'ملاحظات مستوردة',
     backupHelp: 'نسخة JSON قابلة للنقل؛ تحتوي فقط على الملاحظات المحفوظة في خزنة هذا المتصفح.',
     privacy: 'تبقى خزنتك في مساحة المتصفح على هذا الجهاز، ما لم تختر إنشاء نسخة احتياطية مشفّرة أو رفعها.',
+    autoSyncTitle: 'محرك المزامنة التلقائية',
+    autoSyncHelp: 'عند الفتح (وكل 10 دقائق أثناء الفتح) يجمع PioneerVault الأخبار الحالية ورصد الكوارث ونبض شبكة Pi الرئيسية في ملاحظات محلية مترابطة. الملخصات بقواعد حتمية — عدّ وتصنيف وتكرار كلمات وحداثة — ولا ينتجها أي نموذج AI مدفوع أو مجاني، وملاحظاتك الخاصة لا تُستبدل أبداً.',
+    autoSyncOn: 'المزامنة التلقائية مفعّلة', autoSyncOff: 'المزامنة التلقائية متوقفة', autoSyncNow: 'زامن الآن',
+    autoSyncing: 'جارٍ المزامنة…', autoSyncNever: 'لم تتم مزامنة بعد في هذه الجلسة.',
+    autoSyncDone: 'آخر مزامنة', autoSyncFailed: 'تعذّر وصول المزامنة التلقائية إلى الخلاصات العامة؛ ملاحظاتك الحالية دون تغيير.',
   },
 });
 
@@ -206,7 +219,92 @@ export default function ObsidianCanvasWorkbench() {
   const [cloudExists, setCloudExists] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudState, setCloudState] = useState<'unknown' | 'ready' | 'missing' | 'disabled' | 'error'>('unknown');
+  const autoSyncEnabled = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener('storage', onStoreChange);
+      window.addEventListener('foresight-paths:autosync-pref', onStoreChange);
+      return () => {
+        window.removeEventListener('storage', onStoreChange);
+        window.removeEventListener('foresight-paths:autosync-pref', onStoreChange);
+      };
+    },
+    () => {
+      try { return window.localStorage.getItem(AUTO_SYNC_PREF_KEY) !== 'off'; } catch { return true; }
+    },
+    () => true,
+  );
+  const [autoSyncBusy, setAutoSyncBusy] = useState(false);
+  const [autoSyncAt, setAutoSyncAt] = useState<string | null>(null);
+  const [autoSyncError, setAutoSyncError] = useState(false);
+  const autoSyncBusyRef = useRef(false);
+  const previousHeartbeatRef = useRef<unknown>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const runAutoSync = useCallback(async () => {
+    if (autoSyncBusyRef.current) return;
+    autoSyncBusyRef.current = true;
+    setAutoSyncBusy(true);
+    try {
+      const fetchJson = async (url: string) => {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) throw new Error(url + ' failed');
+        return response.json() as Promise<unknown>;
+      };
+      const [newsResult, heartbeatResult] = await Promise.allSettled([
+        fetchJson('/api/news'),
+        fetchJson('/api/pi/mainnet-heartbeat'),
+      ]);
+      if (newsResult.status === 'rejected' && heartbeatResult.status === 'rejected') {
+        throw new Error('auto-sync feeds unavailable');
+      }
+      let heartbeat: unknown = null;
+      if (heartbeatResult.status === 'fulfilled') {
+        const normalized = normalizePiMainnetHeartbeat(heartbeatResult.value);
+        const pulse = derivePiLedgerPulse(previousHeartbeatRef.current, normalized);
+        previousHeartbeatRef.current = normalized;
+        heartbeat = pulse ? { ...normalized, ...pulse } : normalized;
+      }
+      const autoNotes = buildAutoSyncNotes({
+        newsPayload: newsResult.status === 'fulfilled' ? newsResult.value : null,
+        heartbeat,
+        now: new Date(),
+      });
+      // Merge against the freshest vault snapshot so notes saved in another
+      // tab during the fetch are preserved; user notes are never replaced.
+      const merged = mergeAutoSyncNotes(readLocalVaultNotes(), autoNotes);
+      persistLocalVaultNotes(merged.notes);
+      setAutoSyncAt(new Date().toISOString());
+      setAutoSyncError(false);
+    } catch {
+      setAutoSyncError(true);
+    } finally {
+      autoSyncBusyRef.current = false;
+      setAutoSyncBusy(false);
+    }
+  }, []);
+
+  // Auto-sync on open, then every 10 minutes while the vault stays open and
+  // visible. The preference is local-only; turning it off stops all fetching.
+  useEffect(() => {
+    if (!autoSyncEnabled) return;
+    queueMicrotask(() => { void runAutoSync(); });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void runAutoSync();
+    }, 600_000);
+    return () => window.clearInterval(timer);
+  }, [autoSyncEnabled, runAutoSync]);
+
+  function toggleAutoSync() {
+    const next = !autoSyncEnabled;
+    try {
+      window.localStorage.setItem(AUTO_SYNC_PREF_KEY, next ? 'on' : 'off');
+    } catch { /* preference applies to this tab only */ }
+    window.dispatchEvent(new Event('foresight-paths:autosync-pref'));
+  }
 
   const visibleNotes = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -676,6 +774,30 @@ export default function ObsidianCanvasWorkbench() {
             </button>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-cyan-100/65">{copy.backupPassphraseHelp} {copy.encryptedBackupHelp}</p>
+        </div>
+
+        <div className="rounded-xl border border-violet-300/25 bg-violet-300/[0.04] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-xs font-semibold text-violet-100">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {copy.autoSyncTitle}
+              <span className="text-[10px] text-violet-200/70">
+                {autoSyncBusy ? copy.autoSyncing : autoSyncAt ? copy.autoSyncDone + ' · ' + autoSyncAt.slice(0, 16).replace('T', ' ') + ' UTC' : copy.autoSyncNever}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void runAutoSync()} disabled={autoSyncBusy}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-violet-300/30 px-3 text-xs font-semibold text-violet-100 hover:bg-violet-300/[0.08] disabled:opacity-40">
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />{copy.autoSyncNow}
+              </button>
+              <button type="button" onClick={toggleAutoSync} aria-pressed={autoSyncEnabled}
+                className="inline-flex min-h-10 items-center rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.05]">
+                {autoSyncEnabled ? copy.autoSyncOn : copy.autoSyncOff}
+              </button>
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] leading-5 text-violet-100/70">{copy.autoSyncHelp}</p>
+          {autoSyncError && <p role="status" className="mt-1 text-[11px] leading-5 text-rose-200">{copy.autoSyncFailed}</p>}
         </div>
 
         <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.035] p-3">

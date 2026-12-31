@@ -120,7 +120,13 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   const [renderMode, setRenderMode] = useState<'webgl' | 'canvas2d' | 'unavailable'>('webgl');
   const [piHeartbeat, setPiHeartbeat] = useState<PiHeartbeat | null>(null);
   const previousHeartbeatRef = useRef<PiHeartbeat | null>(null);
+  // User-controlled view rotation (drag / arrow keys). Continuous interface
+  // rotation is added at draw time from elapsed time; it is labelled as
+  // interface motion unless a measured ledger cadence drives the pulse.
   const rotationRef = useRef({ yaw: 0, pitch: 0 });
+  const hoverRef = useRef({ yaw: 0, pitch: 0 });
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; moved: boolean } | null>(null);
+  const dirtyRef = useRef(true);
   const [hermesStatus, setHermesStatus] = useState<HermesStatus>({
     status: 'unavailable', paired: false, lastSeenAt: null, heartbeatAgeSeconds: null,
   });
@@ -272,6 +278,8 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         const delta = lastFrame > 0 ? Math.min(0.1, (now - lastFrame) / 1000) : 0.016;
         lastFrame = now;
         if (!reducedMotion) elapsed += delta;
+        if (reducedMotion && !dirtyRef.current) return;
+        dirtyRef.current = false;
 
         const width = Math.max(1, fallbackCanvas.clientWidth);
         const height = Math.max(1, fallbackCanvas.clientHeight);
@@ -286,8 +294,10 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         const count = model.threadCount;
         const selected = phase === 'ALL' ? -1 : NEURAL4D_PHASES.indexOf(phase);
 
+        const viewYaw = rotationRef.current.yaw + hoverRef.current.yaw + elapsed * 0.12;
         for (let i = 0; i < count; i += 1) {
-          const offset = (Math.sin(i * 12.9898) * 0.5 + Math.cos(i * 4.1414) * 0.25) * (height * 0.28);
+          const offset = (Math.sin(i * 12.9898) * 0.5 + Math.cos(i * 4.1414) * 0.25) * (height * 0.28) * Math.cos(viewYaw)
+            + rotationRef.current.pitch * height * 0.2;
           for (let stage = 0; stage < 3; stage += 1) {
             if (selected >= 0 && selected !== stage && selected !== stage + 1) continue;
             const x0 = (stage / 3) * width;
@@ -454,8 +464,8 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
       gl.uniform1f(gl.getUniformLocation(program, 'uPulse'), visualPulseHz);
       gl.uniform1f(gl.getUniformLocation(program, 'uRisk'), model.risk);
       gl.uniform1f(gl.getUniformLocation(program, 'uMapActivity'), model.mapOutlook.activityIntensity);
-      gl.uniform1f(gl.getUniformLocation(program, 'uRotation'), rotationRef.current.yaw);
-      gl.uniform1f(gl.getUniformLocation(program, 'uTilt'), rotationRef.current.pitch);
+      gl.uniform1f(gl.getUniformLocation(program, 'uRotation'), rotationRef.current.yaw + hoverRef.current.yaw + now * 0.12);
+      gl.uniform1f(gl.getUniformLocation(program, 'uTilt'), rotationRef.current.pitch + hoverRef.current.pitch + Math.sin(now * 0.07) * 0.08);
       gl.uniform1f(gl.getUniformLocation(program, 'uPhaseFilter'), phase === 'ALL' ? -1 : NEURAL4D_PHASES.indexOf(phase));
     };
 
@@ -487,6 +497,11 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
       }
+      // Reduced motion: elapsed stays frozen (no auto-rotation or pulse) and
+      // frames are drawn only when the user interacts, so drag/keyboard
+      // control still works without continuous animation.
+      if (reducedMotion && !dirtyRef.current) return;
+      dirtyRef.current = false;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       bindAttributes(lineShaders.program, lineBuffer);
@@ -495,9 +510,6 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
       bindAttributes(pointShaders.program, pointBuffer);
       uniforms(pointShaders.program, elapsed);
       gl.drawArrays(gl.POINTS, 0, count);
-      if (reducedMotion) {
-        window.cancelAnimationFrame(raf);
-      }
     };
     raf = window.requestAnimationFrame(animate);
     return () => {
@@ -529,6 +541,96 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
     '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
   ].join('\n'), 'text/markdown;charset=utf-8');
 
+  // --- Interactive view control: drag rotates, tap/click selects the phase
+  // under the pointer (changing the data panel below), arrow keys rotate,
+  // 0–4 select phases. Works for mouse and touch; vertical touch scroll is
+  // preserved via touch-pan-y.
+  const selectPhaseAt = (clientX: number, rect: DOMRect) => {
+    const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / Math.max(1, rect.width)));
+    setPhase(NEURAL4D_PHASES[Math.floor(ratio * NEURAL4D_PHASES.length)]);
+    dirtyRef.current = true;
+  };
+  const onViewPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const onViewPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const drag = dragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      if (drag.moved) {
+        rotationRef.current.yaw += dx * 0.005;
+        rotationRef.current.pitch = Math.max(-1.1, Math.min(1.1, rotationRef.current.pitch + dy * 0.004));
+        drag.startX = event.clientX;
+        drag.startY = event.clientY;
+        dirtyRef.current = true;
+      }
+      return;
+    }
+    if (event.pointerType === 'mouse') {
+      const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1;
+      const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1;
+      hoverRef.current.yaw = nx * 0.35;
+      hoverRef.current.pitch = -ny * 0.2;
+      dirtyRef.current = true;
+    }
+  };
+  const onViewPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag && !drag.moved) selectPhaseAt(event.clientX, event.currentTarget.getBoundingClientRect());
+  };
+  const onViewKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = 0.18;
+    if (event.key === 'ArrowLeft') rotationRef.current.yaw -= step;
+    else if (event.key === 'ArrowRight') rotationRef.current.yaw += step;
+    else if (event.key === 'ArrowUp') rotationRef.current.pitch = Math.max(-1.1, rotationRef.current.pitch - step);
+    else if (event.key === 'ArrowDown') rotationRef.current.pitch = Math.min(1.1, rotationRef.current.pitch + step);
+    else if (event.key === '0') setPhase('ALL');
+    else if (['1', '2', '3', '4'].includes(event.key)) setPhase(NEURAL4D_PHASES[Number(event.key) - 1]);
+    else return;
+    event.preventDefault();
+    dirtyRef.current = true;
+  };
+
+  const phaseDetail: Record<string, { title: string; rows: Array<[string, string]> }> = {
+    DETECT: {
+      title: 'DETECT — public observations',
+      rows: [
+        ['Verified observations', String(model.sourceCount)],
+        ['Active sources', model.availableSources.length ? model.availableSources.join(', ') : 'none reporting'],
+      ],
+    },
+    AUDIT: {
+      title: 'AUDIT — evidence records',
+      rows: [
+        ['Evidence records', String(model.evidenceCount)],
+        ['Exploratory risk index', Math.round(model.risk * 100) + '% (heuristic, not a calibrated probability)'],
+      ],
+    },
+    INVESTIGATE: {
+      title: 'INVESTIGATE — map outlook',
+      rows: [
+        ['Map observations · 24h', model.mapOutlook.evidenceCount24h !== null ? String(model.mapOutlook.evidenceCount24h) : 'not available'],
+        ['Momentum', String(model.mapOutlook.momentum)],
+        ['Cross-domain signal', String(model.mapOutlook.crossDomainSignal)],
+        ['Calibration', String(model.mapOutlook.calibrationStatus)],
+      ],
+    },
+    SOLVE: {
+      title: 'SOLVE — Pi Network state',
+      rows: [
+        ['Pi connection', model.piHeartbeatStatus],
+        ['Latest ledger', model.piLedgerSequence !== null ? String(model.piLedgerSequence) : 'not available'],
+        ['Operations · 15 min', model.piActivityCount15m !== null ? String(model.piActivityCount15m) : 'not available'],
+        ['Pulse', liveLedgerPulseAvailable ? model.pulseHz.toFixed(3) + ' Hz measured' : 'interface motion only'],
+      ],
+    },
+  };
+
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -540,12 +642,18 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">{['ALL', ...NEURAL4D_PHASES].map((item) => <button key={item} type="button" onClick={() => setPhase(item)} className={'rounded px-2 py-1 text-[10px] ' + (phase === item ? 'bg-cyan-300 text-slate-950' : 'bg-white/5 text-slate-400')}>{item}</button>)}</div>
-      <div className="relative mt-3 h-[320px] w-full overflow-hidden rounded-lg border border-cyan-200/10 bg-[radial-gradient(ellipse_at_center,#142940_0%,#04060b_72%)]">
+      <div className="relative mt-3 h-[320px] w-full cursor-grab touch-pan-y overflow-hidden rounded-lg border border-cyan-200/10 bg-[radial-gradient(ellipse_at_center,#142940_0%,#04060b_72%)] outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 active:cursor-grabbing"
+        tabIndex={0} role="img"
+        aria-label="Interactive animated 4D topology. Drag to rotate, tap a quarter to select its phase and data, arrow keys rotate, keys 0 to 4 select phases. Motion is continuous interface animation unless a measured Pi Mainnet ledger cadence is shown; reduced-motion settings stop the automatic motion."
+        onPointerDown={onViewPointerDown} onPointerMove={onViewPointerMove}
+        onPointerUp={onViewPointerUp} onPointerCancel={() => { dragRef.current = null; }}
+        onPointerLeave={() => { hoverRef.current = { yaw: 0, pitch: 0 }; dirtyRef.current = true; }}
+        onKeyDown={onViewKeyDown}>
         <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"
           style={{ backgroundImage: 'linear-gradient(rgba(103,232,249,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.12) 1px,transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="pointer-events-none absolute -left-20 top-1/2 h-px w-[calc(100%+10rem)] bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent" aria-hidden="true" />
         <canvas ref={fallbackCanvasRef} className={effectiveRenderMode === 'canvas2d' ? 'absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
-        <canvas ref={canvasRef} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const nx = (event.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1; const ny = (event.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1; rotationRef.current.yaw = nx * 0.85; rotationRef.current.pitch = -ny * 0.48; }} onPointerLeave={() => { rotationRef.current = { yaw: 0, pitch: 0 }; }} className={effectiveRenderMode === 'webgl' ? 'absolute inset-0 h-full w-full touch-pan-y' : 'hidden'} role="img" aria-label="Animated 4D topology. Motion is interface animation unless a measured Pi Mainnet ledger cadence is shown." />
+        <canvas ref={canvasRef} className={effectiveRenderMode === 'webgl' ? 'pointer-events-none absolute inset-0 h-full w-full' : 'hidden'} aria-hidden="true" />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
@@ -586,10 +694,24 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
           <p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'}</p>
         </div>
       </div>
+      {phase !== 'ALL' && phaseDetail[phase] ? (
+        <div className="mt-3 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3" aria-live="polite">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-cyan-200">{phaseDetail[phase].title}</p>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {phaseDetail[phase].rows.map(([label, value]) => (
+              <div key={label} className="flex flex-wrap items-baseline justify-between gap-2 rounded bg-white/[0.03] px-2.5 py-2">
+                <span className="text-[11px] text-slate-400">{label}</span>
+                <span className="break-all text-xs font-semibold text-slate-100">{value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <p className="mt-2 text-[10px] leading-5 text-slate-500">
+        Drag to rotate · tap a quarter to select its phase and data · arrow keys rotate · 0–4 select phases.
         {liveLedgerPulseAvailable
-          ? 'The visual motion follows measured Pi Mainnet ledger-close cadence; it does not depict individual transactions. The map glow reflects source-observation volume only, not a forecast.'
-          : 'The 4D motion is interface animation for readability only; it is not a measured Mainnet pulse and does not depict transactions. When verified ledger samples arrive, the motion rate switches to the measured cadence and is labelled as such.'}
+          ? ' The pulse follows measured Pi Mainnet ledger-close cadence; the slow rotation is interface animation. Neither depicts individual transactions. The map glow reflects source-observation volume only, not a forecast.'
+          : ' The continuous rotation and pulse are interface animation for readability only; they are not a measured Mainnet pulse and do not depict transactions. When verified ledger samples arrive, the pulse rate switches to the measured cadence and is labelled as such. Reduced-motion settings stop the automatic motion while keeping drag and keyboard control.'}
       </p>
       {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
     </section>
