@@ -5,8 +5,8 @@ import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '../lib/global-sense-polling.mjs';
 
 const workspace = readFileSync(new URL('../components/ResearchWorkspace.tsx', import.meta.url), 'utf8');
 
-test('global-sense auto-refresh uses a five-minute recovery-safe refresh interval', () => {
-  assert.equal(GLOBAL_SENSE_POLL_INTERVAL_MS, 300_000);
+test('global-sense auto-refresh uses a two-minute CDN-protected refresh interval', () => {
+  assert.equal(GLOBAL_SENSE_POLL_INTERVAL_MS, 120_000);
   assert.match(workspace, /}, GLOBAL_SENSE_POLL_INTERVAL_MS\);/);
 });
 

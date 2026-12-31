@@ -5,6 +5,8 @@ import { fetchBoundedJson } from '@/lib/global-sense-fetch.mjs';
 import { fetchCachedHazards } from '@/lib/global-sense-cache.mjs';
 import { GlobalSensedSignal } from '@/lib/types';
 import {
+  DISASTER_SENSING,
+  rankDisasterSignals,
   normalizeUsgsFeatures,
   normalizeEmscFeatures,
   normalizeEonetEvents,
@@ -102,10 +104,10 @@ export async function GET() {
   const gdacsUrl = 'https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH?' + gdacsParams.toString();
   const emscParams = new URLSearchParams({
     format: 'json',
-    limit: '20',
-    minmagnitude: '4.5',
+    limit: '50',
+    minmagnitude: String(DISASTER_SENSING.emscMinMagnitude),
     orderby: 'time',
-    starttime: new Date(sourceClockMs - 48 * 60 * 60 * 1000).toISOString(),
+    starttime: new Date(sourceClockMs - DISASTER_SENSING.emscWindowHours * 60 * 60 * 1000).toISOString(),
   });
   const emscUrl = 'https://www.seismicportal.eu/fdsnws/event/1/query?' + emscParams.toString();
   const fetchGdacsFeed = async () => {
@@ -136,25 +138,26 @@ export async function GET() {
   };
   const [usgsResult, eonetResult, gdacsResult, emscResult] = await Promise.all([
     fetchBoundedJson(
-      'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
+      'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
     fetchBoundedJson(
-      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
+      'https://eonet.gsfc.nasa.gov/api/v3/events?limit=12&status=open',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
     ),
     fetchGdacsFeed(),
     fetchBoundedJson(emscUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
   ]);
 
-  // USGS authoritative earthquake feed (M4.5+, past 24 hours).
+  // USGS authoritative earthquake feed (M4.5+, past week; significance-aware
+  // selection keeps prominent quakes from being evicted by newer minor ones).
   if (usgsResult.ok && usgsResult.data && typeof usgsResult.data === 'object'
     && Array.isArray((usgsResult.data as { features?: unknown }).features)) {
     usgsAvailable = true;
     const features = normalizeUsgsFeatures(
       (usgsResult.data as { features: unknown[] }).features,
       Date.now(),
-      8,
+      DISASTER_SENSING.usgsMaxRecords,
     );
     for (const feature of features) {
       const mag = Number(feature.magnitude.toFixed(1));
@@ -188,7 +191,7 @@ export async function GET() {
   const emscAvailable = emscResult.ok && emscResult.data && typeof emscResult.data === 'object'
     && Array.isArray((emscResult.data as { features?: unknown }).features);
   const emscFeatures = emscAvailable
-    ? normalizeEmscFeatures((emscResult.data as { features: unknown[] }).features, sourceClockMs, 20)
+    ? normalizeEmscFeatures((emscResult.data as { features: unknown[] }).features, sourceClockMs, DISASTER_SENSING.emscMaxRecords)
     : [];
   if (emscAvailable) {
     emscCount = emscFeatures.length;
@@ -240,7 +243,7 @@ export async function GET() {
     const events = normalizeEonetEvents(
       (eonetResult.data as { events: unknown[] }).events,
       Date.now(),
-      6,
+      12,
     );
     for (const event of events) {
       liveSignals.push(
@@ -267,14 +270,39 @@ export async function GET() {
   }
 
   // GDACS supplies provider-owned Point coordinates and current alert classes.
+  let gdacsMatchedCount = 0;
   if (gdacsResult.ok && isGdacsFeatureCollection(gdacsResult.data)) {
     gdacsAvailable = true;
     const events = normalizeGdacsFeatures(
       (gdacsResult.data as { features: unknown[] }).features,
       sourceClockMs,
-      12,
+      DISASTER_SENSING.gdacsMaxRecords,
     );
     for (const event of events) {
+      // A GDACS earthquake episode for an event already sensed via USGS/EMSC
+      // is the same incident, not a second pin on the map.
+      if (event.eventType === 'EQ') {
+        const gdacsTime = Date.parse(event.occurredAt);
+        const matchedSeismic = liveSignals.some((signal) => {
+          if (signal.category !== 'seismic') return false;
+          const signalTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
+          const radians = (value: number) => value * Math.PI / 180;
+          const dLat = radians(event.lat - signal.lat);
+          const dLng = radians(event.lng - signal.lng);
+          const h = Math.sin(dLat / 2) ** 2
+            + Math.cos(radians(signal.lat)) * Math.cos(radians(event.lat)) * Math.sin(dLng / 2) ** 2;
+          const distanceKm = 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+          const magnitudeMatches = event.severityValue === null
+            || Math.abs(signal.magnitudeOrSeverity - event.severityValue) <= 0.7;
+          return Number.isFinite(signalTime) && Number.isFinite(gdacsTime)
+            && Math.abs(signalTime - gdacsTime) <= 30 * 60 * 1000
+            && distanceKm <= 150 && magnitudeMatches;
+        });
+        if (matchedSeismic) {
+          gdacsMatchedCount += 1;
+          continue;
+        }
+      }
       liveSignals.push(enrichGlobalSignal({
         id: event.id,
         source: 'GDACS',
@@ -389,7 +417,8 @@ export async function GET() {
       return false;
     }
     return true;
-  }).sort((a, b) => a.ageHours - b.ageHours);
+  });
+  const rankedSignals = rankDisasterSignals(signals, sourceClockMs);
 
 
 
@@ -417,8 +446,8 @@ export async function GET() {
   const responseStatus = status === 'unavailable' ? 503 : 200;
   const cacheHeaders: Record<string, string> = responseStatus === 200
     ? {
-        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
-        'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=120',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
       }
     : { 'Cache-Control': 'no-store' };
 
@@ -437,6 +466,13 @@ export async function GET() {
     },
     sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON' },
     fetchedAtUtc: observedAt,
+    sensing: {
+      ranking: 'significance_plus_recency',
+      usgs: { feed: DISASTER_SENSING.usgsFeed, minMagnitude: DISASTER_SENSING.usgsMinMagnitude, windowHours: DISASTER_SENSING.usgsWindowHours, maxRecords: DISASTER_SENSING.usgsMaxRecords },
+      emsc: { minMagnitude: DISASTER_SENSING.emscMinMagnitude, windowHours: DISASTER_SENSING.emscWindowHours, maxRecords: DISASTER_SENSING.emscMaxRecords },
+      gdacs: { maxRecords: DISASTER_SENSING.gdacsMaxRecords, ranking: 'alert_level_then_occurrence_time' },
+      prominentMagnitude: DISASTER_SENSING.prominentMagnitude,
+    },
     cache: {
       used: cachedSignals.length > 0,
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
@@ -445,11 +481,12 @@ export async function GET() {
     persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
-      'Live map observations come from source-attributed USGS, NASA EONET and current GDACS GeoJSON point feeds. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
+      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET and current GDACS GeoJSON point feeds, ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
       gdacsCount: gdacsCount + cachedGdacsCount,
+      gdacsMatchedCount,
       emscCount,
       emscUniqueCount,
       emscMatchedCount,
@@ -458,6 +495,6 @@ export async function GET() {
       cachedGdacsCount,
       osintCount: 0,
     },
-    signals,
+    signals: rankedSignals,
   }, { status: responseStatus, headers: cacheHeaders });
 }
