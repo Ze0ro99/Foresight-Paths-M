@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Portal fault isolation (phase18c)
+- Add the app's first error boundary at the portals segment (`app/portals/error.tsx`): a failure inside one portal now shows a calm Arabic/English retry screen with links to the portal directory and home, instead of taking down the whole app. No error message, stack, digest or developer information is shown to users; sibling portals keep working.
+- Document the 31 Dec 2026 closed-PR/branch review in the acceptance matrix: every recent unmerged closed PR was already superseded by a merged successor, so nothing was revived into duplicate work.
+
 ### Supabase storage guard (phase18b)
 - Stop rewriting the identical 100-row CISA KEV cache on every 15-minute claimed refresh: when stored source metadata matches the fetched catalog exactly, skip the merge-upsert (WAL/dead-tuple churn on the free-tier disk) and keep only the single freshness PATCH; any drift forces the write.
 - Share one browser fetch of `/api/cyber/kev` between the co-mounted cyber panels (in-flight dedupe + 5-minute reuse, manual refresh forces, failures never cached) instead of two independent requests.

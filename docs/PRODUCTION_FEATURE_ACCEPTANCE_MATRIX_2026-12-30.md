@@ -157,3 +157,39 @@ External gates, unchanged and precise:
 - Pi Browser/phone visual acceptance and Pi Next owner items (KYC, PiNet,
   demo video, team) before 5 Jan 2027 23:59 PST.
 No Mainnet payment was executed; any future one needs Ka's explicit OK first.
+
+## Phase 18c — 31 December 2026 (reviewed from main 53f4c3a; rebased onto 0d5d1c3 after #546/#547): closed-PR/branch review + portal fault isolation
+
+Review of recent closed PRs and branches (GitHub, 31 Dec 2026): no open PRs.
+Every recent unmerged closed PR was already superseded by a merged successor,
+so reviving any of them would duplicate merged work: #540/#541 → #542/#543,
+#525 → #528, #518 → #517, #513/#498 (compensation/ADS-B/DuckDB variants merged
+in later phases), #482 → #483, #472/#471/#469 → #479/#480/#485, #470 → #484,
+#464/#462/#459 → #465, #460/#457/#453 → #463, #458/#454 → #461, and #436's D1
+indexer heartbeat is already present on main (`indexerStatus` in
+`/api/pi/verified-chain-evidence` and `/api/pi/mainnet-activity`). Remaining
+branches are old release/diagnostic/superseded lines; none carries a safe,
+free, non-duplicate user feature.
+
+Implemented instead (one attachment, fault isolation): `app/portals/error.tsx`
+is the first error boundary in the app. A render/runtime failure inside any
+portal route is now contained in that portal with a calm Arabic/English
+explanation, a retry action, and links to the portal directory and home. It
+never renders the error message, stack, digest or any developer information.
+Sibling portals are separate routes and keep working, so one broken portal
+(or one broken update to it) cannot take down the rest.
+
+External gates, unchanged and precise:
+- Community chat: Supabase Custom OIDC registration + RSA signing key in
+  Vercel + chat migrations applied + moderator list + two-account Pi Browser
+  acceptance test. Fail-closed until then.
+- Link Sentinel: encrypted backup + isolated PostgreSQL 17 restore (#420),
+  real Pi Testnet 300-stroop acceptance/read-back, viable fee quote. No Link
+  sale before those gates.
+- Hermes/SoloHost: Ka's device pairing-code entry + signed heartbeat proof;
+  remote execution stays disabled.
+- Pi Browser/phone visual acceptance; Pi Next owner items (ecosystem listing
+  request from Developer Portal, KYC for the whole team, PiNet, demo video,
+  team) before 5 Jan 2027 23:59 PST.
+- A2U, x402 settlement, wallet signing/transfers remain disabled. No Mainnet
+  payment was executed; any future one needs Ka's explicit OK first.
