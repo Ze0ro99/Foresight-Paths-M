@@ -41,7 +41,7 @@ test('wallet API exposes only owner-scoped, verified Pi U2A journal receipts thr
 });
 
 test('wallet UI distinguishes the private Pi U2A receipt journal from internal PFO/PFOs accounting', () => {
-  assert.match(view, /internal application accounting units/i);
+  assert.match(view, /internal in-app points/i);
   assert.match(view, /Verified Pi U2A receipts/);
   assert.match(view, /financialJournal\.receipts/);
   assert.match(view, /receipt\.txid/);
@@ -51,7 +51,7 @@ test('wallet UI distinguishes the private Pi U2A receipt journal from internal P
 });
 
 test('wallet UI distinguishes internal PFO/PFOs accounting from Pi and offers only the existing explicit subscription checkout', () => {
-  assert.match(view, /internal application accounting units/i);
+  assert.match(view, /internal in-app points/i);
   assert.match(view, /not Pi/i);
   assert.match(view, /Pi Browser/i);
   assert.match(view, /PiMonthlySubscriptionPanel/);
