@@ -108,7 +108,7 @@ const INTERNAL_GROUPS = [
       { id: 'obsidian-brain', name: 'عقل Obsidian', href: '/obsidian-canvas', description: 'خزنة ملاحظات محلية وتصدير مشفر؛ النسخ السحابي اختياري بجلسة Pi.', icon: Brain },
       { id: 'community-preview', name: 'مجتمع Foresight (معاينة/قريباً)', href: '/portals/community', description: 'معاينة مساحة المجتمع؛ الإرسال والغرف الحية غير مفعلة بعد.', icon: MessageCircle },
       { id: 'subscription-preview', name: 'معاينة العضوية', href: '/portals/subscription-quote-preview', description: 'شروط عضوية 30 يوماً وحالة بوابات الدفع دون تحصيل من هذه الصفحة.', icon: Coins },
-      { id: 'profile-settings', name: 'الملف والإعدادات', href: '/portals/settings', description: 'ملف Pi وإعدادات الحساب واللغة داخل التطبيق.', icon: Settings },
+      { id: 'profile-settings', name: 'الملف والإعدادات', href: '/portals/profile', description: 'ملف Pi والعضوية والمستوى وإعدادات الحساب والتفضيلات واللغة في مكان واحد.', icon: Settings },
       { id: 'agent-catalog', name: 'كتالوج الوكلاء (مسودات)', href: '/agents/catalog', description: 'تصفح مخططات وكلاء مولّدة كمسودات؛ ليست منتجات منفذة أو قابلة للشراء.', icon: Store },
       { id: 'opsaeden', name: 'Opsaeden · غرفة التحكم (قراءة فقط)', href: '/portals/opsaeden', description: 'غرفة عمليات للقراءة فقط؛ أقسام الإدارة تتطلب حساب Pi مخوّلاً.', icon: Settings },
       { id: 'guide', name: 'دليل الاستخدام', href: '/guide', description: 'شرح البوابات والميزات وحدود كل خدمة.', icon: Newspaper },
