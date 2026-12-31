@@ -39,7 +39,7 @@ import {
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
-import { resolveMapModeLayers } from '@/lib/map/map-modes.mjs';
+import { resolveMapModeCamera, resolveMapModeLayers } from '@/lib/map/map-modes.mjs';
 import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
 import DisasterArchivePanel from './DisasterArchivePanel';
@@ -313,6 +313,14 @@ export default function FullScreenMapCanvas({
     () => Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w))),
     [viewBox.w],
   );
+  // Ships mode frames the real AIS coverage (Finnish waters / northern
+  // Baltic) on this same map; otherwise the live vessels would sit
+  // off-screen and the mode would look empty. Events/aircraft keep the
+  // user's region camera, and leaving ships mode returns to it.
+  const mapModeCamera = resolveMapModeCamera(mapMode, {
+    center: mapLibreCenter,
+    zoom: mapLibreZoom,
+  });
 
   // Keep ADS-B request centres stable while users zoom/pan the current map
   // viewport; only the selected region changes the provider cache key.
@@ -1527,8 +1535,8 @@ export default function FullScreenMapCanvas({
             showInfrastructure={displayLayers.subsea_chokepoints}
             showSymbolic={displayLayers.encrypted_maps}
             filterMode={filterMode}
-            center={mapLibreCenter}
-            zoom={mapLibreZoom}
+            center={mapModeCamera.center as [number, number]}
+            zoom={mapModeCamera.zoom}
             onSelectItem={onSelectItem}
             onUseClassic={() => setMapLibreEnabled(false)}
           />
