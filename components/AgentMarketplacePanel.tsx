@@ -12,6 +12,7 @@ import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/l
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
 import { assessListingOriginality } from '@/lib/agent-ip-guard.mjs';
+import { suggestRentInstead } from '@/lib/rental-economy.mjs';
 import FreeAgentWorkbench from './FreeAgentWorkbench';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
@@ -186,6 +187,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalSummary, setProposalSummary] = useState('');
   const proposalOriginality = useMemo(() => assessListingOriginality({ title: proposalTitle, summary: proposalSummary }, proposals), [proposalTitle, proposalSummary, proposals]);
+  const rentSuggestion = useMemo(() => (
+    publicTitle.trim().length >= 3 && publicSummary.trim().length >= 10
+      ? suggestRentInstead({ title: publicTitle, summary: publicSummary, differentiation }, listings)
+      : null
+  ), [publicTitle, publicSummary, differentiation, listings]);
   const agentBundleInputRef = useRef<HTMLInputElement>(null);
   const proposalFormRef = useRef<HTMLFormElement>(null);
 
@@ -742,6 +748,35 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <div><FieldLabel>{t('publicTitle', locale)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{locale === 'ar' ? 'ما الذي يميّز عرضك؟ (أسرع/أقوى/جهد أقل/قدرة جديدة)' : 'What differentiates your listing? (faster/stronger/lower effort/new capability)'}</FieldLabel><input value={differentiation} onChange={(event) => setDifferentiation(event.target.value)} maxLength={200} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{t('summary', locale)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
+              {rentSuggestion && rentSuggestion.action !== 'publish_distinct' && (
+                <div role="status" className="rounded-lg border border-emerald-300/25 bg-emerald-300/[0.05] p-3">
+                  <p className="text-xs font-semibold leading-5 text-emerald-100">
+                    {rentSuggestion.action === 'rent_existing'
+                      ? (locale === 'ar' ? 'هذه الخدمة موجودة أصلاً — استأجر العرض الحالي بدل تكراره، فيبقى الفضل وحصة الإيجار لمبدعه.' : 'This service already exists — rent the current listing instead of duplicating it, so its creator keeps the credit and rental share.')
+                      : (locale === 'ar' ? 'توجد عروض مشابهة — فكّر باستئجار أحدها قبل نشر نسخة قريبة، أو اذكر فرقاً حقيقياً.' : 'Similar listings exist — consider renting one before publishing a near copy, or declare a real differentiation.')}
+                  </p>
+                  <ul className="mt-2 space-y-2">
+                    {rentSuggestion.suggestions.map((suggestion) => (
+                      <li key={suggestion.id || suggestion.title} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-200">
+                        <span>
+                          <strong className="text-white">{suggestion.title}</strong>
+                          {' · '}{suggestion.similarityPercent}%{locale === 'ar' ? ' تشابه' : ' similar'}
+                          {suggestion.pricePfos ? ' · ' + suggestion.pricePfos + ' PFOs' : ''}
+                          {suggestion.creatorLabel ? ' · ' + suggestion.creatorLabel : ''}
+                        </span>
+                        {suggestion.id && (
+                          <button type="button" onClick={() => document.getElementById('listing-' + suggestion.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="rounded-md border border-emerald-300/30 bg-emerald-300/10 px-2.5 py-1.5 font-semibold text-emerald-100">
+                            {locale === 'ar' ? 'عرض للاستئجار' : 'View to rent'}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[10px] leading-4 text-slate-400">
+                    {locale === 'ar' ? 'PFO/PFOs نقاط داخلية داخل التطبيق فقط، والتسوية معطّلة حالياً؛ المعاينة لا تنشئ دفعاً أو استحقاقاً.' : 'PFO/PFOs are internal in-app points only and settlement is currently disabled; previewing creates no payment or entitlement.'}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <div><FieldLabel>{t('category', locale)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{t('category_' + key, locale)}</option>)}</select></div>
                 <div><FieldLabel>{locale === 'ar' ? 'طريقة التسعير' : 'Pricing mode'}</FieldLabel><select value={pricingMode} onChange={(event) => setPricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
@@ -776,7 +811,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   ? calculateRentalAllocation(item.pricePfos, item.creatorShareBps ?? 7000)
                   : null;
                 const preview = rentalPreviews[item.id];
-                return <article key={item.id} className="rounded-lg border border-white/10 bg-slate-950/80 p-3">
+                return <article key={item.id} id={'listing-' + item.id} className="rounded-lg border border-white/10 bg-slate-950/80 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h4 className="font-semibold text-white">{item.title}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p></div><span className="rounded-full border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100">{item.capabilityLevel}</span></div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300"><span><Wallet className="mr-1 inline h-3 w-3" />{item.pricePfos ? item.pricePfos + ' PFOs · ' + (item.pricingMode === 'algorithmic' ? t('algorithmicPricing', locale) : t('sellerPricing', locale)) + ' · ' + t('referencePrice', locale) + ': ' + (item.referencePricePfos || '—') : t('noPfoPrice', locale)}</span>{item.saleEnabled && item.salePricePfos && <span className="text-amber-100">{t('buyPfos', locale)}: {item.salePricePfos} PFOs</span>}<span><BadgeCheck className="mr-1 inline h-3 w-3" />{item.creatorLabel}</span><span>Creator {item.creatorShareBps === null ? '—' : (item.creatorShareBps / 100) + '%'}</span><span>{t('version', locale)} {item.version}</span><span>{t(item.billingPeriod === 'per_run' ? 'perRun' : item.billingPeriod === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale)}</span></div>
                   {allocation && <div className="mt-3 rounded-lg border border-cyan-300/10 bg-cyan-300/[0.025] p-3">

@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 const AgentMarketplacePanel = dynamic(() => import('@/components/AgentMarketplacePanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const PiMicroEconomyPanel = dynamic(() => import('@/components/PiMicroEconomyPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
+const RentalEconomyPanel = dynamic(() => import('@/components/RentalEconomyPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const AgentContractStudioPortal = dynamic(() => import('@/components/AgentContractStudioPortal'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const CisaKevPanel = dynamic(() => import('@/components/CisaKevPanel'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
 const CyberDefensePlaybooks = dynamic(() => import('@/components/CyberDefensePlaybooks'), { loading: () => <p role="status" className="p-5 text-sm text-slate-300">Loading…</p> });
@@ -52,10 +53,10 @@ export default function PortalRoutePage() {
       content = <LinkScannerPanel locale={locale} />;
       break;
     case 'agent-marketplace':
-      content = <><AgentMarketplacePanel locale={locale} /><PiMicroEconomyPanel locale={locale} /></>;
+      content = <><RentalEconomyPanel locale={locale} /><AgentMarketplacePanel locale={locale} /><PiMicroEconomyPanel locale={locale} /></>;
       break;
     case 'agent-contract-studio':
-      content = <AgentContractStudioPortal locale={locale} />;
+      content = <><AgentContractStudioPortal locale={locale} /><RentalEconomyPanel locale={locale} /></>;
       break;
     case 'subscription-quote-preview':
       content = <><PiMonthlySubscriptionPanel locale={locale} /><SubscriptionQuotePanel /></>;
