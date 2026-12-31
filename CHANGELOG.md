@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Community chat activation readiness
+- Add shared chat safety rules (sanitization, 2,000-character and link limits, client send pacing) and wire them into the Community portal with real author names, self-delete, Enter-to-send, 15-second polling fallback, and a moderator queue (hide/resolve/dismiss).
+- Add migration `20261231140000_community_chat_activation.sql` (not applied): JWT-claim author names, server-side rate limits, no self-reporting, self-delete RPC, and a default public room. Live chat still requires the external Supabase Custom OIDC provider registration, server signing key, and Mainnet migration application documented in `docs/COMMUNITY_CHAT_ACTIVATION_AR.md`; until then the portal stays fail-closed.
+
 ## [2.1.6] — 2026-12-30
 
 ### Verified production feature set

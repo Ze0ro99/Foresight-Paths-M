@@ -5,6 +5,11 @@ import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import { createPiSupabaseBrowserClient } from '@/lib/supabase/pi-client';
 import VoiceRoomPanel from '@/components/community/VoiceRoomPanel';
+import {
+  CHAT_MAX_MESSAGE_LENGTH,
+  createChatRateLimiter,
+  validateChatBody,
+} from '@/lib/community/chat-core.mjs';
 import type { AppLocale } from '@/lib/types';
 
 type Room = {
@@ -21,6 +26,7 @@ type CommunityMessage = {
   id: string;
   room_id: string;
   author_id: string;
+  author_username?: string | null;
   original_body: string;
   original_locale: string;
   translation_consent: boolean;
@@ -62,6 +68,15 @@ type Copy = {
   privacy: string;
   privacyBody: string;
   moderation: string;
+  deleteOwn: string;
+  rateLimited: string;
+  tooLong: string;
+  tooManyLinks: string;
+  moderatorQueue: string;
+  hideMessage: string;
+  resolveReport: string;
+  dismissReport: string;
+  noReports: string;
 };
 
 const COPY: Partial<Record<AppLocale, Copy>> = {
@@ -99,6 +114,15 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     privacy: 'Community safety',
     privacyBody: 'Messages are stored in their original language. Translation is off unless a member explicitly consents. Private rooms and reports are protected by room-level access policies.',
     moderation: 'Reports are visible only to their reporter and trusted moderators.',
+    deleteOwn: 'Delete my message',
+    rateLimited: 'You are sending too fast. Wait a few seconds and try again.',
+    tooLong: 'Message is too long (2,000 characters maximum).',
+    tooManyLinks: 'Too many links in one message (3 maximum).',
+    moderatorQueue: 'Moderation queue',
+    hideMessage: 'Hide message',
+    resolveReport: 'Resolve',
+    dismissReport: 'Dismiss',
+    noReports: 'No open reports.',
   },
   ar: {
     signIn: 'سجّل الدخول عبر Pi لدخول المجتمع',
@@ -134,6 +158,15 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     privacy: 'سلامة المجتمع',
     privacyBody: 'تُحفظ الرسائل بلغتها الأصلية. الترجمة متوقفة ما لم يوافق العضو صراحةً. تخضع الغرف الخاصة والبلاغات لسياسات وصول على مستوى الغرفة.',
     moderation: 'لا يطّلع على البلاغات إلا مقدم البلاغ والمشرفون الموثوقون.',
+    deleteOwn: 'احذف رسالتي',
+    rateLimited: 'أنت ترسل بسرعة كبيرة. انتظر بضع ثوانٍ وحاول مجدداً.',
+    tooLong: 'الرسالة طويلة جداً (الحد الأقصى 2000 حرف).',
+    tooManyLinks: 'روابط كثيرة في رسالة واحدة (الحد الأقصى 3).',
+    moderatorQueue: 'قائمة الإشراف',
+    hideMessage: 'إخفاء الرسالة',
+    resolveReport: 'تمت المعالجة',
+    dismissReport: 'تجاهل',
+    noReports: 'لا توجد بلاغات مفتوحة.',
   },
   fr: {
     signIn: 'Connectez-vous avec Pi pour accéder à la communauté',
@@ -169,6 +202,15 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     privacy: 'Sécurité communautaire',
     privacyBody: 'Les messages sont conservés dans leur langue d’origine. La traduction est désactivée sans consentement explicite.',
     moderation: 'Les signalements sont visibles uniquement par leur auteur et les modérateurs de confiance.',
+    deleteOwn: 'Supprimer mon message',
+    rateLimited: 'Envoi trop rapide. Attendez quelques secondes.',
+    tooLong: 'Message trop long (2 000 caractères maximum).',
+    tooManyLinks: 'Trop de liens dans un message (3 maximum).',
+    moderatorQueue: 'File de modération',
+    hideMessage: 'Masquer le message',
+    resolveReport: 'Résoudre',
+    dismissReport: 'Ignorer',
+    noReports: 'Aucun signalement ouvert.',
   },
   id: {
     signIn: 'Masuk dengan Pi untuk membuka Komunitas',
@@ -204,6 +246,15 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     privacy: 'Keamanan komunitas',
     privacyBody: 'Pesan disimpan dalam bahasa aslinya. Terjemahan nonaktif kecuali anggota memberi persetujuan.',
     moderation: 'Laporan hanya terlihat oleh pelapor dan moderator tepercaya.',
+    deleteOwn: 'Hapus pesan saya',
+    rateLimited: 'Terlalu cepat mengirim. Tunggu beberapa detik.',
+    tooLong: 'Pesan terlalu panjang (maksimum 2.000 karakter).',
+    tooManyLinks: 'Terlalu banyak tautan dalam satu pesan (maksimum 3).',
+    moderatorQueue: 'Antrean moderasi',
+    hideMessage: 'Sembunyikan pesan',
+    resolveReport: 'Selesaikan',
+    dismissReport: 'Abaikan',
+    noReports: 'Tidak ada laporan terbuka.',
   },
   vi: {
     signIn: 'Đăng nhập bằng Pi để vào Cộng đồng',
@@ -239,6 +290,15 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     privacy: 'An toàn cộng đồng',
     privacyBody: 'Tin nhắn được lưu bằng ngôn ngữ gốc. Dịch thuật tắt trừ khi thành viên đồng ý rõ ràng.',
     moderation: 'Báo cáo chỉ hiển thị với người gửi và kiểm duyệt viên đáng tin cậy.',
+    deleteOwn: 'Xóa tin nhắn của tôi',
+    rateLimited: 'Bạn gửi quá nhanh. Hãy đợi vài giây.',
+    tooLong: 'Tin nhắn quá dài (tối đa 2.000 ký tự).',
+    tooManyLinks: 'Quá nhiều liên kết trong một tin nhắn (tối đa 3).',
+    moderatorQueue: 'Hàng đợi kiểm duyệt',
+    hideMessage: 'Ẩn tin nhắn',
+    resolveReport: 'Đã xử lý',
+    dismissReport: 'Bỏ qua',
+    noReports: 'Không có báo cáo đang mở.',
   },
 };
 
@@ -279,6 +339,11 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [realtimeRoomId, setRealtimeRoomId] = useState<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const rateLimiterRef = useRef(createChatRateLimiter());
+  const [isModerator, setIsModerator] = useState(false);
+  const [openReports, setOpenReports] = useState<Array<{
+    id: string; message_id: string; reason: string; status: string; created_at: string;
+  }>>([]);
   const rtl = locale === 'ar' || locale === 'fa' || locale === 'ur';
 
   const refreshRooms = useCallback(async (supabase: SupabaseClient) => {
@@ -326,6 +391,17 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         if (!active) return;
         setClient(supabase);
         setBridgeReady(true);
+        const { data: moderatorFlag } = await supabase.rpc('community_is_moderator');
+        if (active) setIsModerator(moderatorFlag === true);
+        if (moderatorFlag === true) {
+          const { data: reportRows } = await supabase
+            .from('community_reports')
+            .select('id,message_id,reason,status,created_at')
+            .in('status', ['open', 'in_review'])
+            .order('created_at', { ascending: true })
+            .limit(50);
+          if (active) setOpenReports(reportRows ?? []);
+        }
         await refreshRooms(supabase);
       } catch {
         if (!active) return;
@@ -338,12 +414,12 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     };
   }, [status, piUid, refreshRooms]);
 
-  const refreshMessages = useCallback(async (supabase: SupabaseClient, roomId: string) => {
-    setMessagesLoading(true);
+  const refreshMessages = useCallback(async (supabase: SupabaseClient, roomId: string, silent = false) => {
+    if (!silent) setMessagesLoading(true);
     try {
       const { data, error: queryError } = await supabase
         .from('community_messages')
-        .select('id,room_id,author_id,original_body,original_locale,translation_consent,moderation_status,created_at')
+        .select('*')
         .eq('room_id', roomId)
         .eq('moderation_status', 'visible')
         .order('created_at', { ascending: true })
@@ -351,9 +427,9 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       if (queryError) throw queryError;
       setMessages((data ?? []) as CommunityMessage[]);
     } catch {
-      setError(copy.loadError);
+      if (!silent) setError(copy.loadError);
     } finally {
-      setMessagesLoading(false);
+      if (!silent) setMessagesLoading(false);
     }
   }, [copy.loadError]);
 
@@ -378,7 +454,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       if (!isMessageId(payload?.messageId)) return;
       const { data, error: queryError } = await client
         .from('community_messages')
-        .select('id,room_id,author_id,original_body,original_locale,translation_consent,moderation_status,created_at')
+        .select('*')
         .eq('id', payload.messageId)
         .eq('moderation_status', 'visible')
         .maybeSingle();
@@ -403,6 +479,18 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
       void client.removeChannel(channel);
     };
   }, [client, roomId, refreshMessages]);
+
+  // Polling fallback: chat stays live even when Realtime Broadcast is not
+  // authorized yet, without any extra service or cost.
+  useEffect(() => {
+    if (!client || !roomId || (realtimeConnected && realtimeRoomId === roomId)) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshMessages(client, roomId, true);
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [client, roomId, realtimeConnected, realtimeRoomId, refreshMessages]);
 
   const joinRoom = useCallback(async (room: Room) => {
     if (!client || !piUid) return;
@@ -435,8 +523,23 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   const sendMessage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!client || !piUid || !activeRoom || activeRoom.status !== 'open') return;
-    const body = draft.trim();
-    if (!body || body.length > 8000 || sending) return;
+    if (sending) return;
+    const validation = validateChatBody(draft);
+    if (!validation.ok) {
+      setError(
+        validation.reason === 'too_long'
+          ? copy.tooLong
+          : validation.reason === 'too_many_links'
+            ? copy.tooManyLinks
+            : copy.sendError,
+      );
+      return;
+    }
+    if (rateLimiterRef.current.waitMs() > 0) {
+      setError(copy.rateLimited);
+      return;
+    }
+    const body = validation.body;
 
     setSending(true);
     setError('');
@@ -449,17 +552,22 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         original_locale: locale,
         translation_consent: false,
       })
-      .select('id,room_id,author_id,original_body,original_locale,translation_consent,moderation_status,created_at')
+      .select('*')
       .single();
 
     if (insertError || !data) {
-      setError(copy.sendError);
+      setError(
+        insertError?.message?.includes('community_rate_limited')
+          ? copy.rateLimited
+          : copy.sendError,
+      );
       setSending(false);
       return;
     }
     const message = data as CommunityMessage;
     setMessages((current) => [...current.filter((item) => item.id !== message.id), message]
       .sort((a, b) => a.created_at.localeCompare(b.created_at)));
+    rateLimiterRef.current.record();
     setDraft('');
     setSending(false);
     if (channelRef.current) {
@@ -469,7 +577,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         payload: { messageId: message.id },
       }).catch(() => undefined);
     }
-  }, [client, piUid, activeRoom, draft, sending, locale, copy.sendError]);
+  }, [client, piUid, activeRoom, draft, sending, locale, copy]);
 
   const reportMessage = useCallback(async (messageId: string) => {
     if (!client || !piUid) return;
@@ -481,6 +589,54 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     });
     setNotice(reportError ? copy.reportFailed : copy.reportDone);
   }, [client, piUid, reportReason, copy.reportDone, copy.reportFailed]);
+
+  const deleteOwnMessage = useCallback(async (messageId: string) => {
+    if (!client) return;
+    const { error: deleteError } = await client.rpc('community_delete_own_message', {
+      _message_id: messageId,
+    });
+    if (deleteError) {
+      setError(copy.sendError);
+      return;
+    }
+    setMessages((current) => current.filter((item) => item.id !== messageId));
+  }, [client, copy.sendError]);
+
+  const hideMessage = useCallback(async (messageId: string) => {
+    if (!client || !isModerator) return;
+    const { error: hideError } = await client.rpc('community_moderate_message', {
+      _message_id: messageId,
+      _action: 'hide',
+      _reason: 'moderator queue',
+    });
+    if (hideError) {
+      setError(copy.sendError);
+      return;
+    }
+    setMessages((current) => current.filter((item) => item.id !== messageId));
+  }, [client, isModerator, copy.sendError]);
+
+  const refreshReports = useCallback(async () => {
+    if (!client || !isModerator) return;
+    const { data, error: reportsError } = await client
+      .from('community_reports')
+      .select('id,message_id,reason,status,created_at')
+      .in('status', ['open', 'in_review'])
+      .order('created_at', { ascending: true })
+      .limit(50);
+    if (!reportsError) setOpenReports(data ?? []);
+  }, [client, isModerator]);
+
+  const decideReport = useCallback(async (reportId: string, status: 'resolved' | 'dismissed') => {
+    if (!client || !isModerator) return;
+    const { error: updateError } = await client
+      .from('community_reports')
+      .update({ status })
+      .eq('id', reportId);
+    if (!updateError) {
+      setOpenReports((current) => current.filter((item) => item.id !== reportId));
+    }
+  }, [client, isModerator]);
 
   const isActiveRoomRealtime = realtimeConnected && realtimeRoomId === activeRoom?.id;
 
@@ -552,6 +708,30 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
           <p className="mt-2 text-xs leading-6 text-slate-400">{copy.privacyBody}</p>
           <p className="mt-2 text-[10px] leading-5 text-slate-500">{copy.moderation}</p>
         </div>
+        {isModerator && (
+          <div className="mt-5 border-t border-amber-300/20 pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-amber-100">{copy.moderatorQueue}</h3>
+              <button type="button" onClick={() => void refreshReports()} className="min-h-8 rounded-md border border-white/10 px-2 text-[10px] text-slate-300">{copy.reload}</button>
+            </div>
+            {openReports.length === 0 ? (
+              <p className="mt-2 text-xs text-slate-400">{copy.noReports}</p>
+            ) : (
+              <ul className="mt-2 space-y-2">
+                {openReports.map((report) => (
+                  <li key={report.id} className="rounded-lg border border-white/10 p-2 text-[11px] text-slate-300">
+                    <span>{report.reason.replace('_', ' ')} · {formatDate(report.created_at)}</span>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => void hideMessage(report.message_id)} className="min-h-8 rounded-md border border-amber-300/30 px-2 text-[10px] text-amber-200">{copy.hideMessage}</button>
+                      <button type="button" onClick={() => void decideReport(report.id, 'resolved')} className="min-h-8 rounded-md border border-emerald-300/30 px-2 text-[10px] text-emerald-200">{copy.resolveReport}</button>
+                      <button type="button" onClick={() => void decideReport(report.id, 'dismissed')} className="min-h-8 rounded-md border border-white/15 px-2 text-[10px] text-slate-300">{copy.dismissReport}</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </aside>
 
       <section className="min-w-0 rounded-2xl border border-white/10 bg-[#0D0D17] p-4 sm:p-5">
@@ -579,11 +759,16 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
               {messages.map((message) => (
                 <article key={message.id} className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-cyan-100">{message.author_id === user.uid ? user.username : 'Pioneer'}</span>
+                    <span className="text-xs font-semibold text-cyan-100">{message.author_username || (message.author_id === user.uid ? user.username : 'Pioneer')}</span>
                     <time className="text-[10px] text-slate-500">{formatDate(message.created_at)}</time>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-slate-200">{message.original_body}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {message.author_id === user.uid ? (
+                      <button type="button" onClick={() => void deleteOwnMessage(message.id)} className="min-h-8 rounded-md border border-rose-300/20 px-2.5 text-[10px] text-rose-200">
+                        {copy.deleteOwn}
+                      </button>
+                    ) : (<>
                     <label className="sr-only" htmlFor={'report-reason-' + message.id}>{copy.reportReason}</label>
                     <select id={'report-reason-' + message.id} value={reportReason} onChange={(event) => setReportReason(event.target.value as ReportReason)} className="min-h-8 max-w-40 rounded-md border border-white/10 bg-[#11111B] px-2 text-[10px] text-slate-300">
                       {REPORT_REASONS.map((reason) => <option key={reason} value={reason}>{reason.replace('_', ' ')}</option>)}
@@ -591,6 +776,12 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
                     <button type="button" onClick={() => void reportMessage(message.id)} className="min-h-8 rounded-md border border-rose-300/20 px-2.5 text-[10px] text-rose-200">
                       {copy.report}
                     </button>
+                    </>)}
+                    {isModerator && (
+                      <button type="button" onClick={() => void hideMessage(message.id)} className="min-h-8 rounded-md border border-amber-300/30 px-2.5 text-[10px] text-amber-200">
+                        {copy.hideMessage}
+                      </button>
+                    )}
                     <span className="text-[10px] text-slate-500">{copy.language}: {message.original_locale}</span>
                   </div>
                 </article>
@@ -600,9 +791,9 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
             {activeRoom.status === 'open' && joinedRoomIds.includes(activeRoom.id) ? (
               <form onSubmit={(event) => void sendMessage(event)} className="border-t border-white/10 pt-4">
                 <label htmlFor="community-message" className="mb-2 block text-xs font-semibold text-slate-300">{copy.compose}</label>
-                <textarea id="community-message" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={8000} rows={3} placeholder={copy.sendPlaceholder} className="w-full resize-y rounded-xl border border-white/10 bg-[#090911] p-3 text-sm leading-6 text-white outline-none focus:border-cyan-300/40" />
+                <textarea id="community-message" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} maxLength={CHAT_MAX_MESSAGE_LENGTH} rows={3} placeholder={copy.sendPlaceholder} className="w-full resize-y rounded-xl border border-white/10 bg-[#090911] p-3 text-sm leading-6 text-white outline-none focus:border-cyan-300/40" />
                 <div className="mt-2 flex items-center justify-between gap-3">
-                  <span className="text-[10px] text-slate-500">{draft.length}/8000</span>
+                  <span className="text-[10px] text-slate-500">{draft.length}/{CHAT_MAX_MESSAGE_LENGTH}</span>
                   <button type="submit" disabled={sending || !draft.trim()} className="min-h-10 rounded-lg bg-cyan-200 px-4 text-xs font-bold text-slate-950 disabled:opacity-50">
                     {sending ? copy.sending : copy.send}
                   </button>
