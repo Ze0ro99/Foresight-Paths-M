@@ -24,6 +24,7 @@ import {
   ChevronUp,
   Plane,
   Ship,
+  Activity,
 } from 'lucide-react';
 import {
   AppLocale,
@@ -38,9 +39,10 @@ import {
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
+import { resolveMapModeLayers } from '@/lib/map/map-modes.mjs';
 import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
-import type { AircraftTrafficPoint, EvidenceMapPoint } from './MapLibreCanvas';
+import type { AircraftTrafficPoint, EvidenceMapPoint, VesselTrafficPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
@@ -215,10 +217,18 @@ export default function FullScreenMapCanvas({
   const [mapLibreEnabled, setMapLibreEnabled] = useState(true);
   const [satelliteImageryEnabled, setSatelliteImageryEnabled] = useState(false);
   const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
-  const [aircraftLayerEnabled, setAircraftLayerEnabled] = useState(false);
+  // One map, three modes: events are always the base layer of the same
+  // map; aircraft/vessels modes add their live-traffic overlay on top.
+  const [mapMode, setMapMode] = useState<'events' | 'aircraft' | 'vessels'>('events');
+  const mapModeLayers = resolveMapModeLayers(mapMode);
+  const aircraftLayerEnabled = mapModeLayers.showAircraft;
   const [aircraftPoints, setAircraftPoints] = useState<AircraftTrafficPoint[]>([]);
   const [aircraftStatus, setAircraftStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
   const [aircraftSampledAt, setAircraftSampledAt] = useState<string | null>(null);
+  const vesselLayerEnabled = mapModeLayers.showVessels;
+  const [vesselPoints, setVesselPoints] = useState<VesselTrafficPoint[]>([]);
+  const [vesselStatus, setVesselStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
+  const [vesselSampledAt, setVesselSampledAt] = useState<string | null>(null);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
     live_events: true,
     global_sensors: true,
@@ -367,6 +377,61 @@ export default function FullScreenMapCanvas({
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [aircraftLayerEnabled, mapLibreEnabled, aircraftFeedCenter]);
+
+  // Live AIS is regional by design: Digitraffic shore stations cover
+  // Finnish waters and the northern Baltic only. The layer is opt-in,
+  // refreshes at most every five minutes while visible, and never
+  // synthesizes ship positions when the provider is unavailable.
+  useEffect(() => {
+    if (!vesselLayerEnabled || !mapLibreEnabled) return;
+
+    let active = true;
+    let pending: AbortController | null = null;
+    const refresh = async () => {
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      setVesselStatus((current) => current === 'live' ? 'live' : 'loading');
+      try {
+        const response = await fetch('/api/map/vessels', {
+          method: 'GET',
+          cache: 'default',
+          signal: controller.signal,
+        });
+        const payload = await response.json() as {
+          status?: string;
+          vessels?: VesselTrafficPoint[];
+          observedAt?: string | null;
+          fetchedAt?: string;
+        };
+        if (!response.ok || payload.status !== 'ok' || !Array.isArray(payload.vessels)) {
+          throw new Error('VESSEL_FEED_UNAVAILABLE');
+        }
+        if (!active || controller.signal.aborted) return;
+        setVesselPoints(payload.vessels);
+        setVesselSampledAt(payload.observedAt || payload.fetchedAt || null);
+        setVesselStatus('live');
+      } catch {
+        if (!active || controller.signal.aborted) return;
+        setVesselStatus('unavailable');
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 5 * 60_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      pending?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [vesselLayerEnabled, mapLibreEnabled]);
 
   // Unified collision avoidance across all visible layers: events, forecasts, encrypted nodes & global sensors
   const positionedPins = useMemo<PositionedPin[]>(() => {
@@ -532,6 +597,14 @@ export default function FullScreenMapCanvas({
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Switching mode never opens another map: it changes the overlay of
+  // this one. Traffic modes live on the vector map, so selecting one
+  // re-enables it if the classic fallback was showing.
+  const selectMapMode = (mode: 'events' | 'aircraft' | 'vessels') => {
+    setMapMode(mode);
+    if (mode !== 'events') setMapLibreEnabled(true);
+  };
+
   // Pi sinusoidal harmonic wave across world longitudes
   const piWavePath = useMemo(() => {
     const pts: string[] = [];
@@ -641,6 +714,86 @@ export default function FullScreenMapCanvas({
             <ChevronDown className="h-3 w-3" aria-hidden="true" />
           )}
         </button>
+      </div>
+
+      {/* Map mode switcher: one map whose mode changes — events base,
+          live aircraft or live vessels on top of the same events map. */}
+      <div className="z-20 flex flex-wrap items-center gap-2 border-b border-[#1E1B4B] bg-[#0B0B14]/95 px-3 py-2 sm:px-6">
+        <div
+          role="group"
+          aria-label={locale === 'ar' ? 'وضع الخريطة' : 'Map mode'}
+          className="flex items-center gap-0.5 rounded-lg border border-[#2B2856] bg-[#07070B] p-0.5"
+        >
+          <button
+            type="button"
+            onClick={() => selectMapMode('events')}
+            aria-pressed={mapMode === 'events'}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
+              mapMode === 'events' ? 'bg-[#7C3AED] text-white' : 'text-[#A5B4FC] hover:text-white'
+            }`}
+          >
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'الأحداث' : 'Events'} ({events.length + forecasts.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectMapMode('aircraft')}
+            aria-pressed={mapMode === 'aircraft'}
+            title={locale === 'ar'
+              ? 'لقطة طيران ADS-B محدودة حول مركز المنطقة على نفس خريطة الأحداث. يتم استبعاد السجلات المصنفة عسكرية أو المحمية بعلامات الخصوصية المعروفة.'
+              : 'Regional ADS-B aircraft snapshot on the same events map. Known military and privacy-flagged records are omitted.'}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
+              mapMode === 'aircraft' ? 'bg-cyan-700 text-white' : 'text-[#A5B4FC] hover:text-white'
+            }`}
+          >
+            <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'الطائرات الحية' : 'Live aircraft'}{aircraftLayerEnabled ? ` (${aircraftPoints.length})` : ''}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectMapMode('vessels')}
+            aria-pressed={mapMode === 'vessels'}
+            title={locale === 'ar'
+              ? 'سفن AIS حية في مياه فنلندا وشمال البلطيق فقط (Digitraffic) على نفس خريطة الأحداث؛ ليست تغطية عالمية ولا تُنشأ مواقع افتراضية.'
+              : 'Live AIS vessels in Finnish waters and the northern Baltic only (Digitraffic) on the same events map; not global coverage and no positions are synthesized.'}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
+              mapMode === 'vessels' ? 'bg-teal-700 text-white' : 'text-[#A5B4FC] hover:text-white'
+            }`}
+          >
+            <Ship className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{locale === 'ar' ? 'السفن الحية · AIS البلطيق' : 'Live · Ships · Baltic AIS'}{vesselLayerEnabled ? ` (${vesselPoints.length})` : ''}</span>
+          </button>
+        </div>
+        {aircraftLayerEnabled && (
+          <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100 fp-map-touch" aria-live="polite">
+            {aircraftStatus === 'loading'
+              ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
+              : aircraftStatus === 'unavailable'
+                ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
+                : aircraftStatus === 'live'
+                  ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
+                  : (locale === 'ar' ? 'متوقف' : 'Idle')}
+            {aircraftSampledAt && aircraftStatus === 'live' && (
+              <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
+            )}
+            <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">ADS-B.lol · ODbL</a>
+          </span>
+        )}
+        {vesselLayerEnabled && (
+          <span className="inline-flex items-center gap-1 rounded border border-teal-300/15 bg-teal-950/30 px-2 py-0.5 text-[10px] text-teal-100 fp-map-touch" aria-live="polite">
+            {vesselStatus === 'loading'
+              ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
+              : vesselStatus === 'unavailable'
+                ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
+                : vesselStatus === 'live'
+                  ? (locale === 'ar' ? 'مياه فنلندا/البلطيق فقط' : 'Finnish/Baltic waters only')
+                  : (locale === 'ar' ? 'متوقف' : 'Idle')}
+            {vesselSampledAt && vesselStatus === 'live' && (
+              <time dateTime={vesselSampledAt}>{new Date(vesselSampledAt).toLocaleTimeString(locale)}</time>
+            )}
+            <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Digitraffic · CC BY 4.0</a>
+          </span>
+        )}
       </div>
 
       {/* Primary World Monitor Control Strip (always visible on >=sm, collapsible on mobile) */}
@@ -765,17 +918,6 @@ export default function FullScreenMapCanvas({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => toggleLayer('live_events')}
-            className={`whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
-              displayLayers.live_events
-                ? 'border-[#E11D48] bg-[#2D0A18] text-white'
-                : 'border-[#2B2856] text-[#A5B4FC]'
-            } fp-map-touch`}
-          >
-            {copy.layerEvents} ({events.length + forecasts.length})
-          </button>
-          <button
-            type="button"
             onClick={() => toggleLayer('global_sensors')}
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
               displayLayers.global_sensors
@@ -814,51 +956,6 @@ export default function FullScreenMapCanvas({
             <Cable className="h-3 w-3" aria-hidden="true" />
             <span>{copy.layerCables}</span>
           </button>
-          {mapLibreEnabled && (
-            <>
-              <button
-                type="button"
-                onClick={() => setAircraftLayerEnabled((enabled) => !enabled)}
-                aria-pressed={aircraftLayerEnabled}
-                title={locale === 'ar'
-                  ? 'لقطة طيران ADS-B محدودة حول مركز المنطقة. يتم استبعاد السجلات المصنفة عسكرية أو المحمية بعلامات الخصوصية المعروفة.'
-                  : 'Regional ADS-B aircraft snapshot. Known military and privacy-flagged records are omitted.'}
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
-                  aircraftLayerEnabled
-                    ? 'border-cyan-300 bg-cyan-950/80 text-cyan-100'
-                    : 'border-[#2B2856] text-[#A5B4FC] hover:border-cyan-400/60'
-                } fp-map-touch`}
-              >
-                <Plane className="h-3 w-3" aria-hidden="true" />
-                <span>{locale === 'ar' ? 'الطائرات' : 'Aircraft'}{aircraftLayerEnabled ? ` (${aircraftPoints.length})` : ''}</span>
-              </button>
-              {aircraftLayerEnabled && (
-                <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100 fp-map-touch" aria-live="polite">
-                  {aircraftStatus === 'loading'
-                    ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
-                    : aircraftStatus === 'unavailable'
-                      ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
-                      : aircraftStatus === 'live'
-                        ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
-                        : (locale === 'ar' ? 'متوقف' : 'Idle')}
-                  {aircraftSampledAt && aircraftStatus === 'live' && (
-                    <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
-                  )}
-                  <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">ADS-B.lol · ODbL</a>
-                </span>
-              )}
-              <span
-                title={locale === 'ar'
-                  ? 'مصدر AIS المباشر غير متصل؛ لا يتم إنشاء مواقع سفن افتراضية.'
-                  : 'No live AIS provider is connected; ship positions are not synthesized.'}
-                className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-500 fp-map-touch"
-                aria-label={locale === 'ar' ? 'السفن: مصدر AIS غير متصل' : 'Ships: AIS provider offline'}
-              >
-                <Ship className="h-3 w-3" aria-hidden="true" />
-                <span>{locale === 'ar' ? 'السفن · AIS غير متصل' : 'Ships · AIS offline'}</span>
-              </span>
-            </>
-          )}
           <button
             type="button"
             onClick={() => toggleLayer('encrypted_maps')}
@@ -1421,6 +1518,8 @@ export default function FullScreenMapCanvas({
             evidencePoints={evidencePoints}
             aircraft={aircraftPoints}
             showAircraft={aircraftLayerEnabled}
+            vessels={vesselPoints}
+            showVessels={vesselLayerEnabled}
             showSatelliteImagery={satelliteImageryEnabled}
             showEvents={displayLayers.live_events}
             showSignals={displayLayers.global_sensors}

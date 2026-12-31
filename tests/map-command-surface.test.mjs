@@ -93,12 +93,12 @@ test('command panels support all existing application locales and responsive des
 });
 
 
-test('map exposes opt-in bounded aircraft traffic and clearly marks vessel AIS as unconnected', () => {
+test('map exposes opt-in bounded aircraft traffic and regional Baltic AIS vessels', () => {
   assert.match(mapCanvas, /aircraftLayerEnabled/);
   assert.match(mapCanvas, /30 \* 60_000/);
   assert.match(mapCanvas, /aircraft=\{aircraftPoints\}/);
   assert.match(mapCanvas, /showAircraft=\{aircraftLayerEnabled\}/);
-  assert.match(mapCanvas, /Ships · AIS offline/);
+  assert.match(mapCanvas, /Ships · Baltic AIS/);
   const mapLibre = readFileSync(new URL('../components/MapLibreCanvas.tsx', import.meta.url), 'utf8');
   assert.match(mapLibre, /fp-aircraft-symbols/);
   assert.match(mapLibre, /text-rotate': \['get', 'heading'\]/);

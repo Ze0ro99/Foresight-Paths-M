@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
 import { buildAircraftHeadingVectorFeatures } from '@/lib/map/aircraft-heading-vectors.mjs';
+import { planProjectionTransition } from '@/lib/map/map-modes.mjs';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
 import type {
   AppLocale,
@@ -29,6 +30,17 @@ export interface AircraftTrafficPoint {
   observedAt: string;
 }
 
+export interface VesselTrafficPoint {
+  id: string;
+  lat: number;
+  lng: number;
+  courseDeg: number | null;
+  headingDeg: number | null;
+  speedKnots: number | null;
+  navStatus: number | null;
+  observedAt: string;
+}
+
 export interface EvidenceMapPoint {
   id: string;
   lat: number;
@@ -49,7 +61,8 @@ type FeatureKind =
   | 'reported'
   | 'verified'
   | 'chokepoint'
-  | 'aircraft';
+  | 'aircraft'
+  | 'vessel';
 
 interface PointProperties {
   id: string;
@@ -128,6 +141,9 @@ interface MapLibrePopupLike {
 interface MapLibreMapLike {
   cooperativeGestures?: { enable(): void; disable(): void; isEnabled?(): boolean };
   setProjection?(projection: { type: 'mercator' | 'globe' }): MapLibreMapLike;
+  setSky?(sky: Record<string, unknown> | null): void;
+  getZoom?(): number;
+  getCenter?(): { lng: number; lat: number };
   setStyle(style: string | Record<string, unknown>): MapLibreMapLike;
   addControl(control: unknown, position?: string): void;
   addSource(id: string, source: Record<string, unknown>): void;
@@ -176,6 +192,8 @@ interface Props {
   evidencePoints: EvidenceMapPoint[];
   aircraft: AircraftTrafficPoint[];
   showAircraft: boolean;
+  vessels: VesselTrafficPoint[];
+  showVessels: boolean;
   showSatelliteImagery: boolean;
   showEvents: boolean;
   showSignals: boolean;
@@ -338,6 +356,8 @@ export default function MapLibreCanvas({
   evidencePoints,
   aircraft,
   showAircraft,
+  vessels,
+  showVessels,
   showSatelliteImagery,
   showEvents,
   showSignals,
@@ -364,23 +384,70 @@ export default function MapLibreCanvas({
   const [countryBoundaryStatus, setCountryBoundaryStatus] = useState<'ready' | 'fallback'>('fallback');
   const [projectionMode, setProjectionMode] = useState<'mercator' | 'globe'>('mercator');
   const [projectionWarning, setProjectionWarning] = useState(false);
+  const [projectionTransitioning, setProjectionTransitioning] = useState(false);
+  const projectionTimersRef = useRef<number[]>([]);
+
+  useEffect(() => () => {
+    projectionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    projectionTimersRef.current = [];
+  }, []);
   const projectionCopy = PROJECTION_COPY[locale];
   const ar = locale === 'ar';
 
-  const toggleProjection = () => {
+  const selectProjection = (nextProjection: 'mercator' | 'globe') => {
     const map = mapRef.current;
-    if (!map?.setProjection || status !== 'ready') {
-      setProjectionWarning(true);
+    if (!map?.setProjection || status !== 'ready' || projectionTransitioning) {
+      if (nextProjection !== projectionMode) setProjectionWarning(true);
       return;
     }
-    const nextProjection = projectionMode === 'globe' ? 'mercator' : 'globe';
-    try {
-      map.setProjection({ type: nextProjection });
-      setProjectionMode(nextProjection);
-      setProjectionWarning(false);
-    } catch {
-      setProjectionWarning(true);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plan = planProjectionTransition({
+      current: projectionMode,
+      next: nextProjection,
+      reducedMotion,
+      currentZoom: map.getZoom?.(),
+    });
+    if (!plan.changed) return;
+
+    const applyProjection = () => {
+      try {
+        map.setProjection?.({ type: nextProjection });
+        // A soft atmosphere rim makes the ball read as a globe; guarded
+        // because older runtimes may not expose the sky API.
+        try {
+          map.setSky?.(nextProjection === 'globe'
+            ? { 'sky-color': '#0B1E3A', 'horizon-color': '#38BDF8', 'fog-color': '#06101D', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.4 }
+            : null);
+        } catch { /* projection already applied; sky is cosmetic */ }
+        const centerNow = map.getCenter?.();
+        if (centerNow && typeof plan.targetZoom === 'number') {
+          map.easeTo({
+            center: [centerNow.lng, centerNow.lat],
+            zoom: plan.targetZoom,
+            duration: plan.cameraDurationMs,
+          });
+        }
+        setProjectionMode(nextProjection);
+        setProjectionWarning(false);
+      } catch {
+        setProjectionWarning(true);
+      }
+    };
+
+    if (!plan.animate) {
+      applyProjection();
+      return;
     }
+    // Brief fade/scale crossfade around the projection swap so flat <->
+    // globe feels continuous instead of a hard cut; the camera eases to a
+    // globe-readable zoom at the same time.
+    setProjectionTransitioning(true);
+    projectionTimersRef.current.push(window.setTimeout(() => {
+      applyProjection();
+      projectionTimersRef.current.push(window.setTimeout(() => {
+        setProjectionTransitioning(false);
+      }, plan.fadeMs));
+    }, plan.fadeMs));
   };
 
   const points = useMemo<FeatureCollection<PointFeature>>(() => {
@@ -535,6 +602,46 @@ export default function MapLibreCanvas({
       });
     }
 
+    if (showVessels) {
+      const navStatusLabel = (status: number | null) => {
+        if (status === null) return null;
+        const labels: Record<number, [string, string]> = {
+          0: ['Underway using engine', 'مبحرة بالمحرك'],
+          1: ['At anchor', 'راسية'],
+          2: ['Not under command', 'غير خاضعة للقيادة'],
+          3: ['Restricted manoeuvrability', 'محدودة المناورة'],
+          5: ['Moored', 'مربوطة بالميناء'],
+          6: ['Aground', 'جانحة'],
+          7: ['Engaged in fishing', 'تمارس الصيد'],
+          8: ['Underway sailing', 'مبحرة شراعياً'],
+        };
+        const label = labels[status];
+        return label ? label[locale === 'ar' ? 1 : 0] : null;
+      };
+      vessels.forEach((point) => {
+        const direction = point.headingDeg ?? point.courseDeg;
+        const detail = [
+          point.speedKnots === null ? null : `${point.speedKnots.toFixed(1)} kt`,
+          point.courseDeg === null ? null : `${Math.round(point.courseDeg)}°`,
+          navStatusLabel(point.navStatus),
+        ].filter(Boolean).join(' · ');
+        pushPoint(
+          point.id,
+          'vessel',
+          point.lat,
+          point.lng,
+          locale === 'ar' ? 'سفينة مرصودة عبر AIS (البلطيق)' : 'Vessel observed via AIS (Baltic)',
+          detail,
+          'Digitraffic · CC BY 4.0',
+          'public_transponder_observation',
+          point.observedAt,
+          '',
+          '',
+          direction ?? 0,
+        );
+      });
+    }
+
     return { type: 'FeatureCollection', features };
   }, [
     events,
@@ -545,6 +652,9 @@ export default function MapLibreCanvas({
     evidencePoints,
     aircraft,
     showAircraft,
+    vessels,
+    showVessels,
+    locale,
     showEvents,
     showSignals,
     showInfrastructure,
@@ -653,6 +763,8 @@ export default function MapLibreCanvas({
           minZoom: 1,
           maxZoom: 18,
           cooperativeGestures: true,
+          // Cap render resolution so the globe stays smooth on phones.
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
           attributionControl: { compact: true },
         });
         mapRef.current = map;
@@ -832,12 +944,13 @@ export default function MapLibreCanvas({
                 'encrypted_node', '#A78BFA',
                 'chokepoint', '#F97316',
                 'aircraft', '#38BDF8',
+                'vessel', '#2DD4BF',
                 '#CBD5E1',
               ],
               'circle-radius': [
                 'case',
                 ['boolean', ['get', 'selected'], false], 17,
-                ['match', ['get', 'kind'], 'signal', 12, 'event', 12, 'chokepoint', 11, 'aircraft', 11, 9],
+                ['match', ['get', 'kind'], 'signal', 12, 'event', 12, 'chokepoint', 11, 'aircraft', 11, 'vessel', 11, 9],
               ],
               'circle-blur': 2.1,
               'circle-opacity': ['case', ['boolean', ['get', 'selected'], false], 0.38, 0.2],
@@ -860,12 +973,13 @@ export default function MapLibreCanvas({
                 'encrypted_node', '#A78BFA',
                 'chokepoint', '#F97316',
                 'aircraft', '#38BDF8',
+                'vessel', '#2DD4BF',
                 '#CBD5E1',
               ],
               'circle-radius': [
                 'case',
                 ['boolean', ['get', 'selected'], false], 7.5,
-                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 'aircraft', 5.8, 4.4],
+                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 'aircraft', 5.8, 'vessel', 5.8, 4.4],
               ],
               'circle-stroke-color': [
                 'case',
@@ -895,6 +1009,27 @@ export default function MapLibreCanvas({
             paint: {
               'text-color': '#BAE6FD',
               'text-halo-color': '#082F49',
+              'text-halo-width': 1.7,
+            },
+          });
+
+          map.addLayer({
+            id: 'fp-vessel-symbols',
+            type: 'symbol',
+            source: 'fp-map-points',
+            filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'vessel']],
+            layout: {
+              'text-field': '▲',
+              'text-font': ['Open Sans Bold'],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 1, 8, 5, 12, 8, 16],
+              'text-rotate': ['get', 'heading'],
+              'text-rotation-alignment': 'map',
+              'text-allow-overlap': true,
+              'text-ignore-placement': true,
+            },
+            paint: {
+              'text-color': '#99F6E4',
+              'text-halo-color': '#042F2E',
               'text-halo-width': 1.7,
             },
           });
@@ -1128,7 +1263,16 @@ export default function MapLibreCanvas({
 
   return (
     <div data-testid="maplibre-situation-map" className="fp-maplibre-fullscreen-root absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
-      <div ref={containerRef} className="absolute inset-0 h-full w-full" aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'} />
+      <div
+        ref={containerRef}
+        className="absolute inset-0 h-full w-full"
+        style={{
+          opacity: projectionTransitioning ? 0.35 : 1,
+          transform: projectionTransitioning ? 'scale(0.985)' : 'scale(1)',
+          transition: 'opacity 180ms ease, transform 180ms ease',
+        }}
+        aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'}
+      />
       <div className={`pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] ${status === 'ready' && !tileWarning ? 'max-sm:hidden' : ''} rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl`}>
         <div className="font-semibold">{statusText}</div>
         <div className="mt-1 text-[10px] text-slate-400">
@@ -1173,15 +1317,34 @@ export default function MapLibreCanvas({
         </button>
       )}
       {status === 'ready' && (
-        <button
-          type="button"
-          onClick={toggleProjection}
-          aria-pressed={projectionMode === 'globe'}
-          aria-label={projectionMode === 'globe' ? projectionCopy.flatAriaLabel : projectionCopy.globeAriaLabel}
-          className="absolute bottom-16 right-3 z-20 inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[11px] font-semibold text-cyan-50 shadow-xl backdrop-blur transition hover:border-cyan-200/60 hover:bg-[#0C2430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+        <div
+          role="group"
+          aria-label={ar ? 'شكل الخريطة' : 'Map shape'}
+          className="absolute bottom-16 right-3 z-20 flex items-center gap-0.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 p-0.5 shadow-xl backdrop-blur"
         >
-          {projectionMode === 'globe' ? projectionCopy.showFlat : projectionCopy.showGlobe}
-        </button>
+          <button
+            type="button"
+            onClick={() => selectProjection('mercator')}
+            aria-pressed={projectionMode === 'mercator'}
+            aria-label={projectionCopy.flatAriaLabel}
+            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
+              projectionMode === 'mercator' ? 'bg-cyan-700 text-white' : 'text-cyan-50 hover:bg-[#0C2430]'
+            }`}
+          >
+            {projectionCopy.showFlat}
+          </button>
+          <button
+            type="button"
+            onClick={() => selectProjection('globe')}
+            aria-pressed={projectionMode === 'globe'}
+            aria-label={projectionCopy.globeAriaLabel}
+            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
+              projectionMode === 'globe' ? 'bg-cyan-700 text-white' : 'text-cyan-50 hover:bg-[#0C2430]'
+            }`}
+          >
+            {projectionCopy.showGlobe}
+          </button>
+        </div>
       )}
 
       {projectionWarning && status === 'ready' && (
@@ -1219,6 +1382,7 @@ export default function MapLibreCanvas({
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rotate-45 bg-sky-200 shadow-[0_0_8px_#BAE6FD]" />{ar ? 'طائرة ADS-B' : 'ADS-B aircraft'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-[2px] w-4 bg-sky-200/80" />{ar ? 'إسقاط اتجاه دقيقتين (ليس مساراً مودعاً)' : '2-min heading projection (not a filed route)'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-orange-300 shadow-[0_0_8px_#FDBA74]" />{ar ? 'نقطة اختناق' : 'Chokepoint'}</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rotate-45 bg-teal-300 shadow-[0_0_8px_#2DD4BF]" />{ar ? 'سفينة AIS (فنلندا/البلطيق فقط)' : 'AIS vessel (Finnish/Baltic waters only)'}</span>
       </div>
     </div>
   );
