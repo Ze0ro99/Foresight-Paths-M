@@ -33,7 +33,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.553.0",
     "motion": "^12.23.24",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "postcss": "8.5.34",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -53,20 +53,11 @@
     "typescript": "5.9.3"
   },
   "overrides": {
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.25"
-    },
-    "glob": {
-      ".": "15.0.5",
-      "minimatch": "11.0.25"
-    },
-    "cross-spawn": "7.1.2",
+    "glob": "15.0.20",
+    "ws": "8.23.4",
     "postcss": "8.5.34",
     "postcss-selector-parser": "6.1.6",
-    "tar": "8.0.2",
-    "terser": "5.51.3",
-    "js-yaml": "4.3.3",
-    "ws": "8.23.3"
+    "terser": "5.51.3"
   },
   "description": "Pi-first risk and intelligence platform with optional Supabase email account access.",
   "allowScripts": {
