@@ -41,7 +41,11 @@ events are always the base layer, and exactly one live-traffic overlay
 (aircraft or vessels) can be on top at a time. Selecting a traffic mode
 re-enables the vector map if the classic fallback was showing; it never
 opens a separate map. Traffic feeds are requested only while their mode
-is active, under the bounds above.
+is active, under the bounds above. Selecting Ships mode also frames the
+actual AIS coverage area (Finnish waters / northern Baltic, centre
+21°E 61°N) on that same map, because the vessels would otherwise sit
+off-screen from any other region and the mode would look empty; leaving
+Ships mode returns to the user's region camera.
 
 The same map can switch between the flat (Mercator) view and a 3D Earth
 globe using MapLibre GL JS globe projection (`setProjection`, runtime

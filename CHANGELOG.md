@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Personal wallet on-chain intelligence and ships-mode framing
+- Connecting a Pi wallet address now reads its real public on-chain native balance and latest recorded incoming/outgoing transactions from Pi Mainnet Horizon (`/api/pi/personal-wallet`, read-only, no-store, address never persisted), with exact page totals, an honest not-on-Mainnet state, and a locked/not-yet-migrated caveat. No signing, transfer, A2U or x402 path is added; Send remains disabled and now lands on the honest fee preview, and Receive lands on the always-visible personal wallet section with copy/share.
+- Selecting Ships mode on the one map now frames the actual Digitraffic AIS coverage (Finnish waters / northern Baltic) so live vessels are on-screen; Events/Aircraft keep the user's region camera.
+
 ### Community chat activation readiness
 - Re-run Cloudflare Preview smoke after transient failure.
 - Add shared chat safety rules (sanitization, 2,000-character and link limits, client send pacing) and wire them into the Community portal with real author names, self-delete, Enter-to-send, 15-second polling fallback, and a moderator queue (hide/resolve/dismiss).

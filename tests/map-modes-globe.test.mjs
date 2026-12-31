@@ -5,6 +5,8 @@ import {
   MAP_MODES,
   isMapMode,
   resolveMapModeLayers,
+  resolveMapModeCamera,
+  VESSEL_COVERAGE_VIEW,
   planProjectionTransition,
   GLOBE_ENTRY_MAX_ZOOM,
 } from '../lib/map/map-modes.mjs';
@@ -39,6 +41,20 @@ test('unknown modes fall back to events instead of enabling a feed', () => {
     assert.equal(resolveMapModeLayers(bad).showAircraft, false);
     assert.equal(resolveMapModeLayers(bad).showVessels, false);
   }
+});
+
+test('ships mode frames the Baltic AIS coverage, other modes keep the camera', () => {
+  const fallback = { center: [36, 31], zoom: 5 };
+  // Vessels only exist in Finnish/Baltic waters; without framing them the
+  // mode would look empty from any other region.
+  assert.equal(resolveMapModeCamera('vessels', fallback), VESSEL_COVERAGE_VIEW);
+  const [lng, lat] = VESSEL_COVERAGE_VIEW.center;
+  assert.ok(lng >= 9 && lng <= 33 && lat >= 53.5 && lat <= 70);
+  assert.equal(resolveMapModeCamera('events', fallback), fallback);
+  assert.equal(resolveMapModeCamera('aircraft', fallback), fallback);
+  assert.equal(resolveMapModeCamera('unknown', fallback), fallback);
+  assert.match(fullScreen, /resolveMapModeCamera\(mapMode/);
+  assert.match(fullScreen, /center=\{mapModeCamera\.center/);
 });
 
 test('globe entry eases out to a globe-readable zoom, flat keeps the camera', () => {

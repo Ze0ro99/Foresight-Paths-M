@@ -20,16 +20,25 @@ test('wallet redesign: no invented personal Pi balance', () => {
   assert.match(wallet, /personalPiUnavailable/);
   assert.match(wallet, /awaitingPiSession/);
   assert.match(wallet, /internalBalanceTag/);
-  // Personal Pi balance must never be rendered as a number from local state.
+  // The only personal Pi number allowed is the public on-chain balance
+  // read from Horizon for the explicitly connected address; it is never
+  // derived from local state or shown before connecting.
+  assert.match(wallet, /personalWallet\.account\.nativeBalancePi/);
+  assert.match(wallet, /onChainSource/);
   assert.doesNotMatch(wallet, /personalPiBalance|piBalance\s*[:=]/);
 });
 
 test('wallet redesign: send/withdraw stay disabled, no new payment paths', () => {
   assert.match(wallet, /disabledSoon/);
   assert.doesNotMatch(wallet, /createPayment|payments\.create|A2U|x402|signTransaction|withdraw\(/);
-  // Only the pre-existing read endpoints are fetched.
+  // Only read endpoints are fetched (the personal-wallet one is a
+  // read-only public Horizon lookup for the connected address).
   const fetches = [...wallet.matchAll(/fetch\('([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(fetches)].sort(), ['/api/pi/public-wallet-activity', '/api/pi/wallet']);
+  assert.deepEqual([...new Set(fetches)].sort(), [
+    '/api/pi/personal-wallet?address=',
+    '/api/pi/public-wallet-activity',
+    '/api/pi/wallet',
+  ]);
 });
 
 test('wallet redesign: fee preview is honest and payable=false', () => {

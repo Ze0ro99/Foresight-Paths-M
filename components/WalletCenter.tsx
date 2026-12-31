@@ -3,7 +3,7 @@
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Check, Copy, Crown, Eye, EyeOff, History, Info, Landmark, Lock, Receipt, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Check, Copy, Crown, Eye, EyeOff, History, Info, Landmark, Lock, Receipt, RefreshCw, Share2, ShieldCheck, Wallet } from 'lucide-react';
 import { createFeeAndRoutingQuote } from '@/lib/pi-fee-routing-engine.mjs';
 import './WalletCenter.css';
 import type { AppLocale } from '@/lib/types';
@@ -37,6 +37,29 @@ type AppReceivingWalletData = {
     automaticEntitlementGrant?: boolean;
     note?: string;
   };
+  error?: string;
+};
+
+type PersonalWalletData = {
+  ok: boolean;
+  status?: string;
+  fetchedAtUtc?: string;
+  account?: {
+    addressMasked: string;
+    nativeBalancePi: string;
+    buyingLiabilitiesPi: string;
+    sellingLiabilitiesPi: string;
+  } | null;
+  payments?: Array<{
+    operationId: string;
+    transactionHash: string;
+    createdAtUtc: string;
+    amountPi: string;
+    direction: 'incoming' | 'outgoing' | 'self';
+    kind: 'payment' | 'create_account';
+    counterpartyMasked: string;
+  }>;
+  summary?: { incomingPi: string; outgoingPi: string; incomingCount: number; outgoingCount: number };
   error?: string;
 };
 
@@ -100,8 +123,8 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     controls: 'Safety controls', noSigning: 'Wallet signing: disabled', noTransfers: 'Transfers and withdrawals: disabled', noSettlement: 'PFO marketplace settlement: disabled',
     accountNotCreated: 'No internal balance row exists yet; balances below are shown as zero and no account was created by this read.',
     heroKicker: 'FORESIGHT · WALLET', internalBalanceTag: 'Internal app accounting · not Pi',
-    personalPi: 'Personal Pi balance', personalPiUnavailableShort: 'Unavailable — no live source',
-    personalPiUnavailable: 'Unavailable: Foresight has no live source for your personal Pi balance and never invents one. Your real Pi balance stays in Pi Browser.',
+    personalPi: 'Personal Pi balance', personalPiUnavailableShort: 'Connect address to read on-chain balance',
+    personalPiUnavailable: 'Connect your Pi wallet address to read its real public on-chain balance and recorded transactions from Pi Mainnet Horizon. Nothing is invented: without a connected address, no personal balance is shown.',
     awaitingPiSession: 'Awaiting Pi session', receive: 'Receive', send: 'Send', withdraw: 'Withdraw', disabledSoon: 'Disabled',
     activity: 'Activity', tabLedger: 'Ledger', tabPayments: 'Subscriptions', tabJournal: 'Verified receipts',
     updated: 'Updated', started: 'Started', premiumPlan: 'Plan',
@@ -114,7 +137,14 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     feeRatio: 'Network fee vs amount',
     feeSmallWarning: 'The estimated Pi network fee is larger than this small amount. That is exactly why tiny amounts are preview-only here and not payable.',
     feeInvalid: 'Enter a valid Pi amount greater than zero (up to 7 decimals) to preview its fees.',
-    connectPiWallet: 'Connect Pi Wallet address', disconnectPiWallet: 'Hide address', walletAddress: 'Your Pi public address', walletAddressUnavailable: 'Pi did not return a wallet address. Check your Pi Browser wallet setup and try again.', walletAddressError: 'Could not connect the Pi wallet address.', walletAddressConsent: 'This asks Pi Browser for your public wallet address only. The address stays in this page session and is not saved by Foresight.',
+    connectPiWallet: 'Connect Pi Wallet address', disconnectPiWallet: 'Hide address', walletAddress: 'Your Pi public address', walletAddressUnavailable: 'Pi did not return a wallet address. Check your Pi Browser wallet setup and try again.', walletAddressError: 'Could not connect the Pi wallet address.', walletAddressConsent: 'This asks Pi Browser for your public wallet address only. The address is used for one read-only public Horizon lookup at a time, stays in this page session and is not saved by Foresight. No signing or transfer is possible here.',
+    onChainBalance: 'On-chain Pi balance', onChainSource: 'Pi Mainnet Horizon · read-only',
+    onChainNote: 'Native balance reported by Horizon. Locked or not-yet-migrated Pi may not be reflected; Pi Browser remains authoritative for your full wallet.',
+    personalTx: 'Your recorded on-chain transactions', noPersonalTx: 'No successful native Pi payments appear in the latest Horizon page for this address.',
+    txIncoming: 'Received', txOutgoing: 'Sent', txSelf: 'Self transfer', txCreateAccount: 'Account created',
+    accountNotOnMainnet: 'This address has no account on Pi Mainnet yet (not created/funded on-chain), so Horizon reports no balance or transactions for it.',
+    personalWalletLoading: 'Reading public on-chain balance…', personalWalletUnavailable: 'Horizon is temporarily unavailable; your balance is not shown rather than guessed.',
+    shareAddress: 'Share address', pageIn: 'In (latest page)', pageOut: 'Out (latest page)', fetchedAt: 'Read at',
   },
   ar: {
     appWalletTitle: 'محفظة الاستقبال الخاصة بتطبيق Foresight',
@@ -143,8 +173,8 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     controls: 'ضوابط الأمان', noSigning: 'توقيع المحفظة: معطّل', noTransfers: 'التحويل والسحب: معطّلان', noSettlement: 'تسوية سوق PFO: معطّلة',
     accountNotCreated: 'لا يوجد صف رصيد داخلي لهذا الحساب حتى الآن؛ تُعرض الأرصدة بصفر ولم تُنشأ محفظة أو بيانات جديدة.',
     heroKicker: 'FORESIGHT · المحفظة', internalBalanceTag: 'محاسبة داخلية بالتطبيق · ليست Pi',
-    personalPi: 'رصيد Pi الشخصي', personalPiUnavailableShort: 'غير متاح — لا مصدر حي',
-    personalPiUnavailable: 'غير متاح: لا يوجد لدى Foresight مصدر حي لرصيد Pi الشخصي ولا تختلق رقماً. رصيدك الحقيقي يبقى داخل Pi Browser.',
+    personalPi: 'رصيد Pi الشخصي', personalPiUnavailableShort: 'اربط العنوان لقراءة الرصيد على السلسلة',
+    personalPiUnavailable: 'اربط عنوان محفظة Pi لقراءة رصيدها العام الحقيقي على السلسلة ومعاملاتها المسجلة من Pi Mainnet Horizon. لا يُختلق أي رقم: بدون عنوان مرتبط لا يظهر رصيد شخصي.',
     awaitingPiSession: 'بانتظار جلسة Pi', receive: 'استلام', send: 'إرسال', withdraw: 'سحب', disabledSoon: 'معطّل',
     activity: 'النشاط', tabLedger: 'القيود', tabPayments: 'الاشتراكات', tabJournal: 'إيصالات موثقة',
     updated: 'آخر تحديث', started: 'بدأ', premiumPlan: 'الخطة',
@@ -157,7 +187,14 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     feeRatio: 'رسم الشبكة مقابل المبلغ',
     feeSmallWarning: 'رسم شبكة Pi التقديري أكبر من هذا المبلغ الصغير. لهذا بالضبط تبقى المبالغ الصغيرة هنا للمعاينة فقط وغير قابلة للدفع.',
     feeInvalid: 'أدخل مبلغ Pi صالحاً أكبر من صفر (حتى 7 خانات عشرية) لمعاينة رسومه.',
-    connectPiWallet: 'ربط عنوان محفظة Pi', disconnectPiWallet: 'إخفاء العنوان', walletAddress: 'عنوان Pi العام', walletAddressUnavailable: 'لم يُرجع Pi عنوان محفظة. تحقق من إعداد محفظتك في Pi Browser ثم أعد المحاولة.', walletAddressError: 'تعذر ربط عنوان محفظة Pi.', walletAddressConsent: 'يطلب هذا الإجراء عنوان محفظتك العام فقط عبر Pi Browser. يبقى العنوان في جلسة الصفحة ولا تحفظه Foresight.',
+    connectPiWallet: 'ربط عنوان محفظة Pi', disconnectPiWallet: 'إخفاء العنوان', walletAddress: 'عنوان Pi العام', walletAddressUnavailable: 'لم يُرجع Pi عنوان محفظة. تحقق من إعداد محفظتك في Pi Browser ثم أعد المحاولة.', walletAddressError: 'تعذر ربط عنوان محفظة Pi.', walletAddressConsent: 'يطلب هذا الإجراء عنوان محفظتك العام فقط عبر Pi Browser. يُستخدم العنوان لقراءة عامة واحدة من Horizon في كل مرة، ويبقى في جلسة الصفحة ولا تحفظه Foresight. لا توقيع ولا تحويل ممكن هنا.',
+    onChainBalance: 'رصيد Pi على السلسلة', onChainSource: 'Pi Mainnet Horizon · قراءة فقط',
+    onChainNote: 'الرصيد الأصلي كما يبلّغه Horizon. قد لا ينعكس Pi المقفل أو غير المرحّل بعد؛ يبقى Pi Browser هو المرجع لمحفظتك الكاملة.',
+    personalTx: 'معاملاتك المسجلة على السلسلة', noPersonalTx: 'لا تظهر مدفوعات Pi أصلية ناجحة في صفحة Horizon الأخيرة لهذا العنوان.',
+    txIncoming: 'استلمت', txOutgoing: 'أرسلت', txSelf: 'تحويل ذاتي', txCreateAccount: 'إنشاء حساب',
+    accountNotOnMainnet: 'لا يوجد حساب لهذا العنوان على Pi Mainnet بعد (لم يُنشأ/يُموّل على السلسلة)، لذا لا يبلّغ Horizon عن رصيد أو معاملات له.',
+    personalWalletLoading: 'جارٍ قراءة الرصيد العام على السلسلة…', personalWalletUnavailable: 'Horizon غير متاح مؤقتاً؛ لا يُعرض رصيدك بدلاً من تخمينه.',
+    shareAddress: 'مشاركة العنوان', pageIn: 'وارد (الصفحة الأخيرة)', pageOut: 'صادر (الصفحة الأخيرة)', fetchedAt: 'قُرئ في',
   },
   fr: {
     title: 'Portefeuille Foresight', subtitle: 'Soldes privés du compte, comptabilité des récompenses internes et reçus d’abonnement Pi.',
@@ -237,6 +274,9 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [appWalletBusy, setAppWalletBusy] = useState(false);
   const [appWalletCopied, setAppWalletCopied] = useState(false);
   const [appWalletError, setAppWalletError] = useState('');
+  const [personalWallet, setPersonalWallet] = useState<PersonalWalletData | null>(null);
+  const [personalWalletBusy, setPersonalWalletBusy] = useState(false);
+  const [personalWalletError, setPersonalWalletError] = useState('');
   const [feeAmountInput, setFeeAmountInput] = useState('0.0001');
   const [activityTab, setActivityTab] = useState<'ledger' | 'payments' | 'journal'>('ledger');
   const feeQuote = useMemo(() => {
@@ -318,6 +358,40 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
 
 
 
+  const refreshPersonalWallet = useCallback(async (address: string) => {
+    if (!address) {
+      setPersonalWallet(null);
+      setPersonalWalletError('');
+      return;
+    }
+    setPersonalWalletBusy(true);
+    setPersonalWalletError('');
+    try {
+      const response = await fetch('/api/pi/personal-wallet?address=' + encodeURIComponent(address), {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(12000),
+      });
+      const data = await response.json().catch(() => null) as PersonalWalletData | null;
+      if (!data || typeof data !== 'object' || !response.ok || data.ok !== true) {
+        throw new Error(copy.personalWalletUnavailable);
+      }
+      setPersonalWallet(data);
+    } catch {
+      setPersonalWallet(null);
+      setPersonalWalletError(copy.personalWalletUnavailable);
+    } finally {
+      setPersonalWalletBusy(false);
+    }
+  }, [copy.personalWalletUnavailable]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refreshPersonalWallet(piWalletAddress); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [piWalletAddress, refreshPersonalWallet]);
+
   async function copyAppReceivingAddress() {
     const address = appWallet?.receivingWalletAddress;
     if (!address) return;
@@ -365,6 +439,20 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
     }
   }
 
+  async function sharePiWalletAddress() {
+    if (!piWalletAddress) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: copy.walletAddress, text: piWalletAddress });
+        return;
+      }
+      await copyPiWalletAddress();
+    } catch {
+      // User dismissed the share sheet, or sharing is unavailable; the
+      // copy button next to it remains the fallback.
+    }
+  }
+
   const wallet = payload?.wallet;
   const ledger = payload?.ledger || [];
   const payments = payload?.payments || [];
@@ -399,7 +487,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
           </button>
           <button
             type="button"
-            onClick={() => { void refresh(); void refreshAppWallet(); }}
+            onClick={() => { void refresh(); void refreshAppWallet(); if (piWalletAddress) void refreshPersonalWallet(piWalletAddress); }}
             disabled={refreshing}
             aria-label={copy.refresh}
             className="fp-wallet-action grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-slate-200 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
@@ -483,10 +571,21 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4">
                 <p className="text-[11px] font-semibold text-violet-100/80">{copy.personalPi}</p>
-                <p className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-slate-200">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  {payload ? copy.personalPiUnavailableShort : copy.awaitingPiSession}
-                </p>
+                {personalWallet?.account ? (
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-black/30 px-2.5 py-1 text-[11px] font-bold text-emerald-100">
+                    <span dir="ltr" className="tabular-nums [unicode-bidi:isolate]">
+                      {showBalances ? personalWallet.account.nativeBalancePi + ' Pi' : '••••••'}
+                    </span>
+                    <span className="text-[9px] font-semibold text-emerald-200/80">{copy.onChainSource}</span>
+                  </p>
+                ) : (
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-slate-200">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    {piWalletAddress && personalWalletBusy
+                      ? copy.personalWalletLoading
+                      : payload || piWalletAddress ? copy.personalPiUnavailableShort : copy.awaitingPiSession}
+                  </p>
+                )}
               </div>
             </div>
           </section>
@@ -494,7 +593,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
           {/* ── Quick actions ────────────────────────────────────── */}
           <nav aria-label={copy.title} className="fp-wallet-rise grid grid-cols-4 gap-2 sm:gap-3" style={{ animationDelay: '120ms' }}>
             <a
-              href="#fp-wallet-receive"
+              href="#fp-wallet-personal"
               className="fp-wallet-action fp-wallet-glass fp-wallet-glass-hover flex min-h-11 flex-col items-center gap-2 rounded-3xl px-2 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
             >
               <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-emerald-400/35 to-teal-500/25 text-emerald-100">
@@ -502,8 +601,21 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               </span>
               <span className="text-xs font-bold text-white">{copy.receive}</span>
             </a>
+            {/* Send stays disabled (no signing/transfers), but tapping it
+                lands on the honest fee preview instead of a dead end. */}
+            <a
+              href="#fp-wallet-fee"
+              title={copy.noTransfers}
+              className="fp-wallet-action fp-wallet-glass fp-wallet-glass-hover flex min-h-11 flex-col items-center gap-2 rounded-3xl px-2 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            >
+              <span className="relative grid h-12 w-12 place-items-center rounded-full bg-white/[0.06] text-slate-300">
+                <ArrowUpFromLine className="h-5 w-5" aria-hidden="true" />
+                <Lock className="absolute -bottom-1 -end-1 h-4 w-4 rounded-full bg-[#0B1120] p-0.5 text-amber-200" aria-hidden="true" />
+              </span>
+              <span className="text-xs font-bold text-slate-200">{copy.send}</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-amber-200/90">{copy.disabledSoon}</span>
+            </a>
             {[
-              { label: copy.send, Icon: ArrowUpFromLine },
               { label: copy.withdraw, Icon: Landmark },
             ].map(({ label, Icon }) => (
               <button
@@ -593,13 +705,20 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                 )}
               </section>
 
-              {/* ── Personal Pi address ──────────────────────────── */}
-              <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '300ms' }} aria-label={copy.walletAddress}>
+            </>
+          )}
+
+          {/* ── Personal Pi wallet: receive address, real on-chain
+              balance and recorded transactions (read-only Horizon).
+              Always visible so Receive never lands on a dead end. ── */}
+          <section id="fp-wallet-personal" className="fp-wallet-glass fp-wallet-rise scroll-mt-24 rounded-[1.75rem] p-5" style={{ animationDelay: '300ms' }} aria-label={copy.walletAddress}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="text-sm font-black text-white">{copy.walletAddress}</h2>
                     <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.walletAddressConsent}</p>
-                    <p className="mt-1.5 text-[11px] leading-5 text-amber-100/90">{copy.personalPiUnavailable}</p>
+                    {!personalWallet?.account && (
+                      <p className="mt-1.5 text-[11px] leading-5 text-amber-100/90">{copy.personalPiUnavailable}</p>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -642,17 +761,118 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                           {walletAddressCopied ? <Check className="fp-wallet-pop h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                           {walletAddressCopied ? copy.addressCopied : copy.copyAddress}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => void sharePiWalletAddress()}
+                          className="fp-wallet-action inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-2 text-[11px] font-bold text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                        >
+                          <Share2 className="h-4 w-4" aria-hidden="true" />
+                          {copy.shareAddress}
+                        </button>
                       </div>
                     </div>
                   </div>
                 )}
                 {walletAddressError && <p role="alert" className="mt-3 text-xs leading-6 text-amber-200">{walletAddressError}</p>}
-              </section>
-            </>
-          )}
+
+            {piWalletAddress && (
+              <div className="mt-4 border-t border-white/[0.08] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-black text-cyan-100">{copy.onChainBalance}</h3>
+                  <button
+                    type="button"
+                    onClick={() => void refreshPersonalWallet(piWalletAddress)}
+                    disabled={personalWalletBusy}
+                    className="fp-wallet-action inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-2 text-[11px] font-bold text-slate-200 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                  >
+                    <RefreshCw className={'h-3.5 w-3.5 ' + (personalWalletBusy ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
+                  </button>
+                </div>
+
+                {personalWalletBusy && !personalWallet ? (
+                  <div role="status" aria-label={copy.personalWalletLoading} className="mt-3 space-y-2">
+                    <div className="fp-wallet-skeleton h-11 w-48 max-w-full rounded-xl" />
+                    <div className="fp-wallet-skeleton h-14 rounded-2xl" />
+                  </div>
+                ) : personalWalletError ? (
+                  <p role="status" className="mt-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-3.5 text-xs leading-6 text-amber-100">{personalWalletError}</p>
+                ) : personalWallet?.status === 'not_found_on_mainnet' ? (
+                  <p role="status" className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs leading-6 text-slate-300">{copy.accountNotOnMainnet}</p>
+                ) : personalWallet?.account ? (
+                  <>
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                      <span dir="ltr" className="text-3xl font-black tabular-nums text-white [unicode-bidi:isolate]">
+                        {showBalances ? personalWallet.account.nativeBalancePi : '••••••'}
+                      </span>
+                      <span className="text-sm font-bold text-cyan-100">Pi</span>
+                      <span className="text-[10px] font-semibold text-slate-400">{copy.onChainSource}</span>
+                    </p>
+                    {personalWallet.fetchedAtUtc && (
+                      <p className="mt-1 text-[10px] text-slate-500">{copy.fetchedAt}: {date(personalWallet.fetchedAtUtc, locale)}</p>
+                    )}
+                    {personalWallet.summary && (
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <p className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.05] p-3 text-[11px] text-emerald-100">
+                          {copy.pageIn}
+                          <span dir="ltr" className="mt-0.5 block text-sm font-black tabular-nums [unicode-bidi:isolate]">
+                            {showBalances ? '+' + personalWallet.summary.incomingPi + ' Pi' : '••••••'}
+                          </span>
+                        </p>
+                        <p className="rounded-2xl border border-rose-300/20 bg-rose-300/[0.05] p-3 text-[11px] text-rose-100">
+                          {copy.pageOut}
+                          <span dir="ltr" className="mt-0.5 block text-sm font-black tabular-nums [unicode-bidi:isolate]">
+                            {showBalances ? '-' + personalWallet.summary.outgoingPi + ' Pi' : '••••••'}
+                          </span>
+                        </p>
+                      </div>
+                    )}
+                    <h4 className="mt-4 text-xs font-black text-violet-100">{copy.personalTx}</h4>
+                    {(personalWallet.payments?.length ?? 0) === 0 ? (
+                      <p className="mt-2 text-xs leading-6 text-slate-400">{copy.noPersonalTx}</p>
+                    ) : (
+                      <ul className="mt-1 divide-y divide-white/[0.06]">
+                        {(personalWallet.payments ?? []).map((payment) => (
+                          <li key={payment.operationId} className="fp-wallet-row flex items-center gap-3 rounded-2xl px-2 py-3">
+                            <span className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border ' + (payment.direction === 'outgoing'
+                              ? 'border-rose-300/25 bg-rose-300/10 text-rose-200'
+                              : 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200')}>
+                              {payment.direction === 'outgoing'
+                                ? <ArrowUpFromLine className="h-4.5 w-4.5" aria-hidden="true" />
+                                : <ArrowDownToLine className="h-4.5 w-4.5" aria-hidden="true" />}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-slate-100">
+                                {payment.kind === 'create_account'
+                                  ? copy.txCreateAccount
+                                  : payment.direction === 'incoming' ? copy.txIncoming
+                                    : payment.direction === 'outgoing' ? copy.txOutgoing : copy.txSelf}
+                                {' · '}<span dir="ltr" className="font-mono text-[10px] text-slate-400 [unicode-bidi:isolate]">{payment.counterpartyMasked}</span>
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-slate-500">{date(payment.createdAtUtc, locale)}</p>
+                              <p dir="ltr" className="mt-0.5 truncate font-mono text-[9px] text-slate-500 [unicode-bidi:isolate]">
+                                {payment.transactionHash.slice(0, 14)}…{payment.transactionHash.slice(-8)}
+                              </p>
+                            </div>
+                            <p dir="ltr" className={'shrink-0 text-sm font-black tabular-nums [unicode-bidi:isolate] ' + (payment.direction === 'outgoing' ? 'text-rose-100' : 'text-emerald-100')}>
+                              {showBalances
+                                ? (payment.direction === 'outgoing' ? '-' : payment.direction === 'incoming' ? '+' : '') + payment.amountPi + ' Pi'
+                                : '••••••'}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-400">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />{copy.onChainNote}
+                    </p>
+                  </>
+                ) : null}
+              </div>
+            )}
+          </section>
 
           {/* ── Honest fee preview ───────────────────────────────── */}
-          <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '360ms' }} aria-label={copy.feeTitle}>
+          <section id="fp-wallet-fee" className="fp-wallet-glass fp-wallet-rise scroll-mt-24 rounded-[1.75rem] p-5" style={{ animationDelay: '360ms' }} aria-label={copy.feeTitle}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-black text-white">
