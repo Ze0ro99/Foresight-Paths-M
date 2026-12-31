@@ -2,8 +2,10 @@
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Eye, EyeOff, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Check, Copy, Crown, Eye, EyeOff, History, Info, Landmark, Lock, Receipt, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { createFeeAndRoutingQuote } from '@/lib/pi-fee-routing-engine.mjs';
+import './WalletCenter.css';
 import type { AppLocale } from '@/lib/types';
 import PiMonthlySubscriptionPanel from '@/components/PiMonthlySubscriptionPanel';
 import ServiceFiveUsePromotionPanel from '@/components/ServiceFiveUsePromotionPanel';
@@ -97,6 +99,21 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     premium: 'Premium access', active: 'Active', inactive: 'Not active', expires: 'Expires',
     controls: 'Safety controls', noSigning: 'Wallet signing: disabled', noTransfers: 'Transfers and withdrawals: disabled', noSettlement: 'PFO marketplace settlement: disabled',
     accountNotCreated: 'No internal balance row exists yet; balances below are shown as zero and no account was created by this read.',
+    heroKicker: 'FORESIGHT · WALLET', internalBalanceTag: 'Internal app accounting · not Pi',
+    personalPi: 'Personal Pi balance', personalPiUnavailableShort: 'Unavailable — no live source',
+    personalPiUnavailable: 'Unavailable: Foresight has no live source for your personal Pi balance and never invents one. Your real Pi balance stays in Pi Browser.',
+    awaitingPiSession: 'Awaiting Pi session', receive: 'Receive', send: 'Send', withdraw: 'Withdraw', disabledSoon: 'Disabled',
+    activity: 'Activity', tabLedger: 'Ledger', tabPayments: 'Subscriptions', tabJournal: 'Verified receipts',
+    updated: 'Updated', started: 'Started', premiumPlan: 'Plan',
+    feeTitle: 'Fee preview', feeSubtitle: 'Honest preview only — nothing is charged, reserved or sent, and no payment is created.',
+    feeAmount: 'Amount', feeService: 'Internal service fee',
+    feeServiceFrom: 'Starts at 0.0000001 Pi (1 stroop minimum · 10 bps of value + 0.0000005 Pi per effort unit).',
+    feeNetwork: 'Pi network fee (estimate)',
+    feeNetworkNote: 'Separate from the service fee. Fallback estimate ≈0.01 Pi — not a live network quote; Pi Browser shows the real fee before any payment.',
+    feeTotal: 'Illustrative total', feePreviewOnly: 'Preview only · payable = false · quoteOnly = true',
+    feeRatio: 'Network fee vs amount',
+    feeSmallWarning: 'The estimated Pi network fee is larger than this small amount. That is exactly why tiny amounts are preview-only here and not payable.',
+    feeInvalid: 'Enter a valid Pi amount greater than zero (up to 7 decimals) to preview its fees.',
     connectPiWallet: 'Connect Pi Wallet address', disconnectPiWallet: 'Hide address', walletAddress: 'Your Pi public address', walletAddressUnavailable: 'Pi did not return a wallet address. Check your Pi Browser wallet setup and try again.', walletAddressError: 'Could not connect the Pi wallet address.', walletAddressConsent: 'This asks Pi Browser for your public wallet address only. The address stays in this page session and is not saved by Foresight.',
   },
   ar: {
@@ -125,6 +142,21 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     premium: 'صلاحية Premium', active: 'نشط', inactive: 'غير نشط', expires: 'ينتهي',
     controls: 'ضوابط الأمان', noSigning: 'توقيع المحفظة: معطّل', noTransfers: 'التحويل والسحب: معطّلان', noSettlement: 'تسوية سوق PFO: معطّلة',
     accountNotCreated: 'لا يوجد صف رصيد داخلي لهذا الحساب حتى الآن؛ تُعرض الأرصدة بصفر ولم تُنشأ محفظة أو بيانات جديدة.',
+    heroKicker: 'FORESIGHT · المحفظة', internalBalanceTag: 'محاسبة داخلية بالتطبيق · ليست Pi',
+    personalPi: 'رصيد Pi الشخصي', personalPiUnavailableShort: 'غير متاح — لا مصدر حي',
+    personalPiUnavailable: 'غير متاح: لا يوجد لدى Foresight مصدر حي لرصيد Pi الشخصي ولا تختلق رقماً. رصيدك الحقيقي يبقى داخل Pi Browser.',
+    awaitingPiSession: 'بانتظار جلسة Pi', receive: 'استلام', send: 'إرسال', withdraw: 'سحب', disabledSoon: 'معطّل',
+    activity: 'النشاط', tabLedger: 'القيود', tabPayments: 'الاشتراكات', tabJournal: 'إيصالات موثقة',
+    updated: 'آخر تحديث', started: 'بدأ', premiumPlan: 'الخطة',
+    feeTitle: 'معاينة الرسوم', feeSubtitle: 'معاينة صادقة فقط — لا يُحصَّل ولا يُحجز ولا يُرسل شيء، ولا تُنشأ أي دفعة.',
+    feeAmount: 'المبلغ', feeService: 'رسم الخدمة الداخلي',
+    feeServiceFrom: 'يبدأ من 0.0000001 Pi (حد أدنى 1 stroop · 10 نقاط أساس من القيمة + 0.0000005 Pi لكل وحدة جهد).',
+    feeNetwork: 'رسم شبكة Pi (تقديري)',
+    feeNetworkNote: 'منفصل تماماً عن رسم الخدمة. تقدير احتياطي ≈0.01 Pi — ليس عرضاً حياً من الشبكة؛ يعرض Pi Browser الرسم الحقيقي قبل أي دفع.',
+    feeTotal: 'الإجمالي التوضيحي', feePreviewOnly: 'معاينة فقط · payable = false · quoteOnly = true',
+    feeRatio: 'رسم الشبكة مقابل المبلغ',
+    feeSmallWarning: 'رسم شبكة Pi التقديري أكبر من هذا المبلغ الصغير. لهذا بالضبط تبقى المبالغ الصغيرة هنا للمعاينة فقط وغير قابلة للدفع.',
+    feeInvalid: 'أدخل مبلغ Pi صالحاً أكبر من صفر (حتى 7 خانات عشرية) لمعاينة رسومه.',
     connectPiWallet: 'ربط عنوان محفظة Pi', disconnectPiWallet: 'إخفاء العنوان', walletAddress: 'عنوان Pi العام', walletAddressUnavailable: 'لم يُرجع Pi عنوان محفظة. تحقق من إعداد محفظتك في Pi Browser ثم أعد المحاولة.', walletAddressError: 'تعذر ربط عنوان محفظة Pi.', walletAddressConsent: 'يطلب هذا الإجراء عنوان محفظتك العام فقط عبر Pi Browser. يبقى العنوان في جلسة الصفحة ولا تحفظه Foresight.',
   },
   fr: {
@@ -205,6 +237,15 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [appWalletBusy, setAppWalletBusy] = useState(false);
   const [appWalletCopied, setAppWalletCopied] = useState(false);
   const [appWalletError, setAppWalletError] = useState('');
+  const [feeAmountInput, setFeeAmountInput] = useState('0.0001');
+  const [activityTab, setActivityTab] = useState<'ledger' | 'payments' | 'journal'>('ledger');
+  const feeQuote = useMemo(() => {
+    try {
+      return createFeeAndRoutingQuote({ amountPi: feeAmountInput.trim() });
+    } catch {
+      return null;
+    }
+  }, [feeAmountInput]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -256,7 +297,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   }, [copy.appWalletUnavailable]);
 
   useEffect(() => {
-    const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
+    const initialRefresh = window.setTimeout(() => { void refresh(); void refreshAppWallet(); }, 0);
     let lastFocusRefreshAt = 0;
     const onFocus = () => {
       const now = Date.now();
@@ -328,288 +369,628 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const ledger = payload?.ledger || [];
   const payments = payload?.payments || [];
 
+  const membership = payload?.membership;
+  const maskedPiAddress = piWalletAddress
+    ? piWalletAddress.slice(0, 8) + '…' + piWalletAddress.slice(-6)
+    : null;
+
   return (
-    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="mx-auto w-full max-w-[1600px] px-3 py-5 text-white md:px-6">
-      <section className="mb-4 overflow-hidden rounded-2xl border border-violet-300/25 bg-[radial-gradient(ellipse_at_top_right,rgba(124,58,237,0.19),transparent_55%),linear-gradient(135deg,#090D1B,#0B1426_60%,#101029)] p-4 shadow-[0_18px_60px_rgba(4,8,24,0.35)] md:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span className="rounded-xl border border-violet-200/25 bg-violet-300/10 p-3 text-violet-100"><Wallet className="h-6 w-6" aria-hidden="true" /></span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/75">PI MAINNET · APP RECEIVING ADDRESS</p>
-              <h2 className="mt-1 text-lg font-bold text-white">{copy.appWalletTitle}</h2>
-              <p className="mt-1 max-w-3xl text-xs leading-6 text-slate-300">{copy.appWalletSubtitle}</p>
-            </div>
+    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="fp-wallet mx-auto w-full max-w-3xl px-3 pb-10 pt-5 text-white sm:px-5 lg:max-w-6xl">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <header className="fp-wallet-rise flex items-center justify-between gap-3" style={{ animationDelay: '0ms' }}>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-violet-300/30 bg-gradient-to-br from-violet-500/30 to-cyan-400/20 text-violet-100 shadow-[0_10px_30px_-10px_rgba(124,58,237,0.7)]">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-violet-200/70">{copy.heroKicker}</p>
+            <h1 className="truncate text-xl font-bold leading-tight">{copy.title}</h1>
           </div>
-          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-100">Receive only</span>
-        </header>
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
-          <article className="rounded-xl border border-white/10 bg-black/25 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{copy.appWalletAddress}</p>
-              {appWallet?.receivingWalletAddress && (
-                <button type="button" onClick={() => void copyAppReceivingAddress()} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200/20 px-3 py-2 text-[10px] font-semibold text-violet-100 hover:bg-violet-200/[0.06]">
-                  {appWalletCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {appWalletCopied ? copy.appWalletCopied : copy.appWalletCopy}
-                </button>
-              )}
-            </div>
-            <code className="mt-3 block break-all rounded-lg border border-violet-200/15 bg-[#080B15] p-3 font-mono text-xs leading-6 text-white">
-              {appWallet?.receivingWalletAddress || (appWalletBusy ? 'Loading Pi Mainnet address…' : 'Not configured')}
-            </code>
-            {appWalletError && <p role="status" className="mt-2 text-[11px] text-amber-200">{appWalletError}</p>}
-            <p className="mt-3 text-[11px] leading-5 text-slate-400">{copy.appWalletNoCustody}</p>
-          </article>
-
-          <article className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-violet-100">{copy.appWalletHistory}</h3>
-              <button type="button" onClick={() => void refreshAppWallet()} disabled={appWalletBusy} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-200 disabled:opacity-50">
-                <RefreshCw className={'h-3 w-3 ' + (appWalletBusy ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
-              </button>
-            </div>
-            <div className="mt-3 space-y-2">
-              {(appWallet?.data ?? []).slice(0, 5).map((payment) => (
-                <div key={payment.operationId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-2.5">
-                  <div className="min-w-0">
-                    <p className="text-[10px] text-slate-400">{payment.senderMasked || 'Pi account'} · {new Date(payment.createdAtUtc).toLocaleString(locale === 'ar' ? 'ar' : locale)}</p>
-                    <p className="mt-1 break-all font-mono text-[9px] text-slate-500">{payment.transactionHash.slice(0, 14)}…{payment.transactionHash.slice(-8)}</p>
-                  </div>
-                  <p className="text-sm font-bold tabular-nums text-emerald-100">+{payment.amountPi} Pi</p>
-                </div>
-              ))}
-              {!appWalletBusy && appWallet?.ok === true && (appWallet.data?.length ?? 0) === 0 && (
-                <p className="text-[11px] text-slate-400">{copy.appWalletEmpty}</p>
-              )}
-              {appWalletError && <p className="text-[11px] text-amber-200">{copy.appWalletUnavailable}</p>}
-            </div>
-          </article>
         </div>
-        <p className="mt-3 rounded-lg border border-amber-200/15 bg-amber-100/[0.035] p-3 text-[10px] leading-5 text-amber-100/90">{copy.appWalletEvidence}</p>
-      </section>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowBalances((visible) => !visible)}
+            aria-pressed={!showBalances}
+            aria-label={showBalances ? copy.hideBalances : copy.showBalances}
+            className="fp-wallet-action grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            {showBalances ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => { void refresh(); void refreshAppWallet(); }}
+            disabled={refreshing}
+            aria-label={copy.refresh}
+            className="fp-wallet-action grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-slate-200 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            <RefreshCw className={'h-5 w-5 ' + (refreshing ? 'animate-spin' : '')} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
-      <section className="rounded-2xl border border-cyan-300/20 bg-[#0B1120] p-4 md:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-3 text-cyan-100"><Wallet className="h-6 w-6" aria-hidden="true" /></span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">FORESIGHT · ACCOUNT</p>
-              <h1 className="mt-1 text-xl font-bold">{copy.title}</h1>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-300">{copy.subtitle}</p>
+      {error && <p role="alert" className="fp-wallet-rise mt-4 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-4 text-sm leading-6 text-amber-100">{error}</p>}
+
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="min-w-0 space-y-5">
+          {/* ── Balance card ─────────────────────────────────────── */}
+          <section
+            aria-label={copy.balance}
+            className="fp-wallet-card fp-wallet-rise overflow-hidden rounded-[1.75rem] border border-violet-200/25 bg-[linear-gradient(135deg,#2E1065_0%,#4C1D95_34%,#1E3A8A_68%,#155E75_100%)] p-5 sm:p-6"
+            style={{ animationDelay: '60ms' }}
+          >
+            <div aria-hidden="true" className="fp-wallet-aurora pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-fuchsia-400/25 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -start-10 h-56 w-56 rounded-full bg-cyan-300/20 blur-3xl" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 end-2 select-none text-[11rem] font-black leading-none text-white/[0.05]">π</span>
+
+            <div className="relative z-[2]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-violet-100/80">{copy.balance}</p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] font-semibold text-amber-100">
+                    <Info className="h-3 w-3" aria-hidden="true" />{copy.internalBalanceTag}
+                  </p>
+                </div>
+                <span
+                  className={'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ' + (membership?.active
+                    ? 'border-amber-200/50 bg-gradient-to-r from-amber-300/30 to-yellow-500/20 text-amber-100'
+                    : 'border-white/20 bg-black/25 text-slate-200')}
+                >
+                  <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                  Premium · {payload ? (membership?.active ? copy.active : copy.inactive) : copy.awaitingPiSession}
+                </span>
+              </div>
+
+              {loading ? (
+                <div role="status" aria-label={copy.loading} className="mt-6 space-y-3">
+                  <div className="fp-wallet-skeleton h-11 w-56 max-w-full rounded-xl" />
+                  <div className="fp-wallet-skeleton h-4 w-40 rounded-lg" />
+                </div>
+              ) : payload && wallet ? (
+                <>
+                  <p className="mt-5 flex flex-wrap items-baseline gap-x-2" aria-label={showBalances ? amount(wallet.pfosBalance) + ' PFOs' : copy.showBalances}>
+                    <span dir="ltr" className="text-[2.6rem] font-black leading-none tracking-tight tabular-nums text-white [unicode-bidi:isolate] sm:text-5xl">
+                      {showBalances ? amount(wallet.pfosBalance) : '••••••'}
+                    </span>
+                    <span className="text-sm font-bold text-cyan-100">PFOs</span>
+                  </p>
+                  {wallet.updatedAt && (
+                    <p className="mt-2 text-[11px] text-violet-100/70">{copy.updated}: {date(wallet.updatedAt, locale)}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="mt-5 flex items-center gap-2.5 text-2xl font-black text-white/90">
+                    <Lock className="h-6 w-6 text-violet-200" aria-hidden="true" />
+                    <span dir="ltr" className="tabular-nums">••••••</span>
+                    <span className="text-sm font-bold text-cyan-100">PFOs</span>
+                  </p>
+                  <p className="mt-2 max-w-md text-xs leading-6 text-violet-100/85">{copy.signedOut}</p>
+                </>
+              )}
+
+              {/* chip + address row, like a real card */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                <span aria-hidden="true" className="relative h-9 w-12 overflow-hidden rounded-md border border-amber-100/60 bg-gradient-to-br from-amber-200 via-yellow-400 to-amber-600 shadow-inner">
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-amber-800/50" />
+                  <span className="absolute inset-y-0 start-1/3 w-px bg-amber-800/50" />
+                  <span className="absolute inset-y-0 end-1/3 w-px bg-amber-800/50" />
+                </span>
+                <p dir="ltr" className="font-mono text-xs tracking-wider text-violet-50/90 [unicode-bidi:isolate]">
+                  {maskedPiAddress || 'π ···· ···· ····'}
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4">
+                <p className="text-[11px] font-semibold text-violet-100/80">{copy.personalPi}</p>
+                <p className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-slate-200">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {payload ? copy.personalPiUnavailableShort : copy.awaitingPiSession}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          </section>
+
+          {/* ── Quick actions ────────────────────────────────────── */}
+          <nav aria-label={copy.title} className="fp-wallet-rise grid grid-cols-4 gap-2 sm:gap-3" style={{ animationDelay: '120ms' }}>
+            <a
+              href="#fp-wallet-receive"
+              className="fp-wallet-action fp-wallet-glass fp-wallet-glass-hover flex min-h-11 flex-col items-center gap-2 rounded-3xl px-2 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            >
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-emerald-400/35 to-teal-500/25 text-emerald-100">
+                <ArrowDownToLine className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-xs font-bold text-white">{copy.receive}</span>
+            </a>
+            {[
+              { label: copy.send, Icon: ArrowUpFromLine },
+              { label: copy.withdraw, Icon: Landmark },
+            ].map(({ label, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                disabled
+                aria-disabled="true"
+                title={copy.noTransfers}
+                className="fp-wallet-glass flex min-h-11 cursor-not-allowed flex-col items-center gap-2 rounded-3xl px-2 py-4 text-center opacity-55"
+              >
+                <span className="relative grid h-12 w-12 place-items-center rounded-full bg-white/[0.06] text-slate-300">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <Lock className="absolute -bottom-1 -end-1 h-4 w-4 rounded-full bg-[#0B1120] p-0.5 text-amber-200" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-bold text-slate-200">{label}</span>
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-amber-200/90">{copy.disabledSoon}</span>
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setShowBalances((visible) => !visible)}
               aria-pressed={!showBalances}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-200/40 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+              className="fp-wallet-action fp-wallet-glass fp-wallet-glass-hover flex min-h-11 flex-col items-center gap-2 rounded-3xl px-2 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
             >
-              {showBalances ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
-              {showBalances ? copy.hideBalances : copy.showBalances}
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-violet-400/35 to-indigo-500/25 text-violet-100">
+                {showBalances ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+              </span>
+              <span className="text-xs font-bold text-white">{showBalances ? copy.hideBalances : copy.showBalances}</span>
             </button>
-            <button type="button" onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-50">
-              <RefreshCw className={'h-3.5 w-3.5 ' + (refreshing ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
-            </button>
-          </div>
-        </header>
+          </nav>
 
-        {loading && <p role="status" className="mt-5 text-sm text-slate-400">{copy.loading}</p>}
-        {error && <p role="alert" className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{error}</p>}
+          {payload && wallet && (
+            <>
+              {/* ── Sub-balances ─────────────────────────────────── */}
+              <section className="fp-wallet-rise grid grid-cols-3 gap-2 sm:gap-3" style={{ animationDelay: '180ms' }} aria-label={copy.subtitle}>
+                {[
+                  [copy.accrued, amount(wallet.accruedPfo), 'PFO'],
+                  [copy.approved, amount(wallet.approvedRewards), 'PFO'],
+                  [copy.locked, amount(wallet.lockedRewards), 'PFO'],
+                ].map(([label, value, unit]) => (
+                  <article key={label} className="fp-wallet-glass fp-wallet-glass-hover min-w-0 rounded-3xl p-3.5 sm:p-4">
+                    <p className="truncate text-[10px] font-semibold leading-5 text-slate-400" title={label}>{label}</p>
+                    <p dir="ltr" className="mt-1 truncate text-lg font-black tabular-nums text-white [unicode-bidi:isolate] sm:text-xl" aria-label={showBalances ? value + ' ' + unit : copy.showBalances}>
+                      {showBalances ? value : '••••••'}
+                    </p>
+                    <p className="text-[10px] font-bold text-cyan-200/80">{unit}</p>
+                  </article>
+                ))}
+              </section>
 
-        {!payload && !loading && !error && <p className="mt-5 text-sm text-slate-300">{copy.signedOut}</p>}
+              {!wallet.accountExists && <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-6 text-slate-400">{copy.accountNotCreated}</p>}
 
-        {payload && wallet && (
-          <>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                [copy.balance, amount(wallet.pfosBalance), 'PFOs'],
-                [copy.accrued, amount(wallet.accruedPfo), 'PFO'],
-                [copy.approved, amount(wallet.approvedRewards), 'PFO'],
-                [copy.locked, amount(wallet.lockedRewards), 'PFO'],
-              ].map(([label, value, unit]) => (
-                <article key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
-                  <p className="text-[10px] leading-5 text-slate-400">{label}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white" aria-label={showBalances ? String(value) + ' ' + String(unit) : copy.showBalances}>{showBalances ? value : '••••••'}</p>
-                  <p className="text-[10px] text-cyan-100/70">{unit}</p>
-                </article>
+              {/* ── Premium card ─────────────────────────────────── */}
+              <section
+                className={'fp-wallet-rise overflow-hidden rounded-[1.75rem] border p-5 ' + (membership?.active
+                  ? 'border-amber-200/40 bg-[linear-gradient(130deg,rgba(120,53,15,0.55),rgba(69,26,3,0.35)_55%,rgba(12,10,20,0.6))] shadow-[0_20px_50px_-20px_rgba(245,158,11,0.45)]'
+                  : 'fp-wallet-glass')}
+                style={{ animationDelay: '240ms' }}
+                aria-label={copy.premium}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className={'grid h-12 w-12 place-items-center rounded-2xl border ' + (membership?.active ? 'border-amber-200/50 bg-amber-300/20 text-amber-100' : 'border-white/15 bg-white/[0.05] text-slate-300')}>
+                      <Crown className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="text-base font-black text-white">{copy.premium}</h2>
+                      <p className="text-[11px] text-slate-300/90">
+                        {membership?.planKey ? copy.premiumPlan + ': ' + membership.planKey : copy.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ' + (membership?.active ? 'border-emerald-300/40 bg-emerald-300/15 text-emerald-100' : 'border-white/15 bg-white/[0.04] text-slate-300')}>
+                    {membership?.active && <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {membership?.active ? copy.active : copy.inactive}
+                  </span>
+                </div>
+                {(membership?.startedAt || membership?.expiresAt) && (
+                  <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-xs">
+                    {membership?.startedAt && (
+                      <div><dt className="text-slate-400">{copy.started}</dt><dd className="mt-0.5 font-semibold text-white">{date(membership.startedAt, locale)}</dd></div>
+                    )}
+                    {membership?.expiresAt && (
+                      <div><dt className="text-slate-400">{copy.expires}</dt><dd className="mt-0.5 font-semibold text-white">{date(membership.expiresAt, locale)}</dd></div>
+                    )}
+                  </dl>
+                )}
+              </section>
+
+              {/* ── Personal Pi address ──────────────────────────── */}
+              <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '300ms' }} aria-label={copy.walletAddress}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-black text-white">{copy.walletAddress}</h2>
+                    <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.walletAddressConsent}</p>
+                    <p className="mt-1.5 text-[11px] leading-5 text-amber-100/90">{copy.personalPiUnavailable}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (piWalletAddress) {
+                        setPiWalletAddress('');
+                        setShowWalletAddress(false);
+                        setWalletAddressCopied(false);
+                      } else {
+                        void connectPiWalletAddress();
+                      }
+                    }}
+                    disabled={walletAddressBusy}
+                    className="fp-wallet-action min-h-11 shrink-0 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-2.5 text-xs font-bold text-cyan-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                  >
+                    {walletAddressBusy ? copy.loading : piWalletAddress ? copy.disconnectPiWallet : copy.connectPiWallet}
+                  </button>
+                </div>
+                {piWalletAddress && (
+                  <div className="fp-wallet-tab-panel mt-4 rounded-2xl border border-white/10 bg-black/35 p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p dir="ltr" className="min-w-0 flex-1 break-all font-mono text-xs text-white [unicode-bidi:isolate]">
+                        {showWalletAddress ? piWalletAddress : maskedPiAddress}
+                      </p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowWalletAddress((visible) => !visible)}
+                          aria-pressed={showWalletAddress}
+                          className="fp-wallet-action inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-2 text-[11px] font-bold text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                        >
+                          {showWalletAddress ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                          {showWalletAddress ? copy.hideAddress : copy.showAddress}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyPiWalletAddress()}
+                          className="fp-wallet-action inline-flex min-h-11 items-center gap-1.5 rounded-full border border-cyan-300/25 bg-cyan-300/[0.08] px-3.5 py-2 text-[11px] font-bold text-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+                        >
+                          {walletAddressCopied ? <Check className="fp-wallet-pop h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                          {walletAddressCopied ? copy.addressCopied : copy.copyAddress}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {walletAddressError && <p role="alert" className="mt-3 text-xs leading-6 text-amber-200">{walletAddressError}</p>}
+              </section>
+            </>
+          )}
+
+          {/* ── Honest fee preview ───────────────────────────────── */}
+          <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '360ms' }} aria-label={copy.feeTitle}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-black text-white">
+                  <Receipt className="h-5 w-5 text-violet-200" aria-hidden="true" />{copy.feeTitle}
+                </h2>
+                <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.feeSubtitle}</p>
+              </div>
+              <span dir="ltr" className="inline-flex min-h-8 items-center rounded-full border border-amber-300/30 bg-amber-300/[0.08] px-3 py-1 font-mono text-[10px] font-bold text-amber-100 [unicode-bidi:isolate]">
+                payable = false
+              </span>
+            </div>
+
+            <label className="mt-4 block text-[11px] font-bold text-slate-300" htmlFor="fp-wallet-fee-amount">{copy.feeAmount}</label>
+            <div className="mt-2 flex items-stretch gap-2">
+              <input
+                id="fp-wallet-fee-amount"
+                dir="ltr"
+                inputMode="decimal"
+                autoComplete="off"
+                value={feeAmountInput}
+                onChange={(event) => setFeeAmountInput(event.target.value.replace(/[^0-9.]/g, '').slice(0, 18))}
+                className="min-h-11 w-full min-w-0 rounded-2xl border border-white/15 bg-black/35 px-4 py-2.5 text-base font-bold tabular-nums text-white outline-none transition focus:border-violet-300/60 focus:ring-2 focus:ring-violet-400/30"
+                aria-invalid={feeQuote === null}
+              />
+              <span className="grid min-h-11 shrink-0 place-items-center rounded-2xl border border-violet-300/25 bg-violet-400/10 px-4 text-sm font-black text-violet-100">π Pi</span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label={copy.feeAmount}>
+              {['0.0001', '0.01', '1', '10'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  dir="ltr"
+                  onClick={() => setFeeAmountInput(preset)}
+                  aria-pressed={feeAmountInput === preset}
+                  className={'fp-wallet-action min-h-11 rounded-full border px-4 py-2 text-xs font-bold tabular-nums [unicode-bidi:isolate] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 ' + (feeAmountInput === preset
+                    ? 'border-violet-300/60 bg-violet-400/25 text-white'
+                    : 'border-white/15 bg-white/[0.04] text-slate-300')}
+                >
+                  {preset} Pi
+                </button>
               ))}
             </div>
 
-            {!wallet.accountExists && <p className="mt-3 rounded-lg border border-white/10 p-3 text-xs text-slate-400">{copy.accountNotCreated}</p>}
-            <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3 text-xs leading-6 text-amber-100">{copy.internal}</p>
-            <p className="mt-2 rounded-lg border border-white/10 bg-white/[0.025] p-3 text-xs leading-6 text-slate-300"><ShieldCheck className="mr-2 inline h-4 w-4 text-cyan-200" aria-hidden="true" />{copy.custody}</p>
-            <article className="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.025] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-cyan-100">{copy.walletAddress}</p>
-                  <p className="mt-1 text-[10px] leading-5 text-slate-400">{copy.walletAddressConsent}</p>
+            {feeQuote === null ? (
+              <p role="status" className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-3.5 text-xs leading-6 text-amber-100">{copy.feeInvalid}</p>
+            ) : (
+              <dl className="fp-wallet-tab-panel mt-4 space-y-1 text-sm" key={feeAmountInput}>
+                <div className="fp-wallet-row flex items-center justify-between gap-3 rounded-xl px-3 py-2.5">
+                  <dt className="text-slate-300">{copy.feeAmount}</dt>
+                  <dd dir="ltr" className="font-bold tabular-nums text-white [unicode-bidi:isolate]">{feeQuote.serviceQuote.baseAmountPi} Pi</dd>
                 </div>
-                <button type="button" onClick={() => {
-                  if (piWalletAddress) {
-                    setPiWalletAddress('');
-                    setShowWalletAddress(false);
-                    setWalletAddressCopied(false);
-                  } else {
-                    void connectPiWalletAddress();
-                  }
-                }} disabled={walletAddressBusy} className="rounded-lg border border-cyan-300/25 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
-                  {walletAddressBusy ? copy.loading : piWalletAddress ? copy.disconnectPiWallet : copy.connectPiWallet}
-                </button>
+                <div className="fp-wallet-row flex items-start justify-between gap-3 rounded-xl px-3 py-2.5">
+                  <dt className="min-w-0">
+                    <span className="text-slate-300">{copy.feeService}</span>
+                    <span className="mt-0.5 block text-[10px] leading-4 text-slate-500">{copy.feeServiceFrom}</span>
+                  </dt>
+                  <dd dir="ltr" className="shrink-0 font-bold tabular-nums text-cyan-100 [unicode-bidi:isolate]">+{feeQuote.serviceQuote.adaptiveFeePi} Pi</dd>
+                </div>
+                <div className="fp-wallet-row flex items-start justify-between gap-3 rounded-xl px-3 py-2.5">
+                  <dt className="min-w-0">
+                    <span className="text-slate-300">{copy.feeNetwork}</span>
+                    <span className="mt-0.5 block text-[10px] leading-4 text-slate-500">{copy.feeNetworkNote}</span>
+                  </dt>
+                  <dd dir="ltr" className="shrink-0 font-bold tabular-nums text-amber-100 [unicode-bidi:isolate]">≈ +{feeQuote.networkFee.estimatedFeePi} Pi</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-dashed border-white/15 px-3 pt-3">
+                  <dt className="font-black text-white">{copy.feeTotal}</dt>
+                  <dd dir="ltr" className="text-base font-black tabular-nums text-white [unicode-bidi:isolate]">{feeQuote.illustrativeOutlay.amountPi ?? '—'} Pi</dd>
+                </div>
+                <p className="px-3 pt-1 text-[10px] leading-5 text-slate-500">
+                  {copy.feeRatio}: <span dir="ltr" className="tabular-nums [unicode-bidi:isolate]">{feeQuote.networkFee.ratioPercent}</span> · {copy.feePreviewOnly}
+                </p>
+                {Number(feeQuote.networkFee.ratioBps) > 10000 && (
+                  <p role="status" className="mt-2 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-3.5 text-xs leading-6 text-amber-100">{copy.feeSmallWarning}</p>
+                )}
+              </dl>
+            )}
+          </section>
+        </div>
+
+        <div className="min-w-0 space-y-5">
+          {/* ── Activity ─────────────────────────────────────────── */}
+          {payload && wallet && (
+            <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '200ms' }} aria-label={copy.activity}>
+              <h2 className="flex items-center gap-2 text-base font-black text-white">
+                <History className="h-5 w-5 text-cyan-200" aria-hidden="true" />{copy.activity}
+              </h2>
+              <div role="tablist" aria-label={copy.activity} className="mt-4 grid grid-cols-3 gap-1 rounded-full border border-white/10 bg-black/35 p-1">
+                {([
+                  ['ledger', copy.tabLedger],
+                  ['payments', copy.tabPayments],
+                  ['journal', copy.tabJournal],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={activityTab === key}
+                    onClick={() => setActivityTab(key)}
+                    className={'fp-wallet-action min-h-11 rounded-full px-2 py-2 text-[11px] font-bold leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 sm:text-xs ' + (activityTab === key
+                      ? 'bg-gradient-to-r from-violet-500/70 to-cyan-500/50 text-white shadow-[0_8px_24px_-8px_rgba(124,58,237,0.8)]'
+                      : 'text-slate-400 hover:text-slate-200')}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              {piWalletAddress && (
-                <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="min-w-0 flex-1 break-all font-mono text-xs text-white">
-                      {showWalletAddress
-                        ? piWalletAddress
-                        : piWalletAddress.slice(0, 8) + '…' + piWalletAddress.slice(-6)}
-                    </p>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowWalletAddress((visible) => !visible)}
-                        aria-pressed={showWalletAddress}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-2 text-[10px] font-semibold text-slate-200 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
-                      >
-                        {showWalletAddress
-                          ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                          : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
-                        {showWalletAddress ? copy.hideAddress : copy.showAddress}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void copyPiWalletAddress()}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-cyan-300/20 px-2.5 py-2 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-300/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
-                      >
-                        {walletAddressCopied
-                          ? <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-                        {walletAddressCopied ? copy.addressCopied : copy.copyAddress}
-                      </button>
-                    </div>
-                  </div>
+
+              {activityTab === 'ledger' && (
+                <div role="tabpanel" className="fp-wallet-tab-panel mt-4">
+                  <h3 className="sr-only">{copy.history}</h3>
+                  {ledger.length === 0 ? <p className="text-xs leading-6 text-slate-400">{copy.noLedger}</p> : (
+                    <ul className="divide-y divide-white/[0.06]">
+                      {ledger.map((row, index) => {
+                        const changes = [
+                          { label: 'PFOs', value: amount(row.pfosDelta) },
+                          { label: copy.approved, value: amount(row.approvedRewardsDelta) },
+                          { label: copy.accrued, value: amount(row.accruedPfoDelta) },
+                        ].filter((change) => change.value !== '0');
+                        const positive = changes.some((change) => !change.value.startsWith('-'));
+                        return (
+                          <li key={index} className="fp-wallet-row flex items-center gap-3 rounded-2xl px-2 py-3">
+                            <span className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border ' + (positive ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200' : 'border-rose-300/25 bg-rose-300/10 text-rose-200')}>
+                              {positive ? <ArrowDownToLine className="h-4.5 w-4.5" aria-hidden="true" /> : <ArrowUpFromLine className="h-4.5 w-4.5" aria-hidden="true" />}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold capitalize text-slate-100">{row.actionType.replace(/[_-]+/g, ' ')}</p>
+                              <p className="mt-0.5 text-[10px] text-slate-500">{date(row.createdAt, locale)}</p>
+                            </div>
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              {changes.length ? changes.map((change) => (
+                                <span key={change.label} dir="ltr" className={'text-xs font-black tabular-nums [unicode-bidi:isolate] ' + (change.value.startsWith('-') ? 'text-rose-200' : 'text-emerald-200')}>
+                                  {(showBalances && !change.value.startsWith('-')) ? '+' : ''}{showBalances ? change.value : '••••••'} <span className="text-[9px] font-bold text-slate-400">{change.label}</span>
+                                </span>
+                              )) : <span className="text-xs text-slate-500">0</span>}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
               )}
-              {walletAddressError && <p role="alert" className="mt-2 text-xs text-amber-200">{walletAddressError}</p>}
-            </article>
 
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <article className="rounded-xl border border-white/10 bg-black/20 p-4">
-                <h2 className="text-sm font-semibold">{copy.premium}</h2>
-                <p className={'mt-2 text-sm font-semibold ' + (payload.membership?.active ? 'text-emerald-200' : 'text-slate-300')}>{payload.membership?.active ? copy.active : copy.inactive}</p>
-                {payload.membership?.expiresAt && <p className="mt-1 text-xs text-slate-400">{copy.expires}: {date(payload.membership.expiresAt, locale)}</p>}
-              </article>
-              <article className="rounded-xl border border-white/10 bg-black/20 p-4">
-                <h2 className="text-sm font-semibold">{copy.controls}</h2>
-                <p className="mt-2 text-xs text-amber-100">{copy.noSigning}</p>
-                <p className="mt-1 text-xs text-amber-100">{copy.noTransfers}</p>
-                <p className="mt-1 text-xs text-amber-100">{copy.noSettlement}</p>
-              </article>
+              {activityTab === 'payments' && (
+                <div role="tabpanel" className="fp-wallet-tab-panel mt-4">
+                  <h3 className="sr-only">{copy.payments}</h3>
+                  {payments.length === 0 ? <p className="text-xs leading-6 text-slate-400">{copy.noPayments}</p> : (
+                    <ul className="divide-y divide-white/[0.06]">
+                      {payments.map((payment, index) => (
+                        <li key={index} className="fp-wallet-row flex items-center gap-3 rounded-2xl px-2 py-3">
+                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-amber-300/25 bg-amber-300/10 text-amber-200">
+                            <Crown className="h-4.5 w-4.5" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-slate-100">{payment.planKey}</p>
+                            <p className="mt-0.5 text-[10px] text-slate-500">{payment.network} · {date(payment.completedAt, locale)}</p>
+                          </div>
+                          <span dir="ltr" className="shrink-0 text-xs font-black tabular-nums text-cyan-100 [unicode-bidi:isolate]">
+                            {showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {activityTab === 'journal' && (
+                <div role="tabpanel" className="fp-wallet-tab-panel mt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold text-violet-100">{copy.financialJournal}</h3>
+                    {payload.financialJournal?.ready === true && (
+                      <span className="inline-flex min-h-7 items-center gap-1 rounded-full border border-emerald-300/25 bg-emerald-300/[0.08] px-2.5 py-0.5 text-[10px] font-bold text-emerald-100">
+                        <BadgeCheck className="h-3 w-3" aria-hidden="true" />Verified · append-only
+                      </span>
+                    )}
+                  </div>
+                  {payload.financialJournal?.ready !== true ? (
+                    <p className="mt-3 text-xs leading-6 text-slate-400">{copy.journalUnavailable}</p>
+                  ) : payload.financialJournal.receipts.length === 0 ? (
+                    <p className="mt-3 text-xs leading-6 text-slate-400">{copy.noJournalReceipts}</p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {payload.financialJournal.receipts.map((receipt) => (
+                        <li key={receipt.paymentId} className="rounded-3xl border border-violet-300/20 bg-violet-300/[0.04] p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-black text-white">
+                                {receipt.sourceKind === 'premium_subscription' ? copy.premiumReceipt : copy.linkInspectionReceipt}
+                              </p>
+                              <p className="mt-0.5 truncate text-[10px] text-slate-400">{receipt.network} · {receipt.sourceReference}</p>
+                            </div>
+                            <p dir="ltr" className="text-sm font-black tabular-nums text-cyan-100 [unicode-bidi:isolate]">
+                              {showBalances ? receipt.amountPi + ' Pi' : '••••••'}
+                            </p>
+                          </div>
+                          <p className="mt-3 text-[10px] font-semibold text-slate-400">{copy.receiptTxid}</p>
+                          <span className="mt-1 flex items-start gap-2">
+                            <code dir="ltr" className="min-w-0 flex-1 break-all text-[10px] leading-5 text-slate-300 [unicode-bidi:isolate]">{receipt.txid}</code>
+                            <button
+                              type="button"
+                              aria-label={locale === 'ar' ? 'نسخ معرف المعاملة' : 'Copy transaction ID'}
+                              onClick={() => void navigator.clipboard?.writeText(receipt.txid)}
+                              className="fp-wallet-action grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/15 text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                            >
+                              <Copy className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </span>
+                          <p className="mt-1 text-[10px] text-slate-500">{date(receipt.completedAt, locale)}</p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {receipt.entries.map((entry) => (
+                              <span key={entry.accountCode} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-2.5 py-1 text-[10px]">
+                                <span className={'font-bold ' + (entry.side === 'debit' ? 'text-amber-200' : 'text-emerald-200')}>
+                                  {entry.side === 'debit' ? copy.debit : copy.credit}
+                                </span>
+                                <span className="text-slate-400">
+                                  {entry.accountCode === 'pi_u2a_incoming_control'
+                                    ? copy.incomingControl
+                                    : entry.accountCode === 'premium_subscription_revenue'
+                                      ? copy.premiumReceipt
+                                      : copy.linkInspectionReceipt}
+                                </span>
+                                <span dir="ltr" className="tabular-nums text-slate-200 [unicode-bidi:isolate]">
+                                  {showBalances ? entry.amountStroops + ' stroops' : '••••'}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Receive: app wallet ──────────────────────────────── */}
+          <section id="fp-wallet-receive" className="fp-wallet-glass fp-wallet-rise scroll-mt-24 rounded-[1.75rem] p-5" style={{ animationDelay: '280ms' }} aria-label={copy.appWalletTitle}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/70">PI MAINNET · APP RECEIVING ADDRESS</p>
+                <h2 className="mt-1 text-base font-black text-white">{copy.appWalletTitle}</h2>
+                <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.appWalletSubtitle}</p>
+              </div>
+              <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-300/[0.08] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
+                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />Receive only
+              </span>
             </div>
 
-            <article className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4">
-              <h2 className="text-sm font-semibold">{copy.history}</h2>
-              {ledger.length === 0 ? <p className="mt-3 text-xs text-slate-400">{copy.noLedger}</p> : (
-                <div className="mt-3 space-y-2">
-                  {ledger.map((row, index) => {
-                    const changes = [
-                      { label: 'PFOs', value: amount(row.pfosDelta) },
-                      { label: copy.approved, value: amount(row.approvedRewardsDelta) },
-                      { label: copy.accrued, value: amount(row.accruedPfoDelta) },
-                    ].filter((change) => change.value !== '0');
-                    return <div key={index} className="grid gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-3 sm:grid-cols-[minmax(110px,0.8fr)_2fr_minmax(130px,0.8fr)] sm:items-center">
-                      <span className="text-xs font-medium text-slate-200">{row.actionType.replace(/[_-]+/g, ' ')}</span>
-                      <div className="flex flex-wrap gap-2">
-                        {changes.length ? changes.map((change) => (
-                          <span key={change.label} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/10 bg-cyan-200/[0.045] px-2 py-1 text-[10px] tabular-nums text-cyan-100">
-                            <span className="text-slate-400">{change.label}</span>
-                            <span>{showBalances ? change.value : '••••••'}</span>
-                          </span>
-                        )) : <span className="text-xs text-slate-500">0</span>}
-                      </div>
-                      <span className="text-[10px] text-slate-500 sm:text-right">{date(row.createdAt, locale)}</span>
-                    </div>;
-                  })}
-                </div>
+            <p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">{copy.appWalletAddress}</p>
+            <div className="mt-2 flex items-stretch gap-2">
+              <code dir="ltr" className="min-w-0 flex-1 break-all rounded-2xl border border-violet-200/20 bg-black/40 p-3.5 font-mono text-xs leading-6 text-white [unicode-bidi:isolate]">
+                {appWallet?.receivingWalletAddress || (appWalletBusy ? copy.loading : copy.appWalletUnavailable)}
+              </code>
+              {appWallet?.receivingWalletAddress && (
+                <button
+                  type="button"
+                  onClick={() => void copyAppReceivingAddress()}
+                  aria-label={appWalletCopied ? copy.appWalletCopied : copy.appWalletCopy}
+                  className="fp-wallet-action grid min-h-11 w-12 shrink-0 place-items-center rounded-2xl border border-violet-200/25 bg-violet-400/10 text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                >
+                  {appWalletCopied ? <Check className="fp-wallet-pop h-5 w-5" aria-hidden="true" /> : <Copy className="h-5 w-5" aria-hidden="true" />}
+                </button>
               )}
-            </article>
+            </div>
+            {appWalletCopied && <p role="status" className="mt-2 text-[11px] font-semibold text-emerald-200">{copy.appWalletCopied}</p>}
+            {appWalletError && <p role="status" className="mt-2 text-[11px] leading-5 text-amber-200">{appWalletError}</p>}
+            <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-400">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />{copy.appWalletNoCustody}
+            </p>
 
-            <article className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4">
-              <h2 className="text-sm font-semibold">{copy.payments}</h2>
-              {payments.length === 0 ? <p className="mt-3 text-xs text-slate-400">{copy.noPayments}</p> : (
-                <div className="mt-3 space-y-2">
-                  {payments.map((payment, index) => (
-                    <div key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-3">
-                      <span className="text-xs text-slate-300">{payment.network} · {payment.planKey}</span>
-                      <span className="text-xs font-semibold text-cyan-100">{showBalances ? (payment.amountPi ?? '—') + ' Pi' : '••••••'}</span>
-                      <span className="text-[10px] text-slate-500">{date(payment.completedAt, locale)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-
-            <article className="mt-4 rounded-xl border border-violet-300/20 bg-violet-300/[0.035] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-violet-100">{copy.financialJournal}</h2>
-                {payload.financialJournal?.ready === true && (
-                  <span className="rounded-full border border-emerald-300/20 px-2 py-1 text-[10px] text-emerald-100">Verified · append-only</span>
-                )}
+            <div className="mt-5 border-t border-white/[0.08] pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-black text-violet-100">{copy.appWalletHistory}</h3>
+                <button
+                  type="button"
+                  onClick={() => void refreshAppWallet()}
+                  disabled={appWalletBusy}
+                  className="fp-wallet-action inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-2 text-[11px] font-bold text-slate-200 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                >
+                  <RefreshCw className={'h-3.5 w-3.5 ' + (appWalletBusy ? 'animate-spin' : '')} aria-hidden="true" />{copy.refresh}
+                </button>
               </div>
-              {payload.financialJournal?.ready !== true ? (
-                <p className="mt-3 text-xs leading-6 text-slate-400">{copy.journalUnavailable}</p>
-              ) : payload.financialJournal.receipts.length === 0 ? (
-                <p className="mt-3 text-xs leading-6 text-slate-400">{copy.noJournalReceipts}</p>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  {payload.financialJournal.receipts.map((receipt) => (
-                    <div key={receipt.paymentId} className="rounded-xl border border-white/10 bg-black/20 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold text-white">
-                            {receipt.sourceKind === 'premium_subscription' ? copy.premiumReceipt : copy.linkInspectionReceipt}
-                          </p>
-                          <p className="mt-1 text-[10px] text-slate-400">{receipt.network} · {receipt.sourceReference}</p>
-                        </div>
-                        <p className="text-sm font-bold tabular-nums text-cyan-100">
-                          {showBalances ? receipt.amountPi + ' Pi' : '••••••'}
-                        </p>
-                      </div>
-                      <p className="mt-3 text-[10px] text-slate-400">{copy.receiptTxid}</p>
-                      <span className="mt-1 flex items-start gap-2"><code className="block break-all text-[10px] leading-5 text-slate-300">{receipt.txid}</code><button type="button" aria-label={locale === 'ar' ? 'نسخ معرف المعاملة' : 'Copy transaction ID'} onClick={() => void navigator.clipboard?.writeText(receipt.txid)} className="min-h-11 shrink-0 rounded-md border border-white/10 px-2 text-[10px] text-slate-200"><Copy className="h-3.5 w-3.5" aria-hidden="true" /></button></span>
-                      <p className="mt-2 text-[10px] text-slate-500">{date(receipt.completedAt, locale)}</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {receipt.entries.map((entry) => (
-                          <span key={entry.accountCode} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.025] px-2 py-1 text-[10px]">
-                            <span className={entry.side === 'debit' ? 'text-amber-200' : 'text-emerald-200'}>
-                              {entry.side === 'debit' ? copy.debit : copy.credit}
-                            </span>
-                            <span className="text-slate-400">
-                              {entry.accountCode === 'pi_u2a_incoming_control'
-                                ? copy.incomingControl
-                                : entry.accountCode === 'premium_subscription_revenue'
-                                  ? copy.premiumReceipt
-                                  : copy.linkInspectionReceipt}
-                            </span>
-                            <span className="tabular-nums text-slate-200">
-                              {showBalances ? entry.amountStroops + ' ' + 'stroops' : '••••'}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+              {appWalletBusy && !appWallet ? (
+                <div role="status" aria-label={copy.loading} className="mt-3 space-y-2">
+                  <div className="fp-wallet-skeleton h-14 rounded-2xl" />
+                  <div className="fp-wallet-skeleton h-14 rounded-2xl" />
                 </div>
+              ) : (
+                <ul className="mt-2 divide-y divide-white/[0.06]">
+                  {(appWallet?.data ?? []).slice(0, 5).map((payment) => (
+                    <li key={payment.operationId} className="fp-wallet-row flex items-center gap-3 rounded-2xl px-2 py-3">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-emerald-300/25 bg-emerald-300/10 text-emerald-200">
+                        <ArrowDownToLine className="h-4.5 w-4.5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-slate-100">{payment.senderMasked || 'Pi account'}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">{new Date(payment.createdAtUtc).toLocaleString(locale === 'ar' ? 'ar' : locale)}</p>
+                        <p dir="ltr" className="mt-0.5 truncate font-mono text-[9px] text-slate-500 [unicode-bidi:isolate]">{payment.transactionHash.slice(0, 14)}…{payment.transactionHash.slice(-8)}</p>
+                      </div>
+                      <p dir="ltr" className="shrink-0 text-sm font-black tabular-nums text-emerald-100 [unicode-bidi:isolate]">+{payment.amountPi} Pi</p>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </article>
-          </>
-        )}
-      </section>
+              {!appWalletBusy && appWallet?.ok === true && (appWallet.data?.length ?? 0) === 0 && (
+                <p className="mt-3 text-[11px] leading-5 text-slate-400">{copy.appWalletEmpty}</p>
+              )}
+            </div>
+            <p className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-200/15 bg-amber-100/[0.04] p-3.5 text-[10px] leading-5 text-amber-100/90">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{copy.appWalletEvidence}
+            </p>
+          </section>
 
-      <ServiceFiveUsePromotionPanel locale={locale} />
+          {/* ── Honesty & safety ─────────────────────────────────── */}
+          <section className="fp-wallet-glass fp-wallet-rise rounded-[1.75rem] p-5" style={{ animationDelay: '340ms' }} aria-label={copy.controls}>
+            <h2 className="flex items-center gap-2 text-sm font-black text-white">
+              <ShieldCheck className="h-5 w-5 text-cyan-200" aria-hidden="true" />{copy.controls}
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs leading-6">
+              {[copy.noSigning, copy.noTransfers, copy.noSettlement].map((line) => (
+                <li key={line} className="flex items-center gap-2.5 text-amber-100">
+                  <Lock className="h-4 w-4 shrink-0 text-amber-200/80" aria-hidden="true" />{line}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.04] p-3.5 text-[11px] leading-6 text-amber-100">{copy.internal}</p>
+            <p className="mt-2.5 rounded-2xl border border-white/10 bg-white/[0.025] p-3.5 text-[11px] leading-6 text-slate-300">{copy.custody}</p>
+          </section>
+        </div>
+      </div>
 
-      <PiMonthlySubscriptionPanel locale={locale} />
+      <div className="fp-wallet-rise" style={{ animationDelay: '400ms' }}>
+        <ServiceFiveUsePromotionPanel locale={locale} />
+        <PiMonthlySubscriptionPanel locale={locale} />
+      </div>
     </main>
   );
 }
