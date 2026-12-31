@@ -69,13 +69,20 @@ export async function GET() {
       },
       vessels: feed.vessels,
       count: feed.count,
+      liveCount: feed.liveCount,
+      recentCount: feed.recentCount,
       capped: feed.capped,
       staleDropped: feed.staleDropped,
       observedAt: feed.observedAt,
+      oldestObservedAt: feed.oldestObservedAt,
       fetchedAt: new Date().toISOString(),
     }, {
       headers: {
-        'Cache-Control': `public, max-age=0, s-maxage=${SHARED_CACHE_SECONDS}, stale-while-revalidate=${STALE_CACHE_SECONDS}`,
+        // Never shared-cache an empty snapshot: a momentarily stale upstream
+        // payload must not pin "0 vessels" for every visitor for minutes.
+        'Cache-Control': feed.count > 0
+          ? `public, max-age=0, s-maxage=${SHARED_CACHE_SECONDS}, stale-while-revalidate=${STALE_CACHE_SECONDS}`
+          : 'no-store',
       },
     });
   } catch {
