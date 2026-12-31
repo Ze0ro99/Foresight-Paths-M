@@ -5,6 +5,7 @@ import { isRtlLocale } from '@/lib/i18n';
 import { useState } from 'react';
 import { Activity, ChevronDown, Clock3, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
+import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
 
 type Props = {
   locale: AppLocale;
@@ -23,14 +24,14 @@ const SOURCE_ROWS = [
 
 function timeLabel(value: string | null, locale: AppLocale) {
   if (!value || !Number.isFinite(Date.parse(value))) return locale === 'ar' ? 'غير متاح' : 'Not available';
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(value)) + ' UTC';
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(value)) + ' UTC';
 }
 
 export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStatus, onSelectItem }: Props) {
   const [open, setOpen] = useState(false);
   const ar = locale === 'ar';
   const rtl = isRtlLocale(locale);
-  const latest = signals
+  const latest = rankDisasterSignals(signals)
     .map((signal) => {
       const occurredAtIso = signal.occurredAtIso;
       const timestamp = typeof occurredAtIso === 'string' && Number.isFinite(Date.parse(occurredAtIso))
@@ -41,7 +42,6 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
       return { signal, timestamp };
     })
     .filter((entry): entry is { signal: GlobalSensedSignal; timestamp: string } => entry.timestamp !== null)
-    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     .slice(0, 3);
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
@@ -113,7 +113,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
       </div>
 
       <div className="mt-3 border-t border-white/10 pt-2.5 max-sm:hidden">
-        <p className="mb-2 text-[10px] font-semibold text-slate-200">{ar ? 'أحدث الوقائع الجغرافية' : 'LATEST GEOLOCATED SIGNALS'}</p>
+        <p className="mb-2 text-[10px] font-semibold text-slate-200">{ar ? 'أبرز الوقائع الجغرافية' : 'TOP GEOLOCATED SIGNALS'}</p>
         {latest.length ? (
           <div className="space-y-1.5">
             {latest.map(({ signal, timestamp }) => (

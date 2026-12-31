@@ -1,5 +1,8 @@
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const DEFAULT_USGS_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+const SIGNIFICANT_SEISMIC_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// Keep in sync with lib/global-sense-normalization.mjs DISASTER_SENSING:
+// USGS M4.5+ past week, significance-aware selection, GDACS alert ranking.
 
 function cleanText(value, maxLength) {
   if (typeof value !== 'string') return '';
@@ -39,7 +42,7 @@ function parseClock(now) {
   return value;
 }
 
-function dedupeLatest(records) {
+function dedupeById(records) {
   const unique = new Map();
   for (const record of records) {
     const previous = unique.get(record.id);
@@ -47,13 +50,25 @@ function dedupeLatest(records) {
       unique.set(record.id, record);
     }
   }
-  return [...unique.values()].sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
+  return [...unique.values()];
 }
 
-export function normalizeUsgsFeatures(rawFeatures, now = Date.now(), maxRecords = 8) {
+function dedupeLatest(records) {
+  return dedupeById(records).sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
+}
+
+function selectSeismicRecords(records, safeLimit) {
+  return dedupeById(records)
+    .sort((a, b) => (b.magnitude >= 5.5) - (a.magnitude >= 5.5)
+      || Date.parse(b.observedAt) - Date.parse(a.observedAt)
+      || b.magnitude - a.magnitude)
+    .slice(0, safeLimit);
+}
+
+export function normalizeUsgsFeatures(rawFeatures, now = Date.now(), maxRecords = 24) {
   if (!Array.isArray(rawFeatures)) return [];
   const nowMs = parseClock(now);
-  const safeLimit = Number.isInteger(maxRecords) ? Math.max(0, Math.min(maxRecords, 100)) : 8;
+  const safeLimit = Number.isInteger(maxRecords) ? Math.max(0, Math.min(maxRecords, 100)) : 24;
   const records = [];
 
   for (const feature of rawFeatures) {
@@ -65,8 +80,9 @@ export function normalizeUsgsFeatures(rawFeatures, now = Date.now(), maxRecords 
     const sourceTime = properties.time;
     const magnitude = properties.mag;
     if (!coordinates || typeof sourceTime !== 'number' || !Number.isFinite(sourceTime)) continue;
-    if (sourceTime <= 0 || sourceTime > nowMs + MAX_FUTURE_SKEW_MS || sourceTime < nowMs - DEFAULT_USGS_MAX_AGE_MS) continue;
     if (typeof magnitude !== 'number' || !Number.isFinite(magnitude)) continue;
+    const maxAgeMs = magnitude >= 5.0 ? SIGNIFICANT_SEISMIC_MAX_AGE_MS : DEFAULT_USGS_MAX_AGE_MS;
+    if (sourceTime <= 0 || sourceTime > nowMs + MAX_FUTURE_SKEW_MS || sourceTime < nowMs - maxAgeMs) continue;
 
     const observedAt = new Date(sourceTime).toISOString();
     records.push({
@@ -81,7 +97,7 @@ export function normalizeUsgsFeatures(rawFeatures, now = Date.now(), maxRecords 
     });
   }
 
-  return dedupeLatest(records).slice(0, safeLimit);
+  return selectSeismicRecords(records, safeLimit);
 }
 
 export function normalizeEonetEvents(rawEvents, now = Date.now(), maxRecords = 20) {
@@ -338,7 +354,12 @@ export function normalizeGdacsFeatures(rawFeatures, now = Date.now(), maxRecords
     records.push(record);
   }
 
-  return dedupeLatest(records).slice(0, safeLimit);
+  const alertRank = (record) => ({ red: 3, orange: 2, green: 1 }[record.alertLevel] ?? 0);
+  return dedupeById(records)
+    .sort((a, b) => alertRank(b) - alertRank(a)
+      || Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
+      || Date.parse(b.observedAt) - Date.parse(a.observedAt))
+    .slice(0, safeLimit);
 }
 
 export function toGdacsHazardPersistenceRows(events, observedAt) {

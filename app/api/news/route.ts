@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { getSupabaseServerKeyKind } from '@/lib/supabase-server-headers.mjs';
 import { buildCachedNewsRefreshPayload } from '@/lib/news-cache-response.mjs';
 import { fetchLiveNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/news-live-fallback.mjs';
+import { fetchBoundedJson } from '@/lib/global-sense-fetch.mjs';
+import { DISASTER_SENSING, normalizeUsgsFeatures, toDisasterNewsArticles } from '@/lib/global-sense-normalization.mjs';
+import { mergeDisasterNewsArticles } from '@/lib/news-refresh-response.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 8;
@@ -117,7 +120,11 @@ function safeFailureCode(error: unknown) {
  * persisted; publisher publication and observation timestamps remain separate.
  */
 async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
-  const fallback = await fetchLiveNewsFallback({ cacheFailureCode });
+  const [fallback, disasterArticles] = await Promise.all([
+    fetchLiveNewsFallback({ cacheFailureCode }),
+    fetchDisasterNewsArticles(Date.now()),
+  ]);
+  fallback.payload = mergeDisasterNewsArticles(fallback.payload, disasterArticles, Date.now());
   if (fallback.usedFallback) {
     console.warn('Public news cache unavailable; serving bounded live news fallback', {
       cacheCode: cacheFailureCode,
@@ -132,6 +139,30 @@ async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus
     fallbackHttpStatus: fallback.httpStatus,
   });
   return jsonResponse(fallback.payload, unavailableHttpStatus);
+}
+
+/**
+ * Prominent earthquakes sensed directly from USGS appear under Disasters
+ * even when publisher RSS/GDELT have not indexed them yet. Bounded and
+ * failure-isolated; the CDN cache on /api/news absorbs repeat calls.
+ */
+async function fetchDisasterNewsArticles(now: number) {
+  try {
+    const result = await fetchBoundedJson(
+      'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
+      { timeoutMs: 1800, maxResponseBytes: 1000000 },
+    );
+    if (!result.ok || !result.data || typeof result.data !== 'object'
+      || !Array.isArray((result.data as { features?: unknown }).features)) return [];
+    const records = normalizeUsgsFeatures(
+      (result.data as { features: unknown[] }).features,
+      now,
+      DISASTER_SENSING.usgsMaxRecords,
+    );
+    return toDisasterNewsArticles(records, now);
+  } catch {
+    return [];
+  }
 }
 
 export async function GET() {
@@ -154,6 +185,7 @@ export async function GET() {
     limit: '8',
   });
 
+  const disasterArticlesPromise = fetchDisasterNewsArticles(now);
   const [newsResult, sourceResult] = await Promise.allSettled([
     readPublicRows(config, 'news_items', newsQuery, NEWS_CACHE_TIMEOUT_MS, MAX_NEWS_RESPONSE_BYTES),
     readPublicRows(config, 'source_registry', sourceQuery, SOURCE_REGISTRY_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
@@ -175,5 +207,8 @@ export async function GET() {
   const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now, {
     sourceDiagnosticsUnavailable,
   });
-  return jsonResponse(payload, 200);
+  return jsonResponse(
+    mergeDisasterNewsArticles(payload, await disasterArticlesPromise, now),
+    200,
+  );
 }
