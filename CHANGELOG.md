@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Agent & contract rental economy (phase18a)
+- Surface the rental economy first in the agent-marketplace portal (and after the contract studio): rent instead of repeating, bot fees by effort × frequency, and PFO/PFOs as internal in-app points only — not Pi, not an alternative currency, no fixed exchange rate, no transfer or withdrawal.
+- Add a transparent fee calculator (`lib/rental-economy.mjs`): cost basis, demand premium, seller markup after the shared +15%-over-cost ceiling, per-run and period totals, and creator/platform internal-points shares. Quotes are advisory (`payable: false`); marketplace settlement stays disabled and no earnings are promised.
+- When a listing being published closely matches an existing one, suggest renting the existing listing (with similarity, price, and creator) instead of duplicating it; exact copies remain blocked by the IP guard.
+
 ### Portal directory de-duplication (phase15c)
 - Reorganize `/portals` so no destination is listed twice: wallet and Hermes are in-app cards only (Hermes no longer opens a new tab mislabelled as an independent app), and the specialist section is the seven external applications only, each renamed as a standalone app.
 - Every directory card now declares one non-repeating indicator scope, cross-referencing its in-app or standalone counterpart where one exists.
