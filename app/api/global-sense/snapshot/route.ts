@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { fetchCachedHazards } from '@/lib/global-sense-cache.mjs';
 import { enrichGlobalSignal } from '@/lib/world-monitor-engine';
+import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -55,7 +56,7 @@ export async function GET() {
     );
   }
 
-  const signals = rows.map((row) => {
+  const signals = rankDisasterSignals(rows.map((row) => {
     const isUsgs = row.sourceKey === 'usgs-earthquakes';
     const isEonet = row.sourceKey === 'nasa-eonet';
     return enrichGlobalSignal({
@@ -73,7 +74,7 @@ export async function GET() {
       observedAtIso: row.observedAt,
       url: row.sourceUrl,
     });
-  });
+  }));
 
   const fetchedAtUtc = new Date().toISOString();
   const usgsCount = rows.filter((row) => row.sourceKey === 'usgs-earthquakes').length;

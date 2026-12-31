@@ -122,7 +122,7 @@ test('rejects EMSC records with invalid coordinates, future/stale timestamps, or
   assert.deepEqual(normalizeEmscFeatures([
     { id: 'bad-coordinate', geometry: { coordinates: [181, 10] }, properties: { time: recent, mag: 4.8 } },
     { id: 'future', geometry: { coordinates: [10, 20] }, properties: { time: '2026-11-30T10:10:00.000Z', mag: 4.8 } },
-    { id: 'stale', geometry: { coordinates: [10, 20] }, properties: { time: '2026-11-28T00:00:00.000Z', mag: 4.8 } },
+    { id: 'stale', geometry: { coordinates: [10, 20] }, properties: { time: '2026-11-26T00:00:00.000Z', mag: 4.8 } },
     { id: 'bad-magnitude', geometry: { coordinates: [10, 20] }, properties: { time: recent, mag: 99 } },
   ], now), []);
 });
