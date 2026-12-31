@@ -54,7 +54,8 @@
   },
   "overrides": {
     "glob": "15.0.20",
-    "ws": "8.23.4"
+    "ws": "8.23.4",
+    "postcss": "8.5.34"
   },
   "description": "Pi-first risk and intelligence platform with optional Supabase email account access.",
   "allowScripts": {
