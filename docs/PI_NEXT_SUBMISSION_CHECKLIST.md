@@ -181,3 +181,48 @@ Ka-only, none verified complete here:
       Browser sign-in + map-gesture test on Ka's real phone.
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
+
+## 9. Phase 24 update — 1 January 2027 (main `fec0365`, PR #560–#565)
+
+This section supersedes every earlier disaster-source count in this
+checklist. Disaster sensing now runs on **thirteen** official free
+sources: USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV, BMKG,
+JMA, AFAD (Türkiye, 10th), Geoscience Australia (11th, #559),
+IMO Iceland (12th, #562) and **NOA Greece (13th, #563)** — National
+Observatory of Athens FDSN event text, official, free, no key, M4.0+
+past 72h, origin times verified UTC against EMSC, live-only, no
+Supabase storage, deduplicated. Also merged: marketplace owner
+management + verified buy-intent requests (#560, intent only,
+`payable=false`, settlement disabled, +15% ceiling), Pi Next pack +
+phone sweep (#561), buried/stale audit fixes (#562, #563), phone-map
+fixes (#565). Phase 24c adds
+intent-request lifecycle states for owner/requester (waiting /
+acknowledged / declined / withdrawn / 14-day expiry; acknowledgement is
+not an agreement) pending additive migration `20270101160000` +
+agent-workbench Edge deploy — not claimed live until then. Premium
+U2A pass open (0.0001 Pi / 30 days); A2U, x402, transfers, signing,
+contract deployment and marketplace settlement disabled; Link Sentinel
+sale closed; chat not live (OIDC); Hermes heartbeat needs owner
+pairing; AIS free coverage Finland / north Baltic only; PFO/PFOs are
+internal points only, not an alternative currency. No Mainnet payment
+was executed for this update. The ≤3-minute demo scenario is in
+`PI_NEXT_SUBMISSION_2027.md` (read thirteen sources in scene 2).
+
+Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
+Ka-only, none verified complete here:
+
+- [ ] Ecosystem listing request in Pi Browser Developer Portal before
+      the deadline (under-review afterwards is acceptable; multisig
+      not required, personal wallet may serve).
+- [ ] Pi Next / Developer Web Console registration for Ka + team; one
+      member submits; final submission + receipt saved.
+- [ ] Full KYC for Ka and whole team (prizes).
+- [ ] PiNet exact URL/subdomain confirmed live.
+- [ ] Demo video ≤3 minutes per the scenario (thirteen sources),
+      openable by judges without access requests.
+- [ ] English name/description, trademark-compliant logo, genuine
+      production screenshots, privacy policy URL.
+- [ ] Validation-key match + production URL in portal; fresh Pi
+      Browser sign-in + map-gesture test on Ka's real phone.
+- [ ] SoloHost publication + exact App ID, only if also entering
+      SoloHost.

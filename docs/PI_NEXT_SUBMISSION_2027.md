@@ -335,3 +335,77 @@ but the whole team needs full KYC for prizes; max 3 apps per user.
       globe/flat toggle, marker tap — on Ka's actual device.
 - [ ] **SoloHost** publication flow + exact SoloHost App ID, only if a
       SoloHost entry is also submitted.
+
+## Update — 1 January 2027, phase 24 (main `fec0365`, PR #560–#565 merged)
+
+This section supersedes every earlier source count and phase summary in
+this document. Disaster sensing now runs on **thirteen** official free
+sources: USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet (New Zealand),
+INGV (Italy), BMKG (Indonesia), JMA (Japan), AFAD (Türkiye, 10th, #556),
+Geoscience Australia (11th, #559), IMO Iceland (12th, #562) and
+**NOA Greece (13th, #563)** — National Observatory of Athens FDSN event
+text, official, free, no key, M4.0+ past 72h, origin times verified UTC
+against EMSC, live-only, nothing stored in Supabase, deduplicated
+against the other catalogues like every regional source. Any "nine",
+"ten", "eleven" or "twelve" count above describes the older main named
+in that section, not the current app. The demo scenario above still
+works; read "eleven sources" in scene 2 as thirteen.
+
+Also merged since the phase-23 section: marketplace owner management
+and verified buy-intent requests (#560, intent only — `payable=false`,
+settlement disabled, +15% ceiling, rent-instead tip), the Pi Next pack
+and phone portal sweep (#561), and the buried/stale audit fixes with
+the IMO source (#562: reputation newest-first with partial disclosure,
+marketplace browse coverage, Obsidian source coverage, alert-center
+priming, Kraken since-midnight-UTC window labelling), the phase-24b
+buried/stale audit with NOA Greece (#563) and the phase-24a phone-map
+fixes (#565). Phase 24c adds
+intent-request lifecycle visibility for owner and requester (waiting /
+acknowledged / declined / withdrawn / 14-day expiry, acknowledgement is
+not an agreement, sale, rental or reservation); it needs the additive
+Supabase migration `20270101160000` and an agent-workbench Edge deploy
+before states are live, and until then the panel says so honestly.
+Premium remains the one-time 0.0001 Pi / 30-day U2A pass. A2U, x402,
+transfers, withdrawals, wallet signing, contract deployment and
+marketplace settlement remain disabled; Link Sentinel sale remains
+closed; chat is not live yet (Supabase OIDC + migrations + two-account
+Pi Browser test); Hermes heartbeat proof still needs the owner's device
+pairing; free AIS coverage is Finland / north Baltic only. PFO/PFOs are
+internal in-app points only — not Pi, not an alternative currency, no
+exchange rate. No Mainnet payment was executed for this update.
+
+### Ka-only checklist — unchanged, before 5 January 2027, 23:59 PST
+
+Nothing below is done or claimed by this document. Deadline:
+**5 Jan 2027 23:59 PST** (6 Jan 2027 07:59 UTC = 09:59 Asia/Amman).
+Per the Pi Next team Q&A (31 Dec 2026): the ecosystem listing request
+submitted before the deadline is enough even if still under review
+afterwards; multisig is not required — Ka's personal Mainnet wallet may
+serve as the app wallet; KYC does not block entry but the whole team
+needs full KYC for prizes; max 3 apps per user; PFO/PFOs points are
+internal only and are not presented as an alternative currency.
+
+- [ ] **Ecosystem listing request** submitted from the Developer
+      Portal in Pi Browser before the deadline.
+- [ ] **Pi Next registration** in the Developer Web Console / hackathon
+      tab for Ka and every team member; one member submits the app;
+      final submission sent and its confirmation/receipt saved outside
+      source control.
+- [ ] **Full KYC** for Ka and the whole team (prizes).
+- [ ] **PiNet integration**: exact assigned PiNet URL/subdomain
+      confirmed live in the listing.
+- [ ] **Demo video ≤3 minutes** recorded per the scenario above
+      (thirteen sources in scene 2), public or unlisted, openable by
+      judges without requesting access.
+- [ ] **Listing assets**: English app name (not implying an official
+      Pi product; URL not starting with "Pi"), trademark-compliant
+      logo, accurate English description, genuine production
+      screenshots/preview images, privacy policy URL
+      (https://foresight-paths-mainnet.vercel.app/privacy).
+- [ ] **Validation key + production URL** confirmed matching in the
+      Developer Portal (https://foresight-paths-mainnet.vercel.app,
+      `/validation-key.txt` live).
+- [ ] **Real-phone Pi Browser test**: fresh sign-in, map pinch/expand,
+      globe/flat toggle, marker tap — on Ka's actual device.
+- [ ] **SoloHost** publication flow + exact SoloHost App ID, only if a
+      SoloHost entry is also submitted.
