@@ -187,6 +187,9 @@ test('market ticker fetch rejects malformed provider data and fails closed when 
     sourceHosts: [],
     partial: true,
     missingSymbols: ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'ADA', 'DOGE'],
+    oldestObservedAtUtc: null,
+    observationSpreadMs: null,
+    windows: [],
     errorCode: 'MARKET_SOURCE_HTTP_503',
   });
 });

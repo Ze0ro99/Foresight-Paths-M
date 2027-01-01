@@ -27,7 +27,7 @@ export async function GET() {
     const providerLabel = (provider: string) => provider === 'coinbase'
       ? 'Coinbase Exchange public 24-hour stats'
       : provider === 'kraken'
-        ? 'Kraken public 24-hour ticker'
+        ? 'Kraken public ticker (movement since midnight UTC, not rolling 24h)'
         : 'Binance Spot public 24-hour ticker';
     const contributingProviders = result.providers?.length ? result.providers : [result.provider];
     const sourceLabel = contributingProviders.map(providerLabel).join(' + ');
@@ -39,9 +39,15 @@ export async function GET() {
         status: partial ? 'partial' : 'connected',
         source: sourceLabel + ' (' + (result.sourceHosts?.join(', ') || result.sourceHost) + ')',
         providers: contributingProviders,
-        marketWindow: '24h',
+        // Per-symbol window labels ride on each market row; the headline
+        // window is 'mixed' whenever a since-midnight-UTC Kraken row is
+        // present instead of claiming every row is rolling 24h.
+        marketWindow: markets.some((item) => item.window === 'since_midnight_utc') ? 'mixed' : '24h',
+        windows: result.windows ?? [],
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
+        oldestObservedAtUtc: result.oldestObservedAtUtc ?? null,
+        observationSpreadMs: result.observationSpreadMs ?? null,
         coverage: {
           availableSymbols: markets.length,
           requestedSymbols: MARKET_INDICATOR_SYMBOLS.length,
@@ -49,7 +55,7 @@ export async function GET() {
           missingSymbols: result.missingSymbols ?? [],
         },
         markets,
-        measurement: '24-hour percentage movement only',
+        measurement: 'Percentage movement only; window labelled per symbol (24h rolling, or since midnight UTC for Kraken rows)',
         disclaimer: 'Directional indicators only; not Pi, PFO, or PFOs prices, balances, or platform revenue.',
       },
       {

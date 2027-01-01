@@ -158,6 +158,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [templates, setTemplates] = useState<Template[]>([]);
   const [agents, setAgents] = useState<OwnedAgent[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
+  const [marketCoverage, setMarketCoverage] = useState<{ partial: boolean; total: number | null; returned: number } | null>(null);
   const [ownListings, setOwnListings] = useState<OwnListing[]>([]);
   const [creatorAssets, setCreatorAssets] = useState<CreatorAsset[]>([]);
   const [creatorRightsAvailable, setCreatorRightsAvailable] = useState<boolean | null>(null);
@@ -242,6 +243,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setProposals(boot.proposals || []);
       setAgents(boot.agents || []);
       setListings(market.listings || []);
+      setMarketCoverage({
+        partial: market.partial === true,
+        total: typeof market.total === 'number' ? market.total : null,
+        returned: typeof market.returned === 'number' ? market.returned : (market.listings || []).length,
+      });
       setOwnListings(mine.listings || []);
       try {
         const [economy, rentals] = await Promise.all([
@@ -308,6 +314,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setProposals([]);
       setAgents([]);
       setListings([]);
+      setMarketCoverage(null);
       setOwnListings([]);
       setWallet(null);
       setMarketplaceSettlementEnabled(false);
@@ -923,6 +930,13 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="mb-3 flex items-center gap-2"><ShoppingBag className="h-4 w-4 text-emerald-200" /><h3 className="text-sm font-bold text-white">{t('catalogue', locale)}</h3></div>
             <p className="mb-3 text-[11px] text-slate-400">{t('protected', locale)} {t('listingMetadata', locale)}</p>
+            {marketCoverage?.partial && (
+              <p className="mb-3 text-[11px] text-amber-200">
+                {locale === 'ar'
+                  ? `تغطية جزئية: تُعرض ${marketCoverage.returned} من ${marketCoverage.total ?? '؟'} عرضاً منشوراً (نافذة متنوعة التصنيفات، ليست السوق كله).`
+                  : `Partial coverage: showing ${marketCoverage.returned} of ${marketCoverage.total ?? '?'} published listings (category-diversified window, not the whole market).`}
+              </p>
+            )}
             <div className="space-y-3">
               {listings.map((item) => {
                 const allocation = item.pricePfos

@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
-import { currentWeekStartIso, listingRowsToVerifiedEvents } from '@/lib/reputation-event-feed.mjs';
-import { weeklyLeaderboard } from '@/lib/reputation-teams.mjs';
+import {
+  currentWeekStartIso,
+  listingRowsToVerifiedEvents,
+  selectDiversifiedListingRows,
+  REPUTATION_FETCH_LIMIT,
+  REPUTATION_WINDOW_CAP,
+} from '@/lib/reputation-event-feed.mjs';
+import { dedupeVerifiedEvents, weeklyLeaderboard } from '@/lib/reputation-teams.mjs';
 
 /**
  * Weekly reputation board from verified events only. Today's wired source:
@@ -30,17 +36,25 @@ export async function GET() {
   url.searchParams.set('listing_status', 'eq.published');
   url.searchParams.set('created_at', `gte.${weekStart}`);
   url.searchParams.append('created_at', `lt.${weekEnd}`);
-  url.searchParams.set('order', 'created_at.asc');
-  url.searchParams.set('limit', '500');
+  // Newest first: past the cap the oldest rows fall out, never the newest.
+  // count=exact discloses the true weekly total so truncation is declared.
+  url.searchParams.set('order', 'created_at.desc');
+  url.searchParams.set('limit', String(REPUTATION_FETCH_LIMIT));
   try {
     const response = await fetch(url, {
-      headers: { apikey: key, Accept: 'application/json' },
+      headers: { apikey: key, Accept: 'application/json', Prefer: 'count=exact' },
       next: { revalidate: CACHE_SECONDS, tags: ['reputation-board'] },
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) throw new Error(`upstream ${response.status}`);
     const rows = await response.json();
-    const events = listingRowsToVerifiedEvents(Array.isArray(rows) ? rows : []);
+    const fetched = Array.isArray(rows) ? rows : [];
+    const rangeTotal = Number((response.headers.get('content-range') || '').split('/')[1]);
+    const total = Number.isFinite(rangeTotal) && rangeTotal >= fetched.length ? rangeTotal : null;
+    // Creator round-robin so one burst cannot fill the counted window.
+    const countedWindow = selectDiversifiedListingRows(fetched, REPUTATION_WINDOW_CAP);
+    const events = dedupeVerifiedEvents(listingRowsToVerifiedEvents(countedWindow.rows));
+    const partial = countedWindow.partial || (total !== null && total > events.length);
     const labels = new Map(events.map((event) => [event.piUid, event.displayLabel]));
     const board = weeklyLeaderboard(events, weekStart).map((row) => ({
       rank: row.rank,
@@ -50,7 +64,19 @@ export async function GET() {
       level: row.level,
     }));
     return NextResponse.json(
-      { ok: true, weekStart, source: 'published_listings', configured: true, board, verifiedEvents: events.length },
+      {
+        ok: true, weekStart, source: 'published_listings', configured: true, board,
+        verifiedEvents: events.length,
+        // Truncation is declared, never dressed as the whole week. Event
+        // time is the listing created_at (no publish-time column exists),
+        // future-dated rows beyond a small skew never score.
+        partial, truncated: partial,
+        window: {
+          cap: REPUTATION_WINDOW_CAP, fetchLimit: REPUTATION_FETCH_LIMIT,
+          fetched: fetched.length, total, counted: events.length, partial,
+          eventTimeBasis: 'listing_created_at',
+        },
+      },
       { headers },
     );
   } catch {

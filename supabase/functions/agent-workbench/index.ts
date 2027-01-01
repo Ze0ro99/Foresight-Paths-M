@@ -708,12 +708,43 @@ function presentPfoPrice(row: any, pricing: Map<string, any>) {
   };
 }
 
+const MARKETPLACE_BROWSE_LIMIT = 100;
+const MARKETPLACE_BROWSE_CANDIDATE_LIMIT = 300;
+
+// Category round-robin over newest-first candidates: a burst of updates in
+// one category cannot bury every other category out of the returned page.
+function diversifyListingsByCategory(candidates: any[], limit: number) {
+  const byCategory = new Map<string, any[]>();
+  for (const row of candidates) {
+    const category = String(row?.category ?? "other");
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category)!.push(row);
+  }
+  const queues = [...byCategory.values()];
+  const selected: any[] = [];
+  for (let round = 0; selected.length < limit; round += 1) {
+    let progressed = false;
+    for (const queue of queues) {
+      if (round < queue.length) {
+        selected.push(queue[round]);
+        progressed = true;
+        if (selected.length >= limit) break;
+      }
+    }
+    if (!progressed) break;
+  }
+  return selected;
+}
+
 async function marketplaceBrowse(admin: any) {
-  const { data, error } = await admin.from("agent_marketplace_listings")
-    .select(MARKETPLACE_PUBLIC_COLUMNS).eq("listing_status", "published")
-    .order("updated_at", { ascending: false }).limit(100);
+  const { data, error, count } = await admin.from("agent_marketplace_listings")
+    .select(MARKETPLACE_PUBLIC_COLUMNS, { count: "exact" }).eq("listing_status", "published")
+    .order("updated_at", { ascending: false }).limit(MARKETPLACE_BROWSE_CANDIDATE_LIMIT);
   if (error) return json({ ok: false, error: "The creator catalogue is temporarily unavailable." }, 503);
-  const rows = data || [];
+  const candidates = data || [];
+  const rows = diversifyListingsByCategory(candidates, MARKETPLACE_BROWSE_LIMIT);
+  const total = typeof count === "number" && count >= candidates.length ? count : null;
+  const partial = rows.length < candidates.length || (total !== null && total > rows.length);
   const initialPricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
   if (!initialPricing.available) {
     return json({ ok: false, error: "PFO pricing is temporarily unavailable." }, 503);
@@ -733,7 +764,13 @@ async function marketplaceBrowse(admin: any) {
     return json({ ok: false, error: "Current sale prices could not be verified. No stale sale price was shown." }, 503);
   }
   const pricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
-  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
+  return json({ ok: true, pfoPricingAvailable: pricing.available,
+    // Coverage is declared: this page is a diversified window, not
+    // necessarily the whole market.
+    total, partial, limit: MARKETPLACE_BROWSE_LIMIT,
+    candidateLimit: MARKETPLACE_BROWSE_CANDIDATE_LIMIT, returned: rows.length,
+    categories: [...new Set(rows.map((row: any) => String(row.category ?? "other")))],
+    listings: rows.map((row: any) => ({
     id: row.id, title: row.public_title, summary: row.public_summary, category: row.category,
     capabilities: row.capability_manifest, ...presentPfoPrice(row, pricing.rows),
     billingPeriod: row.billing_period, license: row.license_code, creatorLabel: row.creator_label,
