@@ -17,8 +17,9 @@ type Props = {
   onSelectItem: (item: SelectedMapItem) => void;
 };
 
-// All twelve official disaster sources the sensing route reports; the HUD
-// previously listed only five, hiding the seven regional catalogues.
+// All thirteen official disaster sources the sensing route reports; the
+// HUD previously listed only twelve, hiding NOA Greece (phase 28a), so a
+// NOA outage was invisible here while the route reported it unavailable.
 const SOURCE_ROWS = [
   { key: 'usgs', label: 'USGS', color: '#67E8F9' },
   { key: 'emsc', label: 'EMSC', color: '#A78BFA' },
@@ -32,6 +33,7 @@ const SOURCE_ROWS = [
   { key: 'afad', label: 'AFAD Türkiye', color: '#2DD4BF' },
   { key: 'ga', label: 'Geoscience AU', color: '#A3E635' },
   { key: 'imo', label: 'IMO Iceland', color: '#93C5FD' },
+  { key: 'noa', label: 'NOA Greece', color: '#F9A8D4' },
 ] as const;
 
 function timeLabel(value: string | null, locale: AppLocale) {

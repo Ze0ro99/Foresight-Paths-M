@@ -130,8 +130,10 @@ test('global sense isolates providers and reports partial availability', async (
   assert.match(route, /fetchBoundedJson\(gdacsUrl, \{/);
   assert.match(route, /timeoutMs: 2500/);
   assert.match(route, /gdacs_search_fallback/);
-  assert.match(route, /servedSourceCount > 0\s*\? 'partial'/);
-  assert.match(route, /\[usgsAvailable, eonetAvailable, gdacsAvailable\]/);
+  // Phase 28a: aggregate status derives from all thirteen sources;
+  // any cached/unavailable source is partial/mixed, never ok/live.
+  assert.match(route, /deriveGlobalSenseStatus\(sourceStatus\)/);
+  assert.match(route, /sourceCountsSummary/);
   assert.match(route, /gdacs:\s*gdacsAvailable/);
   assert.match(route, /Cache-Control': 'no-store'/);
   assert.doesNotMatch(route, /next:\s*\{\s*revalidate:/);
