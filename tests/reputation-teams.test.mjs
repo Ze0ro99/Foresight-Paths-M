@@ -39,8 +39,17 @@ test('takedown requires review; no automatic hiding', () => {
   assert.equal(validateTakedownRequest({ listingId: 'x' }).valid, false);
 });
 
-test('indicator catalog is honest about offline layers', () => {
+test('indicator catalog matches live layers with coverage honesty', () => {
   const ships = MAP_INDICATORS.find((i) => i.id === 'ships_ais');
-  assert.equal(ships.status, 'offline_no_provider');
+  // AIS is live (Digitraffic, Finnish waters / northern Baltic only) —
+  // the catalog must say so with the coverage limit, not offline/global.
+  assert.equal(ships.status, 'live_opt_in');
+  assert.match(ships.source, /Digitraffic/);
+  assert.match(ships.note, /northern Baltic/);
+  const quakes = MAP_INDICATORS.find((i) => i.id === 'earthquakes');
+  assert.match(quakes.source, /USGS/);
+  assert.match(quakes.source, /IMO/);
+  const hazards = MAP_INDICATORS.find((i) => i.id === 'hazards');
+  assert.match(hazards.source, /NOAA/);
   assert.ok(liveIndicators().every((i) => i.source));
 });

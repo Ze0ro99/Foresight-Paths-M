@@ -18,6 +18,7 @@ import {
   normalizeJmaEntries,
   normalizeAfadEvents,
   normalizeGaFeatures,
+  normalizeImoFeatures,
   matchSeismicIncident,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
@@ -178,7 +179,14 @@ export async function GET() {
     CQL_FILTER: "origin_time >= '" + new Date(sourceClockMs - DISASTER_SENSING.gaWindowHours * 60 * 60 * 1000).toISOString() + "' AND preferred_magnitude >= " + DISASTER_SENSING.gaMinMagnitude,
   });
   const gaUrl = 'https://earthquakes.ga.gov.au/geoserver/earthquakes/wfs?' + gaParams.toString();
-  const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult, geonetResult, ingvResult, bmkgResult, jmaResult, afadResult, gaResult] = await Promise.all([
+  // IMO Iceland: no limit parameter exists; bound by start_time + size_min
+  // and the bounded fetch byte cap. CC BY 4.0, attribution in sourceProviders.
+  const imoParams = new URLSearchParams({
+    size_min: String(DISASTER_SENSING.imoMinMagnitude),
+    start_time: new Date(sourceClockMs - DISASTER_SENSING.imoWindowHours * 60 * 60 * 1000).toISOString(),
+  });
+  const imoUrl = 'https://api.vedur.is/quakes/events?' + imoParams.toString();
+  const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult, geonetResult, ingvResult, bmkgResult, jmaResult, afadResult, gaResult, imoResult] = await Promise.all([
     fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
@@ -198,6 +206,7 @@ export async function GET() {
     fetchBoundedJsonWithRetry('https://www.jma.go.jp/bosai/quake/data/list.json', { timeoutMs: 3500, maxResponseBytes: 1000000 }),
     fetchBoundedJsonWithRetry(afadUrl, { timeoutMs: 3500, maxResponseBytes: 500000 }),
     fetchBoundedJsonWithRetry(gaUrl, { timeoutMs: 3500, maxResponseBytes: 1000000 }),
+    fetchBoundedJsonWithRetry(imoUrl, { timeoutMs: 3500, maxResponseBytes: 1000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past week; significance-aware
@@ -332,6 +341,16 @@ export async function GET() {
         ? normalizeGaFeatures((gaResult.data as { features: unknown[] }).features, sourceClockMs)
         : [],
       error: gaResult.ok ? 'invalid_feature_collection' : gaResult.reason,
+    },
+    {
+      key: 'imo', source: 'IMO_Seismic' as const, label: 'IMO Iceland',
+      available: imoResult.ok && imoResult.data && typeof imoResult.data === 'object'
+        && Array.isArray((imoResult.data as { features?: unknown }).features),
+      features: imoResult.ok && imoResult.data && typeof imoResult.data === 'object'
+        && Array.isArray((imoResult.data as { features?: unknown }).features)
+        ? normalizeImoFeatures((imoResult.data as { features: unknown[] }).features, sourceClockMs)
+        : [],
+      error: imoResult.ok ? 'invalid_feature_collection' : imoResult.reason,
     },
   ];
   const regionalStats: Record<string, { count: number; uniqueCount: number; matchedCount: number; available: boolean; error: string | null }> = {};
@@ -568,7 +587,7 @@ export async function GET() {
   }));
 
   const mergedSignals = [...liveSignals, ...cachedSignals];
-  const auxiliarySeismicSources = new Set(['EMSC_Seismic', 'GeoNet_Seismic', 'INGV_Seismic', 'BMKG_Seismic', 'JMA_Seismic', 'AFAD_Seismic', 'GA_Seismic']);
+  const auxiliarySeismicSources = new Set(['EMSC_Seismic', 'GeoNet_Seismic', 'INGV_Seismic', 'BMKG_Seismic', 'JMA_Seismic', 'AFAD_Seismic', 'GA_Seismic', 'IMO_Seismic']);
   const signals = mergedSignals.filter((signal) => {
     if (!auxiliarySeismicSources.has(signal.source)) return true;
     const isCachedUspsDuplicate = mergedSignals.some((candidate) => {
@@ -641,6 +660,7 @@ export async function GET() {
       jma: regionalStats.jma.available ? 'ok' : 'unavailable',
       afad: regionalStats.afad.available ? 'ok' : 'unavailable',
       ga: regionalStats.ga.available ? 'ok' : 'unavailable',
+      imo: regionalStats.imo.available ? 'ok' : 'unavailable',
     },
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
@@ -652,8 +672,9 @@ export async function GET() {
       jma: regionalStats.jma.error,
       afad: regionalStats.afad.error,
       ga: regionalStats.ga.error,
+      imo: regionalStats.imo.error,
     },
-    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON', noaa: 'NOAA National Weather Service api.weather.gov active alerts', geonet: 'GeoNet (GNS Science, New Zealand) api.geonet.org.nz quake GeoJSON', ingv: 'INGV (Italy) FDSN event GeoJSON', bmkg: 'BMKG (Indonesia) public M5+ list', jma: 'JMA (Japan Meteorological Agency) public quake list', afad: 'AFAD (Türkiye Disaster and Emergency Management Presidency) public event filter', ga: 'Geoscience Australia earthquake catalogue WFS GeoJSON' },
+    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON', noaa: 'NOAA National Weather Service api.weather.gov active alerts', geonet: 'GeoNet (GNS Science, New Zealand) api.geonet.org.nz quake GeoJSON', ingv: 'INGV (Italy) FDSN event GeoJSON', bmkg: 'BMKG (Indonesia) public M5+ list', jma: 'JMA (Japan Meteorological Agency) public quake list', afad: 'AFAD (Türkiye Disaster and Emergency Management Presidency) public event filter', ga: 'Geoscience Australia earthquake catalogue WFS GeoJSON', imo: 'IMO Icelandic Meteorological Office (Veðurstofa Íslands) api.vedur.is quake events, CC BY 4.0, downloaded ' + observedAt },
     fetchedAtUtc: observedAt,
     sensing: {
       ranking: 'significance_plus_recency',
@@ -668,6 +689,7 @@ export async function GET() {
       jma: { minMagnitude: DISASTER_SENSING.jmaMinMagnitude, windowHours: DISASTER_SENSING.jmaWindowHours, maxRecords: DISASTER_SENSING.jmaMaxRecords, coverage: 'Japan' },
       afad: { minMagnitude: DISASTER_SENSING.afadMinMagnitude, windowHours: DISASTER_SENSING.afadWindowHours, maxRecords: DISASTER_SENSING.afadMaxRecords, coverage: 'Türkiye and surrounding region; origin times are provider UTC' },
       ga: { minMagnitude: DISASTER_SENSING.gaMinMagnitude, windowHours: DISASTER_SENSING.gaWindowHours, maxRecords: DISASTER_SENSING.gaMaxRecords, coverage: 'Australia and Pacific/global events located by Geoscience Australia; origin_time UTC (epicentral_time is local and unused)' },
+      imo: { minMagnitude: DISASTER_SENSING.imoMinMagnitude, windowHours: DISASTER_SENSING.imoWindowHours, maxRecords: DISASTER_SENSING.imoMaxRecords, coverage: 'Iceland; automatic evaluations are preliminary; M4+ is infrequent so zero records most cycles is truthful' },
       prominentMagnitude: DISASTER_SENSING.prominentMagnitude,
     },
     cache: {
@@ -675,10 +697,10 @@ export async function GET() {
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
       oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
     },
-    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted', emsc: 'live_only_not_persisted', geonet: 'live_only_not_persisted', ingv: 'live_only_not_persisted', bmkg: 'live_only_not_persisted', jma: 'live_only_not_persisted', afad: 'live_only_not_persisted', ga: 'live_only_not_persisted' },
+    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted', emsc: 'live_only_not_persisted', geonet: 'live_only_not_persisted', ingv: 'live_only_not_persisted', bmkg: 'live_only_not_persisted', jma: 'live_only_not_persisted', afad: 'live_only_not_persisted', ga: 'live_only_not_persisted', imo: 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
-      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET, current GDACS GeoJSON point feeds and NOAA National Weather Service active Moderate-or-higher alerts (US and territories; pin is the provider alert-area centroid, alerts not pinned (no provider geometry, expired, or beyond the bounded cap) are counted in noaaUnpinnedCount, never placed at a guessed point), ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC and the regional official catalogues GeoNet (New Zealand, M4.0+ within a provider-bounded MMI>=3 feed), INGV (Italy, M4.0+ past 72h), BMKG (Indonesia M5+ list; its magnitude estimates can differ from USGS), JMA (Japan, M4.0+ past 72h), AFAD (Türkiye, M4.0+ past 72h) and Geoscience Australia (Australia/Pacific, M4.0+ past 72h) are auxiliary seismic catalogues; likely matches to an already-sensed incident are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents, and none is treated as independent corroboration or persisted to storage. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
+      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET, current GDACS GeoJSON point feeds and NOAA National Weather Service active Moderate-or-higher alerts (US and territories; pin is the provider alert-area centroid, alerts not pinned (no provider geometry, expired, or beyond the bounded cap) are counted in noaaUnpinnedCount, never placed at a guessed point), ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC and the regional official catalogues GeoNet (New Zealand, M4.0+ within a provider-bounded MMI>=3 feed), INGV (Italy, M4.0+ past 72h), BMKG (Indonesia M5+ list; its magnitude estimates can differ from USGS), JMA (Japan, M4.0+ past 72h), AFAD (Türkiye, M4.0+ past 72h), Geoscience Australia (Australia/Pacific, M4.0+ past 72h) and IMO (Iceland, M4.0+ past 72h, CC BY 4.0, automatic evaluations preliminary) are auxiliary seismic catalogues; likely matches to an already-sensed incident are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents, and none is treated as independent corroboration or persisted to storage. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
@@ -707,6 +729,9 @@ export async function GET() {
       gaCount: regionalStats.ga.count,
       gaUniqueCount: regionalStats.ga.uniqueCount,
       gaMatchedCount: regionalStats.ga.matchedCount,
+      imoCount: regionalStats.imo.count,
+      imoUniqueCount: regionalStats.imo.uniqueCount,
+      imoMatchedCount: regionalStats.imo.matchedCount,
       cachedUsgsCount,
       cachedEonetCount,
       cachedGdacsCount,

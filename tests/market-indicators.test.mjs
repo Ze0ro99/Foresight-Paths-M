@@ -69,6 +69,9 @@ test('Coinbase normalizer calculates percentage movement without exposing quote 
     symbol: 'BTC',
     changePercent: 10,
     observedAtUtc: '2026-12-19T13:00:00.000Z',
+    provider: 'coinbase',
+    window: '24h',
+    observedBasis: 'fetch_time_no_provider_timestamp',
   });
   for (const field of ['open','last','high','low','volume']) {
     assert.equal(field in result, false);

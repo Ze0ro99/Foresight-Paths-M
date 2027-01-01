@@ -708,12 +708,43 @@ function presentPfoPrice(row: any, pricing: Map<string, any>) {
   };
 }
 
+const MARKETPLACE_BROWSE_LIMIT = 100;
+const MARKETPLACE_BROWSE_CANDIDATE_LIMIT = 300;
+
+// Category round-robin over newest-first candidates: a burst of updates in
+// one category cannot bury every other category out of the returned page.
+function diversifyListingsByCategory(candidates: any[], limit: number) {
+  const byCategory = new Map<string, any[]>();
+  for (const row of candidates) {
+    const category = String(row?.category ?? "other");
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category)!.push(row);
+  }
+  const queues = [...byCategory.values()];
+  const selected: any[] = [];
+  for (let round = 0; selected.length < limit; round += 1) {
+    let progressed = false;
+    for (const queue of queues) {
+      if (round < queue.length) {
+        selected.push(queue[round]);
+        progressed = true;
+        if (selected.length >= limit) break;
+      }
+    }
+    if (!progressed) break;
+  }
+  return selected;
+}
+
 async function marketplaceBrowse(admin: any) {
-  const { data, error } = await admin.from("agent_marketplace_listings")
-    .select(MARKETPLACE_PUBLIC_COLUMNS).eq("listing_status", "published")
-    .order("updated_at", { ascending: false }).limit(100);
+  const { data, error, count } = await admin.from("agent_marketplace_listings")
+    .select(MARKETPLACE_PUBLIC_COLUMNS, { count: "exact" }).eq("listing_status", "published")
+    .order("updated_at", { ascending: false }).limit(MARKETPLACE_BROWSE_CANDIDATE_LIMIT);
   if (error) return json({ ok: false, error: "The creator catalogue is temporarily unavailable." }, 503);
-  const rows = data || [];
+  const candidates = data || [];
+  const rows = diversifyListingsByCategory(candidates, MARKETPLACE_BROWSE_LIMIT);
+  const total = typeof count === "number" && count >= candidates.length ? count : null;
+  const partial = rows.length < candidates.length || (total !== null && total > rows.length);
   const initialPricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
   if (!initialPricing.available) {
     return json({ ok: false, error: "PFO pricing is temporarily unavailable." }, 503);
@@ -733,7 +764,13 @@ async function marketplaceBrowse(admin: any) {
     return json({ ok: false, error: "Current sale prices could not be verified. No stale sale price was shown." }, 503);
   }
   const pricing = await getPfoPricing(admin, rows.map((row: any) => row.id));
-  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
+  return json({ ok: true, pfoPricingAvailable: pricing.available,
+    // Coverage is declared: this page is a diversified window, not
+    // necessarily the whole market.
+    total, partial, limit: MARKETPLACE_BROWSE_LIMIT,
+    candidateLimit: MARKETPLACE_BROWSE_CANDIDATE_LIMIT, returned: rows.length,
+    categories: [...new Set(rows.map((row: any) => String(row.category ?? "other")))],
+    listings: rows.map((row: any) => ({
     id: row.id, title: row.public_title, summary: row.public_summary, category: row.category,
     capabilities: row.capability_manifest, ...presentPfoPrice(row, pricing.rows),
     billingPeriod: row.billing_period, license: row.license_code, creatorLabel: row.creator_label,
@@ -778,7 +815,13 @@ async function marketplaceMyListings(admin: any, uid: string) {
   ]);
   if (agents.error) return json({ ok: false, error: "Your owned agents could not be loaded." }, 503);
   const byId = new Map<string, any>((agents.data || []).map((agent: any) => [agent.id, agent]));
-  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
+  return json({ ok: true, pfoPricingAvailable: pricing.available,
+    // Coverage is declared: this page is a diversified window, not
+    // necessarily the whole market.
+    total, partial, limit: MARKETPLACE_BROWSE_LIMIT,
+    candidateLimit: MARKETPLACE_BROWSE_CANDIDATE_LIMIT, returned: rows.length,
+    categories: [...new Set(rows.map((row: any) => String(row.category ?? "other")))],
+    listings: rows.map((row: any) => ({
     id: row.id, agentId: row.agent_id, agentName: byId.get(row.agent_id)?.name || "Saved agent",
     templateKey: byId.get(row.agent_id)?.template_key || null, title: row.public_title, summary: row.public_summary,
     category: row.category, ...presentPfoPrice(row, pricing.rows), billingPeriod: row.billing_period,
@@ -1057,168 +1100,6 @@ async function marketplaceBuyPfos(admin: any, uid: string, username: string | nu
     ok: true, sale: data, wallet: wallet.data ?? null,
     notice: "PFO points were burned, seller value was credited as internal PFO accounting earnings, and the saved-agent ownership record was transferred. No Pi transfer or on-chain token mint occurred."
   });
-}
-
-// Phase 23c: owner listing management + verified buy-intent requests.
-// Intent only: payable=false, settlement disabled, no entitlement, no
-// ownership transfer, no Pi movement. PFO/PFOs are internal points only.
-async function loadOwnedListing(admin: any, uid: string, listingId: string) {
-  const { data, error } = await admin.from("agent_marketplace_listings")
-    .select("id,agent_id,public_title,listing_status,current_version")
-    .eq("id", listingId).eq("owner_pi_uid", uid).maybeSingle();
-  if (error) return { listing: null, unavailable: true };
-  return { listing: data || null, unavailable: false };
-}
-
-async function marketplaceListingWithdraw(admin: any, uid: string, body: Record<string, unknown>) {
-  const listingId = cleanText(body.listingId, 64);
-  if (!isUuid(listingId)) return json({ ok: false, error: "A valid listing is required." }, 400);
-  const { listing, unavailable } = await loadOwnedListing(admin, uid, listingId);
-  if (unavailable) return json({ ok: false, error: "Your listing could not be checked. Nothing was changed." }, 503);
-  if (!listing) return json({ ok: false, error: "This listing is not owned by this Pioneer." }, 403);
-  if (listing.listing_status === "retired") {
-    return json({ ok: true, listingId, status: "retired", alreadyWithdrawn: true, payable: false,
-      notice: "This listing was already withdrawn from the catalogue. No payment or transfer occurred." });
-  }
-  const { error } = await admin.from("agent_marketplace_listings")
-    .update({ listing_status: "retired", updated_at: new Date().toISOString() })
-    .eq("id", listingId).eq("owner_pi_uid", uid);
-  if (error) return json({ ok: false, error: "The listing could not be withdrawn. Nothing was changed." }, 503);
-  await admin.from("agent_marketplace_pfo_pricing")
-    .update({ sale_enabled: false, sale_price_pfos: null })
-    .eq("listing_id", listingId);
-  return json({ ok: true, listingId, status: "retired", alreadyWithdrawn: false, payable: false,
-    notice: "Withdrawn from the catalogue. The saved agent stays yours; no payment, entitlement or ownership transfer occurred." });
-}
-
-async function marketplaceListingIntentUpdate(admin: any, uid: string, body: Record<string, unknown>) {
-  const listingId = cleanText(body.listingId, 64);
-  const intent = cleanText(body.intent, 20);
-  if (!isUuid(listingId) || !["private", "rent", "sale"].includes(intent)) {
-    return json({ ok: false, error: "Choose a valid listing and intent (private, rent or sale)." }, 400);
-  }
-  if (intent === "private") return await marketplaceListingWithdraw(admin, uid, body);
-  const { listing, unavailable } = await loadOwnedListing(admin, uid, listingId);
-  if (unavailable) return json({ ok: false, error: "Your listing could not be checked. Nothing was changed." }, 503);
-  if (!listing) return json({ ok: false, error: "This listing is not owned by this Pioneer." }, 403);
-  if (listing.listing_status === "suspended") {
-    return json({ ok: false, error: "This listing is suspended and cannot change intent here." }, 409);
-  }
-  if (intent === "sale") {
-    const { data: asset, error: assetError } = await admin.from("creator_asset_ownership")
-      .select("id,status").eq("agent_id", listing.agent_id).eq("owner_pi_uid", uid).maybeSingle();
-    if (assetError) return json({ ok: false, error: "The permanent-transfer ownership record could not be checked." }, 503);
-    if (!asset || asset.status !== "declared") {
-      return json({ ok: false, error: "Register this agent in Creator Rights before offering it for permanent sale." }, 409);
-    }
-    const { data: consent, error: consentError } = await admin.from("creator_asset_permissions")
-      .select("status").eq("asset_id", asset.id).eq("owner_pi_uid", uid)
-      .eq("scope", "permanent_transfer").maybeSingle();
-    if (consentError) return json({ ok: false, error: "The permanent-transfer consent could not be checked." }, 503);
-    if (consent?.status !== "granted") {
-      return json({ ok: false, error: "Grant the explicit permanent-transfer permission in Creator Rights before enabling sale intent." }, 403);
-    }
-  }
-  const { data: pricing, error: pricingError } = await admin.from("agent_marketplace_pfo_pricing")
-    .select("listing_id,enabled,sale_reference_price_pfos")
-    .eq("listing_id", listingId).maybeSingle();
-  if (pricingError || !pricing || pricing.enabled !== true) {
-    return json({ ok: false, error: "Current PFO pricing for this listing is unavailable. Nothing was changed." }, 503);
-  }
-  const { error: statusError } = await admin.from("agent_marketplace_listings")
-    .update({ listing_status: "published", updated_at: new Date().toISOString() })
-    .eq("id", listingId).eq("owner_pi_uid", uid);
-  if (statusError) return json({ ok: false, error: "The listing intent could not be updated. Nothing was changed." }, 503);
-  if (intent === "rent") {
-    const { error } = await admin.from("agent_marketplace_pfo_pricing")
-      .update({ sale_enabled: false, sale_price_pfos: null })
-      .eq("listing_id", listingId);
-    if (error) return json({ ok: false, error: "Sale intent could not be switched off. Check the listing before relying on it." }, 503);
-  } else {
-    const reference = Number(pricing.sale_reference_price_pfos) > 0
-      ? Number(pricing.sale_reference_price_pfos) : 100;
-    const { error } = await admin.from("agent_marketplace_pfo_pricing")
-      .update({ sale_enabled: true, sale_price_pfos: reference })
-      .eq("listing_id", listingId);
-    if (error) return json({ ok: false, error: "Sale intent could not be switched on. Nothing was charged." }, 503);
-    // Recompute through the shared +15% ceiling before anyone sees a price.
-    const refreshed = await admin.rpc("refresh_agent_marketplace_sale_price", { p_listing_id: listingId });
-    if (refreshed.error) {
-      await admin.from("agent_marketplace_pfo_pricing")
-        .update({ sale_enabled: false, sale_price_pfos: null })
-        .eq("listing_id", listingId);
-      return json({ ok: false, error: "The capped sale reference price could not be verified, so sale intent was switched back off." }, 503);
-    }
-  }
-  return json({ ok: true, listingId, intent, status: "published", saleEnabled: intent === "sale",
-    payable: false, settlement: "disabled",
-    notice: "Intent updated. This is a publishing intention only: settlement stays disabled, nothing is payable, and no ownership moved." });
-}
-
-async function marketplaceBuyIntentRequest(admin: any, uid: string, body: Record<string, unknown>) {
-  const listingId = cleanText(body.listingId, 64);
-  const idempotencyKey = cleanText(body.idempotencyKey, 64);
-  if (!isUuid(listingId) || !isUuid(idempotencyKey)) {
-    return json({ ok: false, error: "A valid listing and request identity are required." }, 400);
-  }
-  const { data: listing, error: listingError } = await admin.from("agent_marketplace_listings")
-    .select("id,owner_pi_uid,public_title,listing_status,current_version")
-    .eq("id", listingId).maybeSingle();
-  if (listingError) return json({ ok: false, error: "The listing could not be checked. No intent was recorded." }, 503);
-  if (!listing || listing.listing_status !== "published") {
-    return json({ ok: false, error: "This listing is no longer available." }, 404);
-  }
-  if (listing.owner_pi_uid === uid) {
-    return json({ ok: false, error: "You already own this agent; a buy intent on your own listing is not recorded." }, 409);
-  }
-  const pricing = await getPfoPricing(admin, [listingId]);
-  const row = pricing.rows.get(listingId);
-  if (!pricing.available || !row || row.enabled !== true || row.sale_enabled !== true || row.sale_price_pfos === null) {
-    return json({ ok: false, error: "This listing does not currently carry a sale intent price." }, 409);
-  }
-  const price = BigInt(String(row.sale_price_pfos));
-  const reference = BigInt(String(row.sale_reference_price_pfos || "0"));
-  if (reference > 0n && price * 100n > reference * 115n) {
-    return json({ ok: false, code: "PRICE_ABOVE_15_PERCENT_CAP",
-      error: "The sale price is above the current +15% ceiling. The owner must reprice before intent can be recorded." }, 409);
-  }
-  const { data: intent, error } = await admin.from("agent_marketplace_intent_requests")
-    .insert({
-      listing_id: listingId,
-      version_number: listing.current_version,
-      requester_pi_uid: uid,
-      kind: "buy",
-      idempotency_key: idempotencyKey,
-      status: "intent_only",
-      payment_state: "not_started",
-      payable: false,
-      entitlement_granted: false,
-      reference_price_pfos: reference > 0n ? String(reference) : null,
-      quoted_price_pfos: String(price),
-    })
-    .select("id,listing_id,version_number,kind,status,payment_state,payable,entitlement_granted,quoted_price_pfos,created_at")
-    .single();
-  if (error) {
-    const code = String(error.code || "");
-    const message = String(error.message || "");
-    if (code === "23505") {
-      const { data: existing } = await admin.from("agent_marketplace_intent_requests")
-        .select("id,listing_id,version_number,kind,status,payment_state,payable,entitlement_granted,quoted_price_pfos,created_at")
-        .eq("requester_pi_uid", uid).eq("idempotency_key", idempotencyKey).maybeSingle();
-      if (existing && existing.listing_id === listingId && existing.kind === "buy") {
-        return json({ ok: true, intent: existing, idempotent: true, payable: false, settlement: "disabled",
-          notice: "Buy intent already recorded. Intent only: no payment, reservation, entitlement or ownership transfer." });
-      }
-      return json({ ok: false, error: "This request identifier was already used for a different request." }, 409);
-    }
-    if (code === "42P01" || message.includes("agent_marketplace_intent_requests")) {
-      return json({ ok: false, code: "INTENT_STORE_UNAVAILABLE",
-        error: "The buy-intent store is not deployed yet, so nothing was recorded. No payment was attempted." }, 503);
-    }
-    return json({ ok: false, error: "The buy intent could not be recorded. No payment was attempted." }, 503);
-  }
-  return json({ ok: true, intent, idempotent: false, payable: false, settlement: "disabled",
-    notice: "Buy intent recorded for a Pi-verified Pioneer. Intent only: no payment, reservation, entitlement or ownership transfer; PFO/PFOs are internal points only." });
 }
 
 async function createHermesPairingCode(admin: any, uid: string) {
@@ -1584,12 +1465,6 @@ Deno.serve(async (request: Request) => {
         return await marketplaceMyRentals(admin, user.uid);
       case "marketplace_my_rental_previews":
         return await marketplaceMyRentalPreviews(admin, user.uid);
-      case "marketplace_listing_withdraw":
-        return await marketplaceListingWithdraw(admin, user.uid, body);
-      case "marketplace_listing_intent_update":
-        return await marketplaceListingIntentUpdate(admin, user.uid, body);
-      case "marketplace_buy_intent_request":
-        return await marketplaceBuyIntentRequest(admin, user.uid, body);
       case "creator_assets_list":
         return await listCreatorAssets(admin, user.uid);
       case "creator_asset_register":

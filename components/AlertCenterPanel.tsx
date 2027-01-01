@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   ALERT_POLL_MS,
   ALERT_PREFS_KEY,
+  ALERT_PRIMED_KEY,
   ALERT_SEEN_KEY,
   DEFAULT_ALERT_PREFS,
   normalizeAlertPrefs,
@@ -60,6 +61,14 @@ function subscribeToPermission(onChange: () => void) {
   return () => window.removeEventListener(PERMISSION_UPDATED_EVENT, onChange);
 }
 
+function readPrimed(): boolean {
+  try {
+    return localStorage.getItem(ALERT_PRIMED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function readSeen(): string[] {
   try {
     const raw = JSON.parse(localStorage.getItem(ALERT_SEEN_KEY) ?? '[]');
@@ -98,20 +107,34 @@ export default function AlertCenterPanel() {
       if (!res.ok) return;
       const data = (await res.json()) as { signals?: unknown };
       const signals = Array.isArray(data.signals) ? data.signals : [];
-      const { alerts, nextSeen, primed } = selectNewAlerts(signals, readSeen(), prefsRef.current);
+      const { alerts, nextSeen, primed, nextPrimed } = selectNewAlerts(
+        signals, readSeen(), prefsRef.current, { primed: readPrimed() },
+      );
       localStorage.setItem(ALERT_SEEN_KEY, JSON.stringify(nextSeen));
+      if (nextPrimed) localStorage.setItem(ALERT_PRIMED_KEY, '1');
       if (primed) {
         setStatus('تمت تهيئة التنبيهات على الأحداث الحالية دون إغراقك بها.');
         return;
       }
-      for (const alert of alerts.slice(0, 3)) {
+      const notify = (title: string, body: string) => {
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('Foresight Paths — حدث جديد', {
-            body: `${alert.title}${alert.locationName ? ` — ${alert.locationName}` : ''}`,
-          });
+          new Notification(title, { body });
         }
+      };
+      for (const alert of alerts.slice(0, 3)) {
+        notify('Foresight Paths — حدث جديد',
+          `${alert.title}${alert.locationName ? ` — ${alert.locationName}` : ''}`);
       }
-      if (alerts.length > 0) setStatus(`وصل ${alerts.length} تنبيه جديد.`);
+      // The remainder is summarized with titles, never silently marked
+      // seen without any notification.
+      const remainder = alerts.slice(3);
+      if (remainder.length > 0) {
+        notify(`Foresight Paths — ${remainder.length} حدث جديد آخر`,
+          remainder.map((alert) => alert.title).join(' · ').slice(0, 300));
+      }
+      if (alerts.length > 0) {
+        setStatus(`وصل ${alerts.length} تنبيه جديد: ${alerts.map((alert) => alert.title).join(' · ')}`);
+      }
     } catch {
       // Keep current state; next visible poll retries.
     }

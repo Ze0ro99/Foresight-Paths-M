@@ -555,12 +555,28 @@ export default function CommandCenterCanvas({
 
   const saveSnapshotToBrain = useCallback(() => {
     try {
-      const result = upsertLocalVaultNote(createObservatorySnapshotNote(telemetry));
+      // Regional disaster catalogues live outside the canvas source keys;
+      // merge their real signal counts + API status so the snapshot note
+      // lists them instead of silently omitting NOAA/regional sources.
+      const regionalSources: Record<string, string> = {
+        noaa: 'NOAA_NWS', geonet: 'GeoNet_Seismic', ingv: 'INGV_Seismic',
+        bmkg: 'BMKG_Seismic', jma: 'JMA_Seismic', afad: 'AFAD_Seismic',
+        ga: 'GA_Seismic', imo: 'IMO_Seismic',
+      };
+      const regionalCounts = Object.fromEntries(Object.entries(regionalSources)
+        .map(([key, source]) => [key, signals.filter((signal) => signal.source === source).length]));
+      const regionalStatus = Object.fromEntries(Object.keys(regionalSources)
+        .map((key) => [key, sense?.sourceStatus?.[key] ?? 'unknown']));
+      const result = upsertLocalVaultNote(createObservatorySnapshotNote({
+        ...telemetry,
+        sources: { ...telemetry.sources, ...regionalCounts },
+        sourceStatus: { ...telemetry.sourceStatus, ...regionalStatus },
+      }));
       setMessage(result.persisted ? copy.brainSaved : copy.brainSavedTab);
     } catch {
       setMessage(copy.brainFailed);
     }
-  }, [telemetry, copy.brainSaved, copy.brainSavedTab, copy.brainFailed]);
+  }, [telemetry, signals, sense, copy.brainSaved, copy.brainSavedTab, copy.brainFailed]);
 
   const evidenceTotal = telemetry.metrics.evidenceDocumented
     + telemetry.metrics.evidenceDisputed
