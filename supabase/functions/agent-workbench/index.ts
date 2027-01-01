@@ -815,13 +815,7 @@ async function marketplaceMyListings(admin: any, uid: string) {
   ]);
   if (agents.error) return json({ ok: false, error: "Your owned agents could not be loaded." }, 503);
   const byId = new Map<string, any>((agents.data || []).map((agent: any) => [agent.id, agent]));
-  return json({ ok: true, pfoPricingAvailable: pricing.available,
-    // Coverage is declared: this page is a diversified window, not
-    // necessarily the whole market.
-    total, partial, limit: MARKETPLACE_BROWSE_LIMIT,
-    candidateLimit: MARKETPLACE_BROWSE_CANDIDATE_LIMIT, returned: rows.length,
-    categories: [...new Set(rows.map((row: any) => String(row.category ?? "other")))],
-    listings: rows.map((row: any) => ({
+  return json({ ok: true, pfoPricingAvailable: pricing.available, listings: rows.map((row: any) => ({
     id: row.id, agentId: row.agent_id, agentName: byId.get(row.agent_id)?.name || "Saved agent",
     templateKey: byId.get(row.agent_id)?.template_key || null, title: row.public_title, summary: row.public_summary,
     category: row.category, ...presentPfoPrice(row, pricing.rows), billingPeriod: row.billing_period,
