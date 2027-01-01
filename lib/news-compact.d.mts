@@ -1,11 +1,13 @@
 export const NEWS_COMPACT_PER_CATEGORY: number;
 export const NEWS_COMPACT_SUMMARY_CHARS: number;
+export function normalizedNewsTitleKey(title?: string | null): string | null;
 export function compactNewsPayload<T extends { articles?: unknown[] }>(
   payload: T,
   options?: { perCategory?: number; summaryChars?: number },
 ): T & {
   articlesBeforeCompaction?: number;
   articlesOmittedByCompaction?: number;
+  articlesDuplicatesRemoved?: number;
 };
 export function arabicLanguageLabel(language?: string | null): string | null;
 export function isArabicArticle(article?: { language?: string | null } | null): boolean;

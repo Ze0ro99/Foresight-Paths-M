@@ -11,9 +11,13 @@ test('vector map becomes ready when its style is initialized instead of waiting 
 });
 
 test('individual tile and source errors remain partial warnings instead of disabling vector mode', () => {
-  const match = map.match(/map\.on\('error',\s*\(\)\s*=>\s*\{([\s\S]*?)\}\);/);
+  const match = map.match(/map\.on\('error',\s*\(event\)\s*=>\s*\{([\s\S]*?)\n        \}\);/);
   assert.ok(match, 'MapLibre error listener should be present');
-  assert.match(match[1], /setTileWarning\(true\)/);
+  // Phase 29d: only tile/source errors warn (glyph 404s made the warning
+  // permanent); the warning state comes from the tile-health machine and
+  // clears on tile success/idle.
+  assert.match(match[1], /classifyMapError\(event\) !== 'tile'/);
+  assert.match(match[1], /setTileWarning\(tileHealth\.warning\)/);
   assert.doesNotMatch(match[1], /onUseClassicRef|setStatus\('error'\)/);
 });
 

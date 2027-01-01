@@ -7,8 +7,11 @@ const fullScreen = readFileSync(new URL("../components/FullScreenMapCanvas.tsx",
 const panels = readFileSync(new URL("../components/MapCommandPanels.tsx", import.meta.url), "utf8");
 const geometry = readFileSync(new URL("../lib/map-flow-geometry.mjs", import.meta.url), "utf8");
 
-test("Mainnet situation map uses the dark public vector basemap with attribution", () => {
-  assert.match(mapLibre, /tiles\.openfreemap\.org\/styles\/dark/);
+test("Mainnet situation map uses the local-first vector basemap with attribution", () => {
+  // Phase 29d: the remote near-black dark style was the black map; the
+  // style is now built locally with visible land/ocean (see
+  // tests/phase29d-black-map.test.mjs).
+  assert.match(mapLibre, /buildBasemapStyle/);
   assert.match(mapLibre, /OpenFreeMap · OpenMapTiles · OpenStreetMap/);
   assert.match(mapLibre, /data-testid="maplibre-situation-map"/);
 });

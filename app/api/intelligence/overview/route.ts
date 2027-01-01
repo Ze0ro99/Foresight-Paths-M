@@ -93,6 +93,13 @@ export async function GET() {
     },
     // Partial/empty snapshots are never shared-cached: pinning them at
     // the CDN would serve a false zero / false "connected" to everyone.
-    { headers: { 'Cache-Control': intelligenceOverviewCacheControl({ status, unavailableCount: unavailable.length }) } },
+    {
+      headers: {
+        'Cache-Control': intelligenceOverviewCacheControl({ status, unavailableCount: unavailable.length }),
+        ...(status === 'connected' && unavailable.length === 0
+          ? { 'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' }
+          : {}),
+      },
+    },
   );
 }

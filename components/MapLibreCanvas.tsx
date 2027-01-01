@@ -9,6 +9,14 @@ import { buildAircraftHeadingVectorFeatures } from '@/lib/map/aircraft-heading-v
 import { planProjectionTransition } from '@/lib/map/map-modes.mjs';
 import { useMapExpand } from '@/lib/map/use-map-expand';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
+import {
+  applyTileEvent,
+  BASEMAP_LABEL_FONT,
+  buildBasemapStyle,
+  classifyMapError,
+  createTileHealth,
+  nextTileRetryDelayMs,
+} from '@/lib/map/basemap-style.mjs';
 import type {
   AppLocale,
   ChokepointNode,
@@ -128,6 +136,7 @@ interface FeatureCollection<TFeature> {
 interface MapLibreEvent {
   error?: unknown;
   sourceId?: string;
+  isSourceLoaded?: boolean;
   sourceDataType?: string;
   tile?: unknown;
   features?: Array<{
@@ -287,7 +296,10 @@ const PROJECTION_COPY: Record<AppLocale, {
   },
 });
 
-const FALLBACK_VECTOR_STYLE_URL = 'https://demotiles.maplibre.org/style.json';
+// Phase 29d: the basemap style is built locally (buildBasemapStyle) with
+// local land geometry, so continents and data points render with zero
+// network; OpenFreeMap tiles only enhance. The old remote dark style
+// (background rgb(12,12,12)) plus heavy low-zoom tiles was the black map.
 
 function emptyPointCollection(): FeatureCollection<PointFeature> {
   return { type: 'FeatureCollection', features: [] };
@@ -431,6 +443,7 @@ export default function MapLibreCanvas({
   const [tileWarning, setTileWarning] = useState(false);
   const [countryBoundaryStatus, setCountryBoundaryStatus] = useState<'ready' | 'fallback'>('fallback');
   const [projectionMode, setProjectionMode] = useState<'mercator' | 'globe'>('mercator');
+  const projectionModeRef = useRef<'mercator' | 'globe'>('mercator');
   const [projectionWarning, setProjectionWarning] = useState(false);
   const [projectionTransitioning, setProjectionTransitioning] = useState(false);
   const projectionTimersRef = useRef<number[]>([]);
@@ -479,6 +492,7 @@ export default function MapLibreCanvas({
           });
         }
         setProjectionMode(nextProjection);
+        projectionModeRef.current = nextProjection;
         setProjectionWarning(false);
       } catch {
         setProjectionWarning(true);
@@ -787,7 +801,9 @@ export default function MapLibreCanvas({
     let disposed = false;
     let map: MapLibreMapLike | null = null;
     let resizeObserver: ResizeObserver | null = null;
-    let styleFallbackTimeout: number | null = null;
+    let tileRetryTimeout: number | null = null;
+    let tileHealth = createTileHealth();
+    const mapStartedAtMs = Date.now();
     const handleMapResize = () => {
       if (!disposed && map && containerRef.current?.isConnected) map.resize();
     };
@@ -806,7 +822,9 @@ export default function MapLibreCanvas({
 
         map = new runtime.Map({
           container: containerRef.current,
-          style: 'https://tiles.openfreemap.org/styles/dark',
+          // Local-first inline style: visible ocean + local continents
+          // render instantly; OpenFreeMap tiles only enhance (phase29d).
+          style: buildBasemapStyle(localeRef.current),
           center,
           zoom,
           minZoom: 1,
@@ -839,28 +857,50 @@ export default function MapLibreCanvas({
             onUseClassicRef.current();
           }
         }, 25_000);
-        styleFallbackTimeout = window.setTimeout(() => {
-          if (disposed || hasLoadedRef.current || !map) return;
-          // A slow or unavailable OpenFreeMap style should not leave the
-          // vector map blank; use MapLibre's public demo vector style instead.
-          setTileWarning(true);
-          try {
-            map.setStyle(FALLBACK_VECTOR_STYLE_URL);
-          } catch {
-            // The existing startup watchdog still selects the classic map.
-          }
-        }, 8_000);
+        // Bounded, quiet tile retry: if no enhancement tile has arrived
+        // within the delay (slow 4G / provider hiccup), re-apply the
+        // same local-first style to re-request tiles. Local continents
+        // and data points stay visible throughout; after the retry
+        // budget the map simply remains in its honest local mode.
+        const scheduleTileRetry = () => {
+          const delay = nextTileRetryDelayMs(tileHealth, Date.now() - mapStartedAtMs);
+          if (delay === null || disposed) return;
+          tileRetryTimeout = window.setTimeout(() => {
+            if (disposed || !map) return;
+            if (tileHealth.tileSuccesses > 0) return;
+            tileHealth = applyTileEvent(tileHealth, { type: 'retry' });
+            try {
+              map.setStyle(buildBasemapStyle(localeRef.current));
+            } catch { /* local map remains usable without tiles */ }
+            scheduleTileRetry();
+          }, Math.max(delay, 250));
+        };
+        scheduleTileRetry();
         if (typeof ResizeObserver !== 'undefined') {
           resizeObserver = new ResizeObserver(handleMapResize);
           resizeObserver.observe(containerRef.current);
         }
         window.addEventListener('resize', handleMapResize, { passive: true });
         document.addEventListener('fullscreenchange', handleMapResize);
-        map.on('error', () => {
-          // MapLibre error events include recoverable tile, glyph and sprite
-          // failures. Keep the base map mounted and surface partial coverage.
-          // The startup watchdog handles a genuinely stalled style load.
-          setTileWarning(true);
+        map.on('error', (event) => {
+          // Only real tile/source failures raise the tile warning;
+          // glyph/sprite hiccups must not (they caused a permanent
+          // warning before). The warning clears on tile success/idle.
+          if (classifyMapError(event) !== 'tile') return;
+          tileHealth = applyTileEvent(tileHealth, { type: 'tile-error' });
+          setTileWarning(tileHealth.warning);
+        });
+        map.on('sourcedata', (event) => {
+          if (event.sourceId !== 'openmaptiles') return;
+          // Require an actual tile, not just TileJSON metadata.
+          if (!event.tile) return;
+          tileHealth = applyTileEvent(tileHealth, { type: 'tile-success' });
+          setTileWarning(tileHealth.warning);
+          setCountryBoundaryStatus('ready');
+        });
+        map.on('idle', () => {
+          tileHealth = applyTileEvent(tileHealth, { type: 'idle' });
+          setTileWarning(tileHealth.warning);
         });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
         // No MapLibre FullscreenControl: it duplicated the labelled
@@ -871,11 +911,16 @@ export default function MapLibreCanvas({
         map.addControl(new runtime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
         map.on('style.load', () => {
-          if (disposed || !map || hasLoadedRef.current) return;
+          if (disposed || !map) return;
+          // Inline local style: style.load fires without any network, so
+          // events/aircraft/vessels draw even if every tile fails. This
+          // handler also re-runs after a bounded tile retry re-applies
+          // the style, reinstalling overlays idempotently.
           hasLoadedRef.current = true;
-          if (styleFallbackTimeout !== null) {
-            window.clearTimeout(styleFallbackTimeout);
-            styleFallbackTimeout = null;
+          // A tile retry re-applies the style, which resets projection;
+          // restore the user's globe choice so it never silently flips.
+          if (projectionModeRef.current === 'globe') {
+            try { map.setProjection?.({ type: 'globe' }); } catch { /* flat remains usable */ }
           }
           try {
             // style.load means the vector style and its style resources have
@@ -890,11 +935,18 @@ export default function MapLibreCanvas({
           // Strengthen admin-0 borders worldwide and reveal admin subdivisions
           // where the OpenMapTiles source provides them. Natural Earth is used
           // at low zoom; OSM administrative lines are available at higher zoom.
+          if (map.getSource('fp-map-points')) {
+            // Overlays already installed for this style instance.
+            setStatus('ready');
+            return;
+          }
           if (hasOpenMapTilesVectorSource(activeStyle)) {
             for (const boundaryLayer of WORLD_BOUNDARY_LAYERS) {
               map.addLayer(boundaryLayer as Record<string, unknown>, firstSymbolLayer);
             }
-            setCountryBoundaryStatus('ready');
+            // 'ready' only once tiles actually arrive (sourcedata);
+            // until then local continent/Africa borders are what shows.
+            if (tileHealth.tileSuccesses === 0) setCountryBoundaryStatus('fallback');
           } else {
             setCountryBoundaryStatus('fallback');
           }
@@ -953,7 +1005,7 @@ export default function MapLibreCanvas({
             type: 'geojson',
             data: pointsRef.current,
             cluster: true,
-            clusterMaxZoom: 5,
+            clusterMaxZoom: 4,
             clusterRadius: 46,
           });
           map.addLayer({
@@ -988,7 +1040,7 @@ export default function MapLibreCanvas({
             filter: ['has', 'point_count'],
             layout: {
               'text-field': ['get', 'point_count_abbreviated'],
-              'text-font': ['Open Sans Bold'],
+              'text-font': [BASEMAP_LABEL_FONT],
               'text-size': 11,
             },
             paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#172554', 'text-halo-width': 1 },
@@ -1101,7 +1153,7 @@ export default function MapLibreCanvas({
             filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'aircraft']],
             layout: {
               'text-field': '✈',
-              'text-font': ['Open Sans Bold'],
+              'text-font': [BASEMAP_LABEL_FONT],
               'text-size': ['interpolate', ['linear'], ['zoom'], 1, 10, 5, 15, 8, 19],
               'text-rotate': ['get', 'heading'],
               'text-rotation-alignment': 'map',
@@ -1122,7 +1174,7 @@ export default function MapLibreCanvas({
             filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'vessel']],
             layout: {
               'text-field': '▲',
-              'text-font': ['Open Sans Bold'],
+              'text-font': [BASEMAP_LABEL_FONT],
               'text-size': ['interpolate', ['linear'], ['zoom'], 1, 8, 5, 12, 8, 16],
               'text-rotate': ['get', 'heading'],
               'text-rotation-alignment': 'map',
@@ -1372,7 +1424,7 @@ export default function MapLibreCanvas({
     return () => {
       disposed = true;
       if (startupTimeout !== null) window.clearTimeout(startupTimeout);
-      if (styleFallbackTimeout !== null) window.clearTimeout(styleFallbackTimeout);
+      if (tileRetryTimeout !== null) window.clearTimeout(tileRetryTimeout);
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleMapResize);
       document.removeEventListener('fullscreenchange', handleMapResize);
@@ -1469,7 +1521,7 @@ export default function MapLibreCanvas({
       <div className={`pointer-events-none absolute left-3 top-16 z-10 max-w-[min(72vw,340px)] sm:top-3 ${status === 'ready' && !tileWarning ? 'max-sm:hidden' : ''} rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl`}>
         <div className="font-semibold">{statusText}</div>
         <div className="mt-1 text-[10px] text-slate-400 max-sm:hidden">
-          OpenFreeMap · OpenMapTiles · OpenStreetMap
+          OpenFreeMap · OpenMapTiles · OpenStreetMap · Natural Earth
         </div>
         {countryBoundaryStatus === 'ready' && (
           <div className="mt-1 text-[10px] text-cyan-100 max-sm:hidden">
@@ -1480,7 +1532,7 @@ export default function MapLibreCanvas({
         )}
         {countryBoundaryStatus === 'fallback' && status === 'ready' && (
           <div className="mt-1 text-[10px] text-amber-200 max-sm:hidden">
-            {ar ? 'تعذر تحميل طبقة الحدود الإضافية؛ يظل نمط الخريطة الأساسي متاحاً.' : 'Enhanced border overlay unavailable; base map boundaries remain enabled.'}
+            {ar ? 'الحدود المحلية ظاهرة؛ حدود الدول التفصيلية تظهر عند وصول تفاصيل الخريطة.' : 'Local borders shown; detailed country borders appear when map details arrive.'}
           </div>
         )}
         {showSatelliteImagery && (
@@ -1490,7 +1542,7 @@ export default function MapLibreCanvas({
         )}
         {tileWarning && status === 'ready' && (
           <div role="status" className="mt-1 text-amber-200">
-            {ar ? 'بعض طلبات البلاطات لم تكتمل؛ قد تظهر أجزاء من الخريطة فارغة.' : 'Some tile requests failed; parts of the basemap may be blank.'}
+            {ar ? 'تفاصيل الخريطة لم تصل بعد؛ القارات والحدود المحلية والنقاط ظاهرة، وتُعاد المحاولة تلقائياً.' : 'Map details have not arrived yet; continents, local borders and points are shown, retrying automatically.'}
           </div>
         )}
       </div>

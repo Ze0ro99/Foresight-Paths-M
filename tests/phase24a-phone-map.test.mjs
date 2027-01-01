@@ -29,8 +29,12 @@ test('24a HUD shows no false zeros before the first sensing snapshot', () => {
 
 test('24a traffic toggles count only live points, never a false zero', () => {
   const map = read('components/FullScreenMapCanvas.tsx');
-  assert.match(map, /aircraftStatus === 'live' \? ` \(\$\{aircraftPoints\.length\}\)`/);
-  assert.match(map, /vesselStatus === 'live' \? ` \(\$\{vesselPoints\.length\}\)`/);
+  // Phase 29d: suffix distinguishes loading/unavailable/stale/live via
+  // trafficCountSuffix (unit-tested in phase29d-black-map), so a zero is
+  // only ever a genuine live zero, stated in words beside the layer.
+  assert.match(map, /trafficCountSuffix\(aircraftStatus, aircraftPoints\.length, locale\)/);
+  assert.match(map, /trafficCountSuffix\(vesselStatus, vesselPoints\.length, locale\)/);
+  assert.match(map, /trafficZeroNote\('aircraft'/);
   assert.doesNotMatch(map, /aircraftLayerEnabled \? ` \(\$\{aircraftPoints\.length\}\)`/);
   assert.doesNotMatch(map, /vesselLayerEnabled \? ` \(\$\{vesselPoints\.length\}\)`/);
   // Global-sensors layer count is unknown until the first snapshot.

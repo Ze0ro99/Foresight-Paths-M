@@ -78,6 +78,9 @@ export async function GET() {
       {
         headers: {
           'Cache-Control': combined.partial
+            ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=300'
+            : 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600',
+          'Vercel-CDN-Cache-Control': combined.partial
             ? 'public, s-maxage=300, stale-while-revalidate=300'
             : 'public, s-maxage=3600, stale-while-revalidate=3600',
         },

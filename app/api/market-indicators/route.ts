@@ -60,7 +60,13 @@ export async function GET() {
       },
       {
         headers: {
+          // max-age=0 + explicit CDN mirror: without them Vercel
+          // consumed s-maxage and left a bare `public` for browsers
+          // to heuristically cache (measured live, phase30a).
           'Cache-Control': partial
+            ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=60'
+            : 'public, max-age=0, s-maxage=300, stale-while-revalidate=300',
+          'Vercel-CDN-Cache-Control': partial
             ? 'public, s-maxage=60, stale-while-revalidate=60'
             : 'public, s-maxage=300, stale-while-revalidate=300',
         },

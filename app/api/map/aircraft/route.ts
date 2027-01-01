@@ -132,9 +132,14 @@ export async function GET(request: Request) {
   ].join('/');
 
   const primary = await fetchProviderFeed('adsb.lol', primaryEndpoint, 'shared');
-  if (primary.ok && primary.feed.freshness !== 'stale') {
+  if (primary.ok && primary.feed.freshness !== 'stale' && primary.feed.count > 0) {
     return feedResponse(primary, lat, lon, false);
   }
+  // Phase 29d: a fresh-but-empty primary sample is not yet a true zero.
+  // It can mean the primary simply had no receivers for this centre
+  // while the fallback does ("live aircraft (0)" beside a recent source
+  // sample). Fall through to the bounded recovery/fallback below; only
+  // if every provider agrees on empty is zero reported as genuine.
 
   // Recovery path, gated per centre so a provider outage cannot turn
   // visitor traffic into a quota burn.
@@ -144,12 +149,20 @@ export async function GET(request: Request) {
   if (gateOpen) {
     lastRecoveryAttemptAt.set(centreKey, now);
     const retry = await fetchProviderFeed('adsb.lol', primaryEndpoint, 'no-store');
-    if (retry.ok && retry.feed.freshness !== 'stale') {
+    if (retry.ok && retry.feed.freshness !== 'stale' && retry.feed.count > 0) {
       return feedResponse(retry, lat, lon, true);
     }
     const fallback = await fetchProviderFeed('adsb.fi', fallbackEndpoint, 'no-store');
-    if (fallback.ok && fallback.feed.freshness !== 'stale') {
+    if (fallback.ok && fallback.feed.freshness !== 'stale' && fallback.feed.count > 0) {
       return feedResponse(fallback, lat, lon, true);
+    }
+    // Genuine zero: a fresh sample from some provider with no aircraft
+    // in range. Prefer the primary's fresh empty sample so the client
+    // can honestly say "none observed right now" instead of stale.
+    const freshEmpty = [primary, retry, fallback]
+      .find((result) => result.ok && result.feed.freshness !== 'stale');
+    if (freshEmpty && freshEmpty.ok) {
+      return feedResponse(freshEmpty, lat, lon, true);
     }
     // Both providers stale/unavailable: prefer a labelled stale snapshot
     // (zero positions) over an error, keeping the freshest observation.
@@ -180,7 +193,8 @@ export async function GET(request: Request) {
       });
     }
   } else if (primary.ok) {
-    // Gate closed: serve the labelled stale snapshot rather than fetching.
+    // Gate closed: serve the labelled snapshot (stale, or fresh-empty)
+    // rather than fetching.
     return feedResponse(primary, lat, lon, false);
   }
 

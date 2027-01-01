@@ -19,14 +19,26 @@ function cleanText(value, maxLength) {
 
 export function classifyGdeltArticle(title) {
   const value = title.toLowerCase();
-  if (/earthquake|flood|wildfire|hurricane|cyclone|volcano|tsunami|disaster|tornado|landslide/.test(value)) return 'disasters';
-  if (/\bwar\b|conflict|ceasefire|missile|invasion|armed forces|military strike/.test(value)) return 'conflict';
-  if (/cyber|ransomware|data breach|hacked|hackers|vulnerability|malware|cve-\d{4}-\d+/.test(value)) return 'cyber';
-  if (/outbreak|epidemic|pandemic|public health|virus|vaccine|hospital|disease/.test(value)) return 'health';
-  if (/election|parliament|government|diplomacy|sanction|president|minister|policy/.test(value)) return 'politics';
-  if (/\boil\b|\bgas\b|electricity|power grid|renewable|solar|wind energy|energy/.test(value)) return 'energy';
-  if (/inflation|central bank|market|trade|recession|economy|economic|stocks|finance|gold price/.test(value)) return 'economy';
-  if (/science|space|research|technology|artificial intelligence|robot|quantum|asteroid|satellite/.test(value)) return 'science';
+  // Phase 32: keywords need word boundaries and, for ambiguous words,
+  // a sector phrase. Bare substrings misclassified live 2027-01-01
+  // headlines: French "espace" and "workspace" matched "space"
+  // (science), "hospitalised" after an alleged attack matched
+  // "hospital" (health), and personal/idiomatic "having energy" /
+  // German "geben Gas" matched energy. Reserved category slots then
+  // showed crime and lifestyle stories as health/energy/science.
+  if (/\b(earthquakes?|floods?|flooding|wildfires?|hurricanes?|cyclones?|volcano(es)?|tsunamis?|disasters?|tornado(es)?|landslides?)\b/.test(value)) return 'disasters';
+  if (/\b(war|conflict|ceasefire|missiles?|invasion|armed forces|military strikes?)\b/.test(value)) return 'conflict';
+  if (/\b(cyber|cyberattacks?|cybersecurity|cyber security|ransomware|data breach|hacked|hackers?|vulnerabilit(y|ies)|malware)\b|cve-\d{4}-\d+/.test(value)) return 'cyber';
+  // "hospitalised/hospitalized" (a person taken to hospital after an
+  // incident) is not by itself an outbreak/health story; the hospital
+  // as an institution still counts.
+  if (/\b(outbreaks?|epidemics?|pandemics?|public health|virus(es)?|vaccines?|vaccination|hospitals?|diseases?)\b/.test(value)) return 'health';
+  if (/\b(elections?|parliament|government|diplomacy|sanctions?|president|minister|policy)\b/.test(value)) return 'politics';
+  if (/\b(electricity|power grid|renewables?|solar (power|energy|panels?)|wind (power|energy|turbines?)|oil (prices?|pipeline|supply|exports?|production|fields?|tankers?|spill|refiner(y|ies))|gas (pipeline|supply|prices?|exports?|fields?|leaks?)|energy (prices?|supply|crisis|security|grid|sector|transition|bills?|costs?|market|deal|policy|independence|shortage|demand|production|compan(y|ies)|firms?|giants?)|clean energy)\b/.test(value)) return 'energy';
+  if (/\b(inflation|central bank|markets?|trade|recession|economy|economic|stocks?|finance|gold prices?)\b/.test(value)) return 'economy';
+  // Bare "technology" (e.g. an orthopaedic-technology student) is not
+  // a science story; AI and space/science terms still count.
+  if (/\b(science|scientific|space|research|artificial intelligence|robots?|robotics|quantum|asteroids?|satellites?|telescopes?|astronomers?|astronomy|aerospace|spacecraft|spaceflight|rocket (engine|launch|test|flight))\b/.test(value)) return 'science';
   return 'other';
 }
 
