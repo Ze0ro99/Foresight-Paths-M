@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import {
+  annotateSourceFreshness,
+  dedupeHazardRows,
+  intelligenceOverviewCacheControl,
+} from '@/lib/intelligence-overview.mjs';
 
 export const dynamic = 'force-dynamic';
 // This endpoint is intentionally partial and read-only. Keep the serverless
@@ -6,10 +11,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 15;
 
 const TABLES = {
-  sources: 'source_registry?select=source_key,display_name,source_type,enabled,last_success_at,coverage_note&enabled=eq.true&order=source_type.asc',
+  sources: 'source_registry?select=source_key,display_name,source_type,enabled,last_success_at,last_error_at,coverage_note&enabled=eq.true&order=source_type.asc',
   agents: 'agent_templates?select=template_key,name,description,category,capability_level,testnet_enabled,mainnet_enabled,safety_notes&order=category.asc',
   news: 'news_items?select=id,category,title,canonical_url,source_domain,published_at,evidence_class&order=published_at.desc.nullslast&limit=6',
-  hazards: 'hazard_events?select=id,hazard_type,title,severity_label,latitude,longitude,occurred_at,source_url,status&order=occurred_at.desc.nullslast&limit=6',
+  hazards: 'hazard_events?select=id,hazard_type,title,severity_label,latitude,longitude,occurred_at,source_url,status&order=occurred_at.desc.nullslast&limit=24',
   risks: 'risk_assessments?select=id,title,summary,risk_score,confidence,evidence_class,generated_at,is_demo&order=generated_at.desc&limit=4',
 };
 
@@ -65,15 +70,29 @@ export async function GET() {
     else unavailable.push(Object.keys(TABLES)[index]);
   }
 
+  // Same-incident hazard duplicates (USGS + GDACS rows for one quake)
+  // must not fill the window; source ages are explicit so a silent
+  // source never reads as live under a top-level "connected".
+  if (Array.isArray(data.hazards)) data.hazards = dedupeHazardRows(data.hazards, 6);
+  if (Array.isArray(data.sources)) data.sources = annotateSourceFreshness(data.sources);
+  const staleSources = Array.isArray(data.sources)
+    ? data.sources.filter((source) => (source as { stale?: boolean }).stale)
+      .map((source) => (source as { source_key?: string }).source_key)
+    : [];
+  const status = unavailable.length === 0 && staleSources.length === 0 ? 'connected' : 'partial';
+
   return NextResponse.json(
     {
-      status: unavailable.length === 0 ? 'connected' : 'partial',
+      status,
       project: 'foresight-paths-mainnet',
       data,
       unavailable,
+      staleSources,
       fetchedAtUtc: new Date().toISOString(),
       note: 'Public read-only project data. Payment intents and ledger records remain in a private schema.',
     },
-    { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } },
+    // Partial/empty snapshots are never shared-cached: pinning them at
+    // the CDN would serve a false zero / false "connected" to everyone.
+    { headers: { 'Cache-Control': intelligenceOverviewCacheControl({ status, unavailableCount: unavailable.length }) } },
   );
 }

@@ -512,7 +512,7 @@ export type RegionViewKey = 'global' | 'africa' | 'mena' | 'europe' | 'americas'
 
 export interface GlobalSensedSignal {
   id: string;
-  source: 'USGS_Seismic' | 'EMSC_Seismic' | 'GeoNet_Seismic' | 'INGV_Seismic' | 'BMKG_Seismic' | 'JMA_Seismic' | 'AFAD_Seismic' | 'GA_Seismic' | 'IMO_Seismic' | 'NASA_EONET' | 'GDACS' | 'NOAA_NWS' | 'OSINT_Relay';
+  source: 'USGS_Seismic' | 'EMSC_Seismic' | 'GeoNet_Seismic' | 'INGV_Seismic' | 'BMKG_Seismic' | 'JMA_Seismic' | 'AFAD_Seismic' | 'GA_Seismic' | 'IMO_Seismic' | 'NOA_Seismic' | 'NASA_EONET' | 'GDACS' | 'NOAA_NWS' | 'OSINT_Relay';
   category: 'seismic' | 'natural_hazard' | 'cyber_infra' | 'maritime';
   title: string;
   locationName: string;

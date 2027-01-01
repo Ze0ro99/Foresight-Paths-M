@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Buried/stale data audit + NOA Greece 13th source (phase24b)
+- News: same-story title duplicates under different URLs no longer occupy both reserved category seats (verified live 2027-01-01); disaster-sensing articles carry provider revision/occurrence time instead of fetch time, so merging them can no longer dress a stale cache as age-0 "fresh".
+- CISA KEV: cache read is diversified (latest batch + known-ransomware earliest-due + earliest-due windows, deduped) — a single last-writer batch had buried the overdue/ransomware priority class (live: 49/50 displayed from newest-100, only 2 known-ransomware); window composition counts are declared.
+- Intelligence overview: same-incident hazard duplicates (USGS+GDACS) deduped before the cap, per-source age/stale labels, partial snapshots never CDN-cached as false zeros.
+- Pi observatory: aggregate snapshot age and ledger age disclosed; a ledger lagging >120s downgrades freshness from "fresh" to "stale" (live: 69 ledgers behind Horizon while labelled fresh); latest activity is the newest of aggregate vs recent sample.
+- Dollar stress: gold/FX 30d/90d windows are calendar-span bound with disclosed window-start dates (gaps cannot stretch the label); stablecoin par declares fetch-time basis (no provider timestamp).
+- Scenario signals: official reliability grades for all catalogues (NOAA/regional no longer C3), provider categorical severity (NOAA Extreme/Severe, GDACS red/orange) no longer contributes numeric zero, future-dated signals rejected.
+- Reputation degraded/unconfigured empty board is no-store (false-zero pinning); vessel snapshot future-stamp bound tightened so one future report cannot mask staleness.
+- NOA (National Observatory of Athens, Greece/Aegean) joins as the thirteenth official disaster source: FDSN event text (geojson rejected by the service), free, no key, M4.0+ past 72h, origin times verified UTC against EMSC, live-only, deduped like other regional catalogues. RESNOM/CICESE was rejected (empty catalog at M3.5+/week when checked live).
+
 ### Pi Next pack refresh + phone portal sweep (phase23a)
 - Disaster-source counters folded to the live reality everywhere current-facing: **eleven** official free sources — USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV, BMKG, JMA, AFAD (10th) and Geoscience Australia (11th, added in #559; WFS GeoJSON, no key, live-only). Dated historical sections keep their at-the-time counts and are explicitly superseded by the phase-23 sections in `docs/PI_NEXT_SUBMISSION_2027.md` and `docs/PI_NEXT_SUBMISSION_CHECKLIST.md`.
 - Pi Next submission pack refreshed to main `1115dcbb` (#557–#559): final Ka-only checklist before 5 Jan 2027 23:59 PST and a ≤3-minute demo scenario that shows only live features (one map/eleven sources, Pi sign-in + read-only wallet + Premium terms, Pi observatory, dollar-stress index, marketplace intent/preview with settlement honestly disabled).

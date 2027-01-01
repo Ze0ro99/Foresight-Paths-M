@@ -60,19 +60,47 @@ async function adminFetch(base: string, credential: AdminCredential, path: strin
   });
 }
 async function readCache(base: string, credential: AdminCredential) {
-  const [itemsResponse, sourceResponse] = await Promise.all([
-    // Latest written batch first: the cache table accumulates rows across
-    // refreshes (merge-upsert, no delete), so ordering by due_date alone
-    // filled the 100-row window with the oldest accumulated dues and
-    // buried every recent addition outside it (verified live 2027-01-01).
-    // observed_at.desc returns the newest diversified selection batch.
-    adminFetch(base, credential, 'cisa_kev_items?select=' + encodeURIComponent(CACHE_SELECT) + '&order=observed_at.desc,due_date.asc&limit=100'),
+  // Diversified read windows, merged and deduped by CVE before selection.
+  // The cache table accumulates rows across refreshes (merge-upsert, no
+  // delete) and two writers (this route and the scheduled Edge Function)
+  // refresh it; a single observed_at.desc limit=100 window returns only
+  // whichever batch was written last. Verified live 2027-01-01: the
+  // displayed 50 were 49/50 from the newest-100 additions with only 2
+  // known-ransomware entries, while the selection contract promises half
+  // the window to overdue/known-ransomware priority — those rows sat in
+  // the table under older observed_at stamps, buried below the read cap.
+  // Three bounded windows (latest batch, known-ransomware earliest due,
+  // earliest due overall) guarantee both classes reach the selector
+  // regardless of which writer refreshed last.
+  const select = encodeURIComponent(CACHE_SELECT);
+  const [itemsResponse, ransomwareResponse, dueResponse, sourceResponse] = await Promise.all([
+    adminFetch(base, credential, 'cisa_kev_items?select=' + select + '&order=observed_at.desc,due_date.asc&limit=100'),
+    adminFetch(base, credential, 'cisa_kev_items?select=' + select + '&known_ransomware_campaign_use=eq.Known&order=due_date.asc&limit=50'),
+    adminFetch(base, credential, 'cisa_kev_items?select=' + select + '&order=due_date.asc&limit=50'),
     adminFetch(base, credential, 'source_registry?select=last_success_at,metadata&source_key=eq.' + encodeURIComponent(SOURCE_KEY) + '&limit=1'),
   ]);
   if (!itemsResponse.ok || !sourceResponse.ok) throw new Error('CISA_CACHE_READ_' + (!itemsResponse.ok ? itemsResponse.status : sourceResponse.status));
-  const [items, sources] = await Promise.all([itemsResponse.json(), sourceResponse.json()]);
+  const [items, ransomware, due, sources] = await Promise.all([
+    itemsResponse.json(),
+    ransomwareResponse.ok ? ransomwareResponse.json() : [],
+    dueResponse.ok ? dueResponse.json() : [],
+    sourceResponse.json(),
+  ]);
   if (!Array.isArray(items) || !Array.isArray(sources)) throw new Error('CISA_CACHE_INVALID_RESPONSE');
-  return { rows: items as Array<Record<string, unknown>>, source: (sources[0] || {}) as CachedSource };
+  const byCve = new Map<string, Record<string, unknown>>();
+  for (const row of [...items, ...(Array.isArray(ransomware) ? ransomware : []), ...(Array.isArray(due) ? due : [])]) {
+    if (!row || typeof row !== 'object') continue;
+    const record = row as Record<string, unknown>;
+    const key = typeof record.cve_id === 'string' ? record.cve_id.toUpperCase() : '';
+    if (!key) continue;
+    const previous = byCve.get(key);
+    const observedMs = Date.parse(String(record.observed_at ?? ''));
+    const previousMs = Date.parse(String(previous?.observed_at ?? ''));
+    if (!previous || (Number.isFinite(observedMs) && (!Number.isFinite(previousMs) || observedMs > previousMs))) {
+      byCve.set(key, record);
+    }
+  }
+  return { rows: [...byCve.values()], source: (sources[0] || {}) as CachedSource };
 }
 async function markRefreshError(base: string, credential: AdminCredential, code: string) {
   try {
@@ -204,6 +232,12 @@ export async function GET() {
         validatedCount: typeof metadata.validated_count === 'number' ? metadata.validated_count : cached.rows.length,
         cachedRecords: cached.rows.length,
         returnedRecords: vulnerabilities.length,
+        // Window composition is declared so a newest-only window (one
+        // writer burying the priority class) is visible, not silent.
+        returnedRecentCount: vulnerabilities.filter((item) =>
+          item.dateAdded >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)).length,
+        returnedRansomwareCount: vulnerabilities.filter((item) =>
+          item.knownRansomwareCampaignUse === 'Known').length,
         completeness: 'newest_and_highest_priority_cached_subset_of_full_catalog',
         vulnerabilities,
         note: 'CISA KEV is global threat intelligence. Inclusion means CISA lists a vulnerability as known exploited; it does not prove a customer asset is affected. Verify vendor, product, version, and exposure before action. Cached records retain original CISA dates and display the source refresh time separately.',
