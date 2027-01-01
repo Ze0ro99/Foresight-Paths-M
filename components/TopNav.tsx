@@ -35,10 +35,11 @@ export default function TopNav({
         <button
           type="button"
           onClick={onResetSelection}
-          className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-start text-[12px] font-bold tracking-tight text-white transition-colors hover:text-[#C084FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9333EA] sm:gap-2 sm:text-lg"
+          aria-label={copy.brandTitle}
+          className="inline-flex min-h-11 min-w-0 shrink items-center gap-1 whitespace-nowrap text-start text-[12px] font-bold tracking-tight text-white transition-colors hover:text-[#C084FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9333EA] sm:gap-2 sm:text-lg"
         >
           <Globe2 className="h-4 w-4 shrink-0 text-[#E11D48] sm:h-5 sm:w-5" aria-hidden="true" />
-          <span className="truncate">{copy.brandTitle}</span>
+          <span className="hidden truncate min-[480px]:inline">{copy.brandTitle}</span>
         </button>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-2.5">
@@ -46,13 +47,13 @@ export default function TopNav({
             href="/portals/profile"
             aria-label={locale === 'ar' ? 'فتح الملف الشخصي' : 'Open Pi profile'}
             title={locale === 'ar' ? 'الملف الشخصي' : 'Pi profile'}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
+            className="hidden h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/10 min-[480px]:grid text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
           >
             <UserRound className="h-4 w-4" aria-hidden="true" />
           </Link>
           <PiAppStudioSignIn locale={locale} compact />
 
-          <div className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[#312E81] bg-[#0C0D16] px-1.5 py-1 transition-colors hover:border-[#9333EA]">
+          <div className="inline-flex min-h-11 items-center gap-1 rounded-md border border-[#312E81] bg-[#0C0D16] px-1.5 py-1 transition-colors hover:border-[#9333EA]">
             <Languages className="h-3.5 w-3.5 shrink-0 text-[#C084FC]" aria-hidden="true" />
             <label htmlFor="app-locale-select" className="sr-only">
               {copy.languageLabel}
@@ -62,7 +63,7 @@ export default function TopNav({
               value={locale}
               onChange={(event) => onChangeLocale(event.target.value as AppLocale)}
               aria-label={copy.languageLabel}
-              className="cursor-pointer bg-transparent font-latin-math text-[11px] font-semibold text-[#C7D2FE] focus:outline-none"
+              className="max-w-[44px] cursor-pointer bg-transparent font-latin-math text-[11px] font-semibold text-[#C7D2FE] focus:outline-none sm:max-w-none"
             >
               {LOCALE_OPTIONS.map((option) => (
                 <option key={option.code} value={option.code} className="bg-[#0B0B14] text-white">
@@ -77,7 +78,7 @@ export default function TopNav({
             onClick={onOpenSubscription}
             aria-label={locale === 'ar' ? 'فتح الاشتراك المميز' : 'Open Premium membership'}
             title={locale === 'ar' ? 'الاشتراك المميز' : 'Premium membership'}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-violet-300/30 bg-violet-300/[0.08] px-2 py-1.5 text-[11px] font-semibold text-violet-100 transition hover:border-violet-200/60 hover:bg-violet-300/[0.14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md border border-violet-300/30 bg-violet-300/[0.08] px-2 py-1.5 text-[11px] font-semibold text-violet-100 transition hover:border-violet-200/60 hover:bg-violet-300/[0.14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
           >
             <Crown className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{locale === 'ar' ? 'الاشتراك' : 'Premium'}</span>
@@ -88,7 +89,7 @@ export default function TopNav({
             onClick={onOpenOnboarding}
             title={locale === 'ar' ? 'جولة تعريفية' : locale === 'fr' ? 'Visite guidée' : locale === 'id' ? 'Tur panduan' : locale === 'vi' ? 'Hướng dẫn' : 'Product tour'}
             aria-label={locale === 'ar' ? 'إعادة الجولة التعريفية' : locale === 'fr' ? 'Relancer la visite guidée' : locale === 'id' ? 'Buka tur panduan' : locale === 'vi' ? 'Mở lại hướng dẫn' : 'Replay product tour'}
-            className="inline-flex min-h-9 items-center gap-1 rounded-md border border-cyan-300/20 bg-cyan-300/[0.06] px-2 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:border-cyan-200/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-cyan-300/20 bg-cyan-300/[0.06] px-2 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:border-cyan-200/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
           >
             <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{locale === 'ar' ? 'الجولة' : locale === 'fr' ? 'Visite' : locale === 'id' ? 'Tur' : locale === 'vi' ? 'Hướng dẫn' : 'Tour'}</span>
@@ -99,10 +100,11 @@ export default function TopNav({
           <button
             type="button"
             onClick={onOpenAddEvent}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md bg-[#DC2626] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48] sm:gap-1.5 sm:px-3.5 sm:text-sm"
+            aria-label={copy.addEventBtnShort + copy.addEventBtnTail}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md bg-[#DC2626] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48] sm:gap-1.5 sm:px-3.5 sm:text-sm"
           >
             <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span>{copy.addEventBtnShort}</span>
+            <span className="hidden min-[480px]:inline">{copy.addEventBtnShort}</span>
             <span className="hidden sm:inline">{copy.addEventBtnTail}</span>
           </button>
         </div>

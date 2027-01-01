@@ -50,7 +50,11 @@ export default function LanguagePreferenceControl() {
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-[60] inline-flex items-center gap-2 rounded-xl border border-[#5141A5] bg-[#0B0B14]/95 px-3 py-2 shadow-xl backdrop-blur"
+      className={`fixed right-4 z-[60] inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#5141A5] bg-[#0B0B14]/95 px-3 py-2 shadow-xl backdrop-blur ${
+        pathname === '/portals'
+          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-[max(1rem,env(safe-area-inset-bottom))]'
+          : 'bottom-[max(1rem,env(safe-area-inset-bottom))]'
+      }`}
       dir="ltr"
     >
       <Languages className="h-4 w-4 shrink-0 text-[#C084FC]" aria-hidden="true" />
@@ -62,7 +66,7 @@ export default function LanguagePreferenceControl() {
         value={locale}
         onChange={(event) => setStoredLocale(event.target.value as AppLocale)}
         aria-label={LANGUAGE_LABEL[locale]}
-        className="max-w-40 cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
+        className="min-h-11 max-w-40 cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
       >
         {LOCALE_OPTIONS.map((option) => (
           <option key={option.code} value={option.code} className="bg-[#0B0B14] text-white">

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Script from 'next/script';
 import { headers } from 'next/headers';
@@ -6,6 +6,17 @@ import { Analytics } from '@vercel/analytics/next';
 import LanguagePreferenceControl from '@/components/LanguagePreferenceControl';
 import LocalThemeBootstrap from '@/components/LocalThemeBootstrap';
 import { PiSessionProvider } from '@/components/auth/PiSessionProvider';
+
+// viewportFit 'cover' is required for env(safe-area-inset-*) to report real
+// values on notched phones; without it every safe-area padding in the app
+// silently resolves to 0 and fixed bars sit under the home indicator.
+// Zoom stays enabled for accessibility.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#07070B',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(

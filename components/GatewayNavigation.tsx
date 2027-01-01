@@ -329,7 +329,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
             onClick={toggleCollapsed}
             aria-label={collapsed ? (locale === 'ar' ? 'توسيع التنقل' : 'Expand navigation') : (locale === 'ar' ? 'طي التنقل' : 'Collapse navigation')}
             title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-            className="ms-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-200"
+            className="ms-auto grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-200"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
           </button>
@@ -391,7 +391,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
                 <p className="text-xs font-bold text-white">{locale === 'ar' ? 'التنقل بين البوابات' : 'Portal navigation'}</p>
                 <p className="mt-1 text-[10px] text-slate-500">{locale === 'ar' ? 'اختر مساحة العمل المطلوبة' : 'Choose one isolated workspace'}</p>
               </div>
-              <button type="button" onClick={() => setMobileOpen(false)} aria-label={locale === 'ar' ? 'إغلاق التنقل' : 'Close navigation'} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]">
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label={locale === 'ar' ? 'إغلاق التنقل' : 'Close navigation'} className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>

@@ -83,19 +83,21 @@ export default function PortalFrame({
         <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-bold tracking-tight text-white transition-colors hover:text-cyan-200 sm:text-base"
+            className="inline-flex min-h-11 min-w-0 shrink items-center gap-2 whitespace-nowrap text-sm font-bold tracking-tight text-white transition-colors hover:text-cyan-200 sm:text-base"
           >
             <Globe2 className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
-            <span className="truncate">Foresight Paths</span>
+            <span className="hidden truncate min-[480px]:inline">Foresight Paths</span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href="/"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-300/40 hover:text-white sm:px-3"
+              aria-label={chrome.mainObservatory}
+              title={chrome.mainObservatory}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-300/40 hover:text-white sm:px-3"
             >
               <ArrowLeft className={ar ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'} aria-hidden="true" />
-              <span>{chrome.mainObservatory}</span>
+              <span className="hidden min-[560px]:inline">{chrome.mainObservatory}</span>
             </Link>
             <label htmlFor="portal-locale-select" className="sr-only">
               {chrome.applicationLanguage}
@@ -105,7 +107,7 @@ export default function PortalFrame({
               value={locale}
               onChange={(event) => setStoredLocale(event.target.value as AppLocale)}
               aria-label={chrome.applicationLanguage}
-              className="min-h-9 max-w-[124px] rounded-lg border border-white/10 bg-[#0C0D16] px-2 text-[11px] font-semibold text-slate-200 outline-none focus:border-cyan-300/60"
+              className="min-h-11 max-w-[76px] rounded-lg border border-white/10 bg-[#0C0D16] px-2 text-[11px] font-semibold text-slate-200 outline-none focus:border-cyan-300/60 sm:max-w-[124px]"
             >
               {LOCALE_OPTIONS.map((option) => (
                 <option key={option.code} value={option.code} className="bg-[#0C0D16]">
@@ -117,7 +119,7 @@ export default function PortalFrame({
               href="/portals/profile"
               aria-label={locale === 'ar' ? 'فتح الملف الشخصي' : 'Open Pi profile'}
               title={locale === 'ar' ? 'الملف الشخصي' : 'Pi profile'}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-200 transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-200"
             >
               <UserRound className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -146,7 +148,7 @@ export default function PortalFrame({
             <button
               type="button"
               onClick={() => setManuallyOpenedGuide(true)}
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.07] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.07] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
             >
               <CircleHelp className="h-4 w-4" aria-hidden="true" />
               <span>{guideUi.openGuide}</span>
