@@ -413,7 +413,7 @@ export default function ObservatoryAnalyticsPanel({
         )}
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.distribution}</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">{copy.distributionNote}</p>
             <p className="mt-2 text-[11px] leading-5 text-amber-200/80">{copy.evidenceNote
@@ -434,7 +434,7 @@ export default function ObservatoryAnalyticsPanel({
             </div>
           </section>
 
-          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.model}</h3>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {modelCards.map((item) => (
@@ -446,7 +446,7 @@ export default function ObservatoryAnalyticsPanel({
               ))}
             </div>
             <details className="mt-4 rounded-lg border border-white/10 bg-black/20 p-3">
-              <summary className="cursor-pointer text-xs font-semibold text-cyan-100">{copy.formulas}</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-cyan-100">{copy.formulas}</summary>
               <div className="mt-3 space-y-3">
                 {metrics.equationSteps.map((equation) => (
                   <div key={equation.id} className="border-t border-white/10 pt-3 first:border-0 first:pt-0">
@@ -464,7 +464,7 @@ export default function ObservatoryAnalyticsPanel({
         </div>
 
         <div className="grid gap-5 xl:grid-cols-2">
-          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.platform}</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">{copy.platformNote}</p>
             <div className="mt-4 space-y-4">
@@ -483,7 +483,7 @@ export default function ObservatoryAnalyticsPanel({
             </div>
           </section>
 
-          <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
             <h3 className="text-sm font-bold text-white">{copy.ach}</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">{copy.achNote}</p>
             <div className="mt-4 overflow-x-auto">

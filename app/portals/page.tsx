@@ -131,11 +131,11 @@ export default function PortalDirectoryPage() {
     <main dir="rtl" className="foresight-theme-surface min-h-screen bg-[#07070B] text-[#F3F4F6]">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#090D17]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-200 transition hover:text-cyan-200">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200 transition hover:text-cyan-200">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             العودة إلى المرصد
           </Link>
-          <Link href="/portals/profile" aria-label="فتح الملف الشخصي" title="الملف الشخصي" className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-slate-200 hover:border-cyan-200/40">
+          <Link href="/portals/profile" aria-label="فتح الملف الشخصي" title="الملف الشخصي" className="grid h-11 w-11 place-items-center rounded-lg border border-white/10 text-slate-200 hover:border-cyan-200/40">
             <UserRound className="h-4 w-4" aria-hidden="true" />
           </Link>
           <PiAppStudioSignIn locale="ar" compact />
@@ -236,7 +236,7 @@ export default function PortalDirectoryPage() {
                           <p className="mt-2 border-t border-white/[0.06] pt-2 text-[11px] leading-5 text-violet-100/70">{portal.scope}</p>
                           <p className="mt-auto pt-3 text-[10px] leading-5 text-slate-500" dir="ltr">{portal.description}</p>
                           {portal.url ? (
-                            <a href={portal.url} target="_blank" rel="noopener noreferrer" aria-label={"فتح " + portal.ar + " في نافذة جديدة"} className="mt-4 inline-flex min-h-10 items-center justify-between rounded-xl border border-violet-200/20 bg-violet-200/[0.06] px-3 text-xs font-bold text-violet-100 transition hover:border-violet-100/50 hover:bg-violet-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200">
+                            <a href={portal.url} target="_blank" rel="noopener noreferrer" aria-label={"فتح " + portal.ar + " في نافذة جديدة"} className="mt-4 inline-flex min-h-11 items-center justify-between rounded-xl border border-violet-200/20 bg-violet-200/[0.06] px-3 text-xs font-bold text-violet-100 transition hover:border-violet-100/50 hover:bg-violet-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200">
                               <span>فتح التطبيق المستقل</span>
                               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                             </a>

@@ -42,6 +42,43 @@
   }
 }
 
+/* Below lg the fixed gateway bottom toolbar (pt-2 + 44px targets +
+   max(0.5rem, safe-area) bottom padding) overlays the page. The map must
+   end above it, otherwise the toolbar covers the map's bottom control row
+   (expand + globe/flat) on phones. */
+@media (max-width: 1023px) {
+  .fp-map-viewport {
+    height: calc(100vh - 6.75rem - max(0.5rem, env(safe-area-inset-bottom)));
+    min-height: min(580px, calc(100vh - 6.75rem - max(0.5rem, env(safe-area-inset-bottom))));
+  }
+  @supports (height: 100dvh) {
+    .fp-map-viewport {
+      height: calc(100dvh - 6.75rem - max(0.5rem, env(safe-area-inset-bottom)));
+      min-height: min(580px, calc(100dvh - 6.75rem - max(0.5rem, env(safe-area-inset-bottom))));
+    }
+  }
+}
+
+/* Phone ergonomics: no page-level horizontal scroll from decorative
+   overflow, 44px minimum touch height for controls, and 16px form text so
+   iOS Safari does not auto-zoom (and shift the layout) on focus. */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  button,
+  summary,
+  select {
+    min-height: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 .fp-maplibre-fullscreen-root:fullscreen,
 .fp-maplibre-fullscreen-root:-webkit-full-screen,
 .fp-maplibre-fullscreen-root.maplibregl-pseudo-fullscreen {

@@ -99,13 +99,13 @@ export default function OnboardingTour({ locale, open, onClose }: { locale: AppL
             <span className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-2 text-cyan-200"><Compass className="h-6 w-6" aria-hidden="true" /></span>
             <div><h2 id="onboarding-title" className="text-lg font-bold text-white sm:text-xl">{copy.title}</h2><p className="mt-1 text-xs leading-relaxed text-slate-300">{copy.intro}</p></div>
           </div>
-          <button type="button" onClick={finish} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={copy.skip}><X className="h-5 w-5" /></button>
+          <button type="button" onClick={finish} className="grid min-h-11 min-w-11 place-items-center rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={copy.skip}><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-6 flex items-center justify-between text-xs text-cyan-200/80"><span>{copy.step} {index + 1} / {copy.steps.length}</span><span className="inline-flex items-center gap-1"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> {copy.restart}</span></div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300 transition-all" style={{ width: ((index + 1) / copy.steps.length * 100) + '%' }} /></div>
         <article className="mt-6 min-h-36 rounded-xl border border-white/10 bg-white/[0.03] p-5"><h3 className="text-base font-semibold text-white">{current.title}</h3><p className="mt-3 text-sm leading-7 text-slate-300">{current.body}</p></article>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={finish} className="text-sm text-slate-400 underline underline-offset-4 hover:text-white">{copy.skip}</button>
+          <button type="button" onClick={finish} className="inline-flex min-h-11 items-center text-sm text-slate-400 underline underline-offset-4 hover:text-white">{copy.skip}</button>
           <div className="flex gap-2">
             <button type="button" disabled={index === 0} onClick={() => setIndex((value) => Math.max(0, value - 1))} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-200 disabled:opacity-40"><ChevronLeft className="h-4 w-4" aria-hidden="true" />{copy.back}</button>
             {index < copy.steps.length - 1 ? <button type="button" onClick={() => setIndex((value) => Math.min(copy.steps.length - 1, value + 1))} className="inline-flex items-center gap-1 rounded-lg bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">{copy.next}<ChevronRight className="h-4 w-4" aria-hidden="true" /></button> : <button type="button" onClick={finish} className="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">{copy.finish}</button>}

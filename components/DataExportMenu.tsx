@@ -164,7 +164,7 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
         aria-expanded={open}
         aria-haspopup="menu"
         disabled={status === 'loading'}
-        className="inline-flex items-center gap-1 rounded-md border border-cyan-300/20 bg-[#0C0D16] px-2 py-1.5 text-[11px] font-semibold text-cyan-100 transition-colors hover:border-cyan-300/50 hover:bg-cyan-300/10 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-cyan-300/20 bg-[#0C0D16] px-2 py-1.5 text-[11px] font-semibold text-cyan-100 transition-colors hover:border-cyan-300/50 hover:bg-cyan-300/10 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
         title={ar ? 'تصدير مساحة العمل والمصادر العامة' : 'Export workspace and public sources'}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -176,7 +176,7 @@ export default function DataExportMenu({ locale, snapshot }: DataExportMenuProps
           role="menu"
           aria-label={ar ? 'خيارات تصدير البيانات' : 'Data export options'}
           dir={ar ? 'rtl' : 'ltr'}
-          className="absolute end-0 top-full z-50 mt-2 w-64 rounded-lg border border-cyan-300/20 bg-[#0B101B] p-2 shadow-2xl"
+          className="absolute end-0 top-full z-50 mt-2 w-[min(16rem,calc(100vw-1.5rem))] rounded-lg border border-cyan-300/20 bg-[#0B101B] p-2 shadow-2xl"
         >
           <p className="px-2 pb-2 text-[11px] leading-relaxed text-white/60">
             {ar

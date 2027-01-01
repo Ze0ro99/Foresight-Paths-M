@@ -97,10 +97,10 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
           <p className="mt-1 text-[11px] text-white/50">{copy.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" className="rounded border border-rose-300/20 px-3 py-1.5 text-xs text-rose-100 hover:bg-rose-500/10">
+          <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded border border-rose-300/20 px-3 py-1.5 text-xs text-rose-100 hover:bg-rose-500/10">
             {copy.catalog}
           </a>
-          <button type="button" onClick={() => void refresh(true)} disabled={loading} className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-50">
+          <button type="button" onClick={() => void refresh(true)} disabled={loading} className="inline-flex min-h-11 items-center rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-50">
             {loading ? copy.refreshing : copy.refresh}
           </button>
         </div>

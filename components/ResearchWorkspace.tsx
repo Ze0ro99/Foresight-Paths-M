@@ -941,7 +941,7 @@ export default function ResearchWorkspace() {
           <button
             type="button"
             onClick={() => setIsSubscriptionOpen(true)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
           >
             {locale === 'ar' ? 'إدارة الاشتراك' : 'Manage membership'}
           </button>
@@ -1044,7 +1044,7 @@ export default function ResearchWorkspace() {
             type="button"
             onClick={() => setApiNotice(null)}
             aria-label={UI_COPY[locale].closeLabel}
-            className="rounded p-1 hover:bg-white/10"
+            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded p-1 hover:bg-white/10"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1064,7 +1064,7 @@ export default function ResearchWorkspace() {
             type="button"
             onClick={() => setApiError(null)}
             aria-label={UI_COPY[locale].closeLabel}
-            className="rounded p-1 hover:bg-white/10"
+            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded p-1 hover:bg-white/10"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1091,7 +1091,7 @@ export default function ResearchWorkspace() {
                   type="button"
                   onClick={() => setIsSubscriptionOpen(false)}
                   aria-label={locale === 'ar' ? 'إغلاق نافذة الاشتراك' : 'Close membership dialog'}
-                  className="rounded-lg border border-white/10 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                  className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-white/10 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

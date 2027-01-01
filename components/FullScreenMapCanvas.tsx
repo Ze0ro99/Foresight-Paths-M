@@ -1752,7 +1752,7 @@ export default function FullScreenMapCanvas({
       {/* Mobile: disaster archive + probabilistic clock + nearby danger
           (desktop shows the same panel inside the inspector column). */}
       <details className="z-20 border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 lg:hidden">
-        <summary className="cursor-pointer text-[11px] font-semibold text-rose-200">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[11px] font-semibold text-rose-200">
           {locale === 'ar' ? 'أرشيف الكوارث · ساعة زلزال محتمل · خطر قريب منك' : 'Disaster archive · possible-quake clock · danger near you'}
         </summary>
         <div className="mt-2 max-h-[45dvh] overflow-y-auto">
