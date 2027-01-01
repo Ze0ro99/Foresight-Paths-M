@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Play,
@@ -39,11 +39,19 @@ import {
 } from '@/lib/types';
 import GeospatialEvidenceLayer from './GeospatialEvidenceLayer';
 import MapLibreCanvas from './MapLibreCanvas';
-import { resolveMapModeCamera, resolveMapModeLayers } from '@/lib/map/map-modes.mjs';
+import { resolveLayerCamera, resolveMapLayerToggles } from '@/lib/map/map-modes.mjs';
+import {
+  clampClassicZoomMult,
+  panClassicCenter,
+  pinchZoomMult,
+  pointerDistance,
+  resolveClassicViewBox,
+} from '@/lib/map/map-gestures.mjs';
+import { useMapExpand } from '@/lib/map/use-map-expand';
 import MapSignalHud from './MapSignalHud';
 import MapCommandPanels from './MapCommandPanels';
 import DisasterArchivePanel from './DisasterArchivePanel';
-import type { AircraftTrafficPoint, EvidenceMapPoint, VesselTrafficPoint } from './MapLibreCanvas';
+import type { AircraftTrafficPoint, EvidenceMapPoint, InspectedMapPoint, VesselTrafficPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
@@ -209,6 +217,21 @@ export default function FullScreenMapCanvas({
   hasMoreSeedEvents,
 }: FullScreenMapCanvasProps) {
   const [dismissedSheetId, setDismissedSheetId] = useState<string | null>(null);
+  const [inspectedPoint, setInspectedPoint] = useState<InspectedMapPoint | null>(null);
+  const [feedOpen, setFeedOpen] = useState(false);
+  const [panCenter, setPanCenter] = useState<{ x: number; y: number } | null>(null);
+  const {
+    rootRef: classicRootRef,
+    expanded: classicExpanded,
+    expandState: classicExpandState,
+    toggleExpand: toggleClassicExpand,
+  } = useMapExpand();
+  const classicGestureRef = useRef<{
+    pointers: Map<number, { x: number; y: number }>;
+    startDistance: number;
+    startZoomMult: number;
+    moved: boolean;
+  }>({ pointers: new Map(), startDistance: 0, startZoomMult: 1, moved: false });
   const [filterMode, setFilterMode] = useState<MapFilterMode>('all');
   const [timeRange, setTimeRange] = useState<TimeRangeKey>('all');
   const [regionView, setRegionView] = useState<RegionViewKey>('global');
@@ -218,15 +241,16 @@ export default function FullScreenMapCanvas({
   const [mapLibreEnabled, setMapLibreEnabled] = useState(true);
   const [satelliteImageryEnabled, setSatelliteImageryEnabled] = useState(false);
   const [evidencePoints, setEvidencePoints] = useState<EvidenceMapPoint[]>([]);
-  // One map, three modes: events are always the base layer of the same
-  // map; aircraft/vessels modes add their live-traffic overlay on top.
-  const [mapMode, setMapMode] = useState<'events' | 'aircraft' | 'vessels'>('events');
-  const mapModeLayers = resolveMapModeLayers(mapMode);
-  const aircraftLayerEnabled = mapModeLayers.showAircraft;
+  // One map, independent layers: events, live aircraft and live vessels
+  // are toggles on the same map and can all be visible at once. A traffic
+  // feed is requested only while its layer is switched on.
+  const [trafficLayers, setTrafficLayers] = useState({ aircraft: false, vessels: false });
+  const layerToggles = resolveMapLayerToggles(trafficLayers);
+  const aircraftLayerEnabled = layerToggles.showAircraft;
   const [aircraftPoints, setAircraftPoints] = useState<AircraftTrafficPoint[]>([]);
-  const [aircraftStatus, setAircraftStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
+  const [aircraftStatus, setAircraftStatus] = useState<'idle' | 'loading' | 'live' | 'stale' | 'unavailable'>('idle');
   const [aircraftSampledAt, setAircraftSampledAt] = useState<string | null>(null);
-  const vesselLayerEnabled = mapModeLayers.showVessels;
+  const vesselLayerEnabled = layerToggles.showVessels;
   const [vesselPoints, setVesselPoints] = useState<VesselTrafficPoint[]>([]);
   const [vesselStatus, setVesselStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
   const [vesselSampledAt, setVesselSampledAt] = useState<string | null>(null);
@@ -298,12 +322,12 @@ export default function FullScreenMapCanvas({
   const viewBox = useMemo(() => {
     const preset = REGION_VIEWBOX_PRESETS[regionView];
     const effectiveScale = Math.max(1, preset.baseScale * zoomMult);
-    const vw = MAP_W / effectiveScale;
-    const vh = MAP_H / effectiveScale;
-    const vx = Math.max(0, Math.min(MAP_W - vw, preset.centerX - vw / 2));
-    const vy = Math.max(0, Math.min(MAP_H - vh, preset.centerY - vh / 2));
-    return { x: vx, y: vy, w: vw, h: vh };
-  }, [regionView, zoomMult]);
+    return resolveClassicViewBox({
+      centerX: panCenter?.x ?? preset.centerX,
+      centerY: panCenter?.y ?? preset.centerY,
+      scale: effectiveScale,
+    });
+  }, [regionView, zoomMult, panCenter]);
 
   const mapLibreCenter = useMemo<[number, number]>(() => [
     ((viewBox.x + viewBox.w / 2) / MAP_W) * 360 - 180,
@@ -313,11 +337,11 @@ export default function FullScreenMapCanvas({
     () => Math.max(1, Math.min(8, 0.9 + Math.log2(MAP_W / viewBox.w))),
     [viewBox.w],
   );
-  // Ships mode frames the real AIS coverage (Finnish waters / northern
-  // Baltic) on this same map; otherwise the live vessels would sit
-  // off-screen and the mode would look empty. Events/aircraft keep the
-  // user's region camera, and leaving ships mode returns to it.
-  const mapModeCamera = resolveMapModeCamera(mapMode, {
+  // Switching the vessel layer on frames the real AIS coverage (Finnish
+  // waters / northern Baltic) on this same map; otherwise the live
+  // vessels would sit off-screen and the layer would look empty. Other
+  // layers keep the user's region camera.
+  const mapLayerCamera = resolveLayerCamera(trafficLayers, {
     center: mapLibreCenter,
     zoom: mapLibreZoom,
   });
@@ -354,17 +378,24 @@ export default function FullScreenMapCanvas({
         });
         const payload = await response.json() as {
           status?: string;
+          freshness?: string;
           aircraft?: AircraftTrafficPoint[];
           observedAt?: string | null;
           fetchedAt?: string;
         };
-        if (!response.ok || payload.status !== 'ok' || !Array.isArray(payload.aircraft)) {
+        if (!response.ok || (payload.status !== 'ok' && payload.status !== 'stale') || !Array.isArray(payload.aircraft)) {
           throw new Error('AIRCRAFT_FEED_UNAVAILABLE');
         }
         if (!active || controller.signal.aborted) return;
-        setAircraftPoints(payload.aircraft);
+        // Defence in depth against any shared cache: a snapshot whose own
+        // observation time is old is stale even if labelled ok, and its
+        // positions are cleared instead of drawn as live traffic.
+        const observedMs = payload.observedAt ? Date.parse(payload.observedAt) : NaN;
+        const snapshotStale = payload.status === 'stale' || payload.freshness === 'stale' ||
+          !Number.isFinite(observedMs) || Date.now() - observedMs > 10 * 60_000;
+        setAircraftPoints(snapshotStale ? [] : payload.aircraft);
         setAircraftSampledAt(payload.observedAt || payload.fetchedAt || null);
-        setAircraftStatus('live');
+        setAircraftStatus(snapshotStale ? 'stale' : 'live');
       } catch {
         if (!active || controller.signal.aborted) return;
         setAircraftStatus('unavailable');
@@ -374,7 +405,7 @@ export default function FullScreenMapCanvas({
     void refresh();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
-    }, 30 * 60_000);
+    }, 5 * 60_000);
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
@@ -606,12 +637,83 @@ export default function FullScreenMapCanvas({
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Switching mode never opens another map: it changes the overlay of
-  // this one. Traffic modes live on the vector map, so selecting one
+  // Toggling a layer never opens another map: it changes the overlay of
+  // this one. Traffic layers live on the vector map, so switching one on
   // re-enables it if the classic fallback was showing.
-  const selectMapMode = (mode: 'events' | 'aircraft' | 'vessels') => {
-    setMapMode(mode);
-    if (mode !== 'events') setMapLibreEnabled(true);
+  const toggleTrafficLayer = (layer: 'aircraft' | 'vessels') => {
+    setTrafficLayers((current) => {
+      const next = { ...current, [layer]: !current[layer] };
+      if (next[layer]) setMapLibreEnabled(true);
+      return next;
+    });
+  };
+
+  // Classic fallback gestures: one finger pans, two fingers pinch-zoom.
+  // The classic map previously had no touch handling at all, so pinch
+  // did nothing there. Drags starting on pin buttons are left to the
+  // pin buttons; a real drag suppresses the click that follows it.
+  const classicPointerHandlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      // Pins cover much of the classic map, so a pinch often starts on a
+      // pin button: let the gesture start there too. A plain tap still
+      // clicks the pin; a real drag suppresses the following click.
+      if ((event.target as HTMLElement).closest('[data-testid="classic-map-expand-toggle"], a, select, input')) return;
+      const gesture = classicGestureRef.current;
+      gesture.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      gesture.moved = false;
+      if (gesture.pointers.size === 2) {
+        const [a, b] = [...gesture.pointers.values()];
+        gesture.startDistance = pointerDistance(a, b);
+        gesture.startZoomMult = zoomMult;
+      }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      const gesture = classicGestureRef.current;
+      const previous = gesture.pointers.get(event.pointerId);
+      if (!previous) return;
+      const current = { x: event.clientX, y: event.clientY };
+      gesture.pointers.set(event.pointerId, current);
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (gesture.pointers.size === 2) {
+        const [a, b] = [...gesture.pointers.values()];
+        setZoomMult(pinchZoomMult({
+          startDistance: gesture.startDistance,
+          currentDistance: pointerDistance(a, b),
+          startZoomMult: gesture.startZoomMult,
+        }));
+        gesture.moved = true;
+        return;
+      }
+      const deltaX = current.x - previous.x;
+      const deltaY = current.y - previous.y;
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 2) gesture.moved = true;
+      if (!gesture.moved) return;
+      const next = panClassicCenter({
+        centerX: viewBox.centerX,
+        centerY: viewBox.centerY,
+        deltaPxX: deltaX,
+        deltaPxY: deltaY,
+        viewBoxW: viewBox.w,
+        viewBoxH: viewBox.h,
+        clientWidth: rect.width,
+        clientHeight: rect.height,
+      });
+      setPanCenter({ x: next.centerX, y: next.centerY });
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
+      classicGestureRef.current.pointers.delete(event.pointerId);
+    },
+    onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => {
+      classicGestureRef.current.pointers.delete(event.pointerId);
+    },
+    onClickCapture: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (classicGestureRef.current.moved) {
+        event.preventDefault();
+        event.stopPropagation();
+        classicGestureRef.current.moved = false;
+      }
+    },
   };
 
   // Pi sinusoidal harmonic wave across world longitudes
@@ -725,20 +827,22 @@ export default function FullScreenMapCanvas({
         </button>
       </div>
 
-      {/* Map mode switcher: one map whose mode changes — events base,
-          live aircraft or live vessels on top of the same events map. */}
-      <div className="z-20 flex flex-wrap items-center gap-2 border-b border-[#1E1B4B] bg-[#0B0B14]/95 px-3 py-2 sm:px-6">
+      {/* Layer toggles: one map, each indicator is a layer that can be
+          switched on or off independently (events + aircraft + vessels
+          can all show at once). One scrollable row on phones so the map
+          keeps the screen. */}
+      <div className="z-20 flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#1E1B4B] bg-[#0B0B14]/95 px-2 py-1.5 sm:flex-wrap sm:px-6 sm:py-2">
         <div
           role="group"
-          aria-label={locale === 'ar' ? 'وضع الخريطة' : 'Map mode'}
-          className="flex items-center gap-0.5 rounded-lg border border-[#2B2856] bg-[#07070B] p-0.5"
+          aria-label={locale === 'ar' ? 'طبقات الخريطة' : 'Map layers'}
+          className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[#2B2856] bg-[#07070B] p-0.5"
         >
           <button
             type="button"
-            onClick={() => selectMapMode('events')}
-            aria-pressed={mapMode === 'events'}
+            onClick={() => toggleLayer('live_events')}
+            aria-pressed={displayLayers.live_events}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
-              mapMode === 'events' ? 'bg-[#7C3AED] text-white' : 'text-[#A5B4FC] hover:text-white'
+              displayLayers.live_events ? 'bg-[#7C3AED] text-white' : 'text-[#A5B4FC] hover:text-white'
             }`}
           >
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
@@ -746,13 +850,13 @@ export default function FullScreenMapCanvas({
           </button>
           <button
             type="button"
-            onClick={() => selectMapMode('aircraft')}
-            aria-pressed={mapMode === 'aircraft'}
+            onClick={() => toggleTrafficLayer('aircraft')}
+            aria-pressed={aircraftLayerEnabled}
             title={locale === 'ar'
               ? 'لقطة طيران ADS-B محدودة حول مركز المنطقة على نفس خريطة الأحداث. يتم استبعاد السجلات المصنفة عسكرية أو المحمية بعلامات الخصوصية المعروفة.'
               : 'Regional ADS-B aircraft snapshot on the same events map. Known military and privacy-flagged records are omitted.'}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
-              mapMode === 'aircraft' ? 'bg-cyan-700 text-white' : 'text-[#A5B4FC] hover:text-white'
+              aircraftLayerEnabled ? 'bg-cyan-700 text-white' : 'text-[#A5B4FC] hover:text-white'
             }`}
           >
             <Plane className="h-3.5 w-3.5" aria-hidden="true" />
@@ -760,13 +864,13 @@ export default function FullScreenMapCanvas({
           </button>
           <button
             type="button"
-            onClick={() => selectMapMode('vessels')}
-            aria-pressed={mapMode === 'vessels'}
+            onClick={() => toggleTrafficLayer('vessels')}
+            aria-pressed={vesselLayerEnabled}
             title={locale === 'ar'
               ? 'سفن AIS حية في مياه فنلندا وشمال البلطيق فقط (Digitraffic) على نفس خريطة الأحداث؛ ليست تغطية عالمية ولا تُنشأ مواقع افتراضية.'
               : 'Live AIS vessels in Finnish waters and the northern Baltic only (Digitraffic) on the same events map; not global coverage and no positions are synthesized.'}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors fp-map-touch ${
-              mapMode === 'vessels' ? 'bg-teal-700 text-white' : 'text-[#A5B4FC] hover:text-white'
+              vesselLayerEnabled ? 'bg-teal-700 text-white' : 'text-[#A5B4FC] hover:text-white'
             }`}
           >
             <Ship className="h-3.5 w-3.5" aria-hidden="true" />
@@ -774,22 +878,24 @@ export default function FullScreenMapCanvas({
           </button>
         </div>
         {aircraftLayerEnabled && (
-          <span className="inline-flex items-center gap-1 rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100 fp-map-touch" aria-live="polite">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-cyan-300/15 bg-cyan-950/30 px-2 py-0.5 text-[10px] text-cyan-100 fp-map-touch" aria-live="polite">
             {aircraftStatus === 'loading'
               ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
               : aircraftStatus === 'unavailable'
                 ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
+                : aircraftStatus === 'stale'
+                  ? (locale === 'ar' ? 'بيانات قديمة — لا مواقع حية' : 'Stale data — no live positions')
                 : aircraftStatus === 'live'
                   ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
-            {aircraftSampledAt && aircraftStatus === 'live' && (
+            {aircraftSampledAt && (aircraftStatus === 'live' || aircraftStatus === 'stale') && (
               <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
             )}
             <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">ADS-B.lol · ODbL</a>
           </span>
         )}
         {vesselLayerEnabled && (
-          <span className="inline-flex items-center gap-1 rounded border border-teal-300/15 bg-teal-950/30 px-2 py-0.5 text-[10px] text-teal-100 fp-map-touch" aria-live="polite">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-teal-300/15 bg-teal-950/30 px-2 py-0.5 text-[10px] text-teal-100 fp-map-touch" aria-live="polite">
             {vesselStatus === 'loading'
               ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
               : vesselStatus === 'unavailable'
@@ -838,6 +944,7 @@ export default function FullScreenMapCanvas({
               onChange={(e) => {
                 setRegionView(e.target.value as RegionViewKey);
                 setZoomMult(1);
+                setPanCenter(null);
               }}
               className="rounded border border-[#2B2856] bg-[#0C0D16] px-2 py-1 text-xs font-semibold text-white fp-map-touch"
             >
@@ -852,17 +959,17 @@ export default function FullScreenMapCanvas({
           <div className="flex items-center gap-1 rounded border border-[#2B2856] bg-[#0C0D16] p-0.5">
             <button
               type="button"
-              onClick={() => setZoomMult((z) => Math.min(2.4, Number((z + 0.3).toFixed(2))))}
+              onClick={() => setZoomMult((z) => clampClassicZoomMult(z * 1.45))}
               aria-label="Zoom in map"
-              className="rounded p-1 text-[#CBD5E1] hover:bg-[#191B38] hover:text-white"
+              className="fp-map-touch inline-flex min-h-11 min-w-11 items-center justify-center rounded p-1 text-[#CBD5E1] hover:bg-[#191B38] hover:text-white"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
-              onClick={() => setZoomMult((z) => Math.max(1, Number((z - 0.3).toFixed(2))))}
+              onClick={() => setZoomMult((z) => clampClassicZoomMult(z / 1.45))}
               aria-label="Zoom out map"
-              className="rounded p-1 text-[#CBD5E1] hover:bg-[#191B38] hover:text-white"
+              className="fp-map-touch inline-flex min-h-11 min-w-11 items-center justify-center rounded p-1 text-[#CBD5E1] hover:bg-[#191B38] hover:text-white"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -1092,11 +1199,14 @@ export default function FullScreenMapCanvas({
           <div className="relative min-w-0 flex-1 overflow-hidden">
         <GeospatialEvidenceLayer locale={locale} viewBox={viewBox} renderSvgMarkers={!mapLibreEnabled} onMapPointsChange={setEvidencePoints} />
         <div
+          ref={classicRootRef}
           dir="ltr"
           data-testid="full-screen-map"
-          className={`relative h-full w-full overflow-x-auto overflow-y-hidden sm:overflow-hidden ${mapLibreEnabled ? 'hidden' : ''}`}
+          data-expanded={classicExpandState}
+          {...classicPointerHandlers}
+          className={`relative h-full w-full touch-none overflow-hidden overscroll-contain [&_*]:touch-none ${mapLibreEnabled ? 'hidden' : ''} ${classicExpandState === 'pseudo' ? 'fp-map-expanded' : ''}`}
         >
-          <div className="relative h-full min-w-0 sm:min-w-[780px] w-full sm:min-w-0">
+          <div className="relative h-full w-full">
             <svg
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
               preserveAspectRatio="none"
@@ -1511,6 +1621,20 @@ export default function FullScreenMapCanvas({
               );
             })}
           </div>
+          <button
+            type="button"
+            onClick={() => void toggleClassicExpand()}
+            aria-pressed={classicExpanded}
+            aria-label={classicExpanded
+              ? (locale === 'ar' ? 'إغلاق ملء الشاشة والعودة إلى الخريطة' : 'Close full screen and return to the map')
+              : (locale === 'ar' ? 'توسيع الخريطة ملء الشاشة' : 'Expand map to full screen')}
+            data-testid="classic-map-expand-toggle"
+            className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-20 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[12px] font-semibold text-cyan-50 shadow-xl backdrop-blur"
+          >
+            {classicExpanded
+              ? (locale === 'ar' ? '✕ إغلاق' : '✕ Close')
+              : (locale === 'ar' ? '⛶ توسيع الخريطة' : '⛶ Expand map')}
+          </button>
         </div>
 
         {mapLibreEnabled && (
@@ -1535,33 +1659,51 @@ export default function FullScreenMapCanvas({
             showInfrastructure={displayLayers.subsea_chokepoints}
             showSymbolic={displayLayers.encrypted_maps}
             filterMode={filterMode}
-            center={mapModeCamera.center as [number, number]}
-            zoom={mapModeCamera.zoom}
+            center={mapLayerCamera.center as [number, number]}
+            zoom={mapLayerCamera.zoom}
             onSelectItem={onSelectItem}
+            onInspectPoint={(point) => {
+              setInspectedPoint(point);
+              setDismissedSheetId(null);
+            }}
             onUseClassic={() => setMapLibreEnabled(false)}
           />
         )}
 
-        {selectedItem && dismissedSheetId !== `${selectedItem.kind}:${selectedItem.id}` && (() => {
-          const ev = selectedItem.kind === 'event' ? events.find((e) => e.id === selectedItem.id) : undefined;
-          const sg = selectedItem.kind === 'global_signal' ? globalSignals.find((s) => s.id === selectedItem.id) : undefined;
-          const fc = selectedItem.kind === 'forecast' ? forecasts.find((x) => x.id === selectedItem.id) : undefined;
-          const title = ev?.title || sg?.title || fc?.title;
+        {(() => {
+          const sheetId = inspectedPoint
+            ? `point:${inspectedPoint.kind}:${inspectedPoint.title}`
+            : selectedItem ? `${selectedItem.kind}:${selectedItem.id}` : null;
+          if (!sheetId || dismissedSheetId === sheetId) return null;
+          const ev = !inspectedPoint && selectedItem?.kind === 'event' ? events.find((e) => e.id === selectedItem.id) : undefined;
+          const sg = !inspectedPoint && selectedItem?.kind === 'global_signal' ? globalSignals.find((x) => x.id === selectedItem.id) : undefined;
+          const fc = !inspectedPoint && selectedItem?.kind === 'forecast' ? forecasts.find((x) => x.id === selectedItem.id) : undefined;
+          const title = inspectedPoint?.title || ev?.title || sg?.title || fc?.title;
           if (!title) return null;
-          const detail = ev?.summary || (sg ? `${sg.locationName} · ${sg.severityLabel}` : '') || fc?.mapLinkSummary || '';
-          const source = sg?.source || '';
+          const detail = inspectedPoint?.detail || ev?.summary || (sg ? `${sg.locationName} · ${sg.severityLabel}` : '') || fc?.mapLinkSummary || '';
+          const source = inspectedPoint?.source || sg?.source || ev?.sourceName || '';
+          const observed = inspectedPoint?.timestamp || sg?.observedAtIso || sg?.occurredAtIso || ev?.timestamp || '';
+          const sourceUrl = inspectedPoint?.url || sg?.url || '';
+          const safeUrl = /^https:\/\//.test(sourceUrl) ? sourceUrl : '';
           return (
             <section data-testid="map-mobile-inspector-sheet" dir={locale === 'ar' ? 'rtl' : 'ltr'}
-              className="absolute inset-x-2 bottom-14 z-30 max-h-[42dvh] overflow-y-auto rounded-2xl border border-cyan-200/25 bg-[#06101D]/96 p-3 text-slate-100 shadow-2xl backdrop-blur-xl lg:hidden">
+              className="absolute inset-x-2 bottom-[4.75rem] z-30 max-h-[42dvh] overflow-y-auto overscroll-contain rounded-2xl border border-cyan-200/25 bg-[#06101D]/96 p-3 text-slate-100 shadow-2xl backdrop-blur-xl lg:hidden">
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/25" aria-hidden="true" />
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-sm font-bold leading-snug">{title}</h3>
                 <button type="button" aria-label={locale === 'ar' ? 'إغلاق التفاصيل' : 'Close details'}
-                  onClick={() => setDismissedSheetId(`${selectedItem.kind}:${selectedItem.id}`)}
-                  className="fp-map-touch shrink-0 rounded-lg border border-white/15 text-slate-200">✕</button>
+                  onClick={() => { setDismissedSheetId(sheetId); setInspectedPoint(null); }}
+                  className="fp-map-touch inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-slate-200">✕</button>
               </div>
               {source ? <p className="mt-1 text-[10px] font-semibold text-cyan-200">{source}</p> : null}
               {detail ? <p className="mt-2 text-xs leading-5 text-slate-300">{detail}</p> : null}
+              {observed ? <p className="mt-2 text-[10px] text-slate-400">{observed}</p> : null}
+              {safeUrl ? (
+                <a href={safeUrl} target="_blank" rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-cyan-300/30 px-3 py-2 text-[11px] font-semibold text-cyan-100">
+                  {locale === 'ar' ? 'فتح سجل المصدر' : 'Open source record'}
+                </a>
+              ) : null}
             </section>
           );
         })()}
@@ -1618,8 +1760,18 @@ export default function FullScreenMapCanvas({
         </div>
       </details>
 
-      {/* Bottom Docked Interactive Feed: Observed Events + Live Global Sensors + Encrypted Nodes + Forecasts */}
-      <div className="z-20 border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 sm:px-6 sm:py-3 backdrop-blur-md">
+      {/* Bottom feed: on phones it starts collapsed behind one toggle bar
+          so the map owns the screen; desktop keeps it docked. */}
+      <button
+        type="button"
+        onClick={() => setFeedOpen((open) => !open)}
+        aria-expanded={feedOpen}
+        className="fp-map-touch z-20 flex min-h-11 items-center justify-between border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 text-[11px] font-semibold text-[#A5B4FC] sm:hidden"
+      >
+        <span>{locale === 'ar' ? 'آخر الأحداث والإشارات' : 'Latest events and signals'} ({events.length + filteredSignals.length})</span>
+        {feedOpen ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+      </button>
+      <div className={`z-20 border-t border-[#2B2856] bg-[#0B0B14]/95 px-3 py-2 backdrop-blur-md sm:block sm:px-6 sm:py-3 ${feedOpen ? 'block' : 'hidden'}`}>
         <div className="mx-auto max-w-[1600px]">
           <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#A5B4FC]">
             <span>{isProMode ? copy.feedHeader : (locale === 'ar' ? 'إشارات موثقة من المصادر' : 'Source-attributed signals')}</span>

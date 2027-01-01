@@ -6,10 +6,15 @@ const map = readFileSync(new URL('../components/MapLibreCanvas.tsx', import.meta
 const workspace = readFileSync(new URL('../components/FullScreenMapCanvas.tsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 
-test('MapLibre offers a fullscreen control around its complete map presentation', () => {
-  assert.match(map, /FullscreenControl/);
-  assert.match(map, /container: containerRef\.current\.parentElement/);
+test('MapLibre offers one labelled expand control with a CSS fallback', () => {
+  // The tiny unlabelled MapLibre FullscreenControl duplicated the expand
+  // button and silently did nothing where element fullscreen is refused
+  // (Pi Browser / iPhone Safari), so it was removed.
+  assert.doesNotMatch(map, /addControl\(new runtime\.FullscreenControl/);
+  assert.match(map, /data-testid="map-expand-toggle"/);
+  assert.match(map, /useMapExpand/);
   assert.match(map, /fp-maplibre-fullscreen-root/);
+  assert.match(styles, /\.fp-map-expanded/);
 });
 
 test('MapLibre remeasures after map container and fullscreen changes', () => {

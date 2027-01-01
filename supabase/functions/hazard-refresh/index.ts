@@ -12,7 +12,7 @@ import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 
 const USGS_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson";
-const EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open";
+const EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?limit=50&status=open";
 const GDACS_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 const GDACS_APP_FEED_URL = "https://www.gdacs.org/contentdata/xml/gdacs_app_feed.json";
 const REFRESH_INTERVAL_SECONDS = 900;
@@ -287,7 +287,7 @@ async function refreshEonet(base: string, credential: { key: string; legacy: boo
     });
     if (!response.ok) throw new Error("EONET_UPSTREAM_HTTP_" + response.status);
     const payload = await response.json() as { events?: unknown };
-    const events = normalizeEonetEvents(payload?.events, Date.now(), 6);
+    const events = normalizeEonetEvents(payload?.events, Date.now(), 20);
     const observedAt = new Date().toISOString();
     const signals = events.map((event: Record<string, unknown>) => ({
       id: "eonet-" + String(event.id),

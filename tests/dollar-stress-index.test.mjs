@@ -56,11 +56,11 @@ test('bands are descriptive thresholds, not probabilities', () => {
 
 test('combination renormalizes missing components and reports coverage', () => {
   const combined = combineDollarStressIndex({
-    fxBasket: { score: 80 },
+    fxBasket: { score: 80, asOf: '2026-12-31' },
     gold: null,
-    publicDebt: { score: 40 },
+    publicDebt: { score: 40, asOf: '2026-12-29' },
     stablecoinPar: null,
-  });
+  }, new Date('2027-01-01T00:00:00Z'));
   assert.equal(combined.coveredWeight, 60);
   assert.equal(combined.partial, true);
   assert.ok(Math.abs(combined.score - (40 * 80 + 20 * 40) / 60) < 0.01);
@@ -68,10 +68,11 @@ test('combination renormalizes missing components and reports coverage', () => {
 });
 
 test('index refuses to fabricate from fewer than two components or no market input', () => {
-  assert.equal(combineDollarStressIndex({ fxBasket: { score: 90 } }), null);
+  assert.equal(combineDollarStressIndex({ fxBasket: { score: 90, asOf: '2026-12-31' } }, new Date('2027-01-01T00:00:00Z')), null);
   assert.equal(combineDollarStressIndex({
-    publicDebt: { score: 90 }, stablecoinPar: { score: 90 },
-  }), null);
+    publicDebt: { score: 90, asOf: '2026-12-29' },
+    stablecoinPar: { score: 90, asOf: '2027-01-01T00:00:00.000Z' },
+  }, new Date('2027-01-01T00:00:00Z')), null);
   assert.equal(combineDollarStressIndex({}), null);
 });
 
@@ -92,8 +93,11 @@ for (let day = 0; day <= 100; day += 1) {
   const date = new Date(Date.UTC(2026, 8, 22) + day * 86400000).toISOString().slice(0, 10);
   fxRates[date] = { EUR: 0.9, GBP: 0.8, JPY: 150, CHF: 0.88, CNY: 7.2, CAD: 1.36, AUD: 1.5 };
 }
+// Daily candles ending 2026-12-31 so gold is inside its freshness bound
+// for the 2026-12-31 fetch time used below (a frozen series is stale).
 const goldRows = Array.from({ length: 120 }, (_, i) => [
-  1750000000 + i * 86400, '3000', '3100', '2900', String(3000 + i), '3000', '10', 5,
+  Math.floor(Date.UTC(2026, 11, 31) / 1000) - (119 - i) * 86400,
+  '3000', '3100', '2900', String(3000 + i), '3000', '10', 5,
 ]);
 
 test('fetch combines all four free sources and returns percentages only', async () => {

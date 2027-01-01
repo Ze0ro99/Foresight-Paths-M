@@ -25,7 +25,10 @@ type Vulnerability = {
 };
 
 type Payload = {
-  status: 'ok';
+  status: 'ok' | 'partial';
+  freshness?: string;
+  returnedRecords?: number;
+  completeness?: string;
   sourceUrl: string;
   catalogVersion: string;
   dateReleased: string;
@@ -74,6 +77,12 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
   }, [refresh]);
 
   const items = data?.vulnerabilities ?? [];
+  const displayedCount = Math.min(items.length, 8);
+  const partialCopy = language === 'ar'
+    ? 'تغطية جزئية: تُعرض الأعلى أولوية (متأخرة الاستحقاق ومعروفة الاستغلال في الفدية أولاً) من كتالوج أكبر.'
+    : 'Partial coverage: showing the highest-priority entries (overdue and known-ransomware first) from a larger catalog.';
+  const showingCopy = language === 'ar' ? 'المعروض' : 'Showing';
+  const ofCopy = language === 'ar' ? 'من' : 'of';
 
   return (
     <section
@@ -106,7 +115,13 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
             <span>{copy.entries}: {data.count}</span>
             <span>{copy.validated}: {data.validatedCount}</span>
             <span>{copy.released}: {new Date(data.dateReleased).toLocaleDateString(DATE_LOCALE[language], { timeZone: 'UTC' })}</span>
+            <span>{showingCopy}: {displayedCount} {ofCopy} {data.returnedRecords ?? items.length} {ofCopy} {data.count}</span>
           </div>
+          {data.status === 'partial' && (
+            <p role="status" className="mb-3 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-[11px] text-amber-100">
+              {partialCopy} ({displayedCount}/{data.count})
+            </p>
+          )}
           <div className="grid gap-3 lg:grid-cols-2">
             {items.slice(0, 8).map((item) => (
               <article key={item.cveID} className="rounded-lg border border-white/10 bg-[#090A10] p-3">

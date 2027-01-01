@@ -24,23 +24,29 @@ export async function GET() {
       markets[0].observedAtUtc,
     );
 
-    const sourceLabel = result.provider === 'coinbase'
+    const providerLabel = (provider: string) => provider === 'coinbase'
       ? 'Coinbase Exchange public 24-hour stats'
-      : result.provider === 'kraken'
+      : provider === 'kraken'
         ? 'Kraken public 24-hour ticker'
         : 'Binance Spot public 24-hour ticker';
+    const contributingProviders = result.providers?.length ? result.providers : [result.provider];
+    const sourceLabel = contributingProviders.map(providerLabel).join(' + ');
+    const partial = result.partial || markets.length !== MARKET_INDICATOR_SYMBOLS.length;
 
     return NextResponse.json(
       {
-        status: 'connected',
-        source: sourceLabel + ' (' + result.sourceHost + ')',
+        // Partial coverage is declared, never dressed as fully connected.
+        status: partial ? 'partial' : 'connected',
+        source: sourceLabel + ' (' + (result.sourceHosts?.join(', ') || result.sourceHost) + ')',
+        providers: contributingProviders,
         marketWindow: '24h',
         fetchedAtUtc: new Date().toISOString(),
         updatedAtUtc,
         coverage: {
           availableSymbols: markets.length,
           requestedSymbols: MARKET_INDICATOR_SYMBOLS.length,
-          partial: markets.length !== MARKET_INDICATOR_SYMBOLS.length,
+          partial,
+          missingSymbols: result.missingSymbols ?? [],
         },
         markets,
         measurement: '24-hour percentage movement only',
@@ -48,7 +54,9 @@ export async function GET() {
       },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300',
+          'Cache-Control': partial
+            ? 'public, s-maxage=60, stale-while-revalidate=60'
+            : 'public, s-maxage=300, stale-while-revalidate=300',
         },
       },
     );

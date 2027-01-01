@@ -5,14 +5,16 @@ import { readFile } from 'node:fs/promises';
 const runtime = await readFile(new URL('../public/maplibre-runtime.js', import.meta.url), 'utf8');
 const map = await readFile(new URL('../components/MapLibreCanvas.tsx', import.meta.url), 'utf8');
 
-test('MapLibre runtime retries through a second pinned CDN when the primary host is slow or unavailable', () => {
+test('MapLibre runtime loads the vendored build first, then pinned CDNs', () => {
+  assert.match(runtime, /"\/vendor\/maplibre-gl-6\.20\.0\.mjs"/);
   assert.match(runtime, /https:\/\/unpkg\.com\/maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.mjs/);
   assert.match(runtime, /https:\/\/cdn\.jsdelivr\.net\/npm\/maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.mjs/);
   assert.match(runtime, /importWithTimeout\(url, 6_500\)/);
   assert.match(runtime, /window\.__foresightMapLibre = await loadMapLibreRuntime\(\)/);
 });
 
-test('MapLibre stylesheet retries from jsDelivr after an unpkg load error', () => {
+test('MapLibre stylesheet loads vendored first, then retries CDNs', () => {
+  assert.match(map, /'\/vendor\/maplibre-gl-6\.20\.0\.css'/);
   assert.match(map, /https:\/\/unpkg\.com\/maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.css/);
   assert.match(map, /https:\/\/cdn\.jsdelivr\.net\/npm\/maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.css/);
   assert.match(map, /addEventListener\('error',[\s\S]*?maplibreCssFallback/);

@@ -30,7 +30,8 @@ test('aircraft normalizer rejects unknown payloads and exposes fixed resource li
   assert.throws(() => normalizeAircraftFeed({}), /INVALID_ADSB_LOL_RESPONSE/);
   assert.equal(AIRCRAFT_FEED_LIMITS.maxAircraft, 600);
   assert.equal(AIRCRAFT_FEED_LIMITS.maxRadiusNm, 250);
-  assert.equal(AIRCRAFT_FEED_LIMITS.refreshIntervalMs, 1_800_000);
+  assert.equal(AIRCRAFT_FEED_LIMITS.refreshIntervalMs, 300_000);
+  assert.equal(AIRCRAFT_FEED_LIMITS.maxPositionAgeMs, 300_000);
 });
 
 test('aircraft normalizer caps output and keeps only bounded motion measurements', () => {

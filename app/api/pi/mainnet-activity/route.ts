@@ -8,7 +8,7 @@ import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-publi
 import {
   buildPiMainnetDataFreshness,
   PI_MAINNET_DATA_CACHE_TTL_SECONDS,
-  PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS,
+  resolvePiMainnetActivityCacheControl,
 } from '@/lib/pi-mainnet-data-freshness.mjs';
 export const runtime = 'nodejs';
 
@@ -233,7 +233,6 @@ export async function GET(request: Request) {
     Number.isSafeInteger(Number(overview[0].latest_ledger_sequence)) &&
     Number(overview[0].latest_ledger_sequence) > 0;
   const deferred = [...DEFERRED_DATASETS];
-  const sharedCacheControl = `public, s-maxage=${PI_MAINNET_DATA_CACHE_TTL_SECONDS}, stale-while-revalidate=${PI_MAINNET_DATA_STALE_WHILE_REVALIDATE_SECONDS}`;
   const generatedAtUtc = new Date().toISOString();
   const rawNetworkInsights = buildPiMainnetNetworkInsights({
     windows: data.windows ?? [],
@@ -246,6 +245,14 @@ export async function GET(request: Request) {
   const publicStatus = partial
     ? (hasLedger || d1EvidenceRows.length > 0 ? 'partial' : 'unavailable')
     : hasLedger ? 'connected' : 'awaiting_data';
+  // Never shared-cache an empty snapshot: a momentarily empty read must
+  // not pin "zero activity" for every visitor (see freshness helper).
+  const activityCacheControl = resolvePiMainnetActivityCacheControl({
+    status: publicStatus,
+    overviewCount: overview.length,
+    recentCount: recentRows.length,
+    flowCount: flowRows.length,
+  });
   return NextResponse.json({
     status: publicStatus,
     network: 'Pi Mainnet',
@@ -277,7 +284,7 @@ export async function GET(request: Request) {
       note: 'This view shows bounded recent public samples and 24-hour aggregates; it is not a complete historical archive.',
     },
   }, { headers: {
-    'Cache-Control': sharedCacheControl,
-    'Vercel-CDN-Cache-Control': sharedCacheControl,
+    'Cache-Control': activityCacheControl,
+    'Vercel-CDN-Cache-Control': activityCacheControl,
   } });
 }

@@ -296,7 +296,7 @@ export async function GET() {
         category: 'natural_hazard',
         title: alert.title,
         // Pin is the provider alert-area centroid, not an exact impact point.
-        locationName: `${alert.areaDesc} (alert-area centroid)`,
+        locationName: `${alert.areaDesc} (alert-area centroid${alert.groupedCount > 1 ? `; ${alert.groupedCount} similar county alerts grouped` : ''})`,
         lat: alert.lat,
         lng: alert.lng,
         // Provider severity is a category, not a magnitude; do not invent one.

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
+  DOLLAR_STRESS_MAX_AGE_DAYS,
   DOLLAR_STRESS_SOURCES,
   DOLLAR_STRESS_WEIGHTS,
   FX_BASKET_CURRENCIES,
@@ -21,14 +22,18 @@ export async function GET() {
   try {
     const { components, combined } = await fetchDollarStressIndex({ timeoutMs: 4000 });
 
+    const staleComponents = Object.entries(components)
+      .filter(([, value]) => value !== null && (value as { stale?: boolean }).stale)
+      .map(([id]) => id);
     if (!combined) {
       return NextResponse.json(
         {
           status: 'unavailable',
           errorCode: 'DOLLAR_STRESS_INSUFFICIENT_COMPONENTS',
           availableComponents: Object.entries(components)
-            .filter(([, value]) => value !== null)
+            .filter(([, value]) => value !== null && !(value as { stale?: boolean }).stale)
             .map(([id]) => id),
+          staleComponents,
         },
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
@@ -36,16 +41,19 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        status: 'connected',
+        // Partial (missing or stale-excluded components) is declared.
+        status: combined.partial ? 'partial' : 'connected',
         fetchedAtUtc: new Date().toISOString(),
         index: combined,
         components: Object.fromEntries(
           Object.entries(components).map(([id, value]) => [
             id,
             value === null
-              ? { available: false, weight: DOLLAR_STRESS_WEIGHTS[id as keyof typeof DOLLAR_STRESS_WEIGHTS], source: DOLLAR_STRESS_SOURCES[id as keyof typeof DOLLAR_STRESS_SOURCES] }
+              ? { available: false, weight: DOLLAR_STRESS_WEIGHTS[id as keyof typeof DOLLAR_STRESS_WEIGHTS], source: DOLLAR_STRESS_SOURCES[id as keyof typeof DOLLAR_STRESS_SOURCES], maxAgeDays: DOLLAR_STRESS_MAX_AGE_DAYS[id as keyof typeof DOLLAR_STRESS_MAX_AGE_DAYS] }
               : {
-                  available: true,
+                  // A stale component stays visible with its asOf and age,
+                  // but available:false for scoring: it was excluded.
+                  available: !(value as { stale?: boolean }).stale,
                   weight: DOLLAR_STRESS_WEIGHTS[id as keyof typeof DOLLAR_STRESS_WEIGHTS],
                   effectiveWeight: combined.effectiveWeights[id] ?? null,
                   source: DOLLAR_STRESS_SOURCES[id as keyof typeof DOLLAR_STRESS_SOURCES],
@@ -62,13 +70,16 @@ export async function GET() {
           stablecoinPar: 'USDT/USD deviation below par. Score = clamp((deviation%-0.05)/0.45*100): <=0.05%=0, 0.5%=100.',
           bands: 'calm <35, watch 35-55, elevated 55-70, high 70-85, severe >=85.',
           missingComponents: 'Weights renormalize over available components and coverage is reported; fewer than two components (or no market component) returns unavailable.',
+          freshness: 'Each component has a maximum age in days (fxBasket 7, gold 4, publicDebt 14, stablecoinPar 1). A component older than its bound is labelled stale, excluded from the score, and the index is partial; it is never silently carried at a frozen value.',
         },
         disclaimer:
           'Descriptive stress gauge from public data only. Not a collapse probability, forecast, Pi/PFO price, or financial advice.',
       },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=3600',
+          'Cache-Control': combined.partial
+            ? 'public, s-maxage=300, stale-while-revalidate=300'
+            : 'public, s-maxage=3600, stale-while-revalidate=3600',
         },
       },
     );

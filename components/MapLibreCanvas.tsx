@@ -7,6 +7,7 @@ import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
 import { buildAircraftHeadingVectorFeatures } from '@/lib/map/aircraft-heading-vectors.mjs';
 import { planProjectionTransition } from '@/lib/map/map-modes.mjs';
+import { useMapExpand } from '@/lib/map/use-map-expand';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
 import type {
   AppLocale,
@@ -41,6 +42,16 @@ export interface VesselTrafficPoint {
   observedAt: string;
   freshness?: 'live' | 'recent';
   ageMinutes?: number;
+}
+
+export interface InspectedMapPoint {
+  kind: string;
+  title: string;
+  detail: string;
+  source: string;
+  tier: string;
+  timestamp: string;
+  url: string;
 }
 
 export interface EvidenceMapPoint {
@@ -124,6 +135,7 @@ interface MapLibreEvent {
     geometry?: { coordinates?: number[] };
   }>;
   lngLat?: { lng: number; lat: number };
+  point?: { x: number; y: number };
 }
 
 interface GeoJsonSourceLike {
@@ -141,7 +153,16 @@ interface MapLibrePopupLike {
 }
 
 interface MapLibreMapLike {
-  cooperativeGestures?: { enable(): void; disable(): void; isEnabled?(): boolean };
+  dragPan?: { enable(): void; disable(): void };
+  touchZoomRotate?: { enable(): void; disable(): void };
+  doubleClickZoom?: { enable(): void; disable(): void };
+  scrollZoom?: { enable(): void; disable(): void };
+  queryRenderedFeatures?(
+    geometry: [[number, number], [number, number]],
+    options?: { layers?: string[] },
+  ): Array<{ properties?: Record<string, unknown>; geometry?: { coordinates?: number[] }; layer?: { id?: string } }>;
+  project?(lngLat: [number, number]): { x: number; y: number };
+  setPaintProperty?(layerId: string, name: string, value: unknown): void;
   setProjection?(projection: { type: 'mercator' | 'globe' }): MapLibreMapLike;
   setSky?(sky: Record<string, unknown> | null): void;
   getZoom?(): number;
@@ -170,7 +191,6 @@ interface MapLibreRuntime {
   Map: new (options: Record<string, unknown>) => MapLibreMapLike;
   NavigationControl: new (options?: Record<string, unknown>) => unknown;
   ScaleControl: new (options?: Record<string, unknown>) => unknown;
-  FullscreenControl: new (options?: Record<string, unknown>) => unknown;
   Popup: new (options?: Record<string, unknown>) => MapLibrePopupLike;
 }
 
@@ -206,6 +226,9 @@ interface Props {
   zoom: number;
   onSelectItem: (item: SelectedMapItem) => void;
   onUseClassic: () => void;
+  // Phone bottom-sheet inspector: every marker kind (aircraft, vessel,
+  // evidence, chokepoint...) reports here instead of a small map popup.
+  onInspectPoint?: (point: InspectedMapPoint) => void;
 }
 
 const PROJECTION_COPY: Record<AppLocale, {
@@ -281,15 +304,26 @@ function loadMapLibreRuntime(): Promise<MapLibreRuntime> {
   const pending = new Promise<MapLibreRuntime>((resolve, reject) => {
     let script = document.querySelector<HTMLScriptElement>('script[data-maplibre-runtime]');
     let timeoutId: number | null = null;
+    let pollId: number | null = null;
     const cleanup = () => {
       if (timeoutId !== null) window.clearTimeout(timeoutId);
+      if (pollId !== null) window.clearInterval(pollId);
       script?.removeEventListener('load', onLoad);
       script?.removeEventListener('error', onError);
+      window.removeEventListener('foresight-maplibre-ready', onReady);
+    };
+    const onReady = () => {
+      if (!window.__foresightMapLibre) return;
+      cleanup();
+      resolve(window.__foresightMapLibre);
     };
     const onLoad = () => {
-      cleanup();
-      if (window.__foresightMapLibre) resolve(window.__foresightMapLibre);
-      else reject(new Error('MapLibre runtime loaded without exposing its module.'));
+      // The module script's load event can fire before its top-level
+      // await finishes importing MapLibre, so the global may not exist
+      // yet. Rejecting here dropped every first phone load onto the
+      // classic map; wait for the ready event / poll instead, bounded
+      // by the same overall timeout below.
+      onReady();
     };
     const onError = () => {
       cleanup();
@@ -303,8 +337,10 @@ function loadMapLibreRuntime(): Promise<MapLibreRuntime> {
       script.dataset.maplibreRuntime = 'true';
     }
 
-    script.addEventListener('load', onLoad, { once: true });
+    script.addEventListener('load', onLoad);
     script.addEventListener('error', onError, { once: true });
+    window.addEventListener('foresight-maplibre-ready', onReady);
+    pollId = window.setInterval(onReady, 100);
     timeoutId = window.setTimeout(() => {
       cleanup();
       reject(new Error('Timed out while loading the MapLibre runtime.'));
@@ -326,13 +362,21 @@ function ensureMapLibreCss() {
   if (document.querySelector('link[data-maplibre-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css';
+  // Vendored stylesheet first (same pinned build as the runtime); the
+  // CDN copies are only fallbacks. Without this CSS the canvas loses
+  // touch-action:none and pinch turns into page zoom.
+  link.href = '/vendor/maplibre-gl-6.20.0.css';
   link.dataset.maplibreCss = 'true';
   link.addEventListener('error', () => {
-    if (link.dataset.maplibreCssFallback === 'true') return;
+    if (link.dataset.maplibreCssFallback === 'cdn') return;
+    if (link.dataset.maplibreCssFallback === 'true') {
+      link.dataset.maplibreCssFallback = 'cdn';
+      link.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css';
+      return;
+    }
     link.dataset.maplibreCssFallback = 'true';
-    link.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css';
-  }, { once: true });
+    link.href = 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css';
+  });
   document.head.appendChild(link);
 }
 
@@ -370,10 +414,12 @@ export default function MapLibreCanvas({
   zoom,
   onSelectItem,
   onUseClassic,
+  onInspectPoint,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMapLike | null>(null);
   const onSelectItemRef = useRef(onSelectItem);
+  const onInspectPointRef = useRef(onInspectPoint);
   const onUseClassicRef = useRef(onUseClassic);
   const localeRef = useRef(locale);
   const pointsRef = useRef<FeatureCollection<PointFeature>>(emptyPointCollection());
@@ -388,6 +434,9 @@ export default function MapLibreCanvas({
   const [projectionWarning, setProjectionWarning] = useState(false);
   const [projectionTransitioning, setProjectionTransitioning] = useState(false);
   const projectionTimersRef = useRef<number[]>([]);
+  const { rootRef, expanded, expandState, toggleExpand } = useMapExpand(() => {
+    mapRef.current?.resize();
+  });
 
   useEffect(() => () => {
     projectionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -725,13 +774,14 @@ export default function MapLibreCanvas({
 
   useEffect(() => {
     onSelectItemRef.current = onSelectItem;
+    onInspectPointRef.current = onInspectPoint;
     onUseClassicRef.current = onUseClassic;
     localeRef.current = locale;
     pointsRef.current = points;
     linesRef.current = lines;
     trajectoryLinesRef.current = trajectoryLines;
     satelliteImageryRef.current = showSatelliteImagery;
-  }, [onSelectItem, onUseClassic, locale, points, lines, trajectoryLines, showSatelliteImagery]);
+  }, [onSelectItem, onInspectPoint, onUseClassic, locale, points, lines, trajectoryLines, showSatelliteImagery]);
 
   useEffect(() => {
     let disposed = false;
@@ -740,12 +790,6 @@ export default function MapLibreCanvas({
     let styleFallbackTimeout: number | null = null;
     const handleMapResize = () => {
       if (!disposed && map && containerRef.current?.isConnected) map.resize();
-      // One-finger pan/pinch must work in fullscreen/expanded mode; the
-      // cooperative (two-finger) guard only protects page scroll when embedded.
-      try {
-        if (document.fullscreenElement) map?.cooperativeGestures?.disable();
-        else map?.cooperativeGestures?.enable();
-      } catch { /* older runtimes without the handler keep embedded behaviour */ }
     };
     hasLoadedRef.current = false;
     let startupTimeout: number | null = window.setTimeout(() => {
@@ -767,12 +811,25 @@ export default function MapLibreCanvas({
           zoom,
           minZoom: 1,
           maxZoom: 18,
-          cooperativeGestures: true,
+          // Cooperative gestures were the root cause of the dead phone
+          // map: one-finger pan was blocked behind an overlay and pinch
+          // fought the page. This map owns its viewport, so one finger
+          // pans and two fingers pinch-zoom everywhere; page scroll
+          // outside the map is untouched.
+          cooperativeGestures: false,
           // Cap render resolution so the globe stays smooth on phones.
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
           attributionControl: { compact: true },
         });
         mapRef.current = map;
+        // Belt and braces: explicitly enable every touch/mouse gesture
+        // handler in case a runtime default changes.
+        try {
+          map.dragPan?.enable();
+          map.touchZoomRotate?.enable();
+          map.doubleClickZoom?.enable();
+          map.scrollZoom?.enable();
+        } catch { /* handlers are enabled by default; never block load */ }
         // Runtime loading has its own bounded CDN retry window. Once the map
         // instance exists, give the primary and fallback styles a fresh window.
         if (startupTimeout !== null) window.clearTimeout(startupTimeout);
@@ -806,7 +863,11 @@ export default function MapLibreCanvas({
           setTileWarning(true);
         });
         map.addControl(new runtime.NavigationControl({ visualizePitch: true }), 'top-right');
-        map.addControl(new runtime.FullscreenControl({ container: containerRef.current.parentElement ?? undefined }), 'top-right');
+        // No MapLibre FullscreenControl: it duplicated the labelled
+        // expand button below, was a tiny unlabelled target on phones,
+        // and silently did nothing where element fullscreen is refused.
+        // The custom expand button (Fullscreen API + CSS fallback) is
+        // the single, clear control.
         map.addControl(new runtime.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
         map.on('style.load', () => {
@@ -932,6 +993,42 @@ export default function MapLibreCanvas({
             },
             paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#172554', 'text-halo-width': 1 },
           });
+          // Live pulse ring around observed-event/signal markers. Radius
+          // and opacity are animated by a throttled rAF effect that
+          // respects prefers-reduced-motion and pauses when hidden.
+          map.addLayer({
+            id: 'fp-map-points-pulse',
+            type: 'circle',
+            source: 'fp-map-points',
+            filter: ['all',
+              ['!', ['has', 'point_count']],
+              ['match', ['get', 'kind'], ['event', 'signal', 'verified', 'reported'], true, false],
+            ],
+            paint: {
+              'circle-color': [
+                'match',
+                ['get', 'kind'],
+                'verified', '#22D3EE',
+                'reported', '#F59E0B',
+                'event', '#FB7185',
+                'signal', '#FBBF24',
+                '#CBD5E1',
+              ],
+              'circle-radius': 14,
+              'circle-opacity': 0.18,
+              'circle-stroke-color': [
+                'match',
+                ['get', 'kind'],
+                'verified', '#22D3EE',
+                'reported', '#F59E0B',
+                'event', '#FB7185',
+                'signal', '#FBBF24',
+                '#CBD5E1',
+              ],
+              'circle-stroke-width': 1.4,
+              'circle-stroke-opacity': 0.55,
+            },
+          });
           map.addLayer({
             id: 'fp-map-points-glow',
             type: 'circle',
@@ -984,7 +1081,7 @@ export default function MapLibreCanvas({
               'circle-radius': [
                 'case',
                 ['boolean', ['get', 'selected'], false], 7.5,
-                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 'aircraft', 5.8, 'vessel', 5.8, 4.4],
+                ['match', ['get', 'kind'], 'verified', 5.5, 'reported', 5.5, 'chokepoint', 5.2, 'aircraft', 7, 'vessel', 7, 5],
               ],
               'circle-stroke-color': [
                 'case',
@@ -1093,43 +1190,60 @@ export default function MapLibreCanvas({
             },
           }, firstSymbolLayer);
 
-          map.on('click', 'fp-map-clusters', (event) => {
-            const feature = event.features?.[0];
-            const properties = feature?.properties;
-            const coordinates = feature?.geometry?.coordinates;
-            const clusterId = Number(properties?.cluster_id);
-            if (!Number.isFinite(clusterId) || !coordinates || coordinates.length < 2) return;
-            map?.getSource('fp-map-points')?.getClusterExpansionZoom?.(
-              clusterId,
-              (error, nextZoom) => {
-                if (!error && typeof nextZoom === 'number') {
-                  map?.easeTo({
-                    center: [Number(coordinates[0]), Number(coordinates[1])],
-                    zoom: nextZoom,
-                    duration: 450,
-                  });
+          // One tap handler with a 24px tolerance box: marker circles are
+          // only ~10px wide, so exact-pixel layer clicks missed most
+          // phone taps. The nearest feature inside the box wins.
+          map.on('click', (event) => {
+            if (!map || !event.point) return;
+            const tolerance = 24;
+            let features: Array<{ properties?: Record<string, unknown>; geometry?: { coordinates?: number[] }; layer?: { id?: string } }> = [];
+            try {
+              features = map.queryRenderedFeatures?.(
+                [
+                  [event.point.x - tolerance, event.point.y - tolerance],
+                  [event.point.x + tolerance, event.point.y + tolerance],
+                ],
+                { layers: ['fp-map-clusters', 'fp-map-points'] },
+              ) ?? [];
+            } catch {
+              features = [];
+            }
+            if (!features.length) return;
+            const nearest = features
+              .map((feature) => {
+                const coords = feature.geometry?.coordinates;
+                let distance = Number.POSITIVE_INFINITY;
+                if (coords && coords.length >= 2 && map?.project) {
+                  try {
+                    const projected = map.project([Number(coords[0]), Number(coords[1])]);
+                    distance = Math.hypot(projected.x - event.point!.x, projected.y - event.point!.y);
+                  } catch { /* keep Infinity; first feature still usable */ }
                 }
-              },
-            );
-          });
-
-          map.on('click', 'fp-event-trajectories-core', (event) => {
-            const properties = event.features?.[0]?.properties;
-            const toEventId = String(properties?.toEventId || '');
-            if (toEventId) onSelectItemRef.current({ kind: 'event', id: toEventId });
-          });
-
-          map.on('mouseenter', 'fp-event-trajectories-core', () => {
-            if (map && containerRef.current) containerRef.current.style.cursor = 'pointer';
-          });
-          map.on('mouseleave', 'fp-event-trajectories-core', () => {
-            if (containerRef.current) containerRef.current.style.cursor = '';
-          });
-
-          map.on('click', 'fp-map-points', (event) => {
-            const feature = event.features?.[0];
-            const properties = feature?.properties;
+                return { feature, distance };
+              })
+              .sort((a, b) => a.distance - b.distance)[0]?.feature;
+            if (!nearest) return;
+            const properties = nearest.properties;
             if (!properties) return;
+
+            if (nearest.layer?.id === 'fp-map-clusters' || properties.cluster_id !== undefined) {
+              const coordinates = nearest.geometry?.coordinates;
+              const clusterId = Number(properties.cluster_id);
+              if (!Number.isFinite(clusterId) || !coordinates || coordinates.length < 2) return;
+              map?.getSource('fp-map-points')?.getClusterExpansionZoom?.(
+                clusterId,
+                (error, nextZoom) => {
+                  if (!error && typeof nextZoom === 'number') {
+                    map?.easeTo({
+                      center: [Number(coordinates[0]), Number(coordinates[1])],
+                      zoom: nextZoom,
+                      duration: 450,
+                    });
+                  }
+                },
+              );
+              return;
+            }
 
             const kind = String(properties.kind || '');
             const selectedKind = String(properties.selectedKind || '');
@@ -1138,6 +1252,25 @@ export default function MapLibreCanvas({
             if (id && selectedKind === 'forecast') onSelectItemRef.current({ kind: 'forecast', id });
             if (id && selectedKind === 'global_signal') onSelectItemRef.current({ kind: 'global_signal', id });
             if (id && selectedKind === 'encrypted_node') onSelectItemRef.current({ kind: 'encrypted_node', id });
+
+            // On phones the details open in a bottom sheet (handled by
+            // the parent) for every marker kind; a small anchored popup
+            // is clipped by the screen edge and its close target is tiny.
+            const phoneSheet = typeof window !== 'undefined'
+              && window.matchMedia('(max-width: 767px)').matches
+              && Boolean(onInspectPointRef.current);
+            if (phoneSheet) {
+              onInspectPointRef.current?.({
+                kind,
+                title: String(properties.title || 'Map feature'),
+                detail: String(properties.detail || ''),
+                source: String(properties.source || ''),
+                tier: String(properties.tier || ''),
+                timestamp: String(properties.timestamp || ''),
+                url: String(properties.url || ''),
+              });
+              return;
+            }
 
             const popupArabic = localeRef.current === 'ar';
             const content = document.createElement('div');
@@ -1188,6 +1321,19 @@ export default function MapLibreCanvas({
             }
           });
 
+          map.on('click', 'fp-event-trajectories-core', (event) => {
+            const properties = event.features?.[0]?.properties;
+            const toEventId = String(properties?.toEventId || '');
+            if (toEventId) onSelectItemRef.current({ kind: 'event', id: toEventId });
+          });
+
+          map.on('mouseenter', 'fp-event-trajectories-core', () => {
+            if (map && containerRef.current) containerRef.current.style.cursor = 'pointer';
+          });
+          map.on('mouseleave', 'fp-event-trajectories-core', () => {
+            if (containerRef.current) containerRef.current.style.cursor = '';
+          });
+
           map.on('mouseenter', 'fp-map-points', () => {
             if (map && containerRef.current) containerRef.current.style.cursor = 'pointer';
           });
@@ -1209,12 +1355,15 @@ export default function MapLibreCanvas({
           }
         });
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (startupTimeout !== null) {
           window.clearTimeout(startupTimeout);
           startupTimeout = null;
         }
         if (!disposed) {
+          // Keep the failure reason in the console for support; the user
+          // simply gets the classic map instead of a blank panel.
+          console.warn('[Foresight map] vector engine unavailable, using classic map:', error);
           setStatus('error');
           onUseClassicRef.current();
         }
@@ -1244,6 +1393,39 @@ export default function MapLibreCanvas({
     );
   }, [showSatelliteImagery, status]);
 
+  // Animated live pulse: throttled rAF, paused while the tab is hidden,
+  // static ring under prefers-reduced-motion. One paint update per frame
+  // for one layer keeps phone GPUs idle.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const map = mapRef.current;
+    if (!map?.setPaintProperty) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      try {
+        map.setPaintProperty('fp-map-points-pulse', 'circle-radius', 14);
+        map.setPaintProperty('fp-map-points-pulse', 'circle-opacity', 0.16);
+        map.setPaintProperty('fp-map-points-pulse', 'circle-stroke-opacity', 0.5);
+      } catch { /* layer may not exist after a style fallback */ }
+      return;
+    }
+    let frame = 0;
+    let lastPaint = 0;
+    const tick = (now: number) => {
+      frame = window.requestAnimationFrame(tick);
+      if (document.visibilityState !== 'visible') return;
+      if (now - lastPaint < 33) return;
+      lastPaint = now;
+      const phase = (now % 1800) / 1800;
+      try {
+        map.setPaintProperty?.('fp-map-points-pulse', 'circle-radius', 10 + phase * 18);
+        map.setPaintProperty?.('fp-map-points-pulse', 'circle-opacity', 0.22 * (1 - phase));
+        map.setPaintProperty?.('fp-map-points-pulse', 'circle-stroke-opacity', 0.6 * (1 - phase));
+      } catch { /* style swapped mid-frame; next frame retries */ }
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [status]);
+
   useEffect(() => {
     mapRef.current?.getSource('fp-map-points')?.setData(points);
   }, [points, status]);
@@ -1267,10 +1449,16 @@ export default function MapLibreCanvas({
       : (ar ? 'خريطة موقف عالمية داكنة وتفاعلية' : 'Dark interactive global situation map');
 
   return (
-    <div data-testid="maplibre-situation-map" className="fp-maplibre-fullscreen-root absolute inset-0 z-[1] overflow-hidden bg-[#06101D]" dir="ltr">
+    <div
+      ref={rootRef}
+      data-testid="maplibre-situation-map"
+      data-expanded={expandState}
+      className={`fp-maplibre-fullscreen-root absolute inset-0 z-[1] overflow-hidden bg-[#06101D] ${expandState === 'pseudo' ? 'fp-map-expanded' : ''}`}
+      dir="ltr"
+    >
       <div
         ref={containerRef}
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 h-full w-full touch-none"
         style={{
           opacity: projectionTransitioning ? 0.35 : 1,
           transform: projectionTransitioning ? 'scale(0.985)' : 'scale(1)',
@@ -1278,25 +1466,25 @@ export default function MapLibreCanvas({
         }}
         aria-label={ar ? 'الخريطة الجغرافية التفاعلية' : 'Interactive geospatial map'}
       />
-      <div className={`pointer-events-none absolute left-3 top-3 z-10 max-w-[min(82vw,340px)] ${status === 'ready' && !tileWarning ? 'max-sm:hidden' : ''} rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl`}>
+      <div className={`pointer-events-none absolute left-3 top-16 z-10 max-w-[min(72vw,340px)] sm:top-3 ${status === 'ready' && !tileWarning ? 'max-sm:hidden' : ''} rounded-xl border border-cyan-200/15 bg-[#06101D]/88 px-3 py-2.5 text-[11px] text-slate-100 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl`}>
         <div className="font-semibold">{statusText}</div>
-        <div className="mt-1 text-[10px] text-slate-400">
+        <div className="mt-1 text-[10px] text-slate-400 max-sm:hidden">
           OpenFreeMap · OpenMapTiles · OpenStreetMap
         </div>
         {countryBoundaryStatus === 'ready' && (
-          <div className="mt-1 text-[10px] text-cyan-100">
+          <div className="mt-1 text-[10px] text-cyan-100 max-sm:hidden">
             {ar
               ? 'حدود دول عالمية · تقسيمات إدارية عند التقريب · المناطق المتنازع عليها بخط متقطع'
               : 'Global country borders · local subdivisions on zoom · disputed lines dashed'}
           </div>
         )}
         {countryBoundaryStatus === 'fallback' && status === 'ready' && (
-          <div className="mt-1 text-[10px] text-amber-200">
+          <div className="mt-1 text-[10px] text-amber-200 max-sm:hidden">
             {ar ? 'تعذر تحميل طبقة الحدود الإضافية؛ يظل نمط الخريطة الأساسي متاحاً.' : 'Enhanced border overlay unavailable; base map boundaries remain enabled.'}
           </div>
         )}
         {showSatelliteImagery && (
-          <div className="mt-1 text-[10px] text-emerald-200">
+          <div className="mt-1 text-[10px] text-emerald-200 max-sm:hidden">
             NASA GIBS · Terra/MODIS · latest available scene
           </div>
         )}
@@ -1307,25 +1495,25 @@ export default function MapLibreCanvas({
         )}
       </div>
 
-      {status === 'ready' && (
-        <button
-          type="button"
-          onClick={() => {
-            const root = containerRef.current?.parentElement;
-            if (document.fullscreenElement) void document.exitFullscreen?.();
-            else void root?.requestFullscreen?.();
-          }}
-          aria-label={ar ? 'توسيع الخريطة ملء الشاشة' : 'Expand map to full screen'}
-          className="absolute bottom-16 left-3 z-20 inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[11px] font-semibold text-cyan-50 shadow-xl backdrop-blur transition hover:border-cyan-200/60 hover:bg-[#0C2430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
-        >
-          {ar ? '⛶ توسيع الخريطة' : '⛶ Expand map'}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => void toggleExpand()}
+        aria-pressed={expanded}
+        aria-label={expanded
+          ? (ar ? 'إغلاق ملء الشاشة والعودة إلى الخريطة' : 'Close full screen and return to the map')
+          : (ar ? 'توسيع الخريطة ملء الشاشة' : 'Expand map to full screen')}
+        data-testid="map-expand-toggle"
+        className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-20 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 px-3 py-2 text-[12px] font-semibold text-cyan-50 shadow-xl backdrop-blur transition hover:border-cyan-200/60 hover:bg-[#0C2430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 sm:bottom-16"
+      >
+        {expanded
+          ? (ar ? '✕ إغلاق' : '✕ Close')
+          : (ar ? '⛶ توسيع الخريطة' : '⛶ Expand map')}
+      </button>
       {status === 'ready' && (
         <div
           role="group"
           aria-label={ar ? 'شكل الخريطة' : 'Map shape'}
-          className="absolute bottom-16 right-3 z-20 flex items-center gap-0.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 p-0.5 shadow-xl backdrop-blur"
+          className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-20 flex items-center gap-0.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 p-0.5 shadow-xl backdrop-blur sm:bottom-16"
         >
           <button
             type="button"
@@ -1353,7 +1541,7 @@ export default function MapLibreCanvas({
       )}
 
       {projectionWarning && status === 'ready' && (
-        <div role="status" className="pointer-events-none absolute bottom-28 right-3 z-20 max-w-[min(82vw,300px)] rounded-lg border border-amber-300/25 bg-[#17130A]/95 px-3 py-2 text-[10px] text-amber-100 shadow-lg">
+        <div role="status" className="pointer-events-none absolute bottom-16 right-3 z-20 sm:bottom-28 max-w-[min(82vw,300px)] rounded-lg border border-amber-300/25 bg-[#17130A]/95 px-3 py-2 text-[10px] text-amber-100 shadow-lg">
           {ar ? 'تعذر تغيير إسقاط الخريطة؛ بقي العرض الحالي كما هو.' : 'The requested map projection is unavailable; the current view was kept.'}
         </div>
       )}
@@ -1375,7 +1563,7 @@ export default function MapLibreCanvas({
         </div>
       )}
 
-      <div aria-label={ar ? 'مفتاح طبقات الخريطة' : 'Map layer legend'} className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(94%,720px)] flex-nowrap gap-x-3 gap-y-1.5 overflow-x-auto sm:flex-wrap rounded-xl border border-white/10 bg-[#06101D]/90 px-3 py-2.5 text-[9px] text-slate-200 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
+      <div aria-label={ar ? 'مفتاح طبقات الخريطة' : 'Map layer legend'} className="pointer-events-none absolute bottom-3 left-3 z-10 hidden max-w-[min(94%,720px)] flex-nowrap gap-x-3 gap-y-1.5 overflow-x-auto sm:flex sm:flex-wrap rounded-xl border border-white/10 bg-[#06101D]/90 px-3 py-2.5 text-[9px] text-slate-200 shadow-[0_10px_40px_rgba(2,8,23,0.42)] backdrop-blur-xl">
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#67E8F9]" />{ar ? 'مطابقة مصدرية' : 'Source match'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FBBF24]" />{ar ? 'موقع مبلغ عنه' : 'Reported place'}</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_#FB7185]" />{ar ? 'حدث مرصود' : 'Observed event'}</span>

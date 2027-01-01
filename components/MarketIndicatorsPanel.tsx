@@ -17,11 +17,11 @@ export type MarketIndicatorItem = {
 };
 
 export type MarketIndicatorsSnapshot = {
-  status?: 'connected' | 'unavailable';
+  status?: 'connected' | 'partial' | 'unavailable';
   source?: string;
   fetchedAtUtc?: string;
   updatedAtUtc?: string;
-  coverage?: { availableSymbols?: number; requestedSymbols?: number; partial?: boolean };
+  coverage?: { availableSymbols?: number; requestedSymbols?: number; partial?: boolean; missingSymbols?: string[] };
   markets?: MarketIndicatorItem[];
 };
 
@@ -43,6 +43,7 @@ const COPY = {
     source: 'Source: external public market-movement feed',
     disclaimer: 'Directional indicators only; not calibrated forecasts or PI/PFO prices, PFOs balances, or platform revenue.',
     stale: 'Showing the last valid snapshot because its source data is older than 20 minutes.',
+    partial: 'Partial coverage: some symbols did not respond from any source and are missing below.',
     refreshFailed: 'The refresh failed; the last successful snapshot is retained.',
     flat: 'No change',
   },
@@ -57,6 +58,7 @@ const COPY = {
     source: 'المصدر: موجز عام لحركة الأسواق',
     disclaimer: 'مؤشرات اتجاهية فقط؛ وليست توقعات معايرة أو أسعاراً لـ PI/PFO أو أرصدة PFOs أو إيرادات للمنصة.',
     stale: 'نعرض آخر لقطة صالحة لأن بيانات المصدر أقدم من 20 دقيقة.',
+    partial: 'تغطية جزئية: بعض الرموز لم تستجب من أي مصدر وهي غائبة أدناه.',
     refreshFailed: 'تعذّر التحديث؛ ما زلنا نعرض آخر لقطة ناجحة.',
     flat: 'دون تغير',
   },
@@ -169,6 +171,18 @@ export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Prop
           {updated ? <span>{copy.updated}: {updated}</span> : loading ? copy.refreshing : copy.unavailable}
         </div>
       </div>
+
+      {payload?.status === 'partial' && payload?.markets?.length ? (
+        <div role="status" className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-[11px] text-amber-100">
+          {copy.partial}
+          {payload.coverage?.availableSymbols !== undefined && payload.coverage?.requestedSymbols !== undefined
+            ? ' (' + payload.coverage.availableSymbols + '/' + payload.coverage.requestedSymbols + ')'
+            : ''}
+          {payload.coverage?.missingSymbols?.length
+            ? ': ' + payload.coverage.missingSymbols.join(', ')
+            : ''}
+        </div>
+      ) : null}
 
       {staleSnapshot && payload?.markets?.length ? (
         <div role="status" className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-[11px] text-amber-100">

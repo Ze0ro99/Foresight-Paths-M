@@ -61,7 +61,9 @@ async function adminFetch(base: string, credential: AdminCredential, path: strin
 }
 async function readCache(base: string, credential: AdminCredential) {
   const [itemsResponse, sourceResponse] = await Promise.all([
-    adminFetch(base, credential, 'cisa_kev_items?select=' + encodeURIComponent(CACHE_SELECT) + '&order=date_added.desc&limit=100'),
+    // Earliest due first at the DB too: ordering by date_added alone buried
+    // overdue entries outside the 100-row window before re-sorting.
+    adminFetch(base, credential, 'cisa_kev_items?select=' + encodeURIComponent(CACHE_SELECT) + '&order=due_date.asc,date_added.desc&limit=100'),
     adminFetch(base, credential, 'source_registry?select=last_success_at,metadata&source_key=eq.' + encodeURIComponent(SOURCE_KEY) + '&limit=1'),
   ]);
   if (!itemsResponse.ok || !sourceResponse.ok) throw new Error('CISA_CACHE_READ_' + (!itemsResponse.ok ? itemsResponse.status : sourceResponse.status));
@@ -137,9 +139,13 @@ async function fetchLiveWithoutPersistence() {
   const catalog = normalizeCisaKevCatalog(await response.json() as unknown, 50);
   if (!catalog || catalog.validatedCount < 1) return jsonError(502, 'INVALID_CISA_CATALOG');
   return NextResponse.json({
-    status: 'ok', source: 'CISA Known Exploited Vulnerabilities',
+    // The returned slice is a priority subset of the full catalog; say so.
+    status: catalog.vulnerabilities.length < catalog.count ? 'partial' : 'ok',
+    source: 'CISA Known Exploited Vulnerabilities',
     sourceUrl: CISA_CATALOG_PAGE, feedUrl: CISA_KEV_URL, fetchedAtUtc: new Date().toISOString(),
     persistence: 'not_persisted', freshness: 'live', ...catalog,
+    returnedRecords: catalog.vulnerabilities.length,
+    completeness: 'highest_priority_subset_of_full_catalog',
     note: 'The source was fetched live but could not be cached. CISA KEV is global threat intelligence; inclusion does not prove a particular asset is affected. Verify vendor, product, version, and exposure before taking action.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
 }
@@ -171,19 +177,23 @@ export async function GET() {
       const lastSuccessMillis = lastSuccessAtUtc ? Date.parse(lastSuccessAtUtc) : NaN;
       const cacheAgeMs = Number.isFinite(lastSuccessMillis) ? Date.now() - lastSuccessMillis : Number.POSITIVE_INFINITY;
       const stale = Boolean(refreshError) || cacheAgeMs > REFRESH_SECONDS * 2 * 1000;
+      const catalogCount = typeof metadata.catalog_count === 'number' ? metadata.catalog_count : cached.rows.length;
+      // A capped priority subset of a much larger catalog is partial even
+      // when the cache itself is fresh — never present it as complete.
+      const partial = stale || vulnerabilities.length < catalogCount;
       return NextResponse.json({
-        status: stale ? 'partial' : 'ok', source: 'CISA Known Exploited Vulnerabilities',
+        status: partial ? 'partial' : 'ok', source: 'CISA Known Exploited Vulnerabilities',
         sourceUrl: CISA_CATALOG_PAGE, feedUrl: CISA_KEV_URL, fetchedAtUtc: new Date().toISOString(),
         lastSuccessAtUtc,
         freshness: stale ? 'cached_or_stale' : 'fresh', persistence: 'supabase_service_role_cache',
         sourceError: refreshError,
         catalogVersion: typeof metadata.catalog_version === 'string' ? metadata.catalog_version : String(cached.rows[0].catalog_version || ''),
         dateReleased: typeof metadata.catalog_date_released === 'string' ? metadata.catalog_date_released : String(cached.rows[0].catalog_date_released || ''),
-        count: typeof metadata.catalog_count === 'number' ? metadata.catalog_count : cached.rows.length,
+        count: catalogCount,
         validatedCount: typeof metadata.validated_count === 'number' ? metadata.validated_count : cached.rows.length,
         cachedRecords: cached.rows.length,
         returnedRecords: vulnerabilities.length,
-        completeness: 'newest_cached_subset_of_full_catalog',
+        completeness: 'highest_priority_cached_subset_of_full_catalog',
         vulnerabilities,
         note: 'CISA KEV is global threat intelligence. Inclusion means CISA lists a vulnerability as known exploited; it does not prove a customer asset is affected. Verify vendor, product, version, and exposure before action. Cached records retain original CISA dates and display the source refresh time separately.',
       }, { headers: { 'Cache-Control': stale ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=900, stale-while-revalidate=1800' } });

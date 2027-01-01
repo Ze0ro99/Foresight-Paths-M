@@ -8,9 +8,9 @@ test('maps validated CISA records into the private cache schema',()=>{
  const rows=toCisaKevCacheRows(catalog,'2026-11-26T12:00:00.000Z','https://www.cisa.gov/known-exploited-vulnerabilities-catalog');
  assert.equal(rows.length,2);assert.equal(rows[0].cve_id,'CVE-2026-1234');assert.equal(rows[0].catalog_version,'2026.11.26');assert.equal(rows[0].observed_at,'2026-11-26T12:00:00.000Z');assert.deepEqual(rows[0].cwes,['CWE-94']);
 });
-test('reconstructs source-attributed records and sorts newest first',()=>{
+test('reconstructs source-attributed records and sorts by priority (overdue due first)',()=>{
  const rows=toCisaKevCacheRows(catalog,'2026-11-26T12:00:00.000Z','https://www.cisa.gov/known-exploited-vulnerabilities-catalog');
- const result=fromCisaKevCacheRows(rows,50);assert.deepEqual(result.map((item)=>item.cveID),['CVE-2026-1234','CVE-2025-12345']);assert.equal(result[0].requiredAction,'Apply the vendor update.');assert.equal(result[0].nvdUrl,'https://nvd.nist.gov/vuln/detail/CVE-2026-1234');
+ const result=fromCisaKevCacheRows(rows,50);assert.deepEqual(result.map((item)=>item.cveID),['CVE-2025-12345','CVE-2026-1234']);assert.equal(result[1].requiredAction,'Apply the vendor update.');assert.equal(result[1].nvdUrl,'https://nvd.nist.gov/vuln/detail/CVE-2026-1234');
 });
 test('rejects malformed or non-HTTPS cached rows',()=>{
  const rows=toCisaKevCacheRows(catalog,'2026-11-26T12:00:00.000Z','https://www.cisa.gov/known-exploited-vulnerabilities-catalog');
@@ -19,7 +19,7 @@ test('rejects malformed or non-HTTPS cached rows',()=>{
 });
 test('caps item count and filters malformed CWE values',()=>{
  const rows=toCisaKevCacheRows(catalog,'2026-11-26T12:00:00.000Z','https://www.cisa.gov/known-exploited-vulnerabilities-catalog');rows[0].cwes=['CWE-94','DROP TABLE','CWE-287'];
- assert.equal(fromCisaKevCacheRows(rows,1).length,1);assert.deepEqual(fromCisaKevCacheRows(rows,1)[0].cwes,['CWE-94','CWE-287']);
+ assert.equal(fromCisaKevCacheRows(rows,1).length,1);assert.deepEqual(fromCisaKevCacheRows(rows,2).find((item)=>item.cveID==='CVE-2026-1234').cwes,['CWE-94','CWE-287']);
 });
 import {isCisaKevCatalogUnchanged} from '../lib/cisa-kev-cache.mjs';
 import {readFileSync} from 'node:fs';

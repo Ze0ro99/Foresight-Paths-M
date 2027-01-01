@@ -168,19 +168,19 @@ export default function GeospatialEvidenceLayer({ locale, viewBox, renderSvgMark
           })}
         </svg>
       )}
-      <div className="pointer-events-auto absolute right-3 top-3 flex max-w-[min(94vw,390px)] flex-col items-end gap-2 sm:right-5 sm:top-5">
+      <div className="pointer-events-auto absolute left-3 top-3 flex max-w-[min(94vw,390px)] flex-col items-start gap-2 sm:bottom-32 sm:top-auto sm:flex-col-reverse">
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
-          className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/40 bg-[#07131B]/95 px-3 py-2 text-xs font-semibold text-cyan-100 shadow-xl backdrop-blur hover:border-cyan-300">
+          className="fp-map-touch inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-400/40 bg-[#07131B]/95 px-3 py-2 text-xs font-semibold text-cyan-100 shadow-xl backdrop-blur hover:border-cyan-300">
           <Crosshair className="h-4 w-4" />{copy.verify}
           {result && <span className="rounded bg-cyan-950 px-1.5 py-0.5 text-[10px]">{result.evidence.geospatial.matches.length} {copy.matches}</span>}
         </button>
         {open && (
           <section aria-label={copy.tool}
-            className="max-h-[min(76vh,680px)] w-[min(94vw,390px)] overflow-y-auto rounded-xl border border-cyan-400/25 bg-[#080D16]/[.97] p-3 text-left text-xs text-slate-100 shadow-2xl backdrop-blur-xl">
+            className="max-h-[62dvh] w-[min(92vw,390px)] overflow-y-auto rounded-xl border border-cyan-400/25 bg-[#080D16]/[.97] p-3 text-left text-xs text-slate-100 shadow-2xl backdrop-blur-xl sm:max-h-[min(76vh,680px)]">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div><h2 className="text-sm font-bold text-white">{copy.heading}</h2>
                 <p className="mt-0.5 text-[10px] text-slate-400">GDELT · USGS · NASA EONET · FIRMS</p></div>
-              <button type="button" onClick={() => setOpen(false)} aria-label={copy.close} className="rounded p-1 text-slate-400 hover:bg-white/10"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setOpen(false)} aria-label={copy.close} className="fp-map-touch inline-flex min-h-11 min-w-11 items-center justify-center rounded text-slate-400 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={submit} className="space-y-2.5">
               <label className="block"><span className="mb-1 block text-[10px] font-semibold text-slate-300">{copy.headline}</span>

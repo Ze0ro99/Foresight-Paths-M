@@ -13,11 +13,15 @@ type ComponentSnapshot = {
   source: string;
   score?: number;
   asOf?: string;
+  freshness?: 'fresh' | 'stale';
+  stale?: boolean;
+  ageDays?: number | null;
+  maxAgeDays?: number;
   inputs?: Record<string, number | string | null>;
 };
 
 type Snapshot = {
-  status: 'connected' | 'unavailable';
+  status: 'connected' | 'partial' | 'unavailable';
   fetchedAtUtc?: string;
   index?: {
     score: number;
@@ -25,6 +29,7 @@ type Snapshot = {
     coveredWeight: number;
     totalWeight: number;
     partial: boolean;
+    staleComponents?: string[];
   };
   components?: Partial<Record<ComponentId, ComponentSnapshot>>;
 };
@@ -41,7 +46,8 @@ const COPY = {
     unavailable: 'The index is unavailable right now because too few public sources responded. No number is estimated.',
     retry: 'Retry',
     refresh: 'Refresh',
-    partial: 'Partial index: some sources did not respond, weights were renormalized and coverage is shown.',
+    partial: 'Partial index: some sources did not respond or were stale and excluded; weights were renormalized and coverage is shown.',
+    staleComponent: 'Stale — older than its freshness bound, excluded from the score',
     coverage: 'Source coverage',
     fetched: 'Fetched',
     asOf: 'as of',
@@ -82,7 +88,8 @@ const COPY = {
     unavailable: 'المؤشر غير متاح حالياً لأن مصادر عامة قليلة جداً استجابت. لا نقدّر أي رقم.',
     retry: 'إعادة المحاولة',
     refresh: 'تحديث',
-    partial: 'مؤشر جزئي: بعض المصادر لم تستجب، فأُعيد توزيع الأوزان وتظهر التغطية.',
+    partial: 'مؤشر جزئي: بعض المصادر لم تستجب أو كانت قديمة فاستُبعدت؛ أُعيد توزيع الأوزان وتظهر التغطية.',
+    staleComponent: 'قديم — تجاوز حد الحداثة، ومستبعد من الحساب',
     coverage: 'تغطية المصادر',
     fetched: 'جُلب في',
     asOf: 'حتى',
@@ -135,7 +142,7 @@ async function fetchDollarStressSnapshot(): Promise<Snapshot | null> {
       signal: AbortSignal.timeout(9000),
     });
     const data = await response.json().catch(() => null) as Snapshot | null;
-    if (!response.ok || !data || data.status !== 'connected' || !data.index) return null;
+    if (!response.ok || !data || (data.status !== 'connected' && data.status !== 'partial') || !data.index) return null;
     return data;
   } catch {
     return null;
@@ -268,7 +275,15 @@ export default function DollarStressIndexPanel({ locale }: { locale: AppLocale }
                       {copy.weight} {component?.weight ?? '—'}%
                     </span>
                   </div>
-                  {component?.available && typeof component.score === 'number' ? (
+                  {component?.stale && (
+                    <p role="status" className="mt-2 rounded border border-amber-400/20 bg-amber-400/5 px-2 py-1 text-[11px] text-amber-100">
+                      {copy.staleComponent}
+                      {typeof component.ageDays === 'number' && component.maxAgeDays
+                        ? ' (' + plain(component.ageDays) + 'd / ' + component.maxAgeDays + 'd)'
+                        : ''}
+                    </p>
+                  )}
+                  {typeof component?.score === 'number' && (component.available || component.stale) ? (
                     <>
                       <p className="mt-2 text-2xl font-bold tabular-nums text-white">
                         {plain(component.score)}

@@ -185,10 +185,22 @@ export async function GET() {
     limit: '8',
   });
 
+  // Reserve disaster rows at the database cap too: the newest-50 window
+  // alone can contain zero disasters on a major-event day. A small
+  // category-scoped read guarantees recent disaster items reach the merge,
+  // where reserved slots keep them inside the response cap.
+  const disasterQuery = new URLSearchParams({
+    select: 'external_id,category,title,summary,canonical_url,language_code,source_country,published_at,observed_at,metadata,source_id',
+    category: 'eq.disasters',
+    observed_at: 'gte.' + new Date(now - CACHE_LOOKBACK_MS).toISOString(),
+    order: 'published_at.desc.nullslast,observed_at.desc',
+    limit: '10',
+  });
   const disasterArticlesPromise = fetchDisasterNewsArticles(now);
-  const [newsResult, sourceResult] = await Promise.allSettled([
+  const [newsResult, sourceResult, disasterResult] = await Promise.allSettled([
     readPublicRows(config, 'news_items', newsQuery, NEWS_CACHE_TIMEOUT_MS, MAX_NEWS_RESPONSE_BYTES),
     readPublicRows(config, 'source_registry', sourceQuery, SOURCE_REGISTRY_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
+    readPublicRows(config, 'news_items', disasterQuery, NEWS_CACHE_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
   ]);
 
   if (newsResult.status === 'rejected') {
@@ -204,7 +216,17 @@ export async function GET() {
   if (newsResult.value.length === 0) {
     return serveLiveFallback('NEWS_CACHE_EMPTY', 200);
   }
-  const payload = buildCachedNewsRefreshPayload(newsResult.value, sourceRows, now, {
+  const disasterRows = disasterResult.status === 'fulfilled' ? disasterResult.value : [];
+  const seenRowKeys = new Set<string>();
+  const mergedRows = [...newsResult.value, ...disasterRows].filter((row) => {
+    const record = row as { external_id?: unknown; canonical_url?: unknown };
+    const key = typeof record.canonical_url === 'string' ? record.canonical_url
+      : typeof record.external_id === 'string' ? record.external_id : '';
+    if (!key || seenRowKeys.has(key)) return !key;
+    seenRowKeys.add(key);
+    return true;
+  });
+  const payload = buildCachedNewsRefreshPayload(mergedRows, sourceRows, now, {
     sourceDiagnosticsUnavailable,
   });
   return jsonResponse(
