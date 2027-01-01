@@ -92,7 +92,12 @@ async function persistHazards(
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 10;
+// 15s (was 10s): the slowest bounded path is now a 5s attempt + 300ms
+// backoff + one 5s retry (NOA/NOAA, phase 27a), then the bounded cache
+// read / persistence gate. A 10s ceiling could kill the whole partial
+// response instead of returning it with explicit sourceErrors. Other
+// routes already run at 15-30s within the free tier.
+export const maxDuration = 15;
 
 export async function GET() {
   const liveSignals: GlobalSensedSignal[] = [];
@@ -198,17 +203,26 @@ export async function GET() {
   });
   const noaUrl = 'https://eida.gein.noa.gr/fdsnws/event/1/query?' + noaParams.toString();
   const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult, geonetResult, ingvResult, bmkgResult, jmaResult, afadResult, gaResult, imoResult, noaResult] = await Promise.all([
-    fetchBoundedJson(
+    // Phase 27a: USGS/EONET were the only core feeds on a single 2.5s
+    // attempt with no retry, so one transient stall marked a healthy
+    // official source unavailable for a whole cycle (failures moved
+    // between surfaces while the sources themselves were live). They now
+    // get the same one bounded retry as the auxiliary catalogues, at
+    // 3.5s per attempt. Retry never fires on HTTP 429 (rate limit).
+    fetchBoundedJsonWithRetry(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
-      { timeoutMs: 2500, maxResponseBytes: 1000000 },
+      { timeoutMs: 3500, maxResponseBytes: 1000000 },
     ),
-    fetchBoundedJson(
+    fetchBoundedJsonWithRetry(
       'https://eonet.gsfc.nasa.gov/api/v3/events?limit=50&status=open',
-      { timeoutMs: 2500, maxResponseBytes: 2000000 },
+      { timeoutMs: 3500, maxResponseBytes: 2000000 },
     ),
     fetchGdacsFeed(),
     fetchBoundedJsonWithRetry(emscUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
-    fetchBoundedJsonWithRetry(noaaUrl, { timeoutMs: 3500, maxResponseBytes: 3000000 }),
+    // NOAA active alerts measured up to ~3.36s live, at the old 3.5s
+    // ceiling; NOA FDSN text measured 1.14-1.90s with stalls past it.
+    // Both get 5s per attempt with the same single 300ms-backoff retry.
+    fetchBoundedJsonWithRetry(noaaUrl, { timeoutMs: 5000, maxResponseBytes: 3000000 }),
     // Regional official catalogues: free, no key, each failure-isolated
     // and live-only (never persisted, so no duplicate Supabase storage).
     fetchBoundedJsonWithRetry('https://api.geonet.org.nz/quake?MMI=3', { timeoutMs: 2500, maxResponseBytes: 1000000 }),
@@ -218,7 +232,7 @@ export async function GET() {
     fetchBoundedJsonWithRetry(afadUrl, { timeoutMs: 3500, maxResponseBytes: 500000 }),
     fetchBoundedJsonWithRetry(gaUrl, { timeoutMs: 3500, maxResponseBytes: 1000000 }),
     fetchBoundedJsonWithRetry(imoUrl, { timeoutMs: 3500, maxResponseBytes: 1000000 }),
-    fetchBoundedTextWithRetry(noaUrl, { timeoutMs: 3500, maxResponseBytes: 500000 }),
+    fetchBoundedTextWithRetry(noaUrl, { timeoutMs: 5000, maxResponseBytes: 500000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past week; significance-aware
@@ -543,6 +557,11 @@ export async function GET() {
 
   // Read recent Supabase observations only for sources that failed live retrieval.
   // Cached records retain their original observation time and are never re-ingested.
+  // This is the stale-if-error path for USGS/EONET/GDACS (verified phase
+  // 27a): on live failure the last persisted rows (<=6h old) are served
+  // labelled 'cached' with their original observedAt and an explicit
+  // cacheNote, never as live telemetry. It only reads rows the existing
+  // gated persistence already wrote — no extra Supabase storage.
   const cacheBase = getSupabaseServerUrl();
   const cacheKey = getSupabaseServerKey();
   const cacheKeyKind = cacheKey ? getSupabaseServerKeyKind(cacheKey) : 'missing';
@@ -687,6 +706,11 @@ export async function GET() {
     },
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
+      // Phase 27a: core-feed failures were previously invisible here (only
+      // auxiliary sources reported a reason), so a USGS/EONET outage could
+      // not be told apart from a timeout vs an HTTP error vs bad payload.
+      usgs: usgsAvailable ? null : usgsResult.ok ? 'invalid_feature_collection' : usgsResult.reason,
+      nasaEonet: eonetAvailable ? null : eonetResult.ok ? 'invalid_event_list' : eonetResult.reason,
       emsc: emscAvailable ? null : emscResult.ok ? 'invalid_feature_collection' : emscResult.reason,
       noaa: noaaAvailable ? null : noaaResult.ok ? 'invalid_feature_collection' : noaaResult.reason,
       geonet: regionalStats.geonet.error,

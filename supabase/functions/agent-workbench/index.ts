@@ -1192,7 +1192,14 @@ async function marketplaceListingIntentUpdate(admin: any, uid: string, body: Rec
     notice: "Intent updated. This is a publishing intention only: settlement stays disabled, nothing is payable, and no ownership moved." });
 }
 
-async function marketplaceBuyIntentRequest(admin: any, uid: string, body: Record<string, unknown>) {
+// Phase 27c: rent intent requests join buy in the same lifecycle, so a
+// rent request is visible to the owner (acknowledge/decline) and to the
+// requester (withdraw/expiry) instead of being a fire-and-forget preview
+// the owner never sees. One waiting request per requester+listing+kind:
+// a duplicate click/reload/device returns the existing waiting request
+// instead of stacking copies in the owner's inbox. Closed or expired
+// requests never block a fresh intent. Intent only throughout.
+async function marketplaceIntentRequest(admin: any, uid: string, body: Record<string, unknown>, kind: "rent" | "buy") {
   const listingId = cleanText(body.listingId, 64);
   const idempotencyKey = cleanText(body.idempotencyKey, 64);
   if (!isUuid(listingId) || !isUuid(idempotencyKey)) {
@@ -1206,25 +1213,50 @@ async function marketplaceBuyIntentRequest(admin: any, uid: string, body: Record
     return json({ ok: false, error: "This listing is no longer available." }, 404);
   }
   if (listing.owner_pi_uid === uid) {
-    return json({ ok: false, error: "You already own this agent; a buy intent on your own listing is not recorded." }, 409);
+    return json({ ok: false, error: `You already own this agent; a ${kind} intent on your own listing is not recorded.` }, 409);
   }
   const pricing = await getPfoPricing(admin, [listingId]);
   const row = pricing.rows.get(listingId);
-  if (!pricing.available || !row || row.enabled !== true || row.sale_enabled !== true || row.sale_price_pfos === null) {
-    return json({ ok: false, error: "This listing does not currently carry a sale intent price." }, 409);
+  const priceRaw = kind === "buy" ? row?.sale_price_pfos : row?.price_pfos;
+  const referenceRaw = kind === "buy" ? row?.sale_reference_price_pfos : row?.algorithmic_reference_pfos;
+  if (!pricing.available || !row || row.enabled !== true
+    || (kind === "buy" && row.sale_enabled !== true) || priceRaw === null || priceRaw === undefined) {
+    return json({ ok: false, error: `This listing does not currently carry a ${kind} intent price.` }, 409);
   }
-  const price = BigInt(String(row.sale_price_pfos));
-  const reference = BigInt(String(row.sale_reference_price_pfos || "0"));
+  const price = BigInt(String(priceRaw));
+  const reference = BigInt(String(referenceRaw || "0"));
+  if (price <= 0n) {
+    return json({ ok: false, error: `This listing does not currently carry a ${kind} intent price.` }, 409);
+  }
   if (reference > 0n && price * 100n > reference * 115n) {
     return json({ ok: false, code: "PRICE_ABOVE_15_PERCENT_CAP",
-      error: "The sale price is above the current +15% ceiling. The owner must reprice before intent can be recorded." }, 409);
+      error: `The ${kind} price is above the current +15% ceiling. The owner must reprice before intent can be recorded.` }, 409);
+  }
+  // Duplicate-active guard (also surfaces a missing store honestly,
+  // before any insert is attempted).
+  const { data: existingRows, error: existingError } = await admin.from("agent_marketplace_intent_requests")
+    .select("id,listing_id,version_number,kind,status,payment_state,payable,entitlement_granted,quoted_price_pfos,created_at")
+    .eq("requester_pi_uid", uid).eq("listing_id", listingId).eq("kind", kind)
+    .eq("status", "intent_only")
+    .order("created_at", { ascending: false }).limit(5);
+  if (existingError) {
+    if (intentStoreMissing(existingError)) {
+      return json({ ok: false, code: "INTENT_STORE_UNAVAILABLE",
+        error: `The ${kind}-intent store is not deployed yet, so nothing was recorded. No payment was attempted.` }, 503);
+    }
+    return json({ ok: false, error: `The ${kind} intent could not be checked. No intent was recorded.` }, 503);
+  }
+  const active = (existingRows || []).find((existing: any) => intentRequestState(existing) === "waiting");
+  if (active) {
+    return json({ ok: true, intent: active, idempotent: true, duplicateActive: true, payable: false, settlement: "disabled",
+      notice: `A waiting ${kind} intent for this listing is already recorded, so no duplicate was created. Intent only: no payment, reservation, entitlement or ownership transfer.` });
   }
   const { data: intent, error } = await admin.from("agent_marketplace_intent_requests")
     .insert({
       listing_id: listingId,
       version_number: listing.current_version,
       requester_pi_uid: uid,
-      kind: "buy",
+      kind,
       idempotency_key: idempotencyKey,
       status: "intent_only",
       payment_state: "not_started",
@@ -1242,20 +1274,20 @@ async function marketplaceBuyIntentRequest(admin: any, uid: string, body: Record
       const { data: existing } = await admin.from("agent_marketplace_intent_requests")
         .select("id,listing_id,version_number,kind,status,payment_state,payable,entitlement_granted,quoted_price_pfos,created_at")
         .eq("requester_pi_uid", uid).eq("idempotency_key", idempotencyKey).maybeSingle();
-      if (existing && existing.listing_id === listingId && existing.kind === "buy") {
+      if (existing && existing.listing_id === listingId && existing.kind === kind) {
         return json({ ok: true, intent: existing, idempotent: true, payable: false, settlement: "disabled",
-          notice: "Buy intent already recorded. Intent only: no payment, reservation, entitlement or ownership transfer." });
+          notice: `${kind === "buy" ? "Buy" : "Rent"} intent already recorded. Intent only: no payment, reservation, entitlement or ownership transfer.` });
       }
       return json({ ok: false, error: "This request identifier was already used for a different request." }, 409);
     }
-    if (code === "42P01" || message.includes("agent_marketplace_intent_requests")) {
+    if (intentStoreMissing(error)) {
       return json({ ok: false, code: "INTENT_STORE_UNAVAILABLE",
-        error: "The buy-intent store is not deployed yet, so nothing was recorded. No payment was attempted." }, 503);
+        error: `The ${kind}-intent store is not deployed yet, so nothing was recorded. No payment was attempted.` }, 503);
     }
-    return json({ ok: false, error: "The buy intent could not be recorded. No payment was attempted." }, 503);
+    return json({ ok: false, error: `The ${kind} intent could not be recorded. No payment was attempted.` }, 503);
   }
-  return json({ ok: true, intent, idempotent: false, payable: false, settlement: "disabled",
-    notice: "Buy intent recorded for a Pi-verified Pioneer. Intent only: no payment, reservation, entitlement or ownership transfer; PFO/PFOs are internal points only." });
+  return json({ ok: true, intent, idempotent: false, duplicateActive: false, payable: false, settlement: "disabled",
+    notice: `${kind === "buy" ? "Buy" : "Rent"} intent recorded for a Pi-verified Pioneer. Intent only: no payment, reservation, entitlement or ownership transfer; PFO/PFOs are internal points only.` });
 }
 
 // Phase 24c: intent-request lifecycle visibility for owner and requester.
@@ -1318,48 +1350,78 @@ async function intentListingTitles(admin: any, rows: any[]) {
   return titles;
 }
 
+const INTENT_REQUEST_PAGE_LIMIT = 50;
+
+// Waiting rows are read oldest-first in their own bounded window so a
+// burst of closed rows can never bury an actionable request; closed rows
+// are read newest-first. Totals are exact counts, and `partial` says
+// plainly when either window truncated the full set. Nothing is deleted.
+async function readIntentRequestWindows(admin: any, scope: (query: any) => any) {
+  const waitingQuery = scope(admin.from("agent_marketplace_intent_requests")
+    .select(INTENT_REQUEST_COLUMNS, { count: "exact" }).eq("status", "intent_only"))
+    .order("created_at", { ascending: true }).limit(INTENT_REQUEST_PAGE_LIMIT);
+  const closedQuery = scope(admin.from("agent_marketplace_intent_requests")
+    .select(INTENT_REQUEST_COLUMNS, { count: "exact" }).neq("status", "intent_only"))
+    .order("created_at", { ascending: false }).limit(INTENT_REQUEST_PAGE_LIMIT);
+  const [waiting, closed] = await Promise.all([waitingQuery, closedQuery]);
+  if (waiting.error || closed.error) return { error: waiting.error || closed.error, rows: [], coverage: null };
+  const rows = [...(waiting.data || []), ...(closed.data || [])];
+  const waitingTotal = typeof waiting.count === "number" ? waiting.count : (waiting.data || []).length;
+  const closedTotal = typeof closed.count === "number" ? closed.count : (closed.data || []).length;
+  return {
+    error: null,
+    rows,
+    coverage: {
+      total: waitingTotal + closedTotal,
+      returned: rows.length,
+      waitingTotal,
+      waitingReturned: (waiting.data || []).length,
+      closedTotal,
+      closedReturned: (closed.data || []).length,
+      limit: INTENT_REQUEST_PAGE_LIMIT,
+      partial: waitingTotal > (waiting.data || []).length || closedTotal > (closed.data || []).length,
+    },
+  };
+}
+
 async function marketplaceMyIntentRequests(admin: any, uid: string) {
-  const { data, error } = await admin.from("agent_marketplace_intent_requests")
-    .select(INTENT_REQUEST_COLUMNS)
-    .eq("requester_pi_uid", uid)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { error, rows, coverage } = await readIntentRequestWindows(admin,
+    (query: any) => query.eq("requester_pi_uid", uid));
   if (error) {
     if (intentStoreMissing(error)) {
-      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], payable: false, settlement: "disabled",
+      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], coverage: null, payable: false, settlement: "disabled",
         notice: "The intent-request store is not deployed yet, so no request states can be shown. Nothing was charged." });
     }
     return json({ ok: false, error: "Your intent requests could not be loaded. Nothing was changed." }, 503);
   }
-  const titles = await intentListingTitles(admin, data || []);
-  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled",
-    requests: (data || []).map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
+  const titles = await intentListingTitles(admin, rows);
+  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled", coverage,
+    requests: rows.map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
 }
 
 async function marketplaceIncomingIntentRequests(admin: any, uid: string) {
-  const { data: own, error: ownError } = await admin.from("agent_marketplace_listings")
-    .select("id,public_title").eq("owner_pi_uid", uid).limit(200);
+  const { data: own, error: ownError, count: ownCount } = await admin.from("agent_marketplace_listings")
+    .select("id,public_title", { count: "exact" }).eq("owner_pi_uid", uid).limit(200);
   if (ownError) return json({ ok: false, error: "Your listings could not be checked. Nothing was changed." }, 503);
   const titles = new Map<string, string>((own || []).map((listing: any) => [listing.id, listing.public_title]));
+  const listingsTotal = typeof ownCount === "number" ? ownCount : titles.size;
+  const listingsPartial = listingsTotal > titles.size;
   if (!titles.size) {
-    return json({ ok: true, storeAvailable: true, requests: [], payable: false, settlement: "disabled" });
+    return json({ ok: true, storeAvailable: true, requests: [], coverage: null, listingsTotal, listingsPartial, payable: false, settlement: "disabled" });
   }
-  const { data, error } = await admin.from("agent_marketplace_intent_requests")
-    .select(INTENT_REQUEST_COLUMNS)
-    .in("listing_id", [...titles.keys()])
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { error, rows, coverage } = await readIntentRequestWindows(admin,
+    (query: any) => query.in("listing_id", [...titles.keys()]));
   if (error) {
     if (intentStoreMissing(error)) {
-      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], payable: false, settlement: "disabled",
+      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], coverage: null, listingsTotal, listingsPartial, payable: false, settlement: "disabled",
         notice: "The intent-request store is not deployed yet, so incoming requests cannot be shown. Nothing was charged." });
     }
     return json({ ok: false, error: "Incoming intent requests could not be loaded. Nothing was changed." }, 503);
   }
   // Deliberately no requester identity: kind, quoted internal points and
   // state are all the owner needs to acknowledge or decline.
-  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled",
-    requests: (data || []).map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
+  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled", coverage, listingsTotal, listingsPartial,
+    requests: rows.map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
 }
 
 async function marketplaceIntentRequestTransition(admin: any, uid: string, body: Record<string, unknown>, actor: "owner" | "requester") {
@@ -1789,7 +1851,9 @@ Deno.serve(async (request: Request) => {
       case "marketplace_listing_intent_update":
         return await marketplaceListingIntentUpdate(admin, user.uid, body);
       case "marketplace_buy_intent_request":
-        return await marketplaceBuyIntentRequest(admin, user.uid, body);
+        return await marketplaceIntentRequest(admin, user.uid, body, "buy");
+      case "marketplace_rent_intent_request":
+        return await marketplaceIntentRequest(admin, user.uid, body, "rent");
       case "marketplace_my_intent_requests":
         return await marketplaceMyIntentRequests(admin, user.uid);
       case "marketplace_incoming_intent_requests":
