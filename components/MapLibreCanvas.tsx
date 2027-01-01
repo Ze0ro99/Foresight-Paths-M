@@ -1556,7 +1556,7 @@ export default function MapLibreCanvas({
       {status === 'error' && (
         <div role="alert" className="absolute inset-x-4 top-16 z-20 mx-auto max-w-md rounded-xl border border-amber-400/30 bg-[#101124]/95 p-4 text-center text-xs text-slate-100 shadow-2xl">
           <p>{ar ? 'تم الإبقاء على الخريطة الأصلية كخيار آمن.' : 'The original map remains available as a safe fallback.'}</p>
-          <button type="button" onClick={onUseClassic} className="mt-3 rounded-md border border-cyan-300/40 bg-cyan-950/70 px-3 py-2 font-semibold text-cyan-100 hover:bg-cyan-900">
+          <button type="button" onClick={onUseClassic} className="mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-cyan-300/40 bg-cyan-950/70 px-3 py-2 font-semibold text-cyan-100 hover:bg-cyan-900">
             {ar ? 'العودة إلى الخريطة الأصلية' : 'Return to classic map'}
           </button>
         </div>

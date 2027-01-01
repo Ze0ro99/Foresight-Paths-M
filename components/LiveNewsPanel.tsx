@@ -259,7 +259,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
                           href={article.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="leading-relaxed text-white/85 hover:text-cyan-200 hover:underline"
+                          className="inline-flex min-h-11 items-center py-1 leading-relaxed text-white/85 hover:text-cyan-200 hover:underline"
                         >
                           {article.title}
                         </a>

@@ -90,7 +90,9 @@ test('phone panels start folded so the map owns the screen', () => {
   // controls instead of covering them.
   assert.match(hud, /top-\[10\.75rem\]/);
   assert.match(hud, /sm:right-14/);
-  assert.match(hud, /open\s*\?\s*'max-h-\[50dvh\] w-\[min\(86vw,320px\)\]/);
+  // Phase 24a measured the open HUD covering 48% of the phone map at
+  // 50dvh/86vw; it is capped smaller and scrolls internally.
+  assert.match(hud, /open\s*\?\s*'max-h-\[26dvh\] w-\[min\(74vw,280px\)\]/);
   assert.doesNotMatch(hud, /w-\[min\(52vw,292px\)\]/);
   // Legend is desktop-only; the bottom feed starts collapsed on phones.
   assert.match(mapLibre, /hidden max-w-\[min\(94%,720px\)\][^"]*sm:flex/);

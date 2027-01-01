@@ -252,7 +252,7 @@ export default function FullScreenMapCanvas({
   const [aircraftSampledAt, setAircraftSampledAt] = useState<string | null>(null);
   const vesselLayerEnabled = layerToggles.showVessels;
   const [vesselPoints, setVesselPoints] = useState<VesselTrafficPoint[]>([]);
-  const [vesselStatus, setVesselStatus] = useState<'idle' | 'loading' | 'live' | 'unavailable'>('idle');
+  const [vesselStatus, setVesselStatus] = useState<'idle' | 'loading' | 'live' | 'stale' | 'unavailable'>('idle');
   const [vesselSampledAt, setVesselSampledAt] = useState<string | null>(null);
   const [layers, setLayers] = useState<Record<MapLayerKey, boolean>>({
     live_events: true,
@@ -398,6 +398,8 @@ export default function FullScreenMapCanvas({
         setAircraftStatus(snapshotStale ? 'stale' : 'live');
       } catch {
         if (!active || controller.signal.aborted) return;
+        // A failed refresh must not leave old positions drawn as live.
+        setAircraftPoints([]);
         setAircraftStatus('unavailable');
       }
     };
@@ -444,15 +446,20 @@ export default function FullScreenMapCanvas({
           observedAt?: string | null;
           fetchedAt?: string;
         };
-        if (!response.ok || payload.status !== 'ok' || !Array.isArray(payload.vessels)) {
+        if (!response.ok || (payload.status !== 'ok' && payload.status !== 'stale') || !Array.isArray(payload.vessels)) {
           throw new Error('VESSEL_FEED_UNAVAILABLE');
         }
         if (!active || controller.signal.aborted) return;
-        setVesselPoints(payload.vessels);
+        // The route labels an old snapshot 'stale' (recovery could not
+        // refresh it); like aircraft, its positions are cleared instead
+        // of being drawn as live traffic.
+        const snapshotStale = payload.status === 'stale';
+        setVesselPoints(snapshotStale ? [] : payload.vessels);
         setVesselSampledAt(payload.observedAt || payload.fetchedAt || null);
-        setVesselStatus('live');
+        setVesselStatus(snapshotStale ? 'stale' : 'live');
       } catch {
         if (!active || controller.signal.aborted) return;
+        setVesselPoints([]);
         setVesselStatus('unavailable');
       }
     };
@@ -860,7 +867,7 @@ export default function FullScreenMapCanvas({
             }`}
           >
             <Plane className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{locale === 'ar' ? 'الطائرات الحية' : 'Live aircraft'}{aircraftLayerEnabled ? ` (${aircraftPoints.length})` : ''}</span>
+            <span>{locale === 'ar' ? 'الطائرات الحية' : 'Live aircraft'}{aircraftLayerEnabled && aircraftStatus === 'live' ? ` (${aircraftPoints.length})` : aircraftLayerEnabled && aircraftStatus === 'loading' ? ' (…)' : ''}</span>
           </button>
           <button
             type="button"
@@ -874,7 +881,7 @@ export default function FullScreenMapCanvas({
             }`}
           >
             <Ship className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{locale === 'ar' ? 'السفن الحية · AIS البلطيق' : 'Live · Ships · Baltic AIS'}{vesselLayerEnabled ? ` (${vesselPoints.length})` : ''}</span>
+            <span>{locale === 'ar' ? 'السفن الحية · AIS البلطيق' : 'Live · Ships · Baltic AIS'}{vesselLayerEnabled && vesselStatus === 'live' ? ` (${vesselPoints.length})` : vesselLayerEnabled && vesselStatus === 'loading' ? ' (…)' : ''}</span>
           </button>
         </div>
         {aircraftLayerEnabled && (
@@ -891,7 +898,7 @@ export default function FullScreenMapCanvas({
             {aircraftSampledAt && (aircraftStatus === 'live' || aircraftStatus === 'stale') && (
               <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
             )}
-            <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">ADS-B.lol · ODbL</a>
+            <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-1 underline underline-offset-2">ADS-B.lol · ODbL</a>
           </span>
         )}
         {vesselLayerEnabled && (
@@ -900,13 +907,15 @@ export default function FullScreenMapCanvas({
               ? (locale === 'ar' ? 'جارٍ التحميل' : 'Loading')
               : vesselStatus === 'unavailable'
                 ? (locale === 'ar' ? 'المصدر غير متاح' : 'Feed unavailable')
+                : vesselStatus === 'stale'
+                  ? (locale === 'ar' ? 'بيانات قديمة — لا مواقع حية' : 'Stale data — no live positions')
                 : vesselStatus === 'live'
                   ? (locale === 'ar' ? 'مياه فنلندا/البلطيق فقط' : 'Finnish/Baltic waters only')
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
-            {vesselSampledAt && vesselStatus === 'live' && (
+            {vesselSampledAt && (vesselStatus === 'live' || vesselStatus === 'stale') && (
               <time dateTime={vesselSampledAt}>{new Date(vesselSampledAt).toLocaleTimeString(locale)}</time>
             )}
-            <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Digitraffic · CC BY 4.0</a>
+            <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-1 underline underline-offset-2">Digitraffic · CC BY 4.0</a>
           </span>
         )}
       </div>
@@ -1043,7 +1052,7 @@ export default function FullScreenMapCanvas({
           >
             <Globe className="h-3 w-3" aria-hidden="true" />
             <span>
-              {copy.layerGlobal} ({filteredSignals.length})
+              {copy.layerGlobal} ({lastSenseUtc ? filteredSignals.length : '…'})
             </span>
           </button>
           <button
@@ -1075,7 +1084,7 @@ export default function FullScreenMapCanvas({
           <button
             type="button"
             onClick={() => toggleLayer('encrypted_maps')}
-            className={isProMode ? `inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors ${
+            className={isProMode ? `inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 font-semibold transition-colors fp-map-touch ${
               displayLayers.encrypted_maps
                 ? 'border-[#9333EA] bg-[#2E1065]/70 text-[#E9D5FF]'
                 : 'border-[#2B2856] text-[#A5B4FC]'
@@ -1143,7 +1152,7 @@ export default function FullScreenMapCanvas({
           <button
             type="button"
             onClick={onToggleStream}
-            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#CBD5E1] hover:text-white" : "hidden"}
+            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#CBD5E1] hover:text-white fp-map-touch" : "hidden"}
           >
             {isStreaming ? (
               <Pause className="h-3 w-3" aria-hidden="true" />
@@ -1157,7 +1166,7 @@ export default function FullScreenMapCanvas({
             type="button"
             onClick={onStepForward}
             disabled={!hasMoreSeedEvents}
-            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#CBD5E1] hover:text-white disabled:opacity-40" : "hidden"}
+            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#CBD5E1] hover:text-white disabled:opacity-40 fp-map-touch" : "hidden"}
           >
             <SkipForward className="h-3 w-3" aria-hidden="true" />
             <span>{copy.nextEvent}</span>
@@ -1167,7 +1176,7 @@ export default function FullScreenMapCanvas({
             type="button"
             onClick={onResetTimeline}
             aria-label={copy.resetMap}
-            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#A5B4FC] hover:text-white" : "hidden"}
+            className={isProMode ? "inline-flex items-center gap-1 rounded border border-[#2B2856] px-2 py-0.5 text-[#A5B4FC] hover:text-white fp-map-touch" : "hidden"}
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>{copy.resetMap}</span>

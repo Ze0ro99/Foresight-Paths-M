@@ -306,7 +306,7 @@ export default function DisasterArchivePanel({ locale, signals }: Props) {
                 </p>
                 {record.url && (
                   <a href={record.url} target="_blank" rel="noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 font-semibold text-cyan-200 hover:underline">
+                    className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-md px-2 -ms-2 font-semibold text-cyan-200 hover:underline">
                     {ar ? 'سجل المصدر' : 'Source record'}<ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}
