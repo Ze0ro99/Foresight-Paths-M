@@ -171,3 +171,63 @@ these; none of them is verified complete by this document:
       confirmation/receipt saved outside source control.
 - [ ] SoloHost publication flow + exact SoloHost App ID, only if a
       SoloHost submission is also entered.
+
+## Update — 1 January 2027, later (main `c8ccf53`, PR #553/#554/#556)
+
+Live check on 2027-01-01 against production
+(https://foresight-paths-mainnet.vercel.app): `/`, `/portals`,
+`/portals/agent-marketplace`, `/portals/agent-contract-studio`,
+`/portals/wallet`, `/portals/hermes`, `/portals/pi-mainnet-observatory`,
+`/privacy` and `/validation-key.txt` returned HTTP 200.
+`/api/global-sense` reported `status: partial` with **ten** disaster
+sources: USGS, NASA EONET, GDACS, EMSC, NOAA, GeoNet, INGV, BMKG, JMA
+and AFAD (Türkiye, added in #556 as the 10th source). At check time nine
+reported `ok` and NASA EONET reported `cached`, which is why the overall
+status is honestly `partial`, not `ok`. Regional sources are live-only
+and store nothing in Supabase.
+
+Current live state, stated plainly:
+
+- **One map** with modes (events / live aircraft / AIS vessels, free AIS
+  coverage Finland / north Baltic only) plus a 3D globe; phone layout,
+  44px touch targets and safe-area fixes merged in #554. Real-phone /
+  Pi Browser gesture acceptance by the owner is still pending.
+- **Premium is open**: the owner-approved one-time 0.0001 Pi / 30-day U2A
+  pass with manual renewal. A2U, x402, transfers, withdrawals, wallet
+  signing and contract deployment remain disabled. No Mainnet payment
+  was executed for this update.
+- **Contracts / marketplace** (#553): listing intent
+  `private | rent | sale`, publish-readiness verdict, bot fee calculator
+  with the shared +15% ceiling, and now a pre-publish phone preview card
+  showing exactly how the catalogue listing will read (intent badge,
+  reference price, period, licence, creator share) while excluding the
+  private mission, internal agent name and template. All of this is
+  intent/preview only: settlement and any actual sale stay disabled, no
+  payment or ownership transfer is created, no profit is promised, and
+  PFO/PFOs are internal in-app points only — not Pi and not an
+  alternative currency.
+- **Link Sentinel remains closed** (no sale) pending encrypted
+  backup/restore (#420), Testnet acceptance and a viable fee quote.
+- **Community chat is not live yet**: it still needs Supabase OIDC,
+  migrations and a two-account Pi Browser test. Hermes heartbeat proof
+  still needs the owner's device pairing; no real push notifications yet.
+
+### What remains on Ka personally — before 5 January 2027, 23:59 PST
+
+Nothing below is done or claimed by this document; each item needs the
+owner's own Pi account / Pi Browser / Developer Web Console session:
+
+- [ ] Mainnet ecosystem listing request from the Developer Portal in Pi
+      Browser before the deadline (enough even if still under review
+      afterwards; multisig is not required, personal wallet may serve).
+- [ ] Pi Next / Developer Web Console registration for owner and team;
+      one member submits the app; final submission + receipt saved.
+- [ ] Full KYC for owner and whole team (prizes; entry itself not blocked).
+- [ ] PiNet integration: exact assigned PiNet URL/subdomain confirmed live.
+- [ ] Public demo video ≤3 minutes (app, UI, audience, problem, Pi
+      integration) openable by judges without requesting access.
+- [ ] English name/description, trademark-compliant logo, genuine
+      production screenshots, privacy policy URL in the listing.
+- [ ] Validation-key match, exact production URL, and a fresh Pi Browser
+      sign-in + map-gesture test on the real phone.
+- [ ] SoloHost publication + exact App ID, only if also entering SoloHost.

@@ -15,6 +15,7 @@ import { assessListingOriginality } from '@/lib/agent-ip-guard.mjs';
 import { assessPublishReadiness, suggestRentInstead } from '@/lib/rental-economy.mjs';
 import FreeAgentWorkbench from './FreeAgentWorkbench';
 import ListingIntentSelector, { ListingIntentBadge } from './ListingIntentSelector';
+import ListingPreviewCard from './ListingPreviewCard';
 import type { ListingIntent } from './ListingIntentSelector';
 import { classifyListingIntent, describeListingIntent } from '@/lib/listing-intent.mjs';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
@@ -830,6 +831,26 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                         : (locale === 'ar' ? `حماية الملكية: تشابه ${publishReadiness.similarityPercent}% مع عرض موجود. اذكر فرقاً حقيقياً — يلزمك ${publishReadiness.differentiationNeeded} حرفاً إضافياً على الأقل — أو استأجر العرض الحالي.` : `IP protection: ${publishReadiness.similarityPercent}% similar to an existing listing. Declare a real differentiation — at least ${publishReadiness.differentiationNeeded} more characters — or rent the current listing.`)}
                 </p>
               )}
+              <ListingPreviewCard
+                locale={locale}
+                input={{
+                  intent: listingIntent,
+                  title: publicTitle,
+                  summary: publicSummary,
+                  differentiation,
+                  category,
+                  categoryLabel: t('category_' + category, locale),
+                  pricingMode,
+                  pricePfos: price,
+                  salePricingMode,
+                  salePricePfos: salePrice,
+                  creatorSharePercent,
+                  billingPeriod: period,
+                  billingPeriodLabel: t(period === 'per_run' ? 'perRun' : period === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale),
+                  license,
+                  licenseLabel: t(license === 'rental_access_only' ? 'rentalLicense' : license === 'personal_use_rental' ? 'personalLicense' : 'commercialLicense', locale),
+                }}
+              />
               <p className="text-[10px] leading-4 text-white/40">{t('marketNote', locale)}</p>
               <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || listingIntent === 'private' || publishReadiness.state === 'blocked_exact_copy' || publishReadiness.state === 'needs_differentiation' || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="min-h-11 w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
             </form>
