@@ -40,9 +40,14 @@ test('ACH evidence is stacked cards on phones, table only from sm up', () => {
   assert.match(ach, /hidden overflow-x-auto sm:block/);
 });
 
-test('classic map pins are clamped inside the map with truncated labels', () => {
-  assert.equal(mapCanvas.match(/clamp\(min\(23vw, 110px\)/g).length, 3);
-  assert.equal(mapCanvas.match(/min-w-0 truncate">\{pin\.label\}/g).length, 3);
+test('classic map pins are small clustered dots, label only when selected', () => {
+  // Phase 29d supersedes clamped wide label boxes: they still covered
+  // the phone map. Pins cluster into counted dots and only the tapped
+  // pin shows its (truncated) label.
+  assert.match(mapCanvas, /clusterClassicPins\(positionedPins, viewBox\.w\)/);
+  assert.match(mapCanvas, /data-testid="classic-pin-cluster"/);
+  assert.equal(mapCanvas.match(/min-w-0 truncate">\{pin\.label\}/g).length, 1);
+  assert.doesNotMatch(mapCanvas, /min\(46vw, 220px\)/);
   assert.doesNotMatch(mapCanvas, /whitespace-nowrap">\{pin\.label\}/);
 });
 
