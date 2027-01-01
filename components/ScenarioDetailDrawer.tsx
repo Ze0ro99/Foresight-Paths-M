@@ -91,7 +91,7 @@ function formatEvidenceTimestamp(value: string | null, locale: AppLocale): strin
   if (!value) return null;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : locale, {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, {
     dateStyle: 'medium',
     timeStyle: 'medium',
     timeZone: 'UTC',

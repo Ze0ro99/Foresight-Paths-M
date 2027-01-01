@@ -189,7 +189,7 @@ export default function CyberDefensePlaybooks({ locale }: { locale: AppLocale })
         </div>}
         {indicatorDraft && <div className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.025] p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div><h4 className="text-xs font-bold text-cyan-100">{indicatorCopy.generated}</h4><p className="mt-1 text-[11px] text-white/65">{indicatorDraft.evidence.length} CVE · {indicatorDraft.fetchedAtUtc ? indicatorCopy.generatedAt + ': ' + new Date(indicatorDraft.fetchedAtUtc).toLocaleString(locale) : indicatorCopy.generatedAt + ': unknown'}</p></div>
+            <div><h4 className="text-xs font-bold text-cyan-100">{indicatorCopy.generated}</h4><p className="mt-1 text-[11px] text-white/65">{indicatorDraft.evidence.length} CVE · {indicatorDraft.fetchedAtUtc ? indicatorCopy.generatedAt + ': ' + new Date(indicatorDraft.fetchedAtUtc).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale) : indicatorCopy.generatedAt + ': unknown'}</p></div>
             <span className="rounded border border-amber-300/20 px-2 py-1 text-[10px] text-amber-100">{indicatorDraft.status}</span>
           </div>
           <p className="mt-2 text-[10px] leading-5 text-amber-100/70">{indicatorCopy.draftOnly}</p>

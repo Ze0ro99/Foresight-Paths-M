@@ -147,7 +147,7 @@ const PROTOCOL_UI: Record<
   en: {
     mcpTitle: 'MCP Tool Gateway — Read-only discovery',
     mcpDesc:
-      'This endpoint currently supports read-only tool discovery. Paid execution and settlement remain disabled until a trusted facilitator and verified settlement flow are implemented.',
+      'This gateway currently supports read-only tool discovery. Paid execution and settlement remain disabled until a trusted facilitator and verified settlement flow are implemented.',
     probeLabel: 'Probe Parameter (phrase → decode_gematria_audit)',
     btnList: '1. Discover tools/list (Free)',
     btn402: '2. Unpaid Call (HTTP 402)',
@@ -271,7 +271,7 @@ const PROTOCOL_UI: Record<
   id: {
     mcpTitle: 'Gateway MCP — Penemuan hanya-baca',
     mcpDesc:
-      'Endpoint ini hanya menyediakan penemuan alat baca-saja. Eksekusi berbayar dan penyelesaian dinonaktifkan sampai fasilitator tepercaya terintegrasi.',
+      'Gerbang ini hanya menyediakan penemuan alat baca-saja. Eksekusi berbayar dan penyelesaian dinonaktifkan sampai fasilitator tepercaya terintegrasi.',
     probeLabel: 'Parameter Uji (phrase → decode_gematria_audit)',
     btnList: '1. Cek tools/list (Gratis)',
     btn402: '2. Panggilan Belum Dibayar (HTTP 402)',
@@ -333,7 +333,7 @@ const PROTOCOL_UI: Record<
   vi: {
     mcpTitle: 'Cổng MCP — Khám phá chỉ đọc',
     mcpDesc:
-      'Endpoint này chỉ hỗ trợ khám phá công cụ chỉ đọc. Thực thi trả phí và quyết toán đang tắt cho đến khi tích hợp bộ xử lý thanh toán đáng tin cậy.',
+      'Cổng này chỉ hỗ trợ khám phá công cụ chỉ đọc. Thực thi trả phí và quyết toán đang tắt cho đến khi tích hợp bộ xử lý thanh toán đáng tin cậy.',
     probeLabel: 'Tham Số Kiểm Thử (phrase → decode_gematria_audit)',
     btnList: '1. Khám Phá tools/list (Miễn Phí)',
     btn402: '2. Truy Vấn Chưa Trả Phí (HTTP 402)',

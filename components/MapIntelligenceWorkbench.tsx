@@ -38,17 +38,17 @@ const COPY: Record<AppLocale, {
     eyebrow: 'LIVE MAP INTELLIGENCE', title: 'Map signal desk',
     subtitle: 'Source-attributed observations, scenario branches and coverage controls linked to the map.',
     observations: 'Observations', forecasts: 'Forecasts', risk: 'Risk families',
-    fresh: 'Fresh feed response', stale: 'Feed response is stale', cached: 'Cached observation (not live)', unavailable: 'No successful refresh recorded',
+    fresh: 'Sources updated just now', stale: 'Source data is getting old', cached: 'Saved copy (not live)', unavailable: 'No successful update recorded yet',
     refreshed: 'Last fetch (UTC)', poll: 'Refresh target: 90 seconds · upstream timing varies',
-    emptySignals: 'No valid geolocated observations are available from the connected feeds.',
-    emptyForecasts: 'No scenario branches are available for the current source set.',
+    emptySignals: 'No located observations are available from the connected sources yet. This is an honest empty state — nothing is invented to fill it.',
+    emptyForecasts: 'No forecast scenarios for the current sources yet, because there is not enough comparison history. No invented forecasts are shown.',
     source: 'Source', observed: 'Observed', severity: 'Source severity',
     horizon: 'Horizon', modelWeight: 'Model weight', complement: 'Complementary weight',
     disclaimer: 'Scenario weights are heuristic and uncalibrated. The complementary value is the remainder of the model weight, not a calibrated real-world probability.',
     categories: { seismic: 'Seismic', natural_hazard: 'Natural hazards', cyber_infra: 'Cyber / infrastructure', maritime: 'Maritime' },
     sources: { USGS_Seismic: 'USGS', EMSC_Seismic: 'EMSC', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', NOAA_NWS: 'NOAA NWS', GeoNet_Seismic: 'GeoNet', INGV_Seismic: 'INGV', BMKG_Seismic: 'BMKG', JMA_Seismic: 'JMA', AFAD_Seismic: 'AFAD', GA_Seismic: 'Geoscience Australia', IMO_Seismic: 'IMO Iceland', NOA_Seismic: 'NOA Greece', OSINT_Relay: 'OSINT relay' },
     noFearIndex: 'No verified global fear/sentiment index is connected. This desk shows observed signal counts, not an invented fear score.',
-    healthCaveat: 'Public-health coverage currently comes through categorized news; no dedicated, validated outbreak-alert feed is represented in this map snapshot.',
+    healthCaveat: 'Public-health coverage currently comes through categorized news; no dedicated, validated outbreak-alert source is represented in this map snapshot.',
     sourceCoverage: 'Source coverage', partial: 'Partial', connected: 'Connected', observationCountLabel: 'observations',
   },
   ar: {
@@ -57,15 +57,15 @@ const COPY: Record<AppLocale, {
     observations: 'الرصد', forecasts: 'التنبؤات', risk: 'عائلات المخاطر',
     fresh: 'استجابة المصادر حديثة', stale: 'استجابة المصادر قديمة', cached: 'بيانات مخزنة (ليست مباشرة)', unavailable: 'لا يوجد تحديث ناجح مسجل',
     refreshed: 'آخر جلب (UTC)', poll: 'التحديث المستهدف: 90 ثانية · توقيت المصادر يختلف',
-    emptySignals: 'لا توجد حاليًا ملاحظات جغرافية صالحة من المصادر المتصلة.',
-    emptyForecasts: 'لا توجد فروع سيناريوهات لمجموعة المصادر الحالية.',
+    emptySignals: 'لا توجد حاليًا إشارات محددة الموقع من المصادر المتصلة. هذه حالة فارغة صادقة — لا يُختلق شيء لملئها.',
+    emptyForecasts: 'لا توجد سيناريوهات توقعات لمجموعة المصادر الحالية بعد، لأن قاعدة المقارنة غير كافية. لن تظهر توقعات مختلقة.',
     source: 'المصدر', observed: 'وقت الرصد', severity: 'شدة المصدر',
     horizon: 'الأفق الزمني', modelWeight: 'وزن النموذج', complement: 'الوزن المكمل',
     disclaimer: 'أوزان السيناريوهات استدلالية وغير معايرة. القيمة المكملة هي بقية وزن النموذج وليست احتمالًا واقعيًا معايرًا.',
     categories: { seismic: 'زلازل', natural_hazard: 'كوارث طبيعية', cyber_infra: 'سيبراني / بنية تحتية', maritime: 'ملاحة وبحار' },
-    sources: { USGS_Seismic: 'USGS', EMSC_Seismic: 'EMSC', NASA_EONET: 'NASA EONET', GDACS: 'GDACS', NOAA_NWS: 'NOAA NWS', GeoNet_Seismic: 'GeoNet', INGV_Seismic: 'INGV', BMKG_Seismic: 'BMKG', JMA_Seismic: 'JMA', AFAD_Seismic: 'AFAD', GA_Seismic: 'Geoscience Australia', IMO_Seismic: 'IMO Iceland', NOA_Seismic: 'NOA Greece', OSINT_Relay: 'OSINT' },
+    sources: { USGS_Seismic: 'هيئة المسح الجيولوجي الأمريكية', EMSC_Seismic: 'مركز الزلازل الأوروبي المتوسطي', NASA_EONET: 'أحداث NASA الطبيعية', GDACS: 'تنبيهات الكوارث العالمية', NOAA_NWS: 'الأرصاد الأمريكية', GeoNet_Seismic: 'زلازل نيوزيلندا', INGV_Seismic: 'زلازل إيطاليا', BMKG_Seismic: 'زلازل إندونيسيا', JMA_Seismic: 'زلازل اليابان', AFAD_Seismic: 'زلازل تركيا', GA_Seismic: 'زلازل أستراليا', IMO_Seismic: 'زلازل آيسلندا', NOA_Seismic: 'زلازل اليونان', OSINT_Relay: 'مصادر مفتوحة' },
     noFearIndex: 'لا يوجد مؤشر خوف أو معنويات عالمي موثق متصل حاليًا. يعرض المركز أعداد الإشارات المرصودة ولا يخترع مؤشر خوف.',
-    healthCaveat: 'تغطية الصحة العامة تأتي حاليًا عبر تصنيفات الأخبار؛ لا يمثل هذا العرض موجزًا متخصصًا ومتحققًا لتنبيهات تفشي الأمراض.',
+    healthCaveat: 'تغطية الصحة العامة تأتي حاليًا عبر تصنيفات الأخبار؛ لا يمثل هذا العرض مصدرًا متخصصًا ومتحققًا لتنبيهات تفشي الأمراض.',
     sourceCoverage: 'تغطية المصادر', partial: 'جزئية', connected: 'متصل', observationCountLabel: 'إشارات مرصودة',
   },
   fr: {
@@ -176,15 +176,16 @@ const CATEGORY_ICONS = {
 } as const;
 
 function dateLabel(value: string | null, locale: AppLocale) {
-  if (!value) return '—';
+  const missing = locale === 'ar' ? 'الوقت غير متاح بعد' : 'Time not available yet';
+  if (!value) return missing;
   const date = new Date(value);
   return Number.isFinite(date.getTime())
-    ? date.toLocaleString(locale === 'ar' ? 'ar-JO' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
-    : '—';
+    ? date.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+    : missing;
 }
 
 function numberLabel(value: number, locale: AppLocale, digits = 0) {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : locale, {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
   }).format(value);
@@ -194,7 +195,7 @@ function sourceStateLabel(value: string, copy: typeof COPY[AppLocale]) {
   if (value === 'ok') return copy.connected;
   if (value === 'cached') return copy.cached;
   if (value === 'unavailable') return copy.unavailable;
-  return '—';
+  return copy.unavailable;
 }
 
 export default function MapIntelligenceWorkbench({
@@ -269,7 +270,7 @@ export default function MapIntelligenceWorkbench({
           </span>
           <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-300">
             <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-            {snapshot.lastSenseUtc ? dateLabel(snapshot.lastSenseUtc, locale) : '—'}
+            {snapshot.lastSenseUtc ? dateLabel(snapshot.lastSenseUtc, locale) : (locale === 'ar' ? 'لا تحديث ناجح بعد' : 'No successful update yet')}
           </span>
         </div>
       </header>
@@ -350,13 +351,13 @@ export default function MapIntelligenceWorkbench({
                     <p className="mt-2 line-clamp-2 text-sm font-semibold text-white">{signal.title}</p>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
                       <span>{signal.locationName}</span>
-                      <span>{copy.severity}: {signal.severityLabel || '—'}</span>
+                      <span>{copy.severity}: {signal.severityLabel || (locale === 'ar' ? 'غير مذكورة من المصدر' : 'Not reported by source')}</span>
                     </div>
                     {expanded && (
                       <dl className="mt-3 space-y-1 border-t border-white/10 pt-3 text-[11px] leading-5 text-slate-300">
                         <div className="flex justify-between gap-2"><dt className="text-slate-500">{copy29.eventTime}</dt><dd>{dateLabel(signal.occurredAtIso || signal.publishedAtIso, locale)}</dd></div>
                         <div className="flex justify-between gap-2"><dt className="text-slate-500">{copy29.fetchedTime}</dt><dd>{dateLabel(signal.observedAtIso || null, locale)}</dd></div>
-                        <div className="flex justify-between gap-2"><dt className="text-slate-500">{copy29.eventAge}</dt><dd>{age.ageHours === null ? '—' : `${numberLabel(age.ageHours, locale, 1)} ${copy29.hoursWord}`}</dd></div>
+                        <div className="flex justify-between gap-2"><dt className="text-slate-500">{copy29.eventAge}</dt><dd>{age.ageHours === null ? copy29.unknownAge : `${numberLabel(age.ageHours, locale, 1)} ${copy29.hoursWord}`}</dd></div>
                         {nearby && <p className="text-slate-400">{copy29.nearby(nearby.count)}{nearby.categories.length > 0 ? ` · ${nearby.categories.map((c) => copy.categories[c] || c).join(', ')}` : ''}</p>}
                         {link && (
                           <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-cyan-200 underline-offset-2 hover:underline">
@@ -470,12 +471,12 @@ export default function MapIntelligenceWorkbench({
                 <button key={forecast.id} type="button" onClick={() => onSelectItem({ kind: 'forecast', id: forecast.id })}
                   className="min-h-28 rounded-xl border border-violet-300/15 bg-violet-300/[0.035] p-3 text-start transition hover:border-violet-300/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-violet-200">{forecast.horizonLabel || '—'}</span>
+                    <span className="text-[10px] font-semibold text-violet-200">{forecast.horizonLabel || (locale === 'ar' ? 'الأفق غير محدد' : 'Horizon not specified')}</span>
                     <span className="text-[10px] text-slate-400">{copy.modelWeight}: {numberLabel(forecast.scenarioWeightPct, locale, 1)}%</span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-white">{forecast.title}</p>
                   {forecast.triggerCondition && <p className="mt-2 line-clamp-2 text-[10px] leading-4 text-slate-400">{forecast.triggerCondition}</p>}
-                  {forecast.referenceAnchor && <p className="mt-2 text-[9px] text-amber-200/80">{forecast.referenceAnchor} · illustrative anchor only</p>}
+                  {forecast.referenceAnchor && <p className="mt-2 text-[9px] leading-4 text-amber-200/80">{locale === 'ar' ? 'نقطة مرجعية توضيحية فقط: ' : 'Illustrative reference point only: '}{forecast.referenceAnchor}{locale === 'ar' ? ' — تُستخدم للشرح والمقارنة البصرية، وليست قاعدة قياس مؤكدة ولا وعداً بنتيجة.' : ' — used for explanation and visual comparison, not a confirmed measurement base or a promised outcome.'}</p>}
                 </button>
               ))}
             </div>

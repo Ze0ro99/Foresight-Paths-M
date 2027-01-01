@@ -108,7 +108,7 @@ export default function PiMainnetObservatoryPage() {
   const locale = useSyncExternalStore(subscribeToLocale, getStoredLocaleSnapshot, getServerLocaleSnapshot);
   const ar = locale === 'ar';
   const c = ar ? TEXT.ar : TEXT.en;
-  const dateLocale = ar ? 'ar-JO' : 'en-GB';
+  const dateLocale = ar ? 'ar-JO-u-nu-latn' : 'en-GB';
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -33,6 +33,7 @@ type HermesStatus = {
 type Props = {
   telemetry: ObservatoryTelemetry;
   predictiveOutlook?: MapPredictiveOutlook | null;
+  locale?: string;
 };
 
 const VERTEX_SHADER = `
@@ -113,7 +114,9 @@ function downloadFile(filename: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: Props) {
+export default function Neural4DEngine({ telemetry, predictiveOutlook = null, locale = 'en' }: Props) {
+  const ar = locale === 'ar';
+  const phaseLabel = (item: string) => item === 'ALL' ? (ar ? 'الكل' : 'ALL') : item === 'DETECT' ? (ar ? 'الرصد' : 'DETECT') : item === 'AUDIT' ? (ar ? 'التدقيق' : 'AUDIT') : item === 'INVESTIGATE' ? (ar ? 'الاستكشاف' : 'INVESTIGATE') : item === 'SOLVE' ? (ar ? 'الاستجابة' : 'SOLVE') : item;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState('ALL');
@@ -528,17 +531,17 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
   const exportCanvas = () => downloadFile('foresight-4d-topology.canvas', JSON.stringify(createNeural4DCanvasExport(engineTelemetry, piHeartbeat, predictiveOutlook), null, 2), 'application/json');
   const generateSolution = () => exportMarkdown();
   const exportMarkdown = () => downloadFile('foresight-observation-summary.md', [
-    '# Foresight Paths — Observation Summary',
+    ar ? '# Foresight Paths — ملخص الرصد' : '# Foresight Paths — Observation Summary',
     '',
-    '- Public observations: ' + model.sourceCount,
-    '- Pi Network connection: ' + (model.piHeartbeatStatus === 'live' ? 'Available' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'),
-    '- Latest Pi ledger: ' + (model.piLedgerSequence ?? 'Not available'),
-    '- Map observations · 24h: ' + (model.mapOutlook.evidenceCount24h ?? 'Not available'),
-    '- Map outlook: ' + (model.mapOutlook.status === 'ready' ? 'Available' : model.mapOutlook.status === 'cached' ? 'Recently updated' : 'Limited data'),
+    (ar ? '- إشارات عامة مرصودة: ' : '- Public observations: ') + model.sourceCount,
+    (ar ? '- اتصال شبكة Pi: ' : '- Pi Network connection: ') + (model.piHeartbeatStatus === 'live' ? (ar ? 'متاح' : 'Available') : model.piHeartbeatStatus === 'stale' ? (ar ? 'متأخر' : 'Delayed') : (ar ? 'غير متاح' : 'Unavailable')),
+    (ar ? '- آخر سجل لشبكة Pi: ' : '- Latest Pi ledger: ') + (model.piLedgerSequence ?? (ar ? 'غير متاح بعد' : 'Not available yet')),
+    (ar ? '- إشارات الخريطة خلال 24 ساعة: ' : '- Map observations in 24h: ') + (model.mapOutlook.evidenceCount24h ?? (ar ? 'غير متاح بعد' : 'Not available yet')),
+    (ar ? '- نظرة الخريطة: ' : '- Map outlook: ') + (model.mapOutlook.status === 'ready' ? (ar ? 'متاحة' : 'Available') : model.mapOutlook.status === 'cached' ? (ar ? 'محدّثة قريباً (نسخة محفوظة)' : 'Recently updated (saved copy)') : (ar ? 'بيانات محدودة' : 'Limited data')),
     '',
-    '## How to read this summary',
-    '- This view combines recent public observations from the connected sources.',
-    '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
+    ar ? '## كيف تقرأ هذا الملخص' : '## How to read this summary',
+    ar ? '- يجمع هذا العرض إشارات عامة حديثة من المصادر المتصلة.' : '- This view combines recent public observations from the connected sources.',
+    ar ? '- هذه نظرة استكشافية، ليست تاريخاً كاملاً ولا توقعاً مضموناً ولا تعليمة للتصرف.' : '- It is an exploratory overview, not a complete history, guaranteed forecast, or instruction to take action.',
   ].join('\n'), 'text/markdown;charset=utf-8');
 
   // --- Interactive view control: drag rotates, tap/click selects the phase
@@ -598,53 +601,53 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
 
   const phaseDetail: Record<string, { title: string; rows: Array<[string, string]> }> = {
     DETECT: {
-      title: 'DETECT — public observations',
+      title: ar ? 'الرصد — إشارات عامة' : 'DETECT — public observations',
       rows: [
-        ['Verified observations', String(model.sourceCount)],
-        ['Active sources', model.availableSources.length ? model.availableSources.join(', ') : 'none reporting'],
+        [(ar ? 'إشارات موثقة المصدر' : 'Verified observations'), String(model.sourceCount)],
+        [(ar ? 'المصادر النشطة' : 'Active sources'), model.availableSources.length ? model.availableSources.join(', ') : (ar ? 'لا مصدر يبلّغ الآن' : 'none reporting')],
       ],
     },
     AUDIT: {
-      title: 'AUDIT — evidence records',
+      title: ar ? 'التدقيق — سجلات الأدلة' : 'AUDIT — evidence records',
       rows: [
-        ['Evidence records', String(model.evidenceCount)],
-        ['Exploratory risk index', Math.round(model.risk * 100) + '% (heuristic, not a calibrated probability)'],
+        [(ar ? 'سجلات الأدلة' : 'Evidence records'), String(model.evidenceCount)],
+        [(ar ? 'مؤشر مخاطر استكشافي' : 'Exploratory risk index'), Math.round(model.risk * 100) + (ar ? '% (استدلالي، ليس احتمالاً معايراً)' : '% (heuristic, not a calibrated probability)')],
       ],
     },
     INVESTIGATE: {
-      title: 'INVESTIGATE — map outlook',
+      title: ar ? 'الاستكشاف — نظرة الخريطة' : 'INVESTIGATE — map outlook',
       rows: [
-        ['Map observations · 24h', model.mapOutlook.evidenceCount24h !== null ? String(model.mapOutlook.evidenceCount24h) : 'not available'],
-        ['Momentum', String(model.mapOutlook.momentum)],
-        ['Cross-domain signal', String(model.mapOutlook.crossDomainSignal)],
-        ['Calibration', String(model.mapOutlook.calibrationStatus)],
+        [(ar ? 'إشارات الخريطة خلال 24 ساعة' : 'Map observations in 24h'), model.mapOutlook.evidenceCount24h !== null ? String(model.mapOutlook.evidenceCount24h) : (ar ? 'غير متاح بعد' : 'not available yet')],
+        [(ar ? 'زخم الإشارات' : 'Momentum'), String(model.mapOutlook.momentum) === 'rising' ? (ar ? 'متزايد' : 'Rising') : String(model.mapOutlook.momentum) === 'falling' ? (ar ? 'متراجع' : 'Falling') : String(model.mapOutlook.momentum) === 'steady' ? (ar ? 'مستقر' : 'Steady') : (ar ? 'لا قاعدة مقارنة كافية' : 'Not enough comparison base')],
+        [(ar ? 'إشارة تقاطع المجالات' : 'Cross-domain signal'), String(model.mapOutlook.crossDomainSignal) === 'convergent_watch' ? (ar ? 'تقاطع يستحق المراقبة' : 'Convergent watch') : String(model.mapOutlook.crossDomainSignal) === 'mixed' ? (ar ? 'إشارات مختلطة' : 'Mixed signals') : String(model.mapOutlook.crossDomainSignal) === 'not_observed' ? (ar ? 'لم يُرصد تقاطع' : 'No convergence observed') : (ar ? 'أدلة غير كافية' : 'Not enough evidence')],
+        [(ar ? 'معايرة التوقعات' : 'Calibration'), ar ? 'غير معايرة — أوزان استدلالية فقط' : 'Uncalibrated — heuristic weights only'],
       ],
     },
     SOLVE: {
-      title: 'SOLVE — Pi Network state',
+      title: ar ? 'الاستجابة — حالة شبكة Pi' : 'SOLVE — Pi Network state',
       rows: [
-        ['Pi connection', model.piHeartbeatStatus],
-        ['Latest ledger', model.piLedgerSequence !== null ? String(model.piLedgerSequence) : 'not available'],
-        ['Operations · 15 min', model.piActivityCount15m !== null ? String(model.piActivityCount15m) : 'not available'],
-        ['Pulse', liveLedgerPulseAvailable ? model.pulseHz.toFixed(3) + ' Hz measured' : 'interface motion only'],
+        [(ar ? 'اتصال Pi' : 'Pi connection'), model.piHeartbeatStatus === 'live' ? (ar ? 'متاح' : 'Available') : model.piHeartbeatStatus === 'stale' ? (ar ? 'متأخر' : 'Delayed') : (ar ? 'غير متاح' : 'Unavailable')],
+        [(ar ? 'آخر سجل شبكة' : 'Latest ledger'), model.piLedgerSequence !== null ? String(model.piLedgerSequence) : (ar ? 'غير متاح بعد' : 'not available yet')],
+        [(ar ? 'العمليات خلال 15 دقيقة' : 'Operations in 15 min'), model.piActivityCount15m !== null ? String(model.piActivityCount15m) : (ar ? 'غير متاح بعد' : 'not available yet')],
+        [(ar ? 'النبض' : 'Pulse'), liveLedgerPulseAvailable ? model.pulseHz.toFixed(3) + (ar ? ' هرتز مقاس من الشبكة' : ' Hz measured') : (ar ? 'حركة واجهة فقط، ليست نبض شبكة' : 'interface motion only')],
       ],
     },
   };
 
   return (
-    <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label="4D Neural Engine">
+    <section className="mt-5 overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#050811] p-4" aria-label={ar ? 'محرك الرصد رباعي الأبعاد' : '4D Neural Engine'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> 4D Neural Observatory · animated interface, measured pulse when verified</p><h2 className="mt-1 text-base font-bold text-white">Observe → Understand → Explore → Respond</h2></div>
+        <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200"><Layers className="h-4 w-4" /> {ar ? 'مرصد رباعي الأبعاد · واجهة متحركة، ونبض مقاس عند التحقق' : '4D Neural Observatory · animated interface, measured pulse when verified'}</p><h2 className="mt-1 text-base font-bold text-white">{ar ? 'ارصد ← افهم ← استكشف ← استجب' : 'Observe → Understand → Explore → Respond'}</h2></div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Save Obsidian canvas</button>
-          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> Export summary</button>
-          <Link href="/guide?from=neural4d" className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-500"><Sparkles className="h-3 w-3" /> Open Obsidian AI Brain</Link>
+          <button type="button" onClick={exportCanvas} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> {ar ? 'حفظ لوحة Obsidian' : 'Save Obsidian canvas'}</button>
+          <button type="button" onClick={exportMarkdown} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200"><Download className="mr-1 inline h-3 w-3" /> {ar ? 'تصدير الملخص' : 'Export summary'}</button>
+          <Link href="/guide?from=neural4d" className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-500"><Sparkles className="h-3 w-3" /> {ar ? 'فتح عقل Obsidian الذكي' : 'Open Obsidian AI Brain'}</Link>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">{['ALL', ...NEURAL4D_PHASES].map((item) => <button key={item} type="button" onClick={() => setPhase(item)} className={'rounded px-2 py-1 text-[10px] ' + (phase === item ? 'bg-cyan-300 text-slate-950' : 'bg-white/5 text-slate-400')}>{item}</button>)}</div>
+      <div className="mt-3 flex flex-wrap gap-2">{['ALL', ...NEURAL4D_PHASES].map((item) => <button key={item} type="button" onClick={() => setPhase(item)} className={'min-h-11 rounded-lg px-3 py-2 text-[11px] font-semibold ' + (phase === item ? 'bg-cyan-300 text-slate-950' : 'bg-white/5 text-slate-300')}>{phaseLabel(item)}</button>)}</div>
       <div className="relative mt-3 h-[320px] w-full cursor-grab touch-pan-y overflow-hidden rounded-lg border border-cyan-200/10 bg-[radial-gradient(ellipse_at_center,#142940_0%,#04060b_72%)] outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 active:cursor-grabbing"
         tabIndex={0} role="img"
-        aria-label="Interactive animated 4D topology. Drag to rotate, tap a quarter to select its phase and data, arrow keys rotate, keys 0 to 4 select phases. Motion is continuous interface animation unless a measured Pi Mainnet ledger cadence is shown; reduced-motion settings stop the automatic motion."
+        aria-label={ar ? 'عرض رباعي الأبعاد متحرك وتفاعلي. اسحب للتدوير، واضغط ربعاً لاختيار مرحلته وبياناته، والأسهم للتدوير، والأرقام من 0 إلى 4 لاختيار المراحل. الحركة حركة واجهة مستمرة ما لم يُعرض إيقاع مقاس من شبكة Pi الرئيسية؛ وإعداد تقليل الحركة يوقف الحركة التلقائية.' : 'Interactive animated 4D topology. Drag to rotate, tap a quarter to select its phase and data, arrow keys rotate, keys 0 to 4 select phases. Motion is continuous interface animation unless a measured Pi Mainnet ledger cadence is shown; reduced-motion settings stop the automatic motion.'}
         onPointerDown={onViewPointerDown} onPointerMove={onViewPointerMove}
         onPointerUp={onViewPointerUp} onPointerCancel={() => { dragRef.current = null; }}
         onPointerLeave={() => { hoverRef.current = { yaw: 0, pitch: 0 }; dirtyRef.current = true; }}
@@ -658,40 +661,40 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
           <div className="rounded-lg border border-cyan-200/20 bg-[#06101d]/75 px-2.5 py-2 backdrop-blur">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-cyan-100">
               <span className="inline-flex h-2 w-2 rounded-full bg-cyan-200" />
-              {model.sourceCount > 0 ? 'Observations available' : 'Waiting for public data'} · {model.piHeartbeatStatus === 'live' ? 'Connected' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'}
+              {model.sourceCount > 0 ? (ar ? 'الإشارات متاحة' : 'Observations available') : (ar ? 'بانتظار البيانات العامة' : 'Waiting for public data')} · {model.piHeartbeatStatus === 'live' ? (ar ? 'متصل' : 'Connected') : model.piHeartbeatStatus === 'stale' ? (ar ? 'متأخر' : 'Delayed') : (ar ? 'غير متاح' : 'Unavailable')}
             </div>
-            <p className="mt-1 text-[9px] font-mono text-slate-400">Latest ledger {model.piLedgerSequence ?? '—'}</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">{ar ? 'آخر سجل شبكة' : 'Latest ledger'} {model.piLedgerSequence ?? (ar ? 'غير متاح بعد' : 'not available yet')}</p>
           </div>
           <div className="rounded-lg border border-violet-200/20 bg-[#0b0a1c]/75 px-2.5 py-2 text-right backdrop-blur">
-            <p className="text-[9px] font-bold uppercase tracking-[.18em] text-violet-100">NEURAL / 4D</p>
-            <p className="mt-1 text-[9px] font-mono text-slate-400">{liveLedgerPulseAvailable ? 'Measured ledger cadence' : 'Interface motion · not a Mainnet pulse'}</p>
+            <p className="text-[9px] font-bold uppercase tracking-[.18em] text-violet-100">{ar ? 'رباعي الأبعاد' : 'NEURAL / 4D'}</p>
+            <p className="mt-1 text-[9px] font-mono text-slate-400">{liveLedgerPulseAvailable ? (ar ? 'إيقاع مقاس من سجلات الشبكة' : 'Measured ledger cadence') : (ar ? 'حركة واجهة · ليست نبض الشبكة الرئيسية' : 'Interface motion · not a Mainnet pulse')}</p>
           </div>
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3">
           <div className="max-w-[65%] rounded-lg border border-white/10 bg-[#050811]/75 px-2.5 py-2 backdrop-blur">
-            <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-slate-300">MAP ACTIVITY</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-slate-300">{ar ? 'نشاط الخريطة' : 'MAP ACTIVITY'}</p>
             <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,.75)]" style={{ width: Math.round(Math.max(0, Math.min(1, model.mapOutlook.activityIntensity)) * 100) + '%' }} />
             </div>
           </div>
           <span className="rounded-lg border border-emerald-200/15 bg-[#06150f]/75 px-2.5 py-2 text-[9px] font-mono text-emerald-100 backdrop-blur">
-            Network observation
+            {ar ? 'رصد الشبكة' : 'Network observation'}
           </span>
         </div>
-        {effectiveRenderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">The visual renderer is unavailable on this device. Other information remains available.</p>}
+        {effectiveRenderMode === 'unavailable' && <p className="absolute inset-0 z-20 grid place-items-center p-5 text-center text-xs text-slate-400">{ar ? 'العرض البصري غير متاح على هذا الجهاز. بقية المعلومات ما تزال متاحة.' : 'The visual renderer is unavailable on this device. Other information remains available.'}</p>}
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         <div className="rounded bg-white/[0.04] p-3">
-          <p className="text-slate-400">Verified observations</p>
+          <p className="text-slate-400">{ar ? 'إشارات موثقة المصدر' : 'Verified observations'}</p>
           <p className="font-bold text-white">{model.sourceCount}</p>
         </div>
         <div className="rounded bg-white/[0.04] p-3">
-          <p className="text-slate-400">Pi Network connection</p>
-          <p className="font-bold text-cyan-200">{model.piHeartbeatStatus === 'live' ? 'Available' : model.piHeartbeatStatus === 'stale' ? 'Delayed' : 'Unavailable'}</p>
+          <p className="text-slate-400">{ar ? 'اتصال شبكة Pi' : 'Pi Network connection'}</p>
+          <p className="font-bold text-cyan-200">{model.piHeartbeatStatus === 'live' ? (ar ? 'متاح' : 'Available') : model.piHeartbeatStatus === 'stale' ? (ar ? 'متأخر' : 'Delayed') : (ar ? 'غير متاح' : 'Unavailable')}</p>
         </div>
         <div className="rounded bg-white/[0.04] p-3">
-          <p className="text-slate-400">Map observations · 24h</p>
-          <p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? '—'}</p>
+          <p className="text-slate-400">{ar ? 'إشارات الخريطة خلال 24 ساعة' : 'Map observations in 24h'}</p>
+          <p className="font-bold text-cyan-200">{model.mapOutlook.evidenceCount24h ?? (ar ? 'غير متاح بعد' : 'Not available yet')}</p>
         </div>
       </div>
       {phase !== 'ALL' && phaseDetail[phase] ? (
@@ -708,12 +711,12 @@ export default function Neural4DEngine({ telemetry, predictiveOutlook = null }: 
         </div>
       ) : null}
       <p className="mt-2 text-[10px] leading-5 text-slate-500">
-        Drag to rotate · tap a quarter to select its phase and data · arrow keys rotate · 0–4 select phases.
+        {ar ? 'اسحب للتدوير · اضغط ربعاً لاختيار مرحلته وبياناته · الأسهم للتدوير · الأرقام 0–4 لاختيار المراحل.' : 'Drag to rotate · tap a quarter to select its phase and data · arrow keys rotate · 0–4 select phases.'}
         {liveLedgerPulseAvailable
-          ? ' The pulse follows measured Pi Mainnet ledger-close cadence; the slow rotation is interface animation. Neither depicts individual transactions. The map glow reflects source-observation volume only, not a forecast.'
-          : ' The continuous rotation and pulse are interface animation for readability only; they are not a measured Mainnet pulse and do not depict transactions. When verified ledger samples arrive, the pulse rate switches to the measured cadence and is labelled as such. Reduced-motion settings stop the automatic motion while keeping drag and keyboard control.'}
+          ? (ar ? ' يتبع النبض إيقاع إغلاق سجلات شبكة Pi الرئيسية المقاس؛ والدوران البطيء حركة واجهة. لا يصوّر أيٌّ منهما معاملات فردية. وتوهّج الخريطة يعكس حجم إشارات المصادر فقط، وليس توقعاً.' : ' The pulse follows measured Pi Mainnet ledger-close cadence; the slow rotation is interface animation. Neither depicts individual transactions. The map glow reflects source-observation volume only, not a forecast.')
+          : (ar ? ' الدوران والنبض المستمران حركة واجهة لسهولة القراءة فقط؛ ليسا نبضاً مقاساً من الشبكة الرئيسية ولا يصوّران معاملات. عند وصول عيّنات سجلات موثقة يتحول النبض إلى الإيقاع المقاس ويُوسم بذلك. وإعداد تقليل الحركة يوقف الحركة التلقائية مع بقاء السحب ولوحة المفاتيح.' : ' The continuous rotation and pulse are interface animation for readability only; they are not a measured Mainnet pulse and do not depict transactions. When verified ledger samples arrive, the pulse rate switches to the measured cadence and is labelled as such. Reduced-motion settings stop the automatic motion while keeping drag and keyboard control.')}
       </p>
-      {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">Prepare a private review brief from the latest public network and map observations.</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">Prepare review brief</button></div>}
+      {model.solutionTrigger && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/[0.04] p-3"><Sparkles className="h-4 w-4 text-cyan-200" /><p className="flex-1 text-xs text-slate-300">{ar ? 'جهّز موجز مراجعة خاصاً من أحدث إشارات الشبكة والخريطة العامة.' : 'Prepare a private review brief from the latest public network and map observations.'}</p><button type="button" onClick={generateSolution} className="rounded bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950">{ar ? 'تجهيز موجز المراجعة' : 'Prepare review brief'}</button></div>}
     </section>
   );
 }

@@ -119,7 +119,7 @@ function fileFromSnapshot(record: PublicSnapshotRecord & { blob: Blob }): File {
 function formatDate(value: string | null | undefined, locale: string): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale);
 }
 
 function errorMessage(error: unknown, ar: boolean): string {
@@ -168,7 +168,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
     title: 'أرشيف اللقطات الزمنية المحلي',
     subtitle: 'احفظ نسخًا عامة مختارة على هذا الجهاز، ثم قارن محتواها لاحقًا دون إرسال الملفات إلى الخادم.',
     privacyTitle: 'حدود الخصوصية والتخزين',
-    privacy: 'تُحفظ الملفات في IndexedDB على هذا المتصفح فقط. لا تُرسل اللقطات أو المقارنة إلى Foresight أو Supabase أو Cloudflare. يقتصر الأرشيف على 3 لقطات، 8 MiB لكل ملف و24 MiB إجمالًا. قد يمسح المتصفح هذا التخزين؛ احتفظ بنسخك الأصلية.',
+    privacy: 'تُحفظ الملفات في IndexedDB على هذا المتصفح فقط. لا تُرسل اللقطات أو المقارنة إلى Foresight أو خدمة قاعدة بياناتها (Supabase) أو شبكة توصيلها (Cloudflare). يقتصر الأرشيف على 3 لقطات، 8 MiB لكل ملف و24 MiB إجمالًا. قد يمسح المتصفح هذا التخزين؛ احتفظ بنسخك الأصلية.',
     publicOnly: 'أؤكد أن الملف المحدد بيانات عامة فقط، ولا يحتوي على بيانات شخصية أو معرف Pioneer أو محفظة أو مدفوعات أو أسرار.',
     choose: 'اختر CSV أو JSON أو Parquet',
     label: 'اسم اللقطة',
@@ -205,7 +205,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
     title: 'Browser-local snapshot time travel',
     subtitle: 'Save public snapshots on this device and compare their contents later without sending files to a server.',
     privacyTitle: 'Privacy and storage boundaries',
-    privacy: 'Files are stored in this browser only using IndexedDB. Snapshots and comparisons are never sent to Foresight, Supabase or Cloudflare. The archive holds up to 3 snapshots, 8 MiB per file and 24 MiB total. Browsers may clear local storage; keep your original files.',
+    privacy: 'Files are stored in this browser only using IndexedDB. Snapshots and comparisons are never sent to Foresight, its database service (Supabase) or its delivery network (Cloudflare). The archive holds up to 3 snapshots, 8 MiB per file and 24 MiB total. Browsers may clear local storage; keep your original files.',
     publicOnly: 'I confirm this selected file contains public data only, with no personal information, Pioneer identifiers, wallets, payments or secrets.',
     choose: 'Choose CSV, JSON or Parquet',
     label: 'Snapshot label',
@@ -582,7 +582,7 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="break-words text-xs font-semibold text-violet-100">{snapshot.label}</p>
-                    <p className="mt-1 break-all text-[10px] text-slate-400">{copy.file}: {snapshot.fileName} · {formatBytes(snapshot.sizeBytes)} · {copy.rows}: {snapshot.rowCount?.toLocaleString(locale) ?? '—'}</p>
+                    <p className="mt-1 break-all text-[10px] text-slate-400">{copy.file}: {snapshot.fileName} · {formatBytes(snapshot.sizeBytes)} · {copy.rows}: {snapshot.rowCount?.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale) ?? '—'}</p>
                     <p className="mt-1 text-[10px] text-slate-500">{copy.captured}: {formatDate(snapshot.capturedAt, locale)}</p>
                     <p className="mt-1 text-[10px] text-slate-500">{copy.declared}: {formatDate(snapshot.sourceAsOf, locale)}</p>
                     <p className="mt-1 break-all font-mono text-[9px] text-slate-600">{copy.sha}: {snapshot.sha256}</p>
@@ -638,15 +638,15 @@ export default function LocalSnapshotArchive({ locale }: { locale: AppLocale }) 
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-lg border border-white/10 p-3">
               <p className="text-[10px] text-slate-400">{copy.unchanged}</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-slate-100">{comparisonView.comparison.unchangedRows.toLocaleString(locale)}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-slate-100">{comparisonView.comparison.unchangedRows.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>
             </div>
             <div className="rounded-lg border border-emerald-200/15 p-3">
               <p className="text-[10px] text-emerald-200">{copy.added}</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-emerald-100">{comparisonView.comparison.addedRows.toLocaleString(locale)}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-emerald-100">{comparisonView.comparison.addedRows.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>
             </div>
             <div className="rounded-lg border border-rose-200/15 p-3">
               <p className="text-[10px] text-rose-200">{copy.removed}</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-rose-100">{comparisonView.comparison.removedRows.toLocaleString(locale)}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-rose-100">{comparisonView.comparison.removedRows.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

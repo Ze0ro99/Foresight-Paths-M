@@ -133,7 +133,7 @@ test('map desk labels evidence limits, cached data and calibrated-probability bo
     'Bobot skenario bersifat heuristik dan belum terkalibrasi.',
     'Trọng số kịch bản mang tính heuristic và chưa được hiệu chỉnh.',
   ]) assert.ok(componentSource.includes(text), 'missing locale disclaimer: ' + text);
-  assert.match(componentSource, /cached: 'Cached observation \(not live\)'/);
+  assert.match(componentSource, /cached: 'Saved copy \(not live\)'/);
   assert.match(componentSource, /No verified global fear\/sentiment index is connected/);
 });
 

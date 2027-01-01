@@ -65,7 +65,7 @@ const SOURCE_LABEL: Record<string, string> = { GDACS: 'gdacs', USGS_Seismic: 'us
 const CATEGORY_LABEL: Record<string, string> = { seismic: 'seismic', natural_hazard: 'hazards', cyber_infra: 'cyber', maritime: 'maritime' };
 
 function numberText(value: number, locale: AppLocale) {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { maximumFractionDigits: 0 }).format(value);
 }
 
 function DistributionBars({ rows, locale, countLabel, emptyLabel, onSelect, selectedKey }: { rows: Array<{ key: string; label: string; count: number }>; locale: AppLocale; countLabel: string; emptyLabel: string; onSelect: (key: string) => void; selectedKey: string | null }) {
@@ -114,7 +114,7 @@ export default function ObservatoryCharts({ locale, events, signals, onSelectIte
   const chartBottom = chartTop + chartHeight;
   const groupWidth = 580 / buckets.length;
   const barWidth = 20;
-  const formatHour = (iso: string) => new Intl.DateTimeFormat(locale, { hour: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(iso));
+  const formatHour = (iso: string) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { hour: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }).format(new Date(iso));
   const hasActivity = buckets.some((bucket) => bucket.workspaceEvents > 0 || bucket.externalSignals > 0);
   const chooseSignal = (predicate: (signal: GlobalSensedSignal) => boolean) => {
     const match = [...signals]
@@ -136,8 +136,8 @@ export default function ObservatoryCharts({ locale, events, signals, onSelectIte
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
           {[
-            { label: copy.timestampCoverage, value: integrity.timestampCoveragePct === null ? '—' : numberText(integrity.timestampCoveragePct, locale) + '%' },
-            { label: copy.coordinateCoverage, value: integrity.coordinateCompletenessPct === null ? '—' : numberText(integrity.coordinateCompletenessPct, locale) + '%' },
+            { label: copy.timestampCoverage, value: integrity.timestampCoveragePct === null ? (locale === 'ar' ? 'غير متاح' : 'Unavailable') : numberText(integrity.timestampCoveragePct, locale) + '%' },
+            { label: copy.coordinateCoverage, value: integrity.coordinateCompletenessPct === null ? (locale === 'ar' ? 'غير متاح' : 'Unavailable') : numberText(integrity.coordinateCompletenessPct, locale) + '%' },
             { label: copy.sourceFamilies, value: numberText(integrity.recognizedSourceCount, locale) + '/5' },
             { label: copy.fresh24h, value: numberText(integrity.signalsWithin24h, locale) + '/' + numberText(integrity.signalCount, locale) },
           ].map((item) => (
