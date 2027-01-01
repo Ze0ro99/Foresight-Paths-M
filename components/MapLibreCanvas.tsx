@@ -1509,18 +1509,18 @@ export default function MapLibreCanvas({
           ? (ar ? '✕ إغلاق' : '✕ Close')
           : (ar ? '⛶ توسيع الخريطة' : '⛶ Expand map')}
       </button>
-      {status === 'ready' && (
-        <div
+      <div
           role="group"
           aria-label={ar ? 'شكل الخريطة' : 'Map shape'}
-          className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-20 flex items-center gap-0.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 p-0.5 shadow-xl backdrop-blur sm:bottom-16"
+          data-map-status={status}
+          className={`absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-20 flex items-center gap-0.5 rounded-xl border border-cyan-200/25 bg-[#07131B]/95 p-0.5 shadow-xl backdrop-blur sm:bottom-16 ${status === 'ready' ? '' : 'opacity-70'}`}
         >
           <button
             type="button"
             onClick={() => selectProjection('mercator')}
             aria-pressed={projectionMode === 'mercator'}
             aria-label={projectionCopy.flatAriaLabel}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
               projectionMode === 'mercator' ? 'bg-cyan-700 text-white' : 'text-cyan-50 hover:bg-[#0C2430]'
             }`}
           >
@@ -1531,16 +1531,15 @@ export default function MapLibreCanvas({
             onClick={() => selectProjection('globe')}
             aria-pressed={projectionMode === 'globe'}
             aria-label={projectionCopy.globeAriaLabel}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${
               projectionMode === 'globe' ? 'bg-cyan-700 text-white' : 'text-cyan-50 hover:bg-[#0C2430]'
             }`}
           >
             {projectionCopy.showGlobe}
           </button>
-        </div>
-      )}
+      </div>
 
-      {projectionWarning && status === 'ready' && (
+      {projectionWarning && (
         <div role="status" className="pointer-events-none absolute bottom-16 right-3 z-20 sm:bottom-28 max-w-[min(82vw,300px)] rounded-lg border border-amber-300/25 bg-[#17130A]/95 px-3 py-2 text-[10px] text-amber-100 shadow-lg">
           {ar ? 'تعذر تغيير إسقاط الخريطة؛ بقي العرض الحالي كما هو.' : 'The requested map projection is unavailable; the current view was kept.'}
         </div>

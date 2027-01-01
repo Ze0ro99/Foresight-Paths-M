@@ -1,15 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ALERT_POLL_MS,
   ALERT_PREFS_KEY,
   ALERT_SEEN_KEY,
+  DEFAULT_ALERT_PREFS,
   normalizeAlertPrefs,
   selectNewAlerts,
 } from '@/lib/alert-center.mjs';
 
 type Prefs = { enabled: boolean; minSeverity: number };
+
+const PREFS_UPDATED_EVENT = 'foresight-paths:alert-prefs-updated';
+const PERMISSION_UPDATED_EVENT = 'foresight-paths:alert-permission-updated';
 
 function readPrefs(): Prefs {
   try {
@@ -17,6 +21,43 @@ function readPrefs(): Prefs {
   } catch {
     return normalizeAlertPrefs(null);
   }
+}
+
+// Hydration contract (React #418 root fix): the first client render must
+// match the server HTML, so stored preferences and Notification.permission
+// are read through useSyncExternalStore with a deterministic server
+// snapshot. React swaps in the real device values immediately after
+// hydration; initializing useState from localStorage/Notification instead
+// made the client's first render differ from the server's whenever the
+// user had saved prefs or a non-default permission.
+function getPrefsSnapshot(): string {
+  return JSON.stringify(readPrefs());
+}
+
+function getServerPrefsSnapshot(): string {
+  return JSON.stringify(DEFAULT_ALERT_PREFS);
+}
+
+function subscribeToPrefs(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(PREFS_UPDATED_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(PREFS_UPDATED_EVENT, onChange);
+  };
+}
+
+function getPermissionSnapshot(): string {
+  return 'Notification' in window ? Notification.permission : 'unsupported';
+}
+
+function getServerPermissionSnapshot(): string {
+  return 'default';
+}
+
+function subscribeToPermission(onChange: () => void) {
+  window.addEventListener(PERMISSION_UPDATED_EVENT, onChange);
+  return () => window.removeEventListener(PERMISSION_UPDATED_EVENT, onChange);
 }
 
 function readSeen(): string[] {
@@ -29,11 +70,16 @@ function readSeen(): string[] {
 }
 
 export default function AlertCenterPanel() {
-  const [prefs, setPrefs] = useState<Prefs>(() =>
-    typeof window === 'undefined' ? normalizeAlertPrefs(null) : readPrefs(),
+  const prefsSnapshot = useSyncExternalStore(
+    subscribeToPrefs,
+    getPrefsSnapshot,
+    getServerPrefsSnapshot,
   );
-  const [permission, setPermission] = useState<string>(() =>
-    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default',
+  const prefs = JSON.parse(prefsSnapshot) as Prefs;
+  const permission = useSyncExternalStore(
+    subscribeToPermission,
+    getPermissionSnapshot,
+    getServerPermissionSnapshot,
   );
   const [status, setStatus] = useState('');
   const prefsRef = useRef(prefs);
@@ -82,13 +128,19 @@ export default function AlertCenterPanel() {
   }, [prefs.enabled, poll]);
 
   const save = (next: Prefs) => {
-    setPrefs(next);
-    localStorage.setItem(ALERT_PREFS_KEY, JSON.stringify(next));
+    try {
+      localStorage.setItem(ALERT_PREFS_KEY, JSON.stringify(next));
+    } catch {
+      // Storage restricted: the toggle still notifies subscribers below,
+      // and readPrefs falls back to defaults on the next snapshot.
+    }
+    window.dispatchEvent(new Event(PREFS_UPDATED_EVENT));
   };
 
   const toggle = async () => {
     if (!prefs.enabled && 'Notification' in window && Notification.permission === 'default') {
-      setPermission(await Notification.requestPermission());
+      await Notification.requestPermission();
+      window.dispatchEvent(new Event(PERMISSION_UPDATED_EVENT));
     }
     save({ ...prefs, enabled: !prefs.enabled });
   };

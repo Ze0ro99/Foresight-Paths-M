@@ -641,7 +641,7 @@ export default function CommandCenterCanvas({
               <Brain className="h-4 w-4" aria-hidden="true" />
               {copy.saveToBrain}
             </button>
-            <Link href="/obsidian-canvas" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.05]">
+            <Link href="/obsidian-canvas" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.05]">
               <Brain className="h-4 w-4" aria-hidden="true" />
               {copy.openBrain}
             </Link>
