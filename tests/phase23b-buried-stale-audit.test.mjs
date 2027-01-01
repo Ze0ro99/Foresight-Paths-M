@@ -239,3 +239,4 @@ test('23b IMO: allowlisted host, route wires live-only with CC BY attribution', 
   assert.match(route, /imo: 'live_only_not_persisted'/);
   assert.match(route, /imoCount: regionalStats\.imo\.count/);
 });
+// CI rerun marker: preview smoke failed transiently while preview served 200.
