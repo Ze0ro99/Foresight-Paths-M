@@ -31,9 +31,10 @@ test('EMSC is an independently reported auxiliary catalogue with bounded request
   assert.match(route, /seismicportal\.eu\/fdsnws\/event\/1\/query/);
   assert.match(route, /timeoutMs:\s*2500,\s*maxResponseBytes:\s*1000000/);
   assert.match(route, /emscMatchedCount/);
-  assert.match(route, /15 \* 60 \* 1000/);
-  assert.match(route, /distanceKm\(signal\.lat, signal\.lng, event\.lat, event\.lng\) <= 100/);
-  assert.match(route, /EMSC is not treated as independent corroboration/);
+  // Duplicate suppression is the shared bounded time/distance/magnitude
+  // matcher also used by the regional catalogues (see normalization lib).
+  assert.match(route, /matchSeismicIncident\(event, liveSignals\)/);
+  assert.match(route, /none is treated as independent corroboration/);
   assert.match(types, /'EMSC_Seismic'/);
 });
 

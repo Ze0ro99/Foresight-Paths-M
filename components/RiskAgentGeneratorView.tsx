@@ -2,7 +2,7 @@
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Cpu,
   Download,
@@ -34,6 +34,9 @@ import {
   localizeGovernanceProposal,
 } from '@/lib/i18n';
 import TrajectoryMap from './TrajectoryMap';
+import ListingIntentSelector from './ListingIntentSelector';
+import type { ListingIntent } from './ListingIntentSelector';
+import { isListingIntent } from '@/lib/listing-intent.mjs';
 
 interface RiskAgentGeneratorViewProps {
   locale: AppLocale;
@@ -308,6 +311,30 @@ export default function RiskAgentGeneratorView({
   const [probabilityPct, setProbabilityPct] = useState(72);
   const [dependencyFactor, setDependencyFactor] = useState(7);
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>('mcp');
+  // Publishing intent per draft kind. Classification only, stored on this
+  // device; choosing rent/sale here publishes nothing and settles nothing.
+  const [agentIntent, setAgentIntent] = useState<ListingIntent>('private');
+  const [contractIntent, setContractIntent] = useState<ListingIntent>('private');
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const savedAgent = window.localStorage.getItem('foresight:studio-agent-intent');
+        const savedContract = window.localStorage.getItem('foresight:studio-contract-intent');
+        if (isListingIntent(savedAgent)) setAgentIntent(savedAgent as ListingIntent);
+        if (isListingIntent(savedContract)) setContractIntent(savedContract as ListingIntent);
+      } catch { /* local draft classification is optional */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const updateIntent = (kind: 'agent' | 'contract', intent: ListingIntent) => {
+    if (kind === 'agent') setAgentIntent(intent); else setContractIntent(intent);
+    try {
+      window.localStorage.setItem(
+        kind === 'agent' ? 'foresight:studio-agent-intent' : 'foresight:studio-contract-intent',
+        intent,
+      );
+    } catch { /* local draft classification is optional */ }
+  };
   const [copied, setCopied] = useState(false);
 
   const [proposals, setProposals] = useState<GovernanceProposal[]>(
@@ -479,6 +506,26 @@ export default function RiskAgentGeneratorView({
                 ))}
               </ul>
             </div>
+
+            <ListingIntentSelector
+              locale={locale}
+              name="studio-agent-intent"
+              label={locale === 'ar' ? 'نية نشر مسودة الوكيل (MCP)' : 'Agent draft (MCP) publishing intent'}
+              value={agentIntent}
+              onChange={(intent) => updateIntent('agent', intent)}
+            />
+            <ListingIntentSelector
+              locale={locale}
+              name="studio-contract-intent"
+              label={locale === 'ar' ? 'نية نشر مسودة العقد الذكي (Soroban)' : 'Smart-contract draft (Soroban) publishing intent'}
+              value={contractIntent}
+              onChange={(intent) => updateIntent('contract', intent)}
+            />
+            <p className="text-[10px] leading-4 text-slate-400">
+              {locale === 'ar'
+                ? 'يُحفظ هذا التصنيف على هذا الجهاز فقط؛ لا يُنشر شيء من الاستوديو، والمسودات ليست عقوداً منشورة أو وكلاء مسجّلين.'
+                : 'This classification is stored on this device only; nothing is published from the studio, and drafts are not deployed contracts or registered agents.'}
+            </p>
 
           </div>
 

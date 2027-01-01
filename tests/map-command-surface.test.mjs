@@ -35,9 +35,14 @@ test('zone monitor reports observed counts and feed state rather than invented r
   assert.doesNotMatch(panels, /fear index|global fear score|risk score/i);
 });
 
-test('zone monitor includes EMSC as a fifth auxiliary source and counts unique plotted events', () => {
+test('zone monitor includes EMSC and regional catalogues as auxiliary sources', () => {
   assert.match(panels, /id: 'EMSC_Seismic', statusKey: 'emsc'/);
-  assert.match(panels, /length}\/5/);
+  for (const key of ['geonet', 'ingv', 'bmkg', 'jma']) {
+    assert.match(panels, new RegExp("statusKey: '" + key + "'"));
+  }
+  // Denominator counts only sources the feed actually reported status for,
+  // instead of a stale hardcoded total.
+  assert.match(panels, /sourceStatus\?\.\[row\.statusKey\] !== undefined/);
   assert.match(panels, /EMSC · auxiliary/);
   assert.match(panels, /EMSC · مصدر مساعد/);
 });

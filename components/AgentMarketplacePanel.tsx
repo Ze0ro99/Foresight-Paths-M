@@ -14,6 +14,9 @@ import CreatorRightsPanel from './CreatorRightsPanel';
 import { assessListingOriginality } from '@/lib/agent-ip-guard.mjs';
 import { suggestRentInstead } from '@/lib/rental-economy.mjs';
 import FreeAgentWorkbench from './FreeAgentWorkbench';
+import ListingIntentSelector, { ListingIntentBadge } from './ListingIntentSelector';
+import type { ListingIntent } from './ListingIntentSelector';
+import { classifyListingIntent, describeListingIntent } from '@/lib/listing-intent.mjs';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -169,7 +172,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [category, setCategory] = useState('cybersecurity');
   const [price, setPrice] = useState('100');
   const [pricingMode, setPricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
-  const [saleEnabled, setSaleEnabled] = useState(false);
+  const [listingIntent, setListingIntent] = useState<ListingIntent>('rent');
+  const saleEnabled = describeListingIntent(listingIntent).saleEnabled;
   const [salePricingMode, setSalePricingMode] = useState<'algorithmic' | 'seller'>('algorithmic');
   const [salePrice, setSalePrice] = useState('100');
   const [creatorSharePercent, setCreatorSharePercent] = useState('70');
@@ -337,6 +341,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token || !agentId) return;
+    if (!describeListingIntent(listingIntent).publishable) {
+      setError(locale === 'ar' ? 'اخترت «خاص»: يبقى الوكيل لك فقط ولا يُنشر في السوق.' : 'You chose Private: the agent stays yours only and is not published.');
+      return;
+    }
     const pricePfos = pricingMode === 'seller' ? parsePfos(price) : null;
     const salePricePfos = saleEnabled && salePricingMode === 'seller' ? parsePfos(salePrice) : null;
     const creatorShare = /^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) ? Number(creatorSharePercent) : NaN;
@@ -745,6 +753,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               <div><FieldLabel>{t('chooseAgent', locale)}</FieldLabel><select value={agentId} onChange={(event) => setAgentId(event.target.value)} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
                 {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}
               </select>{eligibleAgents.length === 0 && <p className="mt-1 text-xs text-amber-200">{t('noAgents', locale)}</p>}</div>
+              <ListingIntentSelector locale={locale} name="marketplace-listing-intent" label={locale === 'ar' ? 'نية النشر لهذا الوكيل / العقد' : 'Publishing intent for this agent / contract'} value={listingIntent} onChange={setListingIntent} disabled={!token || Boolean(busy)} />
               <div><FieldLabel>{t('publicTitle', locale)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{locale === 'ar' ? 'ما الذي يميّز عرضك؟ (أسرع/أقوى/جهد أقل/قدرة جديدة)' : 'What differentiates your listing? (faster/stronger/lower effort/new capability)'}</FieldLabel><input value={differentiation} onChange={(event) => setDifferentiation(event.target.value)} maxLength={200} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
               <div><FieldLabel>{t('summary', locale)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
@@ -787,16 +796,17 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 <div><FieldLabel>{t('period', locale)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{t('perRun', locale)}</option><option value="weekly">{t('weeklyPreview', locale)}</option><option value="monthly">{t('monthlyPreview', locale)}</option></select></div>
                 <div><FieldLabel>{t('license', locale)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="rental_access_only">{t('rentalLicense', locale)}</option><option value="personal_use_rental">{t('personalLicense', locale)}</option><option value="commercial_use_rental">{t('commercialLicense', locale)}</option></select></div>
               </div>
-              <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.025] p-3">
-                <label className="flex items-center gap-2 text-xs text-amber-100"><input type="checkbox" checked={saleEnabled} onChange={(event) => setSaleEnabled(event.target.checked)} disabled={!token || Boolean(busy)} />{t('saleEnabled', locale)}</label>
+              {saleEnabled && <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.025] p-3">
+                <p className="text-xs font-semibold text-amber-100">{t('saleEnabled', locale)}</p>
                 <p className="mt-1 text-[10px] leading-4 text-slate-400">{t('saleConsentRequired', locale)}</p>
-                {saleEnabled && <div className="mt-2 grid grid-cols-1 gap-2">
+                <div className="mt-2 grid grid-cols-1 gap-2">
                   <div><FieldLabel>{t('salePricingMode', locale)}</FieldLabel><select value={salePricingMode} onChange={(event) => setSalePricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
                   {salePricingMode === 'seller' && <div><FieldLabel>{t('salePrice', locale)}</FieldLabel><input inputMode="numeric" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يُخفّض السعر تلقائياً إذا تجاوز 115% من المرجع.' : 'The effective price is automatically capped at 115% of the current system reference.'}</p></div>}
-                </div>}
-              </div>
+                </div>
+              </div>}
+              {listingIntent === 'private' && <p className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-5 text-slate-300">{locale === 'ar' ? 'الوكيل خاص: لن يُنشر ولن يظهر في الكتالوج. اختر «إيجار» أو «بيع» إن أردت نشره كنية نشر فقط مع بقاء التسوية معطّلة.' : 'This agent is private: it will not be published or shown in the catalogue. Choose Rent or Sale to publish it as an intent only, with settlement still disabled.'}</p>}
               <p className="text-[10px] leading-4 text-white/40">{t('marketNote', locale)}</p>
-              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
+              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || listingIntent === 'private' || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
             </form>
           </div>
         </div>
@@ -812,7 +822,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   : null;
                 const preview = rentalPreviews[item.id];
                 return <article key={item.id} id={'listing-' + item.id} className="rounded-lg border border-white/10 bg-slate-950/80 p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h4 className="font-semibold text-white">{item.title}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p></div><span className="rounded-full border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100">{item.capabilityLevel}</span></div>
+                  <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h4 className="font-semibold text-white">{item.title}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p></div><span className="flex shrink-0 items-center gap-1.5"><ListingIntentBadge locale={locale} intent={classifyListingIntent(item)} /><span className="rounded-full border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100">{item.capabilityLevel}</span></span></div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300"><span><Wallet className="mr-1 inline h-3 w-3" />{item.pricePfos ? item.pricePfos + ' PFOs · ' + (item.pricingMode === 'algorithmic' ? t('algorithmicPricing', locale) : t('sellerPricing', locale)) + ' · ' + t('referencePrice', locale) + ': ' + (item.referencePricePfos || '—') : t('noPfoPrice', locale)}</span>{item.saleEnabled && item.salePricePfos && <span className="text-amber-100">{t('buyPfos', locale)}: {item.salePricePfos} PFOs</span>}<span><BadgeCheck className="mr-1 inline h-3 w-3" />{item.creatorLabel}</span><span>Creator {item.creatorShareBps === null ? '—' : (item.creatorShareBps / 100) + '%'}</span><span>{t('version', locale)} {item.version}</span><span>{t(item.billingPeriod === 'per_run' ? 'perRun' : item.billingPeriod === 'weekly' ? 'weeklyPreview' : 'monthlyPreview', locale)}</span></div>
                   {allocation && <div className="mt-3 rounded-lg border border-cyan-300/10 bg-cyan-300/[0.025] p-3">
                     <p className="text-[10px] font-semibold text-cyan-100">{t('rentalSplit', locale)} · {item.pricePfos} PFOs</p>
@@ -837,7 +847,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Sparkles className="h-4 w-4 text-violet-200" />{t('mine', locale)}</h3>
-            <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="font-semibold text-white">{item.title}</div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {item.pricePfos ? item.pricePfos + ' PFOs' : t('noPfoPrice', locale)}</p></div>)}{ownListings.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
+            <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{item.title}</span><ListingIntentBadge locale={locale} intent={classifyListingIntent(item)} /></div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {item.pricePfos ? item.pricePfos + ' PFOs' : t('noPfoPrice', locale)}</p></div>)}{agents.filter((agent) => !ownListings.some((item) => item.agentId === agent.id)).map((agent) => <div key={agent.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{agent.name}</span><ListingIntentBadge locale={locale} intent="private" /></div><p className="mt-1 text-[11px] text-slate-400">{agent.template_key} · {locale === 'ar' ? 'غير منشور في السوق' : 'Not published to the marketplace'}</p></div>)}{ownListings.length === 0 && agents.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
           </div>
 
           <CreatorRightsPanel

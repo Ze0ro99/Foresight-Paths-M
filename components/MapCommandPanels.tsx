@@ -140,6 +140,10 @@ const SOURCES = [
   { id: 'NASA_EONET', statusKey: 'nasaEonet', label: 'NASA EONET' },
   { id: 'GDACS', statusKey: 'gdacs', label: 'GDACS' },
   { id: 'NOAA_NWS', statusKey: 'noaa', label: 'NOAA NWS' },
+  { id: 'GeoNet_Seismic', statusKey: 'geonet', label: 'GeoNet NZ · auxiliary' },
+  { id: 'INGV_Seismic', statusKey: 'ingv', label: 'INGV Italy · auxiliary' },
+  { id: 'BMKG_Seismic', statusKey: 'bmkg', label: 'BMKG Indonesia · auxiliary' },
+  { id: 'JMA_Seismic', statusKey: 'jma', label: 'JMA Japan · auxiliary' },
   { id: 'OSINT_Relay', statusKey: 'osint', label: 'OSINT relay' },
 ] as const;
 
@@ -222,7 +226,7 @@ export default function MapCommandPanels({
           <section className="border-b border-white/[0.08] px-3.5 py-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">{copy.coverage}</h3>
-              <span className="text-[9px] text-slate-500">{copy.responding}: {SOURCES.filter((row) => sourceStatus?.[row.statusKey] === 'ok').length}/5</span>
+              <span className="text-[9px] text-slate-500">{copy.responding}: {SOURCES.filter((row) => sourceStatus?.[row.statusKey] === 'ok').length}/{SOURCES.filter((row) => sourceStatus?.[row.statusKey] !== undefined).length || SOURCES.length}</span>
             </div>
             <div className="space-y-2">
               {SOURCES.map((row) => {
