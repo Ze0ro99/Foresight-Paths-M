@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Gauge, RefreshCw } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type ComponentId = 'fxBasket' | 'gold' | 'publicDebt' | 'stablecoinPar';
 
@@ -155,7 +156,7 @@ export default function DollarStressIndexPanel({ locale }: { locale: AppLocale }
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     const data = await fetchDollarStressSnapshot();
     if (data) {
@@ -165,28 +166,12 @@ export default function DollarStressIndexPanel({ locale }: { locale: AppLocale }
       setFailed(true);
     }
     setLoading(false);
+    return data !== null;
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const data = await fetchDollarStressSnapshot();
-      if (!active) return;
-      if (data) {
-        setSnapshot(data);
-        setFailed(false);
-      } else {
-        setFailed(true);
-      }
-      setLoading(false);
-    };
-    void load();
-    const timer = window.setInterval(() => void load(), 3600_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
+  // Hourly while visible/online; a hidden or offline tab no longer
+  // spends requests, and returning after the hour catches up at once.
+  useVisibilityPolling(refresh, 3600_000);
 
   const percent = (value: number) =>
     new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {

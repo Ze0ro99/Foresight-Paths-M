@@ -10,7 +10,8 @@ test('free tier: public GETs gate Supabase writes and cache public data', () => 
   assert.match(globalSense, /p_min_interval_seconds: 900/);
   assert.match(read('app/api/cyber/kev/route.ts'), /lastRefreshAttemptAt/);
   assert.match(read('app/api/global-sense/snapshot/route.ts'), /s-maxage=60/);
-  assert.match(read('components/LiveNewsPanel.tsx'), /if \(!document\.hidden\) void refresh\(\)/);
+  // News polling pauses hidden/offline via the shared poller (phase28b).
+  assert.match(read('components/LiveNewsPanel.tsx'), /useVisibilityPolling\(refresh, 120000\)/);
 });
 
 test('free tier: local gate is recorded only after the claim RPC answers', () => {
