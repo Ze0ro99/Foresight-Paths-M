@@ -410,3 +410,58 @@ internal only and are not presented as an alternative currency.
       globe/flat toggle, marker tap — on Ka's actual device.
 - [ ] **SoloHost** publication flow + exact SoloHost App ID, only if a
       SoloHost entry is also submitted.
+
+## Update — 1 January 2027, phases 27–28 (main `07f8e4d8`, PR #572–#574 merged)
+
+This section supersedes every earlier phase summary in this document.
+Disaster sensing still runs on **thirteen** official free sources (the
+phase-24 list, NOA Greece 13th); a source that times out upstream is
+labelled unavailable with its reason, never hidden or shown as zero.
+
+Phase 27 merged: rent intent joined the buy-intent lifecycle with a
+duplicate-active guard and waiting-oldest-first coverage (#572,
+`payable=false`, settlement disabled, +15% ceiling, PFO/PFOs internal
+points only); a build fingerprint (`/api/health` `build.sha`) plus
+bounded source-fetch retries (#573); and phone/light fixes with
+immutable vendor caching (#574). Live verification on 1 Jan 2027 proved
+**SHA parity 3/3**: Vercel, Cloudflare Primary and Cloudflare Backup
+all served `07f8e4d8cd51` at the latest main.
+
+Phase 28c (marketplace/contracts): the intent-request lifecycle store
+is **still not deployed** — Supabase migrations `20270101130000` and
+`20270101160000` plus the agent-workbench Edge deploy remain pending,
+so the server records no rent/buy intent and no owner sees one. The
+panel now says so before any tap (Arabic/English, checking and
+not-deployed states), the rent/buy buttons save an honestly labelled
+**local draft on the user's device only** instead of implying
+registration (not recorded, not owner-visible, not binding, no
+payment/reservation/transfer, exportable/deletable, no uid or secret
+stored), and owner listing actions carry a pre-tap warning that they
+depend on the same pending Edge deploy. Package version deliberately
+stays **2.1.6**: bumping it would let the release workflow publish a
+GitHub Release automatically after deployment, which is an owner
+decision; phase 27–28 work is recorded under CHANGELOG "Unreleased".
+
+Unchanged gates: Premium is the one-time 0.0001 Pi / 30-day U2A pass;
+A2U, x402, transfers, withdrawals, wallet signing, contract deployment
+and marketplace settlement remain disabled; Link Sentinel sale remains
+closed (backup/restore + Testnet 300 stroops + fee viability); chat is
+not live yet (Supabase OIDC + migrations + two-account Pi Browser
+test); Hermes heartbeat proof still needs the owner's device pairing
+(do not install Hermes v0.23.6; test v1.1.2 only on a separate device);
+free AIS coverage is Finland / north Baltic only. No Mainnet payment
+was executed for this update.
+
+### Ka-only checklist — unchanged, before 5 January 2027, 23:59 PST
+
+Nothing below is done or claimed by this document: ecosystem listing
+request submitted in Pi Browser before the deadline (under review
+afterwards is acceptable; multisig not required, personal wallet may
+serve); Pi Next / Developer Web Console registration for Ka and the
+whole team with the final submission receipt saved; full team KYC
+(prizes); PiNet exact URL/subdomain confirmed live; demo video
+≤3 minutes (thirteen sources) openable by judges; English listing
+name/description, trademark-compliant logo, genuine screenshots,
+privacy policy URL; validation key + production URL match; real-phone
+Pi Browser test; SoloHost publication + exact App ID only if also
+entering SoloHost.

@@ -2,7 +2,7 @@
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { AlertCircle, BadgeCheck, Bot, CheckCircle2, Download, FileUp, LockKeyhole, Plus, RefreshCw, Shield, ShoppingBag, Sparkles, Store, Tag, Wallet } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
@@ -19,6 +19,7 @@ import ListingPreviewCard from './ListingPreviewCard';
 import type { ListingIntent } from './ListingIntentSelector';
 import { classifyListingIntent, describeListingIntent } from '@/lib/listing-intent.mjs';
 import { assessIntentRequest, describeIntentRequestState, findActiveIntentRequest, planIntentRequestTransition, planOwnerListingAction, sortIntentRequestsForDisplay, summarizeIntentRequests } from '@/lib/marketplace-intent-request.mjs';
+import { LOCAL_INTENT_DRAFT_STORAGE_KEY, buildLocalIntentDraftExport, createLocalIntentDraft, hasLocalIntentDraft, parseLocalIntentDrafts, removeLocalIntentDraft, serializeLocalIntentDrafts, upsertLocalIntentDraft } from '@/lib/local-intent-draft.mjs';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -157,6 +158,32 @@ function FieldLabel({ children }: { children: ReactNode }) {
   return <label className="mb-1 block text-xs font-medium text-slate-300">{children}</label>;
 }
 
+
+type LocalIntentDraftView = { kind: string; listingId: string; listingTitle: string; quotedPricePfos: string; createdAt: string };
+// Local intent drafts (phase 28c) live in an external store over
+// localStorage, read through useSyncExternalStore with a deterministic
+// empty server snapshot so hydration never mismatches (same pattern as
+// the disaster archive / alert center).
+const EMPTY_LOCAL_DRAFTS: LocalIntentDraftView[] = [];
+let cachedLocalDrafts: LocalIntentDraftView[] | null = null;
+const localDraftListeners = new Set<() => void>();
+function localDraftSnapshot(): LocalIntentDraftView[] {
+  if (cachedLocalDrafts === null) {
+    try { cachedLocalDrafts = parseLocalIntentDrafts(window.localStorage.getItem(LOCAL_INTENT_DRAFT_STORAGE_KEY) || ''); }
+    catch { cachedLocalDrafts = []; }
+  }
+  return cachedLocalDrafts;
+}
+function subscribeLocalDrafts(listener: () => void) {
+  localDraftListeners.add(listener);
+  return () => { localDraftListeners.delete(listener); };
+}
+function persistLocalIntentDrafts(next: LocalIntentDraftView[]) {
+  cachedLocalDrafts = next;
+  try { window.localStorage.setItem(LOCAL_INTENT_DRAFT_STORAGE_KEY, serializeLocalIntentDrafts(next)); } catch { /* storage full/blocked: drafts stay in memory only; copy already says device-only */ }
+  localDraftListeners.forEach((listener) => listener());
+}
+
 export default function AgentMarketplacePanel({ locale }: { locale: AppLocale }) {
   const { status: piSessionStatus, user: piUser } = usePiSession();
   const token = piSessionStatus === 'authenticated' ? 'pi-session-cookie' : '';
@@ -199,6 +226,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [myIntentRequests, setMyIntentRequests] = useState<IntentRequestView[]>([]);
   const [incomingIntentRequests, setIncomingIntentRequests] = useState<IntentRequestView[]>([]);
   const [intentStoreAvailable, setIntentStoreAvailable] = useState<boolean | null>(null);
+  const localIntentDrafts = useSyncExternalStore(subscribeLocalDrafts, localDraftSnapshot, () => EMPTY_LOCAL_DRAFTS);
   const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
   const [quota, setQuota] = useState<WorkbenchQuota | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -235,7 +263,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       body: JSON.stringify({ action, ...payload }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok !== true) throw new Error(typeof data.error === 'string' ? data.error : 'Marketplace request failed.');
+    if (!response.ok || data.ok !== true) {
+      const failure = new Error(typeof data.error === 'string' ? data.error : 'Marketplace request failed.') as Error & { code?: string };
+      if (typeof data.code === 'string') failure.code = data.code;
+      throw failure;
+    }
     return data;
   }
 
@@ -641,9 +673,53 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+
+  function intentStoreUnavailableMessage(reason: unknown): string | null {
+    const code = (reason as { code?: string } | null)?.code;
+    const message = reason instanceof Error ? reason.message : '';
+    if (code !== 'INTENT_STORE_UNAVAILABLE' && !message.includes('store is not deployed')) return null;
+    setIntentStoreAvailable(false);
+    return locale === 'ar'
+      ? 'مخزن طلبات النية غير منشور بعد، فلم يُسجَّل أي شيء ولا يراه المالك. لم يُخصم شيء. يمكنك حفظ مسودة محلية على جهازك فقط من زر المسودة في الكتالوج.'
+      : 'The intent-request store is not deployed yet, so nothing was recorded and the owner cannot see it. Nothing was charged. You can save a device-only local draft from the catalogue draft button.';
+  }
+
+  function saveLocalIntentDraft(listing: Listing, kind: 'rent' | 'buy') {
+    const draft = createLocalIntentDraft({
+      kind,
+      listingId: listing.id,
+      listingTitle: listing.title,
+      quotedPricePfos: kind === 'buy' ? listing.salePricePfos : listing.pricePfos,
+    });
+    if (!draft) {
+      setError(locale === 'ar'
+        ? 'تعذّر حفظ مسودة محلية لهذا العرض (بياناته غير مكتملة). لم يُسجَّل شيء ولم يُخصم شيء.'
+        : 'A local draft could not be saved for this listing (incomplete listing data). Nothing was recorded or charged.');
+      return;
+    }
+    const { drafts, added } = upsertLocalIntentDraft(localIntentDrafts, draft);
+    if (!added) return;
+    persistLocalIntentDrafts(drafts as LocalIntentDraftView[]);
+    setError('');
+    setNotice(locale === 'ar'
+      ? 'حُفظت مسودة نية محلية على هذا الجهاز فقط: غير مسجّلة على أي خادم، ولا يراها مالك العرض، وغير ملزمة لأي طرف. لا دفع ولا حجز ولا نقل ملكية، والتسوية معطّلة. يمكنك تصديرها أو حذفها من قسم طلبات النية بالأسفل.'
+      : 'Local intent draft saved on this device only: not recorded on any server, not visible to the listing owner, and not binding on either side. No payment, reservation or ownership transfer; settlement stays disabled. Export or delete it from the intent-requests section below.');
+  }
+
+  function exportLocalIntentDrafts() {
+    const payload = JSON.stringify(buildLocalIntentDraftExport(localIntentDrafts), null, 2);
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'foresight-local-intent-drafts.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function requestIntentRequest(listing: Listing, kind: 'rent' | 'buy') {
     const recorded = kind === 'buy' ? buyIntents : rentIntents;
-    if (!token || recorded[listing.id]) return;
+    if (recorded[listing.id]) return;
+    if (intentStoreAvailable === true && !token) return;
     if (findActiveIntentRequest(myIntentRequests, { listingId: listing.id, kind })) {
       setNotice(locale === 'ar'
         ? 'عندك طلب نية بانتظار الرد على هذا العرض أصلاً، فلم يُنشأ طلب مكرر. لا دفع ولا حجز.'
@@ -655,6 +731,12 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setError(locale === 'ar'
         ? 'لا يمكن تسجيل نية لهذا العرض الآن (غير متاح، أو بلا سعر، أو فوق سقف +15%). لم يُخصم شيء.'
         : 'An intent cannot be recorded for this listing right now (unavailable, no price, or above the +15% ceiling). Nothing was charged.');
+      return;
+    }
+    // Store not deployed (or not yet confirmed): never send a request that
+    // implies registration. Save an honestly-labelled local draft instead.
+    if (intentStoreAvailable !== true) {
+      saveLocalIntentDraft(listing, kind);
       return;
     }
     setBusy(kind + '-intent:' + listing.id); setError(''); setNotice('');
@@ -677,7 +759,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           : 'Intent recorded only; the owner can acknowledge or decline it. No payment, reservation or ownership transfer, and settlement stays disabled. PFO/PFOs are internal points only.'));
       await refresh(token);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The intent request could not be recorded.');
+      setError(intentStoreUnavailableMessage(reason) ?? (reason instanceof Error ? reason.message : 'The intent request could not be recorded.'));
     } finally {
       setBusy('');
     }
@@ -708,7 +790,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         ? 'حُدّثت نية العرض. نية نشر فقط: التسوية معطّلة ولا شيء قابل للدفع.'
         : 'Listing intent updated. Publishing intention only: settlement stays disabled and nothing is payable.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The listing could not be updated.');
+      setError(intentStoreUnavailableMessage(reason) ?? (reason instanceof Error ? reason.message : 'The listing could not be updated.'));
     } finally {
       setBusy('');
     }
@@ -737,7 +819,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         ? (locale === 'ar' ? 'أقررتَ بالاطّلاع فقط: ليس اتفاقاً أو بيعاً أو إيجاراً أو حجزاً، ولا شيء قابل للدفع.' : 'Acknowledged only: not an agreement, sale, rental or reservation, and nothing is payable.')
         : (locale === 'ar' ? 'أُغلق طلب النية دون أي دفع أو التزام على أي طرف.' : 'Intent request closed with no payment or obligation for either side.'));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The intent request could not be updated.');
+      setError(intentStoreUnavailableMessage(reason) ?? (reason instanceof Error ? reason.message : 'The intent request could not be updated.'));
     } finally {
       setBusy('');
     }
@@ -1026,6 +1108,17 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   : `Partial coverage: showing ${marketCoverage.returned} of ${marketCoverage.total ?? '?'} published listings (category-diversified window, not the whole market).`}
               </p>
             )}
+            {intentStoreAvailable !== true && (
+              <p role="status" className="mb-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">
+                {intentStoreAvailable === null
+                  ? (locale === 'ar'
+                    ? 'جارٍ التحقق من مخزن طلبات النية… حتى يتأكد توفره، أزرار الإيجار/الشراء بالأسفل تحفظ مسودة محلية على جهازك فقط ولا تُرسل أي طلب.'
+                    : 'Checking the intent-request store… until availability is confirmed, the rent/buy buttons below save a device-only local draft and send no request.')
+                  : (locale === 'ar'
+                    ? 'مخزن طلبات النية غير منشور بعد: لا يُسجَّل أي طلب إيجار/شراء على الخادم ولا يراه مالك العرض. أزرار الإيجار/الشراء بالأسفل تحفظ مسودة محلية على هذا الجهاز فقط — غير مسجّلة وغير ملزمة، بلا دفع أو حجز أو نقل ملكية، والتسوية معطّلة وPFO نقاط داخلية فقط. يمكنك تصدير المسودة أو حذفها من قسم طلبات النية.'
+                    : 'The intent-request store is not deployed yet: no rent/buy request is recorded on the server and the listing owner cannot see one. The rent/buy buttons below save a local draft on this device only — not recorded and not binding, with no payment, reservation or ownership transfer; settlement is disabled and PFO are internal points only. Export or delete drafts in the intent-requests section.')}
+              </p>
+            )}
             <div className="space-y-3">
               {listings.map((item) => {
                 const allocation = item.pricePfos
@@ -1046,9 +1139,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   </div>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" onClick={() => void saveRentalPreview(item)} disabled={!token || !item.pricePfos || Boolean(busy) || item.status !== 'published' || Boolean(preview)} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'preview:' + item.id ? t('loading', locale) : preview ? t('savedPreview', locale) : t('previewRental', locale)}</button>
-                    {item.pricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'rent')} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(rentIntents[item.id])} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'rent-intent:' + item.id ? t('loading', locale) : rentIntents[item.id] ? (locale === 'ar' ? 'نية الإيجار مسجلة (بلا دفع)' : 'Rent intent recorded (no payment)') : (locale === 'ar' ? 'طلب إيجار كنية فقط · ' : 'Request rent intent only · ') + item.pricePfos}</button>}
+                    {item.pricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'rent')} disabled={Boolean(busy) || item.status !== 'published' || Boolean(rentIntents[item.id]) || (intentStoreAvailable === true && !token) || (intentStoreAvailable !== true && hasLocalIntentDraft(localIntentDrafts, { listingId: item.id, kind: 'rent' }))} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'rent-intent:' + item.id ? t('loading', locale) : rentIntents[item.id] ? (locale === 'ar' ? 'نية الإيجار مسجلة (بلا دفع)' : 'Rent intent recorded (no payment)') : intentStoreAvailable !== true ? (hasLocalIntentDraft(localIntentDrafts, { listingId: item.id, kind: 'rent' }) ? (locale === 'ar' ? 'مسودة إيجار محلية محفوظة (غير مسجّلة)' : 'Local rent draft saved (not recorded)') : (locale === 'ar' ? 'حفظ مسودة إيجار محلية (غير مسجّلة) · ' : 'Save local rent draft (not recorded) · ') + item.pricePfos) : (locale === 'ar' ? 'طلب إيجار كنية فقط · ' : 'Request rent intent only · ') + item.pricePfos}</button>}
                     <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
-                    {item.saleEnabled && item.salePricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'buy')} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(buyIntents[item.id])} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy-intent:' + item.id ? t('loading', locale) : buyIntents[item.id] ? (locale === 'ar' ? 'نية الشراء مسجلة (بلا دفع)' : 'Buy intent recorded (no payment)') : (locale === 'ar' ? 'طلب شراء كنية فقط · ' : 'Request buy intent only · ') + item.salePricePfos}</button>}
+                    {item.saleEnabled && item.salePricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'buy')} disabled={Boolean(busy) || item.status !== 'published' || Boolean(buyIntents[item.id]) || (intentStoreAvailable === true && !token) || (intentStoreAvailable !== true && hasLocalIntentDraft(localIntentDrafts, { listingId: item.id, kind: 'buy' }))} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy-intent:' + item.id ? t('loading', locale) : buyIntents[item.id] ? (locale === 'ar' ? 'نية الشراء مسجلة (بلا دفع)' : 'Buy intent recorded (no payment)') : intentStoreAvailable !== true ? (hasLocalIntentDraft(localIntentDrafts, { listingId: item.id, kind: 'buy' }) ? (locale === 'ar' ? 'مسودة شراء محلية محفوظة (غير مسجّلة)' : 'Local buy draft saved (not recorded)') : (locale === 'ar' ? 'حفظ مسودة شراء محلية (غير مسجّلة) · ' : 'Save local buy draft (not recorded) · ') + item.salePricePfos) : (locale === 'ar' ? 'طلب شراء كنية فقط · ' : 'Request buy intent only · ') + item.salePricePfos}</button>}
                     {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
                   </div>
                   {item.saleEnabled && item.salePricePfos && (() => { const assessed = assessIntentRequest({ kind: 'buy', listing: item, isOwnListing: ownListings.some((own) => own.id === item.id) }); return assessed.rentInstead.suggested ? <p className="mt-2 text-[10px] leading-4 text-amber-100/90">{locale === 'ar' ? `تلميح: سعر الشراء يغطي نحو ${assessed.rentInstead.rentalPeriodsCovered} فترة إيجار — جرّب الاستئجار بدل التكرار أو الالتزام الكبير.` : `Tip: the buy price covers about ${assessed.rentInstead.rentalPeriodsCovered} rental periods — consider renting the existing listing instead of duplicating or over-committing.`}</p> : null; })()}
@@ -1061,13 +1154,35 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Sparkles className="h-4 w-4 text-violet-200" />{t('mine', locale)}</h3>
+            {intentStoreAvailable === false && ownListings.length > 0 && <p role="status" className="mb-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? 'تنبيه قبل الضغط: تغيير نية عرضك أو سحبه يعتمد على نشر نسخة agent-workbench المحدّثة، وهو غير مؤكد بعد؛ إن فشل الإجراء فلن يتغيّر شيء ولن يُخصم شيء. التسوية معطّلة دائماً.' : 'Before you tap: changing or withdrawing your listing intent depends on the updated agent-workbench deploy, which is not confirmed yet; if an action fails, nothing changes and nothing is charged. Settlement stays disabled.'}</p>}
             <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{item.title}</span><ListingIntentBadge locale={locale} intent={classifyListingIntent(item)} /></div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {item.pricePfos ? item.pricePfos + ' PFOs' : t('noPfoPrice', locale)} · {item.status === 'published' ? (locale === 'ar' ? 'منشور في الكتالوج' : 'Published in catalogue') : item.status === 'retired' ? (locale === 'ar' ? 'مسحوب من الكتالوج' : 'Withdrawn from catalogue') : item.status}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void manageOwnListing(item, 'rent')} disabled={!token || Boolean(busy) || (item.status === 'published' && !item.saleEnabled)} className="min-h-11 flex-1 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{locale === 'ar' ? 'نية إيجار' : 'Rent intent'}</button><button type="button" onClick={() => void manageOwnListing(item, 'sale')} disabled={!token || Boolean(busy) || (item.status === 'published' && item.saleEnabled)} className="min-h-11 flex-1 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{locale === 'ar' ? 'نية بيع' : 'Sale intent'}</button><button type="button" onClick={() => void manageOwnListing(item, 'withdraw')} disabled={!token || Boolean(busy) || item.status === 'retired'} className="min-h-11 flex-1 rounded-md border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] font-semibold text-rose-100 disabled:opacity-40">{locale === 'ar' ? 'سحب / خاص' : 'Withdraw / private'}</button></div><p className="mt-2 text-[10px] leading-4 text-slate-500">{locale === 'ar' ? 'إدارة نية فقط: التسوية معطّلة، لا دفع ولا نقل ملكية، والسعر المرجعي محدد بسقف +15%.' : 'Intent management only: settlement disabled, no payment or ownership transfer, reference price capped at +15%.'}</p></div>)}{agents.filter((agent) => !ownListings.some((item) => item.agentId === agent.id)).map((agent) => <div key={agent.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{agent.name}</span><ListingIntentBadge locale={locale} intent="private" /></div><p className="mt-1 text-[11px] text-slate-400">{agent.template_key} · {locale === 'ar' ? 'غير منشور في السوق' : 'Not published to the marketplace'}</p></div>)}{ownListings.length === 0 && agents.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
           </div>
 
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-white"><ShoppingBag className="h-4 w-4 text-amber-200" />{locale === 'ar' ? 'طلبات النية: حالتها لك وللمالك' : 'Intent requests: state for you and the owner'}</h3>
             <p className="mb-3 text-[11px] leading-5 text-slate-400">{locale === 'ar' ? 'نية فقط دائماً: الانتظار 14 يوماً، وإقرار المالك اطلاع لا اتفاق ولا بيع ولا إيجار ولا حجز. التسوية معطّلة، لا شيء قابل للدفع، وPFO/PFOs نقاط داخلية فقط بلا سعر صرف.' : 'Intent only, always: a 14-day waiting window, and owner acknowledgement is not an agreement, sale, rental or reservation. Settlement is disabled, nothing is payable, and PFO/PFOs are internal points only with no exchange rate.'}</p>
-            {intentStoreAvailable === false && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? 'مخزن حالات طلبات النية غير منشور بعد، فلا تُعرض حالات الآن ولا يُسجَّل أي تغيير. لم يُخصم شيء.' : 'The intent-request state store is not deployed yet, so no states are shown and no change is recorded. Nothing was charged.'}</p>}
+            {intentStoreAvailable === false && <p className="mb-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? 'مخزن حالات طلبات النية غير منشور بعد، فلا تُعرض حالات مسجّلة الآن ولا يُسجَّل أي تغيير على الخادم ولا يراه أي مالك. لم يُخصم شيء. البديل الوحيد حالياً مسودة محلية على جهازك فقط بالأسفل — غير مسجّلة وغير ملزمة.' : 'The intent-request state store is not deployed yet, so no recorded states are shown, no change is recorded on the server, and no owner can see one. Nothing was charged. The only current alternative is a device-only local draft below — not recorded and not binding.'}</p>}
+            {localIntentDrafts.length > 0 && (
+              <div className="mb-4 rounded-lg border border-white/10 bg-slate-950/70 p-3">
+                <h4 className="mb-1 text-xs font-semibold text-white">{locale === 'ar' ? 'مسودات النية المحلية على هذا الجهاز (غير مسجّلة)' : 'Local intent drafts on this device (not recorded)'}</h4>
+                <p className="mb-3 text-[11px] leading-5 text-slate-400">{locale === 'ar' ? 'هذه المسودات موجودة في متصفحك فقط: لم تُرسل لأي خادم، ولا يراها مالك أي عرض، وغير ملزمة، ولا تحجز شيئاً. حذفها يزيلها من هذا الجهاز فقط.' : 'These drafts live in your browser only: never sent to a server, invisible to every listing owner, not binding, and they reserve nothing. Deleting removes them from this device only.'}</p>
+                <div className="space-y-2">
+                  {localIntentDrafts.map((draft) => (
+                    <div key={draft.listingId + ':' + draft.kind} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white">{draft.listingTitle}</p>
+                        <p className="mt-1 text-[11px] leading-5 text-slate-400">{draft.kind === 'buy' ? (locale === 'ar' ? 'مسودة نية شراء' : 'Buy-intent draft') : (locale === 'ar' ? 'مسودة نية إيجار' : 'Rent-intent draft')} · {draft.quotedPricePfos} PFOs · {new Date(draft.createdAt).toLocaleDateString(locale)} · {locale === 'ar' ? 'غير مسجّلة' : 'not recorded'}</p>
+                      </div>
+                      <button type="button" onClick={() => persistLocalIntentDrafts(removeLocalIntentDraft(localIntentDrafts, { listingId: draft.listingId, kind: draft.kind }) as LocalIntentDraftView[])} className="min-h-11 shrink-0 rounded-md border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] font-semibold text-rose-100">{locale === 'ar' ? 'حذف المسودة' : 'Delete draft'}</button>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={exportLocalIntentDrafts} className="min-h-11 flex-1 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100">{locale === 'ar' ? 'تصدير المسودات (JSON، غير مسجّلة)' : 'Export drafts (JSON, not recorded)'}</button>
+                  <button type="button" onClick={() => persistLocalIntentDrafts([])} className="min-h-11 flex-1 rounded-md border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] font-semibold text-rose-100">{locale === 'ar' ? 'حذف كل المسودات المحلية' : 'Delete all local drafts'}</button>
+                </div>
+              </div>
+            )}
             {intentStoreAvailable !== false && (() => { const mineSummary = summarizeIntentRequests(myIntentRequests); const incomingSummary = summarizeIntentRequests(incomingIntentRequests); return (<>
               {(incomingSummary.waiting > 0 || mineSummary.acknowledged > 0 || mineSummary.declined > 0 || mineSummary.expired > 0) && <p role="status" className="mb-3 rounded-lg border border-cyan-300/25 bg-cyan-300/10 p-3 text-[11px] leading-5 text-cyan-100">{locale === 'ar'
                 ? `تنبيه داخل التطبيق: ${incomingSummary.waiting} طلب وارد بانتظار ردّك${incomingSummary.expiringSoon > 0 ? ` (منها ${incomingSummary.expiringSoon} ينتهي انتظاره خلال 48 ساعة)` : ''} · طلباتك: ${mineSummary.waiting} بانتظار الرد، ${mineSummary.acknowledged} أقرّ المالك باطّلاعه عليها، ${mineSummary.declined} مرفوضة، ${mineSummary.expired} انتهى انتظارها. الإقرار اطلاع فقط، لا اتفاق ولا دفع.`

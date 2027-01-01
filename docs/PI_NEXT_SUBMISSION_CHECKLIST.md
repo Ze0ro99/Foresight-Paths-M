@@ -226,3 +226,49 @@ Ka-only, none verified complete here:
       Browser sign-in + map-gesture test on Ka's real phone.
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
+
+## 10. Phases 27–28 update — 1 January 2027 (main `07f8e4d8`, PR #572–#574)
+
+Supersedes earlier phase summaries. **Thirteen** official free
+disaster sources (NOA Greece 13th); an upstream timeout is labelled
+unavailable with its reason, never hidden. Phase 27: rent intent in
+the lifecycle with duplicate guard (#572, `payable=false`, settlement
+disabled, +15% ceiling, PFO internal points only), build fingerprint
++ bounded source retries (#573), phone/light + immutable vendor cache
+(#574). **SHA parity proven live 3/3** on 1 Jan 2027: Vercel,
+Cloudflare Primary and Backup all served `07f8e4d8cd51`.
+
+Phase 28c: the intent lifecycle store is **still not deployed**
+(migrations `20270101130000` + `20270101160000` + agent-workbench
+Edge deploy pending) — no rent/buy intent is recorded server-side and
+no owner sees one. The panel declares this before any tap (ar/en);
+rent/buy buttons save a device-only **local draft** (not recorded,
+not owner-visible, not binding, exportable/deletable, no uid/secret),
+and owner actions warn pre-tap about the pending Edge deploy. Version
+stays **2.1.6** on purpose: a bump would auto-publish a GitHub
+Release after deployment, an owner decision; work is under CHANGELOG
+"Unreleased". Premium U2A pass open (0.0001 Pi / 30 days); A2U, x402,
+transfers, signing, contract deployment and marketplace settlement
+disabled; Link Sentinel sale closed; chat not live (OIDC); Hermes
+heartbeat needs owner pairing (do not install v0.23.6; test v1.1.2 on
+a separate device); AIS free coverage Finland / north Baltic only.
+No Mainnet payment was executed for this update.
+
+Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
+Ka-only, none verified complete here:
+
+- [ ] Ecosystem listing request in Pi Browser Developer Portal before
+      the deadline (under-review afterwards is acceptable; multisig
+      not required, personal wallet may serve).
+- [ ] Pi Next / Developer Web Console registration for Ka + team; one
+      member submits; final submission + receipt saved.
+- [ ] Full KYC for Ka and whole team (prizes).
+- [ ] PiNet exact URL/subdomain confirmed live.
+- [ ] Demo video ≤3 minutes per the scenario (thirteen sources),
+      openable by judges without access requests.
+- [ ] English name/description, trademark-compliant logo, genuine
+      production screenshots, privacy policy URL.
+- [ ] Validation-key match + production URL in portal; fresh Pi
+      Browser sign-in + map-gesture test on Ka's real phone.
+- [ ] SoloHost publication + exact App ID, only if also entering
+      SoloHost.
