@@ -19,7 +19,9 @@ export default function WalletPage() {
   return (
     <div className="min-h-screen bg-[#07070B] text-white">
       <GatewayNavigation locale={locale} />
-      <WalletCenter locale={locale} />
+      <div className="gateway-content-offset">
+        <WalletCenter locale={locale} />
+      </div>
     </div>
   );
 }

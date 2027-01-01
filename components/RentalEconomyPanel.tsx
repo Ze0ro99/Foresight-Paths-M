@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Calculator, Coins, HandCoins, ShieldCheck } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
@@ -181,9 +182,9 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{copy.notPayable}</span>
         </p>
-        <a href="#agent-marketplace" className="mt-3 inline-flex text-xs font-semibold text-cyan-200 underline underline-offset-4">
+        <Link href="/portals/agent-marketplace#agent-marketplace" className="mt-3 inline-flex text-xs font-semibold text-cyan-200 underline underline-offset-4">
           {copy.browse}
-        </a>
+        </Link>
       </div>
     </section>
   );

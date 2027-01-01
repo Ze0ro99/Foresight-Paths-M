@@ -9,6 +9,7 @@ import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGr
 import PiPublicWalletActivity from '@/components/observatory/PiPublicWalletActivity';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
+import { formatAgeLabel, freshnessState } from '@/lib/data-freshness.mjs';
 
 type Row = Record<string, unknown>;
 type Data = { overview?: Row[]; windows?: Row[]; recent?: Row[]; flow?: Row[]; verifiedAppReceipts?: Row[] };
@@ -45,7 +46,7 @@ const TEXT = {
     velocity: 'Network velocity and pace', operationsPerMinute: 'Operations / min · 15m', paymentsPerMinute: 'Payments / min · 15m', volumePerMinute: 'Native volume / min · 15m', momentum: '15m pace vs 1h rolling baseline', nodes: 'Unique nodes in recent flow sample', layers: 'Observed operation families · recent sample', copyReport: 'Copy aggregate report', reportCopied: 'Aggregate report copied.', reportCopyFailed: 'Copy is unavailable in this browser.', sampleNote: 'Rolling windows overlap. Operation families and node counts are based only on the recent samples, not the full network or a complete historical archive.',
     deferredAnalytics: 'Short-window activity details are temporarily unavailable. The latest ledger and recent network samples remain available.', claimable: 'Claimable balances', smartContracts: 'Smart contracts', accountTrust: 'Accounts and trust', exchange: 'Exchange and liquidity', other: 'Other operations',
     source: 'Public network source', updated: 'Updated', stale: 'Network data may be delayed.', back: 'Command Center',
-    time: 'Time', status: 'Status', succeeded: 'Succeeded', failed: 'Failed', from: 'From', to: 'To',
+    time: 'Time', status: 'Status', succeeded: 'Succeeded', failed: 'Failed', unknown: 'Unknown', from: 'From', to: 'To',
   },
   ar: {
     title: 'مرصد سلسلة Pi Mainnet', subtitle: 'رؤى من أحدث نشاط شبكة Pi العام مع توضيح توقيت البيانات.',
@@ -62,7 +63,7 @@ const TEXT = {
     note: 'تلخص هذه المؤشرات بيانات عامة مفهرسة وعينات محدودة، ولا تمثل أرشيفاً تاريخياً كاملاً أو إذناً بتنفيذ المعاملات.',
     velocity: 'سرعة نشاط الشبكة', operationsPerMinute: 'العمليات / دقيقة · 15 دقيقة', paymentsPerMinute: 'المدفوعات / دقيقة · 15 دقيقة', volumePerMinute: 'حجم المدفوعات الأصلية / دقيقة', momentum: 'وتيرة 15 دقيقة مقابل متوسط الساعة المتحرك', nodes: 'العقد الفريدة في عينة التدفق الحديثة', layers: 'عائلات العمليات المرصودة · العينة الحديثة', copyReport: 'نسخ التقرير التجميعي', reportCopied: 'تم نسخ التقرير التجميعي.', reportCopyFailed: 'النسخ غير متاح في هذا المتصفح.', sampleNote: 'النوافذ الزمنية متداخلة. تصنيف العمليات وعدّ العقد مبنيان على العينات الحديثة فقط، وليس كامل الشبكة أو أرشيفاً تاريخياً كاملاً.', deferredAnalytics: 'تفاصيل النشاط ضمن النوافذ القصيرة غير متاحة مؤقتاً، بينما تظل أحدث بيانات الدفتر وعينات الشبكة متاحة.', claimable: 'الأرصدة القابلة للمطالبة', smartContracts: 'العقود الذكية', accountTrust: 'الحسابات والثقة', exchange: 'التبادل والسيولة', other: 'عمليات أخرى',
     source: 'مصدر الشبكة العام', updated: 'آخر تحديث', stale: 'قد تكون بيانات الشبكة متأخرة.', back: 'مركز القيادة',
-    time: 'الوقت', status: 'الحالة', succeeded: 'ناجحة', failed: 'فاشلة', from: 'من', to: 'إلى',
+    time: 'الوقت', status: 'الحالة', succeeded: 'ناجحة', failed: 'فاشلة', unknown: 'غير معروف', from: 'من', to: 'إلى',
   },
 };
 function fmt(value: unknown, locale: string) {
@@ -101,6 +102,13 @@ export default function PiMainnetObservatoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setNowMs(Date.now());
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const inFlightRef = useRef(false);
   const hasPayloadRef = useRef(false);
   const refresh = useCallback(async () => {
@@ -187,9 +195,12 @@ export default function PiMainnetObservatoryPage() {
   };
   const status = payload?.status ?? 'awaiting_data';
   const statusLabel = status === 'connected' ? c.connected : status === 'partial' ? c.partial : status === 'awaiting_data' ? c.awaiting : c.unavailable;
+  const freshness = freshnessState(payload?.fetchedAtUtc, nowMs);
+  const ageLabel = formatAgeLabel(payload?.fetchedAtUtc, ar, nowMs);
+  const livePulse = status === 'connected' && freshness.state === 'fresh';
   return <main className="min-h-screen bg-[#07070B] text-white">
     <GatewayNavigation locale={locale} />
-    <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
+    <div className="gateway-content-offset"><div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200"><Blocks className="h-4 w-4" /> Pi Network · Mainnet</div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{c.title}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{c.subtitle}</p></div>
@@ -199,10 +210,10 @@ export default function PiMainnetObservatoryPage() {
         </div>
       </header>
       {error && <div role="alert" className="mb-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-100">{error}</div>}
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.updated}: {date(payload?.fetchedAtUtc, dateLocale)}</span></div>
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className="relative flex h-2.5 w-2.5 shrink-0">{livePulse && <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />}<span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /></span><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.updated}: {date(payload?.fetchedAtUtc, dateLocale)}{ageLabel ? <span className={freshness.state === 'stale' ? 'text-amber-300' : 'text-slate-400'}> · {ageLabel}</span> : null}</span></div>
       {payload?.dataFreshness?.status === 'stale' && <div role="status" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{c.stale}</div>}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={c.latest} value={fmt(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
+        <Stat label={c.latest} value={fmtAvailable(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
         <Stat label={c.tx} value={fmtAvailable(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmtAvailable(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
         <Stat label={c.volume} value={pi(overview.native_payment_volume_24h, dateLocale)} icon={ArrowUpRight} /><Stat label={c.last} value={date(overview.latest_activity_at, dateLocale)} icon={RefreshCw} />
         <Stat label={c.source} value="Pi Mainnet" icon={Blocks} />
@@ -211,17 +222,17 @@ export default function PiMainnetObservatoryPage() {
       <section className="mt-7"><PiPublicWalletActivity locale={locale} /></section>
       <section className="mt-8"><h2 className="mb-3 text-lg font-semibold">{c.windows}</h2><div className="grid gap-3 lg:grid-cols-3">
         {windows.map((row,i) => <div key={String(row.window_key ?? i)} className="rounded-2xl border border-white/10 bg-[#101722] p-4"><div className="text-xs uppercase tracking-widest text-cyan-200">{String(row.window_key ?? '—')}</div><div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-          <div><div className="text-slate-500">{c.payments}</div><div className="mt-1 text-xl font-semibold">{fmt(row.payment_count,dateLocale)}</div></div>
+          <div><div className="text-slate-500">{c.payments}</div><div className="mt-1 text-xl font-semibold">{fmtAvailable(row.payment_count,dateLocale)}</div></div>
           <div><div className="text-slate-500">{c.amount}</div><div className="mt-1 text-xl font-semibold">{pi(row.native_payment_volume,dateLocale)}</div></div>
-          <div><div className="text-slate-500">{c.senders}</div><div className="mt-1 font-semibold">{fmt(row.unique_senders,dateLocale)}</div></div>
-          <div><div className="text-slate-500">{c.receivers}</div><div className="mt-1 font-semibold">{fmt(row.unique_receivers,dateLocale)}</div></div>
+          <div><div className="text-slate-500">{c.senders}</div><div className="mt-1 font-semibold">{fmtAvailable(row.unique_senders,dateLocale)}</div></div>
+          <div><div className="text-slate-500">{c.receivers}</div><div className="mt-1 font-semibold">{fmtAvailable(row.unique_receivers,dateLocale)}</div></div>
         </div></div>)}
         {!windows.length && <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.deferredAnalytics}</div>}
       </div></section>
       <section className="mt-8 rounded-2xl border border-white/10 bg-[#101722] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{c.velocity}</h2>
-          <button onClick={() => void copyNetworkReport()} className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100">{c.copyReport}</button>
+          <button onClick={() => void copyNetworkReport()} disabled={!Object.keys(networkInsights.report).length} className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100 disabled:cursor-not-allowed disabled:opacity-40">{c.copyReport}</button>
         </div>
         {reportMessage && <p role="status" className="mt-3 text-sm text-cyan-100">{reportMessage}</p>}
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -229,13 +240,13 @@ export default function PiMainnetObservatoryPage() {
           <Stat label={c.paymentsPerMinute} value={fmtRate(shortWindow?.paymentsPerMinute, dateLocale)} icon={ArrowUpRight} />
           <Stat label={c.volumePerMinute} value={shortWindow?.nativeVolumePerMinute == null ? '—' : pi(shortWindow.nativeVolumePerMinute, dateLocale)} icon={ArrowUpRight} />
           <Stat label={c.momentum} value={networkInsights.shortWindowMomentumPct == null ? '—' : fmtRate(networkInsights.shortWindowMomentumPct, dateLocale) + '%'} icon={Activity} />
-          <Stat label={c.nodes} value={fmt(networkInsights.nodeSample.uniqueNodes, dateLocale)} icon={Blocks} />
+          <Stat label={c.nodes} value={payload?.networkInsights ? fmt(networkInsights.nodeSample.uniqueNodes, dateLocale) : '—'} icon={Blocks} />
         </div>
         <h3 className="mt-6 text-sm font-semibold text-slate-200">{c.layers}</h3>
         <div className="mt-3 space-y-3">
           {networkInsights.recentOperationLayers.map((layer) => <div key={layer.id}>
             <div className="flex items-center justify-between gap-3 text-sm"><span className="text-slate-300">{layerLabels[layer.id] ?? layer.id}</span><span className="tabular-nums text-slate-400">{fmt(layer.count, dateLocale)} · {fmtRate(layer.percentage, dateLocale)}%</span></div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300" style={{ width: Math.max(0, Math.min(100, layer.percentage)) + '%' }} /></div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300 motion-safe:transition-[width] motion-safe:duration-700" style={{ width: Math.max(0, Math.min(100, layer.percentage)) + '%' }} /></div>
           </div>)}
           {!networkInsights.recentOperationLayers.length && <p className="text-sm text-slate-400">{loading ? c.loading : c.deferredAnalytics}</p>}
         </div>
@@ -259,7 +270,7 @@ export default function PiMainnetObservatoryPage() {
               <td className="px-4 py-3 tabular-nums text-slate-300">{fmtAvailable(row.ledger_sequence, dateLocale)}</td>
               <td className="px-4 py-3 font-mono text-xs text-slate-400" dir="ltr">{c.from} {account(row.from_account ?? row.source_account)} → {c.to} {account(row.to_account)}</td>
               <td className="px-4 py-3 text-slate-300">{date(row.created_at, dateLocale)}</td>
-              <td className={`px-4 py-3 font-semibold ${row.transaction_successful === false ? 'text-rose-300' : 'text-emerald-300'}`}>{row.transaction_successful === false ? c.failed : c.succeeded}</td>
+              <td className={`px-4 py-3 font-semibold ${row.transaction_successful === false ? 'text-rose-300' : row.transaction_successful === true ? 'text-emerald-300' : 'text-slate-400'}`}>{row.transaction_successful === false ? c.failed : row.transaction_successful === true ? c.succeeded : c.unknown}</td>
             </tr>)}</tbody>
           </table>
         </div> : <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
@@ -268,6 +279,6 @@ export default function PiMainnetObservatoryPage() {
         <p className="text-sm leading-6 text-slate-300">{c.coverage}</p>
         <p className="mt-2 text-xs leading-5 text-slate-500">{c.note}</p>
       </section>
-    </div>
+    </div></div>
   </main>;
 }

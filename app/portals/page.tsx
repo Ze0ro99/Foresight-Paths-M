@@ -235,10 +235,14 @@ export default function PortalDirectoryPage() {
                           <p className="mt-3 text-xs leading-6 text-slate-400">{portal.detail}</p>
                           <p className="mt-2 border-t border-white/[0.06] pt-2 text-[11px] leading-5 text-violet-100/70">{portal.scope}</p>
                           <p className="mt-auto pt-3 text-[10px] leading-5 text-slate-500" dir="ltr">{portal.description}</p>
-                          <a href={portal.url} target="_blank" rel="noopener noreferrer" aria-label={"فتح " + portal.ar + " في نافذة جديدة"} className="mt-4 inline-flex min-h-10 items-center justify-between rounded-xl border border-violet-200/20 bg-violet-200/[0.06] px-3 text-xs font-bold text-violet-100 transition hover:border-violet-100/50 hover:bg-violet-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200">
+                          {portal.url ? (
+                            <a href={portal.url} target="_blank" rel="noopener noreferrer" aria-label={"فتح " + portal.ar + " في نافذة جديدة"} className="mt-4 inline-flex min-h-10 items-center justify-between rounded-xl border border-violet-200/20 bg-violet-200/[0.06] px-3 text-xs font-bold text-violet-100 transition hover:border-violet-100/50 hover:bg-violet-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200">
                               <span>فتح التطبيق المستقل</span>
                               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                             </a>
+                          ) : (
+                            <span className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-white/10 px-3 text-xs font-semibold text-slate-500">رابط التطبيق المستقل غير متاح حالياً</span>
+                          )}
                         </article>
                       );
                     })}
