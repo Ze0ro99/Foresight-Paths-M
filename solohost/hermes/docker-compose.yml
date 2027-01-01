@@ -2,6 +2,17 @@ services:
   hermes:
     image: nousresearch/hermes-agent:v0.23.6
     restart: unless-stopped
+    # Phase 26i light profile for a 4 GB host: no swap beyond the 768M RAM
+    # cap (swap thrash on a spinning disk freezes the whole device),
+    # bounded rotating logs, and a graceful-stop window. All keys verified
+    # against the official SoloHost hosted validator on 2027-01-01.
+    memswap_limit: 768M
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     working_dir: /workspace
     init: true
     pids_limit: 256

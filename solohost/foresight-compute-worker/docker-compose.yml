@@ -2,6 +2,18 @@ services:
   foresight-compute-worker:
     image: node:24.24.0-alpine3.25
     restart: unless-stopped
+    # Phase 26i light profile for a 4 GB host: PID cap, no swap beyond the
+    # 256M RAM cap, bounded rotating logs, graceful-stop window. All keys
+    # verified against the official SoloHost hosted validator on 2027-01-01.
+    init: true
+    pids_limit: 128
+    memswap_limit: 256M
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
     user: node
     working_dir: /home/node
     labels:
@@ -14,6 +26,9 @@ services:
       - FORESIGHT_WORKER_TOKEN=${FORESIGHT_WORKER_TOKEN}
       - FORESIGHT_WORKER_STATE_DIR=/home/node/.local/state/foresight-worker
       - PORT=9219
+      # Keep the V8 heap well inside the 256M container cap so Node GCs
+      # instead of the kernel OOM-killing the worker mid-job.
+      - NODE_OPTIONS=--max-old-space-size=128
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid
