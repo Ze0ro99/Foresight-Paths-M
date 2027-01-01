@@ -95,7 +95,7 @@ test('command panels support all existing application locales and responsive des
 
 test('map exposes opt-in bounded aircraft traffic and regional Baltic AIS vessels', () => {
   assert.match(mapCanvas, /aircraftLayerEnabled/);
-  assert.match(mapCanvas, /30 \* 60_000/);
+  assert.match(mapCanvas, /5 \* 60_000/);
   assert.match(mapCanvas, /aircraft=\{aircraftPoints\}/);
   assert.match(mapCanvas, /showAircraft=\{aircraftLayerEnabled\}/);
   assert.match(mapCanvas, /Ships · Baltic AIS/);

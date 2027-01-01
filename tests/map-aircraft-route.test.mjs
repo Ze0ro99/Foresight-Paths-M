@@ -17,7 +17,8 @@ test('aircraft endpoint uses a bounded timeout, shared cache and no persistence'
   assert.match(route, /AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\)/);
   assert.match(route, /revalidate: SHARED_CACHE_SECONDS/);
   assert.match(route, /s-maxage=/);
-  assert.match(route, /1800/);
+  assert.match(route, /SHARED_CACHE_SECONDS = 300/);
+  assert.doesNotMatch(route, /1800/);
   assert.doesNotMatch(route, /SUPABASE|service_role|\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
 });
 

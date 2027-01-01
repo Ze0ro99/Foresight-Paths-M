@@ -20,6 +20,7 @@ const SOURCE_ROWS = [
   { key: 'emsc', label: 'EMSC', color: '#A78BFA' },
   { key: 'nasaEonet', label: 'NASA EONET', color: '#FBBF24' },
   { key: 'gdacs', label: 'GDACS', color: '#FB7185' },
+  { key: 'noaa', label: 'NOAA NWS', color: '#38BDF8' },
 ] as const;
 
 function timeLabel(value: string | null, locale: AppLocale) {
@@ -51,7 +52,11 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     <aside
       dir={rtl ? 'rtl' : 'ltr'}
       aria-label={ar ? 'مؤشرات استخبارات الخريطة' : 'Map intelligence indicators'}
-      className="pointer-events-auto absolute right-3 top-12 z-[12] w-[min(52vw,292px)] min-w-[156px] max-h-[min(42vh,350px)] overflow-y-auto rounded-xl border border-cyan-200/15 bg-[#06101D]/90 p-2.5 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:top-3 sm:w-[min(28vw,292px)] sm:p-3"
+      className={`pointer-events-auto absolute right-3 top-[10.75rem] z-[12] rounded-xl border border-cyan-200/15 bg-[#06101D]/90 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:right-14 sm:top-3 sm:max-h-[min(72vh,560px)] sm:w-[min(28vw,292px)] sm:overflow-y-auto sm:p-3 ${
+        open
+          ? 'max-h-[50dvh] w-[min(86vw,320px)] overflow-y-auto p-2.5'
+          : 'w-auto p-1'
+      }`}
       data-testid="map-intelligence-hud"
     >
       <div className="flex items-center justify-between gap-2">
@@ -60,12 +65,13 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
             <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-50 motion-safe:animate-ping" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-300" />
           </span>
-          <p className="text-[10px] font-bold tracking-[0.16em] text-cyan-100">{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
+          <p className={`text-[10px] font-bold tracking-[0.16em] text-cyan-100 ${open ? '' : 'max-sm:hidden'}`}>{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
+          <span className={`text-[11px] font-bold tabular-nums text-cyan-50 sm:hidden ${open ? 'hidden' : ''}`} aria-label={ar ? `${total} إشارة` : `${total} signals`}>{total}</span>
         </div>
-        <span className="inline-flex items-center gap-1 text-[9px] text-slate-400"><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}</span>
+        <span className={`inline-flex items-center gap-1 text-[9px] text-slate-400 ${open ? '' : 'max-sm:hidden'}`}><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}</span>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
           aria-label={ar ? 'طي أو فتح مؤشرات الخريطة' : 'Collapse or expand map indicators'}
-          className="fp-map-touch inline-flex items-center justify-center rounded-md border border-white/10 text-cyan-100 sm:hidden">
+          className="fp-map-touch inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-white/10 text-cyan-100 sm:hidden">
           <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>

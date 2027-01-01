@@ -227,3 +227,64 @@ html[data-theme='light'] .main-top-nav select {
 @media (max-width: 767px) {
   .fp-map-touch { min-height: 44px !important; min-width: 44px; }
 }
+
+/* --- Phone map: gestures, expand fallback, control placement --- */
+/* MapLibre's own stylesheet is loaded from a CDN; if it is slow or blocked
+   (Pi Browser), the canvas must still claim touch gestures locally or the
+   browser turns pinch into page zoom and the map never zooms. */
+.fp-maplibre-fullscreen-root .maplibregl-canvas,
+.fp-maplibre-fullscreen-root .maplibregl-canvas-container {
+  touch-action: none;
+}
+.fp-maplibre-fullscreen-root {
+  overscroll-behavior: contain;
+}
+/* Cooperative-gesture overlay must never block the map again. */
+.fp-maplibre-fullscreen-root .maplibregl-cooperative-gesture-screen {
+  display: none !important;
+}
+/* CSS pseudo-fullscreen: the expand fallback when the Fullscreen API is
+   missing or refused (Pi Browser, iPhone Safari, some WebViews). */
+.fp-map-expanded {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #06101D;
+}
+@supports (height: 100dvh) {
+  .fp-map-expanded {
+    height: 100dvh !important;
+  }
+}
+@media (max-width: 767px) {
+  /* Keep attribution visible above the bottom control row; the scale bar
+     is desktop detail that only crowds a phone map. */
+  .fp-maplibre-fullscreen-root .maplibregl-ctrl-bottom-right {
+    bottom: 4.25rem;
+    right: max(0.5rem, env(safe-area-inset-right));
+  }
+  .fp-maplibre-fullscreen-root .maplibregl-ctrl-scale {
+    display: none;
+  }
+  .fp-maplibre-fullscreen-root .maplibregl-popup-close-button {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+  }
+  .fp-maplibre-fullscreen-root .maplibregl-popup-content {
+    max-width: min(86vw, 320px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-maplibre-fullscreen-root .maplibregl-ctrl-group button {
+    transition: none;
+  }
+}
+
+/* Overlay buttons on the vector map must not turn a pinch that starts on
+   them into browser page zoom. */
+.fp-maplibre-fullscreen-root button {
+  touch-action: manipulation;
+}

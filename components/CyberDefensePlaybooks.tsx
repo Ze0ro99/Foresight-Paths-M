@@ -20,7 +20,7 @@ type KevIndicator = {
   nvdUrl: string;
 };
 
-type KevPayload = { status: 'ok'; fetchedAtUtc: string; vulnerabilities: KevIndicator[] };
+type KevPayload = { status: 'ok' | 'partial'; fetchedAtUtc: string; vulnerabilities: KevIndicator[] };
 type IndicatorDraft = NonNullable<ReturnType<typeof buildCyberDefenseIndicatorDraft>>;
 
 const INDICATOR_COPY = {

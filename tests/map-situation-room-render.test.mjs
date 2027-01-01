@@ -66,5 +66,8 @@ test("map selection remains keyboard/screen-reader accessible and fallback stays
   assert.match(mapLibre, /ScaleControl/);
   assert.match(mapLibre, /onUseClassic/);
   assert.match(mapLibre, /rel = 'noopener noreferrer'/);
-  assert.match(mapLibre, /map\.on\('click', 'fp-map-points'/);
+  // Marker selection uses one tap handler with a 24px tolerance box so
+  // phone taps land on ~10px marker circles; it queries both layers.
+  assert.match(mapLibre, /map\.on\('click', \(event\) => \{/);
+  assert.match(mapLibre, /layers: \['fp-map-clusters', 'fp-map-points'\]/);
 });

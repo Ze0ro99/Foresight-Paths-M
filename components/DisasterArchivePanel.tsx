@@ -8,6 +8,7 @@ import {
   DISASTER_ARCHIVE_MAX_RECORDS,
   loadDisasterArchive,
   mergeDisasterArchive,
+  rankArchiveRecords,
   saveDisasterArchive,
   serializeDisasterArchive,
 } from '@/lib/disaster-archive.mjs';
@@ -292,7 +293,7 @@ export default function DisasterArchivePanel({ locale, signals }: Props) {
         </p>
         {archive.length ? (
           <div className="max-h-64 space-y-1.5 overflow-y-auto pe-1">
-            {archive.slice(0, 40).map((record) => (
+            {rankArchiveRecords(archive, nowMs).slice(0, 40).map((record) => (
               <div key={record.key} className="rounded-lg border border-white/[0.07] bg-black/20 p-2 text-[10px] leading-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 font-semibold text-slate-100">{record.title}</p>

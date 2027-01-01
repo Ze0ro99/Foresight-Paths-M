@@ -12,7 +12,8 @@ test('fresh indexer status bypasses the data cache while aggregate totals use a 
   assert.match(route, /Vercel-CDN-Cache-Control/);
   assert.doesNotMatch(route, /export const dynamic = 'force-dynamic'/);
   assert.doesNotMatch(route, /export const revalidate = 0/);
-  assert.match(route, /Cache-Control': sharedCacheControl/);
+  assert.match(route, /Cache-Control': activityCacheControl/);
+  assert.match(route, /resolvePiMainnetActivityCacheControl/);
 });
 
 test('observatory response discloses source freshness separately from response time', () => {

@@ -6,6 +6,8 @@ import {
   isMapMode,
   resolveMapModeLayers,
   resolveMapModeCamera,
+  resolveMapLayerToggles,
+  resolveLayerCamera,
   VESSEL_COVERAGE_VIEW,
   planProjectionTransition,
   GLOBE_ENTRY_MAX_ZOOM,
@@ -53,8 +55,8 @@ test('ships mode frames the Baltic AIS coverage, other modes keep the camera', (
   assert.equal(resolveMapModeCamera('events', fallback), fallback);
   assert.equal(resolveMapModeCamera('aircraft', fallback), fallback);
   assert.equal(resolveMapModeCamera('unknown', fallback), fallback);
-  assert.match(fullScreen, /resolveMapModeCamera\(mapMode/);
-  assert.match(fullScreen, /center=\{mapModeCamera\.center/);
+  assert.match(fullScreen, /resolveLayerCamera\(trafficLayers/);
+  assert.match(fullScreen, /center=\{mapLayerCamera\.center/);
 });
 
 test('globe entry eases out to a globe-readable zoom, flat keeps the camera', () => {
@@ -88,19 +90,37 @@ test('no-op and invalid projection requests change nothing', () => {
   assert.equal(planProjectionTransition().changed, false);
 });
 
-test('mode switcher is one clear segmented control, not scattered toggles', () => {
-  assert.match(fullScreen, /aria-label=\{locale === 'ar' \? 'وضع الخريطة' : 'Map mode'\}/);
-  for (const mode of ['events', 'aircraft', 'vessels']) {
-    assert.match(fullScreen, new RegExp(`selectMapMode\\('${mode}'\\)`));
-    assert.match(fullScreen, new RegExp(`aria-pressed=\\{mapMode === '${mode}'\\}`));
-  }
-  // The old scattered per-layer toggle buttons are gone.
-  assert.doesNotMatch(fullScreen, /setAircraftLayerEnabled|setVesselLayerEnabled/);
-  assert.doesNotMatch(fullScreen, /toggleLayer\('live_events'\)/);
-  // Exactly one vector map instance serves all three modes.
+test('layer toggles are independent on one map, not exclusive modes', () => {
+  // Ka asked for one map where events/aircraft/vessels are layers that
+  // can all be on at once, replacing the exclusive mode switcher.
+  assert.deepEqual(
+    { ...resolveMapLayerToggles({ aircraft: true, vessels: true }) },
+    { showEvents: true, showAircraft: true, showVessels: true },
+  );
+  assert.deepEqual(
+    { ...resolveMapLayerToggles({}) },
+    { showEvents: true, showAircraft: false, showVessels: false },
+  );
+  assert.equal(resolveMapLayerToggles({ events: false }).showEvents, false);
+  // A traffic feed is never enabled by a truthy non-boolean accident.
+  assert.equal(resolveMapLayerToggles({ aircraft: 'yes' }).showAircraft, false);
+  const fallback = { center: [36, 31], zoom: 5 };
+  assert.equal(resolveLayerCamera({ vessels: true }, fallback), VESSEL_COVERAGE_VIEW);
+  assert.equal(resolveLayerCamera({ aircraft: true }, fallback), fallback);
+  assert.equal(resolveLayerCamera({}, fallback), fallback);
+
+  assert.match(fullScreen, /aria-label=\{locale === 'ar' \? 'طبقات الخريطة' : 'Map layers'\}/);
+  assert.match(fullScreen, /toggleTrafficLayer\('aircraft'\)/);
+  assert.match(fullScreen, /toggleTrafficLayer\('vessels'\)/);
+  assert.match(fullScreen, /aria-pressed=\{aircraftLayerEnabled\}/);
+  assert.match(fullScreen, /aria-pressed=\{vesselLayerEnabled\}/);
+  assert.match(fullScreen, /aria-pressed=\{displayLayers\.live_events\}/);
+  assert.doesNotMatch(fullScreen, /selectMapMode|mapMode ===/);
+  // Exactly one vector map instance serves every layer combination.
   assert.equal(fullScreen.match(/<MapLibreCanvas/g)?.length, 1);
-  // Traffic modes re-enable the vector map instead of opening another map.
-  assert.match(fullScreen, /if \(mode !== 'events'\) setMapLibreEnabled\(true\)/);
+  // Switching a traffic layer on re-enables the vector map instead of
+  // opening another map.
+  assert.match(fullScreen, /if \(next\[layer\]\) setMapLibreEnabled\(true\)/);
   // Honest coverage labels and attribution survive the redesign.
   assert.match(fullScreen, /Live · Ships · Baltic AIS/);
   assert.match(fullScreen, /Digitraffic · CC BY 4\.0/);

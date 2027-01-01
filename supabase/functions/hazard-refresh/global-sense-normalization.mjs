@@ -57,11 +57,15 @@ function dedupeLatest(records) {
   return dedupeById(records).sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
 }
 
-function selectSeismicRecords(records, safeLimit) {
+function selectSeismicRecords(records, safeLimit, nowMs = Date.now()) {
+  // Magnitude-weighted significance plus recency within the prominent
+  // tier, mirroring lib/global-sense-normalization.mjs.
+  const score = (record) => record.magnitude * 30
+    + Math.max(0, 48 - Math.max(0, (nowMs - Date.parse(record.observedAt)) / 3600000));
   return dedupeById(records)
     .sort((a, b) => (b.magnitude >= 5.5) - (a.magnitude >= 5.5)
-      || Date.parse(b.observedAt) - Date.parse(a.observedAt)
-      || b.magnitude - a.magnitude)
+      || score(b) - score(a)
+      || Date.parse(b.observedAt) - Date.parse(a.observedAt))
     .slice(0, safeLimit);
 }
 
@@ -97,7 +101,7 @@ export function normalizeUsgsFeatures(rawFeatures, now = Date.now(), maxRecords 
     });
   }
 
-  return selectSeismicRecords(records, safeLimit);
+  return selectSeismicRecords(records, safeLimit, nowMs);
 }
 
 export function normalizeEonetEvents(rawEvents, now = Date.now(), maxRecords = 20) {
@@ -137,7 +141,41 @@ export function normalizeEonetEvents(rawEvents, now = Date.now(), maxRecords = 2
     });
   }
 
-  return dedupeLatest(records).slice(0, safeLimit);
+  // Category round-robin (life-safety classes first), mirroring lib: a
+  // newest-first slice let a wildfire burst evict every other hazard type
+  // from the persisted snapshot.
+  const byCategory = new Map();
+  for (const record of dedupeLatest(records)) {
+    const bucket = byCategory.get(record.categoryTitle) ?? [];
+    bucket.push(record);
+    byCategory.set(record.categoryTitle, bucket);
+  }
+  const categoryPriority = (title) => {
+    const value = title.toLowerCase();
+    if (/tsunami/.test(value)) return 0;
+    if (/volcano/.test(value)) return 1;
+    if (/severe storm|storm/.test(value)) return 2;
+    if (/flood/.test(value)) return 3;
+    if (/earthquake/.test(value)) return 4;
+    if (/wildfire/.test(value)) return 6;
+    return 5;
+  };
+  const buckets = [...byCategory.entries()]
+    .sort((a, b) => categoryPriority(a[0]) - categoryPriority(b[0])
+      || Date.parse(b[1][0].observedAt) - Date.parse(a[1][0].observedAt))
+    .map(([, bucket]) => bucket);
+  const diversified = [];
+  for (let round = 0; diversified.length < safeLimit; round += 1) {
+    let added = false;
+    for (const bucket of buckets) {
+      if (round < bucket.length && diversified.length < safeLimit) {
+        diversified.push(bucket[round]);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return diversified;
 }
 
 export function classifyEonetHazard(title) {
@@ -355,11 +393,35 @@ export function normalizeGdacsFeatures(rawFeatures, now = Date.now(), maxRecords
   }
 
   const alertRank = (record) => ({ red: 3, orange: 2, green: 1 }[record.alertLevel] ?? 0);
-  return dedupeById(records)
+  // One row per event, then per-hazard-type diversification (mirrors lib):
+  // 18 green earthquakes must not evict distinct hazard types from the cap.
+  const byEvent = new Map();
+  for (const record of records) {
+    const previous = byEvent.get(record.eventId);
+    if (!previous || Date.parse(record.observedAt) > Date.parse(previous.observedAt)) {
+      byEvent.set(record.eventId, record);
+    }
+  }
+  const ranked = [...byEvent.values()]
     .sort((a, b) => alertRank(b) - alertRank(a)
       || Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
-      || Date.parse(b.observedAt) - Date.parse(a.observedAt))
-    .slice(0, safeLimit);
+      || Date.parse(b.observedAt) - Date.parse(a.observedAt));
+  const perTypeCap = Math.max(2, Math.ceil(safeLimit / 2));
+  const typeCounts = new Map();
+  const selected = [];
+  const deferred = [];
+  for (const record of ranked) {
+    if (selected.length >= safeLimit) break;
+    const count = typeCounts.get(record.eventType) ?? 0;
+    if (count >= perTypeCap) { deferred.push(record); continue; }
+    typeCounts.set(record.eventType, count + 1);
+    selected.push(record);
+  }
+  for (const record of deferred) {
+    if (selected.length >= safeLimit) break;
+    selected.push(record);
+  }
+  return selected;
 }
 
 export function toGdacsHazardPersistenceRows(events, observedAt) {

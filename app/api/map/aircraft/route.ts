@@ -7,8 +7,10 @@ export const revalidate = 0;
 
 const ADSB_LOL_POINT_URL = 'https://api.adsb.lol/v2/point';
 const UPSTREAM_TIMEOUT_MS = 7000;
-const SHARED_CACHE_SECONDS = 1800;
-const STALE_CACHE_SECONDS = 600;
+// Short shared cache: an ADS-B snapshot is only live for minutes, so it must
+// never be pinned for half an hour (let alone served a day old as "ok").
+const SHARED_CACHE_SECONDS = 300;
+const STALE_CACHE_SECONDS = 60;
 const MAX_RADIUS_NM = 250;
 
 function validCoordinate(value: string | null, min: number, max: number) {
@@ -21,7 +23,7 @@ function validCoordinate(value: string | null, min: number, max: number) {
 /**
  * On-demand, bounded regional aircraft snapshot.
  * The provider keyless quota is 500 requests per 24h per IP, so requests are
- * quantized to half-degree regional centres, cached for 30 minutes and capped
+ * quantized to half-degree regional centres, cached for 5 minutes and capped
  * to 250 nautical miles. No continuous world-wide polling is performed.
  */
 export async function GET(request: Request) {
@@ -72,8 +74,14 @@ export async function GET(request: Request) {
     }
 
     const feed = normalizeAircraftFeed(await response.json());
+    const stale = feed.freshness === 'stale';
     return NextResponse.json({
-      status: 'ok',
+      // A stale provider snapshot is labelled stale with zero positions,
+      // never "ok" — old coordinates must not read as live traffic.
+      status: stale ? 'stale' : 'ok',
+      freshness: feed.freshness,
+      ageSeconds: feed.ageSeconds,
+      staleDropped: feed.staleDropped,
       provider: 'adsb.lol',
       license: 'ODbL-1.0',
       coverage: { center: { lat, lon }, radiusNm: MAX_RADIUS_NM },
@@ -84,7 +92,11 @@ export async function GET(request: Request) {
       fetchedAt: new Date().toISOString(),
     }, {
       headers: {
-        'Cache-Control': `public, max-age=0, s-maxage=${SHARED_CACHE_SECONDS}, stale-while-revalidate=${STALE_CACHE_SECONDS}`,
+        // Never shared-cache a stale or empty snapshot: it would pin
+        // "0 aircraft / old positions" for every visitor.
+        'Cache-Control': stale || feed.count === 0
+          ? 'no-store'
+          : `public, max-age=0, s-maxage=${SHARED_CACHE_SECONDS}, stale-while-revalidate=${STALE_CACHE_SECONDS}`,
       },
     });
   } catch {
