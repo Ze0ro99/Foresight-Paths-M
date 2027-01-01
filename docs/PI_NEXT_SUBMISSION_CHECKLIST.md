@@ -3,7 +3,7 @@
 **Application:** Foresight Paths Observatory  
 **Production app:** https://foresight-paths-mainnet.vercel.app  
 **Repository:** https://github.com/Ze0ro99/Foresight-Paths-M  
-**Last technical audit:** 29 December 2026 (Asia/Amman); owner-item update 1 January 2027 (main `35e9972`)
+**Last technical audit:** 29 December 2026 (Asia/Amman); owner-item updates 1 January 2027 (main `35e9972`, then phase 23 at main `1115dcbb`)
 
 This checklist separates repository evidence from actions that only the app owner can complete in Pi Browser and the Pi Developer Portal. Passing the technical checks does not mean the Pi Core Team has approved an ecosystem listing or accepted a hackathon submission.
 
@@ -137,3 +137,47 @@ Owner-only, none verified complete here:
       Pi Browser sign-in tested on the owner's real phone.
 - [ ] Final submission sent and confirmation/receipt saved outside
       source control.
+
+## 8. Phase 23 update — 1 January 2027 (main `1115dcbb`, PR #557–#559)
+
+This section supersedes every earlier disaster-source count in this
+checklist. Disaster sensing now runs on **eleven** official free
+sources: USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV,
+BMKG, JMA, AFAD (Türkiye, 10th) and **Geoscience Australia (11th,
+#559)** — WFS GeoJSON, no key, M4.0+ past 72h, live-only, no
+Supabase storage, deduplicated like the other regional catalogues.
+
+Live-verified 2027-01-01: production `/`, `/portals`,
+`/portals/wallet`, `/portals/agent-marketplace`, `/portals/hermes`,
+`/portals/pi-mainnet-observatory`, `/whitepaper`, `/guide`,
+`/privacy` and `/validation-key.txt` HTTP 200; `/api/global-sense`
+`status: partial`, eleven sources present — ten `ok` (including
+Geoscience Australia `ga`) and NASA EONET `cached`, labelled
+honestly in-app. Also live: pre-publish phone listing preview
+(#557), hydration #418 root fix + 44px phone targets (#558),
+buried-signal refresh audit (#559). Premium U2A pass open
+(0.0001 Pi / 30 days); A2U, x402, transfers, signing, contract
+deployment and marketplace settlement disabled; Link Sentinel sale
+closed; chat not live (OIDC); Hermes heartbeat needs owner pairing;
+AIS free coverage Finland / north Baltic only. No Mainnet payment
+was executed for this update. The ≤3-minute demo scenario using only
+live features is in `PI_NEXT_SUBMISSION_2027.md` (phase 23 section).
+
+Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
+Ka-only, none verified complete here:
+
+- [ ] Ecosystem listing request in Pi Browser Developer Portal before
+      the deadline (under-review afterwards is acceptable; multisig
+      not required, personal wallet may serve).
+- [ ] Pi Next / Developer Web Console registration for Ka + team; one
+      member submits; final submission + receipt saved.
+- [ ] Full KYC for Ka and whole team (prizes).
+- [ ] PiNet exact URL/subdomain confirmed live.
+- [ ] Demo video ≤3 minutes per the phase-23 scenario, openable by
+      judges without access requests.
+- [ ] English name/description, trademark-compliant logo, genuine
+      production screenshots, privacy policy URL.
+- [ ] Validation-key match + production URL in portal; fresh Pi
+      Browser sign-in + map-gesture test on Ka's real phone.
+- [ ] SoloHost publication + exact App ID, only if also entering
+      SoloHost.

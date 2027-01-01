@@ -45,7 +45,7 @@ export default function WhitepaperPage() {
       ))}
       <p className="mt-10 text-sm text-slate-400">
         Full working draft lives in the repository (docs/WHITEPAPER_DRAFT.md).{' '}
-        <Link href="/portals" className="text-cyan-300 underline">Explore the portals</Link>
+        <Link href="/portals" className="inline-flex min-h-11 items-center text-cyan-300 underline">Explore the portals</Link>
       </p>
     </main>
   );

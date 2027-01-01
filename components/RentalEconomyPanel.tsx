@@ -228,7 +228,7 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{copy.notPayable}</span>
         </p>
-        <Link href="/portals/agent-marketplace#agent-marketplace" className="mt-3 inline-flex text-xs font-semibold text-cyan-200 underline underline-offset-4">
+        <Link href="/portals/agent-marketplace#agent-marketplace" className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-cyan-200 underline underline-offset-4">
           {copy.browse}
         </Link>
       </div>

@@ -231,3 +231,107 @@ owner's own Pi account / Pi Browser / Developer Web Console session:
 - [ ] Validation-key match, exact production URL, and a fresh Pi Browser
       sign-in + map-gesture test on the real phone.
 - [ ] SoloHost publication + exact App ID, only if also entering SoloHost.
+
+## Update — 1 January 2027, phase 23 (main `1115dcbb`, PR #557–#559 merged)
+
+This section supersedes every earlier source count in this document.
+Disaster sensing now runs on **eleven** official free sources: USGS,
+NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet (New Zealand), INGV (Italy),
+BMKG (Indonesia), JMA (Japan), AFAD (Türkiye, 10th, #556) and
+**Geoscience Australia (11th, #559)** — earthquake catalogue WFS
+GeoJSON, no key, M4.0+ past 72h, live-only, nothing stored in
+Supabase, deduplicated against the other catalogues like every
+regional source. Any "nine" or "ten" count above describes the older
+main named in that section, not the current app.
+
+Live check on 2027-01-01 against production
+(https://foresight-paths-mainnet.vercel.app): `/`, `/portals`,
+`/portals/wallet`, `/portals/agent-marketplace`, `/portals/hermes`,
+`/portals/pi-mainnet-observatory`, `/whitepaper`, `/guide`, `/privacy`
+and `/validation-key.txt` returned HTTP 200. `/api/global-sense`
+reported `status: partial` with all **eleven** sources present:
+ten `ok` (including `ga` — Geoscience Australia) and NASA EONET
+`cached`, which is why the overall status is honestly `partial`.
+71 signals were returned with per-source status shown in-app;
+unavailable or cached sources are labelled, never silently zeroed.
+
+Also live since the previous section: pre-publish phone listing
+preview in the marketplace (#557), the React hydration #418 root fix
+with 44px phone touch targets and a discoverable globe/flat control
+(#558), and the buried-signal refresh audit across news, markets,
+dollar index, vessels, aircraft, Pi observatory and CISA KEV (#559).
+Premium remains the owner-approved one-time 0.0001 Pi / 30-day U2A
+pass. A2U, x402, transfers, withdrawals, wallet signing, contract
+deployment and marketplace settlement remain disabled; Link Sentinel
+sale remains closed; community chat is not live yet (Supabase OIDC +
+migrations + two-account Pi Browser test); Hermes heartbeat proof
+still needs the owner's device pairing; free AIS coverage is Finland
+/ north Baltic only. No Mainnet payment was executed for this update.
+
+### Demo video scenario (≤3 minutes, live features only)
+
+Record on the owner's real phone in Pi Browser, portrait, one take
+per scene; show only what is live today — do not show chat, Link
+Sentinel purchase, A2U/x402, transfers or settlement as working.
+
+1. **0:00–0:20 — Problem + audience.** Open the app home: "Pioneers
+   need one honest place to see world events, Pi Mainnet activity and
+   their own tools — without fake numbers." Show the one map with
+   live event markers.
+2. **0:20–0:55 — One map, eleven sources.** Pinch/zoom the map,
+   toggle events / aircraft / vessels layers on the same map, switch
+   globe ↔ flat, tap a disaster marker to open its sourced news.
+   Point at the per-source status (eleven official sources; a cached
+   source is labelled cached, not hidden).
+3. **0:55–1:25 — Pi integration.** Sign in with Pi, open the wallet
+   portal: real Pi balance and recent transactions read from Horizon
+   (read-only), then the Premium pass (0.0001 Pi / 30 days, U2A) —
+   show the price and terms; do not complete a payment on camera
+   unless the owner chooses to.
+4. **1:25–1:55 — Pi Mainnet observatory + dollar-stress index.**
+   Network velocity, operation families and recent operations; the
+   descriptive dollar-stress indicator with its sources and freshness.
+5. **1:55–2:30 — Agent / contract marketplace.** Listing intent
+   private | rent | sale, the phone preview card exactly as the
+   catalogue will read, the +15% reference-price ceiling and the
+   anti-copy guard. Say plainly: settlement is not enabled yet and
+   PFO/PFOs are internal points, not a currency.
+6. **2:30–3:00 — Close.** Portal directory sweep (news, cyber
+   defense, local data lab, Obsidian), honest status badges, and the
+   call to action: open Foresight Paths in Pi Browser. End card with
+   the production URL.
+
+### Ka-only checklist — final, before 5 January 2027, 23:59 PST
+
+Nothing below is done or claimed by this document. Each item needs
+Ka's own Pi account / Pi Browser / Developer Web Console session.
+Deadline: **5 Jan 2027 23:59 PST** (6 Jan 2027 07:59 UTC = 09:59
+Asia/Amman). Per the Pi Next team Q&A (31 Dec 2026): the ecosystem
+listing request submitted before the deadline is enough even if still
+under review afterwards; multisig is not required — Ka's personal
+Mainnet wallet may serve as the app wallet; KYC does not block entry
+but the whole team needs full KYC for prizes; max 3 apps per user.
+
+- [ ] **Ecosystem listing request** submitted from the Developer
+      Portal in Pi Browser before the deadline.
+- [ ] **Pi Next registration** in the Developer Web Console / hackathon
+      tab for Ka and every team member; one member submits the app;
+      final submission sent and its confirmation/receipt saved outside
+      source control.
+- [ ] **Full KYC** for Ka and the whole team (prizes).
+- [ ] **PiNet integration**: exact assigned PiNet URL/subdomain
+      confirmed live in the listing.
+- [ ] **Demo video ≤3 minutes** recorded per the scenario above,
+      public or unlisted, openable by judges without requesting access.
+- [ ] **Listing assets**: English app name (not implying an official
+      Pi product; URL not starting with "Pi"), trademark-compliant
+      logo, accurate English description, genuine production
+      screenshots/preview images, privacy policy URL
+      (https://foresight-paths-mainnet.vercel.app/privacy).
+- [ ] **Validation key + production URL** confirmed matching in the
+      Developer Portal (https://foresight-paths-mainnet.vercel.app,
+      `/validation-key.txt` live).
+- [ ] **Real-phone Pi Browser test**: fresh sign-in, map pinch/expand,
+      globe/flat toggle, marker tap — on Ka's actual device.
+- [ ] **SoloHost** publication flow + exact SoloHost App ID, only if a
+      SoloHost entry is also submitted.
