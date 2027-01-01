@@ -14,6 +14,7 @@ import {
 } from '@/lib/disaster-archive.mjs';
 import { buildAftershockClocks, SEISMIC_OUTLOOK_DISCLAIMER } from '@/lib/seismic-outlook.mjs';
 import { assessNearbyDanger } from '@/lib/nearby-danger.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type ArchiveRecord = {
   key: string;
@@ -101,10 +102,14 @@ export default function DisasterArchivePanel({ locale, signals }: Props) {
 
   useEffect(() => { ingestSignals(signals); }, [signals]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 60000);
-    return () => window.clearInterval(timer);
-  }, []);
+  // Aftershock/danger clock: pauses while hidden and refreshes the
+  // moment the tab returns, so ages are never shown stale; a local
+  // clock keeps ticking offline.
+  useVisibilityPolling(
+    () => { setNowMs(Date.now()); },
+    60000,
+    { runImmediately: false, pauseWhenOffline: false },
+  );
 
   const clocks = useMemo(() => buildAftershockClocks(archive, nowMs, 2), [archive, nowMs]);
   const danger = useMemo(

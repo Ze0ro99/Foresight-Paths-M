@@ -4,8 +4,9 @@ import { isRtlLocale } from '@/lib/i18n';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 import { fetchCisaKevPayload } from '@/lib/cisa-kev-client.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
 
@@ -54,27 +55,22 @@ export default function CisaKevPanel({ locale }: { locale: AppLocale }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async (force = false) => {
+  const refresh = useCallback(async (force = false): Promise<boolean> => {
     setLoading(true);
     try {
       const payload = await fetchCisaKevPayload({ force }) as Payload;
       setData(payload);
       setError('');
+      return true;
     } catch {
       setError(copy.failed);
+      return false;
     } finally {
       setLoading(false);
     }
   }, [copy.failed]);
 
-  useEffect(() => {
-    const initialFetch = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15 * 60 * 1000);
-    return () => {
-      window.clearTimeout(initialFetch);
-      window.clearInterval(interval);
-    };
-  }, [refresh]);
+  useVisibilityPolling(() => refresh(), 15 * 60 * 1000);
 
   const items = data?.vulnerabilities ?? [];
   const displayedCount = Math.min(items.length, 8);

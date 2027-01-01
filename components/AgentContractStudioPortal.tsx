@@ -16,6 +16,7 @@ import RiskAgentGeneratorView from './RiskAgentGeneratorView';
 import VisualPathBuilder from './VisualPathBuilder';
 import { STUDIO_COPY } from '@/lib/studio-i18n';
 import { clearNeural4DDraft, readNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 function readText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0
@@ -96,10 +97,10 @@ export default function AgentContractStudioPortal({
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!isStreaming) return;
-
-    const timer = window.setInterval(() => {
+  // Local seed streaming: pauses in a hidden tab instead of rendering
+  // unseen updates; offline does not pause a purely local animation.
+  useVisibilityPolling(
+    () => {
       setEvents((current) => {
         const nextSeed = SEED_EVENTS.find(
           (seed) => !current.some((event) => event.id === seed.id),
@@ -111,10 +112,10 @@ export default function AgentContractStudioPortal({
         setSelectedEventId(nextSeed.id);
         return [...current, nextSeed];
       });
-    }, 3200);
-
-    return () => window.clearInterval(timer);
-  }, [isStreaming]);
+    },
+    3200,
+    { enabled: isStreaming, runImmediately: false, pauseWhenOffline: false },
+  );
 
   const handleStepForward = () => {
     const nextSeed = remainingSeedEvents[0];

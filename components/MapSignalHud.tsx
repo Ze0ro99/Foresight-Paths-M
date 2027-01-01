@@ -2,11 +2,12 @@
 
 import { isRtlLocale } from '@/lib/i18n';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Activity, ChevronDown, Clock3, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
 import { formatAgeLabel, freshnessState } from '@/lib/data-freshness.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type Props = {
   locale: AppLocale;
@@ -55,12 +56,13 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     .filter((entry): entry is { signal: GlobalSensedSignal; timestamp: string } => entry.timestamp !== null)
     .slice(0, 3);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setNowMs(Date.now());
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  // Freshness-age clock: paused while hidden, refreshed immediately on
+  // return so the age label is never stale; ticks offline (local only).
+  useVisibilityPolling(
+    () => { setNowMs(Date.now()); },
+    15_000,
+    { runImmediately: false, pauseWhenOffline: false },
+  );
   const freshness = freshnessState(lastSenseUtc, nowMs);
   const ageLabel = formatAgeLabel(lastSenseUtc, ar, nowMs);
   // Before the first sensing snapshot lands there is no count to report:

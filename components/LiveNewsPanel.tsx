@@ -4,10 +4,11 @@ import { isRtlLocale } from '@/lib/i18n';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { formatNewsObservationAge, getNewsObservationState } from '@/lib/news-observability.mjs';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type Article = {
   id: string;
@@ -107,7 +108,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const [error, setError] = useState('');
   const [clockNow, setClockNow] = useState(() => Date.now());
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     try {
       const response = await fetch('/api/news', { cache: 'default', signal: AbortSignal.timeout(8000) });
@@ -118,35 +119,27 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
       }
       setData(payload);
       setError('');
+      return true;
     } catch {
       setError(copy.failed);
+      return false;
     } finally {
       setLoading(false);
     }
   }, [copy.failed]);
 
-  useEffect(() => {
-    const initialFetch = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 120000);
-    return () => {
-      window.clearTimeout(initialFetch);
-      window.clearInterval(interval);
-    };
-  }, [refresh]);
+  // 2-minute cadence while visible/online; hidden/offline tabs make no
+  // news requests and returning after the interval refreshes at once
+  // instead of waiting for the next tick.
+  useVisibilityPolling(refresh, 120000);
 
-  useEffect(() => {
-    const refreshClock = () => setClockNow(Date.now());
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refreshClock();
-    }, 30000);
-    document.addEventListener('visibilitychange', refreshClock);
-    window.addEventListener('focus', refreshClock);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refreshClock);
-      window.removeEventListener('focus', refreshClock);
-    };
-  }, []);
+  // Observation-age clock: paused while hidden, refreshed on return
+  // when due; local only, so it keeps ticking offline.
+  useVisibilityPolling(
+    () => { setClockNow(Date.now()); },
+    30000,
+    { runImmediately: false, pauseWhenOffline: false },
+  );
 
   const observation = useMemo(
     () => getNewsObservationState(data?.latestObservedAtUtc ?? null, clockNow),
