@@ -25,14 +25,24 @@ type Quote = {
 };
 
 export default function SubscriptionQuotePanel() {
-  const [pricePi, setPricePi] = useState('0.1');
+  const [pricePi, setPricePi] = useState('0.0001');
   const [periods, setPeriods] = useState('3');
   const [quote, setQuote] = useState<Quote | null>(null);
   const [networkFee, setNetworkFee] = useState<NetworkFee | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const parsedPricePi = Number(pricePi);
+  const processFeeMayExceedPrice = Number.isFinite(parsedPricePi) && parsedPricePi > 0 && parsedPricePi <= 0.02;
+
   async function calculate() {
+    const parsedPeriods = Number(periods);
+    if (!Number.isInteger(parsedPeriods) || parsedPeriods < 1 || parsedPeriods > 5) {
+      setError('PiRC2 v1 (Testnet) approvals last under 180 days: at most 5 monthly periods. Enter 1–5.');
+      setQuote(null);
+      setNetworkFee(null);
+      return;
+    }
     setBusy(true);
     setError('');
     setQuote(null);
@@ -90,11 +100,11 @@ export default function SubscriptionQuotePanel() {
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-slate-300">Illustrative billing periods (1–120)</span>
+          <span className="mb-1.5 block text-xs font-medium text-slate-300">Monthly billing periods (1–5, PiRC2 v1 approval limit)</span>
           <input
             type="number"
             min="1"
-            max="120"
+            max="5"
             step="1"
             value={periods}
             onChange={(event) => { setPeriods(event.target.value); setQuote(null); setNetworkFee(null); }}
@@ -110,6 +120,12 @@ export default function SubscriptionQuotePanel() {
           {busy ? 'Calculating…' : 'Calculate estimate'}
         </button>
       </div>
+
+      {processFeeMayExceedPrice && (
+        <p role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-xs text-rose-200">
+          At this price, the PiRC2 v1 merchant process fee alone (about 0.01–0.02 Pi per call on Testnet) would meet or exceed the amount collected per period. Recurring billing is not viable at this price; Premium stays a manual one-time 0.0001 Pi / 30-day pass.
+        </p>
+      )}
 
       {error && <p role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-950/20 p-3 text-xs text-rose-200">{error}</p>}
 
@@ -166,7 +182,7 @@ export default function SubscriptionQuotePanel() {
       <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/15 bg-amber-300/[0.05] p-3 text-[11px] leading-relaxed text-amber-100/80">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide. No wallet approval, payment, allowance, renewal, or entitlement is created. The reviewed subscription contract drafts do not establish a platform-fee split; this net figure is illustrative only. Pi network fees are estimated separately when Horizon is available; they are protocol-controlled and may change.
+          Preview only. Pi Mainnet recurring subscriptions are not enabled because Pi has not published the replacement Mainnet subscription contract and production guide; PiRC2 remains Testnet-only and its v1 contract will be replaced before Mainnet with no migration of services or subscriptions. Official PiRC2 v1 limits: a billing period is at most about 180 days (no annual period), a user approval lasts under 180 days (at most 5 monthly or 25 weekly periods), and renewal is not automatic — the merchant must call process and sign. On Testnet v1 each process call costs the merchant roughly 0.01–0.02 Pi, so at the current 0.0001 Pi Premium price a single process call would cost 100–200× the price collected: recurring billing is not economically viable at this price. No wallet approval, payment, allowance, renewal, or entitlement is created. The reviewed subscription contract drafts do not establish a platform-fee split; this net figure is illustrative only. Pi network fees are estimated separately when Horizon is available; they are protocol-controlled and may change.
         </p>
       </div>
     </section>

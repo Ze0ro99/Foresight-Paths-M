@@ -91,9 +91,10 @@ Clarifications applied to this pack:
   measure coin movement directly from the Pi blockchain (Horizon) instead of
   duplicating it in the database.
 - Use free MCP/Hermes cloud checks until the local machine is available.
-- x402 and BN254 contract work stays Testnet-ready behind flags, activated
-  only when Pi permits; prepare for protocols 29/30 and Desktop 0.6.5
-  without claiming them live.
+- x402 settlement and BN254 contract work are hard-disabled (no enabling
+  flag exists) and stay Testnet-only topics, revisited only when Pi
+  permits; prepare for protocols 29/30 and Desktop 0.6.5 without claiming
+  them live.
 - No developer/internal information in the user-facing app; updating one
   facility must not break the rest; agent/contract rental economy stays
   prominent with IP protection and effort-based bot fee mechanics.

@@ -14,8 +14,9 @@ Mainnet A2U, x402 settlement, recurring subscriptions, or any paid service.
   and apps, with its specification under review at the x402 Foundation and
   Mainnet details to be announced later
   (https://minepi.com/blog/ecosystem-summit-begins/). There is no official
-  Pi x402 facilitator/SDK for developers yet, so x402 stays behind a
-  Testnet-only flag as simulation/experiment in this app. It must not be
+  Pi x402 facilitator/SDK for developers yet, so x402 settlement is
+  hard-disabled in this app: there is no feature flag or environment
+  variable that enables it, and discovery stays read-only. It must not be
   presented as live Mainnet settlement.
 
 ## Official Pi repositories that matter for this app

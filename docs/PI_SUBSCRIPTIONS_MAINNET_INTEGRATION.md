@@ -1,6 +1,6 @@
 # Pi Subscription and Smart Contract Integration — Mainnet
 
-Audit date: 2026-12-02 (UTC)  
+Audit date: 2026-12-02 (UTC); readiness update 2027-01-01 (UTC)  
 Application: `Ze0ro99/Foresight-Paths-M`  
 Scope: subscription design, contract provenance, dynamic fee calculation, and Mainnet release gates.
 
@@ -15,6 +15,55 @@ Official references:
 - Pi subscription implementation: https://developers.minepi.com/docs/subscriptions/Implementation
 - Pi subscription additional methods: https://developers.minepi.com/docs/subscriptions/AdditionalMethods
 - Pi subscription launch announcement: https://minepi.com/blog/subscriptions-smart-contract/
+
+## Readiness update — 2027-01-01
+
+- **PiRC2 subscriptions and x402 remain Testnet-only.** Pi's "Pi in 2026"
+  recap (https://minepi.com/blog/pi-2026/) still describes x402 support as
+  Testnet-only for programmatic Test-Pi payments, with Mainnet details to be
+  announced later and no official facilitator/SDK for developers yet. The
+  PiRC2 v1 contract will be replaced before Mainnet (new address, services
+  re-registered, users re-subscribed; no migration), so building an ABI or
+  allowance flow now would be guesswork.
+- **Launchpad/DEX/AMM are announced for Mainnet in Q1 2027, not launched**
+  as of 2027-01-01 (https://minepi.com/blog/ecosystem-summit-recap/ and
+  https://minepi.com/blog/launchpad-update-flow/). The current Launchpad is
+  Testnet with test tokens that do not carry to Mainnet. Foresight Paths
+  issues no token and does not list on Launchpad; PFO remains internal
+  points, not an alternative currency and not linked to any token. Any
+  future token decision is a separate owner decision after official Mainnet
+  eligibility terms are published.
+- **PiRC2 v1 economics rule out recurring billing at the Premium price.**
+  Official v1 limits: billing period at most ~180 days (no annual period);
+  user approval under 180 days (at most 5 monthly or 25 weekly periods);
+  renewal is not automatic — the merchant calls `process` and signs, which
+  server-side would require holding the merchant secret seed. Each Testnet
+  v1 `process` call costs the merchant roughly 0.01–0.02 Pi, i.e. 100–200×
+  the 0.0001 Pi Premium price per call before batching. The quote preview
+  now states these limits and this non-viability explicitly; Premium stays
+  the manual one-time U2A pass.
+- **No enabling flag exists.** Recurring subscriptions and x402 settlement
+  are hard-disabled in code, not gated behind a feature flag or environment
+  variable that could be flipped by mistake. Discovery stays read-only and
+  paid `tools/call` returns 503 / `not_implemented`.
+
+### Activation gates (all required, in order)
+
+1. Pi officially announces Mainnet availability for PiRC2 subscriptions
+   and/or x402, with a production guide.
+2. Final Mainnet contract address and ABI are published (not the Testnet v1
+   contract and not a draft replacement).
+3. Service registration is completed in the official Developer Portal and
+   the service ID / merchant wallet are verified.
+4. Wallet-to-Pioneer binding is proven from a verified subscribe
+   transaction, never from a typed address or a simulation.
+5. Cancel, extend, renewal-failure, and refund/recovery flows are
+   implemented and tested, including allowance revocation.
+6. `process` economics are viable at the actual price (fee per call and
+   batch size measured, merchant-seed custody reviewed) — not viable at
+   0.0001 Pi under Testnet v1 fees.
+7. Separate, explicit owner approval for the Mainnet release. Until then:
+   no fork, no token, no allowance, no `process` job, no x402 settlement.
 
 ## Upstream repository review
 
