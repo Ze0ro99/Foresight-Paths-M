@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Hermes/SoloHost repository audit + package contract fixes (phase25d)
+- Audited only what serves Foresight: `Ze0ro99/Hermes-hosting` rejected for integration (no license, no lockfile, duplicates pairing/heartbeat, widens host Docker/shell surface); official `pi-node/solohost` contract @ `e5bb52ed` adopted as the rule set; no SoloHost fork exists among the owner's 33 public repositories. Full decision table in `docs/HERMES_SOLOHOST_REPO_AUDIT_2027-01-01.md`. Nothing forked, pulled, or run.
+- Compute-worker package: added the missing `pi.ui.primary: "true"` label (without it Pi Desktop renders a blank tab despite validator OK), pinned `node:24.24.0-alpine3.25` (was floating `node:24-alpine`), added a `/health` healthcheck.
+- Hermes package: removed colons from `${VAR:-default}` values (`HERMES_DMR_MODEL`, `FORESIGHT_MCP_URL`, `FORESIGHT_HERMES_API_URL`) per the official contract's parser trap; defaults remain declared in `config_options.yml`. Hermes image stays pinned at `v0.23.6` pending a disposable-device upgrade test.
+- Both packages pass the authoritative SoloHost hosted validator (`Result: OK`, 2027-01-01); neither is published/listed on SoloHost, and no rendering/login claim is made without a real Pi Desktop test. New contract tests enforce the install-checklist rules the validator does not check. No A2U/x402/signing/Link sale/Mainnet payment; Hermes read-only, pairing owner-gated.
+
 ### Buried/stale data audit + NOA Greece 13th source (phase24b)
 - News: same-story title duplicates under different URLs no longer occupy both reserved category seats (verified live 2027-01-01); disaster-sensing articles carry provider revision/occurrence time instead of fetch time, so merging them can no longer dress a stale cache as age-0 "fresh".
 - CISA KEV: cache read is diversified (latest batch + known-ransomware earliest-due + earliest-due windows, deduped) — a single last-writer batch had buried the overdue/ransomware priority class (live: 49/50 displayed from newest-100, only 2 known-ransomware); window composition counts are declared.

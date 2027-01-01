@@ -1,6 +1,6 @@
 # Foresight Local Compute Worker — SoloHost
 
-Status: local-only experimental worker package.
+Status: local-only experimental worker package. Not published or listed on SoloHost; both files passed the official SoloHost hosted validator on 2027-01-01 (`Result: OK`), which does not prove rendering on a real Pi Desktop device (see `docs/HERMES_SOLOHOST_REPO_AUDIT_2027-01-01.md`).
 
 This SoloHost package runs a small deterministic compute worker on the Pioneer-owned Pi Desktop device. It is deliberately separate from Hermes pairing and heartbeat.
 

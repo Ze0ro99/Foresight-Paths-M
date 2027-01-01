@@ -1,9 +1,11 @@
 services:
   foresight-compute-worker:
-    image: node:24-alpine
+    image: node:24.24.0-alpine3.25
     restart: unless-stopped
     user: node
     working_dir: /home/node
+    labels:
+      pi.ui.primary: "true"
     ports:
       - "127.0.0.1:19219:9219"
     volumes:
@@ -22,6 +24,16 @@ services:
         limits:
           cpus: "0.50"
           memory: 256M
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:9219/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     command:
       - /bin/sh
       - -lc
