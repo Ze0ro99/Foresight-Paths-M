@@ -21,7 +21,7 @@ test('Binance normalizer retains only valid allowlisted 24-hour percentage chang
     {symbol:'PIUSDT',priceChangePercent:'7.0',closeTime:1797120000000},
     {symbol:'DOGEUSDT',priceChangePercent:'NaN',closeTime:1797120000000},
     {symbol:'ADAUSDT',priceChangePercent:'5',closeTime:0},
-  ]);
+  ], 1797120000000 + 60000);
   assert.deepEqual(result.map(x=>x.symbol),['BTC','ETH']);
   assert.equal(result[0].changePercent,2.5);
   assert.equal(result[1].changePercent,-1.25);

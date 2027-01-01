@@ -11,7 +11,7 @@ import {
   fetchMarketTickersWithFallback,
 } from '../lib/market-indicators.mjs';
 
-const closeTime = Date.parse('2026-12-19T12:00:00.000Z');
+const closeTime = Date.now();
 const validBinancePayload = MARKET_INDICATOR_SYMBOLS.map((symbol, index) => ({
   symbol,
   priceChangePercent: String(index - 3),

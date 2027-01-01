@@ -105,9 +105,10 @@ test('fetch combines all four free sources and returns percentages only', async 
     'api.frankfurter.dev': { rates: fxRates },
     'OHLC': { error: [], result: { PAXGUSD: goldRows } },
     'Ticker': { error: [], result: { USDTZUSD: { c: ['0.9990', '1'] } } },
+    'record_date%3Alte': { data: [{ record_date: '2025-12-29', tot_pub_debt_out_amt: '40000000000000' }] },
     'debt_to_penny': { data: [{ record_date: '2026-12-29', tot_pub_debt_out_amt: '40000000000000' }] },
   });
-  // Debt latest and year-ago hit the same stub, so growth is 0% here.
+  // Debt latest and year-ago stubs carry the same amount, so growth is 0% here.
   const { components, combined } = await fetchDollarStressIndex({
     fetchImpl, now: new Date('2026-12-31T00:00:00Z'),
   });

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
-import { CISA_KEV_SELECTION_VERSION, normalizeCisaKevCatalog } from '@/lib/cisa-kev.mjs';
+import { CISA_KEV_SELECTION_VERSION, isCisaKevCatalogStale, normalizeCisaKevCatalog } from '@/lib/cisa-kev.mjs';
 import { fromCisaKevCacheRows, isCisaKevCatalogUnchanged, toCisaKevCacheRows } from '@/lib/cisa-kev-cache.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -144,10 +144,10 @@ async function fetchLiveWithoutPersistence() {
   if (!catalog || catalog.validatedCount < 1) return jsonError(502, 'INVALID_CISA_CATALOG');
   return NextResponse.json({
     // The returned slice is a priority subset of the full catalog; say so.
-    status: catalog.vulnerabilities.length < catalog.count ? 'partial' : 'ok',
+    status: catalog.vulnerabilities.length < catalog.count || isCisaKevCatalogStale(catalog.dateReleased) ? 'partial' : 'ok',
     source: 'CISA Known Exploited Vulnerabilities',
     sourceUrl: CISA_CATALOG_PAGE, feedUrl: CISA_KEV_URL, fetchedAtUtc: new Date().toISOString(),
-    persistence: 'not_persisted', freshness: 'live', ...catalog,
+    persistence: 'not_persisted', freshness: isCisaKevCatalogStale(catalog.dateReleased) ? 'catalog_stale' : 'live', ...catalog,
     returnedRecords: catalog.vulnerabilities.length,
     completeness: 'newest_and_highest_priority_subset_of_full_catalog',
     note: 'The source was fetched live but could not be cached. CISA KEV is global threat intelligence; inclusion does not prove a particular asset is affected. Verify vendor, product, version, and exposure before taking action.',
@@ -180,7 +180,14 @@ export async function GET() {
       const lastSuccessAtUtc = cached.source.last_success_at || latestObserved;
       const lastSuccessMillis = lastSuccessAtUtc ? Date.parse(lastSuccessAtUtc) : NaN;
       const cacheAgeMs = Number.isFinite(lastSuccessMillis) ? Date.now() - lastSuccessMillis : Number.POSITIVE_INFINITY;
-      const stale = Boolean(refreshError) || cacheAgeMs > REFRESH_SECONDS * 2 * 1000;
+      // A successful refresh of a frozen upstream file is still stale
+      // evidence: last_success_at alone must not label an old catalog
+      // release as fresh.
+      const catalogDateReleased = typeof metadata.catalog_date_released === 'string'
+        ? metadata.catalog_date_released
+        : String(cached.rows[0].catalog_date_released || '');
+      const stale = Boolean(refreshError) || cacheAgeMs > REFRESH_SECONDS * 2 * 1000
+        || isCisaKevCatalogStale(catalogDateReleased);
       const catalogCount = typeof metadata.catalog_count === 'number' ? metadata.catalog_count : cached.rows.length;
       // A capped priority subset of a much larger catalog is partial even
       // when the cache itself is fresh — never present it as complete.

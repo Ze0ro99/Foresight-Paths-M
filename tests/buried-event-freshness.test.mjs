@@ -78,7 +78,7 @@ function jsonResponse(payload, status = 200) {
 
 test('markets: partial Binance answer is completed from Kraken/Coinbase, not returned as-is', async () => {
   const calls = [];
-  const closeTime = NOW;
+  const closeTime = Date.now();
   const result = await fetchMarketTickersWithFallback({
     timeoutMs: 100,
     fetchImpl: async (input) => {
@@ -122,7 +122,7 @@ test('markets: still-incomplete coverage after every source is declared partial'
     fetchImpl: async (input) => {
       const url = new URL(input);
       if (url.hostname === 'data-api.binance.vision') {
-        return jsonResponse([{ symbol: 'BTCUSDT', priceChangePercent: '2', closeTime: NOW }]);
+        return jsonResponse([{ symbol: 'BTCUSDT', priceChangePercent: '2', closeTime: Date.now() }]);
       }
       return new Response('unavailable', { status: 503 });
     },
