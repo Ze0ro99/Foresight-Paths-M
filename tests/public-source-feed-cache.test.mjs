@@ -14,12 +14,12 @@ test('public news responses are CDN cached only when a usable feed is available'
   ]);
   assert.match(route, /const cacheable = status === 200/);
   assert.match(route, /\.status !== 'unavailable'/);
-  assert.match(route, /Cache-Control': `public, max-age=0, s-maxage=\${cacheSeconds}, stale-while-revalidate=180`/);
-  assert.match(route, /Vercel-CDN-Cache-Control': `public, s-maxage=\${cacheSeconds}, stale-while-revalidate=180`/);
+  assert.match(route, /Cache-Control': `public, max-age=0, s-maxage=\${cacheSeconds}, stale-while-revalidate=300`/);
+  assert.match(route, /Vercel-CDN-Cache-Control': `public, s-maxage=\${cacheSeconds}, stale-while-revalidate=300`/);
   assert.match(fallback, /GDELT_LIVE_FALLBACK_CACHE_SECONDS = 120/);
-  assert.match(route, /jsonResponse\(fallback\.payload, 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS\)/);
+  assert.match(route, /jsonResponse\(full \? fallback\.payload : compactNewsPayload\(fallback\.payload\), 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS\)/);
   assert.match(route, /: \{ 'Cache-Control': 'no-store' \}/);
-  assert.match(route, /mergeDisasterNewsArticles\(payload, await disasterArticlesPromise, now\)/);
+  assert.match(route, /mergeDisasterNewsArticles\(payload, disasterArticles, now\)/);
 });
 
 test('global-sense caches only successful or partial public observations', async () => {

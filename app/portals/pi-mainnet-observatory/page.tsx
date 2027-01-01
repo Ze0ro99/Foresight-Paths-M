@@ -10,9 +10,14 @@ import dynamic from 'next/dynamic';
 // out of this portal's first load.
 const PiTransactionFlowGraph = dynamic(
   () => import('@/components/observatory/PiTransactionFlowGraph'),
-  { loading: () => <div aria-hidden="true" className="min-h-80 rounded-2xl border border-white/5 bg-white/[0.02]" /> },
+  { loading: () => <div aria-busy="true" className="min-h-80 rounded-2xl border border-white/5 bg-white/[0.02] p-5 text-sm text-slate-400 motion-safe:animate-pulse">…</div> },
 );
-import PiPublicWalletActivity from '@/components/observatory/PiPublicWalletActivity';
+// Phase 29c: wallet lookup is below the fold and interactive-only; keep it
+// (and its code) out of the first 4G load.
+const PiPublicWalletActivity = dynamic(
+  () => import('@/components/observatory/PiPublicWalletActivity'),
+  { loading: () => <div aria-hidden="true" className="min-h-40 rounded-2xl border border-white/5 bg-white/[0.02]" /> },
+);
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
 import { formatAgeLabel, freshnessState } from '@/lib/data-freshness.mjs';
@@ -122,7 +127,7 @@ export default function PiMainnetObservatoryPage() {
     inFlightRef.current = true;
     setLoading(true);
     try {
-      const response = await fetch('/api/pi/mainnet-activity', { cache: 'no-store' });
+      const response = await fetch('/api/pi/mainnet-activity', { cache: 'default' });
       const value = await response.json() as Payload;
       if (!response.ok && !value.data) throw new Error('indexer_unavailable');
       setPayload(value);
@@ -218,6 +223,17 @@ export default function PiMainnetObservatoryPage() {
       {error && <div role="alert" className="mb-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-100">{error}</div>}
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm"><span className="relative flex h-2.5 w-2.5 shrink-0">{livePulse && <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />}<span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-slate-500'}`} /></span><span className="font-semibold">{statusLabel}</span><span className="text-slate-500">· Pi Mainnet</span><span className="ms-auto text-xs text-slate-500">{c.updated}: {date(payload?.fetchedAtUtc, dateLocale)}{ageLabel ? <span className={freshness.state === 'stale' ? 'text-amber-300' : 'text-slate-400'}> · {ageLabel}</span> : null}</span></div>
       {payload?.dataFreshness?.status === 'stale' && <div role="status" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{c.stale}</div>}
+      {loading && !payload && (
+        <div aria-busy="true" aria-label={c.loading} className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((slot) => (
+            <div key={slot} aria-hidden="true" className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <div className="h-3 w-1/2 rounded bg-white/10 motion-safe:animate-pulse" />
+              <div className="mt-3 h-6 w-2/3 rounded bg-white/[0.07] motion-safe:animate-pulse" />
+            </div>
+          ))}
+          <p role="status" className="text-sm text-slate-400">{c.loading}</p>
+        </div>
+      )}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={c.latest} value={fmtAvailable(overview.latest_ledger_sequence, dateLocale)} icon={Blocks} /><Stat label={c.protocol} value={overview.protocol_version ? 'v' + String(overview.protocol_version) : '—'} icon={ShieldCheck} />
         <Stat label={c.tx} value={fmtAvailable(overview.transactions_24h, dateLocale)} icon={Activity} /><Stat label={c.ops} value={fmtAvailable(overview.operations_24h, dateLocale)} icon={ArrowUpRight} />
@@ -260,7 +276,22 @@ export default function PiMainnetObservatoryPage() {
       </section>
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">{c.recent}</h2>
-        {recent.length ? <div className="overflow-x-auto rounded-2xl border border-white/10">
+        {recent.length ? <>
+        <ul className="grid gap-2 sm:hidden">
+          {recent.slice(0, 15).map((row, i) => <li key={String(row.transaction_hash ?? i)} className="rounded-2xl border border-white/10 bg-[#101722] p-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium text-slate-100">{String(row.operation_type ?? '—')}</span>
+              <span className="tabular-nums text-slate-200">{row.amount == null ? '—' : pi(row.amount, dateLocale)}</span>
+            </div>
+            <div className="mt-1 font-mono text-xs text-slate-400" dir="ltr">{c.from} {account(row.from_account ?? row.source_account)} → {c.to} {account(row.to_account)}</div>
+            <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-400">
+              <span>{c.ledger}: {fmtAvailable(row.ledger_sequence, dateLocale)}</span>
+              <span>{date(row.created_at, dateLocale)}</span>
+              <span className={row.transaction_successful === false ? 'text-rose-300' : row.transaction_successful === true ? 'text-emerald-300' : 'text-slate-400'}>{row.transaction_successful === false ? c.failed : row.transaction_successful === true ? c.succeeded : c.unknown}</span>
+            </div>
+          </li>)}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-2xl border border-white/10 sm:block">
           <table className="w-full min-w-[760px] text-start text-sm">
             <thead className="bg-white/[0.04] text-xs uppercase tracking-wider text-slate-400"><tr>
               <th className="px-4 py-3 text-start font-semibold">{c.operation}</th>
@@ -279,7 +310,8 @@ export default function PiMainnetObservatoryPage() {
               <td className={`px-4 py-3 font-semibold ${row.transaction_successful === false ? 'text-rose-300' : row.transaction_successful === true ? 'text-emerald-300' : 'text-slate-400'}`}>{row.transaction_successful === false ? c.failed : row.transaction_successful === true ? c.succeeded : c.unknown}</td>
             </tr>)}</tbody>
           </table>
-        </div> : <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
+        </div>
+        </> : <div className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">{loading ? c.loading : c.none}</div>}
       </section>
       <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.025] p-5">
         <p className="text-sm leading-6 text-slate-300">{c.coverage}</p>

@@ -52,12 +52,12 @@ export default function TelemetryNode({
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate text-[12px] font-semibold">{title}</span>
+        <span className="min-w-0 truncate text-[13px] font-semibold">{title}</span>
         {icon && <span className="shrink-0 opacity-80">{icon}</span>}
       </div>
       <div className="mt-2 text-xl font-bold tabular-nums tracking-tight">{value}</div>
-      <p className={'mt-1 text-[10px] font-medium ' + statusTone}>{copy[status]}</p>
-      {note && <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-400">{note}</p>}
+      <p className={'mt-1 text-[11px] font-medium ' + statusTone}>{copy[status]}</p>
+      {note && <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-400">{note}</p>}
     </>
   );
 
