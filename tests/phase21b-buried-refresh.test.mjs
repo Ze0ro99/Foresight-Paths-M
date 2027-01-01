@@ -167,7 +167,7 @@ test('afad: route wires it live-only with honest status, no persistence', () => 
   assert.match(route, /deprem\.afad\.gov\.tr\/apiv2\/event\/filter/);
   assert.match(route, /key: 'afad', source: 'AFAD_Seismic'/);
   assert.match(route, /afad: 'live_only_not_persisted'/);
-  assert.match(route, /afad: regionalStats\.afad\.available \? 'ok' : 'unavailable'/);
+  assert.match(route, /afad: regionalStats\.afad\.available \? 'ok' : regionalStats\.afad\.cached \? 'cached' : 'unavailable'/);
   const fetchLib = read('../lib/global-sense-fetch.mjs');
   assert.match(fetchLib, /'deprem\.afad\.gov\.tr'/);
   assert.match(fetchLib, /'servisnet\.afad\.gov\.tr'/);

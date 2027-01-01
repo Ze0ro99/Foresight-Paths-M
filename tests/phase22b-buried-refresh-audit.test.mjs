@@ -304,6 +304,6 @@ test('ga: origin_time UTC used, epicentral_time ignored, minor/hidden dropped', 
   assert.match(route, /earthquakes\.ga\.gov\.au\/geoserver\/earthquakes\/wfs/);
   assert.match(route, /key: 'ga', source: 'GA_Seismic'/);
   assert.match(route, /ga: 'live_only_not_persisted'/);
-  assert.match(route, /ga: regionalStats\.ga\.available \? 'ok' : 'unavailable'/);
+  assert.match(route, /ga: regionalStats\.ga\.available \? 'ok' : regionalStats\.ga\.cached \? 'cached' : 'unavailable'/);
   assert.match(read('../lib/global-sense-fetch.mjs'), /'earthquakes\.ga\.gov\.au'/);
 });
