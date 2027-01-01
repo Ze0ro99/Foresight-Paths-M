@@ -283,7 +283,7 @@ export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
     unavailable: 'The live Pi Mainnet protocol could not be read.',
     version: (value: number) => `Protocol v${value} reported by Pi Horizon`,
     ledger: (value: string) => `Latest ledger #${value}`,
-    baseFee: (value: string) => `Ledger base fee: ${value} stroops`,
+    baseFee: (value: string) => `Network base fee: ${value}`,
     note: 'Public network information provided directly by Pi Horizon.',
   },
   ar: {
@@ -292,7 +292,7 @@ export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
     unavailable: 'تعذرت قراءة بروتوكول Pi Mainnet المباشر.',
     version: (value: number) => `البروتوكول v${value} بحسب Pi Horizon`,
     ledger: (value: string) => `أحدث سجل Ledger رقم ${value}`,
-    baseFee: (value: string) => `رسم الأساس في السجل: ${value} stroops`,
+    baseFee: (value: string) => `رسم الشبكة الأساسي: ${value}`,
     note: 'معلومات عامة عن الشبكة مقدمة مباشرة من Pi Horizon.',
   },
   fr: {
@@ -301,7 +301,7 @@ export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
     unavailable: 'Le protocole Pi Mainnet en direct est indisponible.',
     version: (value: number) => `Protocole v${value} indiqué par Pi Horizon`,
     ledger: (value: string) => `Dernier ledger n° ${value}`,
-    baseFee: (value: string) => `Frais de base du ledger : ${value} stroops`,
+    baseFee: (value: string) => `Frais de base du réseau : ${value}`,
     note: 'Informations publiques sur le réseau fournies directement par Pi Horizon.',
   },
   id: {
@@ -310,7 +310,7 @@ export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
     unavailable: 'Protokol Pi Mainnet langsung tidak dapat dibaca.',
     version: (value: number) => `Protokol v${value} dilaporkan oleh Pi Horizon`,
     ledger: (value: string) => `Ledger terbaru #${value}`,
-    baseFee: (value: string) => `Biaya dasar ledger: ${value} stroops`,
+    baseFee: (value: string) => `Biaya dasar jaringan: ${value}`,
     note: 'Informasi jaringan publik yang disediakan langsung oleh Pi Horizon.',
   },
   vi: {
@@ -319,7 +319,7 @@ export const PI_PROTOCOL_COPY = withLocaleTreeFallback({
     unavailable: 'Không thể đọc giao thức Pi Mainnet trực tiếp.',
     version: (value: number) => `Giao thức v${value} do Pi Horizon báo cáo`,
     ledger: (value: string) => `Ledger mới nhất #${value}`,
-    baseFee: (value: string) => `Phí cơ bản của ledger: ${value} stroops`,
+    baseFee: (value: string) => `Phí cơ bản của mạng: ${value}`,
     note: 'Thông tin mạng công khai được cung cấp trực tiếp bởi Pi Horizon.',
   },
 });

@@ -57,7 +57,7 @@ type QuoteState =
 const COPY: { en: Record<string, string>; ar: Record<string, string> } = {
   en: {
     title: 'Adaptive Pi fee and routing estimator',
-    subtitle: 'Exact stroop preview: 1 Pi = 10,000,000 stroops. Service and network fees are separate.',
+    subtitle: 'Exact preview in Pi (7 decimal places). Service and network fees are separate.',
     amount: 'Utility value (Pi)',
     effort: 'Estimated compute effort units',
     effortNote: 'Draft policy adds 0.0000005 Pi per effort unit.',
@@ -93,7 +93,7 @@ const COPY: { en: Record<string, string>; ar: Record<string, string> } = {
   },
   ar: {
     title: 'حاسبة رسوم Pi التكيفية وتوجيه الدفع',
-    subtitle: 'حساب دقيق بالـstroops: كل Pi يساوي 10,000,000 stroops. رسوم الخدمة والشبكة منفصلة.',
+    subtitle: 'حساب دقيق بـPi (حتى 7 خانات عشرية). رسوم الخدمة والشبكة منفصلة.',
     amount: 'قيمة المنفعة (Pi)',
     effort: 'وحدات جهد المعالجة التقديرية',
     effortNote: 'سياسة المسودة تضيف 0.0000005 Pi لكل وحدة جهد.',
@@ -289,7 +289,7 @@ export default function AdaptiveFeeQuotePanel({ locale }: { locale: AppLocale })
             {state.quote.networkFee.p95FeePi && <span>{copy.networkP95}: <strong className="text-slate-200">{number(state.quote.networkFee.p95FeePi)}</strong></span>}
             <span>{copy.lastLedger}: <strong className="font-mono text-slate-200">{state.quote.networkFee.lastLedger || '—'}</strong></span>
             {state.quote.networkFee.freshness?.expiresAt && (
-              <span>{copy.expiry}: <time dateTime={state.quote.networkFee.freshness.expiresAt} className="text-slate-200">{new Date(state.quote.networkFee.freshness.expiresAt).toLocaleTimeString(locale)}</time></span>
+              <span>{copy.expiry}: <time dateTime={state.quote.networkFee.freshness.expiresAt} className="text-slate-200">{new Date(state.quote.networkFee.freshness.expiresAt).toLocaleTimeString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</time></span>
             )}
             {state.quote.networkFee.status === 'fallback' && <strong className="text-amber-200">{copy.fallback}</strong>}
           </div>

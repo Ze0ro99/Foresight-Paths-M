@@ -172,7 +172,7 @@ export default function ProjectEconomicsPanel({ locale }: { locale: AppLocale })
               {text('ملخص الحساب', 'Calculation summary')}
             </h3>
             <span className="text-[10px] text-slate-500">
-              {text('تقريب إلى أقرب stroop', 'Rounded to nearest stroop')}
+              {text('تقريب إلى أصغر وحدة Pi (0.0000001)', 'Rounded to the smallest Pi unit (0.0000001)')}
             </span>
           </div>
 

@@ -155,7 +155,7 @@ function formatUtc(value: string | null | undefined, locale: AppLocale) {
   if (!value) return '—';
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp)) return '—';
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, {
     timeZone: 'UTC', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
   }).format(timestamp);
 }

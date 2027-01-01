@@ -80,7 +80,7 @@ test('Pi public wallet address is opt-in, session-only, and never triggers trans
 });
 test('wallet view keeps the app receiving wallet separate from the Pioneer personal wallet', () => {
   assert.match(view, /Foresight App Incoming Wallet|محفظة الاستقبال الخاصة بتطبيق Foresight/);
-  assert.match(view, /PI MAINNET · APP RECEIVING ADDRESS/);
+  assert.match(view, /Pi Mainnet · app receiving address/);
   assert.match(view, /public-wallet-activity/);
   assert.match(view, /receivingWalletAddress/);
   assert.match(view, /appWalletEvidence/);

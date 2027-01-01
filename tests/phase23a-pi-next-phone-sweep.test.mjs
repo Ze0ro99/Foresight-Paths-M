@@ -69,6 +69,6 @@ test('phase23a: phone sweep fixes — map layers wrap, 44px links, no false zero
   assert.equal((privacy.match(/inline-flex min-h-11 items-center/g) || []).length, 2);
   assert.match(rental, /inline-flex min-h-11 items-center text-xs font-semibold text-cyan-200/);
   // Unavailable forecast inputs render an em dash, not 0 / 0/0.
-  assert.match(outlook, /evidenceUnavailable \? '—' : outlook\.evidence\.records24h/);
-  assert.match(command, /sourceCount === 0 \? '—' : predictiveOutlook\.evidence\.records24h/);
+  assert.match(outlook, /evidenceUnavailable \? \(locale === 'ar' \? 'غير متاح' : 'Unavailable'\) : outlook\.evidence\.records24h/);
+  assert.match(command, /sourceCount === 0 \? \(locale === 'ar' \? 'غير متاح بعد' : 'Not available yet'\) : predictiveOutlook\.evidence\.records24h/);
 });

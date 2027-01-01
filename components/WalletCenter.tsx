@@ -130,10 +130,10 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     updated: 'Updated', started: 'Started', premiumPlan: 'Plan',
     feeTitle: 'Fee preview', feeSubtitle: 'Honest preview only — nothing is charged, reserved or sent, and no payment is created.',
     feeAmount: 'Amount', feeService: 'Internal service fee',
-    feeServiceFrom: 'Starts at 0.0000001 Pi (1 stroop minimum · 10 bps of value + 0.0000005 Pi per effort unit).',
+    feeServiceFrom: 'Starts at 0.0000001 Pi (the smallest Pi unit; 0.1% of value + 0.0000005 Pi per effort unit).',
     feeNetwork: 'Pi network fee (estimate)',
     feeNetworkNote: 'Separate from the service fee. Fallback estimate ≈0.01 Pi — not a live network quote; Pi Browser shows the real fee before any payment.',
-    feeTotal: 'Illustrative total', feePreviewOnly: 'Preview only · payable = false · quoteOnly = true',
+    feeTotal: 'Illustrative total', feePreviewOnly: 'Preview only — nothing is charged or payable here',
     feeRatio: 'Network fee vs amount',
     feeSmallWarning: 'The estimated Pi network fee is larger than this small amount. That is exactly why tiny amounts are preview-only here and not payable.',
     feeInvalid: 'Enter a valid Pi amount greater than zero (up to 7 decimals) to preview its fees.',
@@ -180,10 +180,10 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     updated: 'آخر تحديث', started: 'بدأ', premiumPlan: 'الخطة',
     feeTitle: 'معاينة الرسوم', feeSubtitle: 'معاينة صادقة فقط — لا يُحصَّل ولا يُحجز ولا يُرسل شيء، ولا تُنشأ أي دفعة.',
     feeAmount: 'المبلغ', feeService: 'رسم الخدمة الداخلي',
-    feeServiceFrom: 'يبدأ من 0.0000001 Pi (حد أدنى 1 stroop · 10 نقاط أساس من القيمة + 0.0000005 Pi لكل وحدة جهد).',
+    feeServiceFrom: 'يبدأ من 0.0000001 Pi (أصغر وحدة Pi؛ 0.1% من القيمة + 0.0000005 Pi لكل وحدة جهد).',
     feeNetwork: 'رسم شبكة Pi (تقديري)',
     feeNetworkNote: 'منفصل تماماً عن رسم الخدمة. تقدير احتياطي ≈0.01 Pi — ليس عرضاً حياً من الشبكة؛ يعرض Pi Browser الرسم الحقيقي قبل أي دفع.',
-    feeTotal: 'الإجمالي التوضيحي', feePreviewOnly: 'معاينة فقط · payable = false · quoteOnly = true',
+    feeTotal: 'الإجمالي التوضيحي', feePreviewOnly: 'معاينة فقط — لا يُحصَّل ولا يُدفع شيء هنا',
     feeRatio: 'رسم الشبكة مقابل المبلغ',
     feeSmallWarning: 'رسم شبكة Pi التقديري أكبر من هذا المبلغ الصغير. لهذا بالضبط تبقى المبالغ الصغيرة هنا للمعاينة فقط وغير قابلة للدفع.',
     feeInvalid: 'أدخل مبلغ Pi صالحاً أكبر من صفر (حتى 7 خانات عشرية) لمعاينة رسومه.',
@@ -273,6 +273,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
   const [appWallet, setAppWallet] = useState<AppReceivingWalletData | null>(null);
   const [appWalletBusy, setAppWalletBusy] = useState(false);
   const [appWalletCopied, setAppWalletCopied] = useState(false);
+  const [showAppWalletAddress, setShowAppWalletAddress] = useState(false);
   const [appWalletError, setAppWalletError] = useState('');
   const [personalWallet, setPersonalWallet] = useState<PersonalWalletData | null>(null);
   const [personalWalletBusy, setPersonalWalletBusy] = useState(false);
@@ -881,7 +882,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                 <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.feeSubtitle}</p>
               </div>
               <span dir="ltr" className="inline-flex min-h-8 items-center rounded-full border border-amber-300/30 bg-amber-300/[0.08] px-3 py-1 font-mono text-[10px] font-bold text-amber-100 [unicode-bidi:isolate]">
-                payable = false
+                {copy.feePreviewOnly}
               </span>
             </div>
 
@@ -1097,7 +1098,7 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
                                       : copy.linkInspectionReceipt}
                                 </span>
                                 <span dir="ltr" className="tabular-nums text-slate-200 [unicode-bidi:isolate]">
-                                  {showBalances ? entry.amountStroops + ' stroops' : '••••'}
+                                  {showBalances ? (Number(entry.amountStroops) / 10000000).toFixed(7) + ' Pi' : '••••'}
                                 </span>
                               </span>
                             ))}
@@ -1115,20 +1116,35 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
           <section id="fp-wallet-receive" className="fp-wallet-glass fp-wallet-rise scroll-mt-24 rounded-[1.75rem] p-5" style={{ animationDelay: '280ms' }} aria-label={copy.appWalletTitle}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/70">PI MAINNET · APP RECEIVING ADDRESS</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200/70">{locale === 'ar' ? 'شبكة Pi الرئيسية · عنوان استقبال التطبيق' : 'Pi Mainnet · app receiving address'}</p>
                 <h2 className="mt-1 text-base font-black text-white">{copy.appWalletTitle}</h2>
                 <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">{copy.appWalletSubtitle}</p>
               </div>
               <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-300/[0.08] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
-                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />Receive only
+                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />{locale === 'ar' ? 'استقبال فقط' : 'Receive only'}
               </span>
             </div>
 
             <p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">{copy.appWalletAddress}</p>
             <div className="mt-2 flex items-stretch gap-2">
               <code dir="ltr" className="min-w-0 flex-1 break-all rounded-2xl border border-violet-200/20 bg-black/40 p-3.5 font-mono text-xs leading-6 text-white [unicode-bidi:isolate]">
-                {appWallet?.receivingWalletAddress || (appWalletBusy ? copy.loading : copy.appWalletUnavailable)}
+                {appWallet?.receivingWalletAddress
+                  ? (showAppWalletAddress
+                    ? appWallet.receivingWalletAddress
+                    : appWallet.receivingWalletAddress.slice(0, 6) + '••••••••' + appWallet.receivingWalletAddress.slice(-6))
+                  : (appWalletBusy ? copy.loading : copy.appWalletUnavailable)}
               </code>
+              {appWallet?.receivingWalletAddress && (
+                <button
+                  type="button"
+                  onClick={() => setShowAppWalletAddress((value) => !value)}
+                  aria-pressed={showAppWalletAddress}
+                  aria-label={showAppWalletAddress ? copy.hideAddress : copy.showAddress}
+                  className="fp-wallet-action grid min-h-11 w-12 shrink-0 place-items-center rounded-2xl border border-white/15 text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                >
+                  {showAppWalletAddress ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                </button>
+              )}
               {appWallet?.receivingWalletAddress && (
                 <button
                   type="button"
@@ -1141,6 +1157,13 @@ export default function WalletCenter({ locale }: { locale: AppLocale }) {
               )}
             </div>
             {appWalletCopied && <p role="status" className="mt-2 text-[11px] font-semibold text-emerald-200">{copy.appWalletCopied}</p>}
+            {appWallet?.receivingWalletAddress && (
+              <p className="mt-2 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-[11px] leading-5 text-amber-100">
+                {locale === 'ar'
+                  ? 'تحقق قبل أي إرسال: قارن أول 6 وآخر 6 أحرف من العنوان المنسوخ مع المعروض هنا بعد الإظهار، ولا ترسل إلى عنوان وصلك من مكان آخر باسم Foresight. العنوان مخفي جزئياً افتراضياً لحمايتك من النسخ الخاطئ والتصوير.'
+                  : 'Verify before sending: compare the first 6 and last 6 characters of the copied address with the address shown here after revealing it, and never send to an address received elsewhere in Foresight’s name. The address is partly hidden by default to protect against wrong copying and screenshots.'}
+              </p>
+            )}
             {appWalletError && <p role="status" className="mt-2 text-[11px] leading-5 text-amber-200">{appWalletError}</p>}
             <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-400">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />{copy.appWalletNoCustody}

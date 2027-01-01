@@ -75,6 +75,17 @@ import type { MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
 const MarketIndicatorsPanel = dynamic(() => import('./MarketIndicatorsPanel'), { loading: panelLoading });
 const MapIntelligenceWorkbench = dynamic(() => import('./MapIntelligenceWorkbench'), { loading: panelLoading });
 
+// User-language mapping for analysis errors: raw service codes/messages are
+// never shown; the honest state (too large / busy / unavailable) is kept.
+function friendlyAnalysisError(payload: { code?: string; error?: string } | null, locale: string): string {
+  const ar = locale === 'ar';
+  const code = payload?.code ?? '';
+  if (code === 'REQUEST_TOO_LARGE') return ar ? 'الطلب كبير جداً للتحليل دفعة واحدة. اختصر النص أو قلّل عدد الأحداث ثم أعد المحاولة.' : 'That request is too large to analyze at once. Shorten the text or remove some events, then try again.';
+  if (code === 'AI_PROVIDER_RATE_LIMITED' || code === 'AI_PROVIDER_QUOTA_EXHAUSTED') return ar ? 'خدمة التحليل مشغولة الآن أو بلغت حدها المؤقت. انتظر قليلاً ثم أعد المحاولة؛ لم يُفقد أي حدث.' : 'The analysis service is busy or has reached its temporary limit. Wait a little and try again; nothing was lost.';
+  if (code === 'AI_PROVIDER_UNAVAILABLE') return ar ? 'خدمة التحليل غير متاحة مؤقتاً. أعد المحاولة لاحقاً.' : 'The analysis service is temporarily unavailable. Please try again later.';
+  return ar ? 'تعذر إكمال التحليل الآن. أعد المحاولة، وإن تكرر الأمر قلّل حجم الطلب.' : 'The analysis could not be completed right now. Try again, and reduce the request size if it repeats.';
+}
+
 export default function ResearchWorkspace() {
   const router = useRouter();
   const [events, setEvents] = useState<LiveEvent[]>(() =>
@@ -754,7 +765,7 @@ export default function ResearchWorkspace() {
         return;
       }
       if (!res.ok) {
-        setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
+        setApiError(friendlyAnalysisError(payload, locale));
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
@@ -788,7 +799,7 @@ export default function ResearchWorkspace() {
       });
       const payload = await res.json();
       if (!res.ok) {
-        setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
+        setApiError(friendlyAnalysisError(payload, locale));
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
@@ -821,7 +832,7 @@ export default function ResearchWorkspace() {
       });
       const payload = await res.json();
       if (!res.ok) {
-        setApiError(payload.error || UI_COPY[locale].geminiErrTitle);
+        setApiError(friendlyAnalysisError(payload, locale));
         return;
       }
       if (payload.history?.saved === true) window.dispatchEvent(new Event('foresight:analysis-history-updated'));
@@ -972,12 +983,14 @@ export default function ResearchWorkspace() {
                   ? 'تغطية المصادر: جميع المصادر المباشرة متاحة'
                   : 'تغطية المصادر: جزئية')
                 : (senseSourceStatus && Object.keys(senseSourceStatus).length >= 13 && Object.values(senseSourceStatus).every((value) => value === 'ok')
-                  ? 'Source coverage: all connected live feeds available'
+                  ? 'Source coverage: all connected live sources available'
                   : 'Source coverage: partial')}
             </p>
             {senseSourceCounts && (
               <p aria-live="polite" className="tabular-nums">
-                USGS {senseSourceCounts.usgsCount ?? 0} · NASA EONET {senseSourceCounts.eonetCount ?? 0} · GDACS {senseSourceCounts.gdacsCount ?? 0} · EMSC {senseSourceCounts.emscUniqueCount ?? 0} mapped / {senseSourceCounts.emscCount ?? 0} feed ({senseSourceCounts.emscMatchedCount ?? 0} matched)
+                {locale === 'ar'
+                  ? `زلازل USGS: ${senseSourceCounts.usgsCount ?? 0} · أحداث NASA EONET: ${senseSourceCounts.eonetCount ?? 0} · تنبيهات GDACS: ${senseSourceCounts.gdacsCount ?? 0} · زلازل EMSC على الخريطة: ${senseSourceCounts.emscUniqueCount ?? 0} من ${senseSourceCounts.emscCount ?? 0} وردت من المصدر (${senseSourceCounts.emscMatchedCount ?? 0} طابقت أحداثاً أخرى)`
+                  : `USGS earthquakes: ${senseSourceCounts.usgsCount ?? 0} · NASA EONET events: ${senseSourceCounts.eonetCount ?? 0} · GDACS alerts: ${senseSourceCounts.gdacsCount ?? 0} · EMSC earthquakes on the map: ${senseSourceCounts.emscUniqueCount ?? 0} of ${senseSourceCounts.emscCount ?? 0} received (${senseSourceCounts.emscMatchedCount ?? 0} matched other events)`}
               </p>
             )}
           </div>

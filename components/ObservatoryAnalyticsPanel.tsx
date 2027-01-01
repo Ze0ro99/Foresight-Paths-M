@@ -172,7 +172,7 @@ const COPY: Record<AppLocale, {
 });
 
 function numberText(value: number, locale: AppLocale, digits = 0): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
 const FOCUS_COPY: Record<AppLocale, {
@@ -289,7 +289,7 @@ export default function ObservatoryAnalyticsPanel({
     { label: copy.span, value: numberText(metrics.totalGeodesicSpanKm, locale) + ' km', note: copy.spanNote },
   ];
   const refreshedText = lastSenseUtc
-    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(lastSenseUtc))
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(lastSenseUtc))
     : copy.notFetched;
 
   return (
