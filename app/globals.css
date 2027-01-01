@@ -72,6 +72,12 @@
   select {
     min-height: 44px;
   }
+  /* Width too: icon-only and short-label buttons (React Flow zoom,
+     Neural4D phase pills, modal close) measured 26-36px wide at 390px,
+     below the 44px touch target even though their height was fixed. */
+  button {
+    min-width: 44px;
+  }
   input,
   select,
   textarea {

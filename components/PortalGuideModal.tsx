@@ -92,7 +92,7 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
             <h2 id="portal-guide-title" className="text-xl font-bold text-white sm:text-2xl">{guide.title}</h2>
             <p id="portal-guide-intro" className="mt-2 max-w-2xl text-sm leading-7 text-slate-300">{guide.intro}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={ui.dismiss} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:border-cyan-200/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+          <button type="button" onClick={onClose} aria-label={ui.dismiss} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:border-cyan-200/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -129,7 +129,7 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
         </div>
 
         <div className="flex justify-end border-t border-white/10 bg-[#080D19] px-5 py-4 sm:px-7">
-          <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-300 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-300 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
             {ui.dismiss}
           </button>
         </div>
