@@ -1553,8 +1553,9 @@ export default function FullScreenMapCanvas({
                     aria-label={pin.ariaLabel}
                     aria-pressed={active}
                     style={{
-                      left: `${leftPct}%`,
+                      left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
                       top: `${topPct}%`,
+                      maxWidth: 'min(46vw, 220px)',
                       transform: 'translate(-50%, -50%)',
                     }}
                     className={`absolute z-10 flex items-center gap-1 rounded border px-1.5 py-0.5 font-latin-math text-[10px] font-semibold shadow transition-all ${
@@ -1564,7 +1565,7 @@ export default function FullScreenMapCanvas({
                     } fp-map-touch`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
-                    <span className="whitespace-nowrap">{pin.label}</span>
+                    <span className="min-w-0 truncate">{pin.label}</span>
                   </button>
                 );
               }
@@ -1578,8 +1579,9 @@ export default function FullScreenMapCanvas({
                     aria-label={pin.ariaLabel}
                     aria-pressed={active}
                     style={{
-                      left: `${leftPct}%`,
+                      left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
                       top: `${topPct}%`,
+                      maxWidth: 'min(46vw, 220px)',
                       transform: 'translate(-50%, -50%)',
                     }}
                     className={`absolute z-10 flex items-center gap-1 rounded border px-2 py-0.5 font-latin-math text-[10px] font-bold shadow transition-all ${
@@ -1589,7 +1591,7 @@ export default function FullScreenMapCanvas({
                     } fp-map-touch`}
                   >
                     <span aria-hidden="true">◆</span>
-                    <span className="whitespace-nowrap">{pin.label}</span>
+                    <span className="min-w-0 truncate">{pin.label}</span>
                   </button>
                 );
               }
@@ -1604,8 +1606,9 @@ export default function FullScreenMapCanvas({
                   aria-label={pin.ariaLabel}
                   aria-pressed={active}
                   style={{
-                    left: `${leftPct}%`,
+                    left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
                     top: `${topPct}%`,
+                    maxWidth: 'min(46vw, 220px)',
                     transform: 'translate(-50%, -50%)',
                     borderColor: active
                       ? '#FFFFFF'
@@ -1627,7 +1630,7 @@ export default function FullScreenMapCanvas({
                     className="inline-block h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: pin.accentColor }}
                   />
-                  <span className="whitespace-nowrap">{pin.label}</span>
+                  <span className="min-w-0 truncate">{pin.label}</span>
                   <span className="hidden sm:inline text-[10px] font-normal text-[#C7D2FE]">
                     {isForecast ? `(${pin.sublabel})` : ''}
                   </span>

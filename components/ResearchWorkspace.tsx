@@ -38,10 +38,14 @@ import {
   ThreatMechanismId,
 } from '@/lib/types';
 import TopNav from './TopNav';
-import OnboardingTour, { ONBOARDING_STORAGE_KEY } from './OnboardingTour';
 import FullScreenMapCanvas from './FullScreenMapCanvas';
-import ScenarioDetailDrawer from './ScenarioDetailDrawer';
-import AddEventModal from './AddEventModal';
+// Phase 27b: interaction-only surfaces (tour, drawer, add-event modal) are
+// code-split out of first load; the storage key stays in sync with
+// OnboardingTour's exported ONBOARDING_STORAGE_KEY.
+const ONBOARDING_STORAGE_KEY = 'foresight-paths.onboarding.v1.completed';
+const OnboardingTour = dynamic(() => import('./OnboardingTour'));
+const ScenarioDetailDrawer = dynamic(() => import('./ScenarioDetailDrawer'));
+const AddEventModal = dynamic(() => import('./AddEventModal'));
 import GatewayNavigation from './GatewayNavigation';
 import DeferredMount from './DeferredMount';
 // Phase 26g (light client): everything below the map is code-split and

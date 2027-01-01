@@ -83,6 +83,18 @@
   textarea {
     font-size: 16px !important;
   }
+  /* Text-like inputs measured 39-43px tall on the Hermes portal. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+    min-height: 44px;
+  }
+  /* React Flow attribution is a required credit link; keep it visible but
+     give it a real 44px tap target instead of the default 21px strip. */
+  .react-flow__attribution a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
+  }
 }
 
 .fp-maplibre-fullscreen-root:fullscreen,

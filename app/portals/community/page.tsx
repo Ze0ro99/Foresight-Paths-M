@@ -3,7 +3,12 @@
 import { useSyncExternalStore } from 'react';
 import PortalFrame from '@/components/PortalFrame';
 import CommunityPortal from '@/components/CommunityPortal';
-import ReputationLeaderboardPanel from '@/components/ReputationLeaderboardPanel';
+import dynamic from 'next/dynamic';
+// Phase 27b: leaderboard renders below the community rooms; code-split it.
+const ReputationLeaderboardPanel = dynamic(
+  () => import('@/components/ReputationLeaderboardPanel'),
+  { loading: () => <div aria-hidden="true" className="min-h-40 rounded-2xl border border-white/5 bg-white/[0.02]" /> },
+);
 import {
   getServerLocaleSnapshot,
   getStoredLocaleSnapshot,
