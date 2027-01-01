@@ -141,6 +141,8 @@ export default function MapPredictiveOutlookPanel({
       ? 'border-amber-300/25 text-amber-200'
       : 'border-white/10 text-slate-300';
   const marketAvailable = outlook.digitalAssets.state === 'fresh' && outlook.digitalAssets.downsideBreadthPct !== null;
+  // Unavailable inputs are not a measured zero: show an em dash, never 0 or 0/0.
+  const evidenceUnavailable = outlook.status === 'unavailable' || outlook.evidence.sourceCount === 0;
 
   return (
     <section
@@ -165,8 +167,8 @@ export default function MapPredictiveOutlookPanel({
           <div className="flex items-center gap-2 text-[10px] text-slate-400">
             <Activity className="h-3.5 w-3.5 text-cyan-200" />{copy.records24h}
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">{outlook.evidence.records24h}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{outlook.evidence.activeSourceCount}/{outlook.evidence.sourceCount} · {copy.sourceCoverage}</p>
+          <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">{evidenceUnavailable ? '—' : outlook.evidence.records24h}</p>
+          <p className="mt-1 text-[10px] text-slate-500">{evidenceUnavailable ? copy.unavailable : `${outlook.evidence.activeSourceCount}/${outlook.evidence.sourceCount} · ${copy.sourceCoverage}`}</p>
         </article>
 
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
@@ -178,7 +180,7 @@ export default function MapPredictiveOutlookPanel({
           </div>
           <p className="mt-2 text-sm font-bold text-white">{momentumLabel(outlook.evidence.momentum, copy)}</p>
           <p className="mt-1 text-[10px] text-slate-500">{copy.recentVsPrevious}</p>
-          <p className="mt-1 font-mono text-xs text-slate-300 tabular-nums">{outlook.evidence.currentWindowRecords} / {outlook.evidence.previousWindowRecords}</p>
+          <p className="mt-1 font-mono text-xs text-slate-300 tabular-nums">{evidenceUnavailable ? '—' : `${outlook.evidence.currentWindowRecords} / ${outlook.evidence.previousWindowRecords}`}</p>
         </article>
 
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
