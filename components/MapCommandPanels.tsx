@@ -144,6 +144,7 @@ const SOURCES = [
   { id: 'INGV_Seismic', statusKey: 'ingv', label: 'INGV Italy · auxiliary' },
   { id: 'BMKG_Seismic', statusKey: 'bmkg', label: 'BMKG Indonesia · auxiliary' },
   { id: 'JMA_Seismic', statusKey: 'jma', label: 'JMA Japan · auxiliary' },
+  { id: 'AFAD_Seismic', statusKey: 'afad', label: 'AFAD Türkiye · auxiliary' },
   { id: 'OSINT_Relay', statusKey: 'osint', label: 'OSINT relay' },
 ] as const;
 

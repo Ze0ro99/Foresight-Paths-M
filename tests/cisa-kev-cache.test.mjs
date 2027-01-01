@@ -23,7 +23,7 @@ test('caps item count and filters malformed CWE values',()=>{
 });
 import {isCisaKevCatalogUnchanged} from '../lib/cisa-kev-cache.mjs';
 import {readFileSync} from 'node:fs';
-const storedMeta={catalog_version:'2026.11.26',catalog_date_released:'2026-11-26T00:00:00.000Z',catalog_count:2,validated_count:2,cached_records:2};
+const storedMeta={selection_version:2,catalog_version:'2026.11.26',catalog_date_released:'2026-11-26T00:00:00.000Z',catalog_count:2,validated_count:2,cached_records:2};
 test('storage guard: identical catalog metadata skips the row rewrite',()=>{
  assert.equal(isCisaKevCatalogUnchanged(storedMeta,catalog,2),true);
 });

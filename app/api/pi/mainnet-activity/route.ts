@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createD1Client } from '@/lib/db/d1-client.mjs';
-import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, normalizeD1VerifiedChainActivity, normalizeD1WorkerIndexerStatus, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
+import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1WorkerProxyEvidence, filterD1FallbackRowsForRecentWindow, normalizeD1VerifiedChainActivity, normalizeD1WorkerIndexerStatus, resolveWithin } from '@/lib/pi-mainnet-d1-fallback.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
@@ -195,7 +195,13 @@ export async function GET(request: Request) {
   const supabaseRecentTxids = new Set(supabaseRecentRows
     .map((row) => row && typeof row === 'object' ? String((row as Record<string, unknown>).transaction_hash ?? '').toLowerCase() : '')
     .filter(Boolean));
-  const d1FallbackRows = d1EvidenceRows.filter((row) => !supabaseRecentTxids.has(row.transaction_hash));
+  // Bound the fallback merge to the recent window: old verified rows
+  // must not dilute the recent sample just because their txids are
+  // absent from the fresh Supabase window.
+  const d1FallbackRows = filterD1FallbackRowsForRecentWindow(
+    d1EvidenceRows.filter((row) => !supabaseRecentTxids.has(row.transaction_hash)),
+    supabaseRecentRows,
+  );
   const recentRows = [...supabaseRecentRows, ...d1FallbackRows]
     .sort(timestampDescending)
     .slice(0, 100);
