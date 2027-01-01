@@ -1,10 +1,5 @@
 ## [Unreleased]
 
-### Intent-request lifecycle + Pi Next thirteen-source refresh (phase24c)
-- Intent requests are no longer fire-and-forget: the marketplace panel now shows "My requests" and "Requests on my listings" with waiting (14-day window, derived expiry) / acknowledged / declined / withdrawn states, ≥44px phone controls, and honest not-deployed labelling until the store is live. Owner acknowledgement is explicitly not an agreement, sale, rental or reservation; the requester's Pi uid is never exposed to the owner. `payable=false`, settlement disabled, PFO/PFOs internal points only with no exchange rate; no A2U/x402, Link sale, or Mainnet payment.
-- New agent-workbench actions `marketplace_my_intent_requests`, `marketplace_incoming_intent_requests`, `marketplace_intent_request_respond`, `marketplace_intent_request_withdraw` (race-safe single transition from waiting, terminal states immutable, honest `INTENT_STORE_UNAVAILABLE` / `INTENT_ALREADY_CLOSED`) plus additive idempotent migration `20270101160000_marketplace_intent_request_lifecycle.sql`; both need Supabase access to apply/deploy.
-- Pi Next docs/checklist refreshed to main `fec0365` (#560–#565): **thirteen** official free disaster sources including IMO Iceland (12th, #562) and NOA Greece (13th, #563), phase-23/24 summaries, and the unchanged Ka-only checklist before 5 Jan 2027 23:59 PST (listing request submitted in time is enough, multisig not required, PFO points internal only — none of the Ka-only items claimed done).
-
 ### Buried/stale data audit + NOA Greece 13th source (phase24b)
 - News: same-story title duplicates under different URLs no longer occupy both reserved category seats (verified live 2027-01-01); disaster-sensing articles carry provider revision/occurrence time instead of fetch time, so merging them can no longer dress a stale cache as age-0 "fresh".
 - CISA KEV: cache read is diversified (latest batch + known-ransomware earliest-due + earliest-due windows, deduped) — a single last-writer batch had buried the overdue/ransomware priority class (live: 49/50 displayed from newest-100, only 2 known-ransomware); window composition counts are declared.
