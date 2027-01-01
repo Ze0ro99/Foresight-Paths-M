@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
-import { normalizeCisaKevCatalog } from '@/lib/cisa-kev.mjs';
+import { CISA_KEV_SELECTION_VERSION, normalizeCisaKevCatalog } from '@/lib/cisa-kev.mjs';
 import { fromCisaKevCacheRows, isCisaKevCatalogUnchanged, toCisaKevCacheRows } from '@/lib/cisa-kev-cache.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -61,9 +61,12 @@ async function adminFetch(base: string, credential: AdminCredential, path: strin
 }
 async function readCache(base: string, credential: AdminCredential) {
   const [itemsResponse, sourceResponse] = await Promise.all([
-    // Earliest due first at the DB too: ordering by date_added alone buried
-    // overdue entries outside the 100-row window before re-sorting.
-    adminFetch(base, credential, 'cisa_kev_items?select=' + encodeURIComponent(CACHE_SELECT) + '&order=due_date.asc,date_added.desc&limit=100'),
+    // Latest written batch first: the cache table accumulates rows across
+    // refreshes (merge-upsert, no delete), so ordering by due_date alone
+    // filled the 100-row window with the oldest accumulated dues and
+    // buried every recent addition outside it (verified live 2027-01-01).
+    // observed_at.desc returns the newest diversified selection batch.
+    adminFetch(base, credential, 'cisa_kev_items?select=' + encodeURIComponent(CACHE_SELECT) + '&order=observed_at.desc,due_date.asc&limit=100'),
     adminFetch(base, credential, 'source_registry?select=last_success_at,metadata&source_key=eq.' + encodeURIComponent(SOURCE_KEY) + '&limit=1'),
   ]);
   if (!itemsResponse.ok || !sourceResponse.ok) throw new Error('CISA_CACHE_READ_' + (!itemsResponse.ok ? itemsResponse.status : sourceResponse.status));
@@ -125,6 +128,7 @@ async function refreshCache(base: string, credential: AdminCredential) {
     refresh_interval_seconds: REFRESH_SECONDS, cache_table: 'cisa_kev_items',
     catalog_version: catalog.catalogVersion, catalog_date_released: catalog.dateReleased,
     catalog_count: catalog.count, validated_count: catalog.validatedCount, cached_records: rows.length,
+    selection_version: CISA_KEV_SELECTION_VERSION,
   };
   const state = await adminFetch(base, credential, 'source_registry?source_key=eq.' + encodeURIComponent(SOURCE_KEY), {
     method: 'PATCH', headers: { Prefer: 'return=minimal' },
@@ -145,7 +149,7 @@ async function fetchLiveWithoutPersistence() {
     sourceUrl: CISA_CATALOG_PAGE, feedUrl: CISA_KEV_URL, fetchedAtUtc: new Date().toISOString(),
     persistence: 'not_persisted', freshness: 'live', ...catalog,
     returnedRecords: catalog.vulnerabilities.length,
-    completeness: 'highest_priority_subset_of_full_catalog',
+    completeness: 'newest_and_highest_priority_subset_of_full_catalog',
     note: 'The source was fetched live but could not be cached. CISA KEV is global threat intelligence; inclusion does not prove a particular asset is affected. Verify vendor, product, version, and exposure before taking action.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
 }
@@ -193,7 +197,7 @@ export async function GET() {
         validatedCount: typeof metadata.validated_count === 'number' ? metadata.validated_count : cached.rows.length,
         cachedRecords: cached.rows.length,
         returnedRecords: vulnerabilities.length,
-        completeness: 'highest_priority_cached_subset_of_full_catalog',
+        completeness: 'newest_and_highest_priority_cached_subset_of_full_catalog',
         vulnerabilities,
         note: 'CISA KEV is global threat intelligence. Inclusion means CISA lists a vulnerability as known exploited; it does not prove a customer asset is affected. Verify vendor, product, version, and exposure before action. Cached records retain original CISA dates and display the source refresh time separately.',
       }, { headers: { 'Cache-Control': stale ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=900, stale-while-revalidate=1800' } });
