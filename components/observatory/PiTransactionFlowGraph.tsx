@@ -26,6 +26,7 @@ import {
 import { Activity, ArrowDownLeft, ArrowUpRight, Blocks, ExternalLink, Network, RefreshCw } from 'lucide-react';
 import type { AppLocale } from '@/lib/types';
 import { buildPiNativePaymentNetwork } from '@/lib/pi-transaction-flow.mjs';
+import { useIsNarrowViewport, usePrefersReducedMotion } from '@/lib/use-viewport-preferences';
 
 type Operation = Record<string, unknown>;
 type AccountData = {
@@ -47,6 +48,8 @@ type PaymentEdgeData = {
   latestLedger: number | string | null;
   latestCreatedAt: string | null;
   isVerifiedAppReceipt?: boolean;
+  showLabel?: boolean;
+  reducedMotion?: boolean;
 };
 type AccountNode = Node<AccountData, 'account'>;
 type PaymentEdge = Edge<PaymentEdgeData, 'transfer'>;
@@ -97,9 +100,9 @@ function AccountGraphNode({ data }: NodeProps<AccountNode>) {
       <Handle type="source" position={Position.Right} id="out" isConnectable={false} className="!h-2 !w-2 !border-0 !bg-cyan-300" />
       <div className="flex items-center gap-2">
         <span className="h-2 w-2 shrink-0 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.8)]" />
-        <span className="truncate font-mono text-[11px] font-bold text-cyan-50" title={data.address}>{data.shortAddress}</span>
+        <span className="truncate font-mono text-[13px] font-bold text-cyan-50" title={data.address}>{data.shortAddress}</span>
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
+      <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
         <div className="rounded-md bg-white/[0.05] px-2 py-1">
           <div className="flex items-center gap-1 text-slate-400"><ArrowUpRight className="h-3 w-3" />{ar ? 'مرسل' : 'Sent'}</div>
           <div className="mt-0.5 font-semibold tabular-nums text-white">{fmt(data.sentOperations, data.locale)}</div>
@@ -126,22 +129,26 @@ function TransferEdge({
   return (
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{ stroke: color, strokeWidth: Math.min(5, 1.2 + Math.log2(count + 1)), opacity: 0.78 }} />
-      <circle r="3.5" fill={color}>
-        <animateMotion dur={duration + 's'} repeatCount="indefinite" path={path} />
-      </circle>
-      {count >= 3 && (
+      {!data?.reducedMotion && (
+        <circle r="3.5" fill={color}>
+          <animateMotion dur={duration + 's'} repeatCount="indefinite" path={path} />
+        </circle>
+      )}
+      {!data?.reducedMotion && count >= 3 && (
         <circle r="2.5" fill="#ffffff" opacity="0.92">
           <animateMotion dur={duration + 's'} begin={'-' + (duration / 2) + 's'} repeatCount="indefinite" path={path} />
         </circle>
       )}
+      {data?.showLabel && (
       <EdgeLabelRenderer>
         <div
-          className={'nodrag nopan pointer-events-none rounded-md border bg-[#080d18]/95 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums shadow-lg ' + (verifiedApp ? 'border-amber-300/40 text-amber-200' : 'border-white/10 text-cyan-100')}
+          className={'nodrag nopan pointer-events-none rounded-md border bg-[#080d18]/95 px-2 py-1 text-[11px] font-semibold tabular-nums shadow-lg ' + (verifiedApp ? 'border-amber-300/40 text-amber-200' : 'border-white/10 text-cyan-100')}
           style={{ position: 'absolute', transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
           {data?.transactionCount ?? 0} tx
         </div>
       </EdgeLabelRenderer>
+      )}
     </>
   );
 }
@@ -151,30 +158,34 @@ const EDGE_TYPES: EdgeTypes = { transfer: TransferEdge };
 
 export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts = [], locale, fetchedAtUtc }: Props) {
   const ar = locale === 'ar';
+  const isNarrow = useIsNarrowViewport();
+  const reducedMotion = usePrefersReducedMotion();
   const verifiedReceiptHashes = useMemo(() => new Set(
     verifiedAppReceipts
       .map((receipt) => typeof receipt.transaction_hash === 'string' ? receipt.transaction_hash.toLowerCase() : '')
       .filter(Boolean),
   ), [verifiedAppReceipts]);
   const network = useMemo(
+    // Phone: aggregate to the busiest accounts/routes so fitView zoom
+    // stays readable instead of shrinking 20 nodes into 390px.
     () => buildPiNativePaymentNetwork(operations, {
-      maxAccounts: 20,
-      maxEdges: 36,
+      maxAccounts: isNarrow ? 10 : 20,
+      maxEdges: isNarrow ? 16 : 36,
       verifiedAppReceiptHashes: verifiedReceiptHashes,
     }),
-    [operations, verifiedReceiptHashes],
+    [operations, verifiedReceiptHashes, isNarrow],
   );
   const initialNodes = useMemo<AccountNode[]>(() => {
     const count = network.accounts.length;
     return network.accounts.map((account, index) => {
       const angle = count ? (2 * Math.PI * index) / count - Math.PI / 2 : 0;
-      const radiusX = count <= 8 ? 360 : 700;
-      const radiusY = count <= 8 ? 220 : 400;
+      const radiusX = count <= 8 ? 320 : count <= 12 ? 460 : 700;
+      const radiusY = count <= 8 ? 240 : count <= 12 ? 340 : 400;
       return {
         id: 'account-' + account.id,
         type: 'account',
         position: { x: 760 + Math.cos(angle) * radiusX, y: 460 + Math.sin(angle) * radiusY },
-        style: { width: 204, height: 88 },
+        style: { width: 208, height: 92 },
         data: {
           address: account.address,
           shortAddress: shortAddress(account.address),
@@ -201,7 +212,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
     }));
   }, [initialNodes, setNodes]);
 
-  const edges = useMemo<PaymentEdge[]>(() => network.edges.flatMap((edge) => {
+  const edges = useMemo<PaymentEdge[]>(() => network.edges.flatMap((edge, edgeIndex) => {
     const base = {
       source: 'account-' + edge.from,
       sourceHandle: 'out' as const,
@@ -209,7 +220,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
       targetHandle: 'in' as const,
       type: 'transfer' as const,
       deletable: false,
-      interactionWidth: 22,
+      interactionWidth: 44,
       data: {
         operationCount: edge.operationCount,
         transactionCount: edge.transactionCount,
@@ -219,6 +230,8 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
         latestLedger: edge.latestLedger,
         latestCreatedAt: edge.latestCreatedAt,
         isVerifiedAppReceipt: false,
+        showLabel: edgeIndex < (isNarrow ? 4 : 8) || edge.id === selectedEdgeId,
+        reducedMotion,
       },
     };
     const general: PaymentEdge = {
@@ -243,7 +256,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
       },
     };
     return [general, gold];
-  }), [network.edges]);
+  }), [network.edges, isNarrow, reducedMotion, selectedEdgeId]);
 
   const selected = network.edges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const paymentLabel = ar ? 'عمليات الدفع الأصلية في العينة' : 'Native payment operations in sample';
@@ -266,7 +279,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
           </p>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-slate-400">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" />
+          <span className="h-2 w-2 rounded-full bg-cyan-300 motion-safe:animate-pulse" />
           {ar ? 'يتجدد نشاط الشبكة دورياً' : 'Network activity refreshes periodically'}
         </div>
       </header>
@@ -294,7 +307,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
         </div>
       </div>
 
-      <div className="h-[620px] w-full min-w-0">
+      <div className="h-[480px] w-full min-w-0 sm:h-[620px]">
         {network.displayedPairs > 0 ? (
           <ReactFlow
             nodes={nodes}
@@ -306,7 +319,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
             onPaneClick={() => setSelectedEdgeId(null)}
             fitView
             fitViewOptions={{ padding: 0.16 }}
-            minZoom={0.22}
+            minZoom={0.3}
             maxZoom={2}
             nodesDraggable
             nodesConnectable={false}
@@ -318,8 +331,8 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
             className="bg-[#07111d]"
           >
             <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#204052" />
-            <MiniMap pannable zoomable nodeColor={() => '#22d3ee'} maskColor="rgba(3, 8, 16, 0.72)" className="!border !border-white/10 !bg-[#0b1928]" />
-            <Controls showInteractive={false} className="!overflow-hidden !rounded-lg !border !border-white/10 !bg-[#0b1928]" />
+            <MiniMap pannable zoomable nodeColor={() => '#22d3ee'} maskColor="rgba(3, 8, 16, 0.72)" className="hidden !border !border-white/10 !bg-[#0b1928] sm:block" />
+            <Controls showInteractive={false} className="!overflow-hidden !rounded-lg !border !border-white/10 !bg-[#0b1928] [&_button]:!h-11 [&_button]:!w-11" />
           </ReactFlow>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-400">
@@ -329,6 +342,37 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
       </div>
 
       <div className="space-y-3 border-t border-white/10 p-4 md:p-5">
+        {network.edges.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-xs font-semibold text-slate-300">
+              {ar ? 'أقوى مسارات التحويل (بديل لمسي عن الرسم)' : 'Strongest transfer routes (touch alternative to the graph)'}
+            </h3>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {network.edges.slice(0, isNarrow ? 8 : 10).map((edge) => (
+                <li key={edge.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEdgeId(edge.id === selectedEdgeId ? null : edge.id)}
+                    aria-pressed={edge.id === selectedEdgeId}
+                    className={'flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-start text-xs ' + (edge.id === selectedEdgeId ? 'border-cyan-300/50 bg-cyan-300/10 text-cyan-50' : 'border-white/10 bg-white/[0.03] text-slate-300')}
+                  >
+                    <span className="min-w-0 truncate font-mono" dir="ltr">
+                      {shortAddress(edge.from)} → {shortAddress(edge.to)}
+                    </span>
+                    <span className="shrink-0 tabular-nums">{edge.operationCount} {ar ? 'عملية' : 'ops'} · {fmtPi(edge.nativePiVolume, locale, 4)} π</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {isNarrow && (
+              <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                {ar
+                  ? 'على الهاتف يُجمَّع الرسم لأكثر ١٠ حسابات نشاطاً و١٦ مساراً حتى تبقى التسميات مقروءة؛ الأرقام الإجمالية أعلاه من العينة كاملة. كبّر بإصبعين أو اختر مساراً من القائمة.'
+                  : 'On phones the graph aggregates to the 10 busiest accounts and 16 routes so labels stay readable; totals above cover the full sample. Pinch to zoom or pick a route from the list.'}
+              </p>
+            )}
+          </div>
+        )}
         {selected ? (
           <div className="rounded-xl border border-cyan-300/25 bg-cyan-300/[0.045] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

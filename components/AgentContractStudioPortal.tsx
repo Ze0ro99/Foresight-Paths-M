@@ -17,6 +17,7 @@ import VisualPathBuilder from './VisualPathBuilder';
 import { STUDIO_COPY } from '@/lib/studio-i18n';
 import { clearNeural4DDraft, readNeural4DDraft } from '@/lib/obsidian/neural4d-draft-storage.mjs';
 import { useVisibilityPolling } from '@/lib/use-visibility-polling';
+import { buildCompactAnalyzeBody } from '@/lib/analyze-request-compact.mjs';
 
 function readText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0
@@ -140,12 +141,10 @@ export default function AgentContractStudioPortal({
       const response = await fetch('/api/analyze-event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'simulate_next',
-          locale,
-          contextEvents: localizedEvents,
-          mathMetrics,
-        }),
+        body: buildCompactAnalyzeBody({
+          mode: 'simulate_next', locale,
+          contextEvents: localizedEvents, mathMetrics,
+        }).encoded,
       });
       const payload = (await response.json()) as {
         error?: string;
@@ -156,7 +155,9 @@ export default function AgentContractStudioPortal({
       };
 
       if (!response.ok || !payload.analysis) {
-        throw new Error(copy.forecastFailed);
+        // Surface the server's localized, human message (e.g. too-large)
+        // instead of a generic failure when one is provided.
+        throw new Error(payload.error || copy.forecastFailed);
       }
       if (payload.mode === 'deterministic_fallback') {
         setError(payload.note || copy.forecastFailed);

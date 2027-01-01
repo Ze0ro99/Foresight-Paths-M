@@ -11,6 +11,7 @@ import { getPiMonthlyEntitlement } from '@/lib/pi-monthly-entitlement.mjs';
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { persistPiAnalysisHistory } from '@/lib/pi-private-analysis-history.mjs';
 import { buildDeterministicEventAnalysisFallback, DETERMINISTIC_RULES_MODEL } from '@/lib/deterministic-event-analysis.mjs';
+import { analyzeRequestTooLargeMessage } from '@/lib/analyze-request-compact.mjs';
 import {
   AppLocale,
   LiveEvent,
@@ -132,7 +133,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unable to read request body.' }, { status: 400 });
   }
   if (new TextEncoder().encode(rawBody).byteLength > 32 * 1024) {
-    return NextResponse.json({ error: 'Request body is too large.' }, { status: 413 });
+    // Human, localized message (never the raw English developer string).
+    // Locale is sniffed from a bounded prefix; the body is not parsed.
+    const localeHint = /"locale"\s*:\s*"([a-z]{2})"/.exec(rawBody.slice(0, 512))?.[1];
+    return NextResponse.json(
+      { error: analyzeRequestTooLargeMessage(localeHint), code: 'REQUEST_TOO_LARGE' },
+      { status: 413, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   let parsedBody: unknown;
   try {

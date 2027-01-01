@@ -67,6 +67,7 @@ const PFOPlanEconomicsPanel = dynamic(() => import('./PFOPlanEconomicsPanel'), {
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { useVisibilityPolling } from '@/lib/use-visibility-polling';
+import { buildCompactAnalyzeBody } from '@/lib/analyze-request-compact.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
 import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
@@ -720,13 +721,12 @@ export default function ResearchWorkspace() {
       const res = await fetch('/api/analyze-event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'analyze',
-          locale,
-          event: baseEvent,
-          contextEvents: analysisEvents,
-          mathMetrics,
-        }),
+        // Compact projection: full timelines crossed the 32 KB server cap
+        // («Request body is too large»); the server reads only the newest 5.
+        body: buildCompactAnalyzeBody({
+          mode: 'analyze', locale, event: baseEvent,
+          contextEvents: analysisEvents, mathMetrics,
+        }).encoded,
       });
       const payload = await res.json();
       if (!res.ok && [
@@ -780,13 +780,11 @@ export default function ResearchWorkspace() {
       const res = await fetch('/api/analyze-event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'analyze',
-          locale,
-          event: target,
+        body: buildCompactAnalyzeBody({
+          mode: 'analyze', locale, event: target,
           contextEvents: analysisEvents.filter((e) => e.id !== target.id),
           mathMetrics,
-        }),
+        }).encoded,
       });
       const payload = await res.json();
       if (!res.ok) {
@@ -816,12 +814,10 @@ export default function ResearchWorkspace() {
       const res = await fetch('/api/analyze-event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'simulate_next',
-          locale,
-          contextEvents: analysisEvents,
-          mathMetrics,
-        }),
+        body: buildCompactAnalyzeBody({
+          mode: 'simulate_next', locale,
+          contextEvents: analysisEvents, mathMetrics,
+        }).encoded,
       });
       const payload = await res.json();
       if (!res.ok) {

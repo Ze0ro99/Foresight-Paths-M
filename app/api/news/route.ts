@@ -5,6 +5,7 @@ import { fetchLiveNewsFallback, GDELT_LIVE_FALLBACK_CACHE_SECONDS } from '@/lib/
 import { fetchBoundedJson } from '@/lib/global-sense-fetch.mjs';
 import { DISASTER_SENSING, normalizeUsgsFeatures, toDisasterNewsArticles } from '@/lib/global-sense-normalization.mjs';
 import { mergeDisasterNewsArticles } from '@/lib/news-refresh-response.mjs';
+import { compactNewsPayload } from '@/lib/news-compact.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 8;
@@ -15,6 +16,12 @@ const SOURCE_REGISTRY_TIMEOUT_MS = 1500;
 const MAX_NEWS_RESPONSE_BYTES = 256 * 1024;
 const MAX_SOURCE_RESPONSE_BYTES = 32 * 1024;
 const CACHE_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
+// Phase 29c: on the cache path the live USGS merge must not hold the
+// whole response hostage on 4G. Cached disaster rows are already in the
+// payload; if USGS has not answered within this deadline we serve them
+// (freshness stays honest via observedAt) instead of waiting up to
+// 1800ms. The no-cache fallback path still waits for the full fetch.
+const DISASTER_MERGE_DEADLINE_MS = 900;
 
 type SupabasePublicConfig = {
   url: string;
@@ -22,14 +29,14 @@ type SupabasePublicConfig = {
   keyKind: string;
 };
 
-function jsonResponse(payload: unknown, status = 200, cacheSeconds = 30) {
+function jsonResponse(payload: unknown, status = 200, cacheSeconds = 60) {
   const cacheable = status === 200 &&
     typeof payload === 'object' && payload !== null &&
     (payload as { status?: unknown }).status !== 'unavailable';
   const headers: Record<string, string> = cacheable
     ? {
-        'Cache-Control': `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=180`,
-        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheSeconds}, stale-while-revalidate=180`,
+        'Cache-Control': `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=300`,
+        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheSeconds}, stale-while-revalidate=300`,
       }
     : { 'Cache-Control': 'no-store' };
   return NextResponse.json(payload, { status, headers });
@@ -119,7 +126,7 @@ function safeFailureCode(error: unknown) {
  * RSS request. Successful live responses are briefly CDN-cached and never
  * persisted; publisher publication and observation timestamps remain separate.
  */
-async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503) {
+async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus = 503, full = false) {
   const [fallback, disasterArticles] = await Promise.all([
     fetchLiveNewsFallback({ cacheFailureCode }),
     fetchDisasterNewsArticles(Date.now()),
@@ -130,7 +137,7 @@ async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus
       cacheCode: cacheFailureCode,
       articleCount: fallback.payload.articles.length,
     });
-    return jsonResponse(fallback.payload, 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS);
+    return jsonResponse(full ? fallback.payload : compactNewsPayload(fallback.payload), 200, GDELT_LIVE_FALLBACK_CACHE_SECONDS);
   }
 
   console.warn('Public news fallback unavailable', {
@@ -138,7 +145,7 @@ async function serveLiveFallback(cacheFailureCode: string, unavailableHttpStatus
     fallbackCode: fallback.errorCode,
     fallbackHttpStatus: fallback.httpStatus,
   });
-  return jsonResponse(fallback.payload, unavailableHttpStatus);
+  return jsonResponse(full ? fallback.payload : compactNewsPayload(fallback.payload), unavailableHttpStatus);
 }
 
 /**
@@ -165,10 +172,13 @@ async function fetchDisasterNewsArticles(now: number) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Default response is compacted for phones/4G (5 per category, bounded
+  // summaries). Export tooling can request the full 50 with ?full=1.
+  const full = new URL(request.url).searchParams.get('full') === '1';
   const config = getPublicSupabaseConfig();
   if (!config) {
-    return serveLiveFallback('SUPABASE_PUBLIC_CONFIG_MISSING');
+    return serveLiveFallback('SUPABASE_PUBLIC_CONFIG_MISSING', 503, full);
   }
 
   const now = Date.now();
@@ -219,7 +229,7 @@ export async function GET() {
   if (newsResult.status === 'rejected') {
     const code = safeFailureCode(newsResult.reason);
     console.warn('Public news cache read failed', { code });
-    return serveLiveFallback(code);
+    return serveLiveFallback(code, 503, full);
   }
 
   // Source diagnostics are useful context, but their temporary unavailability
@@ -227,7 +237,7 @@ export async function GET() {
   const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
   const sourceDiagnosticsUnavailable = sourceResult.status === 'rejected' || sourceRows.length === 0;
   if (newsResult.value.length === 0) {
-    return serveLiveFallback('NEWS_CACHE_EMPTY', 200);
+    return serveLiveFallback('NEWS_CACHE_EMPTY', 200, full);
   }
   const disasterRows = disasterResult.status === 'fulfilled' ? disasterResult.value : [];
   const categorizedRows = categorizedResult.status === 'fulfilled' ? categorizedResult.value : [];
@@ -256,8 +266,12 @@ export async function GET() {
   const payload = buildCachedNewsRefreshPayload(mergedRows, sourceRows, now, {
     sourceDiagnosticsUnavailable,
   });
-  return jsonResponse(
-    mergeDisasterNewsArticles(payload, await disasterArticlesPromise, now),
-    200,
-  );
+  const disasterArticles = await Promise.race([
+    disasterArticlesPromise,
+    new Promise<never[]>((resolve) => {
+      setTimeout(() => resolve([]), DISASTER_MERGE_DEADLINE_MS);
+    }),
+  ]);
+  const merged = mergeDisasterNewsArticles(payload, disasterArticles, now);
+  return jsonResponse(full ? merged : compactNewsPayload(merged), 200);
 }
