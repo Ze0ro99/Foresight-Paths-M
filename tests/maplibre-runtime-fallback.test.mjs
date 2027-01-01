@@ -20,11 +20,14 @@ test('MapLibre stylesheet loads vendored first, then retries CDNs', () => {
   assert.match(map, /addEventListener\('error',[\s\S]*?maplibreCssFallback/);
 });
 
-test('a stalled OpenFreeMap style switches to a public MapLibre vector style before the classic fallback', () => {
-  assert.match(map, /FALLBACK_VECTOR_STYLE_URL = 'https:\/\/demotiles\.maplibre\.org\/style\.json'/);
-  assert.match(map, /styleFallbackTimeout = window\.setTimeout/);
-  assert.match(map, /map\.setStyle\(FALLBACK_VECTOR_STYLE_URL\)/);
-  assert.match(map, /\}, 8_000\);/);
+test('tile failure retries the local-first style boundedly instead of a remote style swap', () => {
+  // Phase 29d: the style is inline/local, so there is no remote style to
+  // stall; missing enhancement tiles trigger a bounded re-apply of the
+  // same local style while continents/points stay visible.
+  assert.match(map, /style: buildBasemapStyle\(localeRef\.current\)/);
+  assert.match(map, /scheduleTileRetry/);
+  assert.match(map, /map\.setStyle\(buildBasemapStyle\(localeRef\.current\)\)/);
+  assert.match(map, /nextTileRetryDelayMs/);
   assert.match(map, /if \(startupTimeout !== null\) window\.clearTimeout\(startupTimeout\);[\s\S]*?startupTimeout = window\.setTimeout/);
-  assert.match(map, /if \(styleFallbackTimeout !== null\) window\.clearTimeout\(styleFallbackTimeout\)/);
+  assert.match(map, /if \(tileRetryTimeout !== null\) window\.clearTimeout\(tileRetryTimeout\)/);
 });

@@ -54,6 +54,9 @@ import MapCommandPanels from './MapCommandPanels';
 import DisasterArchivePanel from './DisasterArchivePanel';
 import type { AircraftTrafficPoint, EvidenceMapPoint, InspectedMapPoint, VesselTrafficPoint } from './MapLibreCanvas';
 import { AFRICA_COUNTRY_BOUNDARIES } from '@/lib/africa-country-boundaries.mjs';
+import { CONTINENT_PATHS } from '@/lib/map/basemap-style.mjs';
+import { clusterClassicPins, localizePlaceLabel } from '@/lib/map/classic-pin-clusters.mjs';
+import { trafficCountSuffix, trafficZeroNote } from '@/lib/map/traffic-status.mjs';
 import { SCENARIO_META } from '@/lib/trajectory-engine';
 import { EPISTEMIC_TIER_META } from '@/lib/decoder-engine';
 import {
@@ -128,53 +131,6 @@ function buildGeodesicCurve(
     midY: (from.y + to.y) / 2 - archOffset * 0.56,
   };
 }
-
-// World continental silhouettes in 1200x580 Equirectangular coordinates
-const CONTINENT_PATHS: { id: string; d: string }[] = [
-  {
-    id: 'north-america',
-    d: 'M 94 88 L 186 70 L 288 74 L 354 98 L 390 135 L 354 172 L 342 204 L 318 230 L 294 256 L 266 268 L 246 248 L 222 232 L 192 212 L 162 172 L 115 138 Z',
-  },
-  {
-    id: 'greenland',
-    d: 'M 402 38 L 470 32 L 502 58 L 462 94 L 418 86 Z',
-  },
-  {
-    id: 'south-america',
-    d: 'M 314 278 L 378 280 L 442 312 L 470 352 L 438 412 L 398 474 L 370 515 L 350 505 L 342 438 L 326 372 L 302 324 Z',
-  },
-  {
-    id: 'europe',
-    d: 'M 558 86 L 624 70 L 690 78 L 710 118 L 682 154 L 650 163 L 614 166 L 583 159 L 562 135 Z',
-  },
-  {
-    id: 'africa',
-    // Simplified Natural-Earth-style continental outline in the shared equirectangular map space.
-    // The extra vertices preserve the Gulf of Guinea, Sahel, Horn, Great Lakes and Cape outlines.
-    d: 'M 545 234 L 550 243 L 547 246 L 550 258 L 563 263 L 567 274 L 573 274 L 590 274 L 603 270 L 607 270 L 610 277 L 630 277 L 637 293 L 640 306 L 643 316 L 657 361 L 667 400 L 681 410 L 695 398 L 707 383 L 717 345 L 733 309 L 740 274 L 770 251 L 743 254 L 733 241 L 730 238 L 720 219 L 710 190 L 683 184 L 633 171 L 600 171 L 580 177 L 568 192 L 557 210 Z',
-  },
-  {
-    id: 'africa-islands',
-    // Madagascar and nearby island groups are kept distinct from the mainland silhouette.
-    d: 'M 760 326 L 769 340 L 767 366 L 759 389 L 750 379 L 752 353 Z M 522 235 L 526 237 L 524 241 Z M 790 236 L 794 238 L 792 241 Z',
-  },
-  {
-    id: 'asia',
-    d: 'M 706 78 L 828 65 L 984 70 L 1094 94 L 1122 136 L 1070 172 L 1026 196 L 994 236 L 942 256 L 894 270 L 852 256 L 802 252 L 754 232 L 714 194 L 698 139 Z',
-  },
-  {
-    id: 'maritime-se-asia',
-    d: 'M 922 280 L 962 276 L 986 298 L 946 308 Z M 1002 285 L 1042 288 L 1046 308 L 1006 304 Z',
-  },
-  {
-    id: 'australia',
-    d: 'M 970 358 L 1050 348 L 1099 377 L 1090 432 L 1027 444 L 974 418 Z',
-  },
-  {
-    id: 'antarctica',
-    d: 'M 140 544 L 380 532 L 680 536 L 980 530 L 1110 546 L 1110 572 L 140 572 Z',
-  },
-];
 
 type MapFilterMode = 'all' | 'events' | 'forecasts';
 
@@ -550,7 +506,7 @@ export default function FullScreenMapCanvas({
       if (filterMode === 'all' || filterMode === 'events') {
         for (const ev of events) {
           const pt = projectEquirectangular(ev.coordinates.lat, ev.coordinates.lng);
-          const label = `#${ev.sequence} ${ev.coordinates.city}`;
+          const label = `#${ev.sequence} ${localizePlaceLabel(ev.coordinates.city, locale)}`;
           const sublabel = getSectorCopy(ev.sector, locale);
           placeItem({
             item: { kind: 'event', id: ev.id },
@@ -872,7 +828,7 @@ export default function FullScreenMapCanvas({
             }`}
           >
             <Plane className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{locale === 'ar' ? 'الطائرات الحية' : 'Live aircraft'}{aircraftLayerEnabled && aircraftStatus === 'live' ? ` (${aircraftPoints.length})` : aircraftLayerEnabled && aircraftStatus === 'loading' ? ' (…)' : ''}</span>
+            <span>{locale === 'ar' ? 'الطائرات الحية' : 'Live aircraft'}{aircraftLayerEnabled ? trafficCountSuffix(aircraftStatus, aircraftPoints.length, locale) : ''}</span>
           </button>
           <button
             type="button"
@@ -886,7 +842,7 @@ export default function FullScreenMapCanvas({
             }`}
           >
             <Ship className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{locale === 'ar' ? 'السفن الحية · AIS البلطيق' : 'Live · Ships · Baltic AIS'}{vesselLayerEnabled && vesselStatus === 'live' ? ` (${vesselPoints.length})` : vesselLayerEnabled && vesselStatus === 'loading' ? ' (…)' : ''}</span>
+            <span>{locale === 'ar' ? 'السفن الحية · AIS البلطيق' : 'Live · Ships · Baltic AIS'}{vesselLayerEnabled ? trafficCountSuffix(vesselStatus, vesselPoints.length, locale) : ''}</span>
           </button>
         </div>
         {aircraftLayerEnabled && (
@@ -898,7 +854,8 @@ export default function FullScreenMapCanvas({
                 : aircraftStatus === 'stale'
                   ? (locale === 'ar' ? 'بيانات قديمة — لا مواقع حية' : 'Stale data — no live positions')
                 : aircraftStatus === 'live'
-                  ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
+                  ? (trafficZeroNote('aircraft', aircraftStatus, aircraftPoints.length, locale)
+                    || (locale === 'ar' ? 'عينة المصدر' : 'Source sample'))
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
             {aircraftSampledAt && (aircraftStatus === 'live' || aircraftStatus === 'stale') && (
               <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
@@ -915,7 +872,8 @@ export default function FullScreenMapCanvas({
                 : vesselStatus === 'stale'
                   ? (locale === 'ar' ? 'بيانات قديمة — لا مواقع حية' : 'Stale data — no live positions')
                 : vesselStatus === 'live'
-                  ? (locale === 'ar' ? 'مياه فنلندا/البلطيق فقط' : 'Finnish/Baltic waters only')
+                  ? (trafficZeroNote('vessel', vesselStatus, vesselPoints.length, locale)
+                    || (locale === 'ar' ? 'مياه فنلندا/البلطيق فقط' : 'Finnish/Baltic waters only'))
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
             {vesselSampledAt && (vesselStatus === 'live' || vesselStatus === 'stale') && (
               <time dateTime={vesselSampledAt}>{new Date(vesselSampledAt).toLocaleTimeString(locale)}</time>
@@ -1536,67 +1494,37 @@ export default function FullScreenMapCanvas({
               </div>
             )}
 
-            {/* Unified Collision-Free Interactive Pins (News, Forecasts, Encrypted Maps, Global Sensors) */}
-            {positionedPins.map((pin) => {
-              const active = isSelected(pin.item);
-              const { leftPct, topPct } = toViewportPct(pin.labelX, pin.labelY);
+            {/* Phase 29d: small clustered dots; the text label appears
+                only for the tapped (selected) pin. Wide always-on label
+                boxes used to cover the phone map. */}
+            {clusterClassicPins(positionedPins, viewBox.w).map((cluster) => {
+              const selectedPin = cluster.pins.find((pin) => isSelected(pin.item));
+              const { leftPct, topPct } = toViewportPct(cluster.x, cluster.y);
               if (leftPct < -5 || leftPct > 105 || topPct < -5 || topPct > 105) {
                 return null;
               }
-
-              if (pin.item.kind === 'global_signal') {
+              if (cluster.pins.length > 1 && !selectedPin) {
                 return (
                   <button
-                    key={`gsig-${pin.item.id}`}
+                    key={`cluster-${cluster.key}`}
                     type="button"
-                    onClick={() => onSelectItem(pin.item)}
-                    aria-label={pin.ariaLabel}
-                    aria-pressed={active}
-                    style={{
-                      left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
-                      top: `${topPct}%`,
-                      maxWidth: 'min(46vw, 220px)',
-                      transform: 'translate(-50%, -50%)',
+                    data-testid="classic-pin-cluster"
+                    aria-label={locale === 'ar'
+                      ? `${cluster.pins.length} عناصر هنا — اضغط للتقريب`
+                      : `${cluster.pins.length} items here — tap to zoom in`}
+                    onClick={() => {
+                      setPanCenter({ x: cluster.x, y: cluster.y });
+                      setZoomMult((current) => clampClassicZoomMult(current * 1.8));
                     }}
-                    className={`absolute z-10 flex items-center gap-1 rounded border px-1.5 py-0.5 font-latin-math text-[10px] font-semibold shadow transition-all ${
-                      active
-                        ? 'z-20 border-white bg-[#92400E] text-white scale-110'
-                        : 'border-[#F59E0B]/70 bg-[#1B1206]/95 text-[#FDE68A] hover:border-white'
-                    } fp-map-touch`}
+                    style={{ left: `${leftPct}%`, top: `${topPct}%`, transform: 'translate(-50%, -50%)' }}
+                    className="absolute z-10 flex h-8 w-8 items-center justify-center rounded-full border border-cyan-200/70 bg-[#12324A]/95 text-[11px] font-bold text-cyan-50 shadow-lg fp-map-touch"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
-                    <span className="min-w-0 truncate">{pin.label}</span>
+                    {cluster.pins.length}
                   </button>
                 );
               }
-
-              if (pin.item.kind === 'encrypted_node') {
-                return (
-                  <button
-                    key={`enc-${pin.item.id}`}
-                    type="button"
-                    onClick={() => onSelectItem(pin.item)}
-                    aria-label={pin.ariaLabel}
-                    aria-pressed={active}
-                    style={{
-                      left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
-                      top: `${topPct}%`,
-                      maxWidth: 'min(46vw, 220px)',
-                      transform: 'translate(-50%, -50%)',
-                    }}
-                    className={`absolute z-10 flex items-center gap-1 rounded border px-2 py-0.5 font-latin-math text-[10px] font-bold shadow transition-all ${
-                      active
-                        ? 'z-20 border-white bg-[#6D28D9] text-white scale-110'
-                        : 'border-[#C084FC]/80 bg-[#1F0B3B]/95 text-[#E9D5FF] hover:border-white'
-                    } fp-map-touch`}
-                  >
-                    <span aria-hidden="true">◆</span>
-                    <span className="min-w-0 truncate">{pin.label}</span>
-                  </button>
-                );
-              }
-
-              const isForecast = pin.item.kind === 'forecast';
+              const pin = selectedPin || cluster.pins[0];
+              const active = Boolean(selectedPin);
               return (
                 <button
                   key={`pin-${pin.item.kind}-${pin.item.id}`}
@@ -1605,35 +1533,24 @@ export default function FullScreenMapCanvas({
                   onClick={() => onSelectItem(pin.item)}
                   aria-label={pin.ariaLabel}
                   aria-pressed={active}
+                  data-testid="classic-pin"
                   style={{
-                    left: `clamp(min(23vw, 110px), ${leftPct}%, calc(100% - min(23vw, 110px)))`,
+                    left: `${leftPct}%`,
                     top: `${topPct}%`,
-                    maxWidth: 'min(46vw, 220px)',
                     transform: 'translate(-50%, -50%)',
-                    borderColor: active
-                      ? '#FFFFFF'
-                      : isForecast
-                      ? pin.accentColor
-                      : '#6366F1',
+                    borderColor: active ? '#FFFFFF' : pin.accentColor,
                   }}
-                  className={`absolute z-10 flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold shadow-lg transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48] ${
-                    isForecast ? 'border-dashed' : ''
-                  } ${
+                  className={`absolute flex items-center justify-center gap-1.5 rounded-full border shadow-lg transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48] fp-map-touch ${
                     active
-                      ? 'z-20 bg-[#2D0A18] text-white scale-105'
-                      : isForecast
-                      ? 'bg-[#0B0B18]/95 text-[#E0E7FF] hover:bg-[#1E1038]'
-                      : 'bg-[#101124]/95 text-white hover:border-[#C084FC]'
-                  } fp-map-touch`}
+                      ? 'z-20 max-w-[min(72vw,280px)] bg-[#101124]/97 px-2.5 py-1 text-[11px] font-semibold text-white'
+                      : 'z-10 h-7 w-7 bg-[#101124]/90'
+                  }`}
                 >
                   <span
-                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: pin.accentColor }}
                   />
-                  <span className="min-w-0 truncate">{pin.label}</span>
-                  <span className="hidden sm:inline text-[10px] font-normal text-[#C7D2FE]">
-                    {isForecast ? `(${pin.sublabel})` : ''}
-                  </span>
+                  {active && <span className="min-w-0 truncate">{pin.label}</span>}
                 </button>
               );
             })}
