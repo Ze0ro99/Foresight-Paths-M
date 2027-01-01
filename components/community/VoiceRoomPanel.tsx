@@ -526,6 +526,9 @@ export default function VoiceRoomPanel({
   useEffect(() => {
     const peerId = localPeerIdRef.current;
     if (!peerId || (status !== 'waiting' && status !== 'active')) return;
+    // Deliberately NOT visibility-paused: this renews the voice session
+    // lease, so it must not pause in a hidden tab or the session would
+    // expire while the user is still in the room.
     const intervalId = window.setInterval(async () => {
       const { error: renewError } = await client.rpc('community_join_voice_room', {
         _room_id: roomId,

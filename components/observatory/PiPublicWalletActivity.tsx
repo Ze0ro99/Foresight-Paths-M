@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type PiWalletPayment = {
   operationId: string;
@@ -88,8 +89,8 @@ export default function PiPublicWalletActivity({ locale }: { locale: string }) {
   const [error, setError] = useState(false);
   const inFlightRef = useRef(false);
 
-  const loadPage = useCallback(async (cursor?: string, append = false) => {
-    if (inFlightRef.current) return;
+  const loadPage = useCallback(async (cursor?: string, append = false): Promise<boolean> => {
+    if (inFlightRef.current) return true;
     inFlightRef.current = true;
     setLoading(true);
     try {
@@ -112,26 +113,17 @@ export default function PiPublicWalletActivity({ locale }: { locale: string }) {
         };
       });
       setError(false);
+      return true;
     } catch {
       setError(true);
+      return false;
     } finally {
       inFlightRef.current = false;
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    const initialLoad = window.setTimeout(() => {
-      void loadPage();
-    }, 0);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void loadPage();
-    }, 300000);
-    return () => {
-      window.clearTimeout(initialLoad);
-      window.clearInterval(timer);
-    };
-  }, [loadPage]);
+  useVisibilityPolling(() => loadPage(), 300000);
 
   const payments = payload?.data || [];
   const pagination = payload?.pagination;

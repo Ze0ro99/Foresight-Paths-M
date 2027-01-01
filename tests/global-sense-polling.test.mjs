@@ -7,12 +7,16 @@ const workspace = readFileSync(new URL('../components/ResearchWorkspace.tsx', im
 
 test('global-sense auto-refresh uses a two-minute CDN-protected refresh interval', () => {
   assert.equal(GLOBAL_SENSE_POLL_INTERVAL_MS, 60_000);
-  assert.match(workspace, /}, GLOBAL_SENSE_POLL_INTERVAL_MS\);/);
+  assert.match(workspace, /useVisibilityPolling\(refreshGlobalSense, GLOBAL_SENSE_POLL_INTERVAL_MS/);
 });
 
 test('global-sense polling is skipped while the browser tab is hidden', () => {
-  assert.match(workspace, /document\.visibilityState !== 'visible'/);
-  assert.match(workspace, /refreshInFlight/);
+  // Phase28b: the shared poller owns visibility/online pausing, overlap
+  // prevention and bounded backoff; the workspace keeps no raw interval.
+  const poller = readFileSync(new URL('../lib/visibility-polling.mjs', import.meta.url), 'utf8');
+  assert.match(poller, /document\.visibilityState === 'visible'/);
+  assert.match(poller, /navigator\.onLine/);
+  assert.doesNotMatch(workspace, /setInterval/);
 });
 
 

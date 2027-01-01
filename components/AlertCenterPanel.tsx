@@ -10,6 +10,7 @@ import {
   normalizeAlertPrefs,
   selectNewAlerts,
 } from '@/lib/alert-center.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type Prefs = { enabled: boolean; minSeverity: number };
 
@@ -96,15 +97,14 @@ export default function AlertCenterPanel() {
     prefsRef.current = prefs;
   }, [prefs]);
 
-  const poll = useCallback(async () => {
-    if (document.visibilityState !== 'visible') return;
+  const poll = useCallback(async (): Promise<boolean> => {
     try {
       const res = await fetch('/api/global-sense/snapshot', {
         credentials: 'same-origin',
         cache: 'default',
         signal: AbortSignal.timeout(5000),
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = (await res.json()) as { signals?: unknown };
       const signals = Array.isArray(data.signals) ? data.signals : [];
       const { alerts, nextSeen, primed, nextPrimed } = selectNewAlerts(
@@ -114,7 +114,7 @@ export default function AlertCenterPanel() {
       if (nextPrimed) localStorage.setItem(ALERT_PRIMED_KEY, '1');
       if (primed) {
         setStatus('تمت تهيئة التنبيهات على الأحداث الحالية دون إغراقك بها.');
-        return;
+        return true;
       }
       const notify = (title: string, body: string) => {
         if ('Notification' in window && Notification.permission === 'granted') {
@@ -135,20 +135,16 @@ export default function AlertCenterPanel() {
       if (alerts.length > 0) {
         setStatus(`وصل ${alerts.length} تنبيه جديد: ${alerts.map((alert) => alert.title).join(' · ')}`);
       }
+      return true;
     } catch {
-      // Keep current state; next visible poll retries.
+      // Keep current state; the poller retries with bounded backoff.
+      return false;
     }
   }, []);
 
-  useEffect(() => {
-    if (!prefs.enabled) return;
-    const kickoff = setTimeout(() => void poll(), 0);
-    const timer = setInterval(() => void poll(), ALERT_POLL_MS);
-    return () => {
-      clearTimeout(kickoff);
-      clearInterval(timer);
-    };
-  }, [prefs.enabled, poll]);
+  // Pauses while hidden/offline (no snapshot requests from a background
+  // tab) and catches up immediately on return when a poll is due.
+  useVisibilityPolling(poll, ALERT_POLL_MS, { enabled: prefs.enabled });
 
   const save = (next: Prefs) => {
     try {

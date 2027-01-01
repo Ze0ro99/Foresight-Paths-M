@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppLocale } from '@/lib/types';
 import {
   getMarketIndicatorBarWidth,
@@ -8,6 +8,7 @@ import {
   isMarketIndicatorSnapshotStale,
   normalizeMarketIndicatorsSnapshot,
 } from '@/lib/market-indicator-presentation.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 export type MarketIndicatorItem = {
   symbol: string;
@@ -71,49 +72,46 @@ export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Prop
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => {
-    let active = true;
-    let inFlight = false;
-
-    const refresh = async () => {
-      if (inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try {
-        const response = await fetch('/api/market-indicators', {
-          credentials: 'same-origin',
-          cache: 'default',
-          signal: AbortSignal.timeout(9000),
-        });
-        const raw = await response.json().catch(() => null) as unknown;
-        if (!active) return;
-        const data = normalizeMarketIndicatorsSnapshot(raw);
-        if (!response.ok || !data) {
-          setFailed(true);
-          return;
-        }
-        setPayload(data);
-        onSnapshotChange?.(data);
-        setFailed(false);
-      } catch {
-        if (active) setFailed(true);
-      } finally {
-        if (active) {
-          setLoading(false);
-          setNow(Date.now());
-        }
-        inFlight = false;
+  const refreshInFlightRef = useRef(false);
+  const refresh = useCallback(async (): Promise<boolean> => {
+    if (refreshInFlightRef.current) return true;
+    refreshInFlightRef.current = true;
+    try {
+      const response = await fetch('/api/market-indicators', {
+        credentials: 'same-origin',
+        cache: 'default',
+        signal: AbortSignal.timeout(9000),
+      });
+      const raw = await response.json().catch(() => null) as unknown;
+      const data = normalizeMarketIndicatorsSnapshot(raw);
+      if (!response.ok || !data) {
+        setFailed(true);
+        return false;
       }
-    };
-
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 300_000);
-    window.addEventListener('focus', refresh);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-    };
+      setPayload(data);
+      onSnapshotChange?.(data);
+      setFailed(false);
+      return true;
+    } catch {
+      setFailed(true);
+      return false;
+    } finally {
+      setLoading(false);
+      setNow(Date.now());
+      refreshInFlightRef.current = false;
+    }
   }, [onSnapshotChange]);
+
+  // 5-minute cadence while visible/online, paused (no requests, no
+  // timer) while hidden/offline, immediate catch-up when due on return.
+  const { refreshIfDue } = useVisibilityPolling(refresh, 300_000);
+  useEffect(() => {
+    // Window focus used to refetch unconditionally; now it only
+    // refreshes when the 5-minute interval is actually due.
+    const onFocus = () => refreshIfDue();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refreshIfDue]);
 
   const retry = async () => {
     setLoading(true);

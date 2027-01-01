@@ -35,5 +35,5 @@ test('panel is mounted in profile and copy is honest about no push server', () =
   const panel = readFileSync('components/AlertCenterPanel.tsx', 'utf8');
   assert.match(page, /<AlertCenterPanel \/>/);
   assert.match(panel, /لا يوجد خادم إشعارات دفع/);
-  assert.match(panel, /visibilityState/);
+  assert.match(panel, /useVisibilityPolling\(poll, ALERT_POLL_MS/);
 });

@@ -11,6 +11,7 @@ import {
   validateChatBody,
 } from '@/lib/community/chat-core.mjs';
 import type { AppLocale } from '@/lib/types';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 
 type Room = {
   id: string;
@@ -414,7 +415,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     };
   }, [status, piUid, refreshRooms]);
 
-  const refreshMessages = useCallback(async (supabase: SupabaseClient, roomId: string, silent = false) => {
+  const refreshMessages = useCallback(async (supabase: SupabaseClient, roomId: string, silent = false): Promise<boolean> => {
     if (!silent) setMessagesLoading(true);
     try {
       const { data, error: queryError } = await supabase
@@ -426,8 +427,10 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         .limit(100);
       if (queryError) throw queryError;
       setMessages((data ?? []) as CommunityMessage[]);
+      return true;
     } catch {
       if (!silent) setError(copy.loadError);
+      return false;
     } finally {
       if (!silent) setMessagesLoading(false);
     }
@@ -481,16 +484,18 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   }, [client, roomId, refreshMessages]);
 
   // Polling fallback: chat stays live even when Realtime Broadcast is not
-  // authorized yet, without any extra service or cost.
-  useEffect(() => {
-    if (!client || !roomId || (realtimeConnected && realtimeRoomId === roomId)) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void refreshMessages(client, roomId, true);
-      }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [client, roomId, realtimeConnected, realtimeRoomId, refreshMessages]);
+  // authorized yet, without any extra service or cost. Paused while
+  // hidden/offline (a background tab no longer queries Supabase every
+  // 15s); returning catches up immediately when a poll is due, and
+  // repeated failures back off instead of hammering the free tier.
+  useVisibilityPolling(
+    () => (client && roomId ? refreshMessages(client, roomId, true) : true),
+    15000,
+    {
+      enabled: Boolean(client && roomId && !(realtimeConnected && realtimeRoomId === roomId)),
+      runImmediately: false,
+    },
+  );
 
   const joinRoom = useCallback(async (room: Room) => {
     if (!client || !piUid) return;

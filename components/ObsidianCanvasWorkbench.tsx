@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Cloud, Download, FileJson, FileText, FolderOpen, Network, Plus, RefreshCw, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import PortalFrame from '@/components/PortalFrame';
 import { isRtlLocale, getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
@@ -23,6 +23,7 @@ import {
 import { validateJsonCanvas } from '@/lib/obsidian/json-canvas.mjs';
 import { encryptLocalVaultBackup, decryptLocalVaultBackup } from '@/lib/obsidian/local-vault-crypto.mjs';
 import { AUTO_SYNC_PREF_KEY, buildAutoSyncNotes, mergeAutoSyncNotes } from '@/lib/obsidian/auto-sync.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 import { derivePiLedgerPulse, normalizePiMainnetHeartbeat } from '@/lib/obsidian/pi-mainnet-heartbeat.mjs';
 
 type VaultNote = {
@@ -240,8 +241,8 @@ export default function ObsidianCanvasWorkbench() {
   const previousHeartbeatRef = useRef<unknown>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const runAutoSync = useCallback(async () => {
-    if (autoSyncBusyRef.current) return;
+  const runAutoSync = useCallback(async (): Promise<boolean> => {
+    if (autoSyncBusyRef.current) return true;
     autoSyncBusyRef.current = true;
     setAutoSyncBusy(true);
     try {
@@ -279,24 +280,21 @@ export default function ObsidianCanvasWorkbench() {
       persistLocalVaultNotes(merged.notes);
       setAutoSyncAt(new Date().toISOString());
       setAutoSyncError(false);
+      return true;
     } catch {
       setAutoSyncError(true);
+      return false;
     } finally {
       autoSyncBusyRef.current = false;
       setAutoSyncBusy(false);
     }
   }, []);
 
-  // Auto-sync on open, then every 10 minutes while the vault stays open and
-  // visible. The preference is local-only; turning it off stops all fetching.
-  useEffect(() => {
-    if (!autoSyncEnabled) return;
-    queueMicrotask(() => { void runAutoSync(); });
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void runAutoSync();
-    }, 600_000);
-    return () => window.clearInterval(timer);
-  }, [autoSyncEnabled, runAutoSync]);
+  // Auto-sync on open, then every 10 minutes while the vault stays open,
+  // visible and online. Hidden/offline tabs fetch neither feed; returning
+  // after the interval syncs at once. The preference is local-only;
+  // turning it off stops all fetching.
+  useVisibilityPolling(runAutoSync, 600_000, { enabled: autoSyncEnabled });
 
   function toggleAutoSync() {
     const next = !autoSyncEnabled;

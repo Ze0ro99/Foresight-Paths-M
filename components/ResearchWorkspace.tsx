@@ -66,6 +66,7 @@ const ProjectEconomicsPanel = dynamic(() => import('./ProjectEconomicsPanel'), {
 const PFOPlanEconomicsPanel = dynamic(() => import('./PFOPlanEconomicsPanel'), { loading: panelLoading });
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
+import { useVisibilityPolling } from '@/lib/use-visibility-polling';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
 import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
@@ -259,49 +260,50 @@ export default function ResearchWorkspace() {
     };
   }, [refreshCachedHazards]);
 
-  useEffect(() => {
-    if (!autoSenseEnabled) return;
-    let refreshInFlight = false;
-    const senseInterval = window.setInterval(async () => {
-      if (document.visibilityState !== 'visible' || refreshInFlight) return;
-      refreshInFlight = true;
-      try {
-        const res = await fetch('/api/global-sense', {
-          credentials: 'same-origin',
-          cache: 'default',
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          fetchedAtUtc: string;
-          coverageNote?: string;
-          sourceStatus?: Record<string, string>;
-          sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
-          signals: GlobalSensedSignal[];
-        };
-        if (Array.isArray(data.signals)) {
-          setGlobalSignals(data.signals);
-          setLastSenseUtc(data.fetchedAtUtc);
-          setSenseCoverageNote(data.coverageNote ?? null);
-          setSenseSourceCounts(data.sources ?? null);
-          setSenseSourceStatus(data.sourceStatus ?? null);
-        }
-      } catch {
-        // ignore safely
-      } finally {
-        refreshInFlight = false;
+  const refreshGlobalSense = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/global-sense', {
+        credentials: 'same-origin',
+        cache: 'default',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as {
+        fetchedAtUtc: string;
+        coverageNote?: string;
+        sourceStatus?: Record<string, string>;
+        sources?: { usgsCount?: number; eonetCount?: number; gdacsCount?: number; emscCount?: number; emscUniqueCount?: number; emscMatchedCount?: number; osintCount?: number };
+        signals: GlobalSensedSignal[];
+      };
+      if (Array.isArray(data.signals)) {
+        setGlobalSignals(data.signals);
+        setLastSenseUtc(data.fetchedAtUtc);
+        setSenseCoverageNote(data.coverageNote ?? null);
+        setSenseSourceCounts(data.sources ?? null);
+        setSenseSourceStatus(data.sourceStatus ?? null);
       }
-    }, GLOBAL_SENSE_POLL_INTERVAL_MS);
+      return true;
+    } catch {
+      // Keep existing signals; the poller retries with bounded backoff.
+      return false;
+    }
+  }, []);
 
-    const qClockInterval = setInterval(() => {
-      setQClockMinuteTick((t) => (t + 1) % 60);
-    }, 15000);
-
-    return () => {
-      clearInterval(senseInterval);
-      clearInterval(qClockInterval);
-    };
-  }, [autoSenseEnabled]);
+  // One-minute live cadence while visible/online (the initial load above
+  // covers mount). Hidden/offline tabs stop requesting global-sense and
+  // returning after a minute refreshes immediately instead of waiting
+  // for the next tick; failures back off instead of retrying every
+  // minute against a down endpoint.
+  useVisibilityPolling(refreshGlobalSense, GLOBAL_SENSE_POLL_INTERVAL_MS, {
+    enabled: autoSenseEnabled,
+    runImmediately: false,
+  });
+  // Local clock tick: pauses while hidden, keeps ticking offline.
+  useVisibilityPolling(
+    () => { setQClockMinuteTick((t) => (t + 1) % 60); },
+    15000,
+    { enabled: autoSenseEnabled, runImmediately: false, pauseWhenOffline: false },
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -512,10 +514,10 @@ export default function ResearchWorkspace() {
 
   const effectiveStreaming = isStreaming && remainingSeedEvents.length > 0;
 
-  useEffect(() => {
-    if (!effectiveStreaming) return;
-
-    const timer = setInterval(() => {
+  // Local seed streaming: no renders burned in a hidden tab; resumes
+  // on return. Offline does not pause a purely local animation.
+  useVisibilityPolling(
+    () => {
       setEvents((prev) => {
         const nextSeed = SEED_EVENTS.find(
           (seed) => !prev.some((e) => e.id === seed.id)
@@ -526,10 +528,10 @@ export default function ResearchWorkspace() {
         }
         return [...prev, nextSeed];
       });
-    }, 3200);
-
-    return () => clearInterval(timer);
-  }, [effectiveStreaming]);
+    },
+    3200,
+    { enabled: effectiveStreaming, runImmediately: false, pauseWhenOffline: false },
+  );
 
   const handleStepForward = () => {
     const nextSeed = remainingSeedEvents[0];
