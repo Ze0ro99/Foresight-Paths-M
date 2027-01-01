@@ -19,7 +19,9 @@ export default function CommandCenterPage() {
   return (
     <main className="min-h-screen bg-[#07070B] text-white">
       <GatewayNavigation locale={locale} />
-      <CommandCenterCanvas locale={locale} fullPage />
+      <div className="gateway-content-offset">
+        <CommandCenterCanvas locale={locale} fullPage />
+      </div>
     </main>
   );
 }

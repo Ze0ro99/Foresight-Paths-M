@@ -20,7 +20,9 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
   const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    // A portal without guide copy renders nothing below; it must also not
+    // lock page scroll or trap keys behind an invisible dialog.
+    if (!open || !guide) return;
     const previousOverflow = document.body.style.overflow;
     const previouslyFocused = document.activeElement instanceof HTMLElement
       ? document.activeElement
@@ -65,7 +67,7 @@ export default function PortalGuideModal({ portalId, locale, open, onClose }: Po
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open, guide, onClose]);
 
   if (!open || !guide) return null;
 

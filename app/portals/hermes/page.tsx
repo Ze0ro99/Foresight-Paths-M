@@ -37,11 +37,9 @@ export default function HermesPortalPage() {
       title={copy.title}
       description={copy.description}
     >
-      <CloudAgentView
-        locale={locale}
-        activeSignals={[]}
-        onSelectEncryptedNodeOnMap={() => undefined}
-      />
+      {/* No map signals are loaded in this portal; omitting activeSignals
+          keeps the header from falsely claiming zero signals on the map. */}
+      <CloudAgentView locale={locale} />
     </PortalFrame>
   );
 }

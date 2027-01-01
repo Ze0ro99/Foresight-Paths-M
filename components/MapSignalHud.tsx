@@ -2,10 +2,11 @@
 
 import { isRtlLocale } from '@/lib/i18n';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, ChevronDown, Clock3, Radio, ShieldCheck } from 'lucide-react';
 import type { AppLocale, GlobalSensedSignal, SelectedMapItem } from '@/lib/types';
 import { rankDisasterSignals } from '@/lib/global-sense-normalization.mjs';
+import { formatAgeLabel, freshnessState } from '@/lib/data-freshness.mjs';
 
 type Props = {
   locale: AppLocale;
@@ -44,6 +45,15 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     })
     .filter((entry): entry is { signal: GlobalSensedSignal; timestamp: string } => entry.timestamp !== null)
     .slice(0, 3);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setNowMs(Date.now());
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const freshness = freshnessState(lastSenseUtc, nowMs);
+  const ageLabel = formatAgeLabel(lastSenseUtc, ar, nowMs);
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
   const natural = signals.filter((signal) => signal.category === 'natural_hazard').length;
@@ -61,14 +71,16 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-50 motion-safe:animate-ping" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-300" />
+          <span className="relative flex h-2 w-2" title={ageLabel ?? undefined}>
+            {freshness.state === 'fresh' && (
+              <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-50 motion-safe:animate-ping" />
+            )}
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${freshness.state === 'fresh' ? 'bg-cyan-300' : freshness.state === 'aging' ? 'bg-amber-300' : 'bg-slate-500'}`} />
           </span>
           <p className={`text-[10px] font-bold tracking-[0.16em] text-cyan-100 ${open ? '' : 'max-sm:hidden'}`}>{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
           <span className={`text-[11px] font-bold tabular-nums text-cyan-50 sm:hidden ${open ? 'hidden' : ''}`} aria-label={ar ? `${total} إشارة` : `${total} signals`}>{total}</span>
         </div>
-        <span className={`inline-flex items-center gap-1 text-[9px] text-slate-400 ${open ? '' : 'max-sm:hidden'}`}><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}</span>
+        <span className={`inline-flex items-center gap-1 text-[9px] ${freshness.state === 'stale' || freshness.state === 'unknown' ? 'text-amber-300' : 'text-slate-400'} ${open ? '' : 'max-sm:hidden'}`}><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}{ageLabel ? <span className="tabular-nums">· {ageLabel}</span> : null}</span>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
           aria-label={ar ? 'طي أو فتح مؤشرات الخريطة' : 'Collapse or expand map indicators'}
           className="fp-map-touch inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-white/10 text-cyan-100 sm:hidden">
@@ -88,7 +100,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
               <span className="text-[9px]">{metric.label}</span>
               <metric.icon className="h-3 w-3" />
             </div>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-white">{metric.value}</p>
+            <p key={metric.value} className="mt-1 text-lg font-semibold tabular-nums text-white motion-safe:animate-[fp-metric-pop_0.45s_ease]">{metric.value}</p>
           </div>
         ))}
       </div>
@@ -107,7 +119,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
             const unavailable = status === 'unavailable' || status === 'error' || status === 'failed';
             return (
               <div key={source.key} className="flex min-w-0 items-center gap-1.5">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: source.color }} />
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${online ? 'motion-safe:animate-pulse' : 'opacity-40'}`} style={{ backgroundColor: source.color }} />
                 <span className="truncate text-[10px] text-slate-300">{source.label}</span>
                 <span className={`ms-auto text-[9px] ${online ? 'text-emerald-300' : cached || stale ? 'text-amber-300' : 'text-slate-500'}`}>
                   {online ? (ar ? 'مباشر' : 'LIVE') : cached ? (ar ? 'مخزن' : 'CACHE') : stale ? (ar ? 'قديم' : 'STALE') : unavailable ? (ar ? 'غير متاح' : 'OFFLINE') : '—'}

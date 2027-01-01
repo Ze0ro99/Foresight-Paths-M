@@ -288,3 +288,10 @@ html[data-theme='light'] .main-top-nav select {
 .fp-maplibre-fullscreen-root button {
   touch-action: manipulation;
 }
+
+/* Live metric value change (map HUD counters). Applied via
+   motion-safe:animate-[...] so prefers-reduced-motion disables it. */
+@keyframes fp-metric-pop {
+  0% { transform: translateY(3px); opacity: 0.35; }
+  100% { transform: translateY(0); opacity: 1; }
+}

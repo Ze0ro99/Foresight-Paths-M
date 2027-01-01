@@ -9,7 +9,7 @@ import type { AppLocale } from '@/lib/types';
 import { PORTAL_CHROME } from '@/lib/portal-i18n';
 import GatewayNavigation from './GatewayNavigation';
 import PortalGuideModal from './PortalGuideModal';
-import { PORTAL_GUIDE_UI } from '@/lib/portal-guide-i18n';
+import { PORTAL_GUIDE_COPY, PORTAL_GUIDE_UI } from '@/lib/portal-guide-i18n';
 import PiAppStudioSignIn from './PiAppStudioSignIn';
 
 interface PortalFrameProps {
@@ -55,7 +55,8 @@ export default function PortalFrame({
     getGuideCompletedSnapshot,
     getGuideServerSnapshot
   );
-  const guideOpen = manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession);
+  const hasGuide = Boolean(PORTAL_GUIDE_COPY[portalId]);
+  const guideOpen = hasGuide && (manuallyOpenedGuide || (isGuideCompleted === false && !dismissedInSession));
 
   useEffect(() => {
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
@@ -141,6 +142,7 @@ export default function PortalFrame({
                 {description}
               </p>
             </div>
+            {hasGuide && (
             <button
               type="button"
               onClick={() => setManuallyOpenedGuide(true)}
@@ -149,6 +151,7 @@ export default function PortalFrame({
               <CircleHelp className="h-4 w-4" aria-hidden="true" />
               <span>{guideUi.openGuide}</span>
             </button>
+            )}
           </div>
         </div>
 

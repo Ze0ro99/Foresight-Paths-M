@@ -178,7 +178,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-[9px] font-bold tracking-[0.35em] text-violet-200/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.9)] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.9)] motion-safe:animate-pulse" />
               FORESIGHT PATHS · INTELLIGENCE OPERATIONS
             </div>
             <h1 className="mt-3 text-2xl font-black tracking-[0.12em] text-white md:text-4xl">OPSAEDEN</h1>
@@ -194,7 +194,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
 
         <div className="relative mt-7 grid items-center gap-6 lg:grid-cols-[220px_1fr]">
           <div className="relative mx-auto flex h-52 w-52 items-center justify-center">
-            <div className="absolute inset-0 rounded-full border border-violet-300/10 animate-pulse" />
+            <div className="absolute inset-0 rounded-full border border-violet-300/10 motion-safe:animate-pulse" />
             <div className="absolute inset-3 rounded-full border border-dashed border-cyan-200/20" />
             <div className="absolute inset-7 rounded-full border border-violet-200/15" />
             <svg className="absolute inset-0 -rotate-90" viewBox="0 0 120 120" aria-label="Operational readiness gauge">

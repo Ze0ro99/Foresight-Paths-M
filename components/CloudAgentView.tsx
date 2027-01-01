@@ -141,8 +141,10 @@ export default function CloudAgentView({
   onSelectEncryptedNodeOnMap,
 }: {
   locale: AppLocale;
-  activeSignals: GlobalSensedSignal[];
-  onSelectEncryptedNodeOnMap: (nodeId: string) => void;
+  // Optional: portals that do not load map signals must omit this instead of
+  // passing an empty array, which would falsely report "0 signals on the map".
+  activeSignals?: GlobalSensedSignal[];
+  onSelectEncryptedNodeOnMap?: (nodeId: string) => void;
 }) {
   const ar = locale === 'ar';
   const { status: piSessionStatus, user: piUser } = usePiSession();
@@ -455,7 +457,9 @@ export default function CloudAgentView({
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-white">{copy.title}</h2>
               <p className="mt-1 max-w-3xl text-xs leading-6 text-slate-300">{copy.subtitle}</p>
-              <p className="mt-2 text-[11px] text-slate-400">{copy.signalCount}: {activeSignals.length}</p>
+              {activeSignals && (
+                <p className="mt-2 text-[11px] text-slate-400">{copy.signalCount}: <span className="tabular-nums">{activeSignals.length}</span></p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2">

@@ -119,7 +119,7 @@ export default function ReferralRewardsPage() {
   return (
     <main className="min-h-screen bg-[#07070B] text-white">
       <GatewayNavigation locale={locale} />
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir={ar ? 'rtl' : 'ltr'}>
+      <div className="gateway-content-offset"><div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir={ar ? 'rtl' : 'ltr'}>
         <header className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">
@@ -161,7 +161,7 @@ export default function ReferralRewardsPage() {
               <h2 className="text-lg font-semibold">{c.share}</h2>
               <p className="mt-2 break-all rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs text-cyan-100">{inviteUrl}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button onClick={() => void copyInvite()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-200">
+                <button onClick={() => void copyInvite()} disabled={!inviteUrl} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-40">
                   <Copy className="h-4 w-4" /> {copied ? c.copied : c.copy}
                 </button>
                 <span className="text-xs text-slate-400">{c.code}: <strong className="font-mono tracking-widest text-white">{data.referralCode}</strong></span>
@@ -175,7 +175,7 @@ export default function ReferralRewardsPage() {
               </div>
               <div className="mt-2 text-sm text-slate-400">{c.progress}: {progress}/5 · {remaining} {c.remaining}</div>
               <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-cyan-300 transition-all" style={{ width: `${progress * 20}%` }} />
+                <div className="h-full rounded-full bg-cyan-300 motion-safe:transition-[width] motion-safe:duration-700" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={5} aria-label={c.progress} style={{ width: `${progress * 20}%` }} />
               </div>
             </section>
 
@@ -204,7 +204,7 @@ export default function ReferralRewardsPage() {
             <li>{c.rule1}</li><li>{c.rule2}</li><li>{c.rule3}</li><li>{c.rule4}</li>
           </ol>
         </section>
-      </div>
+      </div></div>
     </main>
   );
 }
