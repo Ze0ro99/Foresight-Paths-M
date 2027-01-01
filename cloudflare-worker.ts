@@ -6,6 +6,7 @@ import { handlePublicDataRequest } from "./lib/public-data-http.mjs";
 import { refreshPublicCache } from "./lib/public-data-refresh.mjs";
 import { isPublicCacheSchemaReady } from "./lib/public-cache-schema-readiness.mjs";
 import { handlePiObsidianD1SyncRequest } from "./lib/obsidian/d1-cloud-sync.mjs";
+import { withEdgeCache } from "./lib/edge-cache.mjs";
 
 type WorkerServiceBinding = {
   fetch(request: Request): Promise<Response>;
@@ -158,14 +159,32 @@ async function refreshPiMainnetD1Index(env: Env, controller: ScheduledController
 }
 
 export async function fetchRequest(request: Request, env: Env, context: ExecutionContextLike) {
-  const url = new URL(request.url);
-  if (url.pathname === "/api/obsidian/d1-sync") {
-    return handlePiObsidianD1SyncRequest(request, env);
-  }
-  if (url.pathname === "/api/public-data") {
-    return handlePublicDataRequest(request, env.PUBLIC_DB);
-  }
-  return handler.fetch(request, env, context);
+  const dispatch = async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/obsidian/d1-sync") {
+      return handlePiObsidianD1SyncRequest(request, env);
+    }
+    if (url.pathname === "/api/public-data") {
+      return handlePublicDataRequest(request, env.PUBLIC_DB);
+    }
+    return handler.fetch(request, env, context);
+  };
+  // Phase30a: `s-maxage` alone never cached anything on the Workers —
+  // every public poll re-ran the full route (global-sense measured
+  // ~12s / ~78 KB live on Primary while Vercel served HIT/STALE).
+  // The allowlisted Cache API layer in lib/edge-cache.mjs stores only
+  // public GET JSON the route itself marked cacheable; auth, payment,
+  // MCP and personalized requests bypass it entirely, and any cache
+  // failure degrades to the plain dispatch above.
+  // caches.default is the Cloudflare Cache API entry point; the DOM
+  // lib types in this repo do not declare it.
+  const cache = typeof caches !== "undefined"
+    ? (caches as unknown as { default?: Cache }).default
+    : undefined;
+  return withEdgeCache(request, dispatch, {
+    cache,
+    waitUntil: (promise: Promise<unknown>) => context.waitUntil(promise),
+  });
 }
 
 export async function scheduled(

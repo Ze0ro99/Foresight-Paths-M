@@ -179,7 +179,7 @@ async function fetchLiveWithoutPersistence() {
     returnedRecords: catalog.vulnerabilities.length,
     completeness: 'newest_and_highest_priority_subset_of_full_catalog',
     note: 'The source was fetched live but could not be cached. CISA KEV is global threat intelligence; inclusion does not prove a particular asset is affected. Verify vendor, product, version, and exposure before taking action.',
-  }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
+  }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600', 'Vercel-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
 }
 export async function GET() {
   const base = supabaseBaseUrl(), credential = adminCredential();
@@ -241,7 +241,7 @@ export async function GET() {
         completeness: 'newest_and_highest_priority_cached_subset_of_full_catalog',
         vulnerabilities,
         note: 'CISA KEV is global threat intelligence. Inclusion means CISA lists a vulnerability as known exploited; it does not prove a customer asset is affected. Verify vendor, product, version, and exposure before action. Cached records retain original CISA dates and display the source refresh time separately.',
-      }, { headers: { 'Cache-Control': stale ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=900, stale-while-revalidate=1800' } });
+      }, { headers: { 'Cache-Control': stale ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'public, max-age=0, s-maxage=900, stale-while-revalidate=1800', 'Vercel-CDN-Cache-Control': stale ? 'public, s-maxage=60, stale-while-revalidate=300' : 'public, s-maxage=900, stale-while-revalidate=1800' } });
     }
     try { return await fetchLiveWithoutPersistence(); }
     catch (error) { const reason = error instanceof Error ? error.name : 'UnknownError'; return jsonError(503, refreshError || 'CISA_KEV_' + reason); }
