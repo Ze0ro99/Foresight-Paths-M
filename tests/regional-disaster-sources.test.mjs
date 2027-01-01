@@ -115,7 +115,9 @@ test('route wires regional sources live-only with dedupe and honest status', asy
     readFile(new URL('../components/MapCommandPanels.tsx', import.meta.url), 'utf8'),
   ]);
   for (const key of ['geonet', 'ingv', 'bmkg', 'jma']) {
-    assert.match(route, new RegExp(key + ": regionalStats\\." + key + "\\.available \\? 'ok' : 'unavailable'"));
+    // Phase 28a: a failed regional feed served from the bounded
+    // in-memory stale-if-error cache reports 'cached', never 'ok'.
+    assert.match(route, new RegExp(key + ": regionalStats\\." + key + "\\.available \\? 'ok' : regionalStats\\." + key + "\\.cached \\? 'cached' : 'unavailable'"));
     assert.match(route, new RegExp(key + ": 'live_only_not_persisted'"));
     assert.match(panels, new RegExp("statusKey: '" + key + "'"));
   }
@@ -123,7 +125,8 @@ test('route wires regional sources live-only with dedupe and honest status', asy
   // INGV FDSN returns HTTP 400 for fractional/zoned starttime (verified live).
   assert.match(route, /ingvWindowHours \* 60 \* 60 \* 1000\)\.toISOString\(\)\.slice\(0, 19\)/);
   assert.match(route, /auxiliarySeismicSources/);
-  // Core status still depends only on USGS/EONET/GDACS; regional failure
-  // is auxiliary and cannot mark the whole feed unavailable.
-  assert.match(route, /\[usgsAvailable, eonetAvailable, gdacsAvailable\]/);
+  // Phase 28a: aggregate status derives from all thirteen sources, so a
+  // regional failure makes the response partial/mixed (never ok/live),
+  // while serving sources keep it from being unavailable.
+  assert.match(route, /deriveGlobalSenseStatus\(sourceStatus\)/);
 });

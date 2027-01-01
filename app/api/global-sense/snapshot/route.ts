@@ -36,7 +36,7 @@ export async function GET() {
   const key = getSupabaseServerKey();
   if (!baseUrl || !key || !isCanonicalMainnetSupabaseUrl(baseUrl)) {
     return NextResponse.json(
-      { status: 'unavailable', dataMode: 'cached', signals: [], error: 'Mainnet hazard snapshot is not configured.' },
+      { status: 'unavailable', dataMode: 'unavailable', signals: [], error: 'Mainnet hazard snapshot is not configured.' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -51,7 +51,7 @@ export async function GET() {
     });
   } catch {
     return NextResponse.json(
-      { status: 'unavailable', dataMode: 'cached', signals: [], error: 'Mainnet hazard snapshot is unavailable.' },
+      { status: 'unavailable', dataMode: 'unavailable', signals: [], error: 'Mainnet hazard snapshot is unavailable.' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -80,9 +80,15 @@ export async function GET() {
   const usgsCount = rows.filter((row) => row.sourceKey === 'usgs-earthquakes').length;
   const eonetCount = rows.filter((row) => row.sourceKey === 'nasa-eonet').length;
   const gdacsCount = rows.filter((row) => row.sourceKey === 'gdacs-global-disasters').length;
+  // Phase 28a: an empty snapshot is unavailable, not 'cached' data, and
+  // answers 503 so consumers keep their current state instead of
+  // treating zero persisted rows as a fresh empty world. A non-empty
+  // snapshot is always 'partial'/'cached': persisted observations are
+  // never presented as live or complete.
+  const snapshotStatus = signals.length > 0 ? 'partial' : 'unavailable';
   return NextResponse.json({
-    status: signals.length > 0 ? 'partial' : 'unavailable',
-    dataMode: 'cached',
+    status: snapshotStatus,
+    dataMode: signals.length > 0 ? 'cached' : 'unavailable',
     snapshotMode: 'read_only_persisted_observations',
     fetchedAtUtc,
     sourceStatus: {
@@ -90,8 +96,15 @@ export async function GET() {
       nasaEonet: eonetCount > 0 ? 'cached' : 'unavailable',
       gdacs: gdacsCount > 0 ? 'cached' : 'unavailable',
     },
+    sourceErrors: {
+      usgs: usgsCount > 0 ? null : 'no_persisted_observations_within_6h',
+      nasaEonet: eonetCount > 0 ? null : 'no_persisted_observations_within_6h',
+      gdacs: gdacsCount > 0 ? null : 'no_persisted_observations_within_6h',
+    },
     sources: { usgsCount, eonetCount, gdacsCount },
     coverageNote: 'This is a read-only snapshot of previously persisted, source-attributed hazard observations. It does not fetch upstream feeds or create new observations. Cached records are not live telemetry; unavailable sources remain explicit.',
     signals,
-  }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
+  }, snapshotStatus === 'unavailable'
+    ? { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    : { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
 }
