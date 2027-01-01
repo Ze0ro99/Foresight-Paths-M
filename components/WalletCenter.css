@@ -112,6 +112,13 @@
 }
 .fp-wallet-row:hover { background: rgba(255, 255, 255, 0.045); }
 
+/* Phones (incl. 4GB devices): the infinite aurora drift repaints a large
+   blurred layer forever; keep the static gradient glow instead. */
+@media (max-width: 767px) {
+  .fp-wallet-aurora { animation: none; }
+  .fp-wallet-card::after { animation: none; opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fp-wallet-rise,
   .fp-wallet-tab-panel,

@@ -5,7 +5,13 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, Blocks, RefreshCw, ShieldCheck } from 'lucide-react';
 import GatewayNavigation from '@/components/GatewayNavigation';
-import PiTransactionFlowGraph from '@/components/observatory/PiTransactionFlowGraph';
+import dynamic from 'next/dynamic';
+// Phase 27b: the React Flow graph sits below the fold; split @xyflow/react
+// out of this portal's first load.
+const PiTransactionFlowGraph = dynamic(
+  () => import('@/components/observatory/PiTransactionFlowGraph'),
+  { loading: () => <div aria-hidden="true" className="min-h-80 rounded-2xl border border-white/5 bg-white/[0.02]" /> },
+);
 import PiPublicWalletActivity from '@/components/observatory/PiPublicWalletActivity';
 import { getServerLocaleSnapshot, getStoredLocaleSnapshot, subscribeToLocale } from '@/lib/i18n';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';

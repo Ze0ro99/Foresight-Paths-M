@@ -18,8 +18,14 @@ import {
   type ObservatoryTelemetry,
 } from '@/lib/obsidian/canvas-mapper';
 import { createObservatorySnapshotNote, upsertLocalVaultNote } from '@/lib/obsidian/pioneer-vault.mjs';
-import DynamicNeuralGraph from './DynamicNeuralGraph';
-import Neural4DEngine from './Neural4DEngine';
+import dynamic from 'next/dynamic';
+// Phase 27b: graph/engine canvases are heavy (React Flow, 4D renderer) and
+// sit below the command header; split them out of first load.
+const graphLoading = () => (
+  <div aria-hidden="true" className="min-h-80 rounded-lg border border-white/5 bg-white/[0.02]" />
+);
+const DynamicNeuralGraph = dynamic(() => import('./DynamicNeuralGraph'), { loading: graphLoading });
+const Neural4DEngine = dynamic(() => import('./Neural4DEngine'), { loading: graphLoading });
 
 type Props = {
   locale: AppLocale;

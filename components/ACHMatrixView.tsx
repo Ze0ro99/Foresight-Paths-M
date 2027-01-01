@@ -440,7 +440,37 @@ export default function ACHMatrixView({
         <div className="border-b border-[#2B2856] px-5 py-3.5">
           <h3 className="text-base font-bold text-white">{t.tableTitle}</h3>
         </div>
-        <div className="overflow-x-auto">
+        {/* Phone: stacked evidence cards — no 780px table to sideways-scroll. */}
+        <div className="divide-y divide-[#1E1B4B] sm:hidden">
+          {events.map((ev) => (
+            <article key={ev.id} className="px-4 py-3">
+              <div className="font-latin-math text-[11px] text-[#A5B4FC]">
+                #{ev.sequence} · {ev.timestamp}
+              </div>
+              <h4 className="mt-0.5 text-xs font-semibold text-white">{ev.title}</h4>
+              <p className="mt-1 text-xs font-mono-tabular text-[#C084FC]">
+                {t.thReliability}: {ev.reliabilityGrade} (×{RELIABILITY_WEIGHTS[ev.reliabilityGrade]})
+              </p>
+              <ul className="mt-2 space-y-2">
+                {hypothesisOrder.map((hId) => {
+                  const cell = ev.achEvidence[hId];
+                  return (
+                    <li key={hId} className="rounded border border-[#1E1B4B] bg-[#0C0D16] px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-[#A5B4FC]">{getHypothesisCopy(hId, locale).label}</span>
+                        <span className={`font-semibold ${cell.polarity === 'falsifies' ? 'text-[#FB7185]' : cell.polarity === 'supports' ? 'text-[#34D399]' : 'text-[#A5B4FC]'}`}>
+                          {cell.polarity === 'falsifies' ? `${t.falsifies} (-${cell.weight})` : cell.polarity === 'supports' ? t.supports : t.neutral}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#CBD5E1]">{cell.note}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </article>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[780px] border-collapse text-start text-xs">
             <thead>
               <tr className="border-b border-[#2B2856] bg-[#0C0D16] text-[#A5B4FC]">
