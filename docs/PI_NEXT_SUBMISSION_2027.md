@@ -465,3 +465,161 @@ name/description, trademark-compliant logo, genuine screenshots,
 privacy policy URL; validation key + production URL match; real-phone
 Pi Browser test; SoloHost publication + exact App ID only if also
 entering SoloHost.
+
+## Update — 1 January 2027, phases 28–29 + phase30c pack (main `f2ad3dd`, PR #575/#578–#581/#584 merged; #583 pending)
+
+This section supersedes every earlier phase summary in this document.
+It is a documentation/readiness pack only: no version bump (release is
+an owner decision; version stays **2.1.6**), no Mainnet payment, no
+claim that any Ka-only item below is done. PR #583 (black-map fix:
+local-first basemap, clustered pins/labels) is **open, not merged** at
+this base; nothing here assumes it has landed, and the demo/assets
+below must be captured from whatever production actually serves at
+capture time.
+
+### What phases 28–29 changed (merged, live-intended)
+
+- **Thirteen sources, honest aggregate (28a, #580):** top-level
+  global-sense status derives from all thirteen official free disaster
+  sources (USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV,
+  BMKG, JMA, AFAD, Geoscience Australia, IMO Iceland, NOA Greece).
+  `ok`/`live` only at 13/13 live; otherwise `partial`/`mixed` (or
+  `unavailable` when nothing is served) with a per-source summary.
+  Regional catalogues serve a bounded (≤6h) stale-if-error fallback
+  labelled `cached` with capture time; a cold instance still reports
+  unavailable. No invented records, no extra storage.
+- **Visibility-aware polling (28b, #578):** hidden/offline tabs make no
+  requests and keep no timers; return/reconnect refreshes only when
+  due; failures back off 2x/4x (capped) and reset on success. Live
+  intervals and freshness labels unchanged — this protects free-tier
+  quotas without making data look fresher than it is.
+- **Local intent drafts (28c, #575):** the recorded rent/buy intent
+  store is still undeployed (migrations `20270101130000` +
+  `20270101160000` + agent-workbench Edge deploy pending), so the
+  panel declares that before any tap and rent/buy saves a device-only
+  local draft: not recorded, not owner-visible, not binding, no
+  payment/reservation/transfer, exportable/deletable, no Pi uid or
+  secret stored. Privacy copy now discloses this in all five locales
+  (phase30c also fixed ar/fr/id/vi privacy text that wrongly said Pi
+  payments were disabled — Premium U2A is open).
+- **Map convergence desk (29b, #579):** searchable layers, category
+  toggles, age filter, phone-readable clustering, rich signal detail
+  (source, event/fetch time, age, https source link, nearby context)
+  and a convergence tab grouping spatially/temporally close signals
+  from independent source families (seismic catalogues = one family).
+  The attention index is declared and uncalibrated — never a
+  probability. No explosion/conflict layer is claimed: no licensed
+  official free feed is connected, and the UI says so.
+- **Performance (29c, #581):** compacted news/observatory payloads
+  (−47%/−28% raw on captured live payloads), labelled stale-if-error,
+  human wording instead of raw source codes, Arabic news line built
+  only from carried fields (no invented translation), phone-readable
+  graphs with touch alternatives and reduced-motion support, and the
+  forecast request-body overflow fixed with a human 413 message.
+- **User language (29a, #584):** honest empty states, navigation
+  search and wallet reveal in plain user language; developer terms
+  stay out of user surfaces.
+
+### Feature matrix (current, honest)
+
+| Surface | State | Evidence / limit |
+|---|---|---|
+| One map: events / aircraft / vessels + globe | Live | 13 disaster sources; free AIS = Finland/north Baltic only; cached/unavailable labelled |
+| Convergence desk | Live | Independent-family grouping; index uncalibrated, not a probability |
+| News + Arabic line | Live | Compact payload; original title labelled with its language |
+| Pi sign-in | Live | Official SDK, server-verified; fresh Pi Browser test is Ka's |
+| Premium pass | Open | One-time 0.0001 Pi / 30 days U2A, manual renewal; no payment run for this pack |
+| Wallet portal | Live, read-only | Balance/recent activity from Horizon; no signing/transfer |
+| Pi Mainnet observatory + dollar-stress | Live | Descriptive indicators with sources/freshness, not predictions |
+| Marketplace intent private\|rent\|sale | Intent + local drafts only | Settlement/sale disabled; +15% ceiling; PFO/PFOs internal points only |
+| Link Sentinel | Closed | Backup/restore #420 + Testnet acceptance + fee viability gates |
+| Community chat | Not live | OIDC + migrations + two-account Pi Browser test |
+| Hermes pairing heartbeat | Not proven | Needs Ka's device pairing from his session |
+| A2U / x402 / transfers / signing / contract deploy | Disabled | No enabling path used; x402 Testnet-only topic |
+| Polling / performance | Live | Visibility-aware; live intervals unchanged |
+
+### Demo video — timed script (≤3:00, live features only)
+
+Record portrait on Ka's real phone in Pi Browser. Show only what
+production serves that day; do not show chat, Link Sentinel purchase,
+A2U/x402, transfers, settlement or recorded intent as working. If
+#583 has not merged by recording day, avoid lingering on basemap
+tiles/labels and keep the map scenes on markers/layers that render.
+
+| Time | Scene | Narration (EN, ~430 words total) |
+|---|---|---|
+| 0:00–0:20 | Home + one map | "Pioneers need one honest place to see world events, Pi Mainnet activity and their own tools — without fake numbers. This is Foresight Paths Observatory." |
+| 0:20–0:55 | Map layers, globe/flat, marker tap, source status | "One map, thirteen official free disaster sources, plus news, aircraft and vessels where free coverage exists. A cached or unavailable source is labelled — never shown as a live zero." |
+| 0:55–1:20 | Convergence desk: search, layer toggle, group detail | "The convergence desk groups nearby signals from independent source families, with source and time on every signal. Its attention index is declared and uncalibrated — it is not a probability." |
+| 1:20–1:50 | Pi sign-in, wallet (read-only), Premium terms | "Sign-in uses the official Pi SDK, verified on the server. The wallet reads real balance and activity from Horizon, read-only. Premium is an optional one-time 0.0001 Pi pass for thirty days, manually renewed." |
+| 1:50–2:15 | Pi observatory + dollar-stress | "The Pi Mainnet observatory shows network velocity and recent operations, beside a descriptive dollar-stress indicator with its sources and freshness." |
+| 2:15–2:45 | Marketplace intent + phone preview + local draft label | "Creators declare private, rent or sale intention under a plus-fifteen-percent price ceiling, with an anti-copy guard. Settlement is not enabled yet, PFO points are internal only, and an interest draft stays on your device." |
+| 2:45–3:00 | Portals sweep + end card with production URL | "News, cyber defense, local data lab and Obsidian — honest status on every surface. Open Foresight Paths in Pi Browser." |
+
+### Assets / screenshots checklist (capture genuine production only)
+
+Existing in-repo assets: `public/foresight-paths-observatory.webp`
+(256×256, manifest icon) and `public/logo.svg`. Whether they satisfy
+Pi trademark/listing size rules is Ka's confirmation in the portal —
+do not upscale-and-claim; export a larger PNG from the SVG only if
+the portal asks, and check it visually first.
+
+Capture on the real phone in Pi Browser, portrait, no mockups, no
+personal balance/username visible (crop or use a clean state):
+
+1. Home with the one map and live markers (hero shot).
+2. Map layer toggles (events/aircraft/vessels) + globe/flat control.
+3. Disaster marker detail with source + time + source-status list.
+4. Convergence desk group detail (families + declared index).
+5. News panel with Arabic line + labelled original title.
+6. Wallet portal read-only state (hide amounts) + Premium terms.
+7. Pi Mainnet observatory (velocity + recent operations).
+8. Marketplace phone preview card + local-draft honesty label.
+9. Portals directory sweep.
+10. Privacy page header (proves the listing privacy URL resolves).
+
+### Copy-ready submission text (English; paste, then Ka reviews)
+
+App name: `Foresight Paths Observatory`
+
+Tagline: `Explore Insights and Discover New Paths`
+
+Short description:
+`A Pi-first observatory: one honest live map of world events from thirteen official free sources, Pi Mainnet activity, and a creator catalogue for AI agents and contract drafts — with source, time and freshness on everything.`
+
+Long description:
+`Foresight Paths Observatory gives Pioneers one place to follow world events and Pi Mainnet activity without fake numbers. One map combines disaster events from thirteen official free sources (USGS, NASA EONET, GDACS, EMSC, NOAA, GeoNet, INGV, BMKG, JMA, AFAD, Geoscience Australia, IMO Iceland and NOA Greece) with news, markets, aircraft and vessels where free coverage exists; a cached or unavailable source is labelled as such, never shown as a live zero. The convergence desk groups nearby signals from independent source families with a declared, uncalibrated attention index — not a probability. Sign-in uses the official Pi SDK with server-side verification. The wallet portal reads real Pi balance and recent activity from Horizon, read-only: no signing, no transfers. Premium is an optional one-time 0.0001 Pi pass for 30 days with manual renewal and no automatic recurring charge. Creators declare private, rent or sale intention for AI-agent and smart-contract drafts under a +15% reference-price ceiling with an anti-copy guard; marketplace settlement is not enabled yet, and PFO/PFOs are internal in-app points only — not Pi, not an alternative currency, with no exchange rate, transfer or withdrawal. Community chat and Link Sentinel sale remain closed behind their safety gates and are labelled as such in the app. The app never asks for a wallet passphrase.`
+
+URLs: app `https://foresight-paths-mainnet.vercel.app` · privacy
+`https://foresight-paths-mainnet.vercel.app/privacy` · whitepaper
+`https://foresight-paths-mainnet.vercel.app/whitepaper` · guide
+`https://foresight-paths-mainnet.vercel.app/guide`
+
+### Ka-only gates — final, before 5 January 2027, 23:59 PST
+
+Nothing below is done or claimed by this document. Deadline
+**5 Jan 2027 23:59 PST** (6 Jan 2027 07:59 UTC = 09:59 Asia/Amman).
+Per the Pi Next team Q&A: the ecosystem listing request submitted
+before the deadline is enough even if still under review afterwards;
+multisig is not required — Ka's personal Mainnet wallet may serve;
+KYC does not block entry but the whole team needs full KYC for
+prizes; max 3 apps per user; PFO/PFOs are internal points only.
+
+- [ ] **Ecosystem listing request** from the Developer Portal in Pi
+      Browser before the deadline.
+- [ ] **Registration**: Pi Next / Developer Web Console for Ka and
+      every team member; one member submits the app.
+- [ ] **Full KYC** for Ka and the whole team (prizes).
+- [ ] **PiNet**: exact assigned PiNet URL/subdomain confirmed live.
+- [ ] **Demo video ≤3:00** per the timed script above, public or
+      unlisted, openable by judges without requesting access.
+- [ ] **Screenshots + logo**: genuine captures per the assets list;
+      trademark-compliant logo confirmed in the portal preview.
+- [ ] **Validation key + production URL** match confirmed in the
+      Developer Portal (`/validation-key.txt` live at the root).
+- [ ] **Real-phone Pi Browser test**: fresh sign-in, map
+      pinch/expand, globe/flat, marker tap, convergence desk.
+- [ ] **Final submission** sent in the Developer Web Console;
+      confirmation/receipt saved outside source control.
+- [ ] **SoloHost** publication + exact App ID, only if also entering
+      SoloHost. **Release/version bump** remains Ka's decision.

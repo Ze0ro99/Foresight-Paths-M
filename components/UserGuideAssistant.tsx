@@ -143,7 +143,7 @@ export default function UserGuideAssistant() {
             <div className="max-w-2xl rounded-2xl rounded-tl-sm bg-violet-950/70 p-4 text-sm leading-7 text-violet-50">{buildGuideReply('مرحبا').answer}</div>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.ar.map((suggestion) => (
-                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
+                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="inline-flex min-h-11 items-center rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
               ))}
             </div>
           </div>
@@ -161,7 +161,7 @@ export default function UserGuideAssistant() {
       </section>
       <div className="flex flex-wrap gap-2">
         {(SUGGESTIONS[currentLocale] || SUGGESTIONS.ar).map((suggestion) => (
-          <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
+          <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)} className="inline-flex min-h-11 items-center rounded-full border border-white/10 px-3 py-2 text-left text-xs text-slate-300 hover:border-violet-400/60 hover:text-white disabled:opacity-50">{suggestion}</button>
         ))}
       </div>
       <form onSubmit={submit} className="flex gap-2">

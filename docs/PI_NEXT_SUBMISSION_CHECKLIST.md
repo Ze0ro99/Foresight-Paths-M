@@ -272,3 +272,53 @@ Ka-only, none verified complete here:
       Browser sign-in + map-gesture test on Ka's real phone.
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
+
+## 11. Phases 28–29 + phase30c pack — 1 January 2027 (main `f2ad3dd`, #575/#578–#581/#584; #583 pending)
+
+Supersedes earlier phase summaries. Thirteen official free disaster
+sources with honest aggregate status (28a: `ok` only at 13/13 live,
+regional stale-if-error labelled `cached` ≤6h); visibility-aware
+polling with unchanged live intervals (28b); device-only local
+rent/buy intent drafts while the recorded store is undeployed (28c —
+migrations `20270101130000`/`20270101160000` + Edge deploy pending,
+drafts not recorded/owner-visible/binding, no uid/secret);
+convergence desk over independent source families with a declared
+uncalibrated index, never a probability (29b); compacted
+news/observatory payloads, Arabic news line from carried fields only,
+phone graphs (29c); user-language empty states, nav search, wallet
+reveal (29a). Phase30c fixed ar/fr/id/vi privacy copy that wrongly
+said Pi payments were disabled (Premium U2A is open: one-time
+0.0001 Pi / 30 days, manual renewal), disclosed local drafts in all
+five privacy locales, and aligned the whitepaper page + guide basics
+with the thirteen sources / convergence / local-draft reality.
+PR #583 (black-map basemap/pins/labels) is open, not merged — capture
+demo/screenshots from what production actually serves. Version stays
+**2.1.6**; a bump/release is Ka's decision. A2U, x402, transfers,
+signing, contract deployment and marketplace settlement disabled;
+Link Sentinel sale closed; chat not live (OIDC + two-account test);
+Hermes heartbeat needs Ka's pairing; AIS free coverage Finland /
+north Baltic only; PFO/PFOs internal points only. No Mainnet payment
+was executed for this pack. Timed ≤3:00 demo script, assets/
+screenshots list and copy-ready English submission text are in
+`PI_NEXT_SUBMISSION_2027.md` (phase30c section).
+
+Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
+Ka-only, none verified complete here:
+
+- [ ] Ecosystem listing request in Pi Browser Developer Portal before
+      the deadline (under-review afterwards is acceptable; multisig
+      not required, personal wallet may serve).
+- [ ] Pi Next / Developer Web Console registration for Ka + team; one
+      member submits; final submission + receipt saved.
+- [ ] Full KYC for Ka and whole team (prizes).
+- [ ] PiNet exact URL/subdomain confirmed live.
+- [ ] Demo video ≤3:00 per the phase30c timed script, openable by
+      judges without access requests.
+- [ ] Genuine screenshots per the phase30c assets list +
+      trademark-compliant logo confirmed in portal preview; English
+      name/description (copy-ready text in the submission doc),
+      privacy policy URL.
+- [ ] Validation-key match + production URL in portal; fresh Pi
+      Browser sign-in + map/convergence test on Ka's real phone.
+- [ ] SoloHost publication + exact App ID, only if also entering
+      SoloHost.
