@@ -1293,7 +1293,7 @@ export default function FullScreenMapCanvas({
                       }
                     }}
                   >
-                    <title>{country.nameEn} / {country.nameAr}</title>
+                    <title>{`${country.nameEn} / ${country.nameAr}`}</title>
                   </path>
                 );
               })}

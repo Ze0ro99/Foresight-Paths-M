@@ -890,6 +890,38 @@ export default function ResearchWorkspace() {
       <GatewayNavigation locale={locale} />
       <div className="gateway-content-offset">
 
+      {/* Primary Experience: Full-Screen Interactive World Map */}
+      <main id="global-intelligence">
+        <FullScreenMapCanvas
+          locale={locale}
+          isProMode={isProMode}
+          events={mapPresentation.events}
+          forecasts={mapPresentation.forecasts}
+          geodesicArcs={mapPresentation.geodesicArcs}
+          globalSignals={globalSignals}
+          lastSenseUtc={lastSenseUtc}
+          sourceStatus={senseSourceStatus}
+          isSensingNow={isSensingNow}
+          autoSenseEnabled={autoSenseEnabled}
+          onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}
+          onSenseNow={() => void handleSenseNow()}
+          onOpenCloudAgents={() => router.push('/portals/agent-marketplace')}
+          qClockMinuteTick={qClockMinuteTick}
+          selectedItem={selectedItem}
+          onSelectItem={setSelectedItem}
+          isStreaming={effectiveStreaming}
+          onToggleStream={() => {
+            if (remainingSeedEvents.length === 0) return;
+            setIsStreaming((v) => !v);
+          }}
+          onStepForward={handleStepForward}
+          onResetTimeline={handleResetTimeline}
+          onSimulateAiEvent={handleSimulateAiEvent}
+          isSimulatingAi={isAnalyzingAi}
+          hasMoreSeedEvents={remainingSeedEvents.length > 0}
+        />
+      </main>
+
       <section
         id="premium-membership"
         dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}
@@ -937,41 +969,15 @@ export default function ResearchWorkspace() {
               </p>
             )}
           </div>
-          <p className="mt-1 leading-relaxed">{senseCoverageNote}</p>
+          <details className="mt-1">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-white/80 md:min-h-0 md:py-0">
+              {locale === 'ar' ? 'تفاصيل التغطية' : 'Coverage details'}
+            </summary>
+            <p className="leading-relaxed">{senseCoverageNote}</p>
+          </details>
         </section>
       )}
 
-      {/* Primary Experience: Full-Screen Interactive World Map */}
-      <main id="global-intelligence">
-        <FullScreenMapCanvas
-          locale={locale}
-          isProMode={isProMode}
-          events={mapPresentation.events}
-          forecasts={mapPresentation.forecasts}
-          geodesicArcs={mapPresentation.geodesicArcs}
-          globalSignals={globalSignals}
-          lastSenseUtc={lastSenseUtc}
-          sourceStatus={senseSourceStatus}
-          isSensingNow={isSensingNow}
-          autoSenseEnabled={autoSenseEnabled}
-          onToggleAutoSense={() => setAutoSenseEnabled((v) => !v)}
-          onSenseNow={() => void handleSenseNow()}
-          onOpenCloudAgents={() => router.push('/portals/agent-marketplace')}
-          qClockMinuteTick={qClockMinuteTick}
-          selectedItem={selectedItem}
-          onSelectItem={setSelectedItem}
-          isStreaming={effectiveStreaming}
-          onToggleStream={() => {
-            if (remainingSeedEvents.length === 0) return;
-            setIsStreaming((v) => !v);
-          }}
-          onStepForward={handleStepForward}
-          onResetTimeline={handleResetTimeline}
-          onSimulateAiEvent={handleSimulateAiEvent}
-          isSimulatingAi={isAnalyzingAi}
-          hasMoreSeedEvents={remainingSeedEvents.length > 0}
-        />
-      </main>
 
       <MapIntelligenceWorkbench
         locale={locale}
