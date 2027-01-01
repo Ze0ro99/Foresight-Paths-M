@@ -50,6 +50,29 @@ test('readiness states are distinct and fail closed', () => {
   }
 });
 
+test('pairing remains true when an active device heartbeat is missing or stale', () => {
+  const waiting = deriveHermesDeviceLiveness([device(null)], NOW);
+  assert.equal(waiting.status, 'stale');
+  assert.equal(waiting.paired, true);
+  assert.equal(waiting.deviceCount, 1);
+
+  const stale = deriveHermesDeviceLiveness(
+    [device('2027-01-01T20:30:00.000Z')],
+    NOW,
+  );
+  assert.equal(stale.status, 'stale');
+  assert.equal(stale.paired, true);
+  assert.equal(stale.deviceCount, 1);
+
+  const revoked = deriveHermesDeviceLiveness(
+    [device('2027-01-01T20:59:00.000Z', 'revoked')],
+    NOW,
+  );
+  assert.equal(revoked.status, 'unpaired');
+  assert.equal(revoked.paired, false);
+  assert.equal(revoked.deviceCount, 0);
+});
+
 test('clock skew allowance is 60 seconds, not 60 milliseconds', () => {
   // 30s ahead of the server clock: skew, still live with age clamped to 0.
   const skewed = deriveHermesReadiness({
