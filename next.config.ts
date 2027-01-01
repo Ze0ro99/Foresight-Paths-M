@@ -1,7 +1,16 @@
 import type {NextConfig} from 'next';
+import {resolveBuildSha} from './lib/build-fingerprint.mjs';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Build fingerprint (phase 27a): capture the CI commit SHA at build time
+  // (Vercel / Workers Builds / GitHub Actions) and inline the validated
+  // 12-char prefix as BUILD_SHA so /api/health can report exactly which
+  // commit a surface was built from. 'unknown' when no CI SHA is present;
+  // never a secret and never guessed.
+  env: {
+    BUILD_SHA: resolveBuildSha(process.env),
+  },
   typescript: {
     ignoreBuildErrors: false,
   },

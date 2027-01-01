@@ -3,6 +3,7 @@ import { getPiGatewayReadiness } from '@/lib/pi-readiness.mjs';
 import { getGeminiModel } from '@/lib/gemini-config.mjs';
 import { getMainnetReleaseReadinessSnapshot, getPiPaymentConfiguration } from '@/lib/pi-mainnet-payments.mjs';
 import { resolveD1SubscriptionLedger } from '@/lib/db/pi-d1-subscription-runtime.mjs';
+import { getBuildFingerprint } from '@/lib/build-fingerprint.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,16 @@ export async function GET() {
   const status = pi.mainnetIdentityReady ? 'operational_with_restricted_features' : 'setup_incomplete';
   return NextResponse.json({
     status,
+    // Public build fingerprint only: validated 12-char commit prefix
+    // injected at build time (see lib/build-fingerprint.mjs), or
+    // 'unknown'. Static process.env references so the build-time value
+    // is inlined on every surface; no other env value is exposed.
+    build: getBuildFingerprint({
+      VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
+      WORKERS_CI_COMMIT_SHA: process.env.WORKERS_CI_COMMIT_SHA,
+      GITHUB_SHA: process.env.GITHUB_SHA,
+      BUILD_SHA: process.env.BUILD_SHA,
+    }),
     checkedAt: new Date().toISOString(),
     services: {
       application: 'ok',
