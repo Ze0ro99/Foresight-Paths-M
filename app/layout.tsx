@@ -43,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           src="https://sdk.minepi.com/pi-sdk.js"
           strategy="beforeInteractive"
           nonce={nonce}
+          suppressHydrationWarning
         />
       </head>
       <body

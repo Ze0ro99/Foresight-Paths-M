@@ -70,3 +70,13 @@ test('consumer navigation hides manual advanced-mode controls and gates premium 
   assert.match(workspace, /isProMode=\{isProMode\}/);
   assert.doesNotMatch(workspace, /isProMode=\{false\}|Scenario preview notice|Advanced scenario preview/);
 });
+
+test('phone layout puts the map first and folds coverage details below it', () => {
+  const mapIndex = workspace.indexOf('<FullScreenMapCanvas');
+  const premiumIndex = workspace.indexOf('id="premium-membership"');
+  const coverageIndex = workspace.indexOf('Global signal source coverage');
+  assert.ok(mapIndex > -1 && premiumIndex > mapIndex, 'Premium card must render below the map');
+  assert.ok(coverageIndex > mapIndex, 'source coverage must render below the map');
+  assert.match(workspace, /<details className="mt-1">/);
+  assert.match(workspace, /Coverage details/);
+});
