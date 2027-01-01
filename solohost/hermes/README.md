@@ -25,7 +25,7 @@ The dashboard authentication secret is generated on first start and stored in th
 
 ## Low-memory baseline for Pi Desktop
 
-The Compose package now caps the Hermes service at **768 MiB RAM**, **0.75 CPU**, and **256 processes**, and limits both the Hermes and Docker Model Runner context to **2048 tokens**. The dashboard and workspaces remain persistent; the dashboard stays loopback-only.
+The Compose package now caps the Hermes service at **768 MiB RAM** (no swap beyond the cap), **0.75 CPU**, and **256 processes**, with rotating logs (`10m × 3`) and a 30s graceful-stop window, and limits both the Hermes and Docker Model Runner context to **2048 tokens**. The dashboard and workspaces remain persistent; the dashboard stays loopback-only. Combined with the compute worker the caps total 1024 MiB / 1.25 CPU; see `docs/SOLOHOST_LIGHT_4GB_RUNBOOK.md` for the 4 GB run/stop guide (no `profiles:` — SoloHost starts packages with plain `docker compose up -d`, so selective operation is per SoloHost app).
 
 A 4 GB Windows device is below Docker Desktop's documented Windows RAM requirement. These container limits reduce contention, but they do not make every workload safe to run together. For a 4 GB device:
 

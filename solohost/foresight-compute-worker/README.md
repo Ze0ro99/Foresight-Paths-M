@@ -23,7 +23,7 @@ This SoloHost package runs a small deterministic compute worker on the Pioneer-o
 5. Set a new random local worker token (32+ characters). Do not reuse any Pi, Supabase, Gemini, wallet, or account secret.
 6. Install the app.
 
-The named volume `foresight_worker_state` stores the local Ed25519 key and bounded receipt history. The container has a read-only root filesystem, no added Linux capabilities, no Docker socket, a memory/CPU limit, and a loopback-only host port.
+The named volume `foresight_worker_state` stores the local Ed25519 key and bounded receipt history. The container has a read-only root filesystem, no added Linux capabilities, no Docker socket, a loopback-only host port, and explicit light limits for a 4 GB host: **256 MiB RAM** (no swap beyond the cap), **0.50 CPU**, **128 processes**, rotating logs (`5m × 3`), a 15s graceful-stop window, and a 128 MiB Node heap cap. See `docs/SOLOHOST_LIGHT_4GB_RUNBOOK.md` for when to run it and how to stop it without deleting data.
 
 ## Local checks
 
