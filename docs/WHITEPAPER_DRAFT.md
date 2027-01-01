@@ -148,7 +148,7 @@ Users may lose access to third-party providers, encounter incorrect or incomplet
 
 This is a working product whitepaper. The real-time voice and collaboration design is specified in [Community real-time voice architecture](COMMUNITY_REALTIME_VOICE_ARCHITECTURE.md). It requires legal review, localization, Pi policy review, owner approval and alignment with the actual deployed feature set before being presented as a final public whitepaper.
 
-## 16. Current-state addendum — 1 January 2027 (main `f2ad3dd`, phases 28–29)
+## 16. Current-state addendum — 2 January 2027 (main `fef2c268`, phases 28–33)
 
 Where this addendum conflicts with earlier sections, it wins.
 Disaster sensing runs on **thirteen** official free sources (USGS,
@@ -171,9 +171,17 @@ transfer or withdrawal. Premium is the optional one-time 0.0001 Pi /
 30-day U2A pass with manual renewal. A2U, x402, transfers, wallet
 signing and contract deployment are disabled; Link Sentinel sale is
 closed behind its safety gates; community chat is not live yet;
-Hermes heartbeat proof needs the owner's device pairing. Pi Next
-owner items (listing request, registration/KYC, PiNet, demo video,
+The map fix (#583) is merged; the production map portal and initial
+CSS/JavaScript assets passed a web smoke check, while real-phone Pi
+Browser acceptance remains an owner task. News deduplication and
+conservative classification (#588/#589), public edge-cache safety
+including Vary bypass (#585/#590), and Hermes paired-vs-live readiness
+(#586) are merged. These do not prove owner-device pairing or enable
+remote execution. Phase 33 (#593) Horizon-first reader, aggregates and
+archive/prune code are merged but not active in production: the three
+Supabase migrations remain unapplied, indexer v13 and both cron jobs
+remain active, and no archival/pruning/deletion has run. Pi Next owner
+items (listing request, registration/KYC, PiNet, demo video,
 screenshots/logo, validation key, real-phone test, final submission)
-are not claimed done anywhere in this document; see
-`PI_NEXT_SUBMISSION_2027.md` phase30c section. Version stays 2.1.6 —
-a release bump is an owner decision.
+are not claimed done; see `PI_NEXT_SUBMISSION_2027.md`. Version stays
+2.1.6 — a release bump is an owner decision.
