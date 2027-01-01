@@ -143,7 +143,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-[10px] font-semibold text-white">{signal.title}</span>
-                  <span className="shrink-0 text-[9px] text-cyan-200">{signal.source === 'EMSC_Seismic' ? 'EMSC' : signal.source === 'USGS_Seismic' ? 'USGS' : signal.source === 'NASA_EONET' ? 'NASA' : signal.source === 'NOAA_NWS' ? 'NOAA' : signal.source}</span>
+                  <span className="shrink-0 text-[9px] text-cyan-200">{signal.source === 'EMSC_Seismic' ? 'EMSC' : signal.source === 'USGS_Seismic' ? 'USGS' : signal.source === 'NASA_EONET' ? 'NASA' : signal.source === 'NOAA_NWS' ? 'NOAA' : signal.source.replace('_Seismic', '')}</span>
                 </span>
                 <span className="mt-1 block truncate text-[9px] text-slate-400">{signal.locationName} · {timeLabel(timestamp, locale)}</span>
               </button>

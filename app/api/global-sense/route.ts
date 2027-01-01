@@ -12,6 +12,11 @@ import {
   normalizeEonetEvents,
   normalizeGdacsFeatures,
   normalizeNoaaAlerts,
+  normalizeGeonetFeatures,
+  normalizeIngvFeatures,
+  normalizeBmkgEvents,
+  normalizeJmaEntries,
+  matchSeismicIncident,
   toUsgsHazardPersistenceRows,
   toEonetHazardPersistenceRows,
 } from '@/lib/global-sense-normalization.mjs';
@@ -143,7 +148,16 @@ export async function GET() {
     severity: 'Extreme,Severe,Moderate',
   });
   const noaaUrl = 'https://api.weather.gov/alerts/active?' + noaaParams.toString();
-  const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult] = await Promise.all([
+  const ingvParams = new URLSearchParams({
+    format: 'geojson',
+    // INGV FDSN rejects fractional seconds / zone suffix (HTTP 400, verified live).
+    starttime: new Date(sourceClockMs - DISASTER_SENSING.ingvWindowHours * 60 * 60 * 1000).toISOString().slice(0, 19),
+    minmagnitude: String(DISASTER_SENSING.ingvMinMagnitude),
+    limit: '30',
+    orderby: 'time',
+  });
+  const ingvUrl = 'https://webservices.ingv.it/fdsnws/event/1/query?' + ingvParams.toString();
+  const [usgsResult, eonetResult, gdacsResult, emscResult, noaaResult, geonetResult, ingvResult, bmkgResult, jmaResult] = await Promise.all([
     fetchBoundedJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + DISASTER_SENSING.usgsFeed + '.geojson',
       { timeoutMs: 2500, maxResponseBytes: 1000000 },
@@ -155,6 +169,12 @@ export async function GET() {
     fetchGdacsFeed(),
     fetchBoundedJson(emscUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
     fetchBoundedJson(noaaUrl, { timeoutMs: 3500, maxResponseBytes: 3000000 }),
+    // Regional official catalogues: free, no key, each failure-isolated
+    // and live-only (never persisted, so no duplicate Supabase storage).
+    fetchBoundedJson('https://api.geonet.org.nz/quake?MMI=3', { timeoutMs: 2500, maxResponseBytes: 1000000 }),
+    fetchBoundedJson(ingvUrl, { timeoutMs: 2500, maxResponseBytes: 1000000 }),
+    fetchBoundedJson('https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json', { timeoutMs: 2500, maxResponseBytes: 500000 }),
+    fetchBoundedJson('https://www.jma.go.jp/bosai/quake/data/list.json', { timeoutMs: 3500, maxResponseBytes: 1000000 }),
   ]);
 
   // USGS authoritative earthquake feed (M4.5+, past week; significance-aware
@@ -203,25 +223,8 @@ export async function GET() {
     : [];
   if (emscAvailable) {
     emscCount = emscFeatures.length;
-    const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-      const radians = (value: number) => value * Math.PI / 180;
-      const dLat = radians(lat2 - lat1);
-      const dLon = radians(lon2 - lon1);
-      const a = Math.sin(dLat / 2) ** 2
-        + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
-      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
     for (const event of emscFeatures) {
-      const matchedUsgs = liveSignals.some((signal) => {
-        if (signal.source !== 'USGS_Seismic') return false;
-        const usgsTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
-        const emscTime = Date.parse(event.observedAt);
-        return Number.isFinite(usgsTime)
-          && Math.abs(usgsTime - emscTime) <= 15 * 60 * 1000
-          && Math.abs(signal.magnitudeOrSeverity - event.magnitude) <= 0.5
-          && distanceKm(signal.lat, signal.lng, event.lat, event.lng) <= 100;
-      });
-      if (matchedUsgs) {
+      if (matchSeismicIncident(event, liveSignals)) {
         emscMatchedCount += 1;
         continue;
       }
@@ -241,6 +244,81 @@ export async function GET() {
         url: event.url,
       }));
       emscUniqueCount += 1;
+    }
+  }
+
+  // Regional official seismic catalogues (GeoNet NZ, INGV Italy, BMKG
+  // Indonesia, JMA Japan). Auxiliary like EMSC: records matching an
+  // already-sensed incident (USGS first, then earlier catalogues) are
+  // suppressed instead of double-pinned, provider magnitude estimates are
+  // labelled with their source, and a failure here never degrades the
+  // core USGS/EONET/GDACS status.
+  const regionalCatalogues = [
+    {
+      key: 'geonet', source: 'GeoNet_Seismic' as const, label: 'GeoNet',
+      available: geonetResult.ok && geonetResult.data && typeof geonetResult.data === 'object'
+        && Array.isArray((geonetResult.data as { features?: unknown }).features),
+      features: geonetResult.ok && geonetResult.data && typeof geonetResult.data === 'object'
+        && Array.isArray((geonetResult.data as { features?: unknown }).features)
+        ? normalizeGeonetFeatures((geonetResult.data as { features: unknown[] }).features, sourceClockMs)
+        : [],
+      error: geonetResult.ok ? 'invalid_feature_collection' : geonetResult.reason,
+    },
+    {
+      key: 'ingv', source: 'INGV_Seismic' as const, label: 'INGV',
+      available: ingvResult.ok && ingvResult.data && typeof ingvResult.data === 'object'
+        && Array.isArray((ingvResult.data as { features?: unknown }).features),
+      features: ingvResult.ok && ingvResult.data && typeof ingvResult.data === 'object'
+        && Array.isArray((ingvResult.data as { features?: unknown }).features)
+        ? normalizeIngvFeatures((ingvResult.data as { features: unknown[] }).features, sourceClockMs)
+        : [],
+      error: ingvResult.ok ? 'invalid_feature_collection' : ingvResult.reason,
+    },
+    {
+      key: 'bmkg', source: 'BMKG_Seismic' as const, label: 'BMKG',
+      available: bmkgResult.ok && bmkgResult.data && typeof bmkgResult.data === 'object'
+        && Array.isArray((bmkgResult.data as { Infogempa?: { gempa?: unknown } }).Infogempa?.gempa),
+      features: bmkgResult.ok && bmkgResult.data && typeof bmkgResult.data === 'object'
+        && Array.isArray((bmkgResult.data as { Infogempa?: { gempa?: unknown } }).Infogempa?.gempa)
+        ? normalizeBmkgEvents((bmkgResult.data as { Infogempa: { gempa: unknown[] } }).Infogempa.gempa, sourceClockMs)
+        : [],
+      error: bmkgResult.ok ? 'invalid_event_list' : bmkgResult.reason,
+    },
+    {
+      key: 'jma', source: 'JMA_Seismic' as const, label: 'JMA',
+      available: jmaResult.ok && Array.isArray(jmaResult.data),
+      features: jmaResult.ok && Array.isArray(jmaResult.data)
+        ? normalizeJmaEntries(jmaResult.data as unknown[], sourceClockMs)
+        : [],
+      error: jmaResult.ok ? 'invalid_event_list' : jmaResult.reason,
+    },
+  ];
+  const regionalStats: Record<string, { count: number; uniqueCount: number; matchedCount: number; available: boolean; error: string | null }> = {};
+  for (const catalogue of regionalCatalogues) {
+    const stats = { count: catalogue.features.length, uniqueCount: 0, matchedCount: 0, available: Boolean(catalogue.available), error: catalogue.available ? null : catalogue.error };
+    regionalStats[catalogue.key] = stats;
+    if (!catalogue.available) continue;
+    for (const event of catalogue.features) {
+      if (matchSeismicIncident(event, liveSignals)) {
+        stats.matchedCount += 1;
+        continue;
+      }
+      liveSignals.push(enrichGlobalSignal({
+        id: `${catalogue.key}-${event.id}`,
+        source: catalogue.source,
+        category: 'seismic',
+        title: event.title,
+        locationName: event.place,
+        lat: event.lat,
+        lng: event.lng,
+        magnitudeOrSeverity: event.magnitude,
+        severityLabel: `M${event.magnitude.toFixed(1)} · ${catalogue.label}`,
+        publishedAtIso: event.observedAt,
+        occurredAtIso: event.observedAt,
+        observedAtIso: new Date(sourceClockMs).toISOString(),
+        url: event.url,
+      }));
+      stats.uniqueCount += 1;
     }
   }
 
@@ -449,28 +527,27 @@ export async function GET() {
   }));
 
   const mergedSignals = [...liveSignals, ...cachedSignals];
-  const radians = (value: number) => value * Math.PI / 180;
-  const mergedDistanceKm = (a: GlobalSensedSignal, b: GlobalSensedSignal) => {
-    const dLat = radians(b.lat - a.lat);
-    const dLng = radians(b.lng - a.lng);
-    const h = Math.sin(dLat / 2) ** 2
-      + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-  };
+  const auxiliarySeismicSources = new Set(['EMSC_Seismic', 'GeoNet_Seismic', 'INGV_Seismic', 'BMKG_Seismic', 'JMA_Seismic']);
   const signals = mergedSignals.filter((signal) => {
-    if (signal.source !== 'EMSC_Seismic') return true;
+    if (!auxiliarySeismicSources.has(signal.source)) return true;
     const isCachedUspsDuplicate = mergedSignals.some((candidate) => {
       if (candidate.source !== 'USGS_Seismic') return false;
-      const aTime = Date.parse(candidate.occurredAtIso || candidate.publishedAtIso);
-      const bTime = Date.parse(signal.occurredAtIso || signal.publishedAtIso);
-      return Number.isFinite(aTime) && Number.isFinite(bTime)
-        && Math.abs(aTime - bTime) <= 15 * 60 * 1000
-        && Math.abs(candidate.magnitudeOrSeverity - signal.magnitudeOrSeverity) <= 0.5
-        && mergedDistanceKm(candidate, signal) <= 100;
+      return matchSeismicIncident(
+        { magnitude: signal.magnitudeOrSeverity, lat: signal.lat, lng: signal.lng, observedAt: signal.occurredAtIso || signal.publishedAtIso },
+        [candidate],
+      );
     });
     if (isCachedUspsDuplicate) {
-      emscMatchedCount += 1;
-      emscUniqueCount = Math.max(0, emscUniqueCount - 1);
+      if (signal.source === 'EMSC_Seismic') {
+        emscMatchedCount += 1;
+        emscUniqueCount = Math.max(0, emscUniqueCount - 1);
+      } else {
+        const stats = regionalStats[signal.source.replace('_Seismic', '').toLowerCase()];
+        if (stats) {
+          stats.matchedCount += 1;
+          stats.uniqueCount = Math.max(0, stats.uniqueCount - 1);
+        }
+      }
       return false;
     }
     return true;
@@ -517,13 +594,21 @@ export async function GET() {
       gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
       emsc: emscAvailable ? 'ok' : 'unavailable',
       noaa: noaaAvailable ? 'ok' : 'unavailable',
+      geonet: regionalStats.geonet.available ? 'ok' : 'unavailable',
+      ingv: regionalStats.ingv.available ? 'ok' : 'unavailable',
+      bmkg: regionalStats.bmkg.available ? 'ok' : 'unavailable',
+      jma: regionalStats.jma.available ? 'ok' : 'unavailable',
     },
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
       emsc: emscAvailable ? null : emscResult.ok ? 'invalid_feature_collection' : emscResult.reason,
       noaa: noaaAvailable ? null : noaaResult.ok ? 'invalid_feature_collection' : noaaResult.reason,
+      geonet: regionalStats.geonet.error,
+      ingv: regionalStats.ingv.error,
+      bmkg: regionalStats.bmkg.error,
+      jma: regionalStats.jma.error,
     },
-    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON', noaa: 'NOAA National Weather Service api.weather.gov active alerts' },
+    sourceProviders: { gdacs: gdacsResult.provider, emsc: 'EMSC SeismicPortal FDSN GeoJSON', noaa: 'NOAA National Weather Service api.weather.gov active alerts', geonet: 'GeoNet (GNS Science, New Zealand) api.geonet.org.nz quake GeoJSON', ingv: 'INGV (Italy) FDSN event GeoJSON', bmkg: 'BMKG (Indonesia) public M5+ list', jma: 'JMA (Japan Meteorological Agency) public quake list' },
     fetchedAtUtc: observedAt,
     sensing: {
       ranking: 'significance_plus_recency',
@@ -532,6 +617,10 @@ export async function GET() {
       gdacs: { maxRecords: DISASTER_SENSING.gdacsMaxRecords, ranking: 'alert_level_then_occurrence_time' },
       eonet: { maxRecords: DISASTER_SENSING.eonetMaxRecords, ranking: 'category_round_robin_by_recency' },
       noaa: { maxRecords: DISASTER_SENSING.noaaMaxRecords, severities: ['Extreme', 'Severe', 'Moderate'], geometryOnly: true, coverage: 'US and territories' },
+      geonet: { minMagnitude: DISASTER_SENSING.geonetMinMagnitude, windowHours: DISASTER_SENSING.geonetWindowHours, maxRecords: DISASTER_SENSING.geonetMaxRecords, coverage: 'New Zealand; provider MMI>=3 feed is bounded, so older regional events can fall out' },
+      ingv: { minMagnitude: DISASTER_SENSING.ingvMinMagnitude, windowHours: DISASTER_SENSING.ingvWindowHours, maxRecords: DISASTER_SENSING.ingvMaxRecords, coverage: 'Italy region plus large global events catalogued by INGV' },
+      bmkg: { minMagnitude: DISASTER_SENSING.bmkgMinMagnitude, windowHours: DISASTER_SENSING.bmkgWindowHours, maxRecords: DISASTER_SENSING.bmkgMaxRecords, coverage: 'Indonesia M5+ list; BMKG magnitude estimates can differ from USGS' },
+      jma: { minMagnitude: DISASTER_SENSING.jmaMinMagnitude, windowHours: DISASTER_SENSING.jmaWindowHours, maxRecords: DISASTER_SENSING.jmaMaxRecords, coverage: 'Japan' },
       prominentMagnitude: DISASTER_SENSING.prominentMagnitude,
     },
     cache: {
@@ -539,10 +628,10 @@ export async function GET() {
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
       oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
     },
-    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted' },
+    persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted', emsc: 'live_only_not_persisted', geonet: 'live_only_not_persisted', ingv: 'live_only_not_persisted', bmkg: 'live_only_not_persisted', jma: 'live_only_not_persisted' },
     coverage: 'partial',
     coverageNote:
-      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET, current GDACS GeoJSON point feeds and NOAA National Weather Service active Moderate-or-higher alerts (US and territories; pin is the provider alert-area centroid, alerts not pinned (no provider geometry, expired, or beyond the bounded cap) are counted in noaaUnpinnedCount, never placed at a guessed point), ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC is an auxiliary seismic catalogue; likely matches to USGS are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents. EMSC is not treated as independent corroboration. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
+      'Live map observations come from source-attributed USGS (M4.5+ past week), EMSC (M4.0+ past 72h), NASA EONET, current GDACS GeoJSON point feeds and NOAA National Weather Service active Moderate-or-higher alerts (US and territories; pin is the provider alert-area centroid, alerts not pinned (no provider geometry, expired, or beyond the bounded cap) are counted in noaaUnpinnedCount, never placed at a guessed point), ranked by significance plus recency so prominent disasters are not buried by newer minor events or stale episodes. EMSC and the regional official catalogues GeoNet (New Zealand, M4.0+ within a provider-bounded MMI>=3 feed), INGV (Italy, M4.0+ past 72h), BMKG (Indonesia M5+ list; its magnitude estimates can differ from USGS) and JMA (Japan, M4.0+ past 72h) are auxiliary seismic catalogues; likely matches to an already-sensed incident are suppressed using bounded time, magnitude and distance checks, not counted as separate incidents, and none is treated as independent corroboration or persisted to storage. GDELT and publisher RSS remain in the news/evidence layer and are not assigned guessed coordinates. Unavailable sources are shown explicitly; records without valid coordinates or timestamps are omitted.' + cacheNote,
     sources: {
       usgsCount: usgsCount + cachedUsgsCount,
       eonetCount: eonetCount + cachedEonetCount,
@@ -553,6 +642,18 @@ export async function GET() {
       emscMatchedCount,
       noaaCount,
       noaaUnpinnedCount,
+      geonetCount: regionalStats.geonet.count,
+      geonetUniqueCount: regionalStats.geonet.uniqueCount,
+      geonetMatchedCount: regionalStats.geonet.matchedCount,
+      ingvCount: regionalStats.ingv.count,
+      ingvUniqueCount: regionalStats.ingv.uniqueCount,
+      ingvMatchedCount: regionalStats.ingv.matchedCount,
+      bmkgCount: regionalStats.bmkg.count,
+      bmkgUniqueCount: regionalStats.bmkg.uniqueCount,
+      bmkgMatchedCount: regionalStats.bmkg.matchedCount,
+      jmaCount: regionalStats.jma.count,
+      jmaUniqueCount: regionalStats.jma.uniqueCount,
+      jmaMatchedCount: regionalStats.jma.matchedCount,
       cachedUsgsCount,
       cachedEonetCount,
       cachedGdacsCount,
