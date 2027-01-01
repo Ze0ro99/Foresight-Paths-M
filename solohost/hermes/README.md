@@ -64,7 +64,7 @@ The upstream-reuse, provenance, licensing and local-agent boundaries for this pa
 
 ## Verification boundary
 
-The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has not been started locally in this environment because Docker is unavailable. Run the official SoloHost hosted validator before publishing the package, then install it on a disposable Pi Desktop profile and verify login, model selection, workspace persistence, restart, and uninstall.
+The image tags are pinned to the Hermes Agent `v0.23.6` release. The package has not been started locally in this environment because Docker is unavailable. Both files passed the official SoloHost hosted validator on 2027-01-01 (`Result: OK`; see `docs/HERMES_SOLOHOST_REPO_AUDIT_2027-01-01.md`), which proves the package is well-formed, not that it renders or logs in on a real device. This package is not published or listed on SoloHost. Before publishing, re-run the validator, then install it on a disposable Pi Desktop profile and verify login, model selection, workspace persistence, restart, and uninstall.
 
 ## Optional Foresight device pairing
 
