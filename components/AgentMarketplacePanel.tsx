@@ -18,7 +18,7 @@ import ListingIntentSelector, { ListingIntentBadge } from './ListingIntentSelect
 import ListingPreviewCard from './ListingPreviewCard';
 import type { ListingIntent } from './ListingIntentSelector';
 import { classifyListingIntent, describeListingIntent } from '@/lib/listing-intent.mjs';
-import { assessIntentRequest, describeIntentRequestState, planIntentRequestTransition, planOwnerListingAction } from '@/lib/marketplace-intent-request.mjs';
+import { assessIntentRequest, describeIntentRequestState, findActiveIntentRequest, planIntentRequestTransition, planOwnerListingAction, sortIntentRequestsForDisplay, summarizeIntentRequests } from '@/lib/marketplace-intent-request.mjs';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -194,6 +194,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [rentalReceipts, setRentalReceipts] = useState<RentalReceipt[]>([]);
   const [rentalPreviews, setRentalPreviews] = useState<Record<string, RentalPreview>>({});
   const [buyIntents, setBuyIntents] = useState<Record<string, boolean>>({});
+  const [rentIntents, setRentIntents] = useState<Record<string, boolean>>({});
+  const [intentCoverage, setIntentCoverage] = useState<{ mine: { partial: boolean; total: number; returned: number } | null; incoming: { partial: boolean; total: number; returned: number } | null }>({ mine: null, incoming: null });
   const [myIntentRequests, setMyIntentRequests] = useState<IntentRequestView[]>([]);
   const [incomingIntentRequests, setIncomingIntentRequests] = useState<IntentRequestView[]>([]);
   const [intentStoreAvailable, setIntentStoreAvailable] = useState<boolean | null>(null);
@@ -317,14 +319,23 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
         setMyIntentRequests(Array.isArray(mineIntents.requests) ? mineIntents.requests : []);
         setIncomingIntentRequests(Array.isArray(incomingIntents.requests) ? incomingIntents.requests : []);
         setIntentStoreAvailable(mineIntents.storeAvailable === true && incomingIntents.storeAvailable === true);
-        const recorded: Record<string, boolean> = {};
+        setIntentCoverage({ mine: mineIntents.coverage || null, incoming: incomingIntents.coverage || null });
+        // Authoritative waiting set from the store: a withdrawn/expired
+        // request frees the button for a fresh intent instead of a stale
+        // session flag blocking it forever, and a waiting request from
+        // another device/session still blocks a duplicate here.
+        const recordedBuy: Record<string, boolean> = {};
+        const recordedRent: Record<string, boolean> = {};
         for (const request of mineIntents.requests || []) {
-          if (request?.kind === 'buy' && request?.state === 'waiting') recorded[request.listingId] = true;
+          if (request?.state !== 'waiting') continue;
+          if (request?.kind === 'buy') recordedBuy[request.listingId] = true;
+          if (request?.kind === 'rent') recordedRent[request.listingId] = true;
         }
-        setBuyIntents((current) => ({ ...recorded, ...current }));
+        if (mineIntents.storeAvailable === true) { setBuyIntents(recordedBuy); setRentIntents(recordedRent); }
       } catch {
         setMyIntentRequests([]);
         setIncomingIntentRequests([]);
+        setIntentCoverage({ mine: null, incoming: null });
         setIntentStoreAvailable(false);
       }
       if (!agentId && boot.agents?.[0]) setAgentId(boot.agents[0].id);
@@ -352,6 +363,8 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setEconomyAvailable(false);
       setRentalPreviews({});
       setBuyIntents({});
+      setRentIntents({});
+      setIntentCoverage({ mine: null, incoming: null });
       setMyIntentRequests([]);
       setIncomingIntentRequests([]);
       setIntentStoreAvailable(null);
@@ -628,30 +641,43 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
-  async function requestBuyIntent(listing: Listing) {
-    if (!token || buyIntents[listing.id]) return;
-    const assessed = assessIntentRequest({ kind: 'buy', listing, isOwnListing: ownListings.some((item) => item.id === listing.id) });
-    if (assessed.state !== 'ready_intent') {
-      setError(locale === 'ar'
-        ? 'لا يمكن تسجيل نية شراء لهذا العرض الآن (غير متاح، أو بلا سعر بيع، أو فوق سقف +15%). لم يُخصم شيء.'
-        : 'A buy intent cannot be recorded for this listing right now (unavailable, no sale price, or above the +15% ceiling). Nothing was charged.');
+  async function requestIntentRequest(listing: Listing, kind: 'rent' | 'buy') {
+    const recorded = kind === 'buy' ? buyIntents : rentIntents;
+    if (!token || recorded[listing.id]) return;
+    if (findActiveIntentRequest(myIntentRequests, { listingId: listing.id, kind })) {
+      setNotice(locale === 'ar'
+        ? 'عندك طلب نية بانتظار الرد على هذا العرض أصلاً، فلم يُنشأ طلب مكرر. لا دفع ولا حجز.'
+        : 'You already have a waiting intent request on this listing, so no duplicate was created. No payment or reservation.');
       return;
     }
-    setBusy('buy-intent:' + listing.id); setError(''); setNotice('');
+    const assessed = assessIntentRequest({ kind, listing, isOwnListing: ownListings.some((item) => item.id === listing.id) });
+    if (assessed.state !== 'ready_intent') {
+      setError(locale === 'ar'
+        ? 'لا يمكن تسجيل نية لهذا العرض الآن (غير متاح، أو بلا سعر، أو فوق سقف +15%). لم يُخصم شيء.'
+        : 'An intent cannot be recorded for this listing right now (unavailable, no price, or above the +15% ceiling). Nothing was charged.');
+      return;
+    }
+    setBusy(kind + '-intent:' + listing.id); setError(''); setNotice('');
     try {
-      const result = await call(token, 'marketplace_buy_intent_request', {
+      const result = await call(token, kind === 'buy' ? 'marketplace_buy_intent_request' : 'marketplace_rent_intent_request', {
         listingId: listing.id,
         idempotencyKey: crypto.randomUUID(),
       });
       if (result.payable !== false || result.intent?.entitlement_granted !== false) {
-        throw new Error('The buy intent returned an unexpected payment or entitlement state.');
+        throw new Error('The intent request returned an unexpected payment or entitlement state.');
       }
-      setBuyIntents((current) => ({ ...current, [listing.id]: true }));
-      setNotice(locale === 'ar'
-        ? 'سُجّلت نية الشراء فقط: لا دفع ولا حجز ولا نقل ملكية، والتسوية معطّلة. PFO/PFOs نقاط داخلية فقط.'
-        : 'Buy intent recorded only: no payment, reservation or ownership transfer, and settlement stays disabled. PFO/PFOs are internal points only.');
+      if (kind === 'buy') setBuyIntents((current) => ({ ...current, [listing.id]: true }));
+      else setRentIntents((current) => ({ ...current, [listing.id]: true }));
+      setNotice(result.duplicateActive === true
+        ? (locale === 'ar'
+          ? 'طلبك السابق ما يزال بانتظار الرد، فلم يُنشأ طلب مكرر. لا دفع ولا حجز ولا نقل ملكية.'
+          : 'Your earlier request is still waiting, so no duplicate was created. No payment, reservation or ownership transfer.')
+        : (locale === 'ar'
+          ? 'سُجّلت النية فقط وستظهر للمالك ليقرّ بالاطّلاع أو يرفض: لا دفع ولا حجز ولا نقل ملكية، والتسوية معطّلة. PFO/PFOs نقاط داخلية فقط.'
+          : 'Intent recorded only; the owner can acknowledge or decline it. No payment, reservation or ownership transfer, and settlement stays disabled. PFO/PFOs are internal points only.'));
+      await refresh(token);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The buy intent could not be recorded.');
+      setError(reason instanceof Error ? reason.message : 'The intent request could not be recorded.');
     } finally {
       setBusy('');
     }
@@ -1020,8 +1046,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   </div>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" onClick={() => void saveRentalPreview(item)} disabled={!token || !item.pricePfos || Boolean(busy) || item.status !== 'published' || Boolean(preview)} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'preview:' + item.id ? t('loading', locale) : preview ? t('savedPreview', locale) : t('previewRental', locale)}</button>
+                    {item.pricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'rent')} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(rentIntents[item.id])} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'rent-intent:' + item.id ? t('loading', locale) : rentIntents[item.id] ? (locale === 'ar' ? 'نية الإيجار مسجلة (بلا دفع)' : 'Rent intent recorded (no payment)') : (locale === 'ar' ? 'طلب إيجار كنية فقط · ' : 'Request rent intent only · ') + item.pricePfos}</button>}
                     <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
-                    {item.saleEnabled && item.salePricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestBuyIntent(item)} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(buyIntents[item.id])} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy-intent:' + item.id ? t('loading', locale) : buyIntents[item.id] ? (locale === 'ar' ? 'نية الشراء مسجلة (بلا دفع)' : 'Buy intent recorded (no payment)') : (locale === 'ar' ? 'طلب شراء كنية فقط · ' : 'Request buy intent only · ') + item.salePricePfos}</button>}
+                    {item.saleEnabled && item.salePricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestIntentRequest(item, 'buy')} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(buyIntents[item.id])} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy-intent:' + item.id ? t('loading', locale) : buyIntents[item.id] ? (locale === 'ar' ? 'نية الشراء مسجلة (بلا دفع)' : 'Buy intent recorded (no payment)') : (locale === 'ar' ? 'طلب شراء كنية فقط · ' : 'Request buy intent only · ') + item.salePricePfos}</button>}
                     {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
                   </div>
                   {item.saleEnabled && item.salePricePfos && (() => { const assessed = assessIntentRequest({ kind: 'buy', listing: item, isOwnListing: ownListings.some((own) => own.id === item.id) }); return assessed.rentInstead.suggested ? <p className="mt-2 text-[10px] leading-4 text-amber-100/90">{locale === 'ar' ? `تلميح: سعر الشراء يغطي نحو ${assessed.rentInstead.rentalPeriodsCovered} فترة إيجار — جرّب الاستئجار بدل التكرار أو الالتزام الكبير.` : `Tip: the buy price covers about ${assessed.rentInstead.rentalPeriodsCovered} rental periods — consider renting the existing listing instead of duplicating or over-committing.`}</p> : null; })()}
@@ -1041,10 +1068,14 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-white"><ShoppingBag className="h-4 w-4 text-amber-200" />{locale === 'ar' ? 'طلبات النية: حالتها لك وللمالك' : 'Intent requests: state for you and the owner'}</h3>
             <p className="mb-3 text-[11px] leading-5 text-slate-400">{locale === 'ar' ? 'نية فقط دائماً: الانتظار 14 يوماً، وإقرار المالك اطلاع لا اتفاق ولا بيع ولا إيجار ولا حجز. التسوية معطّلة، لا شيء قابل للدفع، وPFO/PFOs نقاط داخلية فقط بلا سعر صرف.' : 'Intent only, always: a 14-day waiting window, and owner acknowledgement is not an agreement, sale, rental or reservation. Settlement is disabled, nothing is payable, and PFO/PFOs are internal points only with no exchange rate.'}</p>
             {intentStoreAvailable === false && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? 'مخزن حالات طلبات النية غير منشور بعد، فلا تُعرض حالات الآن ولا يُسجَّل أي تغيير. لم يُخصم شيء.' : 'The intent-request state store is not deployed yet, so no states are shown and no change is recorded. Nothing was charged.'}</p>}
-            {intentStoreAvailable !== false && (<>
+            {intentStoreAvailable !== false && (() => { const mineSummary = summarizeIntentRequests(myIntentRequests); const incomingSummary = summarizeIntentRequests(incomingIntentRequests); return (<>
+              {(incomingSummary.waiting > 0 || mineSummary.acknowledged > 0 || mineSummary.declined > 0 || mineSummary.expired > 0) && <p role="status" className="mb-3 rounded-lg border border-cyan-300/25 bg-cyan-300/10 p-3 text-[11px] leading-5 text-cyan-100">{locale === 'ar'
+                ? `تنبيه داخل التطبيق: ${incomingSummary.waiting} طلب وارد بانتظار ردّك${incomingSummary.expiringSoon > 0 ? ` (منها ${incomingSummary.expiringSoon} ينتهي انتظاره خلال 48 ساعة)` : ''} · طلباتك: ${mineSummary.waiting} بانتظار الرد، ${mineSummary.acknowledged} أقرّ المالك باطّلاعه عليها، ${mineSummary.declined} مرفوضة، ${mineSummary.expired} انتهى انتظارها. الإقرار اطلاع فقط، لا اتفاق ولا دفع.`
+                : `In-app summary: ${incomingSummary.waiting} incoming request(s) waiting for your response${incomingSummary.expiringSoon > 0 ? ` (${incomingSummary.expiringSoon} expiring within 48 hours)` : ''} · your requests: ${mineSummary.waiting} waiting, ${mineSummary.acknowledged} acknowledged, ${mineSummary.declined} declined, ${mineSummary.expired} expired. Acknowledgement is not an agreement or payment.`}</p>}
               <h4 className="mb-2 text-xs font-semibold text-white">{locale === 'ar' ? 'طلباتي' : 'My requests'}</h4>
+              {intentCoverage.mine?.partial && <p className="mb-2 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? `تغطية جزئية: تُعرض ${intentCoverage.mine.returned} من ${intentCoverage.mine.total} طلباً (المنتظرة أولاً، الأقدم قبل الأحدث حتى لا تُدفن). لم يُحذف شيء.` : `Partial coverage: showing ${intentCoverage.mine.returned} of ${intentCoverage.mine.total} requests (waiting first, oldest first, so none is buried). Nothing was deleted.`}</p>}
               <div className="mb-4 space-y-2">
-                {myIntentRequests.map((request) => { const described = describeIntentRequestState({ status: request.status, createdAt: request.createdAt }); return (
+                {sortIntentRequestsForDisplay(myIntentRequests).map((request) => { const described = describeIntentRequestState({ status: request.status, createdAt: request.createdAt }); return (
                   <div key={request.id} className="rounded-lg border border-white/10 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 font-semibold text-white">{request.listingTitle || (locale === 'ar' ? 'عرض في السوق' : 'Marketplace listing')}</span><span className="shrink-0 rounded-full border border-amber-300/25 bg-amber-300/10 px-2 py-1 text-[10px] font-semibold text-amber-100">{locale === 'ar' ? described.label.ar : described.label.en}</span></div>
                     <p className="mt-1 text-[11px] leading-5 text-slate-400">{request.kind === 'buy' ? (locale === 'ar' ? 'نية شراء' : 'Buy intent') : (locale === 'ar' ? 'نية إيجار' : 'Rent intent')}{request.quotedPricePfos ? ' · ' + request.quotedPricePfos + ' PFOs' : ''} · {new Date(request.createdAt).toLocaleDateString(locale)}{described.expiresAt ? (locale === 'ar' ? ' · ينتهي الانتظار ' : ' · waiting ends ') + new Date(described.expiresAt).toLocaleDateString(locale) : ''}</p>
@@ -1054,8 +1085,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 {myIntentRequests.length === 0 && <p className="text-xs text-slate-500">{locale === 'ar' ? 'لا طلبات نية مسجّلة باسمك بعد.' : 'No intent requests recorded for you yet.'}</p>}
               </div>
               <h4 className="mb-2 text-xs font-semibold text-white">{locale === 'ar' ? 'طلبات واردة على عروضي' : 'Requests on my listings'}</h4>
+              {intentCoverage.incoming?.partial && <p className="mb-2 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-[11px] leading-5 text-amber-100">{locale === 'ar' ? `تغطية جزئية: تُعرض ${intentCoverage.incoming.returned} من ${intentCoverage.incoming.total} طلباً وارداً (المنتظرة أولاً، الأقدم قبل الأحدث). لم يُحذف شيء.` : `Partial coverage: showing ${intentCoverage.incoming.returned} of ${intentCoverage.incoming.total} incoming requests (waiting first, oldest first). Nothing was deleted.`}</p>}
               <div className="space-y-2">
-                {incomingIntentRequests.map((request) => { const described = describeIntentRequestState({ status: request.status, createdAt: request.createdAt }); return (
+                {sortIntentRequestsForDisplay(incomingIntentRequests).map((request) => { const described = describeIntentRequestState({ status: request.status, createdAt: request.createdAt }); return (
                   <div key={request.id} className="rounded-lg border border-white/10 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 font-semibold text-white">{request.listingTitle || (locale === 'ar' ? 'عرضي' : 'My listing')}</span><span className="shrink-0 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2 py-1 text-[10px] font-semibold text-cyan-100">{locale === 'ar' ? described.label.ar : described.label.en}</span></div>
                     <p className="mt-1 text-[11px] leading-5 text-slate-400">{request.kind === 'buy' ? (locale === 'ar' ? 'نية شراء من رائد موثّق' : 'Buy intent from a verified Pioneer') : (locale === 'ar' ? 'نية إيجار من رائد موثّق' : 'Rent intent from a verified Pioneer')}{request.quotedPricePfos ? ' · ' + request.quotedPricePfos + ' PFOs' : ''} · {new Date(request.createdAt).toLocaleDateString(locale)}{described.expiresAt ? (locale === 'ar' ? ' · ينتهي الانتظار ' : ' · waiting ends ') + new Date(described.expiresAt).toLocaleDateString(locale) : ''}</p>
@@ -1064,7 +1096,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   </div>); })}
                 {incomingIntentRequests.length === 0 && <p className="text-xs text-slate-500">{locale === 'ar' ? 'لا طلبات واردة على عروضك بعد.' : 'No requests on your listings yet.'}</p>}
               </div>
-            </>)}
+            </>); })()}
           </div>
 
           <CreatorRightsPanel
