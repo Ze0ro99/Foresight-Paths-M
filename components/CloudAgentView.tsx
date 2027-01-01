@@ -17,6 +17,7 @@ import {
 import { AppLocale, GlobalSensedSignal } from '@/lib/types';
 import { usePiSession } from '@/components/auth/PiSessionProvider';
 import AgentActivityFlowGraph from '@/components/observatory/AgentActivityFlowGraph';
+import HermesReadinessPanel from '@/components/HermesReadinessPanel';
 
 type Template = {
   template_key: string;
@@ -159,6 +160,7 @@ export default function CloudAgentView({
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [subscriptionPreviews, setSubscriptionPreviews] = useState<SubscriptionPreview[]>([]);
   const [hermesRewards, setHermesRewards] = useState<HermesRewardsStatus | null>(null);
+  const [hermesChecking, setHermesChecking] = useState(false);
   const [hermesPairingCode, setHermesPairingCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [latestResult, setLatestResult] = useState<RunResult | null>(null);
 
@@ -260,11 +262,15 @@ export default function CloudAgentView({
   };
 
   const refreshHermesRewards = async (token: string) => {
+    setHermesChecking(true);
     try {
       const status = await callWorkbench(token, 'hermes_rewards_status');
       setHermesRewards(status as HermesRewardsStatus);
     } catch {
+      // Unknown is not unpaired: the readiness panel says so explicitly.
       setHermesRewards(null);
+    } finally {
+      setHermesChecking(false);
     }
   };
   const createHermesPairingCode = async () => {
@@ -484,6 +490,12 @@ export default function CloudAgentView({
       </section>
 
       <section className="rounded-xl border border-cyan-300/20 bg-[#10111b] p-4">
+        <HermesReadinessPanel
+          locale={locale}
+          signedIn={Boolean(accessToken)}
+          checking={hermesChecking}
+          devices={hermesRewards ? (hermesRewards.devices || []) : null}
+        />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="font-bold text-white">{ar ? 'مكافآت Hermes بالحوسبة الموثقة' : 'Hermes verified-compute rewards'}</h3>
@@ -553,7 +565,7 @@ export default function CloudAgentView({
             <p className="mt-2 text-[10px] text-slate-400">{ar ? 'ينتهي في' : 'Expires'}: {formatDate(hermesPairingCode.expiresAt, ar)} · {ar ? 'احذف الرمز من SoloHost بعد الاقتران.' : 'Clear the code from SoloHost after pairing.'}</p></div>}
           <div className="mt-3 space-y-2">
             {(hermesRewards?.devices || []).map(device => <div key={device.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/20 p-3">
-              <div><p className="text-xs font-medium text-white">{device.device_label}</p><p className="mt-1 text-[10px] text-slate-400">{device.status} · {ar ? 'آخر نبضة' : 'Last heartbeat'}: {formatDate(device.last_seen_at, ar)}</p></div>
+              <div><p className="text-xs font-medium text-white">{device.device_label}</p><p className="mt-1 text-[10px] text-slate-400">{device.status === 'active' ? (ar ? 'مقترن' : 'Paired') : (ar ? 'ملغي الربط' : 'Revoked')} · {ar ? 'آخر نبضة' : 'Last heartbeat'}: {formatDate(device.last_seen_at, ar)}</p></div>
               {device.status === 'active' && <button type="button" onClick={() => void revokeHermesDevice(device.id)} disabled={Boolean(busy)} className="rounded-md border border-rose-400/30 px-3 py-1.5 text-[10px] font-semibold text-rose-200 disabled:opacity-40">{busy === 'hermes-revoke:' + device.id ? (ar ? 'جارٍ الإلغاء…' : 'Revoking…') : (ar ? 'إلغاء الربط' : 'Revoke')}</button>}
             </div>)}
             {hermesRewards && (hermesRewards.devices || []).length === 0 && <p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-[11px] text-slate-500">{ar ? 'لا يوجد جهاز Hermes مقترن.' : 'No Hermes device is paired.'}</p>}

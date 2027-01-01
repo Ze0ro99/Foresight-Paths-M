@@ -7,7 +7,7 @@ description: |
 output_file: .env
 after_save: >
   Saved. Install or redeploy the package in Pi Desktop to apply.
-  Local model mode requires Docker Model Runner to be enabled on this device.
+  Default mode is cloud Gemini (no local LLM). Local model mode is opt-in and requires Docker Model Runner to be enabled on this device.
   Gemini mode uses your own Google AI Studio API key and may be limited by free-tier quotas.
   Keep wallet, payment, and Supabase secrets out of this Hermes workspace.
 fixed_values:
@@ -52,8 +52,8 @@ fields:
   - name: HERMES_MODEL_PROVIDER
     label: AI model provider
     type: select
-    default: dmr
-    help: Local mode runs on this Pi Desktop device with no per-token API charge. Choose a model that fits available RAM/VRAM; larger models need more memory. Gemini uses your own API key.
+    default: gemini
+    help: Cloud (Gemini) is the default so no LLM runs on this device — recommended on 4 GB hosts. Local mode (Docker Model Runner) is opt-in only and adds model memory on top of the Hermes cap. Gemini uses your own API key within its free-tier quota.
     options:
       - value: dmr
         label: Local model (Docker Model Runner)
