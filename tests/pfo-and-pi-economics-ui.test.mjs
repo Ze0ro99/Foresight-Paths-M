@@ -7,7 +7,9 @@ const analyzer = readFileSync(new URL('../components/LinkScannerPanel.tsx', impo
 const pfoPanel = readFileSync(new URL('../components/PFOPlanEconomicsPanel.tsx', import.meta.url), 'utf8');
 
 test('workspace mounts the always-available PFO plan panel', () => {
-  assert.match(workspace, /import PFOPlanEconomicsPanel from '\.\/PFOPlanEconomicsPanel'/);
+  // Phase 26g: below-map panels are code-split and deferred until near the
+  // viewport; the panel remains always available on scroll/deep link.
+  assert.match(workspace, /const PFOPlanEconomicsPanel = dynamic\(\(\) => import\('\.\/PFOPlanEconomicsPanel'\)/);
   assert.match(workspace, /<PFOPlanEconomicsPanel locale=\{locale\} \/>/);
 });
 
