@@ -106,5 +106,5 @@ export async function GET() {
     signals,
   }, snapshotStatus === 'unavailable'
     ? { status: 503, headers: { 'Cache-Control': 'no-store' } }
-    : { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
+    : { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300', 'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
 }
