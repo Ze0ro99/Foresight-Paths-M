@@ -36,7 +36,7 @@ export default function TopNav({
           type="button"
           onClick={onResetSelection}
           aria-label={copy.brandTitle}
-          className="inline-flex min-h-11 min-w-0 shrink items-center gap-1 whitespace-nowrap text-start text-[12px] font-bold tracking-tight text-white transition-colors hover:text-[#C084FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9333EA] sm:gap-2 sm:text-lg"
+          className="inline-flex min-h-11 min-w-11 shrink items-center justify-center gap-1 whitespace-nowrap text-start text-[12px] font-bold tracking-tight text-white transition-colors hover:text-[#C084FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9333EA] sm:gap-2 sm:text-lg"
         >
           <Globe2 className="h-4 w-4 shrink-0 text-[#E11D48] sm:h-5 sm:w-5" aria-hidden="true" />
           <span className="hidden truncate min-[480px]:inline">{copy.brandTitle}</span>

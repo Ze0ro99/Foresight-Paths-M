@@ -83,7 +83,7 @@ export default function PortalFrame({
         <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-h-11 min-w-0 shrink items-center gap-2 whitespace-nowrap text-sm font-bold tracking-tight text-white transition-colors hover:text-cyan-200 sm:text-base"
+            className="inline-flex min-h-11 min-w-11 shrink items-center justify-center gap-2 whitespace-nowrap text-sm font-bold tracking-tight text-white transition-colors hover:text-cyan-200 sm:text-base"
           >
             <Globe2 className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
             <span className="hidden truncate min-[480px]:inline">Foresight Paths</span>
@@ -165,7 +165,7 @@ export default function PortalFrame({
       <footer className="gateway-content-offset portal-frame-footer border-t border-white/10 bg-[#090A12] px-4 py-5 pb-24 text-xs text-white/50 lg:pb-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
           <span>© {new Date().getUTCFullYear()} Foresight Paths</span>
-          <Link href="/privacy" className="underline-offset-4 hover:text-cyan-100 hover:underline">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:text-cyan-100 hover:underline">
             {chrome.privacyPolicy}
           </Link>
         </div>

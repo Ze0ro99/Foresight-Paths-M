@@ -423,7 +423,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
               type="button"
               disabled={busy}
               onClick={() => void signOut().catch(() => undefined)}
-              className="ms-auto min-h-10 rounded-lg border border-rose-300/20 bg-rose-300/[0.06] px-3 text-xs font-semibold text-rose-100 hover:bg-rose-300/[0.12] disabled:opacity-50"
+              className="ms-auto min-h-11 rounded-lg border border-rose-300/20 bg-rose-300/[0.06] px-3 text-xs font-semibold text-rose-100 hover:bg-rose-300/[0.12] disabled:opacity-50"
             >
               {copy.signOut}
             </button>
@@ -458,7 +458,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void signIn().catch(() => undefined)}
-                className="min-h-10 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.08] px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-200/[0.14] disabled:opacity-50"
+                className="min-h-11 rounded-lg border border-cyan-200/30 bg-cyan-200/[0.08] px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-200/[0.14] disabled:opacity-50"
               >
                 {copy.signIn}
               </button>
@@ -470,7 +470,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
                   setMembership({ state: 'loading', expiresAt: null });
                   void refreshMembership();
                 }}
-                className="min-h-10 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]"
+                className="min-h-11 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]"
               >
                 {copy.retry}
               </button>
@@ -521,7 +521,7 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
           {walletAddress ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all rounded-lg border border-white/10 bg-black/20 p-2 text-[11px] text-cyan-100">{walletAddress}</code>
-              <button type="button" onClick={() => void copyWalletAddress()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]">
+              <button type="button" onClick={() => void copyWalletAddress()} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.06]">
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 {copy.copyWalletAddress}
               </button>
@@ -531,13 +531,13 @@ export default function PiProfileOverview({ locale }: { locale: AppLocale }) {
               type="button"
               disabled={!signedIn || walletBusy}
               onClick={() => void revealWalletAddress()}
-              className="mt-2 min-h-10 rounded-lg border border-cyan-200/25 bg-cyan-200/[0.06] px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-200/[0.12] disabled:opacity-50"
+              className="mt-2 min-h-11 rounded-lg border border-cyan-200/25 bg-cyan-200/[0.06] px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-200/[0.12] disabled:opacity-50"
             >
               {walletBusy ? copy.checking : copy.revealWalletAddress}
             </button>
           )}
           {walletNotice && <p role="status" className="mt-2 text-xs text-slate-300">{walletNotice}</p>}
-          <Link href="/portals/wallet" className="mt-4 inline-flex min-h-9 items-center text-xs font-semibold text-cyan-200 hover:text-cyan-100">
+          <Link href="/portals/wallet" className="mt-4 inline-flex min-h-11 items-center text-xs font-semibold text-cyan-200 hover:text-cyan-100">
             {copy.wallet}
           </Link>
         </section>
