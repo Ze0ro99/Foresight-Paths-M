@@ -970,10 +970,10 @@ export default function ResearchWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-white/90">
               {locale === 'ar'
-                ? (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok' && senseSourceStatus?.emsc === 'ok'
+                ? (senseSourceStatus && Object.keys(senseSourceStatus).length >= 13 && Object.values(senseSourceStatus).every((value) => value === 'ok')
                   ? 'تغطية المصادر: جميع المصادر المباشرة متاحة'
                   : 'تغطية المصادر: جزئية')
-                : (senseSourceStatus?.usgs === 'ok' && senseSourceStatus?.nasaEonet === 'ok' && senseSourceStatus?.gdacs === 'ok' && senseSourceStatus?.emsc === 'ok'
+                : (senseSourceStatus && Object.keys(senseSourceStatus).length >= 13 && Object.values(senseSourceStatus).every((value) => value === 'ok')
                   ? 'Source coverage: all connected live feeds available'
                   : 'Source coverage: partial')}
             </p>

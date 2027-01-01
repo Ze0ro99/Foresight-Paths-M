@@ -3,6 +3,7 @@ import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKin
 import { enrichGlobalSignal } from '@/lib/world-monitor-engine';
 import { fetchBoundedJson, fetchBoundedJsonWithRetry, fetchBoundedTextWithRetry } from '@/lib/global-sense-fetch.mjs';
 import { fetchCachedHazards } from '@/lib/global-sense-cache.mjs';
+import { createStaleIfErrorCache, deriveGlobalSenseStatus, REGIONAL_STALE_CACHE_MAX_AGE_MS } from '@/lib/global-sense-status.mjs';
 import { GlobalSensedSignal } from '@/lib/types';
 import {
   DISASTER_SENSING,
@@ -29,6 +30,11 @@ const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const PERSIST_GATE_MS = 15 * 60 * 1000;
 const lastPersistAttemptAt = new Map<string, number>();
 const GDACS_APP_FEED_URL = 'https://www.gdacs.org/contentdata/xml/gdacs_app_feed.json';
+// Phase 28a: last-success in-memory stale-if-error for the regional
+// catalogues (GeoNet..NOA). Bounded to <=6h, labelled 'cached' with its
+// capture time/age, never persisted and never invented: a cold instance
+// with no prior success still reports the source unavailable/partial.
+const regionalStaleCache = createStaleIfErrorCache({ maxAgeMs: REGIONAL_STALE_CACHE_MAX_AGE_MS });
 
 function isGdacsFeatureCollection(value: unknown): value is { type: 'FeatureCollection'; features: unknown[] } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -389,12 +395,30 @@ export async function GET() {
       error: noaResult.ok ? 'invalid_event_text' : noaResult.reason,
     },
   ];
-  const regionalStats: Record<string, { count: number; uniqueCount: number; matchedCount: number; available: boolean; error: string | null }> = {};
+  const regionalStats: Record<string, { count: number; uniqueCount: number; matchedCount: number; available: boolean; cached: boolean; cachedAtUtc: string | null; cacheAgeMs: number | null; error: string | null }> = {};
   for (const catalogue of regionalCatalogues) {
-    const stats = { count: catalogue.features.length, uniqueCount: 0, matchedCount: 0, available: Boolean(catalogue.available), error: catalogue.available ? null : catalogue.error };
+    const stats = { count: catalogue.features.length, uniqueCount: 0, matchedCount: 0, available: Boolean(catalogue.available), cached: false, cachedAtUtc: null as string | null, cacheAgeMs: null as number | null, error: catalogue.available ? null : catalogue.error };
     regionalStats[catalogue.key] = stats;
-    if (!catalogue.available) continue;
-    for (const event of catalogue.features) {
+    let effectiveFeatures = catalogue.features;
+    let observedAtIso = new Date(sourceClockMs).toISOString();
+    if (catalogue.available) {
+      // Retain only this last successful response (including a truthful
+      // empty one) for the bounded stale-if-error path below.
+      regionalStaleCache.remember(catalogue.key, catalogue.features, sourceClockMs);
+    } else {
+      const stale = regionalStaleCache.recall(catalogue.key, sourceClockMs);
+      if (!stale) continue;
+      // Serve the last successful records explicitly as cached: original
+      // capture time as observedAt, 'cached' in the severity label, the
+      // live error retained in sourceErrors, and the same dedupe below.
+      stats.cached = true;
+      stats.cachedAtUtc = new Date(stale.storedAtMs).toISOString();
+      stats.cacheAgeMs = stale.ageMs;
+      stats.count = stale.records.length;
+      effectiveFeatures = stale.records;
+      observedAtIso = stats.cachedAtUtc;
+    }
+    for (const event of effectiveFeatures) {
       if (matchSeismicIncident(event, liveSignals)) {
         stats.matchedCount += 1;
         continue;
@@ -408,10 +432,10 @@ export async function GET() {
         lat: event.lat,
         lng: event.lng,
         magnitudeOrSeverity: event.magnitude,
-        severityLabel: `M${event.magnitude.toFixed(1)} · ${catalogue.label}`,
+        severityLabel: `M${event.magnitude.toFixed(1)} · ${catalogue.label}${stats.cached ? ' · cached' : ''}`,
         publishedAtIso: event.observedAt,
         occurredAtIso: event.observedAt,
-        observedAtIso: new Date(sourceClockMs).toISOString(),
+        observedAtIso,
         url: event.url,
       }));
       stats.uniqueCount += 1;
@@ -628,7 +652,7 @@ export async function GET() {
   }));
 
   const mergedSignals = [...liveSignals, ...cachedSignals];
-  const auxiliarySeismicSources = new Set(['EMSC_Seismic', 'GeoNet_Seismic', 'INGV_Seismic', 'BMKG_Seismic', 'JMA_Seismic', 'AFAD_Seismic', 'GA_Seismic', 'IMO_Seismic']);
+  const auxiliarySeismicSources = new Set(['EMSC_Seismic', 'GeoNet_Seismic', 'INGV_Seismic', 'BMKG_Seismic', 'JMA_Seismic', 'AFAD_Seismic', 'GA_Seismic', 'IMO_Seismic', 'NOA_Seismic']);
   const signals = mergedSignals.filter((signal) => {
     if (!auxiliarySeismicSources.has(signal.source)) return true;
     const isCachedUspsDuplicate = mergedSignals.some((candidate) => {
@@ -657,25 +681,45 @@ export async function GET() {
 
 
 
-  const usgsServed = usgsAvailable || cachedUsgsCount > 0;
-  const eonetServed = eonetAvailable || cachedEonetCount > 0;
-  const gdacsServed = gdacsAvailable || cachedGdacsCount > 0;
-  const liveSourceCount = [usgsAvailable, eonetAvailable, gdacsAvailable].filter(Boolean).length;
-  const servedSourceCount = [usgsServed, eonetServed, gdacsServed].filter(Boolean).length;
-  const status = liveSourceCount === 3
-    ? 'ok'
-    : servedSourceCount > 0
-      ? 'partial'
-      : 'unavailable';
-  const dataMode = cachedSignals.length === 0
-    ? (liveSourceCount > 0 ? 'live' : 'unavailable')
-    : (liveSignals.length > 0 ? 'mixed' : 'cached');
-  const oldestCacheObservation = fallbackRows
-    .map((row) => Date.parse(row.observedAt))
+  // Phase 28a: the aggregate status/dataMode consider all thirteen
+  // reported sources, not only the three core feeds. Previously a
+  // response with NOA (or any regional catalogue) unavailable still
+  // reported status 'ok' / dataMode 'live' (observed live 2027-01-01,
+  // 12/13 ok). Now any cached/unavailable source yields 'partial' with
+  // dataMode 'mixed' (or 'cached' when nothing served is live).
+  const sourceStatus = {
+    usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
+    nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
+    gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
+    emsc: emscAvailable ? 'ok' : 'unavailable',
+    noaa: noaaAvailable ? 'ok' : 'unavailable',
+    geonet: regionalStats.geonet.available ? 'ok' : regionalStats.geonet.cached ? 'cached' : 'unavailable',
+    ingv: regionalStats.ingv.available ? 'ok' : regionalStats.ingv.cached ? 'cached' : 'unavailable',
+    bmkg: regionalStats.bmkg.available ? 'ok' : regionalStats.bmkg.cached ? 'cached' : 'unavailable',
+    jma: regionalStats.jma.available ? 'ok' : regionalStats.jma.cached ? 'cached' : 'unavailable',
+    afad: regionalStats.afad.available ? 'ok' : regionalStats.afad.cached ? 'cached' : 'unavailable',
+    ga: regionalStats.ga.available ? 'ok' : regionalStats.ga.cached ? 'cached' : 'unavailable',
+    imo: regionalStats.imo.available ? 'ok' : regionalStats.imo.cached ? 'cached' : 'unavailable',
+    noa: regionalStats.noa.available ? 'ok' : regionalStats.noa.cached ? 'cached' : 'unavailable',
+  };
+  const aggregate = deriveGlobalSenseStatus(sourceStatus);
+  const status = aggregate.status;
+  const dataMode = aggregate.dataMode;
+  const regionalCachedKeys = Object.keys(regionalStats).filter((key) => regionalStats[key].cached);
+  const oldestCacheObservation = [
+    ...fallbackRows.map((row) => Date.parse(row.observedAt)),
+    ...regionalCachedKeys.map((key) => Date.parse(regionalStats[key].cachedAtUtc ?? '')),
+  ]
     .filter(Number.isFinite)
     .sort((a, b) => a - b)[0];
-  const cacheNote = cachedSignals.length > 0
-    ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS, ${cachedEonetCount} cached NASA EONET and ${cachedGdacsCount} cached GDACS records are shown from prior observations. The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
+  const coreCacheNote = cachedSignals.length > 0
+    ? ` Upstream feeds unavailable for part of this response; ${cachedUsgsCount} cached USGS, ${cachedEonetCount} cached NASA EONET and ${cachedGdacsCount} cached GDACS records are shown from prior observations.`
+    : '';
+  const regionalCacheNote = regionalCachedKeys.length > 0
+    ? ` Regional catalogue(s) ${regionalCachedKeys.map((key) => `${key} (captured ${regionalStats[key].cachedAtUtc}, age ${Math.round((regionalStats[key].cacheAgeMs ?? 0) / 60000)} min, in-memory stale-if-error capped at 6h)`).join(', ')} are shown from the last successful observation because the live feed failed; the live error is retained in sourceErrors.`
+    : '';
+  const cacheNote = coreCacheNote || regionalCacheNote
+    ? `${coreCacheNote}${regionalCacheNote} The oldest cached observation is ${new Date(oldestCacheObservation!).toISOString()}; cached data is not live telemetry.`
     : '';
 
   const responseStatus = status === 'unavailable' ? 503 : 200;
@@ -689,21 +733,7 @@ export async function GET() {
   return NextResponse.json({
     status,
     dataMode,
-    sourceStatus: {
-      usgs: usgsAvailable ? 'ok' : cachedUsgsCount > 0 ? 'cached' : 'unavailable',
-      nasaEonet: eonetAvailable ? 'ok' : cachedEonetCount > 0 ? 'cached' : 'unavailable',
-      gdacs: gdacsAvailable ? 'ok' : cachedGdacsCount > 0 ? 'cached' : 'unavailable',
-      emsc: emscAvailable ? 'ok' : 'unavailable',
-      noaa: noaaAvailable ? 'ok' : 'unavailable',
-      geonet: regionalStats.geonet.available ? 'ok' : 'unavailable',
-      ingv: regionalStats.ingv.available ? 'ok' : 'unavailable',
-      bmkg: regionalStats.bmkg.available ? 'ok' : 'unavailable',
-      jma: regionalStats.jma.available ? 'ok' : 'unavailable',
-      afad: regionalStats.afad.available ? 'ok' : 'unavailable',
-      ga: regionalStats.ga.available ? 'ok' : 'unavailable',
-      imo: regionalStats.imo.available ? 'ok' : 'unavailable',
-      noa: regionalStats.noa.available ? 'ok' : 'unavailable',
-    },
+    sourceStatus,
     sourceErrors: {
       gdacs: gdacsResult.ok ? null : gdacsResult.reason,
       // Phase 27a: core-feed failures were previously invisible here (only
@@ -742,9 +772,25 @@ export async function GET() {
       prominentMagnitude: DISASTER_SENSING.prominentMagnitude,
     },
     cache: {
-      used: cachedSignals.length > 0,
+      used: cachedSignals.length > 0 || regionalCachedKeys.length > 0,
       maxAgeMinutes: CACHE_MAX_AGE_MS / 60_000,
       oldestObservedAtUtc: oldestCacheObservation ? new Date(oldestCacheObservation).toISOString() : null,
+      // Phase 28a: per-regional-source stale-if-error disclosure. Null
+      // means that source was not served from the in-memory cache.
+      regionalStaleIfError: Object.fromEntries(
+        Object.entries(regionalStats).map(([key, stats]) => [
+          key,
+          stats.cached
+            ? { cachedAtUtc: stats.cachedAtUtc, ageMinutes: Math.round((stats.cacheAgeMs ?? 0) / 60000), maxAgeMinutes: REGIONAL_STALE_CACHE_MAX_AGE_MS / 60_000, recordCount: stats.count }
+            : null,
+        ]),
+      ),
+    },
+    sourceCountsSummary: {
+      ok: aggregate.okCount,
+      cached: aggregate.cachedCount,
+      unavailable: aggregate.unavailableCount,
+      total: aggregate.totalCount,
     },
     persistence: { usgs: persistence[0], nasaEonet: persistence[1], gdacs: cachedGdacsCount > 0 ? 'cached_from_hazard_refresh' : 'live_only_not_persisted', noaa: 'live_only_not_persisted', emsc: 'live_only_not_persisted', geonet: 'live_only_not_persisted', ingv: 'live_only_not_persisted', bmkg: 'live_only_not_persisted', jma: 'live_only_not_persisted', afad: 'live_only_not_persisted', ga: 'live_only_not_persisted', imo: 'live_only_not_persisted', noa: 'live_only_not_persisted' },
     coverage: 'partial',
@@ -787,6 +833,7 @@ export async function GET() {
       cachedUsgsCount,
       cachedEonetCount,
       cachedGdacsCount,
+      cachedRegionalCount: regionalCachedKeys.reduce((sum, key) => sum + regionalStats[key].uniqueCount, 0),
       osintCount: 0,
     },
     signals: rankedSignals,
