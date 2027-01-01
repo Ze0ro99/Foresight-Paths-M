@@ -38,7 +38,7 @@ const COPY = {
 function format(value: number | null, unit: string, locale: string) {
   return value === null || !Number.isFinite(value)
     ? '—'
-    : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)} ${unit}`;
+    : `${new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { maximumFractionDigits: 2 }).format(value)} ${unit}`;
 }
 
 export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }) {
@@ -56,7 +56,7 @@ export default function PlanEconomicsEstimator({ locale }: { locale: AppLocale }
   const estimate = useMemo(() => calculatePlanEconomics(values), [values]);
   const agents = useMemo(() => recommendPlanAgents(estimate), [estimate]);
   const pfoWorkPlan = useMemo(() => allocatePfoWorkBudget(estimate.pfoBudgetPoints), [estimate.pfoBudgetPoints]);
-  const localeTag = ar ? 'ar-JO' : 'en-US';
+  const localeTag = ar ? 'ar-JO-u-nu-latn' : 'en-US';
   const updateCurrency = (value: string) => {
     setValues((current) => ({ ...current, currency: value }));
   };

@@ -192,7 +192,7 @@ export default function AlertCenterPanel() {
             className="min-h-[44px] w-20 rounded-lg bg-black/30 px-2"
           />
         </label>
-        <span className="text-sm opacity-70">إذن المتصفح: {permission}</span>
+        <span className="text-sm opacity-70">إذن إشعارات المتصفح: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'محظور من إعدادات المتصفح' : permission === 'unsupported' ? 'غير مدعوم في هذا المتصفح' : 'لم يُطلب بعد'}</span>
       </div>
       {status ? <p className="mt-3 text-sm">{status}</p> : null}
     </section>

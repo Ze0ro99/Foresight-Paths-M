@@ -129,29 +129,29 @@ export async function POST(req: NextRequest) {
   try {
     rawBody = await req.text();
   } catch {
-    return NextResponse.json({ error: 'Unable to read request body.' }, { status: 400 });
+    return NextResponse.json({ code: 'UNREADABLE_REQUEST', error: 'We could not read that request. Please try again.' }, { status: 400 });
   }
   if (new TextEncoder().encode(rawBody).byteLength > 32 * 1024) {
-    return NextResponse.json({ error: 'Request body is too large.' }, { status: 413 });
+    return NextResponse.json({ code: 'REQUEST_TOO_LARGE', error: 'That request is too large to analyze at once. Shorten the text or remove some events, then try again.' }, { status: 413 });
   }
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(rawBody);
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST', error: 'That request could not be understood. Please try again.' }, { status: 400 });
   }
   if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-    return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST', error: 'That request could not be understood. Please try again.' }, { status: 400 });
   }
   body = parsedBody as typeof body;
   if (body.mode !== undefined && body.mode !== 'analyze' && body.mode !== 'simulate_next') {
-    return NextResponse.json({ error: 'Unsupported analysis mode.' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST', error: 'That kind of analysis is not available.' }, { status: 400 });
   }
   if (body.contextEvents !== undefined && !Array.isArray(body.contextEvents)) {
-    return NextResponse.json({ error: 'contextEvents must be an array.' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST', error: 'The list of context events could not be read. Please try again.' }, { status: 400 });
   }
   if (body.event !== undefined && (!body.event || typeof body.event !== 'object' || Array.isArray(body.event))) {
-    return NextResponse.json({ error: 'event must be an object.' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST', error: 'The event details could not be read. Please try again.' }, { status: 400 });
   }
 
   const identity = await getPiRequestIdentity(req);

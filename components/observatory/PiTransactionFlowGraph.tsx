@@ -62,7 +62,7 @@ function shortAddress(address: string) {
   return address.length > 15 ? address.slice(0, 7) + '…' + address.slice(-5) : address;
 }
 function fmt(value: number, locale: AppLocale, digits = 0) {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   }).format(Number.isFinite(value) ? value : 0);
@@ -71,7 +71,7 @@ function fmt(value: number, locale: AppLocale, digits = 0) {
 function fmtPi(value: string, locale: AppLocale, digits = 0) {
   const match = /^(0|[1-9]\d*)(?:\.(\d{1,7}))?$/.exec(value);
   if (!match) return '0';
-  const numberLocale = locale === 'ar' ? 'ar-JO' : 'en-GB';
+  const numberLocale = locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
   const whole = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 }).format(BigInt(match[1]));
   const fraction = (match[2] ?? '').slice(0, digits).replace(/0+$/, '');
   if (!fraction) return whole;
@@ -82,11 +82,12 @@ function fmtPi(value: string, locale: AppLocale, digits = 0) {
   return whole + decimal + localizedFraction;
 }
 function fmtDate(value: string | null, locale: AppLocale) {
-  if (!value) return '—';
+  const missing = locale === 'ar' ? 'الوقت غير متاح بعد' : 'Time not available yet';
+  if (!value) return missing;
   const date = new Date(value);
   return Number.isFinite(date.getTime())
-    ? date.toLocaleString(locale === 'ar' ? 'ar-JO' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-    : '—';
+    ? date.toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+    : missing;
 }
 
 function AccountGraphNode({ data }: NodeProps<AccountNode>) {
@@ -139,7 +140,7 @@ function TransferEdge({
           className={'nodrag nopan pointer-events-none rounded-md border bg-[#080d18]/95 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums shadow-lg ' + (verifiedApp ? 'border-amber-300/40 text-amber-200' : 'border-white/10 text-cyan-100')}
           style={{ position: 'absolute', transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
-          {data?.transactionCount ?? 0} tx
+          {'×' + (data?.transactionCount ?? 0)}
         </div>
       </EdgeLabelRenderer>
     </>
@@ -337,7 +338,7 @@ export default function PiTransactionFlowGraph({ operations, verifiedAppReceipts
             </div>
             <div className="mt-2 grid gap-2 text-xs text-slate-300 sm:grid-cols-3">
               <div><span className="text-slate-500">{ar ? 'حجم Pi المسجل' : 'Recorded Pi amount'}</span><div className="mt-1 font-semibold tabular-nums">{fmtPi(selected.nativePiVolume, locale, 7)} π</div></div>
-              <div><span className="text-slate-500">{ar ? 'آخر دفتر' : 'Latest ledger'}</span><div className="mt-1 font-semibold tabular-nums">{selected.latestLedger ?? '—'}</div></div>
+              <div><span className="text-slate-500">{ar ? 'آخر دفتر' : 'Latest ledger'}</span><div className="mt-1 font-semibold tabular-nums">{selected.latestLedger ?? (ar ? 'غير متاح بعد' : 'Not available yet')}</div></div>
               <div><span className="text-slate-500">{ar ? 'آخر نشاط مسجل' : 'Latest recorded activity'}</span><div className="mt-1 font-semibold">{fmtDate(selected.latestCreatedAt, locale)}</div></div>
             </div>
             {selected.latestTransactionHash && (

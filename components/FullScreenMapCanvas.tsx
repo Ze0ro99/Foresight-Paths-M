@@ -571,7 +571,7 @@ export default function FullScreenMapCanvas({
             fc.projectedCoords.lat,
             fc.projectedCoords.lng
           );
-          const referenceLabel = locale === 'ar' ? 'مرجع توضيحي' : 'REF · illustrative anchor';
+          const referenceLabel = locale === 'ar' ? 'مرجع توضيحي فقط' : 'Illustrative reference only';
           const weightLabel = locale === 'ar' ? 'وزن السيناريو' : 'scenario weight';
           const label = `${copy.forecastTag} · ${referenceLabel}`;
           const sublabel = `${fc.horizonLabel} · ${weightLabel} ≈${fc.probability}%`;
@@ -901,7 +901,7 @@ export default function FullScreenMapCanvas({
                   ? (locale === 'ar' ? 'عينة المصدر' : 'Source sample')
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
             {aircraftSampledAt && (aircraftStatus === 'live' || aircraftStatus === 'stale') && (
-              <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale)}</time>
+              <time dateTime={aircraftSampledAt}>{new Date(aircraftSampledAt).toLocaleTimeString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</time>
             )}
             <a href="https://www.adsb.lol/docs/open-data/free-adsb-api" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-1 underline underline-offset-2">ADS-B.lol · ODbL</a>
           </span>
@@ -918,7 +918,7 @@ export default function FullScreenMapCanvas({
                   ? (locale === 'ar' ? 'مياه فنلندا/البلطيق فقط' : 'Finnish/Baltic waters only')
                   : (locale === 'ar' ? 'متوقف' : 'Idle')}
             {vesselSampledAt && (vesselStatus === 'live' || vesselStatus === 'stale') && (
-              <time dateTime={vesselSampledAt}>{new Date(vesselSampledAt).toLocaleTimeString(locale)}</time>
+              <time dateTime={vesselSampledAt}>{new Date(vesselSampledAt).toLocaleTimeString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</time>
             )}
             <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-1 underline underline-offset-2">Digitraffic · CC BY 4.0</a>
           </span>

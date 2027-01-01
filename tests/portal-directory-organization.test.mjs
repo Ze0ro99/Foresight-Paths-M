@@ -116,7 +116,7 @@ test('portal directory surfaces ready local tools and labels preview status hone
     "href: '/guide'",
     "href: '/agents/catalog'",
   ]) assert.ok(page.includes(href), 'missing surfaced feature ' + href);
-  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'اقتران جهاز Hermes ونبضه الحي', 'يتطلب Pi login', 'الغرف مغلقة حتى تسجيل موفر OIDC في Supabase']) {
+  for (const label of ['يعمل محلياً', 'معاينة / Demo', 'اقتران جهاز Hermes ونبضه الحي', 'يتطلب Pi login', 'الغرف مغلقة حتى يجهز رابط تسجيل الدخول الموثوق']) {
     assert.ok(page.includes(label), 'missing honest status label ' + label);
   }
   assert.match(page, /\{portal\.status\}/);

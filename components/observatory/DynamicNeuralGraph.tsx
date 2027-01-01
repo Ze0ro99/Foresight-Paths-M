@@ -73,7 +73,7 @@ const SOURCE_NOTE: Record<ObservatorySourceKey, Record<'ar' | 'en', string>> = {
 };
 
 function sourceValue(count: number, status: string, locale: AppLocale): string {
-  if (status === 'unknown' || status === 'registered') return '—';
+  if (status === 'unknown' || status === 'registered') return locale === 'ar' ? 'غير معروف بعد' : 'Not known yet';
   if (status === 'unavailable') return locale === 'ar' ? 'غير متاح' : 'Unavailable';
   return String(count);
 }
@@ -363,9 +363,9 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           <div className="flex items-center justify-between"><Network className="h-4 w-4 text-violet-200" /><ArrowUpRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-white" /></div>
           <p className="mt-2 text-xs font-semibold text-white">{ar ? 'استوديو الوكلاء والعقود' : 'Agent & contract studio'}</p>
           <p className="mt-1 text-[10px] text-slate-400">
-            {ar ? 'الوكلاء النشطون' : 'Active agents'}: {telemetry.metricAvailability.activeAgents === 'available' ? telemetry.metrics.activeAgents : '—'}
+            {ar ? 'الوكلاء النشطون' : 'Active agents'}: {telemetry.metricAvailability.activeAgents === 'available' ? telemetry.metrics.activeAgents : (ar ? 'غير متاح بعد' : 'Not available yet')}
             <span className="px-1">·</span>
-            {ar ? 'مسودات العقود' : 'Contract drafts'}: {telemetry.metricAvailability.draftContracts === 'available' ? telemetry.metrics.draftContracts : '—'}
+            {ar ? 'مسودات العقود' : 'Contract drafts'}: {telemetry.metricAvailability.draftContracts === 'available' ? telemetry.metrics.draftContracts : (ar ? 'غير متاح بعد' : 'Not available yet')}
           </p>
           <p className="mt-1 text-[10px] text-slate-500">{ar ? 'المسودات تتطلب مراجعة بشرية' : 'Drafts require human review'}</p>
         </Link>

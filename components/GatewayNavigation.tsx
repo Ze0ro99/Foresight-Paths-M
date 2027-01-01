@@ -173,6 +173,9 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
   const [flyoutGroup, setFlyoutGroup] = useState<string | null>(null);
   const [activeHash, setActiveHash] = useState('global-intelligence');
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['overview']);
+  const [navQuery, setNavQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const mobileSearchRef = useRef<HTMLInputElement | null>(null);
   const navigationRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -190,6 +193,24 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [mobileOpen, flyoutGroup]);
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (event.key === '/' && !typing) {
+        event.preventDefault();
+        if (window.innerWidth < 1024) {
+          setMobileOpen(true);
+          window.setTimeout(() => mobileSearchRef.current?.focus(), 60);
+        } else if (!collapsed) {
+          searchRef.current?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onShortcut);
+    return () => document.removeEventListener('keydown', onShortcut);
+  }, [collapsed]);
 
   useEffect(() => {
     if (!flyoutGroup) return;
@@ -252,6 +273,41 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     );
   };
 
+  const normalizedQuery = navQuery.trim().toLowerCase();
+  const visibleGroups = normalizedQuery
+    ? GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        Object.values(item.label).some((label) => label.toLowerCase().includes(normalizedQuery))
+        || Object.values(group.label).some((label) => label.toLowerCase().includes(normalizedQuery))),
+    })).filter((group) => group.items.length > 0)
+    : GROUPS;
+
+  const renderSearch = (mobile = false) => (
+    <div className="px-1 pb-3">
+      <label className="sr-only" htmlFor={mobile ? 'gateway-nav-search-mobile' : 'gateway-nav-search'}>
+        {locale === 'ar' ? 'ابحث في البوابات' : 'Search portals'}
+      </label>
+      <input
+        id={mobile ? 'gateway-nav-search-mobile' : 'gateway-nav-search'}
+        ref={mobile ? mobileSearchRef : searchRef}
+        type="search"
+        value={navQuery}
+        onChange={(event) => setNavQuery(event.target.value)}
+        placeholder={locale === 'ar' ? 'ابحث في البوابات… ( / )' : 'Search portals… ( / )'}
+        className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-white placeholder:text-slate-500 focus:border-cyan-300/50 focus:outline-none"
+      />
+      {normalizedQuery && visibleGroups.length === 0 && (
+        <p role="status" className="mt-2 px-1 text-xs leading-5 text-slate-400">
+          {locale === 'ar' ? 'لا بوابة تطابق بحثك. جرّب كلمة أقصر أو امسح البحث لعرض الكل.' : 'No portal matches your search. Try a shorter word or clear the search to see all.'}
+        </p>
+      )}
+      <p className="mt-1.5 px-1 text-[10px] text-slate-600">
+        {locale === 'ar' ? 'اختصارات: / للبحث · Esc للإغلاق' : 'Shortcuts: / to search · Esc to close'}
+      </p>
+    </div>
+  );
+
   const renderItem = (item: Gateway, mobile = false, forceLabel = false) => {
     const Icon = item.icon;
     const active = resolveActive(pathname, item.href, activeHash);
@@ -264,6 +320,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
         onClick={() => {
           setMobileOpen(false);
           setFlyoutGroup(null);
+          setNavQuery('');
         }}
         className={active
           ? 'group flex min-h-11 items-center gap-3 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 text-xs font-semibold text-white'
@@ -278,10 +335,10 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
     );
   };
 
-  const renderGroups = (mobile = false) => GROUPS.map((group) => {
+  const renderGroups = (mobile = false) => visibleGroups.map((group) => {
     const Icon = group.icon;
     const active = activeGroup === group.id;
-    const expanded = mobile ? expandedGroups.includes(group.id) : !collapsed;
+    const expanded = normalizedQuery ? true : mobile ? expandedGroups.includes(group.id) : !collapsed;
     return (
       <section key={group.id} className="mb-2">
         <button
@@ -296,8 +353,8 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
             if (mobile || collapsed) toggleExpandedGroup(group.id);
           }}
           className={active
-            ? 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs font-bold text-cyan-100'
-            : 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-500 hover:bg-white/[0.04] hover:text-slate-200'}
+            ? 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-xs font-bold text-cyan-100'
+            : 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'}
         >
           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className={mobile || !collapsed ? 'min-w-0 flex-1 text-start' : 'sr-only'}>
@@ -335,6 +392,7 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
           </button>
         </div>
         <nav className="h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain px-2 py-3">
+          {!collapsed && renderSearch(false)}
           {renderGroups(false)}
           <div className="mt-4 border-t border-white/10 pt-3">
             <Link href="/portals" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-400 hover:bg-white/[0.05] hover:text-white">
@@ -389,13 +447,14 @@ export default function GatewayNavigation({ locale }: { locale: AppLocale }) {
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div>
                 <p className="text-xs font-bold text-white">{locale === 'ar' ? 'التنقل بين البوابات' : 'Portal navigation'}</p>
-                <p className="mt-1 text-[10px] text-slate-500">{locale === 'ar' ? 'اختر مساحة العمل المطلوبة' : 'Choose one isolated workspace'}</p>
+                <p className="mt-1 text-[10px] text-slate-500">{locale === 'ar' ? 'ابحث أو اختر مساحة العمل المطلوبة' : 'Search or choose a workspace'}</p>
               </div>
               <button type="button" onClick={() => setMobileOpen(false)} aria-label={locale === 'ar' ? 'إغلاق التنقل' : 'Close navigation'} className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <nav className="max-h-[calc(82dvh-4.5rem)] overflow-y-auto px-3 py-3">
+              {renderSearch(true)}
               {renderGroups(true)}
             </nav>
           </section>

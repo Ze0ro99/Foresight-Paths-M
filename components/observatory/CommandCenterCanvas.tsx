@@ -689,7 +689,7 @@ export default function CommandCenterCanvas({
             <article className="rounded-xl border border-amber-300/20 bg-amber-300/[0.045] p-4">
               <p className="text-xs font-semibold text-amber-100">{copy.premium}</p>
               <p className="mt-2 text-sm font-bold text-white">{membership.active ? copy.active : copy.inactive}</p>
-              {membership.expiresAt && <p className="mt-1 text-[10px] text-slate-400">{new Date(membership.expiresAt).toLocaleDateString(locale)}</p>}
+              {membership.expiresAt && <p className="mt-1 text-[10px] text-slate-400">{new Date(membership.expiresAt).toLocaleDateString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>}
               <p className="mt-2 text-[10px] text-amber-100/80">{copy.pfoBalance}: {copy.readOnlyUnavailable}</p>
               <p className="mt-1 text-[10px] text-amber-100/60">{copy.signedIn}</p>
             </article>
@@ -722,13 +722,13 @@ export default function CommandCenterCanvas({
             <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'إشارات المصدر · 24 ساعة' : 'Source observations · 24h'}</p>
-                <p className="mt-1 font-mono text-xl font-bold text-white">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? '—' : predictiveOutlook.evidence.records24h}</p>
+                <p className="mt-1 font-mono text-xl font-bold text-white">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? (locale === 'ar' ? 'غير متاح بعد' : 'Not available yet') : predictiveOutlook.evidence.records24h}</p>
                 <p className="text-[9px] text-slate-500">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? (locale === 'ar' ? 'مدخلات التوقع غير متاحة' : 'Forecast inputs unavailable') : `${predictiveOutlook.evidence.activeSourceCount}/${predictiveOutlook.evidence.sourceCount} ${locale === 'ar' ? 'مصادر متاحة' : 'available sources'}`}</p>
               </div>
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'زخم الإشارات' : 'Signal momentum'}</p>
                 <p className="mt-1 text-sm font-bold text-cyan-100">{mapOutlookMomentumLabel}</p>
-                <p className="text-[9px] text-slate-500">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? '—' : `${predictiveOutlook.evidence.currentWindowRecords} / ${predictiveOutlook.evidence.previousWindowRecords} ${locale === 'ar' ? 'آخر نافذتين' : 'last two windows'}`}</p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? (locale === 'ar' ? 'لا مقارنة متاحة بعد' : 'No comparison available yet') : `${predictiveOutlook.evidence.currentWindowRecords} / ${predictiveOutlook.evidence.previousWindowRecords} ${locale === 'ar' ? 'آخر نافذتين' : 'last two windows'}`}</p>
               </div>
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'تقاطع المجالات' : 'Cross-domain watch'}</p>
@@ -738,7 +738,7 @@ export default function CommandCenterCanvas({
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'اتساع هبوط الأصول الرقمية' : 'Digital-asset downside breadth'}</p>
                 <p className="mt-1 font-mono text-xl font-bold text-white">
-                  {predictiveOutlook.digitalAssets.downsideBreadthPct === null ? '—' : String(predictiveOutlook.digitalAssets.downsideBreadthPct) + '%'}
+                  {predictiveOutlook.digitalAssets.downsideBreadthPct === null ? (locale === 'ar' ? 'غير متاح' : 'Unavailable') : String(predictiveOutlook.digitalAssets.downsideBreadthPct) + '%'}
                 </p>
                 <p className="text-[9px] text-slate-500">{predictiveOutlook.digitalAssets.sampleCount} {locale === 'ar' ? 'أصول في العينة' : 'assets sampled'}</p>
               </div>
@@ -760,7 +760,7 @@ export default function CommandCenterCanvas({
           </section>
         )}
 
-        <Neural4DEngine telemetry={telemetry} predictiveOutlook={predictiveOutlook} />
+        <Neural4DEngine telemetry={telemetry} predictiveOutlook={predictiveOutlook} locale={locale} />
 
         <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
           <article className="rounded-xl border border-white/10 bg-[#0B111D] p-4">
@@ -777,7 +777,7 @@ export default function CommandCenterCanvas({
           <article className="rounded-xl border border-white/10 bg-[#0B111D] p-4">
             <h3 className="text-sm font-bold text-white">{copy.coverage}</h3>
             <p className="mt-2 text-xs leading-6 text-slate-400">{telemetry.coverageNote || copy.noCoverage}</p>
-            {telemetry.fetchedAtUtc && <p className="mt-2 text-[10px] text-slate-500">{new Date(telemetry.fetchedAtUtc).toLocaleString(locale)}</p>}
+            {telemetry.fetchedAtUtc && <p className="mt-2 text-[10px] text-slate-500">{new Date(telemetry.fetchedAtUtc).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>}
             <p className="mt-2 text-[10px] leading-5 text-slate-500">{copy.localNotice}</p>
           </article>
         </div>

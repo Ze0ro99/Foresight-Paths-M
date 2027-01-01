@@ -17,11 +17,11 @@ const COPY = withLocaleTreeFallback({
     sourceCoverage: 'Available source coverage',
     momentum: 'Observation momentum',
     recentVsPrevious: 'Last 6h vs previous 6h',
-    rising: 'Rising feed activity',
-    falling: 'Falling feed activity',
-    steady: 'Steady feed activity',
-    newActivity: 'New activity · no baseline',
-    noBaseline: 'Insufficient comparable baseline',
+    rising: 'Source activity rising',
+    falling: 'Source activity falling',
+    steady: 'Source activity steady',
+    newActivity: 'New activity · no comparison base yet',
+    noBaseline: 'Not enough earlier data to compare against',
     digitalAssets: 'Digital-asset downside breadth',
     negativeOf: 'negative of',
     averageMove: 'Average 24h move',
@@ -34,8 +34,8 @@ const COPY = withLocaleTreeFallback({
     forecasts: 'Scenario branches',
     scenarioWeight: 'Heuristic scenario weight',
     trigger: 'Watch trigger',
-    referenceAnchor: 'Illustrative reference anchor',
-    notImpact: 'Not a predicted impact location',
+    referenceAnchor: 'Illustrative reference point only',
+    notImpact: 'for explanation only — not a predicted impact location and not a measurement base',
     noForecasts: 'Scenario weights are withheld until the source snapshot is fresh and at least three recent, source-attributed observations are available.',
     economicProbability: 'Economic-collapse probability',
     notCalibrated: 'NOT CALIBRATED',
@@ -58,11 +58,11 @@ const COPY = withLocaleTreeFallback({
     sourceCoverage: 'تغطية المصادر المتاحة',
     momentum: 'زخم الإشارات',
     recentVsPrevious: 'آخر 6 ساعات مقابل الست السابقة',
-    rising: 'تزايد نشاط التدفق',
-    falling: 'تراجع نشاط التدفق',
+    rising: 'نشاط المصادر يتزايد',
+    falling: 'نشاط المصادر يتراجع',
     steady: 'نشاط مستقر',
-    newActivity: 'نشاط جديد · لا توجد قاعدة مقارنة',
-    noBaseline: 'لا توجد قاعدة مقارنة كافية',
+    newActivity: 'نشاط جديد · لا قاعدة مقارنة سابقة بعد',
+    noBaseline: 'لا بيانات سابقة كافية للمقارنة بها',
     digitalAssets: 'اتساع الهبوط في الأصول الرقمية',
     negativeOf: 'سالبة من أصل',
     averageMove: 'متوسط حركة 24 ساعة',
@@ -75,8 +75,8 @@ const COPY = withLocaleTreeFallback({
     forecasts: 'فروع السيناريوهات',
     scenarioWeight: 'وزن سيناريو استدلالي',
     trigger: 'شرط المتابعة',
-    referenceAnchor: 'مرجع جغرافي توضيحي',
-    notImpact: 'ليس موقعاً متوقعاً لوقوع الأثر',
+    referenceAnchor: 'نقطة مرجعية توضيحية فقط',
+    notImpact: 'للشرح فقط — ليست موقعاً متوقعاً لوقوع الأثر ولا قاعدة قياس',
     noForecasts: 'نحجب أوزان السيناريوهات حتى تصبح لقطة المصادر حديثة وتتوافر ثلاثة رصود حديثة على الأقل ومنسوبة إلى مصادرها.',
     economicProbability: 'احتمالية الانهيار الاقتصادي',
     notCalibrated: 'غير معاير',
@@ -90,15 +90,15 @@ const COPY = withLocaleTreeFallback({
 });
 
 function dateLabel(value: string | null, locale: AppLocale) {
-  if (!value) return '—';
+  if (!value) return locale === 'ar' ? 'الوقت غير متاح بعد' : 'Time not available yet';
   const date = new Date(value);
   return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : locale, {
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
         timeZone: 'UTC',
       }).format(date) + ' UTC'
-    : '—';
+    : (locale === 'ar' ? 'الوقت غير متاح بعد' : 'Time not available yet');
 }
 
 function momentumLabel(value: MapPredictiveOutlook['evidence']['momentum'], copy: typeof COPY[AppLocale]) {
@@ -141,7 +141,7 @@ export default function MapPredictiveOutlookPanel({
       ? 'border-amber-300/25 text-amber-200'
       : 'border-white/10 text-slate-300';
   const marketAvailable = outlook.digitalAssets.state === 'fresh' && outlook.digitalAssets.downsideBreadthPct !== null;
-  // Unavailable inputs are not a measured zero: show an em dash, never 0 or 0/0.
+  // Unavailable inputs are not a measured zero: say so in words, never 0 or 0/0.
   const evidenceUnavailable = outlook.status === 'unavailable' || outlook.evidence.sourceCount === 0;
 
   return (
@@ -167,7 +167,7 @@ export default function MapPredictiveOutlookPanel({
           <div className="flex items-center gap-2 text-[10px] text-slate-400">
             <Activity className="h-3.5 w-3.5 text-cyan-200" />{copy.records24h}
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">{evidenceUnavailable ? '—' : outlook.evidence.records24h}</p>
+          <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">{evidenceUnavailable ? (locale === 'ar' ? 'غير متاح' : 'Unavailable') : outlook.evidence.records24h}</p>
           <p className="mt-1 text-[10px] text-slate-500">{evidenceUnavailable ? copy.unavailable : `${outlook.evidence.activeSourceCount}/${outlook.evidence.sourceCount} · ${copy.sourceCoverage}`}</p>
         </article>
 
@@ -180,7 +180,7 @@ export default function MapPredictiveOutlookPanel({
           </div>
           <p className="mt-2 text-sm font-bold text-white">{momentumLabel(outlook.evidence.momentum, copy)}</p>
           <p className="mt-1 text-[10px] text-slate-500">{copy.recentVsPrevious}</p>
-          <p className="mt-1 font-mono text-xs text-slate-300 tabular-nums">{evidenceUnavailable ? '—' : `${outlook.evidence.currentWindowRecords} / ${outlook.evidence.previousWindowRecords}`}</p>
+          <p className="mt-1 font-mono text-xs text-slate-300 tabular-nums">{evidenceUnavailable ? (locale === 'ar' ? 'لا مقارنة متاحة بعد' : 'No comparison available yet') : `${outlook.evidence.currentWindowRecords} / ${outlook.evidence.previousWindowRecords}`}</p>
         </article>
 
         <article className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
@@ -254,7 +254,7 @@ export default function MapPredictiveOutlookPanel({
           </div>
           <div className="text-start text-[10px] leading-5 text-slate-500 md:text-end">
             <p className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />{copy.updated}: {dateLabel(outlook.asOfUtc, locale)}</p>
-            <p>{outlook.evidence.sources.join(' · ') || '—'}</p>
+            <p>{outlook.evidence.sources.join(' · ') || (locale === 'ar' ? 'لا مصادر مذكورة بعد' : 'No sources listed yet')}</p>
           </div>
         </div>
       </div>

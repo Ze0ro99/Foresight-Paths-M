@@ -105,7 +105,7 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
     creatorShareBps: creatorSharePercent * 100,
   }), [effortUnits, runsPerPeriod, uniqueRenters, markupPercent, creatorSharePercent]);
 
-  const format = (value: number) => new Intl.NumberFormat(ar ? 'ar-JO' : locale).format(value);
+  const format = (value: number) => new Intl.NumberFormat(ar ? 'ar-JO-u-nu-latn' : locale).format(value);
   const percent = (bps: number) => `${format(bps / 100)}%`;
 
   const pillars = [

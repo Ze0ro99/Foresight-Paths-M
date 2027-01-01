@@ -22,8 +22,8 @@ const REASON_COPY: Record<string, { ar: string; en: string }> = {
     en: 'Authentication is temporarily unavailable. The protected page remains closed.',
   },
   auth_not_configured: {
-    ar: 'لم تكتمل إعدادات Supabase Auth لهذا النشر بعد.',
-    en: 'Supabase Auth has not been configured for this deployment yet.',
+    ar: 'لم تكتمل إعدادات تسجيل الدخول بعد.',
+    en: 'Sign-in has not been set up yet.',
   },
   callback_failed: {
     ar: 'انتهت صلاحية رابط الدخول أو تعذر التحقق منه. اطلب رابطاً جديداً.',
@@ -73,8 +73,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {!authConfigured ? (
           <p className="mt-6 rounded-xl border border-rose-200/20 bg-rose-200/5 px-4 py-3 text-sm leading-6 text-rose-100">
             {ar
-              ? 'إعدادات عنوان Supabase ومفتاح النشر العام مفقودة في هذا النشر.'
-              : 'The Supabase URL and public publishable key are missing from this deployment.'}
+              ? 'إعدادات خدمة تسجيل الدخول غير مكتملة بعد، لذا لا يمكن الدخول الآن.'
+              : 'Sign-in service settings are incomplete, so sign-in is not available yet.'}
           </p>
         ) : (
           <div className="mt-6">

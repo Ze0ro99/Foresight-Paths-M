@@ -48,7 +48,7 @@ test('map forecast percentages are marked approximate and disclose uncalibrated 
   assert.match(mapCanvas, /≈\$\{fc\.probability\}%/);
   assert.match(mapCanvas, /≈\{fc\.probability\}%/);
   assert.match(mapCanvas, /copy\.forecastModelNote/);
-  assert.match(mapCanvas, /REF · illustrative anchor/);
+  assert.match(mapCanvas, /Illustrative reference only/);
   assert.match(mapCanvas, /locale === 'ar' \? 'وزن السيناريو' : 'scenario weight'/);
   assert.match(workspace, /<MapIntelligenceWorkbench/);
   for (const text of [

@@ -46,7 +46,7 @@ function signalLabel(state: State, ar: boolean) {
     unknown: ['UNKNOWN','غير معروف'],
     active: ['ACTIVE','نشط'],
     ended: ['ENDED','منتهٍ'],
-    schema_missing: ['SCHEMA MISSING','المخطط غير موجود'],
+    schema_missing: ['DATA NOT READY','البيانات غير جاهزة'],
     empty: ['EMPTY','فارغ'],
     stale: ['STALE','قديم'],
   };
@@ -92,7 +92,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
       setData(payload as Overview);
       setError('');
     } catch {
-      setError(ar ? 'فشل الاتصال بمسار Opsaeden.' : 'Opsaeden could not reach its read-only health endpoint.');
+      setError(ar ? 'تعذر الوصول إلى فحص حالة الأنظمة. أعد المحاولة.' : 'The system health check could not be reached. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -112,36 +112,36 @@ export default function OpsaedenControlRoom({ locale }: Props) {
     if (!data) return [];
     const d1 = data.data.privateD1.serviceLedger;
     return [
-      { key: 'Pi Horizon', sub: data.network.piMainnetHorizon.latestLedger ? 'Ledger #' + data.network.piMainnetHorizon.latestLedger : 'Mainnet network telemetry', state: data.network.piMainnetHorizon.state, icon: Globe2 },
-      { key: 'Supabase PostgreSQL', sub: data.data.supabase.httpStatus ? 'HTTP ' + data.data.supabase.httpStatus : 'Mainnet data plane', state: data.data.supabase.state, icon: Database },
-      { key: 'Service D1 ledger', sub: d1?.schemaPresent ? (d1.ready ? 'Receipt + journal + credits' : 'Schema present; readiness incomplete') : 'Not provisioned in this runtime', state: d1?.ready ? 'healthy' : 'disabled', icon: Layers3 },
-      { key: 'Public intelligence cache', sub: data.data.publicCache.datasets.length + ' datasets checked', state: data.data.publicCache.state, icon: Activity },
-      { key: 'Shared limiter RPC', sub: data.ai.sharedLimiterHealth.available ? 'SQLite quota table present · no quota consumed' : 'RPC or quota table unavailable', state: data.ai.sharedLimiterHealth.state, icon: BrainCircuit },
-      { key: 'Workers AI model', sub: data.ai.perPioneerRequestsPerMinute + '/min · ' + data.ai.perPioneerRequestsPerUtcDay + '/day per Pioneer', state: data.ai.enabled ? 'healthy' : 'disabled', icon: BrainCircuit },
-      { key: 'Agent execution', sub: data.agents.mainnetMode + ' · ' + data.agents.catalogMode, state: data.agents.cloudExecutionEnabled ? 'active' : 'disabled', icon: Bot },
+      { key: ar ? 'شبكة Pi الرئيسية' : 'Pi Mainnet', sub: data.network.piMainnetHorizon.latestLedger ? (ar ? 'آخر سجل شبكة رقم ' : 'Latest network record #') + data.network.piMainnetHorizon.latestLedger : (ar ? 'بيانات الشبكة الرئيسية' : 'Mainnet network data'), state: data.network.piMainnetHorizon.state, icon: Globe2 },
+      { key: ar ? 'قاعدة بيانات التطبيق' : 'App database', sub: data.data.supabase.httpStatus ? (ar ? 'ردت الخدمة برمز ' : 'Service responded with code ') + data.data.supabase.httpStatus : (ar ? 'بيانات الشبكة الرئيسية' : 'Mainnet data'), state: data.data.supabase.state, icon: Database },
+      { key: ar ? 'سجل إيصالات الخدمة' : 'Service receipt ledger', sub: d1?.schemaPresent ? (d1.ready ? (ar ? 'الإيصالات والقيود والأرصدة جاهزة' : 'Receipts, entries and balances ready') : (ar ? 'البيانات موجودة والجاهزية غير مكتملة' : 'Data present; readiness incomplete')) : (ar ? 'غير مجهّز في هذا التشغيل' : 'Not set up in this deployment'), state: d1?.ready ? 'healthy' : 'disabled', icon: Layers3 },
+      { key: ar ? 'نسخة البيانات العامة المؤقتة' : 'Public data cache', sub: data.data.publicCache.datasets.length + (ar ? ' مجموعة بيانات فُحصت' : ' datasets checked'), state: data.data.publicCache.state, icon: Activity },
+      { key: ar ? 'منظّم حدود الاستخدام المشترك' : 'Shared usage limiter', sub: data.ai.sharedLimiterHealth.available ? (ar ? 'سجل الحصص موجود · لم تُستهلك حصة' : 'Quota record present · no quota consumed') : (ar ? 'منظّم الحدود غير متاح' : 'Usage limiter unavailable'), state: data.ai.sharedLimiterHealth.state, icon: BrainCircuit },
+      { key: ar ? 'نموذج الذكاء الاصطناعي' : 'AI model', sub: data.ai.perPioneerRequestsPerMinute + (ar ? '/دقيقة · ' : '/min · ') + data.ai.perPioneerRequestsPerUtcDay + (ar ? '/يوم لكل رائد' : '/day per Pioneer'), state: data.ai.enabled ? 'healthy' : 'disabled', icon: BrainCircuit },
+      { key: ar ? 'تشغيل الوكلاء' : 'Agent execution', sub: ar ? 'وضع الشبكة الرئيسية وكتالوج الوكلاء كما هو مضبوط' : 'Mainnet mode and agent catalogue as configured', state: data.agents.cloudExecutionEnabled ? 'active' : 'disabled', icon: Bot },
     ];
-  }, [data]);
+  }, [data, ar]);
 
   const report = useMemo(() => {
     if (!data) return '';
     return [
-      'OPSAEDEN READ-ONLY OPERATIONS REPORT',
+      ar ? 'تقرير عمليات Opsaeden (قراءة فقط)' : 'OPSAEDEN READ-ONLY OPERATIONS REPORT',
       'Checked: ' + data.checkedAt,
       'Readiness index: ' + data.readiness.index + '/' + data.readiness.scale,
       'Pi Horizon: ' + data.network.piMainnetHorizon.state + ' · ledger ' + (data.network.piMainnetHorizon.latestLedger ?? 'unknown'),
-      'Supabase: ' + data.data.supabase.state + ' · HTTP ' + (data.data.supabase.httpStatus ?? 'unknown'),
-      'D1 service ledger: ' + String(data.data.privateD1.serviceLedger?.ready ?? false),
+      (ar ? 'قاعدة بيانات التطبيق: ' : 'App database: ') + data.data.supabase.state + (ar ? ' · رمز الرد ' : ' · response code ') + (data.data.supabase.httpStatus ?? (ar ? 'غير معروف' : 'unknown')),
+      (ar ? 'سجل إيصالات الخدمة جاهز: ' : 'Service receipt ledger ready: ') + String(data.data.privateD1.serviceLedger?.ready ?? false),
       'Public cache: ' + data.data.publicCache.state,
       'Subscriptions maintenance: ' + String(data.services.subscriptions.maintenance),
       'Link Sentinel payments enabled: ' + String(data.services.linkInspection.paymentsEnabled),
       'Workers AI enabled: ' + String(data.ai.enabled),
-      'Shared limiter RPC: ' + data.ai.sharedLimiterHealth.state + ' · quota table ' + String(data.ai.sharedLimiterHealth.available),
-      'AI budget table: ' + (data.ai.sharedLimiterHealth.budgetTableState ?? 'unknown'),
+      (ar ? 'منظّم حدود الاستخدام: ' : 'Shared usage limiter: ') + data.ai.sharedLimiterHealth.state + (ar ? ' · سجل الحصص ' : ' · quota record ') + String(data.ai.sharedLimiterHealth.available),
+      (ar ? 'سجل ميزانية الذكاء الاصطناعي: ' : 'AI budget record: ') + (data.ai.sharedLimiterHealth.budgetTableState ?? (ar ? 'غير معروف' : 'unknown')),
       'Economic-collapse probability: not calibrated',
       '',
       ...data.recommendations.map((item, index) => (index + 1) + '. ' + item),
     ].join('\n');
-  }, [data]);
+  }, [data, ar]);
 
   async function copyReport() {
     if (!report) return;
@@ -179,7 +179,7 @@ export default function OpsaedenControlRoom({ locale }: Props) {
           <div>
             <div className="flex items-center gap-2 text-[9px] font-bold tracking-[0.35em] text-violet-200/70">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.9)] motion-safe:animate-pulse" />
-              FORESIGHT PATHS · INTELLIGENCE OPERATIONS
+              {ar ? 'FORESIGHT PATHS · عمليات الاستخبارات' : 'FORESIGHT PATHS · INTELLIGENCE OPERATIONS'}
             </div>
             <h1 className="mt-3 text-2xl font-black tracking-[0.12em] text-white md:text-4xl">OPSAEDEN</h1>
             <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-300">
@@ -203,8 +203,8 @@ export default function OpsaedenControlRoom({ locale }: Props) {
             </svg>
             <div className="relative flex h-28 w-28 flex-col items-center justify-center rounded-full border border-violet-200/20 bg-[#12152a] shadow-[0_0_50px_rgba(139,92,246,0.18)]">
               <BrainCircuit className="mb-1 h-5 w-5 text-cyan-200" />
-              <span className="text-3xl font-black tabular-nums">{data ? readiness : '—'}</span>
-              <span className="mt-0.5 text-[8px] font-bold tracking-[0.18em] text-violet-200/60">READINESS / 100</span>
+              <span className="text-3xl font-black tabular-nums">{data ? readiness : (busy ? '…' : (ar ? 'غير متاح' : 'N/A'))}</span>
+              <span className="mt-0.5 text-[8px] font-bold tracking-[0.18em] text-violet-200/60">{ar ? 'الجاهزية / 100' : 'READINESS / 100'}</span>
             </div>
             <span className="absolute right-3 top-9 h-2 w-2 rounded-full bg-cyan-200 shadow-[0_0_15px_rgba(103,232,249,0.9)]" />
             <span className="absolute bottom-5 left-5 h-1.5 w-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_12px_rgba(232,121,249,0.9)]" />
@@ -236,12 +236,12 @@ export default function OpsaedenControlRoom({ locale }: Props) {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-white/[0.035] p-3">
               <p className="text-[10px] text-slate-400">{ar ? 'آخر دفتر Pi' : 'Latest Pi ledger'}</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">{data?.network.piMainnetHorizon.latestLedger?.toLocaleString() ?? '—'}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums">{data?.network.piMainnetHorizon.latestLedger?.toLocaleString('en-US') ?? (ar ? 'غير متاح بعد' : 'Not available yet')}</p>
               <p className="mt-1 text-[9px] text-slate-500">{dateLabel(data?.network.piMainnetHorizon.closedAt, locale)}</p>
             </div>
             <div className="rounded-xl bg-white/[0.035] p-3">
               <p className="text-[10px] text-slate-400">{ar ? 'دليل سلسلة محفوظ' : 'Indexed chain evidence'}</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">{data?.data.privateD1.chainEvidenceRows?.toLocaleString() ?? '—'}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums">{data?.data.privateD1.chainEvidenceRows?.toLocaleString('en-US') ?? (ar ? 'غير متاح بعد' : 'Not available yet')}</p>
               <p className="mt-1 text-[9px] text-slate-500">{ar ? 'أدلة فقط وليست إثباتات اشتراك' : 'Evidence only; not subscription receipts'}</p>
             </div>
           </div>
@@ -262,15 +262,15 @@ export default function OpsaedenControlRoom({ locale }: Props) {
             </div>
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
               <span className="text-slate-300">Link Sentinel U2A</span>
-              <span className={data?.services.linkInspection.paymentsEnabled && data?.services.linkInspection.d1LedgerReady ? 'text-emerald-200' : 'text-amber-200'}>{data?.services.linkInspection.paymentsEnabled && data?.services.linkInspection.d1LedgerReady ? 'READY' : 'GATED'}</span>
+              <span className={data?.services.linkInspection.paymentsEnabled && data?.services.linkInspection.d1LedgerReady ? 'text-emerald-200' : 'text-amber-200'}>{data?.services.linkInspection.paymentsEnabled && data?.services.linkInspection.d1LedgerReady ? (ar ? 'جاهز' : 'Ready') : (ar ? 'مغلق حتى اكتمال الشروط' : 'Closed until conditions complete')}</span>
             </div>
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
               <span className="text-slate-300">{ar ? 'حملة 5 خدمات / 7 أيام' : '5-use / 7-day promotion'}</span>
-              <span className="text-slate-300">{data?.services.fiveUsePromotion.enabled ? 'ENABLED' : 'DISABLED'}</span>
+              <span className="text-slate-300">{data?.services.fiveUsePromotion.enabled ? (ar ? 'مفعّلة' : 'Enabled') : (ar ? 'معطّلة' : 'Disabled')}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-300">{ar ? 'محفظة الاستقبال' : 'App receiving wallet'}</span>
-              <span className={data?.services.appWallet.receivingAddressConfigured ? 'text-emerald-200' : 'text-amber-200'}>{data?.services.appWallet.receivingAddressConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</span>
+              <span className={data?.services.appWallet.receivingAddressConfigured ? 'text-emerald-200' : 'text-amber-200'}>{data?.services.appWallet.receivingAddressConfigured ? (ar ? 'مضبوطة' : 'Set up') : (ar ? 'غير مضبوطة بعد' : 'Not set up yet')}</span>
             </div>
           </div>
         </section>
@@ -285,17 +285,17 @@ export default function OpsaedenControlRoom({ locale }: Props) {
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'المزود' : 'Provider'}</p>
             <p className="mt-1 text-xs font-bold">{data?.ai.provider ?? 'Cloudflare Workers AI'}</p>
-            <p className="mt-1 text-[9px] text-slate-500">{ar ? 'البديل الحتمي' : 'Deterministic fallback'}: {data?.ai.fallback ?? 'deterministic'}</p>
+            <p className="mt-1 text-[9px] text-slate-500">{ar ? 'البديل عند تعذر الذكاء الاصطناعي' : 'Fallback if AI is unavailable'}: {data?.ai.fallback ? (ar ? 'تحليل محلي ثابت القواعد' : 'Fixed-rule local analysis') : (ar ? 'تحليل محلي ثابت القواعد' : 'Fixed-rule local analysis')}</p>
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'حد كل رائد' : 'Per Pioneer budget'}</p>
-            <p className="mt-1 text-xs font-bold">{data?.ai.perPioneerRequestsPerMinute ?? 3} / min</p>
-            <p className="mt-1 text-[9px] text-slate-500">{data?.ai.perPioneerRequestsPerUtcDay ?? 10} / UTC day</p>
+            <p className="mt-1 text-xs font-bold">{data?.ai.perPioneerRequestsPerMinute ?? 3} / {ar ? 'دقيقة' : 'min'}</p>
+            <p className="mt-1 text-[9px] text-slate-500">{data?.ai.perPioneerRequestsPerUtcDay ?? 10} / {ar ? 'يوم (UTC)' : 'UTC day'}</p>
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'فحص محدد الحصة المشترك' : 'Shared limiter health'}</p>
-            <p className="mt-1 text-xs font-bold">{data?.ai.sharedLimiterHealth.available ? (ar ? 'RPC + جدول الحصة سليم' : 'RPC + quota table healthy') : (ar ? 'فشل فحص الاتصال' : 'Health check failed')}</p>
-            <p className="mt-1 text-[9px] text-slate-500">{data?.ai.sharedLimiterHealth.aiBudgetTablePresent ? (ar ? 'جدول الميزانية مهيأ مسبقًا' : 'AI budget table already initialized') : (ar ? 'جدول الميزانية يُنشأ عند أول استدلال' : 'AI budget table stays lazy until first inference')} · {ar ? 'لا حجز للحصة أو Neurons' : 'No quota or Neurons reserved'}</p>
+            <p className="mt-1 text-xs font-bold">{data?.ai.sharedLimiterHealth.available ? (ar ? 'منظّم الحدود وسجل الحصة سليمان' : 'Limiter and quota record healthy') : (ar ? 'فشل فحص الاتصال' : 'Health check failed')}</p>
+            <p className="mt-1 text-[9px] text-slate-500">{data?.ai.sharedLimiterHealth.aiBudgetTablePresent ? (ar ? 'سجل الميزانية مهيأ مسبقًا' : 'AI budget record already set up') : (ar ? 'سجل الميزانية يُنشأ عند أول استخدام' : 'AI budget record is created on first use')} · {ar ? 'لا حجز مسبق للحصة' : 'No quota reserved in advance'}</p>
           </div>
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
             <p className="text-[10px] text-slate-400">{ar ? 'تنفيذ الوكلاء في Mainnet' : 'Mainnet agent execution'}</p>

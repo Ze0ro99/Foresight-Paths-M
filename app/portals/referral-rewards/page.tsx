@@ -62,14 +62,14 @@ function date(value: string, locale: string) {
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime())
     ? parsed.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
-    : '—';
+    : (locale.startsWith('ar') ? 'التاريخ غير متاح' : 'Date not available');
 }
 
 export default function ReferralRewardsPage() {
   const locale = useSyncExternalStore(subscribeToLocale, getStoredLocaleSnapshot, getServerLocaleSnapshot);
   const ar = locale === 'ar';
   const c = ar ? COPY.ar : COPY.en;
-  const dateLocale = ar ? 'ar-JO' : 'en-GB';
+  const dateLocale = ar ? 'ar-JO-u-nu-latn' : 'en-GB';
   const [data, setData] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -129,7 +129,7 @@ export default function ReferralRewardsPage() {
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{c.subtitle}</p>
           </div>
           <button onClick={() => void refresh()} disabled={loading}
-            className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100 disabled:opacity-50">
+            className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm font-semibold text-cyan-100 disabled:opacity-50">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> {loading ? c.loading : c.refresh}
           </button>
         </header>
@@ -139,7 +139,12 @@ export default function ReferralRewardsPage() {
         ) : error ? (
           <section role="alert" className="rounded-2xl border border-rose-300/25 bg-rose-300/[0.05] p-6 text-sm text-rose-100">{c.unavailable}</section>
         ) : loading && !data ? (
-          <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-300">{c.loading}</section>
+          <section aria-busy="true" aria-label={c.loading} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-300">
+            <p>{c.loading}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3" aria-hidden="true">
+              {[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-2xl bg-white/[0.06] motion-reduce:animate-none" />)}
+            </div>
+          </section>
         ) : data ? (
           <>
             <section className="grid gap-3 sm:grid-cols-3">
@@ -159,9 +164,9 @@ export default function ReferralRewardsPage() {
 
             <section className="mt-5 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.045] p-5 sm:p-6">
               <h2 className="text-lg font-semibold">{c.share}</h2>
-              <p className="mt-2 break-all rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs text-cyan-100">{inviteUrl}</p>
+              <p dir="ltr" className="mt-2 break-all rounded-xl border border-white/10 bg-black/20 p-3 text-start font-mono text-xs text-cyan-100 [unicode-bidi:isolate]">{inviteUrl}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button onClick={() => void copyInvite()} disabled={!inviteUrl} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-40">
+                <button onClick={() => void copyInvite()} disabled={!inviteUrl} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-40">
                   <Copy className="h-4 w-4" /> {copied ? c.copied : c.copy}
                 </button>
                 <span className="text-xs text-slate-400">{c.code}: <strong className="font-mono tracking-widest text-white">{data.referralCode}</strong></span>
@@ -173,7 +178,8 @@ export default function ReferralRewardsPage() {
                 <h2 className="text-lg font-semibold">{c.reward}</h2>
                 <span className="text-sm font-semibold text-cyan-100">{c.days}</span>
               </div>
-              <div className="mt-2 text-sm text-slate-400">{c.progress}: {progress}/5 · {remaining} {c.remaining}</div>
+              <div className="mt-2 text-sm text-slate-400">{c.progress}: <span dir="ltr" className="tabular-nums [unicode-bidi:isolate]">{progress}/5</span> · {remaining} {c.remaining}</div>
+              {progress === 0 && <p className="mt-1 text-xs leading-5 text-slate-500">{ar ? 'لم تُحتسب إحالة مؤهلة بعد — يبدأ التقدم عند أول تسجيل دخول موثق عبر رابطك. الصفر هنا حقيقي وليس خطأ تحميل.' : 'No qualified referral counted yet — progress starts with the first verified sign-in through your link. This zero is real, not a loading error.'}</p>}
               <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full bg-cyan-300 motion-safe:transition-[width] motion-safe:duration-700" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={5} aria-label={c.progress} style={{ width: `${progress * 20}%` }} />
               </div>

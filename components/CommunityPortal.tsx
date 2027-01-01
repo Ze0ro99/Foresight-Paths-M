@@ -85,7 +85,7 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     signIn: 'Sign in with Pi to enter Community',
     checking: 'Verifying your Pi identity and Community access…',
     bridgeUnavailable: 'Community sign-in is not configured yet.',
-    bridgeHelp: 'The Pi session is verified, but the Supabase Custom OIDC provider or server signing key is not configured. Rooms stay closed until the trusted issuer is registered.',
+    bridgeHelp: 'Your Pi sign-in is verified, but the trusted link between Pi and community rooms is not ready yet. Rooms stay closed until that link is switched on — no messages can be sent before then.',
     rooms: 'Public rooms',
     noRooms: 'There are no public rooms available yet.',
     reload: 'Refresh',
@@ -129,7 +129,7 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     signIn: 'سجّل الدخول عبر Pi لدخول المجتمع',
     checking: 'جارٍ التحقق من هوية Pi وصلاحية المجتمع…',
     bridgeUnavailable: 'تسجيل دخول المجتمع غير مهيأ بعد.',
-    bridgeHelp: 'تم التحقق من جلسة Pi، لكن موفر OIDC في Supabase أو مفتاح التوقيع الخادمي لم يُضبط بعد. تبقى الغرف مغلقة حتى تسجيل المُصدر الموثوق.',
+    bridgeHelp: 'تم التحقق من تسجيل دخولك بـPi، لكن الرابط الموثوق بين Pi وغرف المجتمع غير جاهز بعد. تبقى الغرف مغلقة حتى تفعيل هذا الرابط — ولا يمكن إرسال رسائل قبل ذلك.',
     rooms: 'الغرف العامة',
     noRooms: 'لا توجد غرف عامة متاحة حتى الآن.',
     reload: 'تحديث',
@@ -173,7 +173,7 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     signIn: 'Connectez-vous avec Pi pour accéder à la communauté',
     checking: 'Vérification de votre identité Pi et de l’accès…',
     bridgeUnavailable: 'La connexion communautaire n’est pas encore configurée.',
-    bridgeHelp: 'La session Pi est vérifiée, mais le fournisseur OIDC Supabase ou la clé serveur n’est pas configuré. Les salons restent fermés.',
+    bridgeHelp: 'Votre connexion Pi est vérifiée, mais le lien de confiance vers les salons n’est pas encore prêt. Les salons restent fermés.',
     rooms: 'Salons publics',
     noRooms: 'Aucun salon public disponible pour le moment.',
     reload: 'Actualiser',
@@ -217,7 +217,7 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     signIn: 'Masuk dengan Pi untuk membuka Komunitas',
     checking: 'Memverifikasi identitas Pi dan akses komunitas…',
     bridgeUnavailable: 'Login komunitas belum dikonfigurasi.',
-    bridgeHelp: 'Sesi Pi terverifikasi, tetapi penyedia OIDC Supabase atau kunci penandatanganan server belum dikonfigurasi.',
+    bridgeHelp: 'Masuk Pi Anda terverifikasi, tetapi tautan tepercaya ke ruang komunitas belum siap. Ruang tetap tertutup.',
     rooms: 'Ruang publik',
     noRooms: 'Belum ada ruang publik.',
     reload: 'Muat ulang',
@@ -261,7 +261,7 @@ const COPY: Partial<Record<AppLocale, Copy>> = {
     signIn: 'Đăng nhập bằng Pi để vào Cộng đồng',
     checking: 'Đang xác minh danh tính Pi và quyền truy cập…',
     bridgeUnavailable: 'Đăng nhập cộng đồng chưa được cấu hình.',
-    bridgeHelp: 'Phiên Pi đã xác minh, nhưng nhà cung cấp OIDC Supabase hoặc khóa ký máy chủ chưa được cấu hình.',
+    bridgeHelp: 'Đăng nhập Pi của bạn đã xác minh, nhưng liên kết đáng tin cậy tới phòng cộng đồng chưa sẵn sàng. Phòng vẫn đóng.',
     rooms: 'Phòng công khai',
     noRooms: 'Chưa có phòng công khai.',
     reload: 'Làm mới',
@@ -647,7 +647,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
 
   const formatDate = (value: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+      return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
     } catch {
       return '';
     }
