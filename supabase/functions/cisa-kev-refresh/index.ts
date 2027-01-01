@@ -188,6 +188,10 @@ async function refreshCatalog(base: string, credential: { key: string; legacy: b
     catalog_count: catalog.count,
     validated_count: catalog.validatedCount,
     cached_records: rows.length,
+    // Must match CISA_KEV_SELECTION_VERSION in ./cisa-kev.mjs (kept
+    // identical to lib/cisa-kev.mjs) so the app route's storage guard
+    // does not suppress a needed rewrite after a selection-logic change.
+    selection_version: 2,
   };
   const state = await adminRequest(
     base,

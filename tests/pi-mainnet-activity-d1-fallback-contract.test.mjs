@@ -18,7 +18,7 @@ test('Pi Mainnet Activity reads verified D1 evidence as a read-only Cloudflare f
   assert.match(route, /normalizeD1WorkerIndexerStatus/);
   assert.match(route, /const d1IndexerStatus = d1Read\.indexerStatus/);
   assert.match(route, /const d1EvidenceRows = d1Rows/);
-  assert.match(route, /const d1FallbackRows = d1EvidenceRows\.filter/);
+  assert.match(route, /const d1FallbackRows = filterD1FallbackRowsForRecentWindow\(\s*d1EvidenceRows\.filter/);
   assert.match(route, /const recentRows = \[\.\.\.supabaseRecentRows, \.\.\.d1FallbackRows\]/);
   assert.match(route, /const d1FlowRows = d1FallbackRows\.filter/);
   const response = route.slice(route.lastIndexOf('return NextResponse.json({'));

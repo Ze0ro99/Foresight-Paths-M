@@ -202,7 +202,7 @@ const kevEntry = (cveID, dateAdded, dueDate, ransomware = 'Unknown') => ({
   cwes: [],
 });
 
-test('cisa: overdue and known-ransomware entries outrank newer routine ones before slicing', () => {
+test('cisa: capped window keeps both newest additions and overdue ransomware (diversified)', () => {
   const catalog = normalizeCisaKevCatalog({
     catalogVersion: '2027.01.01',
     dateReleased: '2027-01-01T00:00:00.000Z',
@@ -214,10 +214,13 @@ test('cisa: overdue and known-ransomware entries outrank newer routine ones befo
       kevEntry('CVE-2026-10004', '2026-06-01', '2026-07-01'), // overdue
     ],
   }, 2, NOW);
-  // With the old dateAdded sort + slice(2) both dangerous entries were buried.
+  // Newest-only slicing buried the dangerous entries; priority-only
+  // slicing buried every recent addition under years of overdue history
+  // (live 2027-01-01: 73 December additions absent from the display 50).
+  // The diversified window keeps one of each class, recent first.
   assert.deepEqual(
     catalog.vulnerabilities.map((item) => item.cveID),
-    ['CVE-2025-10003', 'CVE-2026-10004'],
+    ['CVE-2026-10001', 'CVE-2025-10003'],
   );
 });
 
@@ -235,7 +238,10 @@ test('cisa: cached rows use the same priority order', () => {
   };
   const rows = toCisaKevCacheRows(catalog, '2027-01-01T12:00:00.000Z', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog');
   const result = fromCisaKevCacheRows(rows, 50, NOW);
-  assert.deepEqual(result.map((item) => item.cveID), ['CVE-2025-20002', 'CVE-2026-20003', 'CVE-2026-20001']);
+  // Recent additions (<=30d: only the 2026-12-31 entry at NOW) display
+  // first, then the rest by priority (overdue ransomware before the
+  // not-yet-due 2026-12-01 ransomware entry).
+  assert.deepEqual(result.map((item) => item.cveID), ['CVE-2026-20001', 'CVE-2025-20002', 'CVE-2026-20003']);
 });
 
 test('cisa: client accepts partial payloads instead of hiding the catalog', async () => {
@@ -258,8 +264,8 @@ test('cisa: client accepts partial payloads instead of hiding the catalog', asyn
 
 test('cisa route/panel: partial subset and shown-of-total are declared', () => {
   const route = read('../app/api/cyber/kev/route.ts');
-  assert.match(route, /order=due_date\.asc/);
-  assert.match(route, /highest_priority_cached_subset_of_full_catalog/);
+  assert.match(route, /order=observed_at\.desc/);
+  assert.match(route, /newest_and_highest_priority_cached_subset_of_full_catalog/);
   assert.match(route, /vulnerabilities\.length < catalogCount/);
   const panel = read('../components/CisaKevPanel.tsx');
   assert.match(panel, /status: 'ok' \| 'partial'/);
