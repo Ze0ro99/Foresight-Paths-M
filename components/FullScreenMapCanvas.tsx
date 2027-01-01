@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { shouldRefreshOnVisibilityReturn } from '@/lib/deferred-mount.mjs';
 import { motion } from 'motion/react';
 import {
   Play,
@@ -361,7 +362,9 @@ export default function FullScreenMapCanvas({
 
     let active = true;
     let pending: AbortController | null = null;
+    let lastRefreshAtMs = 0;
     const refresh = async () => {
+      lastRefreshAtMs = Date.now();
       pending?.abort();
       const controller = new AbortController();
       pending = controller;
@@ -409,7 +412,7 @@ export default function FullScreenMapCanvas({
       if (document.visibilityState === 'visible') void refresh();
     }, 5 * 60_000);
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible' && shouldRefreshOnVisibilityReturn(lastRefreshAtMs, Date.now())) void refresh();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
@@ -429,7 +432,9 @@ export default function FullScreenMapCanvas({
 
     let active = true;
     let pending: AbortController | null = null;
+    let lastRefreshAtMs = 0;
     const refresh = async () => {
+      lastRefreshAtMs = Date.now();
       pending?.abort();
       const controller = new AbortController();
       pending = controller;
@@ -469,7 +474,7 @@ export default function FullScreenMapCanvas({
       if (document.visibilityState === 'visible') void refresh();
     }, 5 * 60_000);
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible' && shouldRefreshOnVisibilityReturn(lastRefreshAtMs, Date.now())) void refresh();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {

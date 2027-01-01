@@ -5,6 +5,7 @@ import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } f
 import type { AppLocale } from '@/lib/types';
 import { PI_PROTOCOL_COPY, SERVICE_STATUS_COPY } from '@/lib/portal-i18n';
 import { shouldRefreshServiceStatus } from '@/lib/service-status-polling.mjs';
+import { shouldRefreshOnVisibilityReturn } from '@/lib/deferred-mount.mjs';
 
 type HealthPayload = {
   status?: string;
@@ -31,10 +32,12 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const refreshingRef = useRef(false);
+  const lastRefreshAtRef = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!shouldRefreshServiceStatus(document.visibilityState, refreshingRef.current)) return;
     refreshingRef.current = true;
+    lastRefreshAtRef.current = Date.now();
     setRefreshing(true);
 
     try {
@@ -79,8 +82,11 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
   }, [copy.refreshFailed]);
 
   useEffect(() => {
+    // Returning to the tab seconds after a refresh must not refetch both
+    // endpoints; the 60s gap is below the 5-minute interval, so scheduled
+    // and first refreshes are unaffected. Manual refresh stays unguarded.
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible' && shouldRefreshOnVisibilityReturn(lastRefreshAtRef.current, Date.now())) void refresh();
     };
 
     refreshWhenVisible();

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, X } from 'lucide-react';
 import { SEED_EVENTS, SEMIOTIC_MARKERS } from '@/lib/seed-data';
@@ -42,22 +43,31 @@ import FullScreenMapCanvas from './FullScreenMapCanvas';
 import ScenarioDetailDrawer from './ScenarioDetailDrawer';
 import AddEventModal from './AddEventModal';
 import GatewayNavigation from './GatewayNavigation';
-import CommandCenterCanvas from './observatory/CommandCenterCanvas';
-import ObservatoryAnalyticsPanel from './ObservatoryAnalyticsPanel';
-import LiveNewsPanel from './LiveNewsPanel';
-import PiMonthlySubscriptionPanel from './PiMonthlySubscriptionPanel';
-import ServiceStatusPanel from './ServiceStatusPanel';
-import AnalysisHistoryPanel from './AnalysisHistoryPanel';
-import LinkScannerPanel from './LinkScannerPanel';
-import ProjectEconomicsPanel from './ProjectEconomicsPanel';
-import PFOPlanEconomicsPanel from './PFOPlanEconomicsPanel';
+import DeferredMount from './DeferredMount';
+// Phase 26g (light client): everything below the map is code-split and
+// mounted only near the viewport (DeferredMount), so first load carries
+// the map experience instead of every panel's JS, fetches and timers.
+// The subscription panel is modal-only and loads on first open.
+const panelLoading = () => (
+  <div aria-hidden="true" className="mx-4 my-4 min-h-40 rounded-2xl border border-white/5 bg-white/[0.02] md:mx-6" />
+);
+const CommandCenterCanvas = dynamic(() => import('./observatory/CommandCenterCanvas'), { loading: panelLoading });
+const ObservatoryAnalyticsPanel = dynamic(() => import('./ObservatoryAnalyticsPanel'), { loading: panelLoading });
+const LiveNewsPanel = dynamic(() => import('./LiveNewsPanel'), { loading: panelLoading });
+const PiMonthlySubscriptionPanel = dynamic(() => import('./PiMonthlySubscriptionPanel'), { loading: panelLoading });
+const ServiceStatusPanel = dynamic(() => import('./ServiceStatusPanel'), { loading: panelLoading });
+const AnalysisHistoryPanel = dynamic(() => import('./AnalysisHistoryPanel'), { loading: panelLoading });
+const LinkScannerPanel = dynamic(() => import('./LinkScannerPanel'), { loading: panelLoading });
+const ProjectEconomicsPanel = dynamic(() => import('./ProjectEconomicsPanel'), { loading: panelLoading });
+const PFOPlanEconomicsPanel = dynamic(() => import('./PFOPlanEconomicsPanel'), { loading: panelLoading });
 import { getMapPresentation } from '@/lib/presentation-mode.mjs';
 import { GLOBAL_SENSE_POLL_INTERVAL_MS } from '@/lib/global-sense-polling.mjs';
 import { createForecastEventsFromSignals } from '@/lib/global-signal-analysis.mjs';
 import { buildMapPredictiveOutlook } from '@/lib/map-predictive-outlook.mjs';
 import { subscribeToObservatoryRealtime } from '@/lib/observatory/realtime-subscription';
-import MarketIndicatorsPanel, { type MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
-import MapIntelligenceWorkbench from './MapIntelligenceWorkbench';
+import type { MarketIndicatorsSnapshot } from './MarketIndicatorsPanel';
+const MarketIndicatorsPanel = dynamic(() => import('./MarketIndicatorsPanel'), { loading: panelLoading });
+const MapIntelligenceWorkbench = dynamic(() => import('./MapIntelligenceWorkbench'), { loading: panelLoading });
 
 export default function ResearchWorkspace() {
   const router = useRouter();
@@ -979,6 +989,7 @@ export default function ResearchWorkspace() {
       )}
 
 
+      <DeferredMount minHeight={420}>
       <MapIntelligenceWorkbench
         locale={locale}
         signals={globalSignals}
@@ -989,7 +1000,9 @@ export default function ResearchWorkspace() {
         coverageNote={senseCoverageNote}
         onSelectItem={setSelectedItem}
       />
+      </DeferredMount>
 
+      <DeferredMount minHeight={520}>
       <CommandCenterCanvas
         locale={locale}
         events={analysisEvents}
@@ -1001,15 +1014,23 @@ export default function ResearchWorkspace() {
         scenarioProbabilities={probabilities}
         predictiveOutlook={livePredictiveOutlook}
       />
+      </DeferredMount>
 
+      <DeferredMount id="global-news" minHeight={480}>
       <LiveNewsPanel locale={locale} />
+      </DeferredMount>
 
+      <DeferredMount id="link-analyzer" minHeight={480}>
       <LinkScannerPanel locale={locale} />
+      </DeferredMount>
 
+      <DeferredMount minHeight={420}>
       <ProjectEconomicsPanel locale={locale} />
       <PFOPlanEconomicsPanel locale={locale} />
       <MarketIndicatorsPanel locale={locale} onSnapshotChange={setMarketSnapshot} />
+      </DeferredMount>
 
+      <DeferredMount id="observatory-analytics" minHeight={560}>
       <ObservatoryAnalyticsPanel
         locale={locale}
         eventCount={analysisEvents.length}
@@ -1027,12 +1048,17 @@ export default function ResearchWorkspace() {
         coverageNote={senseCoverageNote}
         sourceCounts={senseSourceCounts}
       />
+      </DeferredMount>
 
       <section id="service-health" className="mx-4 my-4 md:mx-6">
+        <DeferredMount minHeight={280}>
         <ServiceStatusPanel locale={locale} />
+        </DeferredMount>
       </section>
 
+      <DeferredMount minHeight={320}>
       <AnalysisHistoryPanel locale={locale} />
+      </DeferredMount>
 
       {apiNotice && (
         <div
