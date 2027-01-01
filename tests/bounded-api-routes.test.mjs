@@ -84,5 +84,5 @@ test('intelligence overview keeps upstream reads bounded and independent of the 
   assert.match(route, /const TABLE_DEADLINE_MS = 4500/);
   assert.match(route, /function withTimeout/);
   assert.match(route, /Promise\.allSettled/);
-  assert.match(route, /s-maxage=60, stale-while-revalidate=120/);
+  assert.match(route, /intelligenceOverviewCacheControl/);
 });

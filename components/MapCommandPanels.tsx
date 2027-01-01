@@ -147,6 +147,7 @@ const SOURCES = [
   { id: 'AFAD_Seismic', statusKey: 'afad', label: 'AFAD Türkiye · auxiliary' },
   { id: 'GA_Seismic', statusKey: 'ga', label: 'Geoscience Australia · auxiliary' },
   { id: 'IMO_Seismic', statusKey: 'imo', label: 'IMO Iceland · auxiliary' },
+  { id: 'NOA_Seismic', statusKey: 'noa', label: 'NOA Greece · auxiliary' },
   { id: 'OSINT_Relay', statusKey: 'osint', label: 'OSINT relay' },
 ] as const;
 

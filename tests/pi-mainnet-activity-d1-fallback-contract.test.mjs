@@ -136,7 +136,7 @@ test('public activity API returns an allowlisted payload without exposing D1, in
   assert.match(route, /toPublicActivityRows\(recentRows\)/);
   assert.match(route, /toPublicActivityRows\(flowRows\)/);
   assert.match(route, /toPublicVerifiedReceipts\(data\.verifiedAppReceipts/);
-  assert.match(route, /dataFreshness: \{ status: dataFreshness\.status \}/);
+  assert.match(route, /ledgerAgeSeconds > 120[\s\S]*?\? 'stale'/);
   const responseStart = route.lastIndexOf('return NextResponse.json({');
   const responseEnd = route.indexOf('}, { headers: {', responseStart);
   assert.ok(responseStart >= 0 && responseEnd > responseStart);

@@ -182,18 +182,20 @@ Ka-only, none verified complete here:
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
 
-## 9. Phase 24 update — 1 January 2027 (main `385cfef3`, PR #560–#562)
+## 9. Phase 24 update — 1 January 2027 (main `fec0365`, PR #560–#565)
 
 This section supersedes every earlier disaster-source count in this
-checklist. Disaster sensing now runs on **twelve** official free
+checklist. Disaster sensing now runs on **thirteen** official free
 sources: USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV, BMKG,
-JMA, AFAD (Türkiye, 10th), Geoscience Australia (11th, #559) and
-**IMO Iceland (12th, #562)** — api.vedur.is, official, free, no key,
-CC BY 4.0, M4+ past 72h, live-only, no Supabase storage, deduplicated,
-preliminary automatic readings labelled. Also merged: marketplace
-owner management + verified buy-intent requests (#560, intent only,
+JMA, AFAD (Türkiye, 10th), Geoscience Australia (11th, #559),
+IMO Iceland (12th, #562) and **NOA Greece (13th, #563)** — National
+Observatory of Athens FDSN event text, official, free, no key, M4.0+
+past 72h, origin times verified UTC against EMSC, live-only, no
+Supabase storage, deduplicated. Also merged: marketplace owner
+management + verified buy-intent requests (#560, intent only,
 `payable=false`, settlement disabled, +15% ceiling), Pi Next pack +
-phone sweep (#561), buried/stale audit fixes (#562). Phase 24c adds
+phone sweep (#561), buried/stale audit fixes (#562, #563), phone-map
+fixes (#565). Phase 24c adds
 intent-request lifecycle states for owner/requester (waiting /
 acknowledged / declined / withdrawn / 14-day expiry; acknowledgement is
 not an agreement) pending additive migration `20270101160000` +
@@ -204,7 +206,7 @@ sale closed; chat not live (OIDC); Hermes heartbeat needs owner
 pairing; AIS free coverage Finland / north Baltic only; PFO/PFOs are
 internal points only, not an alternative currency. No Mainnet payment
 was executed for this update. The ≤3-minute demo scenario is in
-`PI_NEXT_SUBMISSION_2027.md` (read twelve sources in scene 2).
+`PI_NEXT_SUBMISSION_2027.md` (read thirteen sources in scene 2).
 
 Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
 Ka-only, none verified complete here:
@@ -216,7 +218,7 @@ Ka-only, none verified complete here:
       member submits; final submission + receipt saved.
 - [ ] Full KYC for Ka and whole team (prizes).
 - [ ] PiNet exact URL/subdomain confirmed live.
-- [ ] Demo video ≤3 minutes per the scenario (twelve sources),
+- [ ] Demo video ≤3 minutes per the scenario (thirteen sources),
       openable by judges without access requests.
 - [ ] English name/description, trademark-compliant logo, genuine
       production screenshots, privacy policy URL.

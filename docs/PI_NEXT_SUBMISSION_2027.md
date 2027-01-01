@@ -336,19 +336,20 @@ but the whole team needs full KYC for prizes; max 3 apps per user.
 - [ ] **SoloHost** publication flow + exact SoloHost App ID, only if a
       SoloHost entry is also submitted.
 
-## Update — 1 January 2027, phase 24 (main `385cfef3`, PR #560–#562 merged)
+## Update — 1 January 2027, phase 24 (main `fec0365`, PR #560–#565 merged)
 
 This section supersedes every earlier source count and phase summary in
-this document. Disaster sensing now runs on **twelve** official free
+this document. Disaster sensing now runs on **thirteen** official free
 sources: USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet (New Zealand),
 INGV (Italy), BMKG (Indonesia), JMA (Japan), AFAD (Türkiye, 10th, #556),
-Geoscience Australia (11th, #559) and **IMO Iceland (12th, #562)** —
-api.vedur.is quakes, official, free, no key, CC BY 4.0, M4+ past 72h,
-live-only, nothing stored in Supabase, deduplicated against the other
-catalogues, preliminary automatic readings labelled as such. Any
-"nine", "ten" or "eleven" count above describes the older main named in
-that section, not the current app. The demo scenario above still works;
-read "eleven sources" in scene 2 as twelve.
+Geoscience Australia (11th, #559), IMO Iceland (12th, #562) and
+**NOA Greece (13th, #563)** — National Observatory of Athens FDSN event
+text, official, free, no key, M4.0+ past 72h, origin times verified UTC
+against EMSC, live-only, nothing stored in Supabase, deduplicated
+against the other catalogues like every regional source. Any "nine",
+"ten", "eleven" or "twelve" count above describes the older main named
+in that section, not the current app. The demo scenario above still
+works; read "eleven sources" in scene 2 as thirteen.
 
 Also merged since the phase-23 section: marketplace owner management
 and verified buy-intent requests (#560, intent only — `payable=false`,
@@ -356,7 +357,9 @@ settlement disabled, +15% ceiling, rent-instead tip), the Pi Next pack
 and phone portal sweep (#561), and the buried/stale audit fixes with
 the IMO source (#562: reputation newest-first with partial disclosure,
 marketplace browse coverage, Obsidian source coverage, alert-center
-priming, Kraken since-midnight-UTC window labelling). Phase 24c adds
+priming, Kraken since-midnight-UTC window labelling), the phase-24b
+buried/stale audit with NOA Greece (#563) and the phase-24a phone-map
+fixes (#565). Phase 24c adds
 intent-request lifecycle visibility for owner and requester (waiting /
 acknowledged / declined / withdrawn / 14-day expiry, acknowledgement is
 not an agreement, sale, rental or reservation); it needs the additive
@@ -392,7 +395,7 @@ internal only and are not presented as an alternative currency.
 - [ ] **PiNet integration**: exact assigned PiNet URL/subdomain
       confirmed live in the listing.
 - [ ] **Demo video ≤3 minutes** recorded per the scenario above
-      (twelve sources in scene 2), public or unlisted, openable by
+      (thirteen sources in scene 2), public or unlisted, openable by
       judges without requesting access.
 - [ ] **Listing assets**: English app name (not implying an official
       Pi product; URL not starting with "Pi"), trademark-compliant

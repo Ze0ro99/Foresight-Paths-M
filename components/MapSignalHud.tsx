@@ -16,12 +16,21 @@ type Props = {
   onSelectItem: (item: SelectedMapItem) => void;
 };
 
+// All twelve official disaster sources the sensing route reports; the HUD
+// previously listed only five, hiding the seven regional catalogues.
 const SOURCE_ROWS = [
   { key: 'usgs', label: 'USGS', color: '#67E8F9' },
   { key: 'emsc', label: 'EMSC', color: '#A78BFA' },
   { key: 'nasaEonet', label: 'NASA EONET', color: '#FBBF24' },
   { key: 'gdacs', label: 'GDACS', color: '#FB7185' },
   { key: 'noaa', label: 'NOAA NWS', color: '#38BDF8' },
+  { key: 'geonet', label: 'GeoNet NZ', color: '#34D399' },
+  { key: 'ingv', label: 'INGV Italy', color: '#F472B6' },
+  { key: 'bmkg', label: 'BMKG Indonesia', color: '#FACC15' },
+  { key: 'jma', label: 'JMA Japan', color: '#FB923C' },
+  { key: 'afad', label: 'AFAD Türkiye', color: '#2DD4BF' },
+  { key: 'ga', label: 'Geoscience AU', color: '#A3E635' },
+  { key: 'imo', label: 'IMO Iceland', color: '#93C5FD' },
 ] as const;
 
 function timeLabel(value: string | null, locale: AppLocale) {
@@ -54,9 +63,13 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
   }, []);
   const freshness = freshnessState(lastSenseUtc, nowMs);
   const ageLabel = formatAgeLabel(lastSenseUtc, ar, nowMs);
+  // Before the first sensing snapshot lands there is no count to report:
+  // showing 0 presented "no disasters" while data was still loading.
+  const hasSnapshot = Boolean(lastSenseUtc && Number.isFinite(Date.parse(lastSenseUtc)));
   const total = signals.length;
   const seismic = signals.filter((signal) => signal.category === 'seismic').length;
   const natural = signals.filter((signal) => signal.category === 'natural_hazard').length;
+  const metricValue = (value: number) => (hasSnapshot ? value : '—');
 
   return (
     <aside
@@ -64,7 +77,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
       aria-label={ar ? 'مؤشرات استخبارات الخريطة' : 'Map intelligence indicators'}
       className={`pointer-events-auto absolute right-3 top-[10.75rem] z-[12] rounded-xl border border-cyan-200/15 bg-[#06101D]/90 text-slate-100 shadow-[0_16px_52px_rgba(2,8,23,0.52)] backdrop-blur-xl sm:right-14 sm:top-3 sm:max-h-[min(72vh,560px)] sm:w-[min(28vw,292px)] sm:overflow-y-auto sm:p-3 ${
         open
-          ? 'max-h-[50dvh] w-[min(86vw,320px)] overflow-y-auto p-2.5'
+          ? 'max-h-[26dvh] w-[min(74vw,280px)] overflow-y-auto p-2.5'
           : 'w-auto p-1'
       }`}
       data-testid="map-intelligence-hud"
@@ -78,7 +91,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
             <span className={`relative inline-flex h-2 w-2 rounded-full ${freshness.state === 'fresh' ? 'bg-cyan-300' : freshness.state === 'aging' ? 'bg-amber-300' : 'bg-slate-500'}`} />
           </span>
           <p className={`text-[10px] font-bold tracking-[0.16em] text-cyan-100 ${open ? '' : 'max-sm:hidden'}`}>{ar ? 'لوحة الاستخبارات' : 'INTELLIGENCE OVERLAY'}</p>
-          <span className={`text-[11px] font-bold tabular-nums text-cyan-50 sm:hidden ${open ? 'hidden' : ''}`} aria-label={ar ? `${total} إشارة` : `${total} signals`}>{total}</span>
+          <span className={`text-[11px] font-bold tabular-nums text-cyan-50 sm:hidden ${open ? 'hidden' : ''}`} aria-label={hasSnapshot ? (ar ? `${total} إشارة` : `${total} signals`) : (ar ? 'الإشارات غير متاحة بعد' : 'Signals not loaded yet')}>{metricValue(total)}</span>
         </div>
         <span className={`inline-flex items-center gap-1 text-[9px] ${freshness.state === 'stale' || freshness.state === 'unknown' ? 'text-amber-300' : 'text-slate-400'} ${open ? '' : 'max-sm:hidden'}`}><Clock3 className="h-3 w-3" />{timeLabel(lastSenseUtc, locale)}{ageLabel ? <span className="tabular-nums">· {ageLabel}</span> : null}</span>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
@@ -100,7 +113,7 @@ export default function MapSignalHud({ locale, signals, lastSenseUtc, sourceStat
               <span className="text-[9px]">{metric.label}</span>
               <metric.icon className="h-3 w-3" />
             </div>
-            <p key={metric.value} className="mt-1 text-lg font-semibold tabular-nums text-white motion-safe:animate-[fp-metric-pop_0.45s_ease]">{metric.value}</p>
+            <p key={String(metricValue(metric.value))} className="mt-1 text-lg font-semibold tabular-nums text-white motion-safe:animate-[fp-metric-pop_0.45s_ease]">{metricValue(metric.value)}</p>
           </div>
         ))}
       </div>

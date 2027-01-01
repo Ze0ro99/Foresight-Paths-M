@@ -561,7 +561,7 @@ export default function CommandCenterCanvas({
       const regionalSources: Record<string, string> = {
         noaa: 'NOAA_NWS', geonet: 'GeoNet_Seismic', ingv: 'INGV_Seismic',
         bmkg: 'BMKG_Seismic', jma: 'JMA_Seismic', afad: 'AFAD_Seismic',
-        ga: 'GA_Seismic', imo: 'IMO_Seismic',
+        ga: 'GA_Seismic', imo: 'IMO_Seismic', noa: 'NOA_Seismic',
       };
       const regionalCounts = Object.fromEntries(Object.entries(regionalSources)
         .map(([key, source]) => [key, signals.filter((signal) => signal.source === source).length]));

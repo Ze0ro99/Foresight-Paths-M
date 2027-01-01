@@ -25,9 +25,12 @@ export async function GET() {
     'Cache-Control': `public, max-age=0, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=900`,
   };
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || key.length < 20) {
+    // An unconfigured/degraded empty board is a false zero: never pin it
+    // in the shared cache for every visitor (same class as the Pi
+    // observatory empty-snapshot rule).
     return NextResponse.json(
       { ok: true, weekStart, source: 'published_listings', configured: false, board: [], verifiedEvents: 0 },
-      { headers },
+      { headers: { 'Cache-Control': 'no-store' } },
     );
   }
   const weekEnd = new Date(Date.parse(weekStart) + 7 * 24 * 3600 * 1000).toISOString();
@@ -82,7 +85,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       { ok: true, weekStart, source: 'published_listings', configured: true, board: [], verifiedEvents: 0, degraded: true },
-      { headers },
+      { headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }
