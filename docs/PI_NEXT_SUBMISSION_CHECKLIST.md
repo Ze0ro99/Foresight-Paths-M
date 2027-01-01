@@ -3,7 +3,7 @@
 **Application:** Foresight Paths Observatory  
 **Production app:** https://foresight-paths-mainnet.vercel.app  
 **Repository:** https://github.com/Ze0ro99/Foresight-Paths-M  
-**Last technical audit:** 29 December 2026 (Asia/Amman)
+**Last technical audit:** 29 December 2026 (Asia/Amman); owner-item update 1 January 2027 (main `35e9972`)
 
 This checklist separates repository evidence from actions that only the app owner can complete in Pi Browser and the Pi Developer Portal. Passing the technical checks does not mean the Pi Core Team has approved an ecosystem listing or accepted a hackathon submission.
 
@@ -23,7 +23,7 @@ Official references:
 - [x] Mainnet U2A payment flow is configured and the production readiness endpoint reports at least one completed Mainnet payment read back from Pi.
 - [x] Server-side payment lifecycle and private ledger are configured; no payment completion is inferred from a browser callback alone.
 - [ ] Owner verifies the exact validation key in the Pi Developer Portal and records the successful portal result.
-- [ ] Owner confirms the exact Mainnet production URL in the portal and confirms app wallet / Incoming Multisig approval.
+- [ ] Owner confirms the exact Mainnet production URL in the portal and the app wallet. (Incoming Multisig approval is NOT required to submit per the 31 Dec 2026 Pi Next team Q&A; the owner's personal Mainnet wallet may serve.)
 - [ ] Owner tests a fresh Pi Browser sign-in, refresh, logout, invalid/expired token rejection, and current visitor identity. The runtime readiness field for the current visitor is not proof of identity.
 - [ ] Owner confirms app listing/KYC requirements in the Pi Developer Portal; no Pi Core Team approval is claimed by this checklist.
 
@@ -63,7 +63,7 @@ No financial database writes, payment retries, or entitlement mutations were per
 
 - [ ] Upload the approved app icon/logo and confirm its preview.
 - [ ] Verify the exact production HTTPS URL and keep `validation-key.txt` at the domain root.
-- [ ] Confirm Incoming Multisig approval and the intended app wallet are attached to this Mainnet app.
+- [ ] Confirm the intended app wallet is attached to this Mainnet app. (Multisig approval is not required to submit — 31 Dec 2026 team Q&A.)
 - [ ] Run a fresh Pi Browser authentication test against the registered production domain.
 - [ ] Complete the Developer Portal checklist and request ecosystem listing when all in-app interactions are functional.
 - [ ] Ensure all monetized transactions are Pi-only and occur within the Pi app flow; do not present USD checkout.
@@ -98,3 +98,42 @@ No financial database writes, payment retries, or entitlement mutations were per
 - The backup Worker promotion is now scheduled by the successful exact-main-CI workflow_run gate; confirm its run and post-deploy binding/smoke evidence before calling the backup isolated.
 - Pi Mainnet U2A is operational, but fresh visitor authentication and Developer Portal validation/listing approval remain owner-side gates.
 - The 4D visualization must not animate from proxy values; it is paused until verified Mainnet ledger-cadence samples arrive.
+
+## 7. Owner items at 1 January 2027 (main `35e9972`, PR #550–#552)
+
+Live-verified 2027-01-01: production `/`, `/portals`,
+`/portals/agent-marketplace`, `/portals/agent-contract-studio`,
+`/portals/wallet`, `/portals/hermes`, `/portals/pi-mainnet-observatory`
+and `/validation-key.txt` HTTP 200; `/api/global-sense` `status: ok`,
+all nine disaster sources `ok` (USGS, NASA EONET, GDACS, EMSC, NOAA,
+GeoNet, INGV, BMKG, JMA; regional four are live-only, no Supabase
+storage). Listing intent `private | rent | sale` is intent only —
+settlement/sale disabled, no payment, ownership transfer or profit
+promise; PFO/PFOs internal points only, not Pi, not an alternative
+currency; reference prices capped at +15% over estimated cost. A2U,
+x402, transfers, withdrawals, wallet signing and contract deployment
+remain disabled; no Mainnet payment was executed for this update.
+Chat, Link Sentinel sale, Hermes pairing heartbeat, real-phone/Pi
+Browser visual acceptance and Supabase migration `20270101040000`
+application remain gated/unproven — not claimed live.
+
+Deadline **5 January 2027, 23:59 PST** (6 Jan 2027, 07:59 UTC).
+Submitting the ecosystem listing request before the deadline is enough
+even if still under review afterwards (Pi Next team Q&A, 31 Dec 2026).
+
+Owner-only, none verified complete here:
+
+- [ ] Ecosystem listing request submitted in Pi Browser Developer Portal
+      before the deadline (under-review status afterwards is acceptable).
+- [ ] Pi Next / Developer Web Console registration for owner + every
+      team member; one member submits the app (max 3 apps per user).
+- [ ] Full KYC for owner and whole team (needed for prizes).
+- [ ] PiNet exact URL/subdomain confirmed live.
+- [ ] Public demo video ≤3 minutes, openable by judges without access
+      requests, showing app/UI/audience/problem/Pi integration.
+- [ ] English name, trademark-compliant logo, English description,
+      genuine production screenshots, privacy policy URL.
+- [ ] Validation-key match + production URL confirmed in portal; fresh
+      Pi Browser sign-in tested on the owner's real phone.
+- [ ] Final submission sent and confirmation/receipt saved outside
+      source control.

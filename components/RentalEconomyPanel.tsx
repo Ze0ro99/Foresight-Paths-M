@@ -36,6 +36,8 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     formula: 'Total = effort units × 100 PFO × runs × (1 + demand premium + seller markup), with demand + markup capped at +15% over cost.',
     notPayable: 'Not payable. Marketplace settlement is disabled until independent funding, reconciliation, and release approval are complete.',
     browse: 'Browse listings to rent below',
+    capHeadroom: 'Headroom left under the +15% ceiling',
+    markupCapped: 'Your requested markup was reduced: demand premium + markup together may not exceed +15% over cost.',
   },
   ar: {
     eyebrow: 'اقتصاد إيجار الوكلاء والعقود',
@@ -65,6 +67,8 @@ const COPY: Record<AppLocale, Record<string, string>> = withLocaleTreeFallback({
     formula: 'الإجمالي = وحدات الجهد × 100 PFO × التشغيلات × (1 + علاوة الطلب + هامش البائع)، مع سقف الطلب + الهامش عند +15% فوق الكلفة.',
     notPayable: 'غير قابل للدفع. تسوية السوق معطّلة حتى اكتمال التمويل المستقل والمصالحة وموافقة الإطلاق.',
     browse: 'تصفّح العروض القابلة للاستئجار في الأسفل',
+    capHeadroom: 'الهامش المتبقي تحت سقف +15%',
+    markupCapped: 'خُفّض هامشك المطلوب: علاوة الطلب + الهامش معاً لا يتجاوزان +15% فوق الكلفة.',
   },
 });
 
@@ -77,11 +81,21 @@ function clampInt(value: string, min: number, max: number) {
 export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
   const copy = COPY[locale] ?? COPY.en;
   const ar = locale === 'ar';
-  const [effortUnits, setEffortUnits] = useState(5);
-  const [runsPerPeriod, setRunsPerPeriod] = useState(30);
-  const [uniqueRenters, setUniqueRenters] = useState(8);
-  const [markupPercent, setMarkupPercent] = useState(5);
-  const [creatorSharePercent, setCreatorSharePercent] = useState(70);
+  // Draft strings: clamping on every keystroke made fields impossible to
+  // clear on a phone. Values are parsed/clamped for the quote and only
+  // rewritten on blur.
+  const [drafts, setDrafts] = useState({
+    effortUnits: '5',
+    runsPerPeriod: '30',
+    uniqueRenters: '8',
+    markupPercent: '5',
+    creatorSharePercent: '70',
+  });
+  const effortUnits = clampInt(drafts.effortUnits, 1, 100);
+  const runsPerPeriod = clampInt(drafts.runsPerPeriod, 1, 1000);
+  const uniqueRenters = clampInt(drafts.uniqueRenters, 0, 1000);
+  const markupPercent = clampInt(drafts.markupPercent, 0, 15);
+  const creatorSharePercent = clampInt(drafts.creatorSharePercent, 0, 100);
 
   const quote = useMemo(() => calculateBotFeeQuote({
     effortUnits,
@@ -100,12 +114,16 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
     { title: copy.pillarPointsTitle, body: copy.pillarPoints, Icon: Coins },
   ];
   const inputs = [
-    { label: copy.effort, value: effortUnits, min: 1, max: 100, set: setEffortUnits },
-    { label: copy.runs, value: runsPerPeriod, min: 1, max: 1000, set: setRunsPerPeriod },
-    { label: copy.renters, value: uniqueRenters, min: 0, max: 1000, set: setUniqueRenters },
-    { label: copy.markup, value: markupPercent, min: 0, max: 15, set: setMarkupPercent },
-    { label: copy.creatorShare, value: creatorSharePercent, min: 0, max: 100, set: setCreatorSharePercent },
-  ];
+    { key: 'effortUnits', label: copy.effort, value: effortUnits, min: 1, max: 100 },
+    { key: 'runsPerPeriod', label: copy.runs, value: runsPerPeriod, min: 1, max: 1000 },
+    { key: 'uniqueRenters', label: copy.renters, value: uniqueRenters, min: 0, max: 1000 },
+    { key: 'markupPercent', label: copy.markup, value: markupPercent, min: 0, max: 15 },
+    { key: 'creatorSharePercent', label: copy.creatorShare, value: creatorSharePercent, min: 0, max: 100 },
+  ] as const;
+  const setDraft = (key: keyof typeof drafts, value: string) =>
+    setDrafts((current) => ({ ...current, [key]: value }));
+  const markupWasCapped = markupPercent * 100 > quote.sellerMarkupBps;
+  const capHeadroomBps = Math.max(0, 1500 - quote.totalAdjustmentBps);
   const rows = [
     { label: copy.costBasis, value: `${format(quote.costBasisPfos)} PFO` },
     { label: `${copy.demandPremium} (${percent(quote.demandPremiumBps)})`, value: `+${format(quote.demandPremiumPfos)} PFO` },
@@ -149,18 +167,31 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {inputs.map((input) => (
-            <label key={input.label} className="text-xs text-slate-300">
-              {input.label}
+            <div key={input.key} className="text-xs text-slate-300">
+              <label htmlFor={`rental-${input.key}`}>{input.label}</label>
               <input
+                id={`rental-${input.key}`}
                 type="number"
+                inputMode="numeric"
+                min={input.min}
+                max={input.max}
+                step={1}
+                value={drafts[input.key]}
+                onChange={(event) => setDraft(input.key, event.target.value)}
+                onBlur={() => setDraft(input.key, String(input.value))}
+                className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 text-base text-white sm:text-sm"
+              />
+              <input
+                type="range"
+                aria-label={input.label}
                 min={input.min}
                 max={input.max}
                 step={1}
                 value={input.value}
-                onChange={(event) => input.set(clampInt(event.target.value, input.min, input.max))}
-                className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 text-sm text-white"
+                onChange={(event) => setDraft(input.key, event.target.value)}
+                className="min-h-11 w-full accent-emerald-300"
               />
-            </label>
+            </div>
           ))}
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_280px]">
@@ -174,7 +205,22 @@ export default function RentalEconomyPanel({ locale }: { locale: AppLocale }) {
           </dl>
           <div className="rounded-xl border border-emerald-300/25 bg-emerald-300/[0.06] p-4">
             <p className="text-xs text-slate-300">{copy.total} · {percent(quote.totalAdjustmentBps)}</p>
-            <p className="mt-1 font-mono text-3xl font-bold text-emerald-100">{format(quote.totalPfos)} PFO</p>
+            <p aria-live="polite" className="mt-1 font-mono text-3xl font-bold text-emerald-100">{format(quote.totalPfos)} PFO</p>
+            <div
+              role="img"
+              aria-label={`${copy.cap}: ${percent(quote.totalAdjustmentBps)} / 15%`}
+              className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-white/10"
+            >
+              <span className="bg-cyan-300/80" style={{ width: `${(quote.demandPremiumBps / 1500) * 100}%` }} />
+              <span className="bg-emerald-300/80" style={{ width: `${(quote.sellerMarkupBps / 1500) * 100}%` }} />
+            </div>
+            <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
+              {copy.demandPremium} {percent(quote.demandPremiumBps)} + {copy.sellerMarkup} {percent(quote.sellerMarkupBps)}
+              {' · '}{copy.capHeadroom}: {percent(capHeadroomBps)}
+            </p>
+            {markupWasCapped && (
+              <p role="status" className="mt-1.5 text-[11px] leading-5 text-amber-200">{copy.markupCapped}</p>
+            )}
             <p className="mt-2 text-[11px] leading-5 text-slate-400">{copy.formula}</p>
           </div>
         </div>
