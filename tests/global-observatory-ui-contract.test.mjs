@@ -38,7 +38,10 @@ test('chart labels include the full source families and all signal domains', () 
 });
 
 test('global source coverage headline and counts include the EMSC feed health and deduplication summary', () => {
-  assert.match(workspace, /senseSourceStatus\?\.emsc === 'ok'/);
+  // Phase 28a: the headline claims all live feeds only when every one of
+  // the thirteen reported sources (EMSC included) is 'ok'.
+  assert.match(workspace, /Object\.keys\(senseSourceStatus\)\.length >= 13/);
+  assert.match(workspace, /Object\.values\(senseSourceStatus\)\.every\(\(value\) => value === 'ok'\)/);
   assert.match(workspace, /emscUniqueCount/);
   assert.match(workspace, /emscMatchedCount/);
   assert.match(workspace, /EMSC/);
