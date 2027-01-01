@@ -18,6 +18,7 @@ import ListingIntentSelector, { ListingIntentBadge } from './ListingIntentSelect
 import ListingPreviewCard from './ListingPreviewCard';
 import type { ListingIntent } from './ListingIntentSelector';
 import { classifyListingIntent, describeListingIntent } from '@/lib/listing-intent.mjs';
+import { assessIntentRequest, planOwnerListingAction } from '@/lib/marketplace-intent-request.mjs';
 import type { CreatorAsset, CreatorAssetPermissionScope } from './creator-rights-types';
 
 type Template = { template_key: string; name: string; description: string; category: string; capability_level: string; requires_external_credentials: boolean; mainnet_enabled: boolean; safety_notes: string };
@@ -186,6 +187,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
   const [license, setLicense] = useState('rental_access_only');
   const [rentalReceipts, setRentalReceipts] = useState<RentalReceipt[]>([]);
   const [rentalPreviews, setRentalPreviews] = useState<Record<string, RentalPreview>>({});
+  const [buyIntents, setBuyIntents] = useState<Record<string, boolean>>({});
   const [runResult, setRunResult] = useState<AgentRunResult | null>(null);
   const [quota, setQuota] = useState<WorkbenchQuota | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -592,6 +594,66 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     }
   }
 
+  async function requestBuyIntent(listing: Listing) {
+    if (!token || buyIntents[listing.id]) return;
+    const assessed = assessIntentRequest({ kind: 'buy', listing, isOwnListing: ownListings.some((item) => item.id === listing.id) });
+    if (assessed.state !== 'ready_intent') {
+      setError(locale === 'ar'
+        ? 'لا يمكن تسجيل نية شراء لهذا العرض الآن (غير متاح، أو بلا سعر بيع، أو فوق سقف +15%). لم يُخصم شيء.'
+        : 'A buy intent cannot be recorded for this listing right now (unavailable, no sale price, or above the +15% ceiling). Nothing was charged.');
+      return;
+    }
+    setBusy('buy-intent:' + listing.id); setError(''); setNotice('');
+    try {
+      const result = await call(token, 'marketplace_buy_intent_request', {
+        listingId: listing.id,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      if (result.payable !== false || result.intent?.entitlement_granted !== false) {
+        throw new Error('The buy intent returned an unexpected payment or entitlement state.');
+      }
+      setBuyIntents((current) => ({ ...current, [listing.id]: true }));
+      setNotice(locale === 'ar'
+        ? 'سُجّلت نية الشراء فقط: لا دفع ولا حجز ولا نقل ملكية، والتسوية معطّلة. PFO/PFOs نقاط داخلية فقط.'
+        : 'Buy intent recorded only: no payment, reservation or ownership transfer, and settlement stays disabled. PFO/PFOs are internal points only.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The buy intent could not be recorded.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function manageOwnListing(listing: OwnListing, action: 'withdraw' | 'private' | 'rent' | 'sale') {
+    if (!token) return;
+    const plan = planOwnerListingAction({ listing, action, hasPermanentTransferConsent: true });
+    if (!plan.allowed && plan.reason !== 'permanent_transfer_consent_required') {
+      setError(locale === 'ar' ? 'هذا الإجراء غير متاح لهذا العرض الآن.' : 'This action is not available for this listing right now.');
+      return;
+    }
+    if (action === 'withdraw' || action === 'private') {
+      const confirmed = window.confirm(locale === 'ar'
+        ? 'سحب العرض من الكتالوج؟ يبقى الوكيل لك، ولا يحدث أي دفع أو نقل ملكية.'
+        : 'Withdraw this listing from the catalogue? The agent stays yours; no payment or ownership transfer occurs.');
+      if (!confirmed) return;
+    }
+    setBusy('manage:' + listing.id + ':' + action); setError(''); setNotice('');
+    try {
+      if (action === 'withdraw') {
+        await call(token, 'marketplace_listing_withdraw', { listingId: listing.id });
+      } else {
+        await call(token, 'marketplace_listing_intent_update', { listingId: listing.id, intent: action });
+      }
+      await refresh(token);
+      setNotice(locale === 'ar'
+        ? 'حُدّثت نية العرض. نية نشر فقط: التسوية معطّلة ولا شيء قابل للدفع.'
+        : 'Listing intent updated. Publishing intention only: settlement stays disabled and nothing is payable.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The listing could not be updated.');
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function rentWithPfos(listing: Listing) {
     if (!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !listing.pricePfos) return;
     const balance = BigInt(wallet.pfos_balance || '0');
@@ -896,8 +958,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" onClick={() => void saveRentalPreview(item)} disabled={!token || !item.pricePfos || Boolean(busy) || item.status !== 'published' || Boolean(preview)} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'preview:' + item.id ? t('loading', locale) : preview ? t('savedPreview', locale) : t('previewRental', locale)}</button>
                     <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
+                    {item.saleEnabled && item.salePricePfos && !marketplaceSettlementEnabled && <button type="button" onClick={() => void requestBuyIntent(item)} disabled={!token || Boolean(busy) || item.status !== 'published' || Boolean(buyIntents[item.id])} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy-intent:' + item.id ? t('loading', locale) : buyIntents[item.id] ? (locale === 'ar' ? 'نية الشراء مسجلة (بلا دفع)' : 'Buy intent recorded (no payment)') : (locale === 'ar' ? 'طلب شراء كنية فقط · ' : 'Request buy intent only · ') + item.salePricePfos}</button>}
                     {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
                   </div>
+                  {item.saleEnabled && item.salePricePfos && (() => { const assessed = assessIntentRequest({ kind: 'buy', listing: item, isOwnListing: ownListings.some((own) => own.id === item.id) }); return assessed.rentInstead.suggested ? <p className="mt-2 text-[10px] leading-4 text-amber-100/90">{locale === 'ar' ? `تلميح: سعر الشراء يغطي نحو ${assessed.rentInstead.rentalPeriodsCovered} فترة إيجار — جرّب الاستئجار بدل التكرار أو الالتزام الكبير.` : `Tip: the buy price covers about ${assessed.rentInstead.rentalPeriodsCovered} rental periods — consider renting the existing listing instead of duplicating or over-committing.`}</p> : null; })()}
                   {preview && <p className="mt-2 text-[10px] leading-4 text-emerald-100/80">{t('previewSavedStatus', locale)} · {preview.status} · {preview.paymentState} · entitlement: {preview.entitlementGranted ? 'granted' : 'not granted'} · v{preview.version}</p>}
                 </article>;
               })}
@@ -907,7 +971,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
 
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Sparkles className="h-4 w-4 text-violet-200" />{t('mine', locale)}</h3>
-            <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{item.title}</span><ListingIntentBadge locale={locale} intent={classifyListingIntent(item)} /></div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {item.pricePfos ? item.pricePfos + ' PFOs' : t('noPfoPrice', locale)}</p></div>)}{agents.filter((agent) => !ownListings.some((item) => item.agentId === agent.id)).map((agent) => <div key={agent.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{agent.name}</span><ListingIntentBadge locale={locale} intent="private" /></div><p className="mt-1 text-[11px] text-slate-400">{agent.template_key} · {locale === 'ar' ? 'غير منشور في السوق' : 'Not published to the marketplace'}</p></div>)}{ownListings.length === 0 && agents.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
+            <div className="space-y-2">{ownListings.map((item) => <div key={item.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{item.title}</span><ListingIntentBadge locale={locale} intent={classifyListingIntent(item)} /></div><p className="mt-1 text-[11px] text-slate-400">{item.agentName} · {t('version', locale)} {item.version} · {item.pricePfos ? item.pricePfos + ' PFOs' : t('noPfoPrice', locale)} · {item.status === 'published' ? (locale === 'ar' ? 'منشور في الكتالوج' : 'Published in catalogue') : item.status === 'retired' ? (locale === 'ar' ? 'مسحوب من الكتالوج' : 'Withdrawn from catalogue') : item.status}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void manageOwnListing(item, 'rent')} disabled={!token || Boolean(busy) || (item.status === 'published' && !item.saleEnabled)} className="min-h-11 flex-1 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{locale === 'ar' ? 'نية إيجار' : 'Rent intent'}</button><button type="button" onClick={() => void manageOwnListing(item, 'sale')} disabled={!token || Boolean(busy) || (item.status === 'published' && item.saleEnabled)} className="min-h-11 flex-1 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{locale === 'ar' ? 'نية بيع' : 'Sale intent'}</button><button type="button" onClick={() => void manageOwnListing(item, 'withdraw')} disabled={!token || Boolean(busy) || item.status === 'retired'} className="min-h-11 flex-1 rounded-md border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] font-semibold text-rose-100 disabled:opacity-40">{locale === 'ar' ? 'سحب / خاص' : 'Withdraw / private'}</button></div><p className="mt-2 text-[10px] leading-4 text-slate-500">{locale === 'ar' ? 'إدارة نية فقط: التسوية معطّلة، لا دفع ولا نقل ملكية، والسعر المرجعي محدد بسقف +15%.' : 'Intent management only: settlement disabled, no payment or ownership transfer, reference price capped at +15%.'}</p></div>)}{agents.filter((agent) => !ownListings.some((item) => item.agentId === agent.id)).map((agent) => <div key={agent.id} className="rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-white">{agent.name}</span><ListingIntentBadge locale={locale} intent="private" /></div><p className="mt-1 text-[11px] text-slate-400">{agent.template_key} · {locale === 'ar' ? 'غير منشور في السوق' : 'Not published to the marketplace'}</p></div>)}{ownListings.length === 0 && agents.length === 0 && <p className="text-xs text-slate-500">{t('noMine', locale)}</p>}</div>
           </div>
 
           <CreatorRightsPanel
