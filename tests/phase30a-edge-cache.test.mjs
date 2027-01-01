@@ -67,6 +67,12 @@ test('only route-approved public JSON 200s are storable', () => {
   assert.equal(cacheableResponseWindows(jsonResponse({}, 'private, s-maxage=30')), null);
   assert.equal(cacheableResponseWindows(jsonResponse({}, 'public, max-age=60')), null);
   assert.equal(cacheableResponseWindows(jsonResponse({}, PUBLIC_CC, 503)), null);
+  const withLanguageVariant = jsonResponse({}, PUBLIC_CC);
+  withLanguageVariant.headers.set('vary', 'Accept-Language');
+  assert.equal(cacheableResponseWindows(withLanguageVariant), null);
+  const withNextRscVariant = jsonResponse({}, PUBLIC_CC);
+  withNextRscVariant.headers.set('vary', 'RSC, Next-Router-State-Tree');
+  assert.equal(cacheableResponseWindows(withNextRscVariant), null);
   const withCookie = jsonResponse({}, PUBLIC_CC);
   withCookie.headers.set('set-cookie', 'session=1');
   assert.equal(cacheableResponseWindows(withCookie), null);
