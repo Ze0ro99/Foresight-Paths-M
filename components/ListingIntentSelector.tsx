@@ -73,14 +73,24 @@ export default function ListingIntentSelector({
 }) {
   const labels = copy(locale);
   const described = describeListingIntent(value);
+  const disclosureId = `${name}-disclosure`;
+  const hintFor = (intent: ListingIntent) =>
+    intent === 'private' ? labels.privateHint : intent === 'sale' ? labels.saleHint : labels.rentHint;
   return (
     <fieldset className="rounded-lg border border-white/10 bg-black/20 p-3">
       <legend className="px-1 text-xs font-semibold text-slate-200">{label}</legend>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={label}>
+      {/* Phone first: one full-width, clearly tappable row per choice with
+          its meaning inline; three columns only when there is room. */}
+      <div
+        className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+        role="radiogroup"
+        aria-label={label}
+        aria-describedby={disclosureId}
+      >
         {(LISTING_INTENTS as readonly ListingIntent[]).map((intent) => (
           <label
             key={intent}
-            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-[11px] font-semibold ${
+            className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 focus-within:ring-2 focus-within:ring-violet-300/70 ${
               value === intent
                 ? 'border-violet-300/50 bg-violet-300/15 text-white'
                 : 'border-white/10 text-slate-300'
@@ -93,16 +103,20 @@ export default function ListingIntentSelector({
               checked={value === intent}
               disabled={disabled}
               onChange={() => onChange(intent)}
-              className="sr-only"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-violet-400"
             />
-            {labels[intent]}
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold leading-5">{labels[intent]}</span>
+              <span className="block text-[11px] leading-4 text-slate-400">{hintFor(intent)}</span>
+            </span>
           </label>
         ))}
       </div>
-      <p className="mt-2 text-[11px] leading-5 text-slate-300">
-        {value === 'private' ? labels.privateHint : value === 'sale' ? labels.saleHint : labels.rentHint}
-      </p>
-      <p className="mt-1 text-[10px] leading-4 text-amber-200/80" data-settlement={described.settlement}>
+      <p
+        id={disclosureId}
+        className="mt-2 text-[11px] leading-5 text-amber-200/80"
+        data-settlement={described.settlement}
+      >
         {labels.disclosure}
       </p>
     </fieldset>

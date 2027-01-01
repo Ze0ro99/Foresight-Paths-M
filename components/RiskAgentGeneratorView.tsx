@@ -466,7 +466,7 @@ export default function RiskAgentGeneratorView({
                   setThreatCategory(cat);
                   setTitleEdited(false);
                 }}
-                className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-3 py-2 text-xs text-white"
+                className="mt-1 min-h-11 w-full rounded border border-[#312E81] bg-[#0C0D16] px-3 py-2 text-base text-white sm:text-xs"
               >
                 {Object.entries(threatPresets).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -488,7 +488,7 @@ export default function RiskAgentGeneratorView({
                   setCustomTitle(e.target.value);
                   setTitleEdited(true);
                 }}
-                className="mt-1 w-full rounded border border-[#312E81] bg-[#0C0D16] px-3 py-2 text-xs text-white"
+                className="mt-1 min-h-11 w-full rounded border border-[#312E81] bg-[#0C0D16] px-3 py-2 text-base text-white sm:text-xs"
               />
             </div>
 
@@ -546,7 +546,7 @@ export default function RiskAgentGeneratorView({
                     key={t.id}
                     type="button"
                     onClick={() => setArtifactTab(t.id)}
-                    className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`min-h-11 rounded px-3 py-1 text-[11px] font-semibold transition-colors ${
                       artifactTab === t.id
                         ? 'bg-[#7C3AED] text-white'
                         : 'text-[#A5B4FC] hover:text-white'
@@ -560,7 +560,7 @@ export default function RiskAgentGeneratorView({
                 <button
                   type="button"
                   onClick={handleCopyArtifact}
-                  className="inline-flex items-center gap-1 rounded border border-[#312E81] px-2.5 py-1 text-[11px] text-[#E0E7FF] hover:border-[#C084FC]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-[#312E81] px-3 py-1 text-[11px] text-[#E0E7FF] hover:border-[#C084FC]"
                 >
                   {copied ? (
                     <Check className="h-3 w-3 text-[#4ADE80]" aria-hidden="true" />
@@ -572,7 +572,7 @@ export default function RiskAgentGeneratorView({
                 <button
                   type="button"
                   onClick={handleDownloadArtifact}
-                  className="inline-flex items-center gap-1 rounded border border-[#312E81] px-2.5 py-1 text-[11px] text-[#E0E7FF] hover:border-[#C084FC]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-[#312E81] px-3 py-1 text-[11px] text-[#E0E7FF] hover:border-[#C084FC]"
                 >
                   <Download className="h-3 w-3" aria-hidden="true" />
                   <span>{ui.exportText}</span>

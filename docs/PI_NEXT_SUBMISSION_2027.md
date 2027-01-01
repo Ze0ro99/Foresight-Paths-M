@@ -1,4 +1,4 @@
-# Pi Next submission — readiness (verified 2026-12-30)
+# Pi Next submission — readiness (verified 2026-12-30; updated 2027-01-01)
 
 **Application:** Foresight Paths Observatory  
 **Tagline:** Explore Insights and Discover New Paths  
@@ -97,3 +97,77 @@ Clarifications applied to this pack:
 - No developer/internal information in the user-facing app; updating one
   facility must not break the rest; agent/contract rental economy stays
   prominent with IP protection and effort-based bot fee mechanics.
+
+## Update — 1 January 2027 (main `35e9972`, PR #550–#552 merged)
+
+Verified live on 2027-01-01 against production
+(https://foresight-paths-mainnet.vercel.app): `/`, `/portals`,
+`/portals/agent-marketplace`, `/portals/agent-contract-studio`,
+`/portals/wallet`, `/portals/hermes`, `/portals/pi-mainnet-observatory`
+and `/validation-key.txt` returned HTTP 200, and `/api/global-sense`
+reported `status: ok` with all nine disaster sources `ok`
+(USGS, NASA EONET, GDACS, EMSC, NOAA, GeoNet, INGV, BMKG, JMA —
+the four regional sources are live-only and store nothing in Supabase).
+
+What is live in the app after #550–#552:
+
+- Phone-first map layout with a hydration fix (#550); portal errors fixed
+  for real (scroll locks, false zeros, dead buttons) with honest
+  data-freshness indicators (#551).
+- Agent / smart-contract listing intent `private | rent | sale` (#552):
+  a classification and publishing intention only. Marketplace settlement
+  and any actual sale stay disabled behind release gates — choosing
+  `rent` or `sale` creates no charge, entitlement, ownership transfer or
+  payout, and promises no profit. PFO/PFOs are internal in-app points
+  only, not Pi and not an alternative currency, with no exchange rate,
+  transfer or withdrawal. Reference prices are capped at +15% over the
+  estimated cost basis (demand premium + seller markup combined), the
+  anti-copy originality guard applies before publishing, and a similar
+  existing listing is suggested for renting instead of duplicating it.
+- Premium remains the owner-approved one-time 0.0001 Pi / 30-day U2A pass
+  with manual renewal. A2U, x402, transfers, withdrawals, wallet signing
+  and contract deployment remain disabled. No Mainnet payment was
+  executed for this update.
+
+Still gated / not claimed live: community chat (needs Supabase OIDC,
+migrations and a two-account Pi Browser test), Link Sentinel sale (needs
+encrypted backup/restore #420, Testnet acceptance and a viable fee
+quote), Hermes device pairing heartbeat from the owner's session, real
+phone / Pi Browser visual acceptance of map gestures, and application of
+Supabase migration `20270101040000` (code-side ranking is live; database
+application is unproven). Free AIS ship coverage is Finland / north
+Baltic only.
+
+### Owner-only Pi Next items — NOT done, NOT claimed
+
+Deadline: **5 January 2027, 23:59 PST** (6 January 2027, 07:59 UTC).
+Per the Pi Next team Q&A, submitting the Mainnet ecosystem **listing
+request before the deadline is enough even if it is still under review**
+afterwards; listing review is separate from hackathon judging, and
+development/listing updates may continue during review. Multisig wallet
+approval is **not** required to submit — the owner's personal Mainnet
+wallet may serve as the app wallet.
+
+Only the owner (Ka), in Pi Browser / the Developer Web Console, can do
+these; none of them is verified complete by this document:
+
+- [ ] Submit the Mainnet ecosystem listing request from the Developer
+      Portal in Pi Browser **before 5 Jan 2027 23:59 PST**.
+- [ ] Register in the Developer Web Console / Pi Next hackathon tab and
+      confirm every team member is registered; one member submits the app.
+- [ ] Full KYC for the owner and the whole team (required for prizes;
+      KYC does not block entry itself).
+- [ ] PiNet integration: exact assigned PiNet URL/subdomain confirmed live.
+- [ ] Public demo video **≤3 minutes** showing the app, UI, audience,
+      problem solved and Pi integration (sign-in / payments); judges must
+      be able to open it without requesting access.
+- [ ] English app name (not implying an official Pi product, URL not
+      starting with "Pi"), trademark-compliant logo, accurate English
+      description, genuine production preview images/screenshots, and
+      privacy policy URL in the listing.
+- [ ] Validation-key match and exact production URL confirmed in the
+      Developer Portal; fresh Pi Browser sign-in test on the real phone.
+- [ ] Final submission in the Developer Web Console and its
+      confirmation/receipt saved outside source control.
+- [ ] SoloHost publication flow + exact SoloHost App ID, only if a
+      SoloHost submission is also entered.

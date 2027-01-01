@@ -12,7 +12,7 @@ import { createAgentBundle, MAX_AGENT_BUNDLE_BYTES, parseAgentBundle } from '@/l
 import { getMarketplaceCopy } from '@/lib/marketplace-i18n';
 import CreatorRightsPanel from './CreatorRightsPanel';
 import { assessListingOriginality } from '@/lib/agent-ip-guard.mjs';
-import { suggestRentInstead } from '@/lib/rental-economy.mjs';
+import { assessPublishReadiness, suggestRentInstead } from '@/lib/rental-economy.mjs';
 import FreeAgentWorkbench from './FreeAgentWorkbench';
 import ListingIntentSelector, { ListingIntentBadge } from './ListingIntentSelector';
 import type { ListingIntent } from './ListingIntentSelector';
@@ -196,6 +196,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       ? suggestRentInstead({ title: publicTitle, summary: publicSummary, differentiation }, listings)
       : null
   ), [publicTitle, publicSummary, differentiation, listings]);
+  const publishReadiness = useMemo(() => assessPublishReadiness(
+    { intent: listingIntent, title: publicTitle, summary: publicSummary, differentiation },
+    [...listings, ...ownListings],
+  ), [listingIntent, publicTitle, publicSummary, differentiation, listings, ownListings]);
   const agentBundleInputRef = useRef<HTMLInputElement>(null);
   const proposalFormRef = useRef<HTMLFormElement>(null);
 
@@ -358,7 +362,12 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       { title: publicTitle, summary: publicSummary, differentiation },
       [...listings, ...ownListings],
     );
-    if (!originality.allowed) { setError(originality.reason); return; }
+    if (!originality.allowed) {
+      setError(locale === 'ar'
+        ? 'حماية الملكية: هذا العرض يطابق أو يشابه عرضاً موجوداً. استأجر العرض الحالي بدل تكراره، أو اذكر فرقاً حقيقياً (أسرع، أقوى، جهد أقل، قدرة جديدة).'
+        : 'IP protection: this listing matches or closely resembles an existing one. Rent the current listing instead of duplicating it, or declare a real differentiation (faster, stronger, lower effort, new capability).');
+      return;
+    }
     const agent = agents.find((item) => item.id === agentId);
     const manifest = agent ? MANIFESTS[agent.template_key] : null;
     if (!manifest) { setError(t('notReady', locale)); return; }
@@ -684,13 +693,13 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="mb-3 flex items-center gap-2"><Bot className="h-4 w-4 text-cyan-200" /><h3 className="text-sm font-bold text-white">{t('create', locale)}</h3></div>
             <form onSubmit={createAgent} className="space-y-3">
-              <div><FieldLabel>{t('template', locale)}</FieldLabel><select value={templateKey} onChange={(event) => { setTemplateKey(event.target.value); setCategory(CATEGORY_BY_TEMPLATE[event.target.value] || 'research'); }} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+              <div><FieldLabel>{t('template', locale)}</FieldLabel><select value={templateKey} onChange={(event) => { setTemplateKey(event.target.value); setCategory(CATEGORY_BY_TEMPLATE[event.target.value] || 'research'); }} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs">
                 {eligibleTemplates.map((item) => <option key={item.template_key} value={item.template_key}>{item.name} · {item.capability_level}</option>)}
               </select>{eligibleTemplates.length === 0 && <p className="mt-1 text-xs text-amber-200">{t('notReady', locale)}</p>}</div>
-              <div><FieldLabel>{t('name', locale)}</FieldLabel><input required minLength={2} maxLength={80} value={agentName} onChange={(event) => setAgentName(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
-              <div><FieldLabel>{t('mission', locale)}</FieldLabel><textarea required minLength={5} maxLength={1200} rows={3} value={mission} onChange={(event) => setMission(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
+              <div><FieldLabel>{t('name', locale)}</FieldLabel><input required minLength={2} maxLength={80} value={agentName} onChange={(event) => setAgentName(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" /></div>
+              <div><FieldLabel>{t('mission', locale)}</FieldLabel><textarea required minLength={5} maxLength={1200} rows={3} value={mission} onChange={(event) => setMission(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" /></div>
               <p className="text-[11px] leading-5 text-slate-400">{t('protected', locale)}</p>
-              <button type="submit" disabled={!token || Boolean(busy) || !eligibleTemplates.some((item) => item.template_key === templateKey)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40"><Plus className="h-4 w-4" />{busy === 'create' ? (t('saving', locale)) : t('create', locale)}</button>
+              <button type="submit" disabled={!token || Boolean(busy) || !eligibleTemplates.some((item) => item.template_key === templateKey)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40"><Plus className="h-4 w-4" />{busy === 'create' ? (t('saving', locale)) : t('create', locale)}</button>
             </form>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <input
@@ -701,10 +710,10 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 aria-label={locale === 'ar' ? 'استيراد حزمة وكيل JSON' : 'Import agent JSON bundle'}
                 onChange={(event) => void importAgentBundle(event)}
               />
-              <button type="button" onClick={() => agentBundleInputRef.current?.click()} disabled={!token || Boolean(busy)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-300/25 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">
+              <button type="button" onClick={() => agentBundleInputRef.current?.click()} disabled={!token || Boolean(busy)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-cyan-300/25 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">
                 <FileUp className="h-3.5 w-3.5" />{busy === 'import' ? (locale === 'ar' ? 'جارٍ الاستيراد…' : 'Importing…') : (locale === 'ar' ? 'استيراد JSON' : 'Import JSON')}
               </button>
-              <button type="button" onClick={() => void downloadAgentBundle()} disabled={!token || !eligibleAgents.some((item) => item.id === agentId) || Boolean(busy)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-violet-300/25 px-3 py-2 text-[11px] font-semibold text-violet-100 disabled:opacity-40">
+              <button type="button" onClick={() => void downloadAgentBundle()} disabled={!token || !eligibleAgents.some((item) => item.id === agentId) || Boolean(busy)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-violet-300/25 px-3 py-2 text-[11px] font-semibold text-violet-100 disabled:opacity-40">
                 <Download className="h-3.5 w-3.5" />{locale === 'ar' ? 'تصدير الوكيل المحدد' : 'Export selected'}
               </button>
             </div>
@@ -731,11 +740,11 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
               </div>
             </div>}
             <label className="mb-2 block text-xs text-slate-300">{runText(locale, 'choose')}</label>
-            <select value={agentId} onChange={(event) => { setAgentId(event.target.value); setRunResult(null); }} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+            <select value={agentId} onChange={(event) => { setAgentId(event.target.value); setRunResult(null); }} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs">
               {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}
             </select>
             {eligibleAgents.length === 0 && <p className="mt-2 text-xs text-amber-200">{runText(locale, 'empty')}</p>}
-            <button type="button" onClick={() => void testAgent()} disabled={!token || !agentId || Boolean(busy) || eligibleAgents.length === 0} className="mt-3 w-full rounded-lg bg-cyan-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'test' ? (t('testing', locale)) : runText(locale, 'run')}</button>
+            <button type="button" onClick={() => void testAgent()} disabled={!token || !agentId || Boolean(busy) || eligibleAgents.length === 0} className="mt-3 min-h-11 w-full rounded-lg bg-cyan-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'test' ? (t('testing', locale)) : runText(locale, 'run')}</button>
             <p className="mt-2 text-[10px] leading-4 text-cyan-100/70">{runText(locale, 'safety')}</p>
             {runResult && <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-slate-200">
               <p className="font-semibold text-white">{runText(locale, 'result')}</p>
@@ -750,13 +759,13 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           <div className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="mb-3 flex items-center gap-2"><Tag className="h-4 w-4 text-violet-200" /><h3 className="text-sm font-bold text-white">{t('publish', locale)}</h3></div>
             <form onSubmit={publish} className="space-y-3">
-              <div><FieldLabel>{t('chooseAgent', locale)}</FieldLabel><select value={agentId} onChange={(event) => setAgentId(event.target.value)} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+              <div><FieldLabel>{t('chooseAgent', locale)}</FieldLabel><select value={agentId} onChange={(event) => setAgentId(event.target.value)} disabled={!token || Boolean(busy) || eligibleAgents.length === 0} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs">
                 {eligibleAgents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.template_key}</option>)}
               </select>{eligibleAgents.length === 0 && <p className="mt-1 text-xs text-amber-200">{t('noAgents', locale)}</p>}</div>
               <ListingIntentSelector locale={locale} name="marketplace-listing-intent" label={locale === 'ar' ? 'نية النشر لهذا الوكيل / العقد' : 'Publishing intent for this agent / contract'} value={listingIntent} onChange={setListingIntent} disabled={!token || Boolean(busy)} />
-              <div><FieldLabel>{t('publicTitle', locale)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
-              <div><FieldLabel>{locale === 'ar' ? 'ما الذي يميّز عرضك؟ (أسرع/أقوى/جهد أقل/قدرة جديدة)' : 'What differentiates your listing? (faster/stronger/lower effort/new capability)'}</FieldLabel><input value={differentiation} onChange={(event) => setDifferentiation(event.target.value)} maxLength={200} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
-              <div><FieldLabel>{t('summary', locale)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" /></div>
+              <div><FieldLabel>{t('publicTitle', locale)}</FieldLabel><input value={publicTitle} onChange={(event) => setPublicTitle(event.target.value)} required minLength={3} maxLength={80} disabled={!token || !agentId || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" /></div>
+              <div><FieldLabel>{locale === 'ar' ? 'ما الذي يميّز عرضك؟ (أسرع/أقوى/جهد أقل/قدرة جديدة)' : 'What differentiates your listing? (faster/stronger/lower effort/new capability)'}</FieldLabel><input value={differentiation} onChange={(event) => setDifferentiation(event.target.value)} maxLength={200} disabled={!token || !agentId || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" /><p className="mt-1 text-[10px] leading-4 text-slate-400">{locale === 'ar' ? `يحمي هذا وصفك من النسخ: عند تشابه عرضك مع عرض موجود يلزم فرق حقيقي من ${publishReadiness.minDifferentiationChars} حرفاً على الأقل (كتبت ${publishReadiness.differentiationChars}).` : `This protects your listing from copying: if it resembles an existing listing, a real differentiation of at least ${publishReadiness.minDifferentiationChars} characters is required (you wrote ${publishReadiness.differentiationChars}).`}</p></div>
+              <div><FieldLabel>{t('summary', locale)}</FieldLabel><textarea value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} required minLength={20} maxLength={600} rows={3} disabled={!token || !agentId || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" /></div>
               {rentSuggestion && rentSuggestion.action !== 'publish_distinct' && (
                 <div role="status" className="rounded-lg border border-emerald-300/25 bg-emerald-300/[0.05] p-3">
                   <p className="text-xs font-semibold leading-5 text-emerald-100">
@@ -774,7 +783,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                           {suggestion.creatorLabel ? ' · ' + suggestion.creatorLabel : ''}
                         </span>
                         {suggestion.id && (
-                          <button type="button" onClick={() => document.getElementById('listing-' + suggestion.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="rounded-md border border-emerald-300/30 bg-emerald-300/10 px-2.5 py-1.5 font-semibold text-emerald-100">
+                          <button type="button" onClick={() => document.getElementById('listing-' + suggestion.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="min-h-11 rounded-md border border-emerald-300/30 bg-emerald-300/10 px-3 py-1.5 font-semibold text-emerald-100">
                             {locale === 'ar' ? 'عرض للاستئجار' : 'View to rent'}
                           </button>
                         )}
@@ -787,26 +796,42 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <div><FieldLabel>{t('category', locale)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{t('category_' + key, locale)}</option>)}</select></div>
-                <div><FieldLabel>{locale === 'ar' ? 'طريقة التسعير' : 'Pricing mode'}</FieldLabel><select value={pricingMode} onChange={(event) => setPricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
+                <div><FieldLabel>{t('category', locale)}</FieldLabel><select value={category} onChange={(event) => setCategory(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs">{Object.entries(CATEGORY).map(([key]) => <option key={key} value={key}>{t('category_' + key, locale)}</option>)}</select></div>
+                <div><FieldLabel>{locale === 'ar' ? 'طريقة التسعير' : 'Pricing mode'}</FieldLabel><select value={pricingMode} onChange={(event) => setPricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
               </div>
-              {pricingMode === 'seller' && <div><FieldLabel>{t('pricePfos', locale)}</FieldLabel><input inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يجب ألا يتجاوز السعر 115% من المرجع الخوارزمي الحالي.' : 'Effective price is auto-capped at 115% of the current reference.'}</p></div>}
-              <div><FieldLabel>{t('creatorShare', locale)}</FieldLabel><input type="number" inputMode="numeric" min={0} max={100} step={1} value={creatorSharePercent} onChange={(event) => setCreatorSharePercent(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /></div>
+              {pricingMode === 'seller' && <div><FieldLabel>{t('pricePfos', locale)}</FieldLabel><input inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يجب ألا يتجاوز السعر 115% من المرجع الخوارزمي الحالي.' : 'Effective price is auto-capped at 115% of the current reference.'}</p></div>}
+              <div><FieldLabel>{t('creatorShare', locale)}</FieldLabel><input type="number" inputMode="numeric" min={0} max={100} step={1} value={creatorSharePercent} onChange={(event) => setCreatorSharePercent(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs" /></div>
               <div className="grid grid-cols-2 gap-2">
-                <div><FieldLabel>{t('period', locale)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="per_run">{t('perRun', locale)}</option><option value="weekly">{t('weeklyPreview', locale)}</option><option value="monthly">{t('monthlyPreview', locale)}</option></select></div>
-                <div><FieldLabel>{t('license', locale)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="rental_access_only">{t('rentalLicense', locale)}</option><option value="personal_use_rental">{t('personalLicense', locale)}</option><option value="commercial_use_rental">{t('commercialLicense', locale)}</option></select></div>
+                <div><FieldLabel>{t('period', locale)}</FieldLabel><select value={period} onChange={(event) => setPeriod(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs"><option value="per_run">{t('perRun', locale)}</option><option value="weekly">{t('weeklyPreview', locale)}</option><option value="monthly">{t('monthlyPreview', locale)}</option></select></div>
+                <div><FieldLabel>{t('license', locale)}</FieldLabel><select value={license} onChange={(event) => setLicense(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs"><option value="rental_access_only">{t('rentalLicense', locale)}</option><option value="personal_use_rental">{t('personalLicense', locale)}</option><option value="commercial_use_rental">{t('commercialLicense', locale)}</option></select></div>
               </div>
               {saleEnabled && <div className="rounded-lg border border-amber-300/15 bg-amber-300/[0.025] p-3">
                 <p className="text-xs font-semibold text-amber-100">{t('saleEnabled', locale)}</p>
                 <p className="mt-1 text-[10px] leading-4 text-slate-400">{t('saleConsentRequired', locale)}</p>
                 <div className="mt-2 grid grid-cols-1 gap-2">
-                  <div><FieldLabel>{t('salePricingMode', locale)}</FieldLabel><select value={salePricingMode} onChange={(event) => setSalePricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
-                  {salePricingMode === 'seller' && <div><FieldLabel>{t('salePrice', locale)}</FieldLabel><input inputMode="numeric" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-xs text-white" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يُخفّض السعر تلقائياً إذا تجاوز 115% من المرجع.' : 'The effective price is automatically capped at 115% of the current system reference.'}</p></div>}
+                  <div><FieldLabel>{t('salePricingMode', locale)}</FieldLabel><select value={salePricingMode} onChange={(event) => setSalePricingMode(event.target.value as 'algorithmic' | 'seller')} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs"><option value="algorithmic">{t('algorithmicPricing', locale)}</option><option value="seller">{t('sellerPricing', locale)}</option></select></div>
+                  {salePricingMode === 'seller' && <div><FieldLabel>{t('salePrice', locale)}</FieldLabel><input inputMode="numeric" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-2 text-base text-white sm:text-xs" /><p className="mt-1 text-[10px] text-slate-400">{locale === 'ar' ? 'يُخفّض السعر تلقائياً إذا تجاوز 115% من المرجع.' : 'The effective price is automatically capped at 115% of the current system reference.'}</p></div>}
                 </div>
               </div>}
               {listingIntent === 'private' && <p className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-5 text-slate-300">{locale === 'ar' ? 'الوكيل خاص: لن يُنشر ولن يظهر في الكتالوج. اختر «إيجار» أو «بيع» إن أردت نشره كنية نشر فقط مع بقاء التسوية معطّلة.' : 'This agent is private: it will not be published or shown in the catalogue. Choose Rent or Sale to publish it as an intent only, with settlement still disabled.'}</p>}
+              {listingIntent !== 'private' && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-publish-state={publishReadiness.state}
+                  className={`rounded-lg border p-3 text-[11px] leading-5 ${publishReadiness.state === 'ready' ? 'border-emerald-300/25 bg-emerald-300/[0.05] text-emerald-100' : publishReadiness.state === 'incomplete' ? 'border-white/10 bg-white/[0.03] text-slate-300' : 'border-rose-300/25 bg-rose-300/10 text-rose-100'}`}
+                >
+                  {publishReadiness.state === 'ready'
+                    ? (locale === 'ar' ? 'جاهز للنشر كنية نشر فقط — التسوية معطّلة، فلا دفع ولا نقل ملكية ولا وعد ربح، وPFO نقاط داخلية فقط.' : 'Ready to publish as an intent only — settlement is disabled, so no payment, ownership transfer or profit promise; PFO are internal points only.')
+                    : publishReadiness.state === 'incomplete'
+                      ? (locale === 'ar' ? 'أكمل عنواناً عاماً ووصفاً من 20 حرفاً على الأقل، وسنفحص الأصالة ونقترح الاستئجار إن وُجدت خدمة مشابهة.' : 'Add a public title and a summary of at least 20 characters; we then check originality and suggest renting if a similar service exists.')
+                      : publishReadiness.state === 'blocked_exact_copy'
+                        ? (locale === 'ar' ? `حماية الملكية: هذا العرض مطابق تقريباً لعرض موجود (${publishReadiness.similarityPercent}% تشابه) ولا يمكن نشره. استأجر العرض الحالي بدل تكراره.` : `IP protection: this listing is effectively identical to an existing one (${publishReadiness.similarityPercent}% similar) and cannot be published. Rent the current listing instead of duplicating it.`)
+                        : (locale === 'ar' ? `حماية الملكية: تشابه ${publishReadiness.similarityPercent}% مع عرض موجود. اذكر فرقاً حقيقياً — يلزمك ${publishReadiness.differentiationNeeded} حرفاً إضافياً على الأقل — أو استأجر العرض الحالي.` : `IP protection: ${publishReadiness.similarityPercent}% similar to an existing listing. Declare a real differentiation — at least ${publishReadiness.differentiationNeeded} more characters — or rent the current listing.`)}
+                </p>
+              )}
               <p className="text-[10px] leading-4 text-white/40">{t('marketNote', locale)}</p>
-              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || listingIntent === 'private' || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
+              <button type="submit" disabled={!token || !economyAvailable || Boolean(busy) || !agentId || listingIntent === 'private' || publishReadiness.state === 'blocked_exact_copy' || publishReadiness.state === 'needs_differentiation' || (pricingMode === 'seller' && parsePfos(price) === null) || (saleEnabled && salePricingMode === 'seller' && parsePfos(salePrice) === null) || !/^(?:0|[1-9][0-9]?)$/.test(creatorSharePercent) || Number(creatorSharePercent) > 100} className="min-h-11 w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'publish' ? (t('publishing', locale)) : t('publish', locale)}</button>
             </form>
           </div>
         </div>
@@ -834,9 +859,9 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
                     <p className="mt-2 text-[10px] leading-4 text-slate-500">{t('previewNoCharge', locale)}</p>
                   </div>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void saveRentalPreview(item)} disabled={!token || !item.pricePfos || Boolean(busy) || item.status !== 'published' || Boolean(preview)} className="rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'preview:' + item.id ? t('loading', locale) : preview ? t('savedPreview', locale) : t('previewRental', locale)}</button>
-                    <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
-                    {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
+                    <button type="button" onClick={() => void saveRentalPreview(item)} disabled={!token || !item.pricePfos || Boolean(busy) || item.status !== 'published' || Boolean(preview)} className="min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'preview:' + item.id ? t('loading', locale) : preview ? t('savedPreview', locale) : t('previewRental', locale)}</button>
+                    <button type="button" onClick={() => void rentWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || !item.pricePfos || BigInt(wallet.pfos_balance || '0') < BigInt(item.pricePfos || '0') || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-emerald-300/25 bg-emerald-300/10 px-3 py-2 text-[11px] font-semibold text-emerald-100 disabled:opacity-40">{busy === 'rent:' + item.id ? t('loading', locale) : t('rentPfos', locale)}</button>
+                    {item.saleEnabled && item.salePricePfos && <button type="button" onClick={() => void purchaseWithPfos(item)} disabled={!token || !economyAvailable || !marketplaceSettlementEnabled || !wallet || BigInt(wallet.pfos_balance || '0') < BigInt(item.salePricePfos) || Boolean(busy) || item.status !== 'published'} className="min-h-11 rounded-md border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[11px] font-semibold text-amber-100 disabled:opacity-40">{busy === 'buy:' + item.id ? t('loading', locale) : t('buyPfos', locale) + ' · ' + item.salePricePfos}</button>}
                   </div>
                   {preview && <p className="mt-2 text-[10px] leading-4 text-emerald-100/80">{t('previewSavedStatus', locale)} · {preview.status} · {preview.paymentState} · entitlement: {preview.entitlementGranted ? 'granted' : 'not granted'} · v{preview.version}</p>}
                 </article>;
@@ -867,13 +892,13 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
             <p className="mb-3 text-[11px] leading-5 text-slate-400">{governanceText(locale, 'description')}</p>
             <form ref={proposalFormRef} onSubmit={submitProposal} className="space-y-2.5">
               <label className="block text-[11px] text-slate-300">{governanceText(locale, 'kind')}</label>
-              <select value={proposalKind} onChange={(event) => setProposalKind(event.target.value as Proposal['kind'])} disabled={!token || Boolean(busy)} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white">
+              <select value={proposalKind} onChange={(event) => setProposalKind(event.target.value as Proposal['kind'])} disabled={!token || Boolean(busy)} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs">
                 <option value="agent">{governanceText(locale, 'agent')}</option><option value="smart_contract">{governanceText(locale, 'smart_contract')}</option><option value="subscription">{governanceText(locale, 'subscription')}</option>
               </select>
-              <input value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} required minLength={3} maxLength={120} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'proposalTitle')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
-              <textarea value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} required minLength={10} maxLength={2000} rows={3} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'summary')} className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white" />
+              <input value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} required minLength={3} maxLength={120} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'proposalTitle')} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" />
+              <textarea value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} required minLength={10} maxLength={2000} rows={3} disabled={!token || Boolean(busy)} placeholder={governanceText(locale, 'summary')} className="min-h-11 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-base text-white sm:text-xs" />
               {proposalTitle.trim().length >= 3 && proposalSummary.trim().length >= 10 && !proposalOriginality.allowed && <p className="rounded-lg border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] leading-5 text-rose-100">{locale === 'ar' ? 'حماية فكرية: هذا المقترح يطابق أو يشابه مقترحاً موجوداً. غيّره جوهرياً أو اذكر فرقاً واضحاً (أسرع، أقوى، جهد أقل، قدرة جديدة).' : 'IP guard: this proposal matches or closely resembles an existing one. Change it materially or state a clear differentiation (faster, stronger, lower effort, new capability).'}</p>}
-              <button type="submit" disabled={!token || Boolean(busy) || (proposalTitle.trim().length >= 3 && proposalSummary.trim().length >= 10 && !proposalOriginality.allowed)} className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'proposal' ? t('loading', locale) : governanceText(locale, 'submit')}</button>
+              <button type="submit" disabled={!token || Boolean(busy) || (proposalTitle.trim().length >= 3 && proposalSummary.trim().length >= 10 && !proposalOriginality.allowed)} className="min-h-11 w-full rounded-lg bg-violet-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{busy === 'proposal' ? t('loading', locale) : governanceText(locale, 'submit')}</button>
             </form>
             <div className="mt-4 space-y-2.5">
               {proposals.map((proposal) => <article key={proposal.id} className="rounded-lg border border-white/10 bg-slate-950/70 p-3">
@@ -898,7 +923,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
           </div>
 
           <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><p className="flex items-center gap-2 text-xs font-semibold text-amber-100"><Shield className="h-4 w-4" />{t('noPayment', locale)}</p></div>
-          {rentalReceipts.map((item, index) => <div key={item.entitlement_id || item.id || item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p className="font-semibold text-white">{item.title || 'Rented agent'} · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_pfo_earnings || '—'} PFO · Platform allocation: {item.platform_fee_pfo || '—'} PFO</p><p className="mt-1 text-slate-400">{item.billing_period || 'rental'}{item.expires_at ? ' · until ' + new Date(item.expires_at).toLocaleString(locale) : ''}</p><p className="mt-1 text-amber-200/80">PFO/PFOs are internal app units; no blockchain asset, minting, or withdrawal exists.</p><button type="button" onClick={() => void runRentedAgent(item)} disabled={!token || !item.listing_id || Boolean(busy)} className="mt-2 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'run-rental:' + item.listing_id ? t('loading', locale) : t('runRented', locale)}</button></div>)}
+          {rentalReceipts.map((item, index) => <div key={item.entitlement_id || item.id || item.listing_id || index} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-slate-300"><p className="font-semibold text-white">{item.title || 'Rented agent'} · {item.charged_pfos || '—'} PFOs</p><p className="mt-1">Creator claim: {item.creator_pfo_earnings || '—'} PFO · Platform allocation: {item.platform_fee_pfo || '—'} PFO</p><p className="mt-1 text-slate-400">{item.billing_period || 'rental'}{item.expires_at ? ' · until ' + new Date(item.expires_at).toLocaleString(locale) : ''}</p><p className="mt-1 text-amber-200/80">PFO/PFOs are internal app units; no blockchain asset, minting, or withdrawal exists.</p><button type="button" onClick={() => void runRentedAgent(item)} disabled={!token || !item.listing_id || Boolean(busy)} className="mt-2 min-h-11 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[11px] font-semibold text-cyan-100 disabled:opacity-40">{busy === 'run-rental:' + item.listing_id ? t('loading', locale) : t('runRented', locale)}</button></div>)}
         </div>
       </div>
     </section>
