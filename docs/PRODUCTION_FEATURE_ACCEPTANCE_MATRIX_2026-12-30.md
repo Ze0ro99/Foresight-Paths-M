@@ -193,3 +193,40 @@ External gates, unchanged and precise:
   team) before 5 Jan 2027 23:59 PST.
 - A2U, x402 settlement, wallet signing/transfers remain disabled. No Mainnet
   payment was executed; any future one needs Ka's explicit OK first.
+
+## Phases 28–29 + phase30c — 1 January 2027 (main `f2ad3dd`; #583 pending)
+
+Classification: **merged code, honest labels; Ka-only acceptance
+still pending** (real-phone Pi Browser, listing, KYC, PiNet, demo).
+
+- 28a (#580): global-sense aggregate status from all thirteen
+  sources; `ok`/`live` only at 13/13; regional stale-if-error
+  labelled `cached` (≤6h, capture time shown); empty snapshot
+  endpoint is `unavailable`/503, never a false cached zero.
+- 28b (#578): visibility/online-aware shared polling; hidden/offline
+  = no requests/timers; due-only refresh on return; bounded backoff;
+  live intervals and freshness labels unchanged.
+- 28c (#575): recorded intent store still undeployed (migrations
+  `20270101130000`/`20270101160000` + Edge deploy pending);
+  pre-tap declaration + device-only local drafts (not recorded,
+  not owner-visible, not binding, exportable/deletable, no uid).
+- 29b (#579): convergence desk — searchable layers, clustering,
+  independent-family grouping, declared uncalibrated attention index
+  (not a probability); all thirteen sources pass the snapshot
+  allowlist; no conflict layer claimed without a licensed feed.
+- 29c (#581): news/observatory payload compaction, stale-if-error
+  labels, human error wording, Arabic news line from carried fields,
+  phone graphs, forecast body-overflow fix.
+- 29a (#584): user-language empty states, nav search, wallet reveal.
+- Phase30c: ar/fr/id/vi privacy copy corrected (Premium U2A open,
+  not "payments disabled"), local-draft disclosure in all five
+  locales, whitepaper page + guide aligned; Pi Next pack completed
+  (matrix, timed demo, assets list, copy-ready text, Ka gates) in
+  `PI_NEXT_SUBMISSION_2027.md`. #583 black-map fix open, not merged.
+- Unchanged gates: Premium one-time 0.0001 Pi / 30 days U2A open;
+  A2U/x402/transfers/signing/contract deployment/marketplace
+  settlement disabled; Link Sentinel closed (#420 + Testnet + fee);
+  chat not live (OIDC + two-account test); Hermes heartbeat needs
+  Ka pairing; AIS Finland/north Baltic only; PFO/PFOs internal
+  points only; version stays 2.1.6 (release = owner decision).
+  No Mainnet payment executed; any future one needs Ka's OK first.

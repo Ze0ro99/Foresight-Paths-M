@@ -8,23 +8,23 @@ export const metadata = {
 const SECTIONS = [
   {
     title: 'What Foresight Paths is',
-    body: 'A Pi-first observatory and builder workspace: a live source-attributed intelligence map (hazards, news, markets, aircraft ADS-B), browser-local data analysis, an Obsidian research vault, and a catalogue of reusable AI-agent and smart-contract blueprints that creators can adapt, rent or sell inside the app economy.',
+    body: 'A Pi-first observatory and builder workspace: one live source-attributed map (events from thirteen official free disaster sources, news, markets, aircraft and vessels where free coverage exists), a convergence view that groups nearby signals from independent source families without calling it a probability, browser-local data analysis, an Obsidian research vault, and a catalogue of reusable AI-agent and smart-contract blueprints. A source that is cached or unavailable is labelled as such, never shown as a live zero.',
   },
   {
     title: 'Agent & contract economy',
-    body: 'Creators list agents and contract drafts with transparent PFO/PFOs reference pricing. Seller prices are capped at cost + 15%. An originality guard fingerprints every listing: exact copies are blocked and near copies must declare a concrete differentiation such as speed, strength or lower effort. Settlement stays gated until Pi approvals and verified payment flows are in place; nothing here is a promise of income.',
+    body: 'Creators declare a listing intention — private, rent or sale — with reference prices capped at estimated cost + 15% and an originality guard: exact copies are blocked and near copies must declare a concrete differentiation. PFO/PFOs are internal in-app points only: not Pi, not an alternative currency, no exchange rate, no transfer or withdrawal. Marketplace settlement and any actual sale are disabled; a rent/buy interest draft saved while recorded requests are unavailable stays on the user device only and binds nobody. Nothing here is a promise of income.',
   },
   {
     title: 'Pi integration boundaries',
-    body: 'Sign-in uses the official Pi SDK with server-side verification. Pi blockchain data is read directly from Horizon for the live heartbeat instead of being re-stored. A2U payouts, transfers, wallet signing and x402 settlement are disabled until Pi Network approval; x402 is Testnet-only today. The app never asks for a passphrase.',
+    body: 'Sign-in uses the official Pi SDK with server-side verification, and the optional Premium pass is a one-time 0.0001 Pi payment for 30 days with manual renewal — no automatic recurring charge. Pi blockchain data is read directly from Horizon instead of being re-stored. A2U payouts, transfers, wallet signing, contract deployment and x402 settlement are disabled; Link Sentinel sale is closed behind its safety gates. The app never asks for a passphrase.',
   },
   {
     title: 'Community, reputation and teams',
-    body: 'Community rooms, teams, reputation badges and weekly leaderboards are being built on verified Pi identity. Reputation is only issued from verified community events with anti-abuse review — no fabricated scores. Voice rooms and live translation activate only when identity, TURN infrastructure and moderation are ready.',
+    body: 'Reputation is only issued from verified events with anti-abuse review — no fabricated scores. Community chat is not live yet: rooms stay closed until identity, moderation and a two-account acceptance test are complete, and the app says so instead of showing an empty room as if it worked.',
   },
   {
     title: 'Roadmap',
-    body: 'Protocol 28 readiness today, with feature flags prepared for protocols 29 and 30 as Pi announces them; more map indicator layers from documented free sources; more interface languages; SoloHost/Hermes pairing so agents can run on Pioneer hardware; and a public demo for Pi Next.',
+    body: 'Next steps are owner-gated, not claimed done: the Pi Next ecosystem listing request and demo video, real-phone Pi Browser acceptance, Hermes device pairing proof from the owner session, and only then any wider marketplace or chat opening — each behind its own safety review, within free-tier limits and with no extra cost to Pioneers.',
   },
 ];
 
@@ -34,8 +34,9 @@ export default function WhitepaperPage() {
       <p className="text-xs font-semibold uppercase tracking-widest text-cyan-300">Foresight Paths Observatory</p>
       <h1 className="mt-2 text-3xl font-bold">Whitepaper — public summary</h1>
       <p className="mt-3 text-sm leading-6 text-slate-300" dir="rtl" lang="ar">
-        ملخص عام للورقة البيضاء: مرصد وخريطة أدلة حية، اقتصاد وكلاء وعقود بسقف سعر +15% وحماية فكرية ضد النسخ،
-        تكامل Pi بحدود واضحة دون تحويلات أو توقيع، ومجتمع وسمعة موثقة. ليست عرضاً استثمارياً ولا وعداً بعائد.
+        ملخص عام للورقة البيضاء: مرصد وخريطة أدلة حية من ثلاثة عشر مصدر كوارث رسمياً مجانياً مع تسمية المصدر المخزّن أو غير المتاح بصدق،
+        واقتصاد وكلاء وعقود بنية خاصة/إيجار/بيع وسقف سعر +15% وحماية ضد النسخ، ونقاط PFO داخلية فقط ليست عملة، وتصريح Premium اختياري 0.0001 Pi لثلاثين يوماً،
+        دون تحويلات أو توقيع أو تسوية سوق، والدردشة غير حية بعد. ليست عرضاً استثمارياً ولا وعداً بعائد.
       </p>
       {SECTIONS.map((section) => (
         <section key={section.title} className="mt-8">

@@ -147,3 +147,33 @@ Users may lose access to third-party providers, encounter incorrect or incomplet
 ## 15. Document status
 
 This is a working product whitepaper. The real-time voice and collaboration design is specified in [Community real-time voice architecture](COMMUNITY_REALTIME_VOICE_ARCHITECTURE.md). It requires legal review, localization, Pi policy review, owner approval and alignment with the actual deployed feature set before being presented as a final public whitepaper.
+
+## 16. Current-state addendum — 1 January 2027 (main `f2ad3dd`, phases 28–29)
+
+Where this addendum conflicts with earlier sections, it wins.
+Disaster sensing runs on **thirteen** official free sources (USGS,
+NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV, BMKG, JMA, AFAD,
+Geoscience Australia, IMO Iceland, NOA Greece) with an honest
+aggregate status: live only at 13/13, otherwise partial/mixed, and
+regional stale-if-error data labelled cached with its capture time.
+The convergence desk groups nearby signals from independent source
+families under a declared, uncalibrated attention index — never a
+probability, and no conflict layer is claimed without a licensed
+official free feed. Polling is visibility/online-aware with unchanged
+live intervals, protecting free-tier quotas without overstating
+freshness. Marketplace listing intention is private | rent | sale
+under the +15% ceiling; settlement and any actual sale are disabled,
+and a rent/buy interest draft saved while recorded requests are
+unavailable stays on the user's device only (not recorded, not
+owner-visible, not binding). PFO/PFOs remain internal in-app points
+only — not Pi, not an alternative currency, no exchange rate,
+transfer or withdrawal. Premium is the optional one-time 0.0001 Pi /
+30-day U2A pass with manual renewal. A2U, x402, transfers, wallet
+signing and contract deployment are disabled; Link Sentinel sale is
+closed behind its safety gates; community chat is not live yet;
+Hermes heartbeat proof needs the owner's device pairing. Pi Next
+owner items (listing request, registration/KYC, PiNet, demo video,
+screenshots/logo, validation key, real-phone test, final submission)
+are not claimed done anywhere in this document; see
+`PI_NEXT_SUBMISSION_2027.md` phase30c section. Version stays 2.1.6 —
+a release bump is an owner decision.

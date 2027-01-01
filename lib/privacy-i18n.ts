@@ -23,7 +23,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Back to Foresight Paths Observatory',
     brand: 'Foresight Paths Observatory',
     title: 'Privacy Policy',
-    lastUpdated: 'Last updated: December 30, 2026',
+    lastUpdated: 'Last updated: January 1, 2027',
     introduction: 'This policy explains how Foresight Paths Observatory processes information when you use the Mainnet application. The application is a research and intelligence workspace. It is not a financial service or a source of guaranteed predictions.',
     sections: [
       {
@@ -52,7 +52,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. Payments and wallet information',
         paragraphs: [
-          'Pi User-to-App payments are used only for the optional Premium pass (0.0001 Pi for 30 days, manually renewed; no automatic recurring charge) and, when its checkout is enabled, Link Sentinel inspections. Payment approval and completion are verified server-side with the Pi Platform API, and payment intent/receipt records are kept for reconciliation and entitlement proof. Automatic recurring subscriptions, App-to-User payouts, wallet signing, transfers, marketplace settlement, and x402 settlement are disabled. We do not collect wallet passphrases or private signing keys. Hosting and processing may involve Vercel, Cloudflare, and Supabase; optional local Hermes/SoloHost pairing sends only signed liveness heartbeats, never wallet secrets.',
+          'Pi User-to-App payments are used only for the optional Premium pass (0.0001 Pi for 30 days, manually renewed; no automatic recurring charge) and, when its checkout is enabled, Link Sentinel inspections. Payment approval and completion are verified server-side with the Pi Platform API, and payment intent/receipt records are kept for reconciliation and entitlement proof. Automatic recurring subscriptions, App-to-User payouts, wallet signing, transfers, marketplace settlement, and x402 settlement are disabled. We do not collect wallet passphrases or private signing keys. Hosting and processing may involve Vercel, Cloudflare, and Supabase; optional local Hermes/SoloHost pairing sends only signed liveness heartbeats, never wallet secrets. Rent/buy interest drafts you save while recorded requests are unavailable stay only on your device: they are not sent to us or to the listing owner, contain no Pi identity or wallet data, and you can export or delete them in the app.',
         ],
       },
       {
@@ -89,7 +89,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← العودة إلى مرصد مسارات الاستشراف',
     brand: 'مرصد مسارات الاستشراف',
     title: 'سياسة الخصوصية',
-    lastUpdated: 'آخر تحديث: 30 ديسمبر 2026',
+    lastUpdated: 'آخر تحديث: 1 يناير 2027',
     introduction: 'توضح هذه السياسة كيفية معالجة مرصد مسارات الاستشراف للمعلومات عند استخدام تطبيق Mainnet. التطبيق مساحة عمل للبحث والاستخبارات وتحليل المصادر، وليس خدمة مالية أو مصدراً لتوقعات مضمونة.',
     sections: [
       {
@@ -118,7 +118,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. المدفوعات ومعلومات المحفظة',
         paragraphs: [
-          'في هذا الإصدار، مدفوعات Pi والاشتراكات التلقائية المتكررة ومدفوعات التطبيق إلى المستخدم وتوقيع المحفظة والتحويلات وتفعيل الاستحقاقات المدفوعة وتسوية x402 معطلة. صفحات الاشتراك والسوق للمعاينة فقط، ولا تخصم Pi ولا تمنح وصولاً مدفوعاً. لا نجمع عبارات مرور المحافظ أو مفاتيح التوقيع الخاصة.',
+          'تُستخدم مدفوعات Pi من المستخدم إلى التطبيق فقط لتصريح Premium الاختياري (0.0001 Pi لمدة 30 يوماً، تجديد يدوي؛ لا خصم متكرر تلقائي). يتم التحقق من الموافقة والإكمال على الخادم عبر Pi Platform API، وتُحفظ سجلات نية الدفع والإيصال للمطابقة وإثبات الاستحقاق. الاشتراكات المتكررة التلقائية ومدفوعات التطبيق إلى المستخدم وتوقيع المحفظة والتحويلات وتسوية السوق وx402 معطلة، وبيع Link Sentinel مغلق. مسودات اهتمام الإيجار/الشراء التي تحفظها أثناء عدم توفر الطلبات المسجلة تبقى على جهازك فقط: لا تُرسل إلينا ولا إلى مالك العرض، ولا تحتوي هوية Pi أو بيانات محفظة، ويمكنك تصديرها أو حذفها من التطبيق. لا نجمع عبارات مرور المحافظ أو مفاتيح التوقيع الخاصة.',
         ],
       },
       {
@@ -155,7 +155,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Retour à l’Observatoire Foresight Paths',
     brand: 'Observatoire Foresight Paths',
     title: 'Politique de confidentialité',
-    lastUpdated: 'Dernière mise à jour : 30 décembre 2026',
+    lastUpdated: 'Dernière mise à jour : 1er janvier 2027',
     introduction: 'Cette politique explique comment l’Observatoire Foresight Paths traite les informations lorsque vous utilisez l’application Mainnet. L’application est un espace de recherche et de veille stratégique. Ce n’est ni un service financier ni une source de prévisions garanties.',
     sections: [
       {
@@ -184,7 +184,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. Paiements et informations de portefeuille',
         paragraphs: [
-          'Dans cette version, les paiements Pi, les abonnements récurrents automatiques, les versements de l’application vers l’utilisateur, la signature du portefeuille, les transferts, l’activation de droits payants et le règlement x402 sont désactivés. Les pages d’abonnement et du marché sont uniquement des aperçus : aucun Pi n’est débité et aucun accès payant n’est accordé. Nous ne collectons pas les phrases secrètes de portefeuille ni les clés privées de signature.',
+          'Les paiements Pi de l’utilisateur vers l’application servent uniquement au pass Premium facultatif (0,0001 Pi pour 30 jours, renouvellement manuel ; aucun prélèvement récurrent automatique). L’approbation et l’achèvement sont vérifiés côté serveur via la Pi Platform API, et les enregistrements d’intention/reçu sont conservés pour rapprochement et preuve de droit. Les abonnements récurrents automatiques, versements de l’application vers l’utilisateur, signature de portefeuille, transferts, règlement du marché et x402 sont désactivés, et la vente Link Sentinel est fermée. Les brouillons d’intérêt location/achat enregistrés pendant l’indisponibilité des demandes enregistrées restent uniquement sur votre appareil : ils ne nous sont pas envoyés ni au propriétaire de l’annonce, ne contiennent ni identité Pi ni données de portefeuille, et vous pouvez les exporter ou les supprimer dans l’application. Nous ne collectons pas les phrases secrètes de portefeuille ni les clés privées de signature.',
         ],
       },
       {
@@ -221,7 +221,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Kembali ke Observatorium Foresight Paths',
     brand: 'Observatorium Foresight Paths',
     title: 'Kebijakan Privasi',
-    lastUpdated: 'Terakhir diperbarui: 30 Desember 2026',
+    lastUpdated: 'Terakhir diperbarui: 1 Januari 2027',
     introduction: 'Kebijakan ini menjelaskan cara Observatorium Foresight Paths memproses informasi saat Anda menggunakan aplikasi Mainnet. Aplikasi ini merupakan ruang kerja riset dan intelijen. Aplikasi ini bukan layanan keuangan dan bukan sumber prediksi yang dijamin.',
     sections: [
       {
@@ -250,7 +250,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. Pembayaran dan informasi dompet',
         paragraphs: [
-          'Pada rilis ini, pembayaran Pi, langganan berulang otomatis, pembayaran aplikasi-ke-pengguna, penandatanganan dompet, transfer, aktivasi hak berbayar, dan penyelesaian x402 dinonaktifkan. Halaman langganan dan marketplace hanya pratinjau; tidak ada Pi yang dipotong dan tidak ada akses berbayar yang diberikan. Kami tidak mengumpulkan frasa sandi dompet atau kunci penandatanganan privat.',
+          'Pembayaran Pi dari pengguna ke aplikasi hanya untuk pass Premium opsional (0,0001 Pi selama 30 hari, perpanjangan manual; tanpa tagihan berulang otomatis). Persetujuan dan penyelesaian diverifikasi di server melalui Pi Platform API, dan catatan niat/tanda terima disimpan untuk rekonsiliasi dan bukti hak. Langganan berulang otomatis, pembayaran aplikasi-ke-pengguna, penandatanganan dompet, transfer, penyelesaian marketplace, dan x402 dinonaktifkan, dan penjualan Link Sentinel ditutup. Draf minat sewa/beli yang Anda simpan saat permintaan tercatat tidak tersedia hanya tersimpan di perangkat Anda: tidak dikirim ke kami atau pemilik listing, tidak berisi identitas Pi atau data dompet, dan dapat Anda ekspor atau hapus di aplikasi. Kami tidak mengumpulkan frasa sandi dompet atau kunci penandatanganan privat.',
         ],
       },
       {
@@ -287,7 +287,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
     back: '← Quay lại Đài quan sát Foresight Paths',
     brand: 'Đài quan sát Foresight Paths',
     title: 'Chính sách quyền riêng tư',
-    lastUpdated: 'Cập nhật lần cuối: ngày 2 tháng 12 năm 2026',
+    lastUpdated: 'Cập nhật lần cuối: ngày 1 tháng 1 năm 2027',
     introduction: 'Chính sách này giải thích cách Đài quan sát Foresight Paths xử lý thông tin khi bạn sử dụng ứng dụng Mainnet. Đây là không gian làm việc nghiên cứu và tình báo. Ứng dụng không phải dịch vụ tài chính và không cung cấp dự đoán được bảo đảm.',
     sections: [
       {
@@ -316,7 +316,7 @@ export const PRIVACY_PAGE_COPY: Record<AppLocale, PrivacyPageCopy> = withLocaleT
       {
         title: '4. Thanh toán và thông tin ví',
         paragraphs: [
-          'Trong phiên bản này, thanh toán Pi, đăng ký định kỳ tự động, khoản chi từ ứng dụng đến người dùng, ký ví, chuyển tiền, kích hoạt quyền trả phí và thanh toán x402 đều bị tắt. Các trang đăng ký và chợ chỉ là bản xem trước; không trừ Pi và không cấp quyền trả phí. Chúng tôi không thu thập mật khẩu ví hoặc khóa ký riêng tư.',
+          'Thanh toán Pi từ người dùng đến ứng dụng chỉ dùng cho gói Premium tùy chọn (0,0001 Pi trong 30 ngày, gia hạn thủ công; không tự động thu định kỳ). Việc phê duyệt và hoàn tất được xác minh phía máy chủ qua Pi Platform API, và hồ sơ ý định/biên nhận được lưu để đối soát và chứng minh quyền. Đăng ký định kỳ tự động, chi trả từ ứng dụng đến người dùng, ký ví, chuyển tiền, thanh toán chợ và x402 đều bị tắt, và việc bán Link Sentinel đã đóng. Bản nháp quan tâm thuê/mua bạn lưu khi yêu cầu đã ghi nhận không khả dụng chỉ ở trên thiết bị của bạn: không gửi cho chúng tôi hay chủ tin đăng, không chứa danh tính Pi hay dữ liệu ví, và bạn có thể xuất hoặc xóa trong ứng dụng. Chúng tôi không thu thập mật khẩu ví hoặc khóa ký riêng tư.',
         ],
       },
       {
