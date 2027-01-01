@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readBoundedJsonObject } from '@/lib/bounded-json.mjs';
+import { createMcpReadCache } from '@/lib/mcp-read-cache.mjs';
 import { calculateNetworkFeeImpact, fetchMainnetHorizonFeeStats } from '@/lib/pi-horizon-fees.mjs';
 import { formatStroopsAsPi } from '@/lib/pi-amounts.mjs';
 import {
@@ -17,6 +18,11 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 8 * 1024;
 const consumeMcpRateLimit = createMcpRateLimiter({ maxRequests: 60, windowMs: 60_000 });
+// Lifecycle/discovery methods do no upstream work, but they were previously
+// unbounded: a flood of initialize/tools-list requests still burns Worker
+// invocations from the shared free-tier daily quota. A separate, generous
+// bucket bounds them without consuming the tool-call allowance.
+const consumeMcpLifecycleRateLimit = createMcpRateLimiter({ maxRequests: 240, windowMs: 60_000 });
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -111,7 +117,12 @@ function getPublicSupabaseConfig() {
   return { base: base.endsWith('/') ? base : base + '/', key };
 }
 
-const publicDatasetCache = new Map<string, { at: number; rows: unknown[] }>();
+// Per-isolate, public-read-only cache: 60s fresh, then a labelled
+// stale-if-error window of 5 minutes. Concurrent misses coalesce into one
+// Supabase read instead of stampeding the free-tier egress quota, and every
+// result reports its cache status/age so stale data is never sold as live.
+const publicDatasetCache = createMcpReadCache({ freshMs: 60_000, staleIfErrorMs: 300_000, maxEntries: 200 });
+const persistedSignalCache = createMcpReadCache({ freshMs: 60_000, staleIfErrorMs: 300_000, maxEntries: 8 });
 async function readPublicDataset(
   table: string,
   select: string,
@@ -131,19 +142,18 @@ async function readPublicDataset(
   for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
 
   const cacheKey = url.toString();
-  const cached = publicDatasetCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < 60_000) return cached.rows;
-  const response = await fetch(url, {
-    headers: { apikey: config.key, Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(6000),
+  const result = await publicDatasetCache.get(cacheKey, async () => {
+    const response = await fetch(url, {
+      headers: { apikey: config.key, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) throw new Error('public_data_query_failed');
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('public_data_invalid_response');
+    return rows;
   });
-  if (!response.ok) throw new Error('public_data_query_failed');
-  const rows = await response.json();
-  if (!Array.isArray(rows)) throw new Error('public_data_invalid_response');
-  if (publicDatasetCache.size > 200) publicDatasetCache.clear();
-  publicDatasetCache.set(cacheKey, { at: Date.now(), rows });
-  return rows;
+  return { rows: result.value as Record<string, unknown>[], cache: result.cache };
 }
 
 function toolResult(id: string | number | null | undefined, data: unknown, protocolVersion: string) {
@@ -173,15 +183,25 @@ function toolError(id: string | number | null | undefined, message: string, prot
 }
 
 async function readPersistedHazardSignals(origin: string) {
+  // Previously every empty-hazards/scenario call re-fetched the app snapshot
+  // uncached. The same bounded cache now coalesces those reads and may serve
+  // a labelled stale snapshot for up to 5 minutes if the snapshot fails.
   try {
-    const response = await fetch(new URL('/api/global-sense/snapshot', origin), {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(6000),
+    const result = await persistedSignalCache.get('global-sense-snapshot:' + origin, async () => {
+      const response = await fetch(new URL('/api/global-sense/snapshot', origin), {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw new Error('snapshot_unavailable');
+      const payload = await response.json() as { signals?: unknown };
+      return Array.isArray(payload.signals)
+        ? payload.signals.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
+        : [];
     });
-    if (!response.ok) return [];
-    const payload = await response.json() as { signals?: unknown };
-    return Array.isArray(payload.signals) ? payload.signals.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object') : [];
-  } catch { return []; }
+    return { signals: result.value as Record<string, unknown>[], cache: result.cache };
+  } catch {
+    return { signals: [] as Record<string, unknown>[], cache: null };
+  }
 }
 
 export async function OPTIONS() {
@@ -215,6 +235,24 @@ export async function POST(request: NextRequest) {
   const responseProtocol = requestedProtocol && FORESIGHT_MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(requestedProtocol)
     ? requestedProtocol
     : FORESIGHT_MCP_PROTOCOL_VERSION;
+
+  // Trust only platform-set headers; raw forwarded-for headers are
+  // client-spoofable and its absence on Cloudflare collapsed every caller
+  // into one bucket.
+  const forwarded = request.headers.get('cf-connecting-ip') || request.headers.get('x-vercel-forwarded-for') || '';
+  const clientKey = (forwarded.split(',')[0] || 'unknown').trim();
+
+  if (body.method !== 'tools/call') {
+    const lifecycleRate = consumeMcpLifecycleRateLimit(clientKey);
+    if (!lifecycleRate.allowed) {
+      return json(
+        createMcpJsonRpcError(body.id as string | number | null, -32029, 'Read-only MCP request limit reached. Retry after the indicated interval.'),
+        429,
+        responseProtocol,
+        { 'Retry-After': String(lifecycleRate.retryAfterSeconds) },
+      );
+    }
+  }
 
   if (body.method === 'notifications/initialized') {
     return new NextResponse(null, { status: 202, headers: { ...CORS_HEADERS, 'Mcp-Protocol-Version': responseProtocol } });
@@ -253,10 +291,6 @@ export async function POST(request: NextRequest) {
   }
 
   if (body.method === 'tools/call') {
-    // Trust only platform-set headers; raw forwarded-for headers are client-spoofable
-    // and its absence on Cloudflare collapsed every caller into one bucket.
-    const forwarded = request.headers.get('cf-connecting-ip') || request.headers.get('x-vercel-forwarded-for') || '';
-    const clientKey = (forwarded.split(',')[0] || 'unknown').trim();
     const rate = consumeMcpRateLimit(clientKey);
     if (!rate.allowed) {
       return json(
@@ -322,9 +356,9 @@ export async function POST(request: NextRequest) {
           readPublicDataset('pi_chain_indexer_status', 'resource,sync_status,last_synced_at,last_record_count,initial_window_seeded', 'resource.asc', 5, {}),
           readPublicDataset('source_registry', 'source_key,display_name,source_type,enabled,last_success_at,coverage_note', 'source_type.asc', 30, { enabled: 'eq.true' }),
         ]);
-        const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value : [];
-        const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value : [];
-        const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value : [];
+        const ledgerRows = ledgerResult.status === 'fulfilled' ? ledgerResult.value.rows : [];
+        const indexerRows = indexerResult.status === 'fulfilled' ? indexerResult.value.rows : [];
+        const sourceRows = sourceResult.status === 'fulfilled' ? sourceResult.value.rows : [];
         const indexerSyncTimes = indexerRows
           .map((row) => {
             const value = row?.last_synced_at;
@@ -406,6 +440,11 @@ export async function POST(request: NextRequest) {
           readOnly: true,
           availability,
           partial,
+          cache: {
+            ledger: ledgerResult.status === 'fulfilled' ? ledgerResult.value.cache : null,
+            indexerStatus: indexerResult.status === 'fulfilled' ? indexerResult.value.cache : null,
+            sourceRegistry: sourceResult.status === 'fulfilled' ? sourceResult.value.cache : null,
+          },
           axes: {
             x: { meaning: 'causal workflow stages, not proof of causation', stages: ['DETECTION', 'AUDIT', 'INVESTIGATION_ACH', 'SOLUTION_DRAFT'] },
             y: { meaning: 'bounded priority and heuristic risk; raw source values must be reviewed', metricAvailability: 'browser_derived_only' },
@@ -485,7 +524,7 @@ export async function POST(request: NextRequest) {
     try {
       const datasetArgs = normalized.value as { limit: number; offset?: number; category?: string; evidenceClass?: string; catalogKind?: string };
       const filters = dataset.filters(datasetArgs as never) as Record<string, string>;
-      const rows = await readPublicDataset(
+      const datasetResult = await readPublicDataset(
         dataset.table,
         dataset.select,
         dataset.order,
@@ -493,12 +532,14 @@ export async function POST(request: NextRequest) {
         filters,
         datasetArgs.offset ?? 0,
       );
+      const rows = datasetResult.rows;
       const offset = datasetArgs.offset ?? 0;
       if (rows.length === 0 && (toolName === 'get_active_hazards' || toolName === 'get_scenario_forecasts')) {
         // Public anon reads can return zero while persisted observations exist
         // (project/RLS mismatch). Fall back to the app's own read-only snapshot
         // of persisted, source-attributed observations instead of reporting 0.
-        const signals = await readPersistedHazardSignals(request.nextUrl.origin);
+        const fallback = await readPersistedHazardSignals(request.nextUrl.origin);
+        const signals = fallback.signals;
         if (signals.length > 0) {
           const records = toolName === 'get_active_hazards'
             ? signals.slice(offset, offset + datasetArgs.limit).map((signal) => ({
@@ -517,6 +558,8 @@ export async function POST(request: NextRequest) {
           return toolResult(body.id as string | number | null, {
             records, count: records.length, limit: datasetArgs.limit, offset,
             nextOffset: null,
+            generatedAtUtc: new Date().toISOString(),
+            cache: fallback.cache,
             source: 'Persisted source-attributed observations (app snapshot fallback)',
             evidenceNote: toolName === 'get_scenario_forecasts'
               ? 'Exploratory model-generated scenarios derived from persisted observations; not calibrated forecasts.'
@@ -530,8 +573,10 @@ export async function POST(request: NextRequest) {
         limit: datasetArgs.limit,
         offset,
         nextOffset: rows.length === datasetArgs.limit && offset + rows.length < 30000 ? offset + rows.length : null,
+        generatedAtUtc: new Date().toISOString(),
+        cache: datasetResult.cache,
         source: 'Supabase public read-only dataset',
-        ...(toolName === 'get_source_status' ? { availability: 'available' } : {}),
+        ...(toolName === 'get_source_status' ? { availability: datasetResult.cache.stale ? 'stale' : 'available' } : {}),
         evidenceNote: 'Records may be incomplete, provisional, simulated, or disputed. Preserve each record’s evidence class and source provenance.',
       }, responseProtocol);
     } catch {
