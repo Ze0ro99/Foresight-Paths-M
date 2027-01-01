@@ -241,7 +241,12 @@ export async function GET(request: Request) {
     successful_transactions_24h: aggregate?.successful_transactions_24h ?? null,
     operations_24h: aggregate?.operations_24h ?? null,
     native_payment_volume_24h: aggregate?.native_payment_volume_24h ?? null,
-    latest_activity_at: aggregate?.latest_indexed_activity_at ?? (recentRows[0] as Record<string, unknown> | undefined)?.created_at ?? null,
+    // Newest of aggregate vs recent sample: the aggregate is cached up
+    // to 5 minutes and its latest_indexed_activity_at lagged the recent
+    // rows by 4 minutes live (2027-01-01), understating activity.
+    latest_activity_at: [aggregate?.latest_indexed_activity_at, (recentRows[0] as Record<string, unknown> | undefined)?.created_at]
+      .filter((value): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value)))
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null,
   }] : [];
 
   const hasLedger = overview.length > 0 &&
@@ -292,7 +297,29 @@ export async function GET(request: Request) {
       verifiedAppReceipts: toPublicVerifiedReceipts(data.verifiedAppReceipts ?? []),
     },
     fetchedAtUtc: generatedAtUtc,
-    dataFreshness: { status: dataFreshness.status },
+    // Freshness evidence, not just a label: public ledger close age
+    // (indexer internals and the snapshot marker stay private by design).
+    // Live 2027-01-01 the ledger
+    // was 69 ledgers (~5.7 min) behind Horizon while status said
+    // "fresh" from indexer sync alone; a lagging ledger now downgrades
+    // the label to stale instead of dressing old chain state as live.
+    dataFreshness: (() => {
+      const nowMs = Date.parse(generatedAtUtc);
+      const ledgerClosedMs = Date.parse(String(overview[0]?.latest_ledger_closed_at ?? ''));
+      const ledgerAgeSeconds = Number.isFinite(ledgerClosedMs)
+        ? Math.max(0, Math.floor((nowMs - ledgerClosedMs) / 1000))
+        : null;
+      return {
+        status: dataFreshness.status === 'fresh'
+          && ledgerAgeSeconds !== null
+          && ledgerAgeSeconds > 120
+          ? 'stale'
+          : dataFreshness.status,
+        // Indexer sync internals stay private by design; ledger age is
+        // derived from the already-public latest_ledger_closed_at.
+        ledgerAgeSeconds,
+      };
+    })(),
     networkInsights,
     coverage: {
       completeHistoricalArchive: false,
