@@ -6,6 +6,12 @@
 - Pi Mainnet observatory: D1 fallback rows merged into the recent-activity sample are bounded to a 24h window ending at the newest primary row, so weeks-old verified payments no longer dilute the recent sample or skew operation-family percentages (17 of 47 rows were from 6–18 Dec, verified live). With no primary evidence the fallback is kept whole under the existing partial labelling.
 - Disasters: AFAD (Türkiye Disaster and Emergency Management Presidency, free, no key) joins as the tenth official source, M4.0+ past 72h, live-only with no Supabase persistence, deduped against USGS/EMSC/INGV like the other regional catalogues; provider origin times verified UTC against EMSC. ReliefWeb was rejected for now (requires an approved appname). Auxiliary disaster fetches retry once on transient timeout/network/gateway failures, never on 429.
 
+
+### Phone map & portal UX (phase21a)
+- Measured at 390×844: the home header overflowed to 566px and most portal headers to 468px, pushing Premium/Tour/Export and the Pi sign-in button off-screen. Headers now compact to labelled 44px icon actions on small phones (brand/main-observatory/add-event/sign-in labels yield below 480–560px, language selects capped), so every action stays reachable with no horizontal scroll.
+- The map viewport now ends above the fixed mobile bottom toolbar below lg, so the toolbar no longer covers the map's expand and globe/flat controls; `viewportFit: 'cover'` makes the existing safe-area insets real on notched phones (zoom stays enabled).
+- Phone ergonomics: 44px minimum touch height for buttons/summaries/selects, 16px form text so iOS Safari does not auto-zoom on focus, `overflow-x: clip` guard, floating language pill clears the bottom toolbar on `/portals`, and the disaster-archive summary, toasts, tour and drawer close buttons are full touch targets. No payment, A2U/x402, Link, or data change.
+
 ### Portal fault isolation (phase18c)
 - Add the app's first error boundary at the portals segment (`app/portals/error.tsx`): a failure inside one portal now shows a calm Arabic/English retry screen with links to the portal directory and home, instead of taking down the whole app. No error message, stack, digest or developer information is shown to users; sibling portals keep working.
 - Document the 31 Dec 2026 closed-PR/branch review in the acceptance matrix: every recent unmerged closed PR was already superseded by a merged successor, so nothing was revived into duplicate work.
