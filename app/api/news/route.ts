@@ -196,11 +196,24 @@ export async function GET() {
     order: 'published_at.desc.nullslast,observed_at.desc',
     limit: '10',
   });
+  // Same burial class at the database cap for every requested category:
+  // the newest-50 window can be flooded by 'other' publisher stories and
+  // contain zero economy/health/cyber/science items even when the cache
+  // holds them (live 2027-01-01). One bounded non-'other' read lets the
+  // merge's per-category reserved slots actually see those rows.
+  const categorizedQuery = new URLSearchParams({
+    select: 'external_id,category,title,summary,canonical_url,language_code,source_country,published_at,observed_at,metadata,source_id',
+    category: 'neq.other',
+    observed_at: 'gte.' + new Date(now - CACHE_LOOKBACK_MS).toISOString(),
+    order: 'observed_at.desc',
+    limit: '50',
+  });
   const disasterArticlesPromise = fetchDisasterNewsArticles(now);
-  const [newsResult, sourceResult, disasterResult] = await Promise.allSettled([
+  const [newsResult, sourceResult, disasterResult, categorizedResult] = await Promise.allSettled([
     readPublicRows(config, 'news_items', newsQuery, NEWS_CACHE_TIMEOUT_MS, MAX_NEWS_RESPONSE_BYTES),
     readPublicRows(config, 'source_registry', sourceQuery, SOURCE_REGISTRY_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
     readPublicRows(config, 'news_items', disasterQuery, NEWS_CACHE_TIMEOUT_MS, MAX_SOURCE_RESPONSE_BYTES),
+    readPublicRows(config, 'news_items', categorizedQuery, NEWS_CACHE_TIMEOUT_MS, MAX_NEWS_RESPONSE_BYTES),
   ]);
 
   if (newsResult.status === 'rejected') {
@@ -217,15 +230,29 @@ export async function GET() {
     return serveLiveFallback('NEWS_CACHE_EMPTY', 200);
   }
   const disasterRows = disasterResult.status === 'fulfilled' ? disasterResult.value : [];
-  const seenRowKeys = new Set<string>();
-  const mergedRows = [...newsResult.value, ...disasterRows].filter((row) => {
-    const record = row as { external_id?: unknown; canonical_url?: unknown };
+  const categorizedRows = categorizedResult.status === 'fulfilled' ? categorizedResult.value : [];
+  // Dedupe by URL keeping the strongest copy (disaster-classified first,
+  // then newest observed), mirroring the response normalizer: first-wins
+  // here let a generic main-window copy evict the disaster copy of the
+  // same story before the reserved-slot merge ever saw it.
+  const rowByKey = new Map<string, unknown>();
+  const unkeyedRows: unknown[] = [];
+  for (const row of [...newsResult.value, ...categorizedRows, ...disasterRows]) {
+    const record = row as { external_id?: unknown; canonical_url?: unknown; category?: unknown; observed_at?: unknown };
     const key = typeof record.canonical_url === 'string' ? record.canonical_url
       : typeof record.external_id === 'string' ? record.external_id : '';
-    if (!key || seenRowKeys.has(key)) return !key;
-    seenRowKeys.add(key);
-    return true;
-  });
+    if (!key) { unkeyedRows.push(row); continue; }
+    const previous = rowByKey.get(key) as typeof record | undefined;
+    const observedMs = typeof record.observed_at === 'string' ? Date.parse(record.observed_at) : NaN;
+    const previousMs = typeof previous?.observed_at === 'string' ? Date.parse(previous.observed_at) : NaN;
+    if (!previous
+      || (record.category === 'disasters' && previous.category !== 'disasters')
+      || (previous.category !== 'disasters' && Number.isFinite(observedMs)
+        && (!Number.isFinite(previousMs) || observedMs > previousMs))) {
+      rowByKey.set(key, row);
+    }
+  }
+  const mergedRows = [...rowByKey.values(), ...unkeyedRows];
   const payload = buildCachedNewsRefreshPayload(mergedRows, sourceRows, now, {
     sourceDiagnosticsUnavailable,
   });

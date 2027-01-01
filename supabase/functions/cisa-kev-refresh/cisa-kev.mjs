@@ -44,7 +44,7 @@ export function sortCisaKevByPriority(items, nowMs = Date.now()) {
 // Bump when the subset selection/display logic changes: the storage guard
 // compares it against source_registry metadata so a logic change forces
 // exactly one cache rewrite instead of being suppressed as "unchanged".
-export const CISA_KEV_SELECTION_VERSION = 2;
+export const CISA_KEV_SELECTION_VERSION = 3;
 
 // Entries CISA added within this window are the actionable news: a CVE
 // listed yesterday as known-exploited must never be buried under the
@@ -119,7 +119,7 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
   if (
     !catalogVersion ||
     !Number.isFinite(releasedMillis) ||
-    releasedMillis > Date.now() + 5 * 60 * 1000 ||
+    releasedMillis > nowMs + 5 * 60 * 1000 ||
     !Number.isSafeInteger(count) ||
     count < 0 ||
     !Array.isArray(rows) ||
@@ -128,7 +128,8 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
     return null;
   }
 
-  const normalized = [];
+  const normalizedByCve = new Map();
+  const tomorrow = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   for (const item of rows) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const cveID = cleanText(item.cveID, 32).toUpperCase();
@@ -147,7 +148,10 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
       !shortDescription ||
       !requiredAction ||
       !isDateOnly(dateAdded) ||
-      !isDateOnly(dueDate)
+      !isDateOnly(dueDate) ||
+      // A future-dated addition would pin itself atop the recent window
+      // indefinitely; one day of timezone slack is enough.
+      dateAdded > tomorrow
     ) {
       continue;
     }
@@ -161,7 +165,7 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
       ? item.cwes.filter((value) => typeof value === 'string' && CWE_PATTERN.test(value)).slice(0, 20)
       : [];
 
-    normalized.push({
+    const entry = {
       cveID,
       vendorProject,
       product,
@@ -174,8 +178,16 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
       forensicTriage: item.forensicTriage === 'Yes' || item.forensicTriage === 'No' ? item.forensicTriage : null,
       cwes,
       nvdUrl: 'https://nvd.nist.gov/vuln/detail/' + cveID,
-    });
+    };
+    // Duplicate CVE rows: keep the newest addition record instead of
+    // counting both in validatedCount and letting selection dedupe
+    // keep whichever copy sorted first.
+    const previous = normalizedByCve.get(cveID);
+    if (!previous || entry.dateAdded >= previous.dateAdded) {
+      normalizedByCve.set(cveID, entry);
+    }
   }
+  const normalized = [...normalizedByCve.values()];
 
   // Diversified selection BEFORE slicing so the capped subset keeps both
   // the newest additions and the most urgent entries; display order puts
@@ -191,4 +203,17 @@ export function normalizeCisaKevCatalog(raw, limit = 50, nowMs = Date.now()) {
       nowMs,
     ),
   };
+}
+
+/**
+ * A catalog file frozen upstream (old dateReleased) must not be labelled
+ * fresh just because the fetch succeeded: CISA republishes on business
+ * days, so a release older than ten days is stale evidence.
+ */
+export const CISA_KEV_CATALOG_MAX_AGE_DAYS = 10;
+export function isCisaKevCatalogStale(dateReleased, nowMs = Date.now()) {
+  const releasedMs = typeof dateReleased === 'string' ? Date.parse(dateReleased) : NaN;
+  if (!Number.isFinite(releasedMs)) return true;
+  return nowMs - releasedMs > CISA_KEV_CATALOG_MAX_AGE_DAYS * 24 * 60 * 60 * 1000
+    || releasedMs > nowMs + 5 * 60 * 1000;
 }

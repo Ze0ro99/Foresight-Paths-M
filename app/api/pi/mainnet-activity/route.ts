@@ -102,9 +102,22 @@ function toPublicVerifiedReceipts(rows: unknown[]): Array<{ transaction_hash: st
 }
 
 function timestampDescending(left: unknown, right: unknown) {
-  const leftTime = left && typeof left === 'object' ? String((left as Record<string, unknown>).created_at ?? '') : '';
-  const rightTime = right && typeof right === 'object' ? String((right as Record<string, unknown>).created_at ?? '') : '';
-  return rightTime.localeCompare(leftTime);
+  // Parse, never string-compare: ISO offsets ('+00:00' vs 'Z') sort
+  // differently as text than as time and buried genuinely newer rows.
+  const leftMs = left && typeof left === 'object' ? Date.parse(String((left as Record<string, unknown>).created_at ?? '')) : NaN;
+  const rightMs = right && typeof right === 'object' ? Date.parse(String((right as Record<string, unknown>).created_at ?? '')) : NaN;
+  return (Number.isFinite(rightMs) ? rightMs : 0) - (Number.isFinite(leftMs) ? leftMs : 0);
+}
+
+function activityRowKey(row: unknown) {
+  // Dedupe by transaction AND operation: one transaction can carry
+  // several operations, and keying on txid alone buried every D1
+  // operation whose transaction already appeared in the Supabase sample.
+  if (!row || typeof row !== 'object') return '';
+  const record = row as Record<string, unknown>;
+  const txid = typeof record.transaction_hash === 'string' ? record.transaction_hash.toLowerCase() : '';
+  const operation = typeof record.operation_type === 'string' ? record.operation_type.toLowerCase() : '';
+  return txid ? txid + ':' + operation : '';
 }
 
 async function readTable<T>(base: string, headers: Record<string, string>, path: string, cacheSeconds: number | null = PI_MAINNET_DATA_CACHE_TTL_SECONDS): Promise<T[]> {
@@ -192,28 +205,24 @@ export async function GET(request: Request) {
   const d1EvidenceRows = d1Rows
     .map((row) => normalizeD1VerifiedChainActivity(row))
     .filter((row): row is NonNullable<typeof row> => row !== null);
-  const supabaseRecentTxids = new Set(supabaseRecentRows
-    .map((row) => row && typeof row === 'object' ? String((row as Record<string, unknown>).transaction_hash ?? '').toLowerCase() : '')
-    .filter(Boolean));
+  const supabaseRecentKeys = new Set(supabaseRecentRows.map(activityRowKey).filter(Boolean));
   // Bound the fallback merge to the recent window: old verified rows
   // must not dilute the recent sample just because their txids are
   // absent from the fresh Supabase window.
   const d1FallbackRows = filterD1FallbackRowsForRecentWindow(
-    d1EvidenceRows.filter((row) => !supabaseRecentTxids.has(row.transaction_hash)),
+    d1EvidenceRows.filter((row) => !supabaseRecentKeys.has(activityRowKey(row))),
     supabaseRecentRows,
   );
   const recentRows = [...supabaseRecentRows, ...d1FallbackRows]
     .sort(timestampDescending)
     .slice(0, 100);
   const supabaseFlowRows = data.flow ?? [];
-  const supabaseFlowTxids = new Set(supabaseFlowRows
-    .map((row) => row && typeof row === 'object' ? String((row as Record<string, unknown>).transaction_hash ?? '').toLowerCase() : '')
-    .filter(Boolean));
+  const supabaseFlowKeys = new Set(supabaseFlowRows.map(activityRowKey).filter(Boolean));
   const d1FlowRows = d1FallbackRows.filter((row) =>
     row.operation_type === 'payment' &&
     row.asset_type === 'native' &&
     row.transaction_successful === true &&
-    !supabaseFlowTxids.has(row.transaction_hash)
+    !supabaseFlowKeys.has(activityRowKey(row))
   );
   const flowRows = [...supabaseFlowRows, ...d1FlowRows]
     .sort(timestampDescending)
