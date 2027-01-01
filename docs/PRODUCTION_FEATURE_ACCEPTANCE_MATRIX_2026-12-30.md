@@ -194,7 +194,7 @@ External gates, unchanged and precise:
 - A2U, x402 settlement, wallet signing/transfers remain disabled. No Mainnet
   payment was executed; any future one needs Ka's explicit OK first.
 
-## Phases 28–29 + phase30c — 1 January 2027 (main `f2ad3dd`; #583 pending)
+## Phases 28–33 + phase30c — 2 January 2027 (main `fef2c268`; #583/#585/#586/#588/#589/#590/#592/#593 merged)
 
 Classification: **merged code, honest labels; Ka-only acceptance
 still pending** (real-phone Pi Browser, listing, KYC, PiNet, demo).
@@ -218,11 +218,23 @@ still pending** (real-phone Pi Browser, listing, KYC, PiNet, demo).
   labels, human error wording, Arabic news line from carried fields,
   phone graphs, forecast body-overflow fix.
 - 29a (#584): user-language empty states, nav search, wallet reveal.
-- Phase30c: ar/fr/id/vi privacy copy corrected (Premium U2A open,
+- Phase30c/#592: ar/fr/id/vi privacy copy corrected (Premium U2A open,
   not "payments disabled"), local-draft disclosure in all five
-  locales, whitepaper page + guide aligned; Pi Next pack completed
-  (matrix, timed demo, assets list, copy-ready text, Ka gates) in
-  `PI_NEXT_SUBMISSION_2027.md`. #583 black-map fix open, not merged.
+  locales, whitepaper page + guide aligned; Pi Next pack includes the
+  matrix, timed demo, assets list, copy-ready text and owner gates.
+- #583: black-map fix is merged; production web smoke verified the map
+  portal and initial CSS/JS assets. Real-phone Pi Browser acceptance
+  remains owner-only.
+- #585/#590: allowlisted public GET edge cache; responses with `Vary`
+  bypass shared cache rather than losing representation dimensions.
+- #586: device pairing is distinct from fresh signed-heartbeat liveness;
+  actual owner-device pairing is not proven and remote execution stays off.
+- #588/#589: news deduplication and conservative category classification.
+- #593 / phase 33: Horizon-first reader, daily aggregates and prune code
+  are merged but not activated: three Supabase migrations are unapplied,
+  deployed indexer remains v13, both cron jobs remain active, and no
+  archive/prune/delete operation has run. The production deployment was
+  still being verified at this audit snapshot.
 - Unchanged gates: Premium one-time 0.0001 Pi / 30 days U2A open;
   A2U/x402/transfers/signing/contract deployment/marketplace
   settlement disabled; Link Sentinel closed (#420 + Testnet + fee);
