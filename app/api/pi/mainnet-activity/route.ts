@@ -5,6 +5,7 @@ import { D1_DIRECT_READ_TIMEOUT_MS, D1_WORKER_ACTIVITY_PROXY_TIMEOUT_MS, fetchD1
 import { getSupabaseServerHeaders, getSupabaseServerKey, getSupabaseServerKeyKind, getSupabaseServerUrl } from '@/lib/supabase-server-headers.mjs';
 import { buildPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-insights.mjs';
 import { toPublicPiMainnetNetworkInsights } from '@/lib/pi-mainnet-network-public-insights.mjs';
+import { fetchPiMainnetHorizonSnapshot, selectObservatoryChainSource } from '@/lib/pi-mainnet-horizon-reader.mjs';
 import {
   buildPiMainnetDataFreshness,
   PI_MAINNET_DATA_CACHE_TTL_SECONDS,
@@ -162,6 +163,14 @@ export async function GET(request: Request) {
     D1_DIRECT_READ_TIMEOUT_MS,
     { bindingAvailable: false, rows: [], indexerStatus: null },
   );
+  // Horizon-first (storage plan option A): live chain rows come from
+  // Horizon; the Supabase window below is only the labeled-stale fallback.
+  const horizonSnapshotPromise = fetchPiMainnetHorizonSnapshot({
+    fetchImpl: ((url: string, init: RequestInit) => fetch(url, {
+      ...init,
+      next: { revalidate: PI_MAINNET_DATA_CACHE_TTL_SECONDS, tags: ['pi-mainnet-observatory'] },
+    } as RequestInit)) as typeof fetch,
+  }).catch(() => null);
   const resultsPromise = Promise.allSettled(names.map(async (name) => {
     const cacheSeconds = name === 'indexer' ? null : name === 'networkOverview' ? AGGREGATE_CACHE_TTL_SECONDS : PI_MAINNET_DATA_CACHE_TTL_SECONDS;
     const requestHeaders = name === 'verifiedAppReceipts' ? serverHeaders : publicHeaders;
@@ -193,6 +202,7 @@ export async function GET(request: Request) {
       })
     : Promise.resolve([]);
   const [results, workerProxyRows] = await Promise.all([resultsPromise, workerProxyRowsPromise]);
+  const horizonSnapshot = await horizonSnapshotPromise;
   const d1Rows: unknown[] = hasDirectD1Evidence ? d1Read.rows : workerProxyRows;
   const d1IndexerStatus = d1Read.indexerStatus ??
     normalizeD1WorkerIndexerStatus(workerProxyDiagnostic.indexerStatus);
@@ -200,12 +210,22 @@ export async function GET(request: Request) {
   const unavailable: string[] = [];
   results.forEach((entry, index) => {
     if (entry.status === 'fulfilled') data[entry.value[0]] = entry.value[1];
-    else unavailable.push(names[index]);
+    else if (!horizonSnapshot || !['ledger', 'recent', 'flow'].includes(names[index])) {
+      unavailable.push(names[index]);
+    }
   });
 
-  const ledger = (data.ledger?.[0] ?? null) as Record<string, unknown> | null;
+  const chainSource = selectObservatoryChainSource({
+    horizonSnapshot,
+    supabase: {
+      ledger: (data.ledger?.[0] ?? null) as Record<string, unknown> | null,
+      recentRows: data.recent ?? [],
+      flowRows: data.flow ?? [],
+    },
+  });
+  const ledger = chainSource.ledger as Record<string, unknown> | null;
   const indexerRows = data.indexer ?? [];
-  const supabaseRecentRows = data.recent ?? [];
+  const supabaseRecentRows = chainSource.recentRows;
   const d1EvidenceRows = d1Rows
     .map((row) => normalizeD1VerifiedChainActivity(row))
     .filter((row): row is NonNullable<typeof row> => row !== null);
@@ -220,7 +240,7 @@ export async function GET(request: Request) {
   const recentRows = [...supabaseRecentRows, ...d1FallbackRows]
     .sort(timestampDescending)
     .slice(0, 100);
-  const supabaseFlowRows = data.flow ?? [];
+  const supabaseFlowRows = chainSource.flowRows;
   const supabaseFlowKeys = new Set(supabaseFlowRows.map(activityRowKey).filter(Boolean));
   const d1FlowRows = d1FallbackRows.filter((row) =>
     row.operation_type === 'payment' &&
@@ -271,6 +291,12 @@ export async function GET(request: Request) {
     : hasLedger ? 'connected' : 'awaiting_data';
   // Never shared-cache an empty snapshot: a momentarily empty read must
   // not pin "zero activity" for every visitor (see freshness helper).
+  // 24h aggregates still come from the Supabase snapshot; once its
+  // refresh job is paused they age and must say so (boolean only —
+  // the snapshot marker itself stays private).
+  const aggregateRefreshedMs = Date.parse(String(aggregate?.snapshot_refreshed_at_utc ?? ''));
+  const aggregateStale = !Number.isFinite(aggregateRefreshedMs)
+    || Date.parse(generatedAtUtc) - aggregateRefreshedMs > 15 * 60 * 1000;
   const activityCacheControl = resolvePiMainnetActivityCacheControl({
     status: publicStatus,
     overviewCount: overview.length,
@@ -314,11 +340,18 @@ export async function GET(request: Request) {
         ? Math.max(0, Math.floor((nowMs - ledgerClosedMs) / 1000))
         : null;
       return {
-        status: dataFreshness.status === 'fresh'
-          && ledgerAgeSeconds !== null
-          && ledgerAgeSeconds > 120
-          ? 'stale'
-          : dataFreshness.status,
+        status: chainSource.source === 'horizon'
+          ? (chainSource.stale ? 'stale' : 'fresh')
+          : dataFreshness.status === 'fresh'
+            && ledgerAgeSeconds !== null
+            && ledgerAgeSeconds > 120
+            ? 'stale'
+            : dataFreshness.status === 'fresh'
+              ? 'stale'
+              : dataFreshness.status,
+        source: chainSource.source,
+        stale: chainSource.stale,
+        aggregateStale,
         // Indexer sync internals stay private by design; ledger age is
         // derived from the already-public latest_ledger_closed_at.
         ledgerAgeSeconds,

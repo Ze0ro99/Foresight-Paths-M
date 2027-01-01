@@ -2,6 +2,7 @@ import { getSupabaseAdminCredential } from "./supabase-admin-key.mjs";
 import { isExpectedSupabaseProjectUrl } from "../_shared/project-boundary.mjs";
 import { classifyRequestTimeout } from "./timeout-diagnostics.mjs";
 import { runIndexerSync } from "./sync-outcome.mjs";
+import { INDEXER_WRITES_ENV, indexerPausedResponseBody, indexerWritesEnabled } from "./write-gate.mjs";
 import {
   buildHorizonPageUrl,
   normalizeLedger,
@@ -511,6 +512,14 @@ async function setResourceError(base: string, credential: SupabaseCredential, re
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
+
+  // Storage-plan write gate, closed by default: no writes of any kind
+  // (chain rows, sync state, lease, proposals, receipt provenance)
+  // unless the operator explicitly enables them. Checked before auth
+  // and before any Supabase call so a paused indexer is fully inert.
+  if (!indexerWritesEnabled(Deno.env.get(INDEXER_WRITES_ENV))) {
+    return json(indexerPausedResponseBody(), 200);
+  }
 
   const declaredLength = Number(request.headers.get("content-length") || "0");
   if (declaredLength > MAX_REQUEST_BODY_BYTES) return json({ ok: false, error: "Request body too large." }, 413);
