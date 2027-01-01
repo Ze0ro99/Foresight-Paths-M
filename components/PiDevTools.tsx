@@ -34,7 +34,7 @@ const COPY = {
     length: 'Length',
     fingerprint: 'SHA-256 fingerprint (first 8 bytes)',
     networkTitle: 'Pi Mainnet status',
-    networkHelp: 'Public heartbeat from the app’s read-only network endpoint.',
+    networkHelp: 'Public heartbeat read from the Pi network (read-only).',
     ledger: 'Latest ledger',
     closedAt: 'Ledger closed at',
     activity: 'Operations · last 15 min',

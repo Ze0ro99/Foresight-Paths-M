@@ -80,7 +80,7 @@ function getMessages(locale: AppLocale) {
       title: 'مختبر البيانات المحلي',
       subtitle: 'حلّل ملفات البيانات العامة داخل متصفحك فقط، دون رفعها إلى خادم.',
       privacyTitle: 'الخصوصية وحدود التشغيل',
-      privacy: 'يتم تحميل محرك DuckDB-Wasm وملفات Worker/Wasm المثبّتة عند بدء التحليل. هذه الملفات البرمجية تأتي من jsDelivr، أما ملف بياناتك فيبقى داخل ذاكرة المتصفح ولا يُرسل إلى Foresight أو Supabase أو Cloudflare.',
+      privacy: 'يتم تحميل محرك DuckDB-Wasm وملفات Worker/Wasm المثبّتة عند بدء التحليل. هذه الملفات البرمجية تأتي من jsDelivr، أما ملف بياناتك فيبقى داخل ذاكرة المتصفح ولا يُرسل إلى Foresight أو خدمة قاعدة بياناتها (Supabase) أو شبكة توصيلها (Cloudflare).',
       publicOnly: 'أؤكد أن الملف يحتوي على بيانات عامة فقط، ولا يتضمن معلومات شخصية أو معرفات Pioneer أو محافظ أو مدفوعات أو أسرارًا.',
       choose: 'اختر ملف CSV أو JSON أو Parquet',
       load: 'تحميل وتحليل محلي',
@@ -129,7 +129,7 @@ function getMessages(locale: AppLocale) {
     title: 'Local Data Lab',
     subtitle: 'Analyze public datasets inside your browser without uploading them to a server.',
     privacyTitle: 'Privacy and runtime limits',
-    privacy: 'DuckDB-Wasm and its pinned Worker/Wasm assets load only when you start analysis. Those code assets come from jsDelivr; your dataset stays in browser memory and is never sent to Foresight, Supabase or Cloudflare.',
+    privacy: 'DuckDB-Wasm and its pinned Worker/Wasm assets load only when you start analysis. Those code assets come from jsDelivr; your dataset stays in browser memory and is never sent to Foresight, its database service (Supabase) or its delivery network (Cloudflare).',
     publicOnly: 'I confirm this file contains public data only and no personal information, Pioneer identifiers, wallets, payments or secrets.',
     choose: 'Choose a CSV, JSON or Parquet file',
     load: 'Load and analyze locally',
@@ -477,7 +477,7 @@ export default function LocalDataLab({ locale }: { locale: AppLocale }) {
           <section className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-700 bg-slate-900 p-4">
               <p className="text-xs text-slate-400">{copy.rows}</p>
-              <p className="mt-1 text-2xl font-bold text-cyan-200">{(rowCount ?? 0).toLocaleString(locale)}</p>
+              <p className="mt-1 text-2xl font-bold text-cyan-200">{(rowCount ?? 0).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>
             </div>
             <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:col-span-2">
               <p className="text-xs text-slate-400">{copy.columns}</p>

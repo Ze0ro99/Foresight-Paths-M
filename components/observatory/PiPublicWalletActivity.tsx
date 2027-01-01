@@ -76,14 +76,14 @@ const LABELS = {
 
 function formatDate(value: string, locale: string) {
   const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return '—';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(timestamp);
+  if (!Number.isFinite(timestamp)) return locale.startsWith('ar') ? 'الوقت غير متاح' : 'Time not available';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(timestamp);
 }
 
 export default function PiPublicWalletActivity({ locale }: { locale: string }) {
   const language = locale === 'ar' ? 'ar' : 'en';
   const copy = LABELS[language];
-  const dateLocale = language === 'ar' ? 'ar-JO' : 'en-GB';
+  const dateLocale = language === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
   const [payload, setPayload] = useState<PiWalletActivityPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -151,7 +151,7 @@ export default function PiPublicWalletActivity({ locale }: { locale: string }) {
       <div className="mt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-100">{copy.latest}</h3>
-          <span className="text-[11px] text-slate-500">{pagination ? payments.length.toLocaleString(dateLocale) : '—'}</span>
+          <span className="text-[11px] text-slate-500">{pagination ? payments.length.toLocaleString(dateLocale) : (language === 'ar' ? 'العدد غير متاح بعد' : 'Count not available yet')}</span>
         </div>
 
         {payments.length ? (

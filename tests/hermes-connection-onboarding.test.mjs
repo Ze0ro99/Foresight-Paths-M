@@ -9,7 +9,7 @@ const mcpGuide = await readFile(new URL('../docs/HERMES_MCP_INTEGRATION.md', imp
 test('Hermes workbench distinguishes public MCP from optional private device pairing', () => {
   assert.match(ui, /public MCP tools without pairing/);
   assert.match(ui, /single-use code \(valid for 30 minutes\)/);
-  assert.match(ui, /Supabase publishable key only/);
+  assert.match(ui, /Foresight data-service public key only/);
   assert.match(ui, /status could not be checked/i);
   assert.match(ui, /Refresh the workbench before treating the device as unpaired/);
 });

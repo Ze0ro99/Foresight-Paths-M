@@ -10,7 +10,7 @@ const neuralModel = readFileSync(new URL('../lib/obsidian/neural4d-model.mjs', i
 test('one shared map outlook snapshot flows from the workspace into Opsaeden and Neural 4D', () => {
   assert.match(workspace, /const livePredictiveOutlook = useMemo<MapPredictiveOutlook>/);
   assert.match(workspace, /predictiveOutlook=\{livePredictiveOutlook\}/);
-  assert.match(commandCenter, /<Neural4DEngine telemetry=\{telemetry\} predictiveOutlook=\{predictiveOutlook\} \/>/);
+  assert.match(commandCenter, /<Neural4DEngine telemetry=\{telemetry\} predictiveOutlook=\{predictiveOutlook\} locale=\{locale\} \/>/);
   assert.match(neural4d, /deriveNeural4DModel\(engineTelemetry, piHeartbeat, predictiveOutlook\)/);
 });
 

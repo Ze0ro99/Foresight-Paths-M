@@ -221,7 +221,7 @@ function formatExpiry(value: string | null, locale: AppLocale) {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp) || timestamp <= Date.now()) return null;
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(timestamp);
+    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, { dateStyle: 'long' }).format(timestamp);
   } catch {
     return new Date(timestamp).toISOString().slice(0, 10);
   }

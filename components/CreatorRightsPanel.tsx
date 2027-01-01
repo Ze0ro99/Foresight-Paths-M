@@ -387,7 +387,7 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-white">{asset.agentName}</p>
-                <p className="mt-1 text-[10px] text-emerald-200/80">{copy.attested} · {new Date(asset.attestedAt).toLocaleString(locale)}</p>
+                <p className="mt-1 text-[10px] text-emerald-200/80">{copy.attested} · {new Date(asset.attestedAt).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</p>
               </div>
               <span className="rounded-full border border-emerald-300/20 px-2 py-1 text-[10px] text-emerald-100">{asset.status}</span>
             </div>
@@ -402,7 +402,7 @@ export default function CreatorRightsPanel({ locale, token, agents, assets, regi
                     <li key={event.id} className="border-l border-emerald-300/20 pl-2 text-[10px] leading-4 text-slate-400">
                       <p className="text-slate-200">{auditLabel(event)}</p>
                       {event.scope && <p>{copy.scopes[event.scope]}</p>}
-                      <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString(locale)}</time>
+                      <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}</time>
                     </li>
                   ))}
                 </ol>

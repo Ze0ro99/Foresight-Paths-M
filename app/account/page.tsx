@@ -31,7 +31,7 @@ export default async function AccountPage() {
         </p>
         <h1 className="mt-3 text-2xl font-bold">Your account</h1>
         <p className="mt-2 text-sm leading-6 text-white/60">
-          This page is protected by a server-verified Supabase Auth session.
+          This page is protected by a verified sign-in session.
           The public Pi Browser workspace remains accessible without signing in.
         </p>
 

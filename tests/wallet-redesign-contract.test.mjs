@@ -41,9 +41,10 @@ test('wallet redesign: send/withdraw stay disabled, no new payment paths', () =>
   ]);
 });
 
-test('wallet redesign: fee preview is honest and payable=false', () => {
+test('wallet redesign: fee preview is honest and not payable', () => {
   assert.match(wallet, /createFeeAndRoutingQuote/);
-  assert.match(wallet, /payable = false/);
+  assert.match(wallet, /Preview only — nothing is charged or payable here/);
+  assert.doesNotMatch(wallet, /payable = false/);
   assert.match(wallet, /0\.0000001 Pi/);
   assert.match(wallet, /feeNetworkNote/);
   const quote = createFeeAndRoutingQuote({ amountPi: '0.0001' });

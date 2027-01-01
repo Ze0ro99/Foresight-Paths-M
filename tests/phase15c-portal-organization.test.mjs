@@ -54,8 +54,8 @@ test('dollar-stress gauge is discoverable from the directory with a real anchor'
 });
 
 test('community chat gate is stated precisely, not as a vague preview', () => {
-  assert.ok(internalList.includes('الغرف مغلقة حتى تسجيل موفر OIDC في Supabase'));
-  assert.ok(internalList.includes('لا رسائل قبل اكتمال البوابة'));
+  assert.ok(internalList.includes('الغرف مغلقة حتى يجهز رابط تسجيل الدخول الموثوق'));
+  assert.ok(internalList.includes('لا رسائل قبل اكتمال ذلك'));
   assert.doesNotMatch(internalList, /مجتمع Foresight \(معاينة\/قريباً\)/);
 });
 

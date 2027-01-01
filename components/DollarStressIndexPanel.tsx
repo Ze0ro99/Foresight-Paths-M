@@ -174,18 +174,18 @@ export default function DollarStressIndexPanel({ locale }: { locale: AppLocale }
   useVisibilityPolling(refresh, 3600_000);
 
   const percent = (value: number) =>
-    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
+    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       signDisplay: 'always',
     }).format(value) + '%';
   const plain = (value: number) =>
-    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
+    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }).format(value);
   const fetchedLabel = snapshot?.fetchedAtUtc && Number.isFinite(Date.parse(snapshot.fetchedAtUtc))
-    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
         dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
       }).format(new Date(snapshot.fetchedAtUtc)) + ' UTC'
     : null;

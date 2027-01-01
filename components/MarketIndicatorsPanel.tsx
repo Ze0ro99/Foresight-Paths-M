@@ -140,14 +140,14 @@ export default function MarketIndicatorsPanel({ locale, onSnapshotChange }: Prop
   };
 
   const number = (value: number) =>
-    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : locale, {
+    new Intl.NumberFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       signDisplay: 'always',
     }).format(value);
 
   const updated = payload?.updatedAtUtc && Number.isFinite(Date.parse(payload.updatedAtUtc))
-    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
         dateStyle: 'medium',
         timeStyle: 'short',
         timeZone: 'UTC',

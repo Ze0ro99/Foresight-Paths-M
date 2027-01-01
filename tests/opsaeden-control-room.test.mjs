@@ -54,7 +54,7 @@ test('Opsaeden UI distinguishes live signals from disabled gates and uncalibrate
   assert.match(component, /Read-only intelligence operations director/);
   assert.match(component, /fiveUsePromotion/);
   assert.match(component, /Shared limiter health/);
-  assert.match(component, /No quota or Neurons reserved/);
+  assert.match(component, /No quota reserved in advance/);
   assert.match(component, /copyReport/);
   assert.match(page, /OpsaedenControlRoom/);
   assert.doesNotMatch(component, /Pi\.createPayment|onReadyForServerApproval|private_key|seed_phrase/i);

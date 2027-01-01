@@ -15,9 +15,11 @@ export const runtime = 'nodejs';
 const TABLES = {
   ledger: 'pi_chain_ledgers?select=sequence,protocol_version,closed_at,successful_transaction_count,failed_transaction_count&order=sequence.desc&limit=1',
   networkOverview: 'pi_chain_public_24h_overview?select=network,latest_ledger_sequence,protocol_version,latest_ledger_closed_at,latest_ledger_successful_transactions,latest_ledger_failed_transactions,transactions_24h,successful_transactions_24h,operations_24h,native_payment_volume_24h,latest_indexed_activity_at,snapshot_refreshed_at_utc&limit=1',
-  recent: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,asset_code,amount,fee_charged_stroops&order=created_at.desc&limit=30',
-  flow: 'pi_chain_recent_activity?select=id,transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
-  verifiedAppReceipts: 'pi_chain_verified_app_receipts?select=transaction_hash,ledger_sequence,created_at,source_account,from_account,to_account,asset_type,amount,memo_type,memo_sha256,signature_count,signatures_sha256&order=created_at.desc&limit=100',
+  recent: 'pi_chain_recent_activity?select=transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,source_account,from_account,to_account,asset_type,amount&order=created_at.desc&limit=30',
+  flow: 'pi_chain_recent_activity?select=transaction_hash,ledger_sequence,operation_type,created_at,transaction_successful,from_account,to_account,asset_type,amount&operation_type=eq.payment&asset_type=eq.native&transaction_successful=eq.true&order=created_at.desc&limit=150',
+  // Only the hash is ever published (toPublicVerifiedReceipts); fetching
+  // memo/signature columns wasted upstream bytes on every refresh.
+  verifiedAppReceipts: 'pi_chain_verified_app_receipts?select=transaction_hash&order=created_at.desc&limit=100',
   indexer: 'pi_chain_indexer_status?select=resource,sync_status,last_synced_at,last_error_code,last_record_count,initial_window_seeded&order=resource.asc',
 };
 const DEFERRED_DATASETS = ['activity_windows'];
@@ -75,14 +77,16 @@ function toPublicActivityRows(rows: unknown[]): Array<Record<string, unknown>> {
     const amount = rawAmount !== null && /^\d{1,18}(?:\.\d{1,7})?$/.test(rawAmount) ? rawAmount : null;
     const fromAccount = account(row.from_account ?? row.source_account);
     const toAccount = account(row.to_account);
+    // Phase 29c: no duplicated `id` (it repeated the 64-char hash) and no
+    // `source_account` copy of from_account. Measured live: flow+recent
+    // were ~105 KB raw for 180 rows; these two fields were ~1/4 of it.
+    void index;
     return [{
-      id: transactionHash ? transactionHash + ':' + String(Number.isSafeInteger(ledger) ? ledger : 'na') + ':' + operationType : 'activity-' + index,
       transaction_hash: transactionHash,
       ledger_sequence: Number.isSafeInteger(ledger) && ledger > 0 ? ledger : null,
       operation_type: operationType,
       created_at: createdAt,
       transaction_successful: row.transaction_successful === true,
-      source_account: fromAccount,
       from_account: fromAccount,
       to_account: toAccount,
       asset_type: row.asset_type === 'native' ? 'native' : 'other',

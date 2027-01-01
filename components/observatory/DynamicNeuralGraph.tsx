@@ -27,6 +27,7 @@ import {
   type ObservatoryTelemetry,
 } from '@/lib/obsidian/canvas-mapper';
 import TelemetryNode, { type TelemetryNodeStatus } from './TelemetryNode';
+import { usePrefersReducedMotion } from '@/lib/use-viewport-preferences';
 import NeuralFilamentsCanvas from './NeuralFilamentsCanvas';
 
 type Props = {
@@ -73,7 +74,7 @@ const SOURCE_NOTE: Record<ObservatorySourceKey, Record<'ar' | 'en', string>> = {
 };
 
 function sourceValue(count: number, status: string, locale: AppLocale): string {
-  if (status === 'unknown' || status === 'registered') return '—';
+  if (status === 'unknown' || status === 'registered') return locale === 'ar' ? 'غير معروف بعد' : 'Not known yet';
   if (status === 'unavailable') return locale === 'ar' ? 'غير متاح' : 'Unavailable';
   return String(count);
 }
@@ -232,6 +233,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
   const edgeWidth = 1.3 + risk * 3;
   const edgeColor = risk >= 0.66 ? '#F59E0B' : '#A855F7';
   const [activeFilterNode, setActiveFilterNode] = useState<string | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
   const [graphEpoch, setGraphEpoch] = useState(0);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -257,7 +259,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
       target: 'analysis-core',
       targetHandle: side + '-' + row,
       type: 'smoothstep' as const,
-      animated: risk >= 0.58,
+      animated: !reducedMotion && risk >= 0.58,
       selectable: false,
       style: {
         stroke: edgeColor,
@@ -265,7 +267,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
         opacity: 0.38 + risk * 0.55,
       },
     };
-  }), [edgeColor, edgeWidth, risk]);
+  }), [edgeColor, edgeWidth, reducedMotion, risk]);
 
   return (
     <section
@@ -292,7 +294,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           <button
             type="button"
             onClick={onFocusMapEvent}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
           >
             <MapPinned className="h-4 w-4" aria-hidden="true" />
             {ar ? 'التركيز على حدث الخريطة' : 'Focus on Map Event'}
@@ -305,7 +307,7 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
             setNodes(initialNodes);
             setGraphEpoch((value) => value + 1);
           }}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           {ar ? 'إعادة ضبط المخطط' : 'Reset graph layout'}
@@ -352,10 +354,40 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           />
           <Controls
             showInteractive={false}
-            className="!overflow-hidden !rounded-lg !border !border-white/10 !bg-[#101323]"
+            className="!overflow-hidden !rounded-lg !border !border-white/10 !bg-[#101323] [&_button]:!h-11 [&_button]:!w-11"
           />
         </ReactFlow>
         </div>
+      </div>
+
+      <div className="border-t border-white/10 p-4 md:p-5">
+        <h3 className="mb-2 text-xs font-semibold text-slate-300">
+          {ar ? 'مصادر الإشارات (بديل لمسي عن العقد الصغيرة)' : 'Signal sources (touch alternative to the small nodes)'}
+        </h3>
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {SOURCE_ORDER.map((key) => {
+            const nodeId = 'source-' + key;
+            const status = localStatus(telemetry.sourceStatus[key]);
+            return (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={() => setActiveFilterNode((current) => current === nodeId ? null : nodeId)}
+                  aria-pressed={activeFilterNode === nodeId}
+                  className={'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-start ' + (activeFilterNode === nodeId ? 'border-violet-300/60 bg-violet-300/10' : 'border-white/10 bg-white/[0.03]')}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold text-white">{OBSERVATORY_SOURCE_LABELS[key]}</span>
+                    <span className="block truncate text-[11px] text-slate-400">{SOURCE_NOTE[key][ar ? 'ar' : 'en']}</span>
+                  </span>
+                  <span className="shrink-0 text-base font-bold tabular-nums text-violet-100">
+                    {sourceValue(telemetry.sources[key], status, locale)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <div className="grid gap-3 border-t border-white/10 p-4 sm:grid-cols-2 xl:grid-cols-4 md:p-5">
@@ -363,9 +395,9 @@ export default function DynamicNeuralGraph({ telemetry, locale, onFocusMapEvent 
           <div className="flex items-center justify-between"><Network className="h-4 w-4 text-violet-200" /><ArrowUpRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-white" /></div>
           <p className="mt-2 text-xs font-semibold text-white">{ar ? 'استوديو الوكلاء والعقود' : 'Agent & contract studio'}</p>
           <p className="mt-1 text-[10px] text-slate-400">
-            {ar ? 'الوكلاء النشطون' : 'Active agents'}: {telemetry.metricAvailability.activeAgents === 'available' ? telemetry.metrics.activeAgents : '—'}
+            {ar ? 'الوكلاء النشطون' : 'Active agents'}: {telemetry.metricAvailability.activeAgents === 'available' ? telemetry.metrics.activeAgents : (ar ? 'غير متاح بعد' : 'Not available yet')}
             <span className="px-1">·</span>
-            {ar ? 'مسودات العقود' : 'Contract drafts'}: {telemetry.metricAvailability.draftContracts === 'available' ? telemetry.metrics.draftContracts : '—'}
+            {ar ? 'مسودات العقود' : 'Contract drafts'}: {telemetry.metricAvailability.draftContracts === 'available' ? telemetry.metrics.draftContracts : (ar ? 'غير متاح بعد' : 'Not available yet')}
           </p>
           <p className="mt-1 text-[10px] text-slate-500">{ar ? 'المسودات تتطلب مراجعة بشرية' : 'Drafts require human review'}</p>
         </Link>

@@ -147,7 +147,7 @@ export default function ServiceStatusPanel({ locale }: { locale: AppLocale }) {
           {checkedAt && (
             <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-              {copy.checkedAt}: {new Date(checkedAt).toLocaleString(locale)}
+              {copy.checkedAt}: {new Date(checkedAt).toLocaleString(locale === 'ar' ? 'ar-JO-u-nu-latn' : locale)}
             </span>
           )}
         </div>

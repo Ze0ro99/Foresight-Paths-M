@@ -4,8 +4,14 @@ import { isRtlLocale } from '@/lib/i18n';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { formatNewsObservationAge, getNewsObservationState } from '@/lib/news-observability.mjs';
+import {
+  arabicLanguageLabel,
+  deterministicArabicNewsLine,
+  friendlyNewsSourceMessage,
+  isArabicArticle,
+} from '@/lib/news-compact.mjs';
 import type { AppLocale } from '@/lib/types';
 import { PORTAL_WIDGET_COPY, resolvePortalLocale } from '@/lib/portal-widget-i18n';
 import { useVisibilityPolling } from '@/lib/use-visibility-polling';
@@ -20,6 +26,8 @@ type Article = {
   summary?: string | null;
   source?: string;
   sourceDomain: string;
+  language?: string | null;
+  sourceCountry?: string | null;
 };
 type Payload = {
   fetchedAtUtc: string;
@@ -33,6 +41,7 @@ type Payload = {
   status?: 'ok' | 'partial' | 'unavailable';
   persistence?: string;
   sourceError?: string | null;
+  articlesOmittedByCompaction?: number;
 };
 
 const CATEGORIES = [
@@ -107,6 +116,9 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [staleIfError, setStaleIfError] = useState(false);
+  const hasDataRef = useRef(false);
+  const arabic = language === 'ar';
 
   const refresh = useCallback(async (): Promise<boolean> => {
     setLoading(true);
@@ -118,15 +130,24 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
         throw new Error('INVALID_NEWS_RESPONSE');
       }
       setData(payload);
+      hasDataRef.current = true;
+      setStaleIfError(false);
       setError('');
       return true;
     } catch {
-      setError(copy.failed);
+      // Stale-if-error, labelled: keep the last successful snapshot on
+      // screen instead of blanking the panel on a 4G hiccup.
+      setStaleIfError(hasDataRef.current);
+      setError(hasDataRef.current
+        ? (arabic
+            ? 'تعذر التحديث الآن؛ تُعرض آخر نسخة ناجحة مع وقت رصدها كما هو.'
+            : 'Refresh failed; showing the last successful snapshot with its original observation times.')
+        : copy.failed);
       return false;
     } finally {
       setLoading(false);
     }
-  }, [copy.failed]);
+  }, [arabic, copy.failed]);
 
   // 2-minute cadence while visible/online; hidden/offline tabs make no
   // news requests and returning after the interval refreshes at once
@@ -198,7 +219,7 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
-          className="rounded border border-cyan-300/20 px-3 py-1.5 text-xs text-cyan-100 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded border border-cyan-300/20 px-3 py-1.5 text-xs text-cyan-100 disabled:opacity-50"
         >
           {loading ? copy.refreshing : copy.refresh}
         </button>
@@ -206,19 +227,50 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
 
       {error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
       {data?.sourceError && (
-        <p role="status" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-amber-200">
-          <span>{data.fallbackProvider ? copy.sourceFallback : copy.sourceStatus}</span>
-          <code className="rounded bg-amber-200/10 px-1.5 py-0.5 text-[10px]">{data.sourceError}</code>
+        <p role="status" className="mb-2 text-xs leading-relaxed text-amber-200">
+          {friendlyNewsSourceMessage(data.sourceError, arabic)}
+        </p>
+      )}
+      {staleIfError && data && (
+        <p role="status" className="mb-2 text-xs text-amber-200">
+          {arabic ? 'هذه آخر نسخة ناجحة؛ قد لا تشمل أحدث الأخبار.' : 'This is the last successful snapshot; it may not include the newest stories.'}
         </p>
       )}
       {data?.status === 'unavailable' && data.articles.length === 0 && (
         <p role="status" className="mb-3 text-xs text-amber-200">{copy.unavailable} {copy.noSynthetic}</p>
       )}
 
+      {!data && loading && (
+        <div aria-busy="true" aria-label={copy.refreshing} className="grid gap-4 md:grid-cols-2">
+          {[0, 1, 2, 3].map((slot) => (
+            <div key={slot} aria-hidden="true" className="space-y-2">
+              <div className="h-3 w-1/3 rounded bg-white/10 motion-safe:animate-pulse" />
+              <div className="h-3 w-full rounded bg-white/[0.07] motion-safe:animate-pulse" />
+              <div className="h-3 w-5/6 rounded bg-white/[0.07] motion-safe:animate-pulse" />
+              <div className="h-3 w-2/3 rounded bg-white/[0.05] motion-safe:animate-pulse" />
+            </div>
+          ))}
+          <p role="status" className="text-xs text-white/50">{copy.refreshing}</p>
+        </div>
+      )}
+      {!data && !loading && (
+        <p role="status" className="text-xs leading-relaxed text-white/60">
+          {copy.noArticles}{' '}
+          {arabic ? 'جرّب زر التحديث بعد قليل.' : 'Try the refresh button again shortly.'}
+        </p>
+      )}
       {data && (
         <>
           <p className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-white/45">
             <span>{copy.articles}: {data.articles.length}</span>
+            {(data.articlesOmittedByCompaction ?? 0) > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{arabic
+                  ? `يُعرض الأحدث في كل فئة؛ ${data.articlesOmittedByCompaction} مقالاً إضافياً في الخلاصة الكاملة`
+                  : `Newest per category shown; ${data.articlesOmittedByCompaction} more in the full feed`}</span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span>{copy.apiRead}: {new Date(data.fetchedAtUtc).toLocaleTimeString(DATE_LOCALE[language], {
               timeZone: 'UTC',
@@ -246,17 +298,40 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
                     {group.label}
                   </h3>
                   <ul className="space-y-2">
-                    {group.items.slice(0, 5).map((article) => (
+                    {group.items.slice(0, 5).map((article) => {
+                      const showArabicLine = arabic && !isArabicArticle(article);
+                      const languageLabel = showArabicLine ? arabicLanguageLabel(article.language) : null;
+                      return (
                       <li key={article.id} className="text-xs">
+                        {showArabicLine && (
+                          <p className="mb-1 text-[11px] font-medium leading-relaxed text-cyan-100/90">
+                            {deterministicArabicNewsLine(article, group.label)}
+                          </p>
+                        )}
+                        {showArabicLine && (
+                          <p className="text-[10px] text-white/40">
+                            {languageLabel ? `العنوان الأصلي بال${languageLabel}:` : 'العنوان الأصلي:'}
+                          </p>
+                        )}
                         <a
                           href={article.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          lang={article.language ?? undefined}
                           className="inline-flex min-h-11 items-center py-1 leading-relaxed text-white/85 hover:text-cyan-200 hover:underline"
                         >
                           {article.title}
                         </a>
-                        {article.summary && <p className="mt-1 text-[11px] leading-relaxed text-white/55">{article.summary}</p>}
+                        {article.summary && (showArabicLine ? (
+                          <details className="mt-1">
+                            <summary className="inline-flex min-h-11 cursor-pointer items-center text-[11px] text-cyan-100/70">
+                              الملخص الأصلي{languageLabel ? ` بال${languageLabel}` : ''}
+                            </summary>
+                            <p lang={article.language ?? undefined} className="text-[11px] leading-relaxed text-white/55">{article.summary}</p>
+                          </details>
+                        ) : (
+                          <p className="mt-1 text-[11px] leading-relaxed text-white/55">{article.summary}</p>
+                        ))}
                         <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-white/40">
                           <span>{article.source ?? article.sourceDomain}</span>
                           <span>{article.sourceDomain}</span>
@@ -266,7 +341,8 @@ export default function LiveNewsPanel({ locale }: { locale: AppLocale }) {
                           <time dateTime={article.observedAt}>{copy.observed} {formatDate(article.observedAt)} UTC</time>
                         </div>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
