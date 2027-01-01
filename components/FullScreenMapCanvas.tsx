@@ -831,11 +831,11 @@ export default function FullScreenMapCanvas({
           switched on or off independently (events + aircraft + vessels
           can all show at once). One scrollable row on phones so the map
           keeps the screen. */}
-      <div className="z-20 flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#1E1B4B] bg-[#0B0B14]/95 px-2 py-1.5 sm:flex-wrap sm:px-6 sm:py-2">
+      <div className="z-20 flex flex-wrap items-center gap-2 border-b border-[#1E1B4B] bg-[#0B0B14]/95 px-2 py-1.5 sm:px-6 sm:py-2">
         <div
           role="group"
           aria-label={locale === 'ar' ? 'طبقات الخريطة' : 'Map layers'}
-          className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[#2B2856] bg-[#07070B] p-0.5"
+          className="flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[#2B2856] bg-[#07070B] p-0.5"
         >
           <button
             type="button"

@@ -31,7 +31,7 @@ export default function PrivacyPolicyContent() {
     >
       <article className="mx-auto max-w-3xl space-y-8">
         <header className="space-y-3">
-          <Link href="/" className="text-sm text-cyan-300 hover:text-cyan-200">
+          <Link href="/" className="inline-flex min-h-11 items-center text-sm text-cyan-300 hover:text-cyan-200">
             {copy.back}
           </Link>
           <p className="text-xs uppercase tracking-[0.2em] text-cyan-300">{copy.brand}</p>
@@ -55,7 +55,7 @@ export default function PrivacyPolicyContent() {
         ))}
 
         <footer className="border-t border-white/10 pt-5 text-sm text-slate-400">
-          <Link href="/" className="text-cyan-300 hover:text-cyan-200">{copy.footer}</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center text-cyan-300 hover:text-cyan-200">{copy.footer}</Link>
         </footer>
       </article>
     </main>

@@ -716,13 +716,13 @@ export default function CommandCenterCanvas({
             <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'إشارات المصدر · 24 ساعة' : 'Source observations · 24h'}</p>
-                <p className="mt-1 font-mono text-xl font-bold text-white">{predictiveOutlook.evidence.records24h}</p>
-                <p className="text-[9px] text-slate-500">{predictiveOutlook.evidence.activeSourceCount}/{predictiveOutlook.evidence.sourceCount} {locale === 'ar' ? 'مصادر متاحة' : 'available sources'}</p>
+                <p className="mt-1 font-mono text-xl font-bold text-white">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? '—' : predictiveOutlook.evidence.records24h}</p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? (locale === 'ar' ? 'مدخلات التوقع غير متاحة' : 'Forecast inputs unavailable') : `${predictiveOutlook.evidence.activeSourceCount}/${predictiveOutlook.evidence.sourceCount} ${locale === 'ar' ? 'مصادر متاحة' : 'available sources'}`}</p>
               </div>
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'زخم الإشارات' : 'Signal momentum'}</p>
                 <p className="mt-1 text-sm font-bold text-cyan-100">{mapOutlookMomentumLabel}</p>
-                <p className="text-[9px] text-slate-500">{predictiveOutlook.evidence.currentWindowRecords} / {predictiveOutlook.evidence.previousWindowRecords} {locale === 'ar' ? 'آخر نافذتين' : 'last two windows'}</p>
+                <p className="text-[9px] text-slate-500">{predictiveOutlook.status === 'unavailable' || predictiveOutlook.evidence.sourceCount === 0 ? '—' : `${predictiveOutlook.evidence.currentWindowRecords} / ${predictiveOutlook.evidence.previousWindowRecords} ${locale === 'ar' ? 'آخر نافذتين' : 'last two windows'}`}</p>
               </div>
               <div className="rounded-lg bg-white/[0.035] p-3">
                 <p className="text-[10px] text-slate-400">{locale === 'ar' ? 'تقاطع المجالات' : 'Cross-domain watch'}</p>

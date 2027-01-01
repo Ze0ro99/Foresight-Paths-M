@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Pi Next pack refresh + phone portal sweep (phase23a)
+- Disaster-source counters folded to the live reality everywhere current-facing: **eleven** official free sources — USGS, NASA EONET, GDACS, EMSC, NOAA NWS, GeoNet, INGV, BMKG, JMA, AFAD (10th) and Geoscience Australia (11th, added in #559; WFS GeoJSON, no key, live-only). Dated historical sections keep their at-the-time counts and are explicitly superseded by the phase-23 sections in `docs/PI_NEXT_SUBMISSION_2027.md` and `docs/PI_NEXT_SUBMISSION_CHECKLIST.md`.
+- Pi Next submission pack refreshed to main `1115dcbb` (#557–#559): final Ka-only checklist before 5 Jan 2027 23:59 PST and a ≤3-minute demo scenario that shows only live features (one map/eleven sources, Pi sign-in + read-only wallet + Premium terms, Pi observatory, dollar-stress index, marketplace intent/preview with settlement honestly disabled).
+
+### Listing preview, hydration fix, buried-signal audit (phase22, #557–#559)
+- Pre-publish phone listing preview card (#557): intent badge, honest rent/sale-intent reference price under the +15% ceiling, missing fields named, private mission/internal name/template never shown, `payable=false`.
+- React hydration #418 root fix (#558): alert center no longer reads `localStorage`/`Notification.permission` during first render; 44px phone touch targets; globe/flat control discoverable immediately.
+- Buried-signal refresh audit (#559): news fills 50 with reserved disaster/category seats, vessels/aircraft stale first-visitor recovery, stale market/dollar rejection, Pi observatory future-row rejection, CISA frozen-catalog labelling, and Geoscience Australia as the eleventh official disaster source.
+
 ### Marketplace owner management + verified intent requests (phase23c)
 - Owners can now manage their own listings from "My creations": withdraw/private (retires from the catalogue), rent intent, or sale intent (still requires the creator-rights permanent-transfer consent), all as ≥44px phone controls. Intent management only — settlement stays disabled, nothing is payable, no ownership moves, and sale prices are recomputed through the shared +15% ceiling before anyone sees them.
 - Rent intent keeps using the existing preview-only intent record; a new buy-intent request records a Pi-verified pioneer's intention only (`payable=false`, `payment_state=not_started`, no reservation/entitlement/transfer), blocked for own/unpublished/sale-disabled listings and for prices above the +15% cap, with a rent-instead tip when the buy price covers many rental periods. Originality (anti-copy) guard on publishing is unchanged.
