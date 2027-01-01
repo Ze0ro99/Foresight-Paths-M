@@ -1258,6 +1258,169 @@ async function marketplaceBuyIntentRequest(admin: any, uid: string, body: Record
     notice: "Buy intent recorded for a Pi-verified Pioneer. Intent only: no payment, reservation, entitlement or ownership transfer; PFO/PFOs are internal points only." });
 }
 
+// Phase 24c: intent-request lifecycle visibility for owner and requester.
+// Waiting requests older than 14 days read as expired (derived, never
+// deleted). Acknowledge/decline/withdraw close a waiting request only:
+// acknowledgement is not an agreement, rental, sale or reservation,
+// payable stays false and settlement stays disabled. The requester's Pi
+// uid is never exposed to the listing owner.
+const INTENT_WAITING_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+const INTENT_REQUEST_COLUMNS = "id,listing_id,version_number,kind,status,payment_state,payable,entitlement_granted,reference_price_pfos,quoted_price_pfos,created_at,responded_at";
+
+function intentRequestState(row: any) {
+  if (["acknowledged", "declined", "withdrawn"].includes(row?.status)) return row.status;
+  if (row?.status !== "intent_only") return "unknown";
+  const createdMs = Date.parse(String(row.created_at || ""));
+  return Number.isFinite(createdMs) && Date.now() - createdMs > INTENT_WAITING_WINDOW_MS
+    ? "expired"
+    : "waiting";
+}
+
+function intentStoreMissing(error: any) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  return code === "42P01" || code === "42703" || code === "23514" ||
+    message.includes("agent_marketplace_intent_requests") || message.includes("responded_at");
+}
+
+function shapeIntentRequest(row: any, listingTitle: string | null) {
+  const state = intentRequestState(row);
+  const createdMs = Date.parse(String(row.created_at || ""));
+  return {
+    id: row.id,
+    listingId: row.listing_id,
+    listingTitle,
+    kind: row.kind,
+    status: row.status,
+    state,
+    terminal: state !== "waiting",
+    quotedPricePfos: row.quoted_price_pfos === null ? null : String(row.quoted_price_pfos),
+    referencePricePfos: row.reference_price_pfos === null ? null : String(row.reference_price_pfos),
+    createdAt: row.created_at,
+    respondedAt: row.responded_at || null,
+    expiresAt: state === "waiting" && Number.isFinite(createdMs)
+      ? new Date(createdMs + INTENT_WAITING_WINDOW_MS).toISOString()
+      : null,
+    paymentState: "not_started",
+    payable: false,
+    entitlementGranted: false,
+    settlement: "disabled",
+  };
+}
+
+async function intentListingTitles(admin: any, rows: any[]) {
+  const ids = [...new Set(rows.map((row) => row.listing_id).filter(Boolean))];
+  const titles = new Map<string, string>();
+  if (!ids.length) return titles;
+  const { data } = await admin.from("agent_marketplace_listings")
+    .select("id,public_title").in("id", ids);
+  for (const listing of data || []) titles.set(listing.id, listing.public_title);
+  return titles;
+}
+
+async function marketplaceMyIntentRequests(admin: any, uid: string) {
+  const { data, error } = await admin.from("agent_marketplace_intent_requests")
+    .select(INTENT_REQUEST_COLUMNS)
+    .eq("requester_pi_uid", uid)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    if (intentStoreMissing(error)) {
+      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], payable: false, settlement: "disabled",
+        notice: "The intent-request store is not deployed yet, so no request states can be shown. Nothing was charged." });
+    }
+    return json({ ok: false, error: "Your intent requests could not be loaded. Nothing was changed." }, 503);
+  }
+  const titles = await intentListingTitles(admin, data || []);
+  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled",
+    requests: (data || []).map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
+}
+
+async function marketplaceIncomingIntentRequests(admin: any, uid: string) {
+  const { data: own, error: ownError } = await admin.from("agent_marketplace_listings")
+    .select("id,public_title").eq("owner_pi_uid", uid).limit(200);
+  if (ownError) return json({ ok: false, error: "Your listings could not be checked. Nothing was changed." }, 503);
+  const titles = new Map<string, string>((own || []).map((listing: any) => [listing.id, listing.public_title]));
+  if (!titles.size) {
+    return json({ ok: true, storeAvailable: true, requests: [], payable: false, settlement: "disabled" });
+  }
+  const { data, error } = await admin.from("agent_marketplace_intent_requests")
+    .select(INTENT_REQUEST_COLUMNS)
+    .in("listing_id", [...titles.keys()])
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    if (intentStoreMissing(error)) {
+      return json({ ok: true, storeAvailable: false, code: "INTENT_STORE_UNAVAILABLE", requests: [], payable: false, settlement: "disabled",
+        notice: "The intent-request store is not deployed yet, so incoming requests cannot be shown. Nothing was charged." });
+    }
+    return json({ ok: false, error: "Incoming intent requests could not be loaded. Nothing was changed." }, 503);
+  }
+  // Deliberately no requester identity: kind, quoted internal points and
+  // state are all the owner needs to acknowledge or decline.
+  return json({ ok: true, storeAvailable: true, payable: false, settlement: "disabled",
+    requests: (data || []).map((row: any) => shapeIntentRequest(row, titles.get(row.listing_id) || null)) });
+}
+
+async function marketplaceIntentRequestTransition(admin: any, uid: string, body: Record<string, unknown>, actor: "owner" | "requester") {
+  const requestId = cleanText(body.requestId, 64);
+  const action = cleanText(body.action, 20);
+  const allowed = actor === "owner" ? ["acknowledge", "decline"] : ["withdraw"];
+  if (!isUuid(requestId) || !allowed.includes(action)) {
+    return json({ ok: false, error: "Choose a valid intent request and action." }, 400);
+  }
+  const { data: row, error } = await admin.from("agent_marketplace_intent_requests")
+    .select(INTENT_REQUEST_COLUMNS + ",requester_pi_uid")
+    .eq("id", requestId).maybeSingle();
+  if (error) {
+    if (intentStoreMissing(error)) {
+      return json({ ok: false, code: "INTENT_STORE_UNAVAILABLE",
+        error: "The intent-request lifecycle store is not deployed yet, so nothing was changed. No payment was attempted." }, 503);
+    }
+    return json({ ok: false, error: "The intent request could not be checked. Nothing was changed." }, 503);
+  }
+  if (!row) return json({ ok: false, error: "This intent request was not found." }, 404);
+  if (actor === "requester" && row.requester_pi_uid !== uid) {
+    return json({ ok: false, error: "This intent request belongs to another Pioneer." }, 403);
+  }
+  if (actor === "owner") {
+    const { listing, unavailable } = await loadOwnedListing(admin, uid, row.listing_id);
+    if (unavailable) return json({ ok: false, error: "Your listing could not be checked. Nothing was changed." }, 503);
+    if (!listing) return json({ ok: false, error: "This request is not on a listing you own." }, 403);
+  }
+  const state = intentRequestState(row);
+  if (state === "expired") {
+    return json({ ok: false, code: "INTENT_WAITING_PERIOD_ENDED",
+      error: "The 14-day waiting period already ended, so this request counts as closed. Nothing was charged." }, 409);
+  }
+  if (state !== "waiting") {
+    return json({ ok: false, code: "INTENT_ALREADY_CLOSED",
+      error: "This intent request is already closed and cannot change state. Nothing was charged." }, 409);
+  }
+  const nextStatus = action === "acknowledge" ? "acknowledged" : action === "decline" ? "declined" : "withdrawn";
+  const { data: updated, error: updateError } = await admin.from("agent_marketplace_intent_requests")
+    .update({ status: nextStatus, responded_at: new Date().toISOString() })
+    .eq("id", requestId).eq("status", "intent_only")
+    .select(INTENT_REQUEST_COLUMNS).maybeSingle();
+  if (updateError) {
+    if (intentStoreMissing(updateError)) {
+      return json({ ok: false, code: "INTENT_STORE_UNAVAILABLE",
+        error: "The intent-request lifecycle store is not deployed yet, so nothing was changed. No payment was attempted." }, 503);
+    }
+    return json({ ok: false, error: "The intent request could not be updated. Nothing was charged." }, 503);
+  }
+  if (!updated) {
+    return json({ ok: false, code: "INTENT_ALREADY_CLOSED",
+      error: "This intent request was just closed and cannot change state. Nothing was charged." }, 409);
+  }
+  const titles = await intentListingTitles(admin, [updated]);
+  return json({ ok: true, request: shapeIntentRequest(updated, titles.get(updated.listing_id) || null),
+    payable: false, settlement: "disabled",
+    notice: nextStatus === "acknowledged"
+      ? "Acknowledged only: this is not an agreement, rental, sale or reservation, and nothing is payable."
+      : "Intent request closed. No payment, reservation, entitlement or ownership transfer occurred." });
+}
+
 async function createHermesPairingCode(admin: any, uid: string) {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const pairingCode = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -1627,6 +1790,14 @@ Deno.serve(async (request: Request) => {
         return await marketplaceListingIntentUpdate(admin, user.uid, body);
       case "marketplace_buy_intent_request":
         return await marketplaceBuyIntentRequest(admin, user.uid, body);
+      case "marketplace_my_intent_requests":
+        return await marketplaceMyIntentRequests(admin, user.uid);
+      case "marketplace_incoming_intent_requests":
+        return await marketplaceIncomingIntentRequests(admin, user.uid);
+      case "marketplace_intent_request_respond":
+        return await marketplaceIntentRequestTransition(admin, user.uid, body, "owner");
+      case "marketplace_intent_request_withdraw":
+        return await marketplaceIntentRequestTransition(admin, user.uid, body, "requester");
       case "creator_assets_list":
         return await listCreatorAssets(admin, user.uid);
       case "creator_asset_register":
