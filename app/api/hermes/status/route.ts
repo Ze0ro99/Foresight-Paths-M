@@ -8,6 +8,7 @@ import {
   getSupabaseServerUrl,
 } from '@/lib/supabase-server-headers.mjs';
 import { deriveHermesDeviceLiveness } from '@/lib/obsidian/hermes-liveness.mjs';
+import { AGENT_CAPABILITIES, deriveHermesReadiness } from '@/lib/hermes-readiness.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,9 +68,18 @@ export async function GET(request: NextRequest) {
     if (!response.ok) return reply({ authenticated: true, status: 'unavailable', paired: false }, 503);
     const rows: unknown = await response.json();
     if (!Array.isArray(rows)) return reply({ authenticated: true, status: 'unavailable', paired: false }, 503);
+    const readiness = deriveHermesReadiness({ signedIn: true, statusKnown: true, devices: rows });
     return reply({
       authenticated: true,
       ...deriveHermesDeviceLiveness(rows),
+      // Paired (a device record exists) is distinct from live (fresh
+      // signed heartbeat); Atlantis is documented, never claimed connected.
+      readinessState: readiness.state,
+      pairedDeviceCount: readiness.activeDeviceCount,
+      live: readiness.live,
+      nextAction: readiness.nextAction,
+      atlantis: AGENT_CAPABILITIES.atlantis.state,
+      mcpReadOnlyTools: AGENT_CAPABILITIES.mcpReadOnly.toolCount,
       heartbeatIntervalSeconds: 300,
       livenessWindowSeconds: 660,
       remoteExecution: false,

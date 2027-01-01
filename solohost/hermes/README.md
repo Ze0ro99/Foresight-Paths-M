@@ -25,7 +25,7 @@ The dashboard authentication secret is generated on first start and stored in th
 
 ## Low-memory baseline for Pi Desktop
 
-The Compose package now caps the Hermes service at **768 MiB RAM** (no swap beyond the cap), **0.75 CPU**, and **256 processes**, with rotating logs (`10m × 3`) and a 30s graceful-stop window, and limits both the Hermes and Docker Model Runner context to **2048 tokens**. The dashboard and workspaces remain persistent; the dashboard stays loopback-only. Combined with the compute worker the caps total 1024 MiB / 1.25 CPU; see `docs/SOLOHOST_LIGHT_4GB_RUNBOOK.md` for the 4 GB run/stop guide (no `profiles:` — SoloHost starts packages with plain `docker compose up -d`, so selective operation is per SoloHost app).
+The Compose package now caps the Hermes service at **768 MiB RAM** (no swap beyond the cap), **0.75 CPU**, and **256 processes**, with rotating logs (`10m × 3`) and a 30s graceful-stop window, limits the cloud-provider context to **16384 tokens**, and keeps the opt-in local Docker Model Runner context capped at **2048 tokens**. The default provider is cloud Gemini so **no LLM runs on the device**; local DMR is explicit opt-in only. Browser automation, shell (`terminal`), code execution, and cronjob toolsets are disabled via `agent.disabled_toolsets` in the generated Hermes config. The dashboard and workspaces remain persistent; the dashboard stays loopback-only. Combined with the compute worker the caps total 1024 MiB / 1.25 CPU; see `docs/SOLOHOST_LIGHT_4GB_RUNBOOK.md` for the 4 GB run/stop guide (no `profiles:` — SoloHost starts packages with plain `docker compose up -d`, so selective operation is per SoloHost app).
 
 A 4 GB Windows device is below Docker Desktop's documented Windows RAM requirement. These container limits reduce contention, but they do not make every workload safe to run together. For a 4 GB device:
 
@@ -41,8 +41,8 @@ For containers already installed through Pi Desktop, `scripts/windows/apply-dock
 
 ## Model choices
 
-- **Local Docker Model Runner:** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The default model is the smallest starter preset (SmolLM2), and the runtime context is capped at 2048 tokens. Change the hidden model identifier only when the device has demonstrated adequate memory.
-- **Google Gemini:** uses Hermes' native Gemini provider and the `GEMINI_API_KEY` entered in the SoloHost form. This key is local to the SoloHost installation and is not copied from Vercel. Google free-tier quotas may be insufficient for long-running agent sessions.
+- **Local Docker Model Runner (opt-in, not the default):** no provider API key is needed, but Docker Model Runner must be enabled in Pi Desktop and the device must have enough CPU/RAM. The smallest starter preset is SmolLM2, and the local runtime context stays capped at 2048 tokens even though the cloud context is 16384. Change the hidden model identifier only when the device has demonstrated adequate memory.
+- **Google Gemini (default):** uses Hermes' native Gemini provider and the `GEMINI_API_KEY` entered in the SoloHost form. This key is local to the SoloHost installation and is not copied from Vercel. Google free-tier quotas may be insufficient for long-running agent sessions.
 - **Custom:** requires an HTTPS OpenAI-compatible endpoint, exact model ID, and provider key.
 
 ## Foresight MCP connection

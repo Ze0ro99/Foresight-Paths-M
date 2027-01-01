@@ -13,7 +13,7 @@ import {
   NEURAL4D_DRAFT_STORAGE_KEY,
 } from '../lib/obsidian/neural4d-draft-storage.mjs';
 
-test('Hermes liveness requires a recent signed device heartbeat', () => {
+test('Hermes liveness requires a recent signed device heartbeat while pairing is reported separately', () => {
   const now = Date.parse('2026-12-09T00:00:00.000Z');
   assert.equal(HERMES_HEARTBEAT_INTERVAL_SECONDS, 300);
   assert.equal(HERMES_LIVENESS_WINDOW_SECONDS, 660);
@@ -22,7 +22,9 @@ test('Hermes liveness requires a recent signed device heartbeat', () => {
   assert.equal(fresh.paired, true);
   assert.equal(fresh.heartbeatAgeSeconds, 300);
   assert.equal(deriveHermesDeviceLiveness([{ status: 'active', last_seen_at: '2026-12-08T23:45:00.000Z' }], now).status, 'stale');
-  assert.equal(deriveHermesDeviceLiveness([{ status: 'active', last_seen_at: null }], now).paired, false);
+  const waiting = deriveHermesDeviceLiveness([{ status: 'active', last_seen_at: null }], now);
+  assert.equal(waiting.paired, true, 'active device records stay paired while waiting for a heartbeat');
+  assert.equal(waiting.status, 'stale', 'pairing alone does not mean the device is live');
   assert.equal(deriveHermesDeviceLiveness([{ status: 'active', last_seen_at: '2026-12-09T00:02:00.000Z' }], now).status, 'stale');
   assert.equal(deriveHermesDeviceLiveness([{ status: 'revoked', last_seen_at: '2026-12-08T23:59:00.000Z' }], now).status, 'unpaired');
 });
