@@ -152,6 +152,11 @@ begin
     or v_approval.expires_at > v_approval.approved_at + interval '24 hours' then
     raise exception 'archive approval is future-dated, expired, or exceeds the 24-hour approval window';
   end if;
+  if v_approval.approved_at > pg_catalog.now()
+    or v_approval.expires_at <= pg_catalog.now()
+    or v_approval.expires_at > v_approval.approved_at + interval '24 hours' then
+    raise exception 'archive approval is future-dated, expired, or exceeds the 24-hour approval window';
+  end if;
   if v_approval.completed_at is not null then
     raise exception 'archive approval is already completed';
   end if;
