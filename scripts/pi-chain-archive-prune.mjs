@@ -102,7 +102,7 @@ export function buildManifest({ table, cutoff, rows, archiveFile, archiveBytes, 
     archiveSha256: sha256Hex(archiveBytes),
     archiveBytes: archiveBytes.length,
     generatedAtUtc,
-    encryption: 'operator encrypts with the #420 AES-256-GCM tooling before deletion; record the encrypted file hash alongside this manifest',
+    storageProtection: 'keep this JSONL archive on an encrypted, access-controlled volume; #420 separately verifies the full PostgreSQL backup and isolated restore',
   };
 }
 
@@ -142,7 +142,7 @@ export function assertDeleteGates({
   aggregatesVerified,
   confirm,
   approvalId,
-  encryptedArchivePresent,
+  protectedCopyPresent,
 }) {
   if (!backup420Verified) {
     throw new Error('Gate failed: --backup-420-verified is required after encrypted backup + proven restore (#420).');
@@ -156,14 +156,14 @@ export function assertDeleteGates({
   if (typeof approvalId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(approvalId)) {
     throw new Error('Gate failed: --approval-id=<database-owner approval UUID> is required.');
   }
-  if (!encryptedArchivePresent) {
-    throw new Error('Gate failed: --encrypted-archive=<copy on an encrypted, access-controlled volume> is required.');
+  if (!protectedCopyPresent) {
+    throw new Error('Gate failed: --protected-copy=<copy on an encrypted, access-controlled volume> is required.');
   }
   return true;
 }
 
 export function parseArgs(argv) {
-  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, encryptedArchivePath: null, approvalId: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
+  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, protectedArchiveCopyPath: null, approvalId: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
   for (const raw of argv) {
     if (['plan', 'archive', 'delete'].includes(raw)) args.mode = raw;
     else if (raw.startsWith('--table=')) args.table = raw.slice(8);
@@ -172,7 +172,7 @@ export function parseArgs(argv) {
     else if (raw.startsWith('--max-batches=')) args.maxBatches = Number(raw.slice(14));
     else if (raw.startsWith('--out-dir=')) args.outDir = raw.slice(10);
     else if (raw.startsWith('--manifest=')) args.manifestPath = raw.slice(11);
-    else if (raw.startsWith('--encrypted-archive=')) args.encryptedArchivePath = raw.slice(20);
+    else if (raw.startsWith('--protected-copy=')) args.protectedArchiveCopyPath = raw.slice(20);
     else if (raw.startsWith('--approval-id=')) args.approvalId = raw.slice(14);
     else if (raw === '--backup-420-verified') args.backup420Verified = true;
     else if (raw === '--aggregates-verified') args.aggregatesVerified = true;
@@ -260,7 +260,7 @@ async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval
         p_approval_id: approval.approvalId,
         p_manifest_sha256: approval.manifestSha256,
         p_archive_sha256: approval.archiveSha256,
-        p_encrypted_archive_sha256: approval.encryptedArchiveSha256,
+        p_encrypted_archive_sha256: approval.protectedCopySha256,
         p_identity_aggregate_sha256: approval.identityAggregateSha256,
         p_archive_row_count: approval.archiveRowCount,
       }),
@@ -311,15 +311,15 @@ async function main() {
       const { manifest, manifestPath } = await archiveTable(env, table, cutoff, args.outDir);
       console.log(`${table}: archived ${manifest.rowCount} rows, sha256=${manifest.archiveSha256}, manifest=${manifestPath}`);
     }
-    console.log('Next: encrypt the archive with #420 tooling, verify restore, backfill daily aggregates. Deletion stays blocked until then.');
+    console.log('Next: keep this JSONL archive on an encrypted, access-controlled volume and hash its protected copy; separately complete the #420 full-database encrypted backup + isolated restore drill and verify daily aggregates. Deletion stays blocked until the database owner records approval.');
     return;
   }
 
   // Delete mode: require local proof plus a separate DB-owner approval row.
   if (!args.manifestPath) throw new Error('--manifest=<manifest.json> is required for delete.');
-  if (!args.encryptedArchivePath) throw new Error('--encrypted-archive=<verified .enc file> is required for delete.');
+  if (!args.protectedArchiveCopyPath) throw new Error('--protected-copy=<verified .enc file> is required for delete.');
   if (!existsSync(args.manifestPath)) throw new Error(`Manifest file not found: ${args.manifestPath}`);
-  if (!existsSync(args.encryptedArchivePath)) throw new Error(`Encrypted archive file not found: ${args.encryptedArchivePath}`);
+  if (!existsSync(args.protectedArchiveCopyPath)) throw new Error(`protected archive copy not found: ${args.protectedArchiveCopyPath}`);
 
   const manifestBytes = readFileSync(args.manifestPath);
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
@@ -334,20 +334,20 @@ async function main() {
   const archivePath = join(args.manifestPath, '..', manifest.archiveFile);
   if (!existsSync(archivePath)) throw new Error(`Archive file not found next to manifest: ${archivePath}`);
   const archiveBytes = readFileSync(archivePath);
-  if (statSync(args.encryptedArchivePath).size === 0) throw new Error('Gate failed: encrypted archive copy is empty.');
-  const encryptedArchiveSha256 = await sha256File(args.encryptedArchivePath);
+  if (statSync(args.protectedArchiveCopyPath).size === 0) throw new Error('Gate failed: protected archive copy is empty.');
+  const protectedCopySha256 = await sha256File(args.protectedArchiveCopyPath);
 
   verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff });
   assertDeleteGates({
     ...args,
-    encryptedArchivePresent: statSync(args.encryptedArchivePath).size > 0,
+    protectedCopyPresent: statSync(args.protectedArchiveCopyPath).size > 0,
   });
 
   const approval = {
     approvalId: args.approvalId,
     manifestSha256: sha256Hex(manifestBytes),
     archiveSha256: manifest.archiveSha256,
-    encryptedArchiveSha256,
+    protectedCopySha256,
     identityAggregateSha256: manifest.identityAggregateSha256,
     archiveRowCount: manifest.rowCount,
   };
