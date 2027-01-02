@@ -119,8 +119,13 @@ export function verifyManifest({ manifest, archiveBytes, table, cutoff }) {
   if (manifest.table !== table) {
     throw new Error(`Gate failed: manifest is for ${manifest.table}, not ${table}.`);
   }
-  if (Date.parse(manifest.cutoff) < Date.parse(cutoff)) {
-    throw new Error('Gate failed: manifest cutoff is earlier than the deletion cutoff; archive does not cover the full scope.');
+  const manifestCutoffMs = Date.parse(manifest.cutoff);
+  const requestedCutoffMs = Date.parse(cutoff);
+  if (!Number.isFinite(manifestCutoffMs) || !Number.isFinite(requestedCutoffMs)) {
+    throw new Error('Gate failed: manifest or requested cutoff is not a valid timestamp.');
+  }
+  if (manifestCutoffMs > requestedCutoffMs) {
+    throw new Error('Gate failed: manifest cutoff is newer than the requested deletion cutoff; archive does not cover the full scope.');
   }
   if (!archiveBytes || sha256Hex(archiveBytes) !== manifest.archiveSha256) {
     throw new Error('Gate failed: archive file SHA-256 does not match the manifest.');
@@ -348,7 +353,12 @@ async function main() {
   if (statSync(args.protectedArchiveCopyPath).size === 0) throw new Error('Gate failed: protected archive copy is empty.');
   const protectedCopySha256 = await sha256File(args.protectedArchiveCopyPath);
 
+  // The manifest cutoff is the exact approved deletion boundary. The freshly
+  // computed cutoff above is only the minimum safe 30-day-retention threshold.
   verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff });
+  if (Date.parse(manifest.cutoff) > Date.parse(cutoff)) {
+    throw new Error('Gate failed: archived cutoff is newer than the current 30-day retention boundary.');
+  }
   assertDeleteGates({
     ...args,
     protectedCopyPresent: statSync(args.protectedArchiveCopyPath).size > 0,
@@ -364,7 +374,7 @@ async function main() {
   };
   console.log(`archive verified for ${manifest.table}: ${manifest.rowCount} rows; manifest sha256=${approval.manifestSha256}`);
   console.log('Database-owner approval will be checked again inside the SQL RPC; service_role cannot create or read approval rows.');
-  const deleted = await deleteBatches(env, manifest.table, cutoff, args.batchSize, args.maxBatches, approval);
+  const deleted = await deleteBatches(env, manifest.table, manifest.cutoff, args.batchSize, args.maxBatches, approval);
   console.log(`done: deleted ${deleted} staged archive rows from ${manifest.table}. Any payment-referenced or missing rows were retained/skipped.`);
 }
 
