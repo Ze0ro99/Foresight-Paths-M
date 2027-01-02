@@ -165,6 +165,20 @@ test('prune RPC enforces allowlist, 30-day cutoff, batch bound and payment-hash 
   assert.match(gatedSql, /aggregates_verified_at/);
   assert.match(gatedSql, /live raw identity snapshot does not exactly match the approved archive manifest/);
   assert.match(gatedSql, /insert into public\.pi_chain_archive_approval_items/);
+  assert.equal((gatedSql.match(/with live_items as materialized/g) ?? []).length, 2,
+    'both archive tables fingerprint and stage from one statement snapshot');
+  assert.equal((gatedSql.match(/from staged\)/g) ?? []).length, 2,
+    'the verified statement consumes the data-modifying stage CTE');
+  assert.match(gatedSql, /fp\.live_count = v_approval\.archive_row_count/);
+  assert.match(gatedSql, /fp\.live_identity_sha256 = v_approval\.identity_aggregate_sha256/);
+  const stagingGateStart = gatedSql.indexOf('if v_approval.staged_at is null then');
+  const stagingGateEnd = gatedSql.indexOf('\n  select pg_catalog.array_agg(batch.item_identity)', stagingGateStart);
+  assert.ok(stagingGateStart >= 0 && stagingGateEnd > stagingGateStart,
+    'snapshot staging is a one-time first-call operation');
+  const firstCallStaging = gatedSql.slice(stagingGateStart, stagingGateEnd);
+  assert.match(firstCallStaging, /with live_items as materialized/);
+  assert.match(firstCallStaging, /set staged_at/);
+  assert.match(gatedSql, /concurrent backfill committed after/);
   assert.match(gatedSql, /where o\.id::text = selected\.item_identity/);
   assert.match(gatedSql, /where t\.hash::text = selected\.item_identity/);
   assert.doesNotMatch(gatedSql, /grant\s+(?:insert|update|delete|select).*pi_chain_archive_approvals.*service_role/i);

@@ -11,7 +11,7 @@ Do not run deletion until every gate below is complete.
 - The #420 procedure in `docs/SUPABASE_MAINNET_BACKUP_RESTORE_DRILL.md` creates an AES-256-GCM encrypted **full PostgreSQL logical backup** and separately verifies restore to a disposable local PostgreSQL-compatible target. It does not encrypt this per-table JSONL archive.
 - The per-table JSONL archive is stored on an encrypted, access-controlled volume (for Windows, a fixed drive whose BitLocker protection and NTFS ACLs have been confirmed by the operator). The CLI hashes that protected copy; it does not claim to encrypt the file itself.
 - The approval and staging tables are private. `service_role` has no table privileges and cannot create or read approval rows. The database owner must insert an approval row manually only after checking evidence.
-- The new RPC compares the complete live identity set older than the cutoff to the manifest before staging. It then deletes only staged identities. Later backfilled rows with an old `created_at` are not selected by later batches.
+- The new RPC fingerprints the complete live identity set and stages eligible identities from one materialized SQL statement snapshot. A backfill committed after that snapshot cannot be staged, even if it uses an old `created_at`. Later backfilled rows are not selected by later batches.
 - Payment-referenced hashes are excluded when staging and checked again at deletion time.
 - The old 3-argument prune RPC is removed by the hardening migration; old CLI callers fail closed.
 
