@@ -46,7 +46,7 @@ test('phase30c: Pi Next pack has matrix, timed demo, assets, copy-ready text, Ka
   for (const marker of [
     'phase30c pack (main `fef2c268`',
     '#583 (black-map fix',
-    'merged into main',
+
     'Feature matrix (current, honest)',
     'Demo video — timed script (≤3:00',
     '2:45–3:00',
@@ -64,6 +64,10 @@ test('phase30c: Pi Next pack has matrix, timed demo, assets, copy-ready text, Ka
   assert.match(draft, /## 16\. Current-state addendum — 2 January 2027/);
   assert.match(submission, /three Supabase migrations were not applied/);
   assert.match(matrix, /indexer remains v13/);
+  // #595 refreshed this sentence to the grammatically correct 'has merged';
+  // accept the current-state wording without reintroducing the stale PR #594 text.
+  assert.match(submission, /PR #583 \\(black-map fix:[^\\n]*\\) has merged into main\\./);
+  assert.doesNotMatch(submission, /PR #583 \\(black-map fix:[^\\n]*\\) is open, not merged/);
   // Release/version bump is an owner decision: pack must not bump it.
   assert.equal(JSON.parse(pkg).version, '2.1.6');
 });
