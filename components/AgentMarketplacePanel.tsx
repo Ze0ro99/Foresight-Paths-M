@@ -1,6 +1,7 @@
 'use client';
 
 import { withLocaleTreeFallback } from '@/lib/locale-fallback.mjs';
+import { settleSections } from '@/lib/section-load.mjs';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
@@ -275,104 +276,138 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
     if (!accessToken) return;
     setBusy('refresh');
     setError('');
+    // Every section loads independently. A failing section keeps its
+    // last known state, availability flags stay at their previous or
+    // unknown (null) value instead of claiming "not deployed", and
+    // one honest partial-load notice is shown. Healthy sections are
+    // never discarded because another section failed.
+    const failedSections: string[] = [];
+    const partialNotice = () => {
+      if (failedSections.length === 0) return;
+      setError(locale === 'ar'
+        ? 'تعذر تحميل بعض أقسام السوق؛ تُعرض الأقسام المتاحة وآخر حالة معروفة للبقية.'
+        : 'Some marketplace sections could not be loaded; available sections and the last known state of the rest are shown.');
+    };
     try {
-      const [boot, market, mine] = await Promise.all([
-        call(accessToken, 'bootstrap'),
-        call(accessToken, 'marketplace_browse'),
-        call(accessToken, 'marketplace_my_listings'),
-      ]);
-      setTemplates(boot.templates || []);
-      setQuota(boot.limits || null);
-      setProposals(boot.proposals || []);
-      setAgents(boot.agents || []);
-      setListings(market.listings || []);
-      setMarketCoverage({
-        partial: market.partial === true,
-        total: typeof market.total === 'number' ? market.total : null,
-        returned: typeof market.returned === 'number' ? market.returned : (market.listings || []).length,
-      });
-      setOwnListings(mine.listings || []);
-      try {
-        const [economy, rentals] = await Promise.all([
-          call(accessToken, 'micro_economy_wallet'),
-          call(accessToken, 'marketplace_my_rentals'),
-        ]);
-        setWallet(economy.wallet || null);
-        setMarketplaceSettlementEnabled(economy.marketplaceSettlementEnabled === true);
-        setRentalReceipts(rentals.rentals || []);
-        setEconomyAvailable(true);
-        try {
-          const savedPreviews = await call(accessToken, 'marketplace_my_rental_previews');
-          const previewMap: Record<string, RentalPreview> = {};
-          for (const preview of savedPreviews.previews || []) {
-            if (typeof preview.listingId === 'string' && !previewMap[preview.listingId]) {
-              previewMap[preview.listingId] = {
-                id: String(preview.id),
-                listingId: preview.listingId,
-                title: typeof preview.title === 'string' ? preview.title : undefined,
-                listingStatus: typeof preview.listingStatus === 'string' ? preview.listingStatus : undefined,
-                version: Number(preview.version),
-                status: String(preview.status),
-                paymentState: String(preview.paymentState),
-                entitlementGranted: preview.entitlementGranted === true,
-                createdAt: String(preview.createdAt),
-              };
-            }
-          }
-          setRentalPreviews(previewMap);
-        } catch {
-          setRentalPreviews({});
-        }
-      } catch {
-        setWallet(null);
-        setMarketplaceSettlementEnabled(false);
-        setRentalReceipts([]);
-        setEconomyAvailable(false);
+      const main = await settleSections({
+        boot: () => call(accessToken, 'bootstrap'),
+        market: () => call(accessToken, 'marketplace_browse'),
+        mine: () => call(accessToken, 'marketplace_my_listings'),
+      }, { timeoutMs: 15000 });
+      failedSections.push(...main.failed);
+      const boot = main.results.boot.available ? main.results.boot.data : null;
+      if (boot) {
+        setTemplates(boot.templates || []);
+        setQuota(boot.limits || null);
+        setProposals(boot.proposals || []);
+        setAgents(boot.agents || []);
+        if (!agentId && boot.agents?.[0]) setAgentId(boot.agents[0].id);
+      }
+      if (main.results.market.available) {
+        const marketData = main.results.market.data;
+        setListings(marketData.listings || []);
+        setMarketCoverage({
+          partial: marketData.partial === true,
+          total: typeof marketData.total === 'number' ? marketData.total : null,
+          returned: typeof marketData.returned === 'number' ? marketData.returned : (marketData.listings || []).length,
+        });
+      }
+      if (main.results.mine.available) {
+        setOwnListings(main.results.mine.data.listings || []);
       }
 
-      // The rights registry has its own migration lifecycle. If it is not live yet,
-      // keep all existing creator marketplace functionality available.
-      try {
-        const rights = await call(accessToken, 'creator_assets_list');
-        setCreatorAssets(rights.assets || []);
-        setCreatorRightsAvailable(true);
-      } catch {
-        setCreatorAssets([]);
-        setCreatorRightsAvailable(false);
+      const economySection = await settleSections({
+        economy: () => call(accessToken, 'micro_economy_wallet'),
+        rentals: () => call(accessToken, 'marketplace_my_rentals'),
+        previews: () => call(accessToken, 'marketplace_my_rental_previews'),
+      }, { timeoutMs: 15000 });
+      failedSections.push(...economySection.failed);
+      if (economySection.results.economy.available) {
+        const economy = economySection.results.economy.data;
+        setWallet(economy.wallet || null);
+        setMarketplaceSettlementEnabled(economy.marketplaceSettlementEnabled === true);
+        setEconomyAvailable(true);
       }
-      // Intent-request lifecycle (phase 24c): tolerant load — until the
-      // lifecycle store is deployed the panel says so honestly instead of
-      // failing the whole marketplace refresh.
-      try {
-        const [mineIntents, incomingIntents] = await Promise.all([
-          call(accessToken, 'marketplace_my_intent_requests'),
-          call(accessToken, 'marketplace_incoming_intent_requests'),
-        ]);
+      if (economySection.results.rentals.available) {
+        setRentalReceipts(economySection.results.rentals.data.rentals || []);
+      }
+      if (economySection.results.previews.available) {
+        const previewMap: Record<string, RentalPreview> = {};
+        for (const preview of economySection.results.previews.data.previews || []) {
+          if (typeof preview.listingId === 'string' && !previewMap[preview.listingId]) {
+            previewMap[preview.listingId] = {
+              id: String(preview.id),
+              listingId: preview.listingId,
+              title: typeof preview.title === 'string' ? preview.title : undefined,
+              listingStatus: typeof preview.listingStatus === 'string' ? preview.listingStatus : undefined,
+              version: Number(preview.version),
+              status: String(preview.status),
+              paymentState: String(preview.paymentState),
+              entitlementGranted: preview.entitlementGranted === true,
+              createdAt: String(preview.createdAt),
+            };
+          }
+        }
+        setRentalPreviews(previewMap);
+      }
+
+      // The rights registry has its own migration lifecycle. Only a
+      // successful answer may set its availability; a failed check
+      // leaves it unknown and keeps the last known assets.
+      const rightsSection = await settleSections({
+        rights: () => call(accessToken, 'creator_assets_list'),
+      }, { timeoutMs: 15000 });
+      failedSections.push(...rightsSection.failed);
+      if (rightsSection.results.rights.available) {
+        setCreatorAssets(rightsSection.results.rights.data.assets || []);
+        setCreatorRightsAvailable(true);
+      }
+
+      // Intent-request lifecycle: mine and incoming are independent,
+      // and store availability is only ever set from a successful
+      // answer (storeAvailable), never inferred from a failure.
+      const intentSection = await settleSections({
+        mineIntents: () => call(accessToken, 'marketplace_my_intent_requests'),
+        incomingIntents: () => call(accessToken, 'marketplace_incoming_intent_requests'),
+      }, { timeoutMs: 15000 });
+      failedSections.push(...intentSection.failed);
+      const mineIntents = intentSection.results.mineIntents.available
+        ? intentSection.results.mineIntents.data
+        : null;
+      const incomingIntents = intentSection.results.incomingIntents.available
+        ? intentSection.results.incomingIntents.data
+        : null;
+      if (mineIntents) {
         setMyIntentRequests(Array.isArray(mineIntents.requests) ? mineIntents.requests : []);
-        setIncomingIntentRequests(Array.isArray(incomingIntents.requests) ? incomingIntents.requests : []);
-        setIntentStoreAvailable(mineIntents.storeAvailable === true && incomingIntents.storeAvailable === true);
-        setIntentCoverage({ mine: mineIntents.coverage || null, incoming: incomingIntents.coverage || null });
         // Authoritative waiting set from the store: a withdrawn/expired
         // request frees the button for a fresh intent instead of a stale
         // session flag blocking it forever, and a waiting request from
         // another device/session still blocks a duplicate here.
-        const recordedBuy: Record<string, boolean> = {};
-        const recordedRent: Record<string, boolean> = {};
-        for (const request of mineIntents.requests || []) {
-          if (request?.state !== 'waiting') continue;
-          if (request?.kind === 'buy') recordedBuy[request.listingId] = true;
-          if (request?.kind === 'rent') recordedRent[request.listingId] = true;
+        if (mineIntents.storeAvailable === true) {
+          const recordedBuy: Record<string, boolean> = {};
+          const recordedRent: Record<string, boolean> = {};
+          for (const request of mineIntents.requests || []) {
+            if (request?.state !== 'waiting') continue;
+            if (request?.kind === 'buy') recordedBuy[request.listingId] = true;
+            if (request?.kind === 'rent') recordedRent[request.listingId] = true;
+          }
+          setBuyIntents(recordedBuy);
+          setRentIntents(recordedRent);
         }
-        if (mineIntents.storeAvailable === true) { setBuyIntents(recordedBuy); setRentIntents(recordedRent); }
-      } catch {
-        setMyIntentRequests([]);
-        setIncomingIntentRequests([]);
-        setIntentCoverage({ mine: null, incoming: null });
-        setIntentStoreAvailable(false);
       }
-      if (!agentId && boot.agents?.[0]) setAgentId(boot.agents[0].id);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load marketplace data.');
+      if (incomingIntents) {
+        setIncomingIntentRequests(Array.isArray(incomingIntents.requests) ? incomingIntents.requests : []);
+      }
+      if (mineIntents && incomingIntents) {
+        setIntentStoreAvailable(mineIntents.storeAvailable === true && incomingIntents.storeAvailable === true);
+        setIntentCoverage({ mine: mineIntents.coverage || null, incoming: incomingIntents.coverage || null });
+      } else if (mineIntents || incomingIntents) {
+        setIntentCoverage((current) => ({
+          mine: mineIntents ? (mineIntents.coverage || null) : current.mine,
+          incoming: incomingIntents ? (incomingIntents.coverage || null) : current.incoming,
+        }));
+      }
+      partialNotice();
     } finally {
       setBusy('');
     }
@@ -392,7 +427,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setWallet(null);
       setMarketplaceSettlementEnabled(false);
       setRentalReceipts([]);
-      setEconomyAvailable(false);
+      setEconomyAvailable(null);
       setRentalPreviews({});
       setBuyIntents({});
       setRentIntents({});
@@ -401,7 +436,7 @@ export default function AgentMarketplacePanel({ locale }: { locale: AppLocale })
       setIncomingIntentRequests([]);
       setIntentStoreAvailable(null);
       setCreatorAssets([]);
-      setCreatorRightsAvailable(false);
+      setCreatorRightsAvailable(null);
       setBusy('');
       setError('');
     };
