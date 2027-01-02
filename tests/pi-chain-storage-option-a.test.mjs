@@ -191,10 +191,10 @@ test('cutoff retains at least 30 days and delete gates all required', () => {
   const approvalId = '00000000-0000-4000-8000-000000000000';
   assert.throws(
     () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId }),
-    /encrypted-archive/,
+    /protected-copy/,
   );
   assert.throws(
-    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId: 'not-a-uuid', encryptedArchivePresent: true }),
+    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId: 'not-a-uuid', protectedCopyPresent: true }),
     /approval-id/,
   );
   assert.equal(
@@ -203,14 +203,14 @@ test('cutoff retains at least 30 days and delete gates all required', () => {
       aggregatesVerified: true,
       confirm: CONFIRM_TOKEN,
       approvalId,
-      encryptedArchivePresent: true,
+      protectedCopyPresent: true,
     }),
     true,
   );
-  const parsed = parseArgs(['delete', '--approval-id=' + approvalId, '--encrypted-archive=D:\\backup.enc']);
+  const parsed = parseArgs(['delete', '--approval-id=' + approvalId, '--protected-copy=D:\\backup-protected.jsonl']);
   assert.equal(parsed.mode, 'delete');
   assert.equal(parsed.approvalId, approvalId);
-  assert.equal(parsed.encryptedArchivePath, 'D:\\backup.enc');
+  assert.equal(parsed.protectedArchiveCopyPath, 'D:\\backup-protected.jsonl');
   assert.equal(parseArgs([]).mode, 'plan', 'dry-run is the default');
   assert.throws(() => parseArgs(['--batch-size=50000']), /batch-size/);
 });
