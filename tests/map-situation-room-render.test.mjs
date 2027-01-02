@@ -36,7 +36,7 @@ test("event relation lines are explicitly distinguished from real-world network 
 });
 
 test("dense observation layers use clustering, halo glows and selected-node emphasis", () => {
-  assert.match(mapLibre, /fp-map-clusters-glow/);
+  assert.ok(mapLibre.includes('fp-point-clusters-glow-\${group.id}'));
   assert.match(mapLibre, /fp-map-points-glow/);
   assert.match(mapLibre, /'circle-blur'/);
   assert.match(mapLibre, /selected: Boolean\(selectedKind/);
