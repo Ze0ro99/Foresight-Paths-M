@@ -158,6 +158,9 @@ test('prune RPC enforces allowlist, 30-day cutoff, batch bound and payment-hash 
   assert.match(gatedSql, /create table if not exists public\.pi_chain_archive_approval_items/);
   assert.match(gatedSql, /revoke all on table public\.pi_chain_archive_approvals\s+from public, anon, authenticated, service_role/);
   assert.match(gatedSql, /protected_copy_sha256/);
+  assert.match(gatedSql, /protected_copy_sha256 = archive_sha256/);
+  assert.match(gatedSql, /p_protected_copy_sha256 is distinct from p_archive_sha256/);
+  assert.match(read('../scripts/pi-chain-archive-prune.mjs'), /protected archive copy SHA-256 differs from the source JSONL archive/);
   assert.match(gatedSql, /backup_restore_verified_at/);
   assert.match(gatedSql, /aggregates_verified_at/);
   assert.match(gatedSql, /live raw identity snapshot does not exactly match the approved archive manifest/);
