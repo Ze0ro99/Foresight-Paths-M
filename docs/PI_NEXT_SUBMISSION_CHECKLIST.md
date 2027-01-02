@@ -325,3 +325,15 @@ Ka-only, none verified complete here:
       Browser sign-in + map/convergence test on Ka's real phone.
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
+
+## 12. Evening live check — 2 January 2027 (main `8f8e20fe`)
+
+- [x] #598 map cluster/provenance fix merged (`db725e77`) and present in
+      the Vercel Production build reported by `/api/health`.
+- [x] #594 Pi Next readiness assertion merged; GitHub `main` is `8f8e20fe`.
+- [x] Cloudflare Backup `/api/health` reports `build.sha=8f8e20fe669b`.
+- [ ] Cloudflare Primary route/deployment re-verified (recorded workers.dev
+      root and `/api/health` returned HTTP 404 in the evening check).
+- [ ] Real-phone Pi Browser visual map acceptance by Ka.
+- [ ] #597 remains open/unmerged until backup/restore, aggregate
+      reconciliation and owner approval gates are satisfied.
