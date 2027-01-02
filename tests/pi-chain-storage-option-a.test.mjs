@@ -194,7 +194,7 @@ test('cutoff retains at least 30 days and delete gates all required', () => {
     /encrypted-archive/,
   );
   assert.throws(
-    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId: 'not-a-uuid', encryptedArchiveVerified: true }),
+    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId: 'not-a-uuid', encryptedArchivePresent: true }),
     /approval-id/,
   );
   assert.equal(
@@ -203,7 +203,7 @@ test('cutoff retains at least 30 days and delete gates all required', () => {
       aggregatesVerified: true,
       confirm: CONFIRM_TOKEN,
       approvalId,
-      encryptedArchiveVerified: true,
+      encryptedArchivePresent: true,
     }),
     true,
   );
