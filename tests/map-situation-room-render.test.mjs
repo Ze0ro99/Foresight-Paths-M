@@ -70,7 +70,11 @@ test("map selection remains keyboard/screen-reader accessible and fallback stays
   assert.match(mapLibre, /onUseClassic/);
   assert.match(mapLibre, /rel = 'noopener noreferrer'/);
   // Marker selection uses one tap handler with a 24px tolerance box so
-  // phone taps land on ~10px marker circles; it queries both layers.
+  // phone taps land on ~10px marker circles. Cluster layers are generated
+  // per point kind and queried alongside the unclustered marker layer.
   assert.match(mapLibre, /map\.on\('click', \(event\) => \{/);
-  assert.match(mapLibre, /layers: \['fp-map-clusters', 'fp-map-points'\]/);
+  assert.ok(mapLibre.includes('MAP_POINT_CLUSTER_GROUPS.flatMap'));
+  assert.ok(mapLibre.includes('fp-point-clusters-${group.id}'));
+  assert.ok(mapLibre.includes('fp-point-cluster-count-${group.id}'));
+  assert.ok(mapLibre.includes("'fp-map-points'"));
 });
