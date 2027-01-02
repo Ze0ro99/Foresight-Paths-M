@@ -28,7 +28,7 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const ALLOWLISTED_TABLES = Object.freeze([
@@ -128,21 +128,33 @@ export function verifyManifest({ manifest, archiveBytes, table, cutoff }) {
   return true;
 }
 
-export function assertDeleteGates({ backup420Verified, aggregatesVerified, confirm }) {
+export function assertDeleteGates({
+  backup420Verified,
+  aggregatesVerified,
+  confirm,
+  approvalId,
+  encryptedArchiveVerified,
+}) {
   if (!backup420Verified) {
-    throw new Error('Gate failed: --backup-420-verified is required (encrypted backup + proven restore, #420).');
+    throw new Error('Gate failed: --backup-420-verified is required after encrypted backup + proven restore (#420).');
   }
   if (!aggregatesVerified) {
-    throw new Error('Gate failed: --aggregates-verified is required (daily aggregates backfilled and matched raw counts).');
+    throw new Error('Gate failed: --aggregates-verified is required after daily aggregates match raw counts.');
   }
   if (confirm !== CONFIRM_TOKEN) {
     throw new Error(`Gate failed: pass --confirm=${CONFIRM_TOKEN} to delete.`);
+  }
+  if (typeof approvalId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(approvalId)) {
+    throw new Error('Gate failed: --approval-id=<database-owner approval UUID> is required.');
+  }
+  if (!encryptedArchiveVerified) {
+    throw new Error('Gate failed: --encrypted-archive=<verified .enc file> is required.');
   }
   return true;
 }
 
 export function parseArgs(argv) {
-  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
+  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, encryptedArchivePath: null, approvalId: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
   for (const raw of argv) {
     if (['plan', 'archive', 'delete'].includes(raw)) args.mode = raw;
     else if (raw.startsWith('--table=')) args.table = raw.slice(8);
@@ -151,6 +163,8 @@ export function parseArgs(argv) {
     else if (raw.startsWith('--max-batches=')) args.maxBatches = Number(raw.slice(14));
     else if (raw.startsWith('--out-dir=')) args.outDir = raw.slice(10);
     else if (raw.startsWith('--manifest=')) args.manifestPath = raw.slice(11);
+    else if (raw.startsWith('--encrypted-archive=')) args.encryptedArchivePath = raw.slice(20);
+    else if (raw.startsWith('--approval-id=')) args.approvalId = raw.slice(14);
     else if (raw === '--backup-420-verified') args.backup420Verified = true;
     else if (raw === '--aggregates-verified') args.aggregatesVerified = true;
     else if (raw.startsWith('--confirm=')) args.confirm = raw.slice(10);
@@ -225,18 +239,35 @@ async function archiveTable(env, table, cutoff, outDir) {
   return { manifest, manifestPath };
 }
 
-async function deleteBatches(env, table, cutoff, batchSize, maxBatches) {
+async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval) {
   let totalDeleted = 0;
   for (let batch = 0; batch < maxBatches; batch += 1) {
     const response = await rest(env, 'rpc/prune_pi_chain_archive_batch', {
       method: 'POST',
-      body: JSON.stringify({ p_table: table, p_cutoff: cutoff, p_limit: batchSize }),
+      body: JSON.stringify({
+        p_table: table,
+        p_cutoff: cutoff,
+        p_limit: batchSize,
+        p_approval_id: approval.approvalId,
+        p_manifest_sha256: approval.manifestSha256,
+        p_archive_sha256: approval.archiveSha256,
+        p_encrypted_archive_sha256: approval.encryptedArchiveSha256,
+        p_identity_aggregate_sha256: approval.identityAggregateSha256,
+        p_archive_row_count: approval.archiveRowCount,
+      }),
     });
     const result = await response.json();
     const deleted = Number(result?.deleted ?? 0);
+    const remaining = Number(result?.remaining);
+    if (!Number.isFinite(remaining) || remaining < 0) {
+      throw new Error('Prune RPC returned an invalid remaining-row count.');
+    }
     totalDeleted += deleted;
-    console.log(`batch ${batch + 1}: deleted ${deleted} from ${table} (total ${totalDeleted})`);
-    if (deleted < batchSize) break;
+    console.log(`batch ${batch + 1}: deleted ${deleted} from ${table} (total ${totalDeleted}; remaining staged ${remaining})`);
+    if (remaining === 0 || result?.completed === true) break;
+    if (deleted === 0) {
+      throw new Error('Prune RPC made no progress while staged rows remain; stopping safely.');
+    }
   }
   return totalDeleted;
 }
@@ -275,20 +306,46 @@ async function main() {
     return;
   }
 
-  // delete mode: every gate, per table, before the first batch.
-  assertDeleteGates(args);
+  // Delete mode: require local proof plus a separate DB-owner approval row.
   if (!args.manifestPath) throw new Error('--manifest=<manifest.json> is required for delete.');
-  const manifest = JSON.parse(readFileSync(args.manifestPath, 'utf8'));
+  if (!args.encryptedArchivePath) throw new Error('--encrypted-archive=<verified .enc file> is required for delete.');
+  if (!existsSync(args.manifestPath)) throw new Error(`Manifest file not found: ${args.manifestPath}`);
+  if (!existsSync(args.encryptedArchivePath)) throw new Error(`Encrypted archive file not found: ${args.encryptedArchivePath}`);
+
+  const manifestBytes = readFileSync(args.manifestPath);
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
   assertAllowlistedTable(manifest.table);
   if (!tables.includes(manifest.table)) {
     throw new Error(`Manifest table ${manifest.table} does not match requested scope.`);
   }
+  if (typeof manifest.archiveFile !== 'string' || basename(manifest.archiveFile) !== manifest.archiveFile) {
+    throw new Error('Gate failed: manifest archiveFile must be a filename in the manifest directory.');
+  }
+
   const archivePath = join(args.manifestPath, '..', manifest.archiveFile);
   if (!existsSync(archivePath)) throw new Error(`Archive file not found next to manifest: ${archivePath}`);
-  verifyManifest({ manifest, archiveBytes: readFileSync(archivePath), table: manifest.table, cutoff });
-  console.log(`archive verified for ${manifest.table}: ${manifest.rowCount} rows, sha256=${manifest.archiveSha256}`);
-  const deleted = await deleteBatches(env, manifest.table, cutoff, args.batchSize, args.maxBatches);
-  console.log(`done: deleted ${deleted} archived rows from ${manifest.table}. Run VACUUM in a maintenance window to reclaim space.`);
+  const archiveBytes = readFileSync(archivePath);
+  const encryptedArchiveBytes = readFileSync(args.encryptedArchivePath);
+  if (encryptedArchiveBytes.length === 0) throw new Error('Gate failed: encrypted archive is empty.');
+
+  verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff });
+  assertDeleteGates({
+    ...args,
+    encryptedArchiveVerified: encryptedArchiveBytes.length > 0,
+  });
+
+  const approval = {
+    approvalId: args.approvalId,
+    manifestSha256: sha256Hex(manifestBytes),
+    archiveSha256: manifest.archiveSha256,
+    encryptedArchiveSha256: sha256Hex(encryptedArchiveBytes),
+    identityAggregateSha256: manifest.identityAggregateSha256,
+    archiveRowCount: manifest.rowCount,
+  };
+  console.log(`archive verified for ${manifest.table}: ${manifest.rowCount} rows; manifest sha256=${approval.manifestSha256}`);
+  console.log('Database-owner approval will be checked again inside the SQL RPC; service_role cannot create or read approval rows.');
+  const deleted = await deleteBatches(env, manifest.table, cutoff, args.batchSize, args.maxBatches, approval);
+  console.log(`done: deleted ${deleted} staged archive rows from ${manifest.table}. Any payment-referenced or missing rows were retained/skipped.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
