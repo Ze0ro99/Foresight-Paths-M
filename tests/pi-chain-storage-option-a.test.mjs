@@ -150,6 +150,24 @@ test('prune RPC enforces allowlist, 30-day cutoff, batch bound and payment-hash 
   }
   assert.doesNotMatch(sql, /cascade/i);
   assert.match(sql, /grant execute on function public\.prune_pi_chain_archive_batch\(text, timestamptz, integer\)\s+to service_role/);
+
+  const gatedSql = read('../supabase/migrations/20270102120300_pi_chain_archive_approval_gated_prune.sql');
+  assert.match(gatedSql, /drop function if exists public\.prune_pi_chain_archive_batch\(text, timestamptz, integer\)/);
+  assert.match(gatedSql, /if p_table is null or p_table not in \('pi_chain_operations', 'pi_chain_transactions'\)/);
+  assert.match(gatedSql, /create table if not exists public\.pi_chain_archive_approvals/);
+  assert.match(gatedSql, /create table if not exists public\.pi_chain_archive_approval_items/);
+  assert.match(gatedSql, /revoke all on table public\.pi_chain_archive_approvals\s+from public, anon, authenticated, service_role/);
+  assert.match(gatedSql, /protected_copy_sha256/);
+  assert.match(gatedSql, /protected_copy_sha256 = archive_sha256/);
+  assert.match(gatedSql, /p_protected_copy_sha256 is distinct from p_archive_sha256/);
+  assert.match(read('../scripts/pi-chain-archive-prune.mjs'), /protected archive copy SHA-256 differs from the source JSONL archive/);
+  assert.match(gatedSql, /backup_restore_verified_at/);
+  assert.match(gatedSql, /aggregates_verified_at/);
+  assert.match(gatedSql, /live raw identity snapshot does not exactly match the approved archive manifest/);
+  assert.match(gatedSql, /insert into public\.pi_chain_archive_approval_items/);
+  assert.match(gatedSql, /where o\.id::text = selected\.item_identity/);
+  assert.match(gatedSql, /where t\.hash::text = selected\.item_identity/);
+  assert.doesNotMatch(gatedSql, /grant\s+(?:insert|update|delete|select).*pi_chain_archive_approvals.*service_role/i);
 });
 
 test('archive script refuses non-allowlisted and payment tables', () => {
@@ -173,14 +191,29 @@ test('cutoff retains at least 30 days and delete gates all required', () => {
     () => assertDeleteGates({ backup420Verified: true }),
     /aggregates-verified/,
   );
+  const approvalId = '00000000-0000-4000-8000-000000000000';
   assert.throws(
-    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: 'yes' }),
-    /confirm=/,
+    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId }),
+    /protected-copy/,
+  );
+  assert.throws(
+    () => assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN, approvalId: 'not-a-uuid', protectedCopyPresent: true }),
+    /approval-id/,
   );
   assert.equal(
-    assertDeleteGates({ backup420Verified: true, aggregatesVerified: true, confirm: CONFIRM_TOKEN }),
+    assertDeleteGates({
+      backup420Verified: true,
+      aggregatesVerified: true,
+      confirm: CONFIRM_TOKEN,
+      approvalId,
+      protectedCopyPresent: true,
+    }),
     true,
   );
+  const parsed = parseArgs(['delete', '--approval-id=' + approvalId, '--protected-copy=D:\\backup-protected.jsonl']);
+  assert.equal(parsed.mode, 'delete');
+  assert.equal(parsed.approvalId, approvalId);
+  assert.equal(parsed.protectedArchiveCopyPath, 'D:\\backup-protected.jsonl');
   assert.equal(parseArgs([]).mode, 'plan', 'dry-run is the default');
   assert.throws(() => parseArgs(['--batch-size=50000']), /batch-size/);
 });
@@ -212,8 +245,13 @@ test('manifest verification binds archive bytes, counts and scope', () => {
     () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_transactions', cutoff: manifest.cutoff }),
     /manifest is for/,
   );
+  assert.equal(
+    verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2026-12-02T00:00:00.000Z' }),
+    true,
+    'a newer archive cutoff covers an earlier requested deletion cutoff',
+  );
   assert.throws(
-    () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2027-01-01T00:00:00.000Z' }),
-    /does not cover/,
+    () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2026-12-04T00:00:00.000Z' }),
+    /earlier than the deletion cutoff/,
   );
 });

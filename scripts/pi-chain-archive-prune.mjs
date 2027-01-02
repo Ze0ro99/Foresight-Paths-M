@@ -13,10 +13,13 @@
  *      proof (#420) is complete on Ka's device;
  *   5. --aggregates-verified attests daily aggregates were backfilled
  *      and matched raw counts for the archived range;
- *   6. explicit --confirm=DELETE_ARCHIVED_PI_CHAIN_ROWS token.
- * Deletion itself runs through the guarded service_role RPC
- * prune_pi_chain_archive_batch, which re-enforces allowlist, 30-day
- * cutoff, batch bounds and payment-hash protection in SQL.
+ *   6. explicit --confirm=DELETE_ARCHIVED_PI_CHAIN_ROWS token;
+ *   7. a DB-owner-only approval row with backup/restore and aggregate
+ *      evidence, exact manifest/archive hashes, and a short expiry;
+ *   8. a staged identity snapshot so later backfilled rows cannot be deleted.
+ * Deletion runs through the owner-approval-gated service_role RPC. The
+ * service_role cannot read/write approval rows; the DB owner inserts them
+ * manually only after the separate #420 restore drill has passed.
  *
  * Modes:
  *   plan     (default) print scope + gates; counts only if env is set
@@ -27,8 +30,8 @@
  * The key is read from env only and never printed.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { createReadStream, readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const ALLOWLISTED_TABLES = Object.freeze([
@@ -70,6 +73,12 @@ export function sha256Hex(data) {
   return createHash('sha256').update(data).digest('hex');
 }
 
+export async function sha256File(filePath) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
 /** Order-independent fingerprint of archived row identities. */
 export function aggregateIdentityHash(identities) {
   const sorted = [...identities].map(String).sort();
@@ -93,7 +102,7 @@ export function buildManifest({ table, cutoff, rows, archiveFile, archiveBytes, 
     archiveSha256: sha256Hex(archiveBytes),
     archiveBytes: archiveBytes.length,
     generatedAtUtc,
-    encryption: 'operator encrypts with the #420 AES-256-GCM tooling before deletion; record the encrypted file hash alongside this manifest',
+    storageProtection: 'keep this JSONL archive on an encrypted, access-controlled volume; #420 separately verifies the full PostgreSQL backup and isolated restore',
   };
 }
 
@@ -110,7 +119,12 @@ export function verifyManifest({ manifest, archiveBytes, table, cutoff }) {
   if (manifest.table !== table) {
     throw new Error(`Gate failed: manifest is for ${manifest.table}, not ${table}.`);
   }
-  if (Date.parse(manifest.cutoff) < Date.parse(cutoff)) {
+  const manifestCutoffMs = Date.parse(manifest.cutoff);
+  const requestedCutoffMs = Date.parse(cutoff);
+  if (!Number.isFinite(manifestCutoffMs) || !Number.isFinite(requestedCutoffMs)) {
+    throw new Error('Gate failed: manifest or requested cutoff is not a valid timestamp.');
+  }
+  if (manifestCutoffMs < requestedCutoffMs) {
     throw new Error('Gate failed: manifest cutoff is earlier than the deletion cutoff; archive does not cover the full scope.');
   }
   if (!archiveBytes || sha256Hex(archiveBytes) !== manifest.archiveSha256) {
@@ -128,21 +142,33 @@ export function verifyManifest({ manifest, archiveBytes, table, cutoff }) {
   return true;
 }
 
-export function assertDeleteGates({ backup420Verified, aggregatesVerified, confirm }) {
+export function assertDeleteGates({
+  backup420Verified,
+  aggregatesVerified,
+  confirm,
+  approvalId,
+  protectedCopyPresent,
+}) {
   if (!backup420Verified) {
-    throw new Error('Gate failed: --backup-420-verified is required (encrypted backup + proven restore, #420).');
+    throw new Error('Gate failed: --backup-420-verified is required after encrypted backup + proven restore (#420).');
   }
   if (!aggregatesVerified) {
-    throw new Error('Gate failed: --aggregates-verified is required (daily aggregates backfilled and matched raw counts).');
+    throw new Error('Gate failed: --aggregates-verified is required after daily aggregates match raw counts.');
   }
   if (confirm !== CONFIRM_TOKEN) {
     throw new Error(`Gate failed: pass --confirm=${CONFIRM_TOKEN} to delete.`);
+  }
+  if (typeof approvalId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(approvalId)) {
+    throw new Error('Gate failed: --approval-id=<database-owner approval UUID> is required.');
+  }
+  if (!protectedCopyPresent) {
+    throw new Error('Gate failed: --protected-copy=<copy on an encrypted, access-controlled volume> is required.');
   }
   return true;
 }
 
 export function parseArgs(argv) {
-  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
+  const args = { mode: 'plan', table: null, retentionDays: MIN_RETENTION_DAYS, batchSize: 5000, outDir: null, manifestPath: null, protectedArchiveCopyPath: null, approvalId: null, backup420Verified: false, aggregatesVerified: false, confirm: null, maxBatches: 20 };
   for (const raw of argv) {
     if (['plan', 'archive', 'delete'].includes(raw)) args.mode = raw;
     else if (raw.startsWith('--table=')) args.table = raw.slice(8);
@@ -151,6 +177,8 @@ export function parseArgs(argv) {
     else if (raw.startsWith('--max-batches=')) args.maxBatches = Number(raw.slice(14));
     else if (raw.startsWith('--out-dir=')) args.outDir = raw.slice(10);
     else if (raw.startsWith('--manifest=')) args.manifestPath = raw.slice(11);
+    else if (raw.startsWith('--protected-copy=')) args.protectedArchiveCopyPath = raw.slice(17);
+    else if (raw.startsWith('--approval-id=')) args.approvalId = raw.slice(14);
     else if (raw === '--backup-420-verified') args.backup420Verified = true;
     else if (raw === '--aggregates-verified') args.aggregatesVerified = true;
     else if (raw.startsWith('--confirm=')) args.confirm = raw.slice(10);
@@ -225,18 +253,46 @@ async function archiveTable(env, table, cutoff, outDir) {
   return { manifest, manifestPath };
 }
 
-async function deleteBatches(env, table, cutoff, batchSize, maxBatches) {
+async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval) {
   let totalDeleted = 0;
+  let lastRemaining = null;
   for (let batch = 0; batch < maxBatches; batch += 1) {
     const response = await rest(env, 'rpc/prune_pi_chain_archive_batch', {
       method: 'POST',
-      body: JSON.stringify({ p_table: table, p_cutoff: cutoff, p_limit: batchSize }),
+      body: JSON.stringify({
+        p_table: table,
+        p_cutoff: cutoff,
+        p_limit: batchSize,
+        p_approval_id: approval.approvalId,
+        p_manifest_sha256: approval.manifestSha256,
+        p_archive_sha256: approval.archiveSha256,
+        p_protected_copy_sha256: approval.protectedCopySha256,
+        p_identity_aggregate_sha256: approval.identityAggregateSha256,
+        p_archive_row_count: approval.archiveRowCount,
+      }),
     });
     const result = await response.json();
-    const deleted = Number(result?.deleted ?? 0);
+    const deleted = Number(result?.deleted);
+    const remaining = Number(result?.remaining);
+    if (!Number.isSafeInteger(deleted) || deleted < 0 || deleted > batchSize) {
+      throw new Error('Prune RPC returned an invalid deleted-row count.');
+    }
+    if (!Number.isSafeInteger(remaining) || remaining < 0) {
+      throw new Error('Prune RPC returned an invalid remaining-row count.');
+    }
+    if ((result?.completed === true) !== (remaining === 0)) {
+      throw new Error('Prune RPC completion flag does not match the remaining-row count.');
+    }
     totalDeleted += deleted;
-    console.log(`batch ${batch + 1}: deleted ${deleted} from ${table} (total ${totalDeleted})`);
-    if (deleted < batchSize) break;
+    lastRemaining = remaining;
+    console.log(`batch ${batch + 1}: deleted ${deleted} from ${table} (total ${totalDeleted}; remaining staged ${remaining})`);
+    if (remaining === 0) return totalDeleted;
+    if (deleted === 0) {
+      throw new Error('Prune RPC made no progress while staged rows remain; stopping safely.');
+    }
+  }
+  if (lastRemaining !== 0) {
+    throw new Error(`Maximum batch count reached with ${lastRemaining ?? 'unknown'} staged rows remaining; run another reviewed batch window with the same live approval.`);
   }
   return totalDeleted;
 }
@@ -271,24 +327,58 @@ async function main() {
       const { manifest, manifestPath } = await archiveTable(env, table, cutoff, args.outDir);
       console.log(`${table}: archived ${manifest.rowCount} rows, sha256=${manifest.archiveSha256}, manifest=${manifestPath}`);
     }
-    console.log('Next: encrypt the archive with #420 tooling, verify restore, backfill daily aggregates. Deletion stays blocked until then.');
+    console.log('Next: keep this JSONL archive on an encrypted, access-controlled volume and hash its protected copy; separately complete the #420 full-database encrypted backup + isolated restore drill and verify daily aggregates. Deletion stays blocked until the database owner records approval.');
     return;
   }
 
-  // delete mode: every gate, per table, before the first batch.
-  assertDeleteGates(args);
+  // Delete mode: require local proof plus a separate DB-owner approval row.
   if (!args.manifestPath) throw new Error('--manifest=<manifest.json> is required for delete.');
-  const manifest = JSON.parse(readFileSync(args.manifestPath, 'utf8'));
+  if (!args.protectedArchiveCopyPath) throw new Error('--protected-copy=<copy on encrypted volume> is required for delete.');
+  if (!existsSync(args.manifestPath)) throw new Error(`Manifest file not found: ${args.manifestPath}`);
+  if (!existsSync(args.protectedArchiveCopyPath)) throw new Error(`protected archive copy not found: ${args.protectedArchiveCopyPath}`);
+
+  const manifestBytes = readFileSync(args.manifestPath);
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
   assertAllowlistedTable(manifest.table);
   if (!tables.includes(manifest.table)) {
     throw new Error(`Manifest table ${manifest.table} does not match requested scope.`);
   }
+  if (typeof manifest.archiveFile !== 'string' || basename(manifest.archiveFile) !== manifest.archiveFile) {
+    throw new Error('Gate failed: manifest archiveFile must be a filename in the manifest directory.');
+  }
+
   const archivePath = join(args.manifestPath, '..', manifest.archiveFile);
   if (!existsSync(archivePath)) throw new Error(`Archive file not found next to manifest: ${archivePath}`);
-  verifyManifest({ manifest, archiveBytes: readFileSync(archivePath), table: manifest.table, cutoff });
-  console.log(`archive verified for ${manifest.table}: ${manifest.rowCount} rows, sha256=${manifest.archiveSha256}`);
-  const deleted = await deleteBatches(env, manifest.table, cutoff, args.batchSize, args.maxBatches);
-  console.log(`done: deleted ${deleted} archived rows from ${manifest.table}. Run VACUUM in a maintenance window to reclaim space.`);
+  const archiveBytes = readFileSync(archivePath);
+  if (statSync(args.protectedArchiveCopyPath).size === 0) throw new Error('Gate failed: protected archive copy is empty.');
+  const protectedCopySha256 = await sha256File(args.protectedArchiveCopyPath);
+  if (protectedCopySha256 !== manifest.archiveSha256) {
+    throw new Error('Gate failed: protected archive copy SHA-256 differs from the source JSONL archive; recopy and verify before approval.');
+  }
+
+  // The manifest cutoff is the exact approved deletion boundary. The freshly
+  // computed cutoff above is only the minimum safe 30-day-retention threshold.
+  verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff: manifest.cutoff });
+  if (Date.parse(manifest.cutoff) > Date.parse(cutoff)) {
+    throw new Error('Gate failed: archived cutoff is newer than the current 30-day retention boundary.');
+  }
+  assertDeleteGates({
+    ...args,
+    protectedCopyPresent: statSync(args.protectedArchiveCopyPath).size > 0,
+  });
+
+  const approval = {
+    approvalId: args.approvalId,
+    manifestSha256: sha256Hex(manifestBytes),
+    archiveSha256: manifest.archiveSha256,
+    protectedCopySha256,
+    identityAggregateSha256: manifest.identityAggregateSha256,
+    archiveRowCount: manifest.rowCount,
+  };
+  console.log(`archive verified for ${manifest.table}: ${manifest.rowCount} rows; manifest sha256=${approval.manifestSha256}`);
+  console.log('Database-owner approval will be checked again inside the SQL RPC; service_role cannot create or read approval rows.');
+  const deleted = await deleteBatches(env, manifest.table, manifest.cutoff, args.batchSize, args.maxBatches, approval);
+  console.log(`done: deleted ${deleted} staged archive rows from ${manifest.table}. Any payment-referenced or missing rows were retained/skipped.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
