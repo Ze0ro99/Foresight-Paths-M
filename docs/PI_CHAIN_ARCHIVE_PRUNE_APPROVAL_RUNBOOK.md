@@ -50,7 +50,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath "D:\\ForesightArchive\\2027-01-02\\p
 Get-FileHash -Algorithm SHA256 -LiteralPath "D:\\ForesightArchive\\2027-01-02\\pi_chain_operations-manifest.json"
 ```
 
-Use the exact cutoff, row count, archiveSha256 and identityAggregateSha256 from the manifest. The manifest SHA-256 is the hash of the exact manifest file bytes. The protected_copy_sha256 is the hash of the copy stored on the encrypted volume.
+Use the exact cutoff, row count, archiveSha256 and identityAggregateSha256 from the manifest. The manifest SHA-256 is the hash of the exact manifest file bytes. The protected_copy_sha256 is the hash of the copy stored on the encrypted volume and **must equal archiveSha256 exactly**, because the protected copy must be byte-identical to the archived JSONL. The CLI and SQL both reject a mismatch.
 
 Do not reformat or change the manifest after hashing it. If the archive or manifest changes, create a new copy and repeat the evidence/approval process.
 
@@ -71,7 +71,7 @@ values (
   '<exact manifest cutoff with timezone>',
   '<64-char SHA-256 of exact manifest file>',
   '<archiveSha256 from manifest>',
-  '<64-char SHA-256 of protected JSONL copy>',
+  '<same 64-char SHA-256 as archiveSha256; protected JSONL copy is byte-identical>',
   <manifest rowCount>,
   '<identityAggregateSha256 from manifest>',
   '<UTC timestamp of successful #420 isolated restore proof>',
