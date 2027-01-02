@@ -12,6 +12,7 @@ import {
 } from '@/lib/community/chat-core.mjs';
 import type { AppLocale } from '@/lib/types';
 import { useVisibilityPolling } from '@/lib/use-visibility-polling';
+import { settleSections } from '@/lib/section-load.mjs';
 
 type Room = {
   id: string;
@@ -326,6 +327,7 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   const piUid = user?.uid ?? null;
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [bridgeReady, setBridgeReady] = useState(false);
+  const [bridgeFailed, setBridgeFailed] = useState(false);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [joinedRoomIds, setJoinedRoomIds] = useState<string[]>([]);
   const [activeRoom, setActiveRoom] = useState<Room | null>(null);
@@ -351,28 +353,40 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
     setRoomsLoading(true);
     setError('');
     try {
-      const [roomResult, memberResult] = await Promise.all([
-        supabase
-          .from('community_rooms')
-          .select('id,slug,title,description,visibility,status,created_at')
-          .eq('visibility', 'public')
-          .in('status', ['open', 'locked'])
-          .order('created_at', { ascending: false })
-          .limit(50),
-        piUid
-          ? supabase.from('community_room_members').select('room_id,status').eq('user_id', piUid)
-          : Promise.resolve({ data: [], error: null }),
-      ]);
-      if (roomResult.error) throw roomResult.error;
-      if (memberResult.error) throw memberResult.error;
-      setRooms((roomResult.data ?? []) as Room[]);
-      setJoinedRoomIds(
-        (memberResult.data ?? [])
-          .filter((row: { status?: string }) => row.status === 'active' || row.status === 'muted')
-          .map((row: { room_id: string }) => row.room_id),
-      );
-    } catch {
-      setError(copy.loadError);
+      // Rooms and memberships load independently: a membership query
+      // failure must not hide rooms that loaded fine (and vice versa).
+      // A failed section keeps its last known state; the partial-load
+      // error says data could not be loaded without claiming the
+      // section is empty or unconfigured.
+      const { results, failed } = await settleSections({
+        rooms: async () => {
+          const { data, error: queryError } = await supabase
+            .from('community_rooms')
+            .select('id,slug,title,description,visibility,status,created_at')
+            .eq('visibility', 'public')
+            .in('status', ['open', 'locked'])
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (queryError) throw queryError;
+          return (data ?? []) as Room[];
+        },
+        memberships: async () => {
+          if (!piUid) return [] as string[];
+          const { data, error: queryError } = await supabase
+            .from('community_room_members')
+            .select('room_id,status')
+            .eq('user_id', piUid);
+          if (queryError) throw queryError;
+          return (data ?? [])
+            .filter((row: { status?: string }) => row.status === 'active' || row.status === 'muted')
+            .map((row: { room_id: string }) => row.room_id);
+        },
+      }, { timeoutMs: 15000 });
+      if (results.rooms.available) setRooms(results.rooms.data as Room[]);
+      if (results.memberships.available) {
+        setJoinedRoomIds(results.memberships.data as string[]);
+      }
+      if (failed.length > 0) setError(copy.loadError);
     } finally {
       setRoomsLoading(false);
     }
@@ -392,21 +406,35 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
         if (!active) return;
         setClient(supabase);
         setBridgeReady(true);
-        const { data: moderatorFlag } = await supabase.rpc('community_is_moderator');
-        if (active) setIsModerator(moderatorFlag === true);
-        if (moderatorFlag === true) {
-          const { data: reportRows } = await supabase
-            .from('community_reports')
-            .select('id,message_id,reason,status,created_at')
-            .in('status', ['open', 'in_review'])
-            .order('created_at', { ascending: true })
-            .limit(50);
-          if (active) setOpenReports(reportRows ?? []);
-        }
+        setBridgeFailed(false);
+        // Moderator state is its own section: it must not delay or
+        // block the rooms load, and its failure changes nothing else.
+        void (async () => {
+          try {
+            const { data: moderatorFlag } = await supabase.rpc('community_is_moderator');
+            if (!active) return;
+            setIsModerator(moderatorFlag === true);
+            if (moderatorFlag === true) {
+              const { data: reportRows } = await supabase
+                .from('community_reports')
+                .select('id,message_id,reason,status,created_at')
+                .in('status', ['open', 'in_review'])
+                .order('created_at', { ascending: true })
+                .limit(50);
+              if (active) setOpenReports(reportRows ?? []);
+            }
+          } catch {
+            // Unknown moderator state stays unknown; rooms still load.
+          }
+        })();
         await refreshRooms(supabase);
       } catch {
         if (!active) return;
+        // A failed probe means the state is unknown (network, timeout
+        // or a genuinely missing bridge) — never claim the bridge is
+        // "not configured" from a failed check.
         setBridgeReady(false);
+        setBridgeFailed(true);
         setClient(null);
       }
     })();
@@ -667,9 +695,12 @@ export default function CommunityPortal({ locale }: { locale: AppLocale }) {
   if (!bridgeReady || !client) {
     return (
       <section className="rounded-2xl border border-amber-300/20 bg-[#0D0D17] p-5 sm:p-7" dir={rtl ? 'rtl' : 'ltr'}>
-        <h2 className="text-lg font-semibold text-amber-100">{copy.bridgeUnavailable}</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-300">{copy.bridgeHelp}</p>
-        <p className="mt-4 text-xs text-slate-500">{copy.checking}</p>
+        <h2 className="text-lg font-semibold text-amber-100">{bridgeFailed ? copy.loadError : copy.checking}</h2>
+        {bridgeFailed && (
+          <button type="button" onClick={() => window.location.reload()} className="mt-4 min-h-11 rounded-lg border border-amber-300/30 px-4 text-sm font-bold text-amber-100">
+            {copy.reload}
+          </button>
+        )}
       </section>
     );
   }
