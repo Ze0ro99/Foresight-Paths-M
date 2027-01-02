@@ -107,8 +107,11 @@ test('creator marketplace stays available while the separate ownership migration
   const marketplace = readFileSync(new URL('components/AgentMarketplacePanel.tsx', root), 'utf8');
   assert.match(marketplace, /call\(accessToken, 'marketplace_browse'\)/);
   assert.match(marketplace, /call\(accessToken, 'marketplace_my_listings'\)/);
-  assert.match(marketplace, /try\s*\{\s*const rights = await call\(accessToken, 'creator_assets_list'\)/);
-  assert.match(marketplace, /catch\s*\{\s*setCreatorAssets\(\[\]\);\s*setCreatorRightsAvailable\(false\);/);
+  // Rights load is fault-isolated: a failed check keeps the last known
+  // assets and leaves availability unknown instead of claiming the
+  // registry is unavailable.
+  assert.match(marketplace, /rights: \(\) => call\(accessToken, 'creator_assets_list'\)/);
+  assert.doesNotMatch(marketplace, /setCreatorRightsAvailable\(false\)/);
   assert.match(marketplace, /registryAvailable=\{creatorRightsAvailable === true\}/);
   assert.match(marketplace, /registryChecked=\{creatorRightsAvailable !== null\}/);
   assert.match(marketplace, /import type \{ CreatorAsset, CreatorAssetPermissionScope \} from '\.\/creator-rights-types'/);
