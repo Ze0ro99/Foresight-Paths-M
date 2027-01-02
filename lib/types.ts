@@ -103,6 +103,10 @@ export interface LiveEvent {
   platformLayer: PlatformLayerId;
   coordinates: GeoCoordinates;
   sourceName: string;
+  /** Provider record URL retained when sensed records are projected into events. */
+  sourceUrl?: string;
+  /** Platform capture time, distinct from the event occurrence timestamp. */
+  observedAt?: string;
   reliabilityGrade: ReliabilityGrade;
   epistemicTier?: EpistemicTier;
   qKeyDomain?: QKeyDomainId;

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NASA_GIBS_IMAGERY } from '@/lib/nasa-gibs-imagery.mjs';
 import { buildGreatCircleSegments } from '@/lib/map-flow-geometry.mjs';
 import { buildAircraftHeadingVectorFeatures } from '@/lib/map/aircraft-heading-vectors.mjs';
+import { buildMapPointClusterCollections, MAP_POINT_CLUSTER_GROUPS } from '@/lib/map/map-point-clusters.mjs';
 import { planProjectionTransition } from '@/lib/map/map-modes.mjs';
 import { useMapExpand } from '@/lib/map/use-map-expand';
 import { hasOpenMapTilesVectorSource, WORLD_BOUNDARY_LAYERS } from '@/lib/world-boundary-style.mjs';
@@ -59,6 +60,8 @@ export interface InspectedMapPoint {
   source: string;
   tier: string;
   timestamp: string;
+  occurredAt: string;
+  observedAt: string;
   url: string;
 }
 
@@ -93,6 +96,8 @@ interface PointProperties {
   source: string;
   tier: string;
   timestamp: string;
+  occurredAt: string;
+  observedAt: string;
   url: string;
   selectedKind: string;
   selected: boolean;
@@ -530,6 +535,8 @@ export default function MapLibreCanvas({
       url = '',
       selectedKind = '',
       heading = 0,
+      occurredAt = '',
+      observedAt = '',
     ) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
       features.push({
@@ -543,6 +550,8 @@ export default function MapLibreCanvas({
           source,
           tier,
           timestamp,
+          occurredAt: occurredAt || (kind === 'event' || kind === 'signal' ? timestamp : ''),
+          observedAt: observedAt || (kind === 'event' || kind === 'signal' ? '' : timestamp),
           url,
           selectedKind,
           selected: Boolean(selectedKind && selectedItem?.kind === selectedKind && selectedItem.id === id),
@@ -563,8 +572,11 @@ export default function MapLibreCanvas({
           event.sourceName || 'Source not recorded',
           event.epistemicTier || 'not_recorded',
           event.timestamp,
-          '',
+          event.sourceUrl || '',
           'event',
+          0,
+          event.timestamp,
+          event.observedAt || '',
         ));
       }
       if (filterMode === 'all' || filterMode === 'forecasts') {
@@ -597,6 +609,9 @@ export default function MapLibreCanvas({
         signal.observedAtIso || signal.occurredAtIso || signal.publishedAtIso,
         signal.url || '',
         'global_signal',
+        0,
+        signal.occurredAtIso || signal.publishedAtIso,
+        signal.observedAtIso || '',
       ));
     }
 
@@ -1001,50 +1016,61 @@ export default function MapLibreCanvas({
             },
           }, firstSymbolLayer);
 
+          // Keep base markers unclustered. Each category gets its own
+          // GeoJSON cluster source so counts cannot mix events, traffic, or infra.
           map.addSource('fp-map-points', {
             type: 'geojson',
             data: pointsRef.current,
-            cluster: true,
-            clusterMaxZoom: 4,
-            clusterRadius: 46,
+            cluster: false,
           });
-          map.addLayer({
-            id: 'fp-map-clusters-glow',
-            type: 'circle',
-            source: 'fp-map-points',
-            filter: ['has', 'point_count'],
-            paint: {
-              'circle-color': ['step', ['get', 'point_count'], '#38BDF8', 25, '#A78BFA', 100, '#FB7185'],
-              'circle-radius': ['step', ['get', 'point_count'], 25, 32, 40],
-              'circle-blur': 2.2,
-              'circle-opacity': 0.2,
-            },
-          });
-          map.addLayer({
-            id: 'fp-map-clusters',
-            type: 'circle',
-            source: 'fp-map-points',
-            filter: ['has', 'point_count'],
-            paint: {
-              'circle-color': ['step', ['get', 'point_count'], '#2563EB', 25, '#7C3AED', 100, '#BE123C'],
-              'circle-radius': ['step', ['get', 'point_count'], 14, 25, 18, 100, 23],
-              'circle-stroke-color': '#BAE6FD',
-              'circle-stroke-width': 1.4,
-              'circle-opacity': 0.9,
-            },
-          });
-          map.addLayer({
-            id: 'fp-map-cluster-count',
-            type: 'symbol',
-            source: 'fp-map-points',
-            filter: ['has', 'point_count'],
-            layout: {
-              'text-field': ['get', 'point_count_abbreviated'],
-              'text-font': [BASEMAP_LABEL_FONT],
-              'text-size': 11,
-            },
-            paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#172554', 'text-halo-width': 1 },
-          });
+          const initialPointClusters = buildMapPointClusterCollections(pointsRef.current);
+          for (const group of MAP_POINT_CLUSTER_GROUPS) {
+            const sourceId = `fp-point-cluster-${group.id}`;
+            map.addSource(sourceId, {
+              type: 'geojson',
+              data: initialPointClusters[group.id],
+              cluster: true,
+              clusterMaxZoom: 4,
+              clusterRadius: 46,
+            });
+            map.addLayer({
+              id: `fp-point-clusters-glow-${group.id}`,
+              type: 'circle',
+              source: sourceId,
+              filter: ['has', 'point_count'],
+              paint: {
+                'circle-color': group.color,
+                'circle-radius': ['step', ['get', 'point_count'], 22, 25, 28, 100, 36],
+                'circle-blur': 2,
+                'circle-opacity': 0.18,
+              },
+            });
+            map.addLayer({
+              id: `fp-point-clusters-${group.id}`,
+              type: 'circle',
+              source: sourceId,
+              filter: ['has', 'point_count'],
+              paint: {
+                'circle-color': group.color,
+                'circle-radius': ['step', ['get', 'point_count'], 13, 25, 17, 100, 22],
+                'circle-stroke-color': '#E2E8F0',
+                'circle-stroke-width': 1.25,
+                'circle-opacity': 0.94,
+              },
+            });
+            map.addLayer({
+              id: `fp-point-cluster-count-${group.id}`,
+              type: 'symbol',
+              source: sourceId,
+              filter: ['has', 'point_count'],
+              layout: {
+                'text-field': ['get', 'point_count_abbreviated'],
+                'text-font': [BASEMAP_LABEL_FONT],
+                'text-size': 11,
+              },
+              paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#0F172A', 'text-halo-width': 1 },
+            });
+          }
           // Live pulse ring around observed-event/signal markers. Radius
           // and opacity are animated by a throttled rAF effect that
           // respects prefers-reduced-motion and pauses when hidden.
@@ -1053,7 +1079,7 @@ export default function MapLibreCanvas({
             type: 'circle',
             source: 'fp-map-points',
             filter: ['all',
-              ['!', ['has', 'point_count']],
+              ['>=', ['zoom'], 5],
               ['match', ['get', 'kind'], ['event', 'signal', 'verified', 'reported'], true, false],
             ],
             paint: {
@@ -1085,7 +1111,7 @@ export default function MapLibreCanvas({
             id: 'fp-map-points-glow',
             type: 'circle',
             source: 'fp-map-points',
-            filter: ['!', ['has', 'point_count']],
+            filter: ['>=', ['zoom'], 5],
             paint: {
               'circle-color': [
                 'match',
@@ -1114,7 +1140,7 @@ export default function MapLibreCanvas({
             id: 'fp-map-points',
             type: 'circle',
             source: 'fp-map-points',
-            filter: ['!', ['has', 'point_count']],
+            filter: ['>=', ['zoom'], 5],
             paint: {
               'circle-color': [
                 'match',
@@ -1150,7 +1176,7 @@ export default function MapLibreCanvas({
             id: 'fp-aircraft-symbols',
             type: 'symbol',
             source: 'fp-map-points',
-            filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'aircraft']],
+            filter: ['all', ['>=', ['zoom'], 5], ['==', ['get', 'kind'], 'aircraft']],
             layout: {
               'text-field': '✈',
               'text-font': [BASEMAP_LABEL_FONT],
@@ -1171,7 +1197,7 @@ export default function MapLibreCanvas({
             id: 'fp-vessel-symbols',
             type: 'symbol',
             source: 'fp-map-points',
-            filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'vessel']],
+            filter: ['all', ['>=', ['zoom'], 5], ['==', ['get', 'kind'], 'vessel']],
             layout: {
               'text-field': '▲',
               'text-font': [BASEMAP_LABEL_FONT],
@@ -1255,7 +1281,15 @@ export default function MapLibreCanvas({
                   [event.point.x - tolerance, event.point.y - tolerance],
                   [event.point.x + tolerance, event.point.y + tolerance],
                 ],
-                { layers: ['fp-map-clusters', 'fp-map-points'] },
+                {
+                  layers: [
+                    ...MAP_POINT_CLUSTER_GROUPS.flatMap((group) => [
+                      `fp-point-clusters-${group.id}`,
+                      `fp-point-cluster-count-${group.id}`,
+                    ]),
+                    'fp-map-points',
+                  ],
+                },
               ) ?? [];
             } catch {
               features = [];
@@ -1278,11 +1312,17 @@ export default function MapLibreCanvas({
             const properties = nearest.properties;
             if (!properties) return;
 
-            if (nearest.layer?.id === 'fp-map-clusters' || properties.cluster_id !== undefined) {
+            const clusterLayerId = String(nearest.layer?.id || '');
+            const clusterGroup = MAP_POINT_CLUSTER_GROUPS.find((group) =>
+              clusterLayerId === `fp-point-clusters-${group.id}`
+              || clusterLayerId === `fp-point-cluster-count-${group.id}`,
+            );
+            if (clusterGroup || properties.cluster_id !== undefined) {
               const coordinates = nearest.geometry?.coordinates;
               const clusterId = Number(properties.cluster_id);
-              if (!Number.isFinite(clusterId) || !coordinates || coordinates.length < 2) return;
-              map?.getSource('fp-map-points')?.getClusterExpansionZoom?.(
+              if (!clusterGroup || !Number.isFinite(clusterId) || !coordinates || coordinates.length < 2) return;
+              const clusterSourceId = `fp-point-cluster-${clusterGroup.id}`;
+              map?.getSource(clusterSourceId)?.getClusterExpansionZoom?.(
                 clusterId,
                 (error, nextZoom) => {
                   if (!error && typeof nextZoom === 'number') {
@@ -1319,6 +1359,8 @@ export default function MapLibreCanvas({
                 source: String(properties.source || ''),
                 tier: String(properties.tier || ''),
                 timestamp: String(properties.timestamp || ''),
+                occurredAt: String(properties.occurredAt || ''),
+                observedAt: String(properties.observedAt || ''),
                 url: String(properties.url || ''),
               });
               return;
@@ -1342,7 +1384,8 @@ export default function MapLibreCanvas({
               [popupArabic ? 'المصدر' : 'Source', String(properties.source || 'Not recorded')],
               [popupArabic ? 'التحقق' : 'Evidence tier', String(properties.tier || 'Not recorded')],
               [popupArabic ? 'التفاصيل' : 'Details', String(properties.detail || '')],
-              [popupArabic ? 'الوقت' : 'Observed time', String(properties.timestamp || '')],
+              [popupArabic ? 'وقت الوقوع' : 'Occurred time', String(properties.occurredAt || '')],
+              [popupArabic ? 'وقت الرصد' : 'Observed / captured time', String(properties.observedAt || '')],
             ];
             rows.forEach(([label, value]) => {
               if (!value) return;
@@ -1479,7 +1522,13 @@ export default function MapLibreCanvas({
   }, [status]);
 
   useEffect(() => {
-    mapRef.current?.getSource('fp-map-points')?.setData(points);
+    const map = mapRef.current;
+    map?.getSource('fp-map-points')?.setData(points);
+    if (!map) return;
+    const clusters = buildMapPointClusterCollections(points);
+    for (const group of MAP_POINT_CLUSTER_GROUPS) {
+      map.getSource(`fp-point-cluster-${group.id}`)?.setData(clusters[group.id]);
+    }
   }, [points, status]);
 
   useEffect(() => {

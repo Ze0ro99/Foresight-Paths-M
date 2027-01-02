@@ -1616,8 +1616,9 @@ export default function FullScreenMapCanvas({
           if (!title) return null;
           const detail = inspectedPoint?.detail || ev?.summary || (sg ? `${sg.locationName} · ${sg.severityLabel}` : '') || fc?.mapLinkSummary || '';
           const source = inspectedPoint?.source || sg?.source || ev?.sourceName || '';
-          const observed = inspectedPoint?.timestamp || sg?.observedAtIso || sg?.occurredAtIso || ev?.timestamp || '';
-          const sourceUrl = inspectedPoint?.url || sg?.url || '';
+          const occurredAt = inspectedPoint?.occurredAt || sg?.occurredAtIso || sg?.publishedAtIso || ev?.timestamp || '';
+          const observedAt = inspectedPoint?.observedAt || sg?.observedAtIso || ev?.observedAt || '';
+          const sourceUrl = inspectedPoint?.url || ev?.sourceUrl || sg?.url || '';
           const safeUrl = /^https:\/\//.test(sourceUrl) ? sourceUrl : '';
           return (
             <section data-testid="map-mobile-inspector-sheet" dir={locale === 'ar' ? 'rtl' : 'ltr'}
@@ -1631,7 +1632,10 @@ export default function FullScreenMapCanvas({
               </div>
               {source ? <p className="mt-1 text-[10px] font-semibold text-cyan-200">{source}</p> : null}
               {detail ? <p className="mt-2 text-xs leading-5 text-slate-300">{detail}</p> : null}
-              {observed ? <p className="mt-2 text-[10px] text-slate-400">{observed}</p> : null}
+              <div className="mt-2 space-y-1 text-[10px] text-slate-400">
+                <p>{locale === 'ar' ? 'وقت الوقوع' : 'Occurred'}: {occurredAt || (locale === 'ar' ? 'غير مسجل' : 'Not recorded')}</p>
+                <p>{locale === 'ar' ? 'وقت الرصد' : 'Observed / captured'}: {observedAt || (locale === 'ar' ? 'غير مسجل' : 'Not recorded')}</p>
+              </div>
               {safeUrl ? (
                 <a href={safeUrl} target="_blank" rel="noopener noreferrer"
                   className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-cyan-300/30 px-3 py-2 text-[11px] font-semibold text-cyan-100">
