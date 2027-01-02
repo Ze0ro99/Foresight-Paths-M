@@ -13,10 +13,13 @@
  *      proof (#420) is complete on Ka's device;
  *   5. --aggregates-verified attests daily aggregates were backfilled
  *      and matched raw counts for the archived range;
- *   6. explicit --confirm=DELETE_ARCHIVED_PI_CHAIN_ROWS token.
- * Deletion itself runs through the guarded service_role RPC
- * prune_pi_chain_archive_batch, which re-enforces allowlist, 30-day
- * cutoff, batch bounds and payment-hash protection in SQL.
+ *   6. explicit --confirm=DELETE_ARCHIVED_PI_CHAIN_ROWS token;
+ *   7. a DB-owner-only approval row with backup/restore and aggregate
+ *      evidence, exact manifest/archive hashes, and a short expiry;
+ *   8. a staged identity snapshot so later backfilled rows cannot be deleted.
+ * Deletion runs through the owner-approval-gated service_role RPC. The
+ * service_role cannot read/write approval rows; the DB owner inserts them
+ * manually only after the separate #420 restore drill has passed.
  *
  * Modes:
  *   plan     (default) print scope + gates; counts only if env is set
@@ -27,7 +30,7 @@
  * The key is read from env only and never printed.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createReadStream, readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -68,6 +71,12 @@ export function resolveCutoff({ retentionDays = MIN_RETENTION_DAYS, nowMs = Date
 
 export function sha256Hex(data) {
   return createHash('sha256').update(data).digest('hex');
+}
+
+export async function sha256File(filePath) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest('hex');
 }
 
 /** Order-independent fingerprint of archived row identities. */
@@ -133,7 +142,7 @@ export function assertDeleteGates({
   aggregatesVerified,
   confirm,
   approvalId,
-  encryptedArchiveVerified,
+  encryptedArchivePresent,
 }) {
   if (!backup420Verified) {
     throw new Error('Gate failed: --backup-420-verified is required after encrypted backup + proven restore (#420).');
@@ -147,8 +156,8 @@ export function assertDeleteGates({
   if (typeof approvalId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(approvalId)) {
     throw new Error('Gate failed: --approval-id=<database-owner approval UUID> is required.');
   }
-  if (!encryptedArchiveVerified) {
-    throw new Error('Gate failed: --encrypted-archive=<verified .enc file> is required.');
+  if (!encryptedArchivePresent) {
+    throw new Error('Gate failed: --encrypted-archive=<copy on an encrypted, access-controlled volume> is required.');
   }
   return true;
 }
@@ -325,20 +334,20 @@ async function main() {
   const archivePath = join(args.manifestPath, '..', manifest.archiveFile);
   if (!existsSync(archivePath)) throw new Error(`Archive file not found next to manifest: ${archivePath}`);
   const archiveBytes = readFileSync(archivePath);
-  const encryptedArchiveBytes = readFileSync(args.encryptedArchivePath);
-  if (encryptedArchiveBytes.length === 0) throw new Error('Gate failed: encrypted archive is empty.');
+  if (statSync(args.encryptedArchivePath).size === 0) throw new Error('Gate failed: encrypted archive copy is empty.');
+  const encryptedArchiveSha256 = await sha256File(args.encryptedArchivePath);
 
   verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff });
   assertDeleteGates({
     ...args,
-    encryptedArchiveVerified: encryptedArchiveBytes.length > 0,
+    encryptedArchivePresent: statSync(args.encryptedArchivePath).size > 0,
   });
 
   const approval = {
     approvalId: args.approvalId,
     manifestSha256: sha256Hex(manifestBytes),
     archiveSha256: manifest.archiveSha256,
-    encryptedArchiveSha256: sha256Hex(encryptedArchiveBytes),
+    encryptedArchiveSha256,
     identityAggregateSha256: manifest.identityAggregateSha256,
     archiveRowCount: manifest.rowCount,
   };
