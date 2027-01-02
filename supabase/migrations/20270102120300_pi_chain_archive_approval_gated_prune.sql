@@ -158,6 +158,7 @@ begin
     raise exception 'archive approval is already completed';
   end if;
 
+  if v_approval.staged_at is null then
   -- First call only: fingerprint and stage from one SQL statement snapshot.
   -- This closes the READ COMMITTED gap between a standalone identity check
   -- and a later INSERT ... SELECT: a concurrent backfill committed after
@@ -295,6 +296,8 @@ begin
   update public.pi_chain_archive_approvals
      set staged_at = pg_catalog.now()
    where approval_id = p_approval_id;
+
+  end if;
 
   select pg_catalog.array_agg(batch.item_identity)
     into v_selected
