@@ -92,3 +92,59 @@ test('a headline dropped by the cap does not block its copy in another category'
   assert.equal(compact.articles.at(-1).category, 'other');
   assert.equal(compact.articlesDuplicatesRemoved, 0);
 });
+
+// Regression: the global title dedupe kept whichever copy came first,
+// so a story claimed by "other" deleted its disasters copy and the
+// disasters category silently lost the event.
+test('a disasters copy replaces a non-disaster copy of the same headline', () => {
+  const headline = 'Magnitude six earthquake strikes coastal region overnight today';
+  const payload = {
+    categoryCounts: { other: 1, disasters: 1 },
+    articles: [
+      article('other', headline, { url: 'https://a.example/quake', sourceDomain: 'a.example' }),
+      article('disasters', headline, { url: 'https://b.example/quake', sourceDomain: 'b.example' }),
+    ],
+  };
+  const compact = compactNewsPayload(payload);
+  assert.equal(compact.articles.length, 1);
+  assert.equal(compact.articles[0].category, 'disasters');
+  assert.equal(compact.articles[0].sourceDomain, 'b.example');
+  assert.equal(compact.categoryCounts.disasters, 1);
+  assert.equal(compact.categoryCounts.other, 0);
+  assert.equal(compact.articlesDuplicatesRemoved, 1);
+});
+
+test('disaster replacement frees the other category slot for a distinct story', () => {
+  const headline = 'Severe flooding displaces thousands across the river delta region';
+  const payload = {
+    categoryCounts: { other: 2, disasters: 1 },
+    articles: [
+      article('other', headline, { url: 'https://a.example/flood' }),
+      article('disasters', headline, { url: 'https://b.example/flood' }),
+      article('other', 'Distinct other story that should fill the slot', { url: 'https://a.example/distinct' }),
+    ],
+  };
+  const compact = compactNewsPayload(payload, { perCategory: 1 });
+  assert.deepEqual(
+    compact.articles.map((a) => a.category).sort(),
+    ['disasters', 'other'],
+  );
+  assert.equal(compact.categoryCounts.disasters, 1);
+  assert.equal(compact.categoryCounts.other, 1);
+});
+
+test('a non-disaster copy never replaces a kept disasters copy', () => {
+  const headline = 'Wildfire forces evacuations across the northern forest district';
+  const payload = {
+    categoryCounts: { disasters: 1, other: 1 },
+    articles: [
+      article('disasters', headline, { url: 'https://b.example/fire', sourceDomain: 'b.example' }),
+      article('other', headline, { url: 'https://a.example/fire', sourceDomain: 'a.example' }),
+    ],
+  };
+  const compact = compactNewsPayload(payload);
+  assert.equal(compact.articles.length, 1);
+  assert.equal(compact.articles[0].category, 'disasters');
+  assert.equal(compact.articles[0].sourceDomain, 'b.example');
+  assert.equal(compact.articlesDuplicatesRemoved, 1);
+});
