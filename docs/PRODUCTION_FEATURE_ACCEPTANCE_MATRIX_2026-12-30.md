@@ -242,3 +242,28 @@ still pending** (real-phone Pi Browser, listing, KYC, PiNet, demo).
   Ka pairing; AIS Finland/north Baltic only; PFO/PFOs internal
   points only; version stays 2.1.6 (release = owner decision).
   No Mainnet payment executed; any future one needs Ka's OK first.
+
+## Map provenance + Pi Next readiness — 2 January 2027 (main `8f8e20fe`; #598/#594 merged)
+
+Live verification at 18:52–18:54 UTC on 2 January 2027:
+
+- GitHub `main` is `8f8e20fe669b368a3d586effb1decaf27f501ab7540b5448b6ed6d6a1cc6a8ce`.
+  PR #598 merged as `db725e7730cfcfb962a48c5aeaedad61b625349e8900f751283e0f85a1e8a8e7`;
+  PR #594 then merged as `8f8e20fe`. PR #597 remains the only open PR and
+  is not merged.
+- Vercel Production `/api/health` returned
+  `operational_with_restricted_features` with `build.sha=db725e7730cf`.
+  That build contains the #598 map fix; #594 changed only a readiness test,
+  so the one-commit Vercel lag does not omit user-facing map code.
+- Cloudflare Backup `/api/health` returned the same restricted status with
+  `build.sha=8f8e20fe669b`, matching current `main`.
+- The previously recorded Cloudflare Primary workers.dev root and
+  `/api/health` returned HTTP 404 in this check, so Primary is **not**
+  claimed live from this evidence and needs route/deployment verification.
+- #598 isolates map point clusters by kind (events, signals, forecasts,
+  aircraft, vessels, evidence and infrastructure), so a cluster count no
+  longer mixes unlike items. Event markers preserve source URL when present,
+  and occurrence time remains distinct from platform observation time in
+  marker details. Real-phone Pi Browser visual acceptance remains Ka-only.
+- No Supabase migration was applied, no data was deleted, and no payment,
+  subscription, entitlement, A2U, transfer, signing or x402 state changed.

@@ -64,6 +64,11 @@ test('phase30c: Pi Next pack has matrix, timed demo, assets, copy-ready text, Ka
   assert.match(draft, /## 16\. Current-state addendum — 2 January 2027/);
   assert.match(submission, /three Supabase migrations were not applied/);
   assert.match(matrix, /indexer remains v13/);
+  assert.match(matrix, /main `8f8e20fe`; #598\/#594 merged/);
+  assert.match(matrix, /build\.sha=db725e7730cf/);
+  assert.match(matrix, /build\.sha=8f8e20fe669b/);
+  assert.match(submission, /Cloudflare Primary[\s\S]{0,120}HTTP 404/);
+  assert.match(checklist, /## 12\. Evening live check/);
   // #595 refreshed this sentence to the grammatically correct 'has merged';
   // accept the current-state wording without reintroducing the stale PR #594 text.
   assert.match(submission, /PR #583 \(black-map fix:[\s\S]{0,250}\) has merged into main\./);

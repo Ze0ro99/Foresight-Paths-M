@@ -642,3 +642,15 @@ prizes; max 3 apps per user; PFO/PFOs are internal points only.
       confirmation/receipt saved outside source control.
 - [ ] **SoloHost** publication + exact App ID, only if also entering
       SoloHost. **Release/version bump** remains Ka's decision.
+
+## Update — 2 January 2027 evening (main `8f8e20fe`; #598/#594 merged)
+
+GitHub `main` is `8f8e20fe`; #598 (kind-specific map clusters and source
+provenance) merged as `db725e77`, and #594 (Pi Next readiness assertion)
+merged next. Live `/api/health` checks at 18:52–18:54 UTC showed Vercel
+Production on `db725e7730cf` and Cloudflare Backup on `8f8e20fe669b`, both
+`operational_with_restricted_features`. The recorded Cloudflare Primary
+workers.dev route returned HTTP 404 in this check and is not claimed live
+until its route/deployment is re-verified. PR #597 remains open and unmerged;
+no Supabase migration, data deletion or payment/subscription change was made.
+Real-phone Pi Browser map acceptance and all Ka-only Pi Next gates remain open.
