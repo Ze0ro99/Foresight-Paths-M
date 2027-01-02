@@ -18,6 +18,7 @@ import {
   PIRC_STANDARDS_I18N,
 } from '@/lib/i18n-data';
 import { AppLocale } from '@/lib/types';
+import { fetchGatewayStatuses } from '@/lib/gateway-status.mjs';
 
 interface HealthPayload {
   protocol: string;
@@ -25,15 +26,21 @@ interface HealthPayload {
   paidExecution: string;
   settlement: string;
   tools?: Array<{ name: string; description: string }>;
-  note?: string;
+  note?: string | null;
 }
 
 interface GatewayStatusPayload {
   service: string;
   status: string;
-  sandboxMode: boolean;
-  paymentEnabled: boolean;
-  paymentFlow: string;
+  identityReady: boolean;
+  // Live /api/pi/verify field name. The previous `paymentEnabled`
+  // spelling never existed in the payload, so the KPI below reported
+  // "Not configured" permanently while payments were configured.
+  paymentsEnabled: boolean;
+  a2uEnabled: boolean;
+  signingEnabled: boolean;
+  transfersEnabled: boolean;
+  x402SettlementEnabled: boolean;
 }
 
 interface ProtocolGatewayViewProps {
@@ -415,36 +422,24 @@ export default function ProtocolGatewayView({
   const [sdkResponseJson, setSdkResponseJson] = useState<string>('');
   const [loadingSdkCall, setLoadingSdkCall] = useState(false);
 
+  // Fault-isolated reads: each gateway updates independently, and a
+  // failed read keeps the last known state of that gateway instead of
+  // discarding both statuses (the previous shared Promise.all + silent
+  // catch left a healthy gateway stuck on "Reading gateway state..."
+  // whenever the other endpoint failed or returned non-JSON).
   const refreshGateways = async () => {
-    try {
-      const [mcpRes, piRes] = await Promise.all([
-        fetch('/api/x402/mcp'),
-        fetch('/api/pi/verify'),
-      ]);
-      const [mcpData, piData] = await Promise.all([mcpRes.json(), piRes.json()]);
-      setHealth(mcpData);
-      setPiGatewayInfo(piData);
-    } catch {
-      // ignore cleanly
-    }
+    const { mcp, pi } = await fetchGatewayStatuses();
+    if (mcp.available && mcp.data) setHealth(mcp.data);
+    if (pi.available && pi.data) setPiGatewayInfo(pi.data);
   };
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const [mcpRes, piRes] = await Promise.all([
-          fetch('/api/x402/mcp'),
-          fetch('/api/pi/verify'),
-        ]);
-        const [mcpData, piData] = await Promise.all([mcpRes.json(), piRes.json()]);
-        if (!cancelled) {
-          setHealth(mcpData);
-          setPiGatewayInfo(piData);
-        }
-      } catch {
-        // ignore cleanly
-      }
+      const { mcp, pi } = await fetchGatewayStatuses();
+      if (cancelled) return;
+      if (mcp.available && mcp.data) setHealth(mcp.data);
+      if (pi.available && pi.data) setPiGatewayInfo(pi.data);
     })();
     return () => {
       cancelled = true;
@@ -782,7 +777,7 @@ export default function ProtocolGatewayView({
           <div className="rounded border border-[#1E1B4B] bg-[#0C0D16] p-3.5">
             <div className="text-[#A5B4FC]">{ui.kpiSettled}</div>
             <div className="mt-1 font-latin-math text-xl font-bold text-[#FDA4AF]">
-              {piGatewayInfo?.paymentEnabled ? 'Configured' : 'Not configured'}
+              {piGatewayInfo ? (piGatewayInfo.paymentsEnabled ? 'Configured' : 'Not configured') : '—'}
             </div>
           </div>
         </div>
