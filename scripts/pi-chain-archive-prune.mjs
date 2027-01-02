@@ -250,6 +250,7 @@ async function archiveTable(env, table, cutoff, outDir) {
 
 async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval) {
   let totalDeleted = 0;
+  let lastRemaining = null;
   for (let batch = 0; batch < maxBatches; batch += 1) {
     const response = await rest(env, 'rpc/prune_pi_chain_archive_batch', {
       method: 'POST',
@@ -266,17 +267,27 @@ async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval
       }),
     });
     const result = await response.json();
-    const deleted = Number(result?.deleted ?? 0);
+    const deleted = Number(result?.deleted);
     const remaining = Number(result?.remaining);
-    if (!Number.isFinite(remaining) || remaining < 0) {
+    if (!Number.isSafeInteger(deleted) || deleted < 0 || deleted > batchSize) {
+      throw new Error('Prune RPC returned an invalid deleted-row count.');
+    }
+    if (!Number.isSafeInteger(remaining) || remaining < 0) {
       throw new Error('Prune RPC returned an invalid remaining-row count.');
     }
+    if ((result?.completed === true) !== (remaining === 0)) {
+      throw new Error('Prune RPC completion flag does not match the remaining-row count.');
+    }
     totalDeleted += deleted;
+    lastRemaining = remaining;
     console.log(`batch ${batch + 1}: deleted ${deleted} from ${table} (total ${totalDeleted}; remaining staged ${remaining})`);
-    if (remaining === 0 || result?.completed === true) break;
+    if (remaining === 0) return totalDeleted;
     if (deleted === 0) {
       throw new Error('Prune RPC made no progress while staged rows remain; stopping safely.');
     }
+  }
+  if (lastRemaining !== 0) {
+    throw new Error(`Maximum batch count reached with ${lastRemaining ?? 'unknown'} staged rows remaining; run another reviewed batch window with the same live approval.`);
   }
   return totalDeleted;
 }
