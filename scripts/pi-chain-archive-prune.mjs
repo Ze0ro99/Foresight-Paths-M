@@ -352,6 +352,9 @@ async function main() {
   const archiveBytes = readFileSync(archivePath);
   if (statSync(args.protectedArchiveCopyPath).size === 0) throw new Error('Gate failed: protected archive copy is empty.');
   const protectedCopySha256 = await sha256File(args.protectedArchiveCopyPath);
+  if (protectedCopySha256 !== manifest.archiveSha256) {
+    throw new Error('Gate failed: protected archive copy SHA-256 differs from the source JSONL archive; recopy and verify before approval.');
+  }
 
   // The manifest cutoff is the exact approved deletion boundary. The freshly
   // computed cutoff above is only the minimum safe 30-day-retention threshold.
