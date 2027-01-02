@@ -3,7 +3,7 @@
 **Application:** Foresight Paths Observatory  
 **Production app:** https://foresight-paths-mainnet.vercel.app  
 **Repository:** https://github.com/Ze0ro99/Foresight-Paths-M  
-**Last technical audit:** 29 December 2026 (Asia/Amman); owner-item updates 1 January 2027 (main `35e9972`, then phase 23 at main `1115dcbb`)
+**Last technical audit:** 2 January 2027 (Asia/Amman; Mainnet `fef2c268`); owner-only Pi Browser and Developer Portal actions remain unverified until performed by the app owner.
 
 This checklist separates repository evidence from actions that only the app owner can complete in Pi Browser and the Pi Developer Portal. Passing the technical checks does not mean the Pi Core Team has approved an ecosystem listing or accepted a hackathon submission.
 
@@ -273,7 +273,7 @@ Ka-only, none verified complete here:
 - [ ] SoloHost publication + exact App ID, only if also entering
       SoloHost.
 
-## 11. Phases 28–29 + phase30c pack — 1 January 2027 (main `f2ad3dd`, #575/#578–#581/#584; #583 pending)
+## 11. Phases 28–33 + phase30c pack — 2 January 2027 (main `fef2c268`; #583/#585/#586/#588/#589/#590/#592/#593 merged)
 
 Supersedes earlier phase summaries. Thirteen official free disaster
 sources with honest aggregate status (28a: `ok` only at 13/13 live,
@@ -291,8 +291,11 @@ said Pi payments were disabled (Premium U2A is open: one-time
 0.0001 Pi / 30 days, manual renewal), disclosed local drafts in all
 five privacy locales, and aligned the whitepaper page + guide basics
 with the thirteen sources / convergence / local-draft reality.
-PR #583 (black-map basemap/pins/labels) is open, not merged — capture
-demo/screenshots from what production actually serves. Version stays
+PR #583 (black-map basemap/pins/labels) is merged; production web
+smoke verified the map portal and initial assets, while real-phone
+Pi Browser acceptance remains owner-only. Phase 33 (#593) code is
+merged but not activated: no Supabase migrations applied, indexer v13
+and cron jobs remain active, and no archive/prune/delete was run. Version stays
 **2.1.6**; a bump/release is Ka's decision. A2U, x402, transfers,
 signing, contract deployment and marketplace settlement disabled;
 Link Sentinel sale closed; chat not live (OIDC + two-account test);

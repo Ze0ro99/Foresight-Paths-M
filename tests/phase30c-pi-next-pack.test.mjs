@@ -19,7 +19,7 @@ test('phase30c: privacy locales agree Premium U2A is open, disclose local drafts
   assert.ok(!privacy.includes('ngày 2 tháng 12 năm 2026'));
 });
 
-test('phase30c: whitepaper page and guide match phases 28-29 reality', async () => {
+test('phase30c: whitepaper page and guide match phases 28-33 reality', async () => {
   const [whitepaper, guide, guideUi] = await Promise.all([
     read('app/whitepaper/page.tsx'),
     read('lib/guide-assistant.mjs'),
@@ -44,9 +44,9 @@ test('phase30c: Pi Next pack has matrix, timed demo, assets, copy-ready text, Ka
     read('package.json'),
   ]);
   for (const marker of [
-    'phase30c pack (main `f2ad3dd`',
+    'phase30c pack (main `fef2c268`',
     '#583 (black-map fix',
-    'open, not merged',
+    'merged into main',
     'Feature matrix (current, honest)',
     'Demo video — timed script (≤3:00',
     '2:45–3:00',
@@ -59,9 +59,11 @@ test('phase30c: Pi Next pack has matrix, timed demo, assets, copy-ready text, Ka
   ]) {
     assert.ok(submission.includes(marker), 'submission pack missing: ' + marker);
   }
-  assert.match(checklist, /## 11\. Phases 28–29 \+ phase30c pack/);
-  assert.match(matrix, /## Phases 28–29 \+ phase30c/);
-  assert.match(draft, /## 16\. Current-state addendum/);
+  assert.match(checklist, /## 11\. Phases 28–33 \+ phase30c pack/);
+  assert.match(matrix, /## Phases 28–33 \+ phase30c/);
+  assert.match(draft, /## 16\. Current-state addendum — 2 January 2027/);
+  assert.match(submission, /three Supabase migrations were not applied/);
+  assert.match(matrix, /indexer remains v13/);
   // Release/version bump is an owner decision: pack must not bump it.
   assert.equal(JSON.parse(pkg).version, '2.1.6');
 });

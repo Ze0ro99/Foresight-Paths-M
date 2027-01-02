@@ -466,18 +466,24 @@ privacy policy URL; validation key + production URL match; real-phone
 Pi Browser test; SoloHost publication + exact App ID only if also
 entering SoloHost.
 
-## Update — 1 January 2027, phases 28–29 + phase30c pack (main `f2ad3dd`, PR #575/#578–#581/#584 merged; #583 pending)
+## Update — 2 January 2027, phases 28–33 + phase30c pack (main `fef2c268`; #583/#585/#586/#588/#589/#590/#592/#593 merged)
 
 This section supersedes every earlier phase summary in this document.
 It is a documentation/readiness pack only: no version bump (release is
-an owner decision; version stays **2.1.6**), no Mainnet payment, no
+an owner decision; version stays **2.1.6**), no Mainnet payment, and no
 claim that any Ka-only item below is done. PR #583 (black-map fix:
-local-first basemap, clustered pins/labels) is **open, not merged** at
-this base; nothing here assumes it has landed, and the demo/assets
-below must be captured from whatever production actually serves at
-capture time.
+local-first basemap, clustered pins/labels) has merged into main.
+Production map and initial CSS/JavaScript assets returned HTTP 200 in
+the web smoke audit; real-phone Pi Browser sign-in and gesture
+acceptance remain owner-only checks. Phase 33 (#593) storage Option A
+is code merged only: its three Supabase migrations were not applied,
+the deployed indexer remains v13 with both cron jobs active, and no
+archive/prune/delete operation has run. At the time of this audit, the
+Vercel production alias served `cb9745ed` while deployment of
+`fef2c268` was in progress, so Phase 33 activity-reader changes were
+not yet verified live.
 
-### What phases 28–29 changed (merged, live-intended)
+### What phases 28–33 changed (merged code, explicit activation gates)
 
 - **Thirteen sources, honest aggregate (28a, #580):** top-level
   global-sense status derives from all thirteen official free disaster
@@ -519,6 +525,19 @@ capture time.
 - **User language (29a, #584):** honest empty states, navigation
   search and wallet reveal in plain user language; developer terms
   stay out of user surfaces.
+- **News quality (#588/#589):** title-based duplicate filtering and
+  conservative category classification; no source record or translation
+  is fabricated.
+- **Edge-cache safety (#585/#590):** allowlisted public GET caching;
+  responses with `Vary` bypass shared storage rather than losing their
+  representation contract.
+- **Hermes readiness (#586):** paired-device state is distinct from
+  fresh signed-heartbeat liveness; this does not prove the owner's local
+  device is paired, and remote execution remains disabled.
+- **Phase 33 storage Option A (#593):** Horizon-first activity reader,
+  daily aggregates and archive/prune tooling are merged as code only.
+  No production Supabase migrations are applied; the deployed indexer
+  remains v13 with both cron jobs active; no raw rows have been deleted.
 
 ### Feature matrix (current, honest)
 
