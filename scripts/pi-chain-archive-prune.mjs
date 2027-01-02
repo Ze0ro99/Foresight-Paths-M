@@ -172,7 +172,7 @@ export function parseArgs(argv) {
     else if (raw.startsWith('--max-batches=')) args.maxBatches = Number(raw.slice(14));
     else if (raw.startsWith('--out-dir=')) args.outDir = raw.slice(10);
     else if (raw.startsWith('--manifest=')) args.manifestPath = raw.slice(11);
-    else if (raw.startsWith('--protected-copy=')) args.protectedArchiveCopyPath = raw.slice(20);
+    else if (raw.startsWith('--protected-copy=')) args.protectedArchiveCopyPath = raw.slice(17);
     else if (raw.startsWith('--approval-id=')) args.approvalId = raw.slice(14);
     else if (raw === '--backup-420-verified') args.backup420Verified = true;
     else if (raw === '--aggregates-verified') args.aggregatesVerified = true;
@@ -260,7 +260,7 @@ async function deleteBatches(env, table, cutoff, batchSize, maxBatches, approval
         p_approval_id: approval.approvalId,
         p_manifest_sha256: approval.manifestSha256,
         p_archive_sha256: approval.archiveSha256,
-        p_encrypted_archive_sha256: approval.protectedCopySha256,
+        p_protected_copy_sha256: approval.protectedCopySha256,
         p_identity_aggregate_sha256: approval.identityAggregateSha256,
         p_archive_row_count: approval.archiveRowCount,
       }),
@@ -317,7 +317,7 @@ async function main() {
 
   // Delete mode: require local proof plus a separate DB-owner approval row.
   if (!args.manifestPath) throw new Error('--manifest=<manifest.json> is required for delete.');
-  if (!args.protectedArchiveCopyPath) throw new Error('--protected-copy=<verified .enc file> is required for delete.');
+  if (!args.protectedArchiveCopyPath) throw new Error('--protected-copy=<copy on encrypted volume> is required for delete.');
   if (!existsSync(args.manifestPath)) throw new Error(`Manifest file not found: ${args.manifestPath}`);
   if (!existsSync(args.protectedArchiveCopyPath)) throw new Error(`protected archive copy not found: ${args.protectedArchiveCopyPath}`);
 
