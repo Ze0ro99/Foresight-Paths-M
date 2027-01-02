@@ -124,8 +124,8 @@ export function verifyManifest({ manifest, archiveBytes, table, cutoff }) {
   if (!Number.isFinite(manifestCutoffMs) || !Number.isFinite(requestedCutoffMs)) {
     throw new Error('Gate failed: manifest or requested cutoff is not a valid timestamp.');
   }
-  if (manifestCutoffMs > requestedCutoffMs) {
-    throw new Error('Gate failed: manifest cutoff is newer than the requested deletion cutoff; archive does not cover the full scope.');
+  if (manifestCutoffMs < requestedCutoffMs) {
+    throw new Error('Gate failed: manifest cutoff is earlier than the deletion cutoff; archive does not cover the full scope.');
   }
   if (!archiveBytes || sha256Hex(archiveBytes) !== manifest.archiveSha256) {
     throw new Error('Gate failed: archive file SHA-256 does not match the manifest.');
@@ -355,7 +355,7 @@ async function main() {
 
   // The manifest cutoff is the exact approved deletion boundary. The freshly
   // computed cutoff above is only the minimum safe 30-day-retention threshold.
-  verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff });
+  verifyManifest({ manifest, archiveBytes, table: manifest.table, cutoff: manifest.cutoff });
   if (Date.parse(manifest.cutoff) > Date.parse(cutoff)) {
     throw new Error('Gate failed: archived cutoff is newer than the current 30-day retention boundary.');
   }
