@@ -88,6 +88,7 @@ declare
   v_approval public.pi_chain_archive_approvals%rowtype;
   v_live_count bigint := 0;
   v_live_identity_sha256 text;
+  v_staged_count bigint := 0;
   v_selected text[];
   v_selected_count integer := 0;
   v_deleted bigint := 0;
@@ -157,114 +158,143 @@ begin
     raise exception 'archive approval is already completed';
   end if;
 
-  -- First call only: compare the complete live identity set with the
-  -- archive manifest before staging anything. IDs are ASCII numeric
-  -- strings / lowercase hashes, so C collation matches JS default sort.
-  if v_approval.staged_at is null then
-    if p_table = 'pi_chain_operations' then
-      select
-        pg_catalog.count(*),
-        pg_catalog.encode(
-          extensions.digest(
-            pg_catalog.convert_to(
-              coalesce(
-                pg_catalog.string_agg(x.item_identity, E'\n' order by x.item_identity collate "C"),
-                ''
-              ),
-              'UTF8'
-            ),
-            'sha256'
-          ),
-          'hex'
-        )
-        into v_live_count, v_live_identity_sha256
-        from (
-          select o.id::text as item_identity
-            from public.pi_chain_operations o
-           where o.created_at < p_cutoff
-        ) x;
-    else
-      select
-        pg_catalog.count(*),
-        pg_catalog.encode(
-          extensions.digest(
-            pg_catalog.convert_to(
-              coalesce(
-                pg_catalog.string_agg(x.item_identity, E'\n' order by x.item_identity collate "C"),
-                ''
-              ),
-              'UTF8'
-            ),
-            'sha256'
-          ),
-          'hex'
-        )
-        into v_live_count, v_live_identity_sha256
-        from (
-          select t.hash::text as item_identity
-            from public.pi_chain_transactions t
-           where t.created_at < p_cutoff
-        ) x;
-    end if;
-
-    if v_live_count <> v_approval.archive_row_count
-      or v_live_identity_sha256 is distinct from v_approval.identity_aggregate_sha256 then
-      raise exception 'live raw identity snapshot does not exactly match the approved archive manifest';
-    end if;
-
-    -- Stage only identities from the verified snapshot that are not
-    -- referenced by any Pi payment receipt. Later backfilled rows cannot
-    -- enter this list, even if their created_at is older than the cutoff.
-    if p_table = 'pi_chain_operations' then
-      insert into public.pi_chain_archive_approval_items (
-        approval_id, item_identity, created_at
-      )
-      select p_approval_id, o.id::text, o.created_at
+  -- First call only: fingerprint and stage from one SQL statement snapshot.
+  -- This closes the READ COMMITTED gap between a standalone identity check
+  -- and a later INSERT ... SELECT: a concurrent backfill committed after
+  -- this statement's snapshot cannot enter the staged deletion set.
+  if p_table = 'pi_chain_operations' then
+    with live_items as materialized (
+      select o.id::text as item_identity, o.created_at, o.transaction_hash
         from public.pi_chain_operations o
        where o.created_at < p_cutoff
-         and not exists (
-           select 1 from public.pi_subscription_payments p
-            where p.txid is not null
-              and pg_catalog.lower(p.txid) = pg_catalog.lower(o.transaction_hash)
-         )
-         and not exists (
-           select 1 from public.pi_subscription_payment_intents i
-            where i.txid is not null
-              and pg_catalog.lower(i.txid) = pg_catalog.lower(o.transaction_hash)
-         )
-         and not exists (
-           select 1 from public.pi_service_payment_intents s
-            where s.txid is not null
-              and pg_catalog.lower(s.txid) = pg_catalog.lower(o.transaction_hash)
-         );
-    else
+    ),
+    fingerprint as (
+      select
+        pg_catalog.count(*) as live_count,
+        pg_catalog.encode(
+          extensions.digest(
+            pg_catalog.convert_to(
+              coalesce(
+                pg_catalog.string_agg(
+                  li.item_identity,
+                  E'\n' order by li.item_identity collate "C"
+                ),
+                ''
+              ),
+              'UTF8'
+            ),
+            'sha256'
+          ),
+          'hex'
+        ) as live_identity_sha256
+      from live_items li
+    ),
+    staged as (
       insert into public.pi_chain_archive_approval_items (
         approval_id, item_identity, created_at
       )
-      select p_approval_id, t.hash::text, t.created_at
-        from public.pi_chain_transactions t
-       where t.created_at < p_cutoff
+      select p_approval_id, li.item_identity, li.created_at
+        from live_items li
+        cross join fingerprint fp
+       where fp.live_count = v_approval.archive_row_count
+         and fp.live_identity_sha256 = v_approval.identity_aggregate_sha256
          and not exists (
            select 1 from public.pi_subscription_payments p
             where p.txid is not null
-              and pg_catalog.lower(p.txid) = pg_catalog.lower(t.hash)
+              and pg_catalog.lower(p.txid) = pg_catalog.lower(li.transaction_hash)
          )
          and not exists (
            select 1 from public.pi_subscription_payment_intents i
             where i.txid is not null
-              and pg_catalog.lower(i.txid) = pg_catalog.lower(t.hash)
+              and pg_catalog.lower(i.txid) = pg_catalog.lower(li.transaction_hash)
          )
          and not exists (
            select 1 from public.pi_service_payment_intents s
             where s.txid is not null
-              and pg_catalog.lower(s.txid) = pg_catalog.lower(t.hash)
-         );
-    end if;
-
-    update public.pi_chain_archive_approvals
-       set staged_at = pg_catalog.now()
-     where approval_id = p_approval_id;
+              and pg_catalog.lower(s.txid) = pg_catalog.lower(li.transaction_hash)
+         )
+      returning item_identity
+    )
+    select
+      fp.live_count,
+      fp.live_identity_sha256,
+      (select pg_catalog.count(*) from staged)
+      into v_live_count, v_live_identity_sha256, v_staged_count
+      from fingerprint fp;
+  else
+    with live_items as materialized (
+      select t.hash::text as item_identity, t.created_at
+        from public.pi_chain_transactions t
+       where t.created_at < p_cutoff
+    ),
+    fingerprint as (
+      select
+        pg_catalog.count(*) as live_count,
+        pg_catalog.encode(
+          extensions.digest(
+            pg_catalog.convert_to(
+              coalesce(
+                pg_catalog.string_agg(
+                  li.item_identity,
+                  E'\n' order by li.item_identity collate "C"
+                ),
+                ''
+              ),
+              'UTF8'
+            ),
+            'sha256'
+          ),
+          'hex'
+        ) as live_identity_sha256
+      from live_items li
+    ),
+    staged as (
+      insert into public.pi_chain_archive_approval_items (
+        approval_id, item_identity, created_at
+      )
+      select p_approval_id, li.item_identity, li.created_at
+        from live_items li
+        cross join fingerprint fp
+       where fp.live_count = v_approval.archive_row_count
+         and fp.live_identity_sha256 = v_approval.identity_aggregate_sha256
+         and not exists (
+           select 1 from public.pi_subscription_payments p
+            where p.txid is not null
+              and pg_catalog.lower(p.txid) = pg_catalog.lower(li.item_identity)
+         )
+         and not exists (
+           select 1 from public.pi_subscription_payment_intents i
+            where i.txid is not null
+              and pg_catalog.lower(i.txid) = pg_catalog.lower(li.item_identity)
+         )
+         and not exists (
+           select 1 from public.pi_service_payment_intents s
+            where s.txid is not null
+              and pg_catalog.lower(s.txid) = pg_catalog.lower(li.item_identity)
+         )
+      returning item_identity
+    )
+    select
+      fp.live_count,
+      fp.live_identity_sha256,
+      (select pg_catalog.count(*) from staged)
+      into v_live_count, v_live_identity_sha256, v_staged_count
+      from fingerprint fp;
   end if;
+
+  -- A mismatch stages zero rows; the exception rolls back the statement and
+  -- prevents the approval from becoming staged.
+  if v_live_count <> v_approval.archive_row_count
+    or v_live_identity_sha256 is distinct from v_approval.identity_aggregate_sha256 then
+    raise exception 'live raw identity snapshot does not exactly match the approved archive manifest';
+  end if;
+  if v_staged_count < 0 or v_staged_count > v_live_count then
+    raise exception 'staged archive identity count is invalid';
+  end if;
+
+  update public.pi_chain_archive_approvals
+     set staged_at = pg_catalog.now()
+   where approval_id = p_approval_id;
 
   select pg_catalog.array_agg(batch.item_identity)
     into v_selected
