@@ -24,8 +24,8 @@ create table if not exists public.pi_chain_archive_approvals (
     check (manifest_sha256 ~ '^[0-9a-f]{64}$'),
   archive_sha256 text not null
     check (archive_sha256 ~ '^[0-9a-f]{64}$'),
-  encrypted_archive_sha256 text not null
-    check (encrypted_archive_sha256 ~ '^[0-9a-f]{64}$'),
+  protected_copy_sha256 text not null
+    check (protected_copy_sha256 ~ '^[0-9a-f]{64}$'),
   archive_row_count bigint not null check (archive_row_count >= 0),
   identity_aggregate_sha256 text not null
     check (identity_aggregate_sha256 ~ '^[0-9a-f]{64}$'),
@@ -74,7 +74,7 @@ create function public.prune_pi_chain_archive_batch(
   p_approval_id uuid,
   p_manifest_sha256 text,
   p_archive_sha256 text,
-  p_encrypted_archive_sha256 text,
+  p_protected_copy_sha256 text,
   p_identity_aggregate_sha256 text,
   p_archive_row_count bigint
 )
@@ -108,7 +108,7 @@ begin
   end if;
   if p_manifest_sha256 is null or p_manifest_sha256 !~ '^[0-9a-f]{64}$'
     or p_archive_sha256 is null or p_archive_sha256 !~ '^[0-9a-f]{64}$'
-    or p_encrypted_archive_sha256 is null or p_encrypted_archive_sha256 !~ '^[0-9a-f]{64}$'
+    or p_protected_copy_sha256 is null or p_protected_copy_sha256 !~ '^[0-9a-f]{64}$'
     or p_identity_aggregate_sha256 is null or p_identity_aggregate_sha256 !~ '^[0-9a-f]{64}$'
     or p_archive_row_count is null or p_archive_row_count < 0 then
     raise exception 'manifest/archive proof fields are invalid';
@@ -132,7 +132,7 @@ begin
     or v_approval.cutoff is distinct from p_cutoff
     or v_approval.manifest_sha256 is distinct from p_manifest_sha256
     or v_approval.archive_sha256 is distinct from p_archive_sha256
-    or v_approval.encrypted_archive_sha256 is distinct from p_encrypted_archive_sha256
+    or v_approval.protected_copy_sha256 is distinct from p_protected_copy_sha256
     or v_approval.identity_aggregate_sha256 is distinct from p_identity_aggregate_sha256
     or v_approval.archive_row_count is distinct from p_archive_row_count then
     raise exception 'request does not match the database-owner-approved archive manifest';
