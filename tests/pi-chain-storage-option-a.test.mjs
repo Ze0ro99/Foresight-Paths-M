@@ -242,8 +242,13 @@ test('manifest verification binds archive bytes, counts and scope', () => {
     () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_transactions', cutoff: manifest.cutoff }),
     /manifest is for/,
   );
+  assert.equal(
+    verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2026-12-04T00:00:00.000Z' }),
+    true,
+    'an older archived cutoff covers a newer requested cutoff',
+  );
   assert.throws(
-    () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2027-01-01T00:00:00.000Z' }),
-    /does not cover/,
+    () => verifyManifest({ manifest, archiveBytes, table: 'pi_chain_operations', cutoff: '2026-12-02T00:00:00.000Z' }),
+    /newer than the requested deletion cutoff/,
   );
 });
